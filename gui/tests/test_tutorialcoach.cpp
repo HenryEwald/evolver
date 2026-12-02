@@ -293,3 +293,70 @@ UNIT_SUITE(tutorialFormat2)
     r = checkQuiz(hot, {}, QString(), "none");
     u.check(!r.correct && r.feedback.contains("model"), "hotspot: a miss asks for a click on the model");
 }
+
+// ---- Tours and quizzes in the session (Task 9) ------------------------------
+#include "tutorial/session.h"
+#include <QJsonArray>
+
+UNIT_SUITE(tutorialTourQuiz)
+{
+    MemoryFiles f;
+    f.map["/l/lesson.json"] = R"({"format_version": 2, "id": "tq", "title": "TQ",
+      "modules": ["tour", "quiz", "edit", "num"],
+      "library": {
+        "tour": {"kind": "tour", "workspace": "Design", "title": "Tour", "text": "Look.",
+                 "stops": [{"target": "design.browser", "title": "Browser"}, {"target": "design.properties", "title": "Properties"},
+                           {"target": "design.ribbon", "title": "Ribbon"}]},
+        "quiz": {"kind": "quiz", "workspace": "Design", "title": "Q", "text": "Answer.",
+                 "quiz": {"type": "single", "question": "b?", "choices": [{"text": "longer"}, {"text": "shorter", "correct": true}]}},
+        "edit": {"kind": "read", "workspace": "Editor", "title": "Read", "text": "Read.", "hints": ["Look up."]},
+        "num": {"kind": "quiz", "workspace": "Evolve", "title": "N", "text": "Lref.",
+                "quiz": {"type": "numeric", "question": "Lref?", "answer": 0.97007, "tolerance": 0.001}}
+      }})";
+    QList<Diagnostic> d;
+    const auto l = load("/l/lesson.json", &d, f.reader());
+    u.check(l.valid(), "the tour and quiz lesson loads");
+    if (!l.valid()) return;
+    u.check(l.steps[1].solution == "shorter" && l.steps[3].solution == "0.97007", "Reveal answer shows the correct choice or value");
+    Session s(l);
+    s.start();
+    u.check(s.stop() == 0 && !s.previousStop(), "a tour starts at its first stop; there is no stop before it");
+    u.check(!s.event("tour.finished", s.token()) && s.current() == 0, "tour.finished before the last stop does not complete it");
+    const auto token = s.token();
+    u.check(s.nextStop() && s.stop() == 1 && s.nextStop() && s.stop() == 2 && !s.nextStop(), "Next moves stop by stop to the last");
+    u.check(s.token() == token, "moving between stops keeps the step's token");
+    u.check(s.previousStop() && s.stop() == 1 && s.nextStop(), "Back moves one stop");
+    u.check(s.event("tour.finished", s.token()) && s.current() == 1 && s.stop() == 0, "the last stop's Next completes the tour");
+    s.noteAttempt();
+    s.noteAttempt();
+    s.noteAttempt();
+    u.check(s.help(1).attempts == 3 && s.assistance(1) == Assistance::Independent, "quiz attempts are counted, not as help");
+    // The progress record keeps attempts and an older record without them restores 0.
+    const auto record = s.progress();
+    u.check(record.value("help").toObject().value("quiz").toObject().value("attempts").toInt() == 3, "progress keeps the attempts");
+    Session back(l);
+    back.restore(record);
+    u.check(back.current() == 1 && back.help(1).attempts == 3 && back.completed(0), "a restore brings the attempts back");
+    QJsonObject old = record;
+    QJsonObject help = old.value("help").toObject();
+    QJsonObject q = help.value("quiz").toObject();
+    q.remove("attempts");
+    help.insert("quiz", q);
+    old.insert("help", help);
+    Session older(l);
+    older.restore(old);
+    u.check(older.current() == 1 && older.help(1).attempts == 0, "an older record without attempts restores 0");
+    u.check(s.event("quiz.passed", s.token()) && s.current() == 2, "quiz.passed completes the quiz");
+    s.nextHint();
+    s.continueStep();
+    s.noteRetry();
+    u.check(s.event("quiz.passed", s.token()) && s.state() == Session::State::Finished, "the numeric quiz completes the lesson");
+    const auto recap = recapLines(s);
+    u.check(recap.value(1).contains("Q — independently, 3 tries"), "the recap names a quiz's tries: " + recap.value(1));
+    u.check(!recap.value(0).contains("tries"), "a tour has no tries in the recap");
+    const QString by = workspaceRecap(s);
+    u.check(by == QString::fromUtf8("Design 2/2 on your own · Editor 1/1, one hint · Evolve 1/1, one retry"),
+            "the per-workspace recap: " + by);
+    Session fresh(l);
+    u.check(workspaceRecap(fresh).startsWith("Design 0/2"), "an unstarted lesson recaps 0 done per workspace");
+}

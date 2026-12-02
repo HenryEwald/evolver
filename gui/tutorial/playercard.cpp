@@ -7,6 +7,7 @@
 #include "tutorial/card.h"
 #include "tutorial/coach.h"
 #include "tutorial/lessonmap.h"
+#include "tutorial/quizview.h"
 #include "tutorial/exerciseview.h"
 #include "ide/feeditor.h"
 
@@ -117,7 +118,11 @@ void Player::buildCard()
             action();
         }
     };
-    card_->onBack = [this] { reviewStep((session_.reviewing() ? session_.viewed() : session_.current()) - 1); };
+    card_->onBack = [this] {
+        // A tour's Back moves one stop first.
+        if (!session_.reviewing() && session_.stop() > 0) { previousStop(); return; }
+        reviewStep((session_.reviewing() ? session_.viewed() : session_.current()) - 1);
+    };
     card_->onPause = [this] {
         if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) togglePause();
     };
@@ -161,8 +166,8 @@ QRect Player::currentRingTarget() const
 {
     if (session_.state() != Session::State::Active) return QRect();
     if (hopping()) return targetRect("workspace." + session_.currentStep()->workspace.toLower());
-    const auto *s = session_.viewedStep();
-    return s && !s->target.isEmpty() ? targetRect(s->target) : QRect();
+    const QString t = viewedTarget();
+    return !t.isEmpty() ? targetRect(t) : QRect();
 }
 
 void Player::feedCoach(const QRect &primary)
@@ -260,9 +265,9 @@ QWidget *Player::resolveFloating(const QString &targetId) const
 
 void Player::feedFloating(const Step *s)
 {
-    QWidget *c = coachMode() && session_.state() == Session::State::Active && s && !s->target.isEmpty()
-                     && targetRect(s->target).isNull()
-                     ? resolveFloating(s->target) : nullptr;
+    const QString t = s ? viewedTarget() : QString();
+    QWidget *c = coachMode() && session_.state() == Session::State::Active && !t.isEmpty() && targetRect(t).isNull()
+                     ? resolveFloating(t) : nullptr;
     if (!c) {
         if (floatCoach_) floatCoach_->hide();
         return;
@@ -380,14 +385,15 @@ void Player::renderCard()
 
     // The activity widgets are built per step and updated in place, so a
     // choice or focus survives a redraw.
-    const QString key = QString("%1|%2|%3|%4|%5").arg(int(state)).arg(session_.viewed()).arg(int(context_)).arg(kind)
-                            .arg(lesson.id);
+    const QString key = QString("%1|%2|%3|%4|%5|%6").arg(int(state)).arg(session_.viewed()).arg(int(context_)).arg(kind)
+                            .arg(lesson.id).arg(session_.token());
     const bool rebuild = key != activityKey_;
     if (rebuild) {
         activityKey_ = key;
         actWaiting_ = actResult_ = actHelp_ = actQuestion_ = nullptr;
         actChoices_.clear();
         actNextBlank_ = actProblem_ = actRestore_ = nullptr;
+        actQuiz_ = nullptr;
         predictChoice_.clear();
     }
     QWidget *activity = rebuild ? new QWidget : card_->activity();
@@ -439,15 +445,18 @@ void Player::renderCard()
         card_->setTitle(lesson.title);
         QStringList lines;
         for (const auto &l : recapLines(session_)) lines << l.toHtmlEscaped();
+        if (const QString byWorkspace = workspaceRecap(session_); !byWorkspace.isEmpty()) lines << "<b>" + byWorkspace.toHtmlEscaped() + "</b>";
         card_->setText(lines.join("<br>"));
         card_->setPrimary("Finish", true);
         primaryAction_ = [this] { close(); };
         card_->setBack(false, false);
     } else if (s) {
-        card_->setStep(session_.viewed() + 1, total, kind, double(session_.completedCount()) / qMax(1, total));
+        // A tour's stops fill its step's share of the progress bar.
+        const double share = current && !s->stops.isEmpty() ? double(session_.stop()) / s->stops.size() : 0;
+        card_->setStep(session_.viewed() + 1, total, kind, (session_.completedCount() + share) / qMax(1, total));
         card_->setTitle(s->title);
         card_->setText(rich(s->text));
-        card_->setBack(true, (session_.reviewing() ? session_.viewed() : session_.current()) > 0);
+        card_->setBack(true, (session_.reviewing() ? session_.viewed() : session_.current()) > 0 || (current && session_.stop() > 0));
         switch (context_) {
         case Context::Review:
             fbState = Card::Feedback::Info;
@@ -572,6 +581,47 @@ void Player::renderCard()
                     help << (s->predict.retry == "fresh" && !lesson.practiceModel.isEmpty() ? "Predict again (fresh copy)"
                                                                                            : "Predict again");
                     helpActions_ << [this] { retryPrediction(); };
+                }
+            } else if (kind == "tour") {
+                // Dots above the stop's own heading; the step's title stays on top.
+                const int stop = current ? session_.stop() : 0, stops = s->stops.size();
+                if (rebuild) {
+                    actWaiting_ = cardLabel("tutorialCardDots");
+                    layout->addWidget(actWaiting_);
+                    actQuestion_ = cardLabel("tutorialCardStop");
+                    layout->addWidget(actQuestion_);
+                }
+                QString dots;
+                for (int i = 0; i < stops; ++i) dots += i <= stop ? QString::fromUtf8("\u25CF ") : QString::fromUtf8("\u25CB ");
+                if (actWaiting_) {
+                    actWaiting_->setText(dots.trimmed());
+                    actWaiting_->setAccessibleName(QString("Stop %1 of %2").arg(stop + 1).arg(stops));
+                }
+                if (actQuestion_ && stop < stops)
+                    actQuestion_->setText("<b>" + s->stops[stop].title.toHtmlEscaped() + "</b><br>" + rich(s->stops[stop].text));
+                card_->setPrimary(stop + 1 < stops ? "Next" : "Finish tour", current);
+                primaryAction_ = [this] { continueStep(); };
+            } else if (kind == "quiz" && s->quiz.type != "hotspot") {
+                if (rebuild || !actQuiz_) {
+                    auto *view = new QuizView(s->quiz);
+                    view->onSubmit = [this] {
+                        if (quizPassed_) continueStep();
+                        else checkQuizAnswer();
+                    };
+                    if (activity && activity->layout()) activity->layout()->addWidget(view);
+                    actQuiz_ = view;
+                }
+                if (auto *view = static_cast<QuizView *>(actQuiz_.data())) view->setLocked(quizPassed_ || !current);
+                if (!quizText_.isEmpty()) {
+                    fbState = quizPassed_ ? Card::Feedback::Correct : Card::Feedback::TryAgain;
+                    fbText = quizText_;
+                }
+                if (quizPassed_) {
+                    card_->setPrimary("Next", current);
+                    primaryAction_ = [this] { continueStep(); };
+                } else {
+                    card_->setPrimary("Check", current);
+                    primaryAction_ = [this] { checkQuizAnswer(); };
                 }
             } else if (kind == "challenge") {
                 if (rebuild) {

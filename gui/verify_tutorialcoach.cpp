@@ -31,7 +31,9 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QAbstractButton>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QTextStream>
@@ -359,6 +361,125 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
           "the last Next finishes the lesson and the card shows the recap");
     QTest::mouseClick(primary, Qt::LeftButton);
     check(wait([&] { return !card->isVisible() && !chip->isVisible(); }, 2000), "Finish closes the card and the chip");
+
+    // ---- Task 9: a tour and quizzes in the card ---------------------------------
+    const QString quizFile = out.filePath("coach-quiz.json");
+    {
+        QFile f(quizFile);
+        f.open(QIODevice::WriteOnly);
+        f.write(R"({"format_version": 2, "id": "coach-quiz", "title": "Coach quizzes",
+  "modules": ["tour", "single", "multi", "numeric"],
+  "library": {
+    "tour": {"kind": "tour", "workspace": "Evolve", "title": "Three stops", "text": "The Evolve controls.",
+             "stops": [{"target": "evolve.step", "title": "Step", "text": "One iteration."},
+                       {"target": "evolve.run", "title": "Run", "text": "Many iterations."},
+                       {"target": "evolve.console", "title": "Console", "text": "Type commands."}]},
+    "single": {"kind": "quiz", "workspace": "Evolve", "title": "One answer", "text": "Pick one.",
+               "quiz": {"type": "single", "question": "What does Step run?", "explanation": "Step is go 1.",
+                        "choices": [{"text": "Ten iterations", "feedback": "That is Run with its count."},
+                                    {"text": "One iteration", "correct": true}]}},
+    "multi": {"kind": "quiz", "workspace": "Evolve", "title": "Two answers", "text": "Pick all that apply.",
+              "quiz": {"type": "multi", "question": "Which run iterations?", "explanation": "Both iterate.",
+                       "choices": [{"text": "Step", "correct": true}, {"text": "Reset layout", "feedback": "That only moves panels."},
+                                   {"text": "Run", "correct": true}]}},
+    "numeric": {"kind": "quiz", "workspace": "Evolve", "title": "A number", "text": "Compute.",
+                "quiz": {"type": "numeric", "question": "sqrt(0.941)?", "answer": 0.97007, "tolerance": 0.001,
+                         "explanation": "Lref = sqrt(a b).",
+                         "feedback": [{"value": 0.941, "text": "That is a·b; take its square root."}]}}
+  }})");
+    }
+    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    check(shell.openTutorial(quizFile, &why), "the quiz lesson opens: " + why);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().state() == Tutorial::Session::State::Active; }, 3000), "Start enters the tour");
+    rest();
+    auto dots = [&] { auto *l = card->findChild<QLabel *>("tutorialCardDots"); return l ? l->text() : QString(); };
+    auto stopTitle = [&] { auto *l = card->findChild<QLabel *>("tutorialCardStop"); return l ? l->text() : QString(); };
+    check(card->stepLabel()->text().contains("TOUR") && dots().count(QString::fromUtf8("\u25CF")) == 1 && stopTitle().contains("Step")
+              && player->ringTarget() == player->targetRect("evolve.step") && primary->text() == "Next",
+          "the tour's first stop rings Step, shows one dot of three and offers Next");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    rest();
+    check(player->session().stop() == 1 && player->ringTarget() == player->targetRect("evolve.run") && stopTitle().contains("Run"),
+          "Next moves the ring to the second stop, Run");
+    QTest::mouseClick(card->backButton(), Qt::LeftButton);
+    rest();
+    check(player->session().stop() == 0 && player->session().current() == 0 && !player->session().reviewing(),
+          "Back moves one stop back inside the tour");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    rest();
+    check(player->session().stop() == 2 && primary->text() == "Finish tour", "the last stop offers Finish tour");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().current() == 1; }, 2000), "Finish tour completes the tour (tour.finished)");
+    rest();
+    // The visible control of that name: the previous step's view may not be deleted yet.
+    auto choice = [&](int i) -> QAbstractButton * {
+        const auto all = card->findChildren<QAbstractButton *>(QString("tutorialQuizChoice_%1").arg(i));
+        for (auto *b : all)
+            if (b->isVisible()) return b;
+        return nullptr;
+    };
+    auto answer = [&](QList<int> pick) {
+        for (int i = 0; i < 4; ++i)
+            if (auto *b = choice(i); b && b->isChecked() != pick.contains(i)) QTest::mouseClick(b, Qt::LeftButton);
+        QTest::mouseClick(primary, Qt::LeftButton);
+        QTest::qWait(60);
+        return card->feedbackText();
+    };
+    check(choice(0) && choice(1) && primary->text() == "Check", "the single quiz shows its two choices and Check");
+    QString fb = answer({0});
+    check(card->feedbackState() == Tutorial::Card::Feedback::TryAgain && fb.contains("That is Run with its count") && fb.contains("Try again"),
+          "a wrong choice: Try again with its own feedback: " + fb);
+    fb = answer({1});
+    check(card->feedbackState() == Tutorial::Card::Feedback::Correct && fb.contains("Correct") && fb.contains("Step is go 1")
+              && primary->text() == "Next" && !choice(0)->isEnabled(),
+          "the right choice: Correct with the explanation, choices locked, Next: " + fb);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().current() == 2; }, 2000), "Next completes the quiz (quiz.passed)");
+    rest();
+    fb = answer({0, 1});
+    check(card->feedbackState() == Tutorial::Card::Feedback::TryAgain && fb.contains("only moves panels"), "multi: a wrong choice explains itself: " + fb);
+    fb = answer({0});
+    check(card->feedbackState() == Tutorial::Card::Feedback::TryAgain && fb.contains("another answer"), "multi: a missing answer is named: " + fb);
+    fb = answer({0, 2});
+    check(card->feedbackState() == Tutorial::Card::Feedback::Correct && fb.contains("Both iterate"), "multi: both right answers pass: " + fb);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().current() == 3; }, 2000), "Next completes the multi quiz");
+    rest();
+    QLineEdit *numberField = nullptr;
+    for (auto *e : card->findChildren<QLineEdit *>("tutorialQuizNumber"))
+        if (e->isVisible()) numberField = e;
+    note(QString("quiz choice widgets named tutorialQuizChoice_0 in the card now: %1")
+             .arg(card->findChildren<QAbstractButton *>("tutorialQuizChoice_0").size()));
+    check(numberField && card->findChild<QLabel *>("tutorialQuizUnits")->text().contains(QString::fromUtf8("\u00B1 0.001")),
+          "the numeric quiz shows a field and its tolerance");
+    if (auto *field = numberField) {
+        field->setFocus();
+        QTest::keyClicks(field, "0.941");
+        QTest::keyClick(field, Qt::Key_Return);   // Return in the field checks
+        QTest::qWait(60);
+        fb = card->feedbackText();
+        check(card->feedbackState() == Tutorial::Card::Feedback::TryAgain && fb.contains("take its square root"),
+              "numeric: the expected wrong value 0.941 gets its feedback: " + fb);
+        field->clear();
+        QTest::keyClicks(field, "0.9701");
+        QTest::mouseClick(primary, Qt::LeftButton);
+        QTest::qWait(60);
+        check(card->feedbackState() == Tutorial::Card::Feedback::Correct && player->quizPassed(), "numeric: 0.9701 is within 0.001");
+    }
+    check(player->session().help(1).attempts == 2 && player->session().help(2).attempts == 3 && player->session().help(3).attempts == 2,
+          QString("attempts are counted: single %1, multi %2, numeric %3").arg(player->session().help(1).attempts)
+              .arg(player->session().help(2).attempts).arg(player->session().help(3).attempts));
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "the last quiz finishes the lesson");
+    const QString recap = card->textLabel()->text();
+    note("recap: " + QString(recap).replace("<br>", " | "));
+    check(recap.contains("One answer — independently, 2 tries") && recap.contains("Two answers — independently, 3 tries")
+              && recap.contains("Evolve 4/4 on your own"),
+          "the recap lists the tries and the per-workspace line");
+    Verify::captureWindow(&shell, out, "quiz-recap");
+    QTest::mouseClick(primary, Qt::LeftButton);
 
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

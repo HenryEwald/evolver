@@ -110,3 +110,23 @@ Task 8 (lesson format version 2: kind, tour, quiz, card, scrim):
   A version 2 step's complete defaults from its kind (read and recap: continue, tour: tour.finished, quiz:
     quiz.passed); the schema's step requires only title and text, and the loader keeps complete required for version 1.
   Windows: units, bin/ copies.
+
+Task 9 (tours and quizzes in the card):
+  Units: tutorialTourQuiz 18/18 (stops, token kept across stops, tour.finished only from the last stop, attempts are
+    not help, progress round trip with attempts, an older record without attempts restores 0, recap tries, the
+    per-workspace line); all 23 tutorial suites pass (tutorialSchema 18, tutorialFormat2 57, ...).
+  The per-workspace recap is a separate line (workspaceRecap) shown under the recap in the card and the panel, so the
+    milestone 5 recap lines and their counts are unchanged (tutorialRecap, tutorial-practice and tutorial-author read them).
+  Quiz steps get the correct choice, region or value as their solution when the author gives none (Reveal answer).
+  The Lesson panel shows the same quiz (tutorialPanelQuiz, tutorialQuizCheck) and the tour's current stop.
+  Route tutorial-coach, extended (a route-written lesson: 3-stop tour, single, multi, numeric):
+    Failed first attempt 57/65 (kept): the multi quiz read no answer. A QCheckBox takes clicks only on its indicator
+    and label text, and the route clicked the middle of the row the mockup styles as one choice (the radio rows of the
+    single quiz happened to be hit). Product fix: every choice row is its whole width (RowButton::hitButton).
+    The route also takes the visible control of a name, since the previous step's view may wait for deleteLater.
+  Final: tutorial-coach PASS 67/67 at 100% and 67/67 at QT_SCALE_FACTOR=2. Recap: "One answer — independently,
+    2 tries | Two answers — independently, 3 tries | A number — independently, 2 tries | ... | Evolve 4/4 on your own".
+  Older routes: tutorial 61/61, tutorial-exercise 64/64, tutorial-tube 61/61, tutorial-author 29/29,
+    tutorial-practice 69/70 (CLI at <repo>/bin/evolver, environmental). Manual replay of that check with
+    build-engine/bin/evolver: g 10, g 10 prints 5.1124931277274; the route published 5.1124931277273991 (agree to 1e-15).
+  Windows: units, tutorial-coach at 100/200%, the five older routes, bin/ copies.

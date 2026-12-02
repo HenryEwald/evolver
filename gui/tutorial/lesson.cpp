@@ -556,6 +556,16 @@ struct Loader {
             if (!o.value("quiz").isObject()) fieldError("quiz", "must be an object");
             else s.quiz = parseQuiz(o.value("quiz").toObject(), fieldError);
             if (s.quiz.type == "hotspot") targetOk(s.quiz.hotspotTarget, "quiz.target");
+            // Reveal answer shows the answer unless the step gives its own solution.
+            if (s.solution.isEmpty()) {
+                QStringList right;
+                for (const auto &c : s.quiz.choices)
+                    if (c.correct) right << c.text;
+                for (const auto &r : s.quiz.regions)
+                    if (r.correct) right << r.id;
+                if (s.quiz.type == "numeric") right << QString::number(s.quiz.answer, 'g', 12) + (s.quiz.units.isEmpty() ? QString() : " " + s.quiz.units);
+                s.solution = right.join("; ");
+            }
         }
         if (o.contains("card")) {
             if (!o.value("card").isObject()) fieldError("card", "must be an object");

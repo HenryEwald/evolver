@@ -4,6 +4,7 @@
 #include "tutorial/coach.h"
 #include "tutorial/card.h"
 #include "tutorial/lessonmap.h"
+#include "tutorial/quizview.h"
 #include "tutorial/exerciseview.h"
 #include "authoring/validation.h"
 #include "ide/feeditor.h"
@@ -242,6 +243,19 @@ void Player::build()
     restoreButton_->setObjectName("tutorialRestore");
     ev->addWidget(restoreButton_, 0, Qt::AlignLeft);
     v->addWidget(exerciseBox_);
+    // Format version 2: a quiz in the Lesson panel (the card has its own view).
+    quizBox_ = new QWidget;
+    quizBox_->setObjectName("tutorialPanelQuiz");
+    auto qv = new QVBoxLayout(quizBox_);
+    qv->setContentsMargins(0, 0, 0, 0);
+    qv->setSpacing(4);
+    quizCheck_ = new QPushButton("Check");
+    quizCheck_->setObjectName("tutorialQuizCheck");
+    quizLabel_ = wrapped("tutorialQuizResult");
+    qv->addWidget(quizCheck_, 0, Qt::AlignLeft);
+    qv->addWidget(quizLabel_);
+    v->addWidget(quizBox_);
+    connect(quizCheck_, &QPushButton::clicked, this, [this] { checkQuizAnswer(); });
     feedback_ = wrapped("tutorialFeedback");
     v->addWidget(feedback_);
     help_ = wrapped("tutorialHelp");
@@ -606,6 +620,8 @@ void Player::saveProgress()
 
 void Player::stepChanged()
 {
+    quizPassed_ = quizError_ = false;
+    quizText_.clear();
     pending_ = false;
     handoffToken_ = 0;
     resetPractice();
@@ -646,10 +662,99 @@ bool Player::continueStep()
         stepChanged();
         return true;
     }
+    // Format version 2: a tour moves one stop per Next and finishes on its
+    // last; a quiz completes on Next after a correct answer.
+    if (before && before->complete == "tour.finished") {
+        if (session_.state() != Session::State::Active || session_.reviewing()) return false;
+        if (session_.nextStop()) {
+            render();
+            refresh();
+            return true;
+        }
+        if (!session_.event("tour.finished", session_.token())) return false;
+        setFeedback(success);
+        stepChanged();
+        return true;
+    }
+    if (before && before->complete == "quiz.passed") {
+        if (session_.state() != Session::State::Active || session_.reviewing() || !quizPassed_) return false;
+        if (!session_.event("quiz.passed", session_.token())) return false;
+        setFeedback(success);
+        stepChanged();
+        return true;
+    }
     if (!session_.continueStep()) return false;
     setFeedback(success);
     stepChanged();
     return true;
+}
+
+bool Player::previousStop()
+{
+    if (!session_.previousStop()) return false;
+    render();
+    refresh();
+    return true;
+}
+
+QString Player::viewedTarget() const
+{
+    const auto *s = session_.viewedStep();
+    if (!s) return QString();
+    // A tour rings its current stop; a review of a tour shows its first.
+    if (!s->stops.isEmpty()) return s->stops.value(session_.reviewing() ? 0 : session_.stop()).target;
+    return s->target;
+}
+
+QList<Annotation> Player::viewedAnnotations() const
+{
+    const auto *s = session_.viewedStep();
+    if (!s) return {};
+    if (!s->stops.isEmpty()) return s->stops.value(session_.reviewing() ? 0 : session_.stop()).annotations;
+    return s->annotations;
+}
+
+bool Player::checkQuizAnswer()
+{
+    const auto *s = session_.currentStep();
+    if (session_.state() != Session::State::Active || session_.reviewing() || !s || !s->quiz.present() || quizPassed_)
+        return false;
+    if (s->quiz.type == "hotspot") return false;   // answered by a click on the target
+    auto *view = static_cast<QuizView *>((coachMode() ? actQuiz_ : dockQuiz_).data());
+    if (!view) return false;
+    const auto r = checkQuiz(s->quiz, view->chosen(), view->numeric(), QString());
+    session_.noteAttempt();
+    quizPassed_ = r.correct;
+    quizError_ = !r.correct;
+    if (r.correct) {
+        quizText_ = "<b>Correct.</b> " + r.feedback.toHtmlEscaped();
+        view->setLocked(true);
+    } else {
+        QString why = r.feedback.toHtmlEscaped();
+        if (!why.contains("Try again") && !why.startsWith("Choose") && !why.startsWith("Enter")) why += " Try again.";
+        quizText_ = why;
+    }
+    saveProgress();
+    render();
+    return true;
+}
+
+void Player::renderPanelQuiz(const Step *c)
+{
+    const bool quiz = c && c->quiz.present() && c->quiz.type != "hotspot" && !coachMode();
+    quizBox_->setVisible(quiz);
+    if (!quiz) return;
+    if (!dockQuiz_ || dockQuizToken_ != session_.token()) {
+        delete dockQuiz_;
+        auto *view = new QuizView(c->quiz);
+        view->onSubmit = [this] { checkQuizAnswer(); };
+        static_cast<QVBoxLayout *>(quizBox_->layout())->insertWidget(0, view);
+        dockQuiz_ = view;
+        dockQuizToken_ = session_.token();
+    }
+    quizCheck_->setVisible(!quizPassed_);
+    quizLabel_->setVisible(!quizText_.isEmpty());
+    quizLabel_->setText((quizPassed_ ? QString::fromUtf8("\u2713 ") : QString::fromUtf8("\u26A0 ")) + quizText_);
 }
 
 bool Player::showHint()
@@ -1054,12 +1159,13 @@ void Player::refresh()
     if (session_.currentStep() && session_.currentStep()->complete == "target.activated" && !connectedTarget_)
         connectTarget();
     const auto *s = session_.viewedStep();
-    QRect primary = s && !s->target.isEmpty() ? targetRect(s->target) : QRect();
+    const QString viewed = viewedTarget();
+    QRect primary = !viewed.isEmpty() ? targetRect(viewed) : QRect();
     QList<Coach::Note> notes;
     QList<Coach::Ring> rings;
     if (!primary.isNull()) rings << Coach::Ring{primary, 0, true};
     int n = 0;
-    for (const auto &a : s ? s->annotations : QList<Annotation>{}) {
+    for (const auto &a : viewedAnnotations()) {
         ++n;
         const QRect r = targetRect(a.target);
         if (r.isNull()) continue;
@@ -1139,7 +1245,8 @@ void Player::render()
     } else if (finished) {
         title_->setText((preview_ ? "Preview complete: " : "Lesson complete: ") + lesson.title);
         // Milestone 5: which steps were done independently and with what help.
-        intro_->setText("What you did:\n" + recapLines(session_).join("\n"));
+        const QString byWorkspace = workspaceRecap(session_);
+        intro_->setText("What you did:\n" + recapLines(session_).join("\n") + (byWorkspace.isEmpty() ? QString() : "\n" + byWorkspace));
     } else {
         title_->setText((preview_ ? "Preview: " : QString()) + lesson.title);
     }
@@ -1223,13 +1330,13 @@ void Player::render()
                                        ? QString("The practice copy for this exercise is not open in the Editor.")
                                        : exerciseProblem_);
             contextButton_->setText("Open a fresh practice copy");
-        } else if (!c->target.isEmpty() && targetRect(c->target).isNull()) {
+        } else if (const QString t = viewedTarget(); !t.isEmpty() && targetRect(t).isNull()) {
             context_ = Context::Target;
-            const auto *info = findTarget(c->target);
-            contextLabel_->setText(!featureTarget(c->target).isEmpty()
-                                       ? "The feature " + featureTarget(c->target) + " is not visible in the Design view. "
+            const auto *info = findTarget(t);
+            contextLabel_->setText(!featureTarget(t).isEmpty()
+                                       ? "The feature " + featureTarget(t) + " is not visible in the Design view. "
                                          "Turn the view, show the feature, or open the practice design."
-                                       : "The control for this step, " + (info ? info->label : c->target) + ", is not visible.");
+                                       : "The control for this step, " + (info ? info->label : t) + ", is not visible.");
             contextButton_->setText("Show target");
         }
     }
@@ -1301,7 +1408,12 @@ void Player::render()
     backButton_->setVisible(running);
     backButton_->setEnabled(running && (session_.reviewing() ? session_.viewed() : session_.current()) > 0);
     continueButton_->setVisible((current && c->complete == "continue") || finished || (attached && passed_)
-                                || (predicting && predictionPassed_));
+                                || (predicting && predictionPassed_) || (current && c->complete == "tour.finished")
+                                || (current && c->complete == "quiz.passed" && quizPassed_));
+    renderPanelQuiz(current ? c : nullptr);
+    if (current && !c->stops.isEmpty())
+        stepText_->setText(QString("%1\n\nStop %2 of %3: %4. %5").arg(c->text).arg(session_.stop() + 1).arg(c->stops.size())
+                               .arg(c->stops[session_.stop()].title, c->stops[session_.stop()].text));
     continueButton_->setText(finished ? "Close" : "Continue");
     pauseButton_->setVisible(running);
     pauseButton_->setText(state == Session::State::Paused ? "Resume" : "Pause");

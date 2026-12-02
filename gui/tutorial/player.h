@@ -214,6 +214,17 @@ public:
     // learner's click (it goes through Shell::dispatch like the toolbar's).
     bool stopRunning();
 
+    // Format version 2 (D-251): the target and tags shown now (a tour's
+    // current stop, else the step's own), and the current quiz. checkQuiz
+    // reads the learner's answer from the quiz view on screen and counts an
+    // attempt; Next after a correct answer completes the step (quiz.passed).
+    QString viewedTarget() const;
+    QList<Annotation> viewedAnnotations() const;
+    bool checkQuizAnswer();
+    bool quizPassed() const { return quizPassed_; }
+    QString quizResult() const { return quizText_; }
+    bool previousStop();
+
     // Dock controls (also reachable by keyboard in the dock).
     bool continueStep();
     bool showHint();
@@ -342,6 +353,15 @@ private:
     qint64 runStart_ = 0;
     bool runningPill_ = false;
     QPointer<QWidget> floatCoach_;   // a Coach
+    // Format version 2: the current quiz's result and its views (card, panel).
+    bool quizPassed_ = false, quizError_ = false;
+    QString quizText_;
+    QPointer<QWidget> actQuiz_, dockQuiz_;   // QuizView
+    quint64 dockQuizToken_ = 0;
+    QWidget *quizBox_ = nullptr;
+    QPushButton *quizCheck_ = nullptr;
+    QLabel *quizLabel_ = nullptr;
+    void renderPanelQuiz(const Step *current);
 };
 
 } // namespace Tutorial
