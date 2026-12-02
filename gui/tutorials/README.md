@@ -589,6 +589,7 @@ Events (id | description)
   challenge.completed | The step's challenge operations are all observed, in order, during this step. Needs challenge.
   tour.finished | The learner chooses Next on the tour's last stop. Needs stops.
   quiz.passed | The learner's answer to the step's quiz is correct, and the learner chooses Next. Needs quiz.
+  try.passed | Every criterion of the step's try passes on a check the learner asked for, and the learner chooses Next. Needs try.
 Checkers (id | field | description)
   integer | exercise.blanks[].check | The blank holds a whole number listed in accept.
   token | exercise.blanks[].check | The blank holds a spelling listed in accept, with its case and whitespace rules.
@@ -601,6 +602,8 @@ Checkers (id | field | description)
   multi | quiz.type | Every correct choice and no wrong one is chosen.
   numeric | quiz.type | The number is within tolerance of answer; feedback names expected wrong values.
   hotspot | quiz.type | The click lands in the correct region of the quiz's target.
+  blank | quiz.type | Each slot in the card's text passes its integer or token check.
+  try criterion | try.criteria[] | A published value or expression is within tolerance of equals (or below, above), a Design value has the text, or an outcome was seen during the step.
 ```
 <!-- catalog:end -->
 

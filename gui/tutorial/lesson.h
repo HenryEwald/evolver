@@ -16,6 +16,7 @@
 #include "tutorial/practice.h"
 #include "tutorial/activity.h"
 #include <QByteArray>
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -57,6 +58,7 @@ struct Step {
     QuizDef quiz;
     CardHints card;
     QString scrim;
+    TryDef tryIt;     // a try step's goal, criteria and checkpoint (kind "try")
     // An answer step's Show solution reveals the answer (recap "revealed").
     bool answerStep() const { return exercise.present() || predict.present() || quiz.present(); }
 };
@@ -73,6 +75,9 @@ struct Lesson {
     QString contentVersion;  // SHA-256 over every file the lesson read
     QString practiceModel;   // optional datafile copied for the learner (absolute)
     QString practiceDesign;  // milestone 4: optional fluid design copied and opened in Design (absolute)
+    // Format version 2: named fixtures a try step's Retry reopens a fresh copy
+    // of, by name (absolute paths, checked like practice.model).
+    QHash<QString, QString> checkpoints;
     QList<Step> steps;
     QStringList files;       // every file read, lesson first
     bool valid() const { return formatVersion >= 1 && formatVersion <= FormatVersion && !steps.isEmpty(); }

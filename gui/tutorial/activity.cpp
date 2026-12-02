@@ -4,6 +4,7 @@
 
 #include <QJsonArray>
 #include <QRegularExpression>
+#include <QJsonObject>
 #include <QSet>
 #include <cmath>
 
@@ -11,7 +12,7 @@ namespace Tutorial {
 
 const QStringList &stepKinds()
 {
-    static const QStringList l = {"read", "tour", "quiz", "blank", "action", "predict", "repair", "challenge", "recap"};
+    static const QStringList l = {"read", "tour", "quiz", "blank", "action", "try", "predict", "repair", "challenge", "recap"};
     return l;
 }
 const QStringList &quizTypes() { static const QStringList l = {"single", "multi", "numeric", "hotspot", "blank"}; return l; }
@@ -286,6 +287,322 @@ QuizResult checkQuiz(const QuizDef &q, const QList<int> &chosen, const QString &
     }
     r.feedback = "This quiz cannot be checked.";
     return r;
+}
+
+// ---- Try it yourself -------------------------------------------------------
+
+const QStringList &tryFields() { static const QStringList l = {"goal", "criteria", "checkpoint", "wrong"}; return l; }
+const QStringList &criterionFields()
+{
+    static const QStringList l = {"label", "value", "text", "equals", "tolerance", "below", "above", "event", "command", "source", "wrong"};
+    return l;
+}
+
+namespace {
+// Recursive descent over: expr = term (('+'|'-') term)*;
+// term = unary (('*'|'/') unary)*; unary = '-' unary | power;
+// power = primary ('^' unary)?; primary = number | path | sqrt(expr) | (expr).
+struct Parser {
+    QString s;
+    int i = 0;
+    const ValueSource *source = nullptr;
+    const MissingReason *why = nullptr;
+    QString error;
+    QStringList paths;
+    bool syntaxOnly = false;
+
+    void skip() { while (i < s.size() && s[i].isSpace()) ++i; }
+    bool eat(QChar c) { skip(); if (i < s.size() && s[i] == c) { ++i; return true; } return false; }
+    bool fail(const QString &m) { if (error.isEmpty()) error = m; return false; }
+
+    bool expr(double *v)
+    {
+        if (!term(v)) return false;
+        for (;;) {
+            if (eat('+')) { double r; if (!term(&r)) return false; *v += r; }
+            else if (eat('-')) { double r; if (!term(&r)) return false; *v -= r; }
+            else return true;
+        }
+    }
+    bool term(double *v)
+    {
+        if (!unary(v)) return false;
+        for (;;) {
+            if (eat('*')) { double r; if (!unary(&r)) return false; *v *= r; }
+            else if (eat('/')) {
+                double r;
+                if (!unary(&r)) return false;
+                if (r == 0 && !syntaxOnly) return fail("division by zero");
+                *v = syntaxOnly ? 1 : *v / r;
+            } else return true;
+        }
+    }
+    bool unary(double *v)
+    {
+        if (eat('-')) { if (!unary(v)) return false; *v = -*v; return true; }
+        return power(v);
+    }
+    bool power(double *v)
+    {
+        if (!primary(v)) return false;
+        if (eat('^')) {
+            double e;
+            if (!unary(&e)) return false;   // right associative: a^b^c = a^(b^c)
+            *v = syntaxOnly ? 1 : std::pow(*v, e);
+        }
+        return true;
+    }
+    bool primary(double *v)
+    {
+        skip();
+        if (i >= s.size()) return fail("the expression ends early");
+        if (eat('(')) {
+            if (!expr(v)) return false;
+            if (!eat(')')) return fail(QString("missing ) at %1").arg(i + 1));
+            return true;
+        }
+        const QChar c = s[i];
+        if (c.isDigit() || c == '.') {
+            const int start = i;
+            while (i < s.size() && (s[i].isDigit() || s[i] == '.')) ++i;
+            if (i < s.size() && (s[i] == 'e' || s[i] == 'E')) {
+                int j = i + 1;
+                if (j < s.size() && (s[j] == '+' || s[j] == '-')) ++j;
+                if (j < s.size() && s[j].isDigit()) { i = j; while (i < s.size() && s[i].isDigit()) ++i; }
+            }
+            bool ok = false;
+            *v = s.mid(start, i - start).toDouble(&ok);
+            return ok ? true : fail("\"" + s.mid(start, i - start) + "\" is not a number");
+        }
+        if (c.isLetter() || c == '_') {
+            const int start = i;
+            while (i < s.size()) {
+                const QChar d = s[i];
+                if (d.isLetterOrNumber() || d == '_' || d == '.' || d == ':') { ++i; continue; }
+                if (d == '[') {
+                    const int close = s.indexOf(']', i);
+                    if (close < 0) return fail("missing ] in a value path");
+                    i = close + 1;
+                    continue;
+                }
+                break;
+            }
+            const QString name = s.mid(start, i - start);
+            if (name == "sqrt") {
+                if (!eat('(')) return fail("sqrt needs (");
+                if (!expr(v)) return false;
+                if (!eat(')')) return fail("missing ) after sqrt");
+                if (*v < 0 && !syntaxOnly) return fail("sqrt of a negative value");
+                *v = syntaxOnly ? 1 : std::sqrt(*v);
+                return true;
+            }
+            skip();
+            if (i < s.size() && s[i] == '(') return fail("unknown function " + name + "; only sqrt is allowed");
+            paths << name;
+            if (syntaxOnly) { *v = 1; return true; }
+            const auto text = (*source)(name);
+            if (!text) {
+                const QString reason = why && *why ? (*why)(name) : QString();
+                return fail(reason.isEmpty() ? name + " is not published" : reason);
+            }
+            bool ok = false;
+            *v = text->trimmed().toDouble(&ok);
+            return ok ? true : fail(name + " is \"" + *text + "\", not a number");
+        }
+        return fail(QString("unexpected \"%1\" at %2").arg(c).arg(i + 1));
+    }
+};
+
+QString formatted(double v)
+{
+    return QString::number(v, 'g', 10);
+}
+} // namespace
+
+std::optional<double> evaluateExpression(const QString &expr, const ValueSource &source, QString *error, const MissingReason &why)
+{
+    Parser p;
+    p.s = expr;
+    p.source = &source;
+    p.why = &why;
+    double v = 0;
+    bool ok = p.expr(&v);
+    p.skip();
+    if (ok && p.i < p.s.size()) ok = p.fail(QString("unexpected \"%1\" at %2").arg(p.s[p.i]).arg(p.i + 1));
+    if (ok && !std::isfinite(v)) ok = p.fail("the value is not finite");
+    if (!ok) {
+        if (error) *error = p.error;
+        return std::nullopt;
+    }
+    return v;
+}
+
+bool validExpression(const QString &expr, QString *error)
+{
+    Parser p;
+    p.s = expr;
+    p.syntaxOnly = true;
+    double v = 0;
+    bool ok = !expr.trimmed().isEmpty() && p.expr(&v);
+    if (expr.trimmed().isEmpty()) p.fail("the expression is empty");
+    p.skip();
+    if (ok && p.i < p.s.size()) ok = p.fail(QString("unexpected \"%1\" at %2").arg(p.s[p.i]).arg(p.i + 1));
+    if (!ok && error) *error = p.error;
+    return ok;
+}
+
+QStringList expressionPaths(const QString &expr)
+{
+    Parser p;
+    p.s = expr;
+    p.syntaxOnly = true;
+    double v = 0;
+    p.expr(&v);
+    return p.paths;
+}
+
+ValueSource publishedSource(const QJsonObject &state, const ValueSource &design)
+{
+    return [state, design](const QString &path) -> std::optional<QString> {
+        if (path.startsWith(QLatin1String("design:"))) return design ? design(path.mid(7)) : std::nullopt;
+        // A body volume the engine reports as not current is not a measurement.
+        if (path.startsWith(QLatin1String("bodies[")) && path.endsWith(QLatin1String(".volume"))
+            && !state.value("volumes_current").toBool(true))
+            return std::nullopt;
+        const QString v = stateValue(state, path);
+        if (v.isNull()) return std::nullopt;
+        return v;
+    };
+}
+
+MissingReason publishedReason(const QJsonObject &state)
+{
+    return [state](const QString &path) {
+        if (path.startsWith(QLatin1String("design:"))) return "the Design document has no " + path.mid(7);
+        if (state.isEmpty()) return QString("the engine has published no state yet");
+        if (path.startsWith(QLatin1String("bodies[")) && path.endsWith(QLatin1String(".volume"))
+            && !state.value("volumes_current").toBool(true))
+            return path + " is not current (the engine has not recomputed the volumes)";
+        return path + " is not published";
+    };
+}
+
+CriterionResult evaluate(const Criterion &c, const ValueSource &source, const QStringList &seenEvents, const MissingReason &why)
+{
+    CriterionResult r;
+    auto failWith = [&](const QString &measured) {
+        r.state = CriterionResult::Fail;
+        r.measured = measured;
+        QString w = c.wrong;
+        r.message = w.isEmpty() ? QString() : w.replace("{value}", measured);
+        return r;
+    };
+    if (!c.event.isEmpty()) {
+        const QRegularExpression command(c.command);
+        for (const auto &seen : seenEvents) {
+            const QString event = seen.section('\t', 0, 0), sent = seen.section('\t', 1);
+            if (event == c.event && (c.command.isEmpty() || command.match(sent).hasMatch())) {
+                r.state = CriterionResult::Pass;
+                r.measured = sent.isEmpty() ? event : sent;
+                return r;
+            }
+        }
+        failWith(QString("not seen"));
+        if (r.message.isEmpty()) r.message = "No matching command has finished during this step.";
+        return r;
+    }
+    if (c.hasText) {
+        const auto v = source(c.value);
+        if (!v) {
+            r.message = "Could not check: " + (why ? why(c.value) : c.value + " is not available");
+            return r;
+        }
+        if (v->trimmed() == c.text.trimmed()) {
+            r.state = CriterionResult::Pass;
+            r.measured = v->trimmed();
+            return r;
+        }
+        return failWith(v->trimmed().isEmpty() ? QString("(none)") : v->trimmed());
+    }
+    QString error;
+    const auto v = evaluateExpression(c.value, source, &error, why);
+    if (!v) {
+        r.message = "Could not check: " + error;
+        return r;
+    }
+    const QString measured = formatted(*v);
+    bool ok = true;
+    if (c.below) ok &= *v < *c.below;
+    if (c.above) ok &= *v > *c.above;
+    if (!c.below && !c.above) ok = std::fabs(*v - c.equals) <= c.tolerance;
+    if (ok) {
+        r.state = CriterionResult::Pass;
+        r.measured = measured;
+        return r;
+    }
+    return failWith(measured);
+}
+
+TryDef parseTry(const QJsonObject &o, const ErrorFn &error)
+{
+    TryDef t;
+    unknownKeys(o, tryFields(), "try.", error);
+    t.goal = o.value("goal").toString();
+    if (t.goal.trimmed().isEmpty()) error("try.goal", "is required");
+    t.checkpoint = o.value("checkpoint").toString();
+    // "wrong" at the try level maps a criterion's label to its text (as in
+    // the plan's example); a criterion's own "wrong" wins.
+    const auto wrongByLabel = o.value("wrong").toObject();
+    if (o.contains("wrong") && !o.value("wrong").isObject()) error("try.wrong", "must be an object of label to text");
+    const auto criteria = o.value("criteria");
+    if (!criteria.isArray() || criteria.toArray().isEmpty()) error("try.criteria", "a try step lists at least one criterion");
+    int n = 0;
+    QSet<QString> labels;
+    for (const auto item : criteria.toArray()) {
+        const QString field = QString("try.criteria[%1]").arg(n++);
+        if (!item.isObject()) { error(field, "must be an object"); continue; }
+        const auto co = item.toObject();
+        unknownKeys(co, criterionFields(), field + ".", error);
+        Criterion c;
+        c.label = co.value("label").toString();
+        c.value = co.value("value").toString();
+        c.hasText = co.contains("text");
+        c.text = co.value("text").toString();
+        c.event = co.value("event").toString();
+        c.command = co.value("command").toString();
+        c.source = co.value("source").toString();
+        c.wrong = co.value("wrong").toString(wrongByLabel.value(c.label).toString());
+        if (c.label.trimmed().isEmpty()) error(field + ".label", "is required");
+        else if (labels.contains(c.label)) error(field + ".label", "duplicate label \"" + c.label + "\"");
+        labels << c.label;
+        if (co.contains("below")) c.below = co.value("below").toDouble();
+        if (co.contains("above")) c.above = co.value("above").toDouble();
+        for (const char *k : {"equals", "tolerance", "below", "above"})
+            if (co.contains(k) && !co.value(k).isDouble()) error(field + "." + k, "must be a number");
+        c.equals = co.value("equals").toDouble();
+        c.tolerance = co.value("tolerance").toDouble(0);
+        if (!c.event.isEmpty()) {
+            if (!c.value.isEmpty() || c.hasText) error(field, "a criterion is an event or a value, not both");
+            if (!c.command.isEmpty() && !QRegularExpression(c.command).isValid())
+                error(field + ".command", "invalid regular expression: " + QRegularExpression(c.command).errorString());
+        } else if (c.value.isEmpty()) {
+            error(field, "a criterion names a value or an event");
+        } else if (c.hasText) {
+            if (!c.value.startsWith(QLatin1String("design:")) && !QRegularExpression("^[A-Za-z_][A-Za-z0-9_.\\[\\]]*$").match(c.value).hasMatch())
+                error(field + ".value", "a text criterion reads one value path");
+        } else {
+            QString why;
+            if (!validExpression(c.value, &why)) error(field + ".value", why);
+            const bool bound = co.contains("below") || co.contains("above");
+            if (!bound && !co.contains("equals")) error(field, "a value criterion has equals and tolerance, below or above, or text");
+            if (!bound && co.contains("equals") && (!co.value("tolerance").isDouble() || c.tolerance < 0))
+                error(field + ".tolerance", "must be a number of at least 0");
+        }
+        t.criteria << c;
+    }
+    for (auto it = wrongByLabel.begin(); it != wrongByLabel.end(); ++it)
+        if (!labels.contains(it.key())) error("try.wrong", "no criterion labelled \"" + it.key() + "\"");
+    return t;
 }
 
 } // namespace Tutorial

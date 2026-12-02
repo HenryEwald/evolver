@@ -99,6 +99,7 @@ const QList<EventInfo> &events()
         // Format version 2 (D-251): tours and quizzes in the coach card.
         {"tour.finished", "The learner chooses Next on the tour's last stop.", false, "stops"},
         {"quiz.passed", "The learner's answer to the step's quiz is correct, and the learner chooses Next.", false, "quiz"},
+        {"try.passed", "Every criterion of the step's try passes on a check the learner asked for, and the learner chooses Next.", false, "try"},
     };
     return list;
 }
@@ -117,6 +118,8 @@ const QList<CheckerInfo> &checkers()
         {"multi", "quiz.type", "Every correct choice and no wrong one is chosen."},
         {"numeric", "quiz.type", "The number is within tolerance of answer; feedback names expected wrong values."},
         {"hotspot", "quiz.type", "The click lands in the correct region of the quiz's target."},
+        {"blank", "quiz.type", "Each slot in the card's text passes its integer or token check."},
+        {"try criterion", "try.criteria[]", "A published value or expression is within tolerance of equals (or below, above), a Design value has the text, or an outcome was seen during the step."},
     };
     return list;
 }
@@ -124,7 +127,7 @@ const QList<CheckerInfo> &checkers()
 const QStringList &lessonFields()
 {
     static const QStringList l = {"format_version", "kind", "id", "title", "summary", "objective",
-                                  "requires", "result", "practice", "modules", "library"};
+                                  "requires", "result", "practice", "modules", "library", "checkpoints"};
     return l;
 }
 const QStringList &moduleFileFields() { static const QStringList l = {"format_version", "kind", "library"}; return l; }
@@ -133,10 +136,10 @@ const QStringList &stepFields()
     static const QStringList l = {"id", "workspace", "title", "text", "target", "complete", "tag",
                                   "annotations", "hints", "hint", "solution", "success", "requires",
                                   "exercise", "feedback", "manual", "predict", "challenge",
-                                  "kind", "stops", "quiz", "card", "scrim"};   // format version 2
+                                  "kind", "stops", "quiz", "card", "scrim", "try"};   // format version 2
     return l;
 }
-const QStringList &version2StepFields() { static const QStringList l = {"kind", "stops", "quiz", "card", "scrim"}; return l; }
+const QStringList &version2StepFields() { static const QStringList l = {"kind", "stops", "quiz", "card", "scrim", "try"}; return l; }
 
 QString inferKind(const Step &s)
 {
@@ -358,6 +361,7 @@ struct Loader {
                 error(path, moduleId, instance, "kind", "unknown kind \"" + s.kind + "\" (" + stepKinds().join(", ") + ")");
         }
         const QString implied = s.kind == "tour" ? "tour.finished" : s.kind == "quiz" ? "quiz.passed"
+                                : s.kind == "try" ? "try.passed"
                                 : s.kind == "read" || s.kind == "recap" ? "continue" : QString();
         s.complete = implied.isEmpty() || o.contains("complete") ? str("complete", true) : implied;
         s.solution = str("solution", false);
@@ -621,6 +625,12 @@ struct Loader {
             if (!o.value("card").isObject()) fieldError("card", "must be an object");
             else s.card = parseCard(o.value("card").toObject(), fieldError);
         }
+        if (o.contains("try")) {
+            if (!o.value("try").isObject()) fieldError("try", "must be an object");
+            else s.tryIt = parseTry(o.value("try").toObject(), fieldError);
+            if (!s.tryIt.checkpoint.isEmpty() && !lesson.checkpoints.contains(s.tryIt.checkpoint))
+                fieldError("try.checkpoint", "no checkpoint \"" + s.tryIt.checkpoint + "\" in the lesson's checkpoints");
+        }
         if (o.contains("scrim")) {
             s.scrim = o.value("scrim").toString();
             if (!scrimNames().contains(s.scrim)) fieldError("scrim", "must be dim, block or none");
@@ -630,6 +640,9 @@ struct Loader {
         if (k == "tour" && s.stops.isEmpty()) fieldError("stops", "a tour step lists its stops");
         if (k != "tour" && o.contains("stops")) fieldError("stops", "only a tour step has stops");
         if (k == "quiz" && !s.quiz.present()) fieldError("quiz", "a quiz step needs a quiz object");
+        if (k == "try" && !s.tryIt.present() && !o.contains("try")) fieldError("try", "a try step needs a try object");
+        if (k != "try" && o.contains("try")) fieldError("try", "only a try step has a try");
+        if (k == "try" && s.complete != "try.passed") fieldError("complete", "a try step completes on \"try.passed\"");
         if (k != "quiz" && o.contains("quiz")) fieldError("quiz", "only a quiz step has a quiz");
         if (k == "tour" && s.complete != "tour.finished") fieldError("complete", "a tour step completes on \"tour.finished\"");
         if (k == "quiz" && s.complete != "quiz.passed") fieldError("complete", "a quiz step completes on \"quiz.passed\"");
@@ -759,6 +772,27 @@ Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const Fil
                     loader.error(path, QString(), QString(), "practice.design",
                                  QFileInfo(lesson.practiceDesign).fileName() + " holds no fluid design");
             }
+        }
+    }
+    // Format version 2: checkpoints, name to fixture, resolved and read like practice.model.
+    const auto checkpoints = root->value("checkpoints");
+    if (!checkpoints.isUndefined()) {
+        if (loader.versions.value(path, 1) < 2)
+            loader.error(path, QString(), QString(), "checkpoints", "needs format_version 2 (this file is version 1)");
+        else if (!checkpoints.isObject() || checkpoints.toObject().isEmpty())
+            loader.error(path, QString(), QString(), "checkpoints", "must be an object of name to fixture path");
+        const auto co = checkpoints.toObject();
+        for (auto it = co.begin(); it != co.end(); ++it) {
+            const QString field = "checkpoints." + it.key();
+            if (!idPattern.match(it.key()).hasMatch())
+                loader.error(path, QString(), QString(), field, "a checkpoint name uses letters, digits, '.', '_' or '-'");
+            if (!it.value().isString() || it.value().toString().isEmpty()) {
+                loader.error(path, QString(), QString(), field, "must be a fixture path relative to the lesson");
+                continue;
+            }
+            const QString fixture = resolvePath(path, it.value().toString());
+            QByteArray bytes;
+            if (loader.read(fixture, &bytes, path, QString(), field)) lesson.checkpoints.insert(it.key(), fixture);
         }
     }
     const auto modules = root->value("modules");

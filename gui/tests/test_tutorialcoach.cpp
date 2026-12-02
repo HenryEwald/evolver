@@ -470,3 +470,151 @@ UNIT_SUITE(tutorialCardBlanks)
         u.check(!bad.valid() && says(dd, c.field, c.text), QString("refused: %1 (%2)").arg(c.name, texts.join("; ")));
     }
 }
+
+// ---- Try definitions and the criteria evaluator (Task 12) -------------------
+#include <QJsonDocument>
+
+UNIT_SUITE(tutorialCriteria)
+{
+    const ValueSource none = [](const QString &) -> std::optional<QString> { return std::nullopt; };
+    QHash<QString, QString> values = {{"a", "2"}, {"b", "3"}, {"x", "1.5"}, {"word", "abc"}};
+    const ValueSource src = [&](const QString &p) -> std::optional<QString> {
+        if (!values.contains(p)) return std::nullopt;
+        return values.value(p);
+    };
+    QString e;
+    auto val = [&](const QString &expr) { e.clear(); const auto v = evaluateExpression(expr, src, &e); return v ? *v : qQNaN(); };
+    u.near(val("1 + 2 * 3"), 7, 1e-12, "* binds tighter than +");
+    u.near(val("(1 + 2) * 3"), 9, 1e-12, "parentheses");
+    u.near(val("2 ^ 3 ^ 2"), 512, 1e-9, "^ is right associative");
+    u.near(val("-2 ^ 2"), -4, 1e-12, "unary minus applies after ^");
+    u.near(val("8 / 4 / 2"), 1, 1e-12, "/ is left associative");
+    u.near(val("sqrt(a * b) + 1e-3"), std::sqrt(6.0) + 1e-3, 1e-12, "sqrt, paths and exponent notation");
+    u.near(val("a - -b"), 5, 1e-12, "a double minus");
+    u.check(!evaluateExpression("1 +", src, &e) && e.contains("ends early"), "an incomplete expression: " + e);
+    u.check(!evaluateExpression("(1 + 2", src, &e) && e.contains("missing )"), "an unclosed parenthesis: " + e);
+    u.check(!evaluateExpression("cos(a)", src, &e) && e.contains("only sqrt"), "no other functions: " + e);
+    u.check(!evaluateExpression("a / (b - 3)", src, &e) && e.contains("division by zero"), "division by zero: " + e);
+    u.check(!evaluateExpression("missing * 2", src, &e) && e.contains("missing is not published"), "an absent path is named: " + e);
+    u.check(!evaluateExpression("word + 1", src, &e) && e.contains("not a number"), "a non-number is named: " + e);
+    u.check(!evaluateExpression("1 2", src, &e) && e.contains("unexpected"), "trailing input: " + e);
+    u.check(validExpression("bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5", &e)
+                && expressionPaths("bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5")
+                       == QStringList({"bodies[1].volume", "parameters[aa].value", "parameters[bb].value"}),
+            "the plan's V* expression is valid and reads three paths");
+    u.check(!validExpression("", &e) && !validExpression("2 *", &e), "empty and incomplete expressions are invalid");
+
+    // Published state: paths, design: paths, stale volumes.
+    const auto state = QJsonDocument::fromJson(R"({"total_energy": "1.2345678901", "volumes_current": true,
+        "bodies": [{"ordinal": 1, "volume": "0.44777"}],
+        "parameters": [{"name": "aa", "value": "1.18809"}, {"name": "bb", "value": "0.79206"}]})").object();
+    const ValueSource design = [](const QString &p) -> std::optional<QString> {
+        if (p == "parameters.AR") return QString("1.5");
+        if (p == "activeShape") return QString("End drop");
+        return std::nullopt;
+    };
+    auto pub = publishedSource(state, design);
+    auto why = publishedReason(state);
+    Criterion vstar;
+    vstar.label = "V* = 0.5";
+    vstar.value = "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5";
+    vstar.equals = 0.5;
+    vstar.tolerance = 1e-3;
+    vstar.wrong = "V* is {value}, the seed volume.";
+    auto r = evaluate(vstar, pub, {}, why);
+    u.check(r.state == CriterionResult::Fail && r.measured.startsWith("0.4905") && r.message == "V* is " + r.measured + ", the seed volume.",
+            "the seed's V* fails and {value} names it: " + r.message);
+    Criterion e1;
+    e1.label = "E*";
+    e1.value = "total_energy";
+    e1.equals = 1.2345678901;
+    e1.tolerance = 1e-12;
+    u.check(evaluate(e1, pub, {}, why).state == CriterionResult::Pass, "a published value within tolerance passes");
+    Criterion bound = e1;
+    bound.below = 2;
+    u.check(evaluate(bound, pub, {}, why).state == CriterionResult::Pass, "below a bound passes");
+    bound.below.reset();
+    bound.above = 2;
+    u.check(evaluate(bound, pub, {}, why).state == CriterionResult::Fail, "above a bound fails when it is not");
+    Criterion ar;
+    ar.label = "AR";
+    ar.value = "design:parameters.AR";
+    ar.equals = 1.5;
+    ar.tolerance = 1e-9;
+    u.check(evaluate(ar, pub, {}, why).state == CriterionResult::Pass, "a design: path is read from the Design document");
+    Criterion shape;
+    shape.label = "shape";
+    shape.value = "design:activeShape";
+    shape.hasText = true;
+    shape.text = "End drop";
+    u.check(evaluate(shape, pub, {}, why).state == CriterionResult::Pass, "a text criterion compares the string");
+    shape.text = "Plug";
+    shape.wrong = "The active shape is {value}.";
+    r = evaluate(shape, pub, {}, why);
+    u.check(r.state == CriterionResult::Fail && r.message == "The active shape is End drop.", "a text mismatch names the value");
+    Criterion th = ar;
+    th.value = "design:parameters.th";
+    r = evaluate(th, pub, {}, why);
+    u.check(r.state == CriterionResult::CouldNotCheck && r.message.contains("Design document has no parameters.th"),
+            "a missing design value could not be checked: " + r.message);
+    QJsonObject stale = state;
+    stale.insert("volumes_current", false);
+    r = evaluate(vstar, publishedSource(stale, design), {}, publishedReason(stale));
+    u.check(r.state == CriterionResult::CouldNotCheck && r.message.contains("not current"),
+            "a volume the engine marks not current gives could not check, never a pass: " + r.message);
+    r = evaluate(e1, publishedSource(QJsonObject(), design), {}, publishedReason(QJsonObject()));
+    u.check(r.state == CriterionResult::CouldNotCheck && r.message.contains("no state"), "no published state: " + r.message);
+    // Event criteria.
+    Criterion solved;
+    solved.label = "fluid_solve finished";
+    solved.event = "engine.commandSucceeded";
+    solved.command = "^\\s*fluid_solve\\b";
+    u.check(evaluate(solved, none, {"engine.commandSucceeded\tg 10"}).state == CriterionResult::Fail,
+            "another command does not satisfy the event criterion");
+    r = evaluate(solved, none, {"engine.commandSucceeded\tg 10", "engine.commandSucceeded\tfluid_solve"});
+    u.check(r.state == CriterionResult::Pass && r.measured == "fluid_solve", "the matching command passes");
+
+    // Parsing and the lesson's checkpoints.
+    MemoryFiles f;
+    f.map["/l/seed.fe"] = "// seed\n";
+    auto tryLesson = [&](const QString &tryJson, const QString &checkpoints) {
+        f.map["/l/lesson.json"] = QString(R"({"format_version": 2, "id": "t", "title": "T", %1 "modules": ["s"],
+            "library": {"s": {"kind": "try", "workspace": "Evolve", "title": "Solve", "text": "Solve it.", "try": %2}}})")
+                                      .arg(checkpoints, tryJson).toUtf8();
+        QList<Diagnostic> dd;
+        auto l = load("/l/lesson.json", &dd, f.reader());
+        return std::make_pair(l, dd);
+    };
+    auto [good, gd] = tryLesson(R"J({"goal": "Solve at V* = 0.5.", "checkpoint": "seed",
+        "criteria": [{"label": "V* = 0.5", "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5", "equals": 0.5, "tolerance": 1e-3},
+                     {"label": "E*", "value": "total_energy / (parameters[aa].value*parameters[bb].value)", "equals": 0.2935, "tolerance": 2e-3,
+                      "source": "research/jaron-2008/reports/problem5.html"},
+                     {"label": "fluid_solve finished", "event": "engine.commandSucceeded", "command": "^\\s*fluid_solve\\b"}],
+        "wrong": {"V* = 0.5": "V* is {value}, the seed volume."}})J", R"("checkpoints": {"seed": "seed.fe"},)");
+    u.check(good.valid() && good.steps[0].kind == "try" && good.steps[0].complete == "try.passed" && good.steps[0].tryIt.criteria.size() == 3
+                && good.checkpoints.value("seed") == "/l/seed.fe" && good.steps[0].tryIt.criteria[0].wrong.contains("{value}"),
+            "the plan's try loads with its checkpoint; try-level wrong text reaches the criterion");
+    struct Case { const char *tryJson, *checkpoints, *field, *text, *name; };
+    const QList<Case> cases = {
+        {R"({"goal": "g", "criteria": []})", "", "try.criteria", "at least one", "no criteria"},
+        {R"({"criteria": [{"label": "a", "value": "1", "equals": 1, "tolerance": 0}]})", "", "try.goal", "is required", "no goal"},
+        {R"({"goal": "g", "criteria": [{"label": "a"}]})", "", "try.criteria[0]", "names a value or an event", "a criterion with nothing"},
+        {R"({"goal": "g", "criteria": [{"label": "a", "value": "1 +", "equals": 1, "tolerance": 0}]})", "", "try.criteria[0].value", "ends early", "a bad expression"},
+        {R"({"goal": "g", "criteria": [{"label": "a", "value": "x"}]})", "", "try.criteria[0]", "equals and tolerance", "a value without equals"},
+        {R"({"goal": "g", "criteria": [{"label": "a", "event": "engine.commandSucceeded", "value": "x"}]})", "", "try.criteria[0]", "not both", "event and value"},
+        {R"({"goal": "g", "criteria": [{"label": "a", "value": "x", "equals": 1, "tolerance": 0}, {"label": "a", "value": "y", "equals": 1, "tolerance": 0}]})", "", "try.criteria[1].label", "duplicate", "duplicate labels"},
+        {R"({"goal": "g", "checkpoint": "other", "criteria": [{"label": "a", "value": "x", "equals": 1, "tolerance": 0}]})", R"("checkpoints": {"seed": "seed.fe"},)", "try.checkpoint", "no checkpoint", "an undeclared checkpoint"},
+        {R"({"goal": "g", "criteria": [{"label": "a", "value": "x", "equals": 1, "tolerance": 0}]})", R"("checkpoints": {"seed": "missing.fe"},)", "checkpoints.seed", "cannot read", "a missing checkpoint fixture"},
+        {R"({"goal": "g", "criteria": [{"label": "a", "value": "x", "equals": 1, "tolerance": 0}], "wrong": {"b": "t"}})", "", "try.wrong", "no criterion labelled", "wrong text for no criterion"},
+    };
+    for (const auto &c : cases) {
+        auto [bad, dd] = tryLesson(c.tryJson, c.checkpoints);
+        QStringList texts;
+        for (const auto &x : dd) texts << x.field + ": " + x.message;
+        u.check(!bad.valid() && says(dd, c.field, c.text), QString("refused: %1 (%2)").arg(c.name, texts.join("; ")));
+    }
+    QList<Diagnostic> d1;
+    f.map["/l/v1.json"] = R"({"format_version": 1, "id": "v", "title": "V", "checkpoints": {"seed": "seed.fe"}, "modules": ["s"],
+        "library": {"s": {"title": "T", "text": "x", "complete": "continue"}}})";
+    u.check(!load("/l/v1.json", &d1, f.reader()).valid() && says(d1, "checkpoints", "needs format_version 2"), "a version 1 lesson cannot declare checkpoints");
+}

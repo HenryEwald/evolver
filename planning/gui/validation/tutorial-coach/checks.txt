@@ -168,3 +168,15 @@ Task 11 (choice blanks and card blanks):
     "vertices" passes; the card blank reports an empty slot, explains "a", passes "Lref". tutorial-author 29/29 (it
     reads the guide's examples), tutorial-exercise 64/64.
   Windows: units, tutorial-coach, tutorial-exercise, tutorial-author, bin/ copies.
+
+Task 12 (try definitions and the criteria evaluator):
+  Units: tutorialCriteria 40/40 (precedence, ^ right-associative, unary minus, errors, the plan's V* expression and its
+    three paths, design: paths, text criteria, bounds below/above, an event criterion with a command pattern, a body
+    volume marked not current gives could not check, no published state gives could not check, {value} in the wrong
+    text, try-level wrong text by label, checkpoints and 10 refused cases). Failed first build (kept): a raw string in
+    the test held ")\"" inside the E* expression; it uses a custom delimiter now. tutorialSchema 19/19 after regenerating.
+  Additions beyond the card's struct: below/above bounds (Task 15 needs "total_energy below a bound"), try-level
+    "wrong" keyed by criterion label (the plan's example), and publishedSource/publishedReason (the stateValue reader
+    plus the volumes_current rule). The evaluator has no other functions than sqrt, and no access to anything but the
+    value source.
+  Windows: units, bin/ copies.

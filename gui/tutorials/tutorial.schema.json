@@ -200,6 +200,57 @@
             ],
             "type": "object"
         },
+        "criterion": {
+            "additionalProperties": false,
+            "description": "One thing a try step checks.",
+            "properties": {
+                "above": {
+                    "type": "number"
+                },
+                "below": {
+                    "type": "number"
+                },
+                "command": {
+                    "description": "A regular expression the command must match (event criteria).",
+                    "type": "string"
+                },
+                "equals": {
+                    "type": "number"
+                },
+                "event": {
+                    "$ref": "#/$defs/event"
+                },
+                "label": {
+                    "description": "Names the criterion in the card.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "source": {
+                    "description": "Where the reference value comes from.",
+                    "type": "string"
+                },
+                "text": {
+                    "description": "The expected text of a string value.",
+                    "type": "string"
+                },
+                "tolerance": {
+                    "minimum": 0,
+                    "type": "number"
+                },
+                "value": {
+                    "description": "An expression over published values (+ - * / ^, sqrt, parentheses), or a design: path with text.",
+                    "type": "string"
+                },
+                "wrong": {
+                    "description": "Shown when it fails; {value} is the measured value.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "label"
+            ],
+            "type": "object"
+        },
         "edit": {
             "additionalProperties": false,
             "description": "One edit that turns a source into a template.",
@@ -272,7 +323,8 @@
                 "prediction.explained",
                 "challenge.completed",
                 "tour.finished",
-                "quiz.passed"
+                "quiz.passed",
+                "try.passed"
             ]
         },
         "exercise": {
@@ -381,6 +433,13 @@
             "additionalProperties": false,
             "description": "A lesson file.",
             "properties": {
+                "checkpoints": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Format version 2: name to fixture, relative to this file.",
+                    "type": "object"
+                },
                 "format_version": {
                     "$ref": "#/$defs/formatVersion"
                 },
@@ -842,6 +901,7 @@
                         "quiz",
                         "blank",
                         "action",
+                        "try",
                         "predict",
                         "repair",
                         "challenge",
@@ -900,6 +960,9 @@
                     "description": "The step's heading.",
                     "minLength": 1,
                     "type": "string"
+                },
+                "try": {
+                    "$ref": "#/$defs/try"
                 },
                 "workspace": {
                     "enum": [
@@ -1005,6 +1068,41 @@
             "required": [
                 "target",
                 "title"
+            ],
+            "type": "object"
+        },
+        "try": {
+            "additionalProperties": false,
+            "description": "Try it yourself: a goal and the criteria that measure it.",
+            "properties": {
+                "checkpoint": {
+                    "description": "A lesson checkpoint Retry reopens a fresh copy of.",
+                    "type": "string"
+                },
+                "criteria": {
+                    "description": "Checked on Check my result.",
+                    "items": {
+                        "$ref": "#/$defs/criterion"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "goal": {
+                    "description": "What the learner does.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "wrong": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Criterion label to the text shown when it fails.",
+                    "type": "object"
+                }
+            },
+            "required": [
+                "goal",
+                "criteria"
             ],
             "type": "object"
         }

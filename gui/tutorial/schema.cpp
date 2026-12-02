@@ -176,6 +176,25 @@ QJsonObject schema()
                                 {"text", text("blank: a sentence or formula with {{blank:ID}} slots.")},
                                 {"blanks", listOf(ref("blank"), "blank: the slots, judged by integer or token checks.", 1)}},
                                {"type", "question"}, "A quiz in the coach card."));
+    defs.insert("criterion", object({{"label", nonEmpty("Names the criterion in the card.")},
+                                     {"value", text("An expression over published values (+ - * / ^, sqrt, parentheses), "
+                                                    "or a design: path with text.")},
+                                     {"text", text("The expected text of a string value.")},
+                                     {"equals", QJsonObject{{"type", "number"}}},
+                                     {"tolerance", QJsonObject{{"type", "number"}, {"minimum", 0}}},
+                                     {"below", QJsonObject{{"type", "number"}}},
+                                     {"above", QJsonObject{{"type", "number"}}},
+                                     {"event", ref("event")},
+                                     {"command", text("A regular expression the command must match (event criteria).")},
+                                     {"source", text("Where the reference value comes from.")},
+                                     {"wrong", text("Shown when it fails; {value} is the measured value.")}},
+                                    {"label"}, "One thing a try step checks."));
+    defs.insert("try", object({{"goal", nonEmpty("What the learner does.")},
+                               {"criteria", listOf(ref("criterion"), "Checked on Check my result.", 1)},
+                               {"checkpoint", text("A lesson checkpoint Retry reopens a fresh copy of.")},
+                               {"wrong", QJsonObject{{"type", "object"}, {"additionalProperties", QJsonObject{{"type", "string"}}},
+                                                     {"description", "Criterion label to the text shown when it fails."}}}},
+                              {"goal", "criteria"}, "Try it yourself: a goal and the criteria that measure it."));
     defs.insert("card", object({{"placement", QJsonObject{{"enum", array(cardPlacementNames())}}},
                                 {"width", QJsonObject{{"type", "integer"}, {"minimum", 300}, {"maximum", 420}}}},
                                {}, "Hints for the coach card."));
@@ -186,6 +205,7 @@ QJsonObject schema()
         {"quiz", ref("quiz")},
         {"card", ref("card")},
         {"scrim", QJsonObject{{"enum", array(scrimNames())}, {"description", "Format version 2: dim (default), block or none."}}},
+        {"try", ref("try")},
         {"workspace", QJsonObject{{"enum", array(workspaceNames())}}},
         {"title", nonEmpty("The step's heading.")},
         {"text", nonEmpty("One instruction.")},
@@ -228,6 +248,8 @@ QJsonObject schema()
                                                            {"design", text("A fluid design copied for the learner and opened in Design.")}},
                                                           {}, "Practice fixtures, relative to this file.")},
                                       {"modules", listOf(ref("moduleRef"), "The lesson's modules, in order.", 1)},
+                                      {"checkpoints", QJsonObject{{"type", "object"}, {"additionalProperties", QJsonObject{{"type", "string"}}},
+                                                                  {"description", "Format version 2: name to fixture, relative to this file."}}},
                                       {"library", ref("library")}},
                                      {"format_version", "id", "title", "modules"}, "A lesson file."));
     defs.insert("moduleFile", object({{"format_version", ref("formatVersion")},
