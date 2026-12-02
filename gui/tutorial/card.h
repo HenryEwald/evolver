@@ -1,0 +1,99 @@
+#pragma once
+// Guided tutorials, overlay coach: the floating card that presents a step
+// beside its target (overlay-coach-plan.md section 1, "The coach card";
+// D-251). It follows #coach in overlay-coach-mockup.html: a progress bar
+// along the top, an accent "STEP n OF m · KIND" label with the lesson map
+// and Pause buttons, a short title, one or two sentences, the step's own
+// activity controls, a feedback strip, and a footer with Back, up to three
+// help links and the primary action.
+//
+// The card only presents. Its callbacks are the same Player methods the
+// Lesson panel's buttons call; it sends nothing to the engine. Colours come
+// from the widget palette and its Highlight (the accent), so light, dark
+// and high-contrast themes all work.
+#include <QFrame>
+#include <QPointer>
+#include <QString>
+#include <QStringList>
+#include <functional>
+
+class QLabel;
+class QProgressBar;
+class QPushButton;
+class QToolButton;
+class QVBoxLayout;
+class QHBoxLayout;
+
+namespace Tutorial {
+
+class Card : public QFrame
+{
+public:
+    enum class Feedback { None, Correct, TryAgain, CouldNotCheck, Info };
+
+    explicit Card(QWidget *window);
+
+    // progress is 0-1000; step "STEP 4 OF 12 · TRY IT" is built from the parts.
+    void setStep(int number, int total, const QString &kind, double progress);
+    void setStepLabel(const QString &text);   // a free label (introduction, recap)
+    void setTitle(const QString &);
+    void setText(const QString &);            // rich text
+    // The step's activity controls; the card owns the widget and deletes the
+    // previous one. nullptr clears the slot.
+    void setActivity(QWidget *);
+    QWidget *activity() const { return activity_; }
+    void setFeedback(Feedback, const QString &text);
+    Feedback feedbackState() const { return feedback_; }
+    QString feedbackText() const;
+    void setPrimary(const QString &text, bool enabled);
+    void setBack(bool visible, bool enabled);
+    void setHelp(const QStringList &labels);   // up to three link buttons
+    // 360 dp by default, clamped to 300-420.
+    void setCardWidth(int dp);
+
+    std::function<void()> onPrimary, onBack, onMap, onPause;
+    std::function<void(int)> onHelp;
+
+    // A card the learner dragged stays where it was put for that target
+    // until the target moves to another workspace (the player clears it).
+    void setDragKey(const QString &key) { dragKey_ = key; }
+    QString draggedFor() const { return dragged_ ? dragKey_ : QString(); }
+    QPoint draggedPos() const { return draggedPos_; }
+    void clearDrag() { dragged_ = false; }
+
+    QPushButton *primaryButton() const { return primary_; }
+    QPushButton *backButton() const { return back_; }
+    QLabel *titleLabel() const { return title_; }
+    QLabel *textLabel() const { return text_; }
+    QLabel *stepLabel() const { return step_; }
+    QProgressBar *progressBar() const { return progress_; }
+    QToolButton *mapButton() const { return map_; }
+    QToolButton *pauseButton() const { return pause_; }
+    void setPaused(bool);
+
+    static QString kindLabel(const QString &kind);   // "TRY IT", "QUIZ", ...
+    static QString kindIcon(const QString &kind);
+
+protected:
+    bool eventFilter(QObject *, QEvent *) override;
+    void changeEvent(QEvent *) override;
+
+private:
+    void restyle();
+    QProgressBar *progress_ = nullptr;
+    QLabel *icon_ = nullptr, *step_ = nullptr, *title_ = nullptr, *text_ = nullptr, *feedbackLabel_ = nullptr;
+    QToolButton *map_ = nullptr, *pause_ = nullptr;
+    QWidget *header_ = nullptr;
+    QVBoxLayout *slot_ = nullptr;
+    QPointer<QWidget> activity_;
+    QPushButton *back_ = nullptr, *primary_ = nullptr;
+    QList<QPushButton *> help_;
+    Feedback feedback_ = Feedback::None;
+    bool styling_ = false;
+    // Dragging by the header.
+    bool pressing_ = false, dragged_ = false;
+    QPoint pressOffset_, draggedPos_;
+    QString dragKey_;
+};
+
+} // namespace Tutorial

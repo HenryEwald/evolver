@@ -23,3 +23,8 @@ Task 3 (coach overlay replaces the outline layer):
   primary()/placements()/notes() kept). Scrim policy None in this card.
   Routes: run after the first full Linux build (see "Linux routes" below).
   Windows: the five tutorial routes with regressions.ps1, bin/ copies.
+
+Task 4 (coach card widget):
+  Compile: tutorial/card.cpp -fsyntax-only with the build-gui flags: no errors. Not wired to the player in this card.
+  Routes: the five tutorial routes, after the first full Linux build (unchanged behaviour expected).
+  Windows: the five tutorial routes, bin/ copies.
