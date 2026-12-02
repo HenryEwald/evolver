@@ -1,0 +1,100 @@
+Guided tutorials milestone 2 (D-246), native Windows, 2026-11-28
+Build: build-gui-main (Qt 6.8.3, MinGW 13.1.0); engine bin/evolver-engine.exe (2.70a)
+Unit: 286 suites, 10305 passed, 0 failed (66 tutorial checks)
+Routes: tutorial 59/59 at 100% and at QT_SCALE_FACTOR=2; control-ledger 38/38; workspace-navigation 177/177; design-workspace 127/127; workspace-visual 231/231 (first attempt 230/231: '150% Dark 911x512 Evolve: Ctrl+L focuses the visible command input', a focus check while routes ran in parallel; passed on retry)
+Not run: the full regression matrix, CLI smoke (engine unchanged), installer package (not rebuilt).
+
+--- tutorial route, 100% ---
+PASS real engine ready with the start model
+PASS real Qt window exposed
+PASS the shell owns one tutorial player and dock
+Help > Tutorials: First run in Evolve | Tour of the Design workspace | Open lesson file...
+PASS Help > Tutorials lists both bundled lessons and Open lesson file
+PASS the Editor opens fe/cube.fe for its document targets
+catalog workspace.bar (any, workspaceBar): 0,27 1600x33
+catalog workspace.evolve (any, workspaceEvolve): 8,30 93x27
+catalog workspace.editor (any, workspaceEditor): 105,30 93x27
+catalog workspace.design (any, workspaceDesign): 202,30 93x27
+catalog search.actions (any, ribbonSearch): 1331,0 269x27
+catalog evolve.viewport (Evolve, modelViewport): 236,103 836x598
+catalog evolve.step (Evolve, stepAction): 324,64 35x35
+catalog evolve.run (Evolve, runAction): 495,64 66x35
+catalog evolve.runCount (Evolve, runCount): 422,68 72x27
+catalog evolve.stop (Evolve, stopAction): 562,64 35x35
+catalog evolve.modelTree (Evolve, model): 0,103 230x598
+catalog evolve.inspector: shown on request
+catalog evolve.inspector (Evolve, inspector): 1240,103 360x598
+catalog evolve.console (Evolve, console): 0,707 1600x180
+catalog evolve.history: shown on request
+catalog evolve.history (Evolve, history): 0,700 1600x187
+catalog evolve.panelRail (Evolve, evolvePanelRail): 1072,103 162x591
+catalog evolve.openModel (Evolve, openModelAction): 245,64 35x35
+catalog design.viewport (Design, modelViewport): 0,192 1264x739
+catalog design.ribbon (Design, designRibbon): 4,64 1592x124
+catalog design.ribbonTabs (Design, designRibbonTabs): 8,95 317x26
+catalog design.browser (Design, designBrowser): 8,200 227x156
+catalog design.properties (Design, designProperties): 1270,192 330x31
+catalog design.history (Design, designHistory): 8,887 1248x36
+catalog design.documentStrip (Design, designDocumentStrip): 8,64 1584x30
+catalog design.applyOpenEvolve (Design, ribbonApplyOpenEvolve): 1416,64 176x27
+catalog editor.tabs (Editor, ideTabs): 301,132 712x28
+catalog editor.projectTree (Editor, ideProjectTree): 283,155 14x200
+catalog editor.applyOpenEvolve (Editor, ideApplyOpenEvolve): 1106,132 156x27
+catalog editor.activity (Editor, ideActivity): 0,132 35x778
+PASS every catalog target resolves to a visible control in its workspace
+PASS an invalid lesson does not open
+PASS the diagnostic names the file, module, field and the unknown target: bad-lesson.json, module a, field target: unknown target "evolve.nothing"
+PASS the dock lists the diagnostic and offers no Start
+PASS the Design tour opens
+PASS the introduction shows the objective and Start, with nothing to resume
+PASS Start enters the first step
+PASS the overlay is shown and never takes input
+PASS step 1 outlines the workspace bar
+PASS the dock lists the three attached explanations in order
+PASS Continue completes the reading step
+PASS an action step offers no Continue and says what completes it
+PASS clicking the highlighted Design button switches workspace and completes the step
+PASS the dock stays open across the workspace change
+PASS the ribbon step resolves the Design ribbon
+PASS Continue moves to the browser step
+PASS both annotated Design controls resolve
+browser tag 244,247; properties tag 1324,502
+PASS tags stay inside the window and clear of each other
+PASS captured the Design browser step
+PASS Back reviews the previous step without changing the current one
+PASS Return to the current step
+PASS Pause hides the overlay
+PASS Resume returns to the step
+PASS after a resize the target is re-resolved inside the window
+PASS the Design tour finishes
+PASS the recap lists the steps and offers Close
+PASS the Design tour sent no command to the engine
+PASS Close hides the dock and overlay
+PASS engine ready before the Evolve lesson
+PASS the Evolve lesson opens
+PASS Start says it opens a practice model
+PASS Start loads a learner-owned practice copy through the open route: C:\Users\Henry\Documents\Research\evolver\build-gui-main\regressions\tutorial\practice\evolve-first-run\cube.fe
+PASS the practice copy matches the bundled fixture
+PASS the practice copy is writable by the learner
+PASS captured the workspace-bar step with three tags
+PASS the three reading steps continue to Take one iteration
+PASS the current step is the Step instance
+PASS captured the Evolve Step step
+PASS the outline is on the toolbar's Step button
+PASS pause before Step
+PASS the paused Step still reaches the engine through the ordinary route
+PASS a Step while paused does not complete the step
+PASS resume
+PASS the learner's own Step completes the step after the engine reply
+PASS the completed step's explanation is shown
+PASS a hint is shown on request and marks the step assisted
+PASS Run is on the toolbar
+PASS Run completes the Run step
+energy after the lesson's Step and Run: 5.1124931277273991
+PASS a hidden target offers Show target, which opens its dock
+PASS Exit closes the lesson
+PASS reopening offers to resume at the saved step
+PASS Resume restores the step, completed and assisted record
+PASS resuming with the practice model still loaded sends nothing
+PASS the Evolve lesson finishes and the recap marks the assisted step
+RESULT PASS

@@ -7,6 +7,7 @@
 // which tools are shown. An explicit Open can share its accepted datafile
 // with the other workspaces, including pages built on first entry.
 #include "shell.h"
+#include "tutorial/player.h"
 #include "engine.h"
 #include "workspacebar.h"
 #include "ribbon.h"
@@ -93,6 +94,8 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         if(back && back->isVisible() && back->isEnabled() && back->focusPolicy()!=Qt::NoFocus)
             back->setFocus(Qt::OtherFocusReason);
     }
+    if(tutorial && workspace()==target)
+        tutorial->workspaceShown(target==Workspace::Evolve?"Evolve":target==Workspace::Editor?"Editor":"Design");
     return workspace()==target;
 }
 
@@ -161,6 +164,7 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
         if(!sketchEditing.isEmpty()) return refuse(QStringLiteral("finish the sketch first"));
         if(designPath.isEmpty()) return refuse(QStringLiteral("save the design before Apply"));
         const quint64 id=handoff.begin(origin,designPath,engineId,engine->stateGeneration,modelLoadRecord,navigationEpoch);
+        if(tutorial) tutorial->handoffBegan(origin,designPath);
         handoffMessage=QStringLiteral("Validating %1 before Apply...").arg(QFileInfo(designPath).fileName());
         if(!previewDesignStudy(true,id)) {
             if(handoff.pending() && handoff.current().id==id) resolveHandoff(handoff.fail(id,studyStatus));
@@ -178,6 +182,7 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
         const QString path=editorWorkspace->pathAt(index);
         const int before=int(historyRecords.size());
         const quint64 id=handoff.begin(origin,path,engineId,engine->stateGeneration,modelLoadRecord,navigationEpoch);
+        if(tutorial) tutorial->handoffBegan(origin,path);
         QString problem;
         // The Editor's own Apply: its save prompt, its availability rules and
         // its load through applyEditorFile and openModel.
@@ -226,6 +231,7 @@ void Shell::resolveHandoff(Handoff::Outcome outcome)
     switch(outcome) {
     case Outcome::Applied:
         handoffMessage=QStringLiteral("Applied %1.").arg(name);
+        if(tutorial) tutorial->handoffApplied(request.origin,request.path,request.hash);
         break;
     case Outcome::AppliedStay:
         handoffMessage=QStringLiteral("Applied %1; you chose another workspace, so Evolve was not opened.").arg(name);
@@ -242,6 +248,8 @@ void Shell::resolveHandoff(Handoff::Outcome outcome)
     case Outcome::None:
         break;
     }
+    // A tutorial Apply step stays open on any other outcome, with the reason.
+    if(tutorial && outcome!=Outcome::Applied) tutorial->handoffEnded(handoffMessage);
     if(transcript) transcript->appendPlainText("[Apply and open Evolve: "+handoffMessage+"]");
     // D-244 stage 6: the outcome reaches assistive technology too; a refusal
     // interrupts, a success waits its turn.

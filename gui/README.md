@@ -2269,3 +2269,121 @@ command text and parsers are pure functions in `criticalpoint.cpp` (namespace
   Convergence monitor, classifies catbody (Minimum) and a stretched catenoid
   (Saddle, index 1), shows and restores mode 1, perturbs and loads the lower
   side, and checks after each step that the surface is put back exactly.
+
+## Guided tutorials
+
+Help > Tutorials opens a lesson in the Tutorial dock (milestone 2 of
+`planning/gui/tutorial-preview/tutorial-system-plan.md`, D-246). The lesson
+format and the target and event catalog are described in `tutorials/README.md`.
+The loader, validator and session controller are pure logic in `tutorial/`
+(`lesson.cpp`, `session.cpp`, `placement.cpp`), tested by
+`tests/test_tutorial.cpp`. The native player (`tutorial/player.cpp`) owns the
+dock and a transparent overlay that never takes input. It resolves catalog
+targets by the production object names and completes steps from events the
+shell reports: workspace switches, a command sent and its outcome, and Apply and
+open Evolve. It sends no engine command. Start opens a practice copy through
+`Shell::openModel`, so the copy is recorded in History like any other open.
+
+- Bundled lessons: `tutorials/evolve-first-run.json` (Evolve only, with a
+  practice `cube.fe`) and `tutorials/design-tour.json` (Design only). Both use
+  the shared modules in `tutorials/common.json`. They are compiled in as
+  `:/tutorials/...` resources.
+- Progress is stored per lesson in the GUI settings (`tutorials/progress/<id>`)
+  with the lesson's content hash, so an edited lesson starts again.
+- The Tutorial dock has the `workspaceIndependent` property. Design and Editor
+  entry and Evolve panel collapse leave it as it is, and a layout restore puts
+  it back while a lesson runs.
+- Run the gate with `--verify-tutorial <directory>`. It checks every catalog
+  target in its workspace, an invalid lesson's diagnostics, the Design tour end
+  to end, and the Evolve lesson with its practice model. In the Evolve lesson,
+  a Step taken while paused does not complete the step, and the learner's own
+  Step and Run do.
+
+### Editor exercises (milestone 3, D-247)
+
+A step with an `exercise` opens a learner-owned practice copy of a fixture
+template in the real Editor. The pure logic is `tutorial/exercise.cpp`
+(template instantiation, blank ranges in UTF-8 bytes, the integer, token and
+engine checkers), tested by `tests/test_tutorialexercise.cpp`.
+`tutorial/exerciseview.cpp` attaches the blanks to one `FeEditor`: it follows
+every Scintilla change, draws a filled blank with indicator 26 and an empty one
+on a transparent layer over the viewport, and binds F8 and Shift+F8 to the next
+and previous blank. It edits no text, so typing, paste and Undo are the
+Editor's own.
+
+- Check answer reports lost, empty and invalid blanks first, then wrong ones,
+  earliest in the document first. An exercise with `engine` checks then loads
+  the learner's current text in an `Authoring::DisposableValidation`, the
+  process the Editor's preview uses, in the practice copy's folder. It compares
+  a published state value, such as `bodies[1].target_volume`, with the target
+  and tolerance. The live session, its model and History are never touched.
+- A check is cancelled by an edit, a pause, a step change or Exit. A late reply
+  carries the step token and the document revision, so it cannot complete
+  another step or a changed text. Missing engines and timeouts report "could
+  not check"; a source the engine rejects reports "try again" with the engine's
+  first error.
+- Exit keeps the practice document open. Saved progress includes the blank
+  ranges and a SHA-256 of the text; Resume reattaches them only to the same
+  text, and otherwise offers a fresh copy. Deleting the text around a blank loses
+  it; Restore opens a fresh copy under a new name and the old document keeps
+  the learner's text.
+- Bundled lesson: `tutorials/editor-first-datafile.json` with
+  `tutorials/fixtures/cube-exercise.fe`. Run the gate with
+  `--verify-tutorial-exercise <directory>`.
+
+### The cross-workspace tube lesson (milestone 4, D-248)
+
+`tutorials/tube-first-step.json` goes from Design to a first iteration. Its
+`practice.design` (`tutorials/fixtures/elliptic-tube.fe`, a copy of template
+17) is copied to the learner's folder and opened through `Shell::openDesign`,
+so an unsaved design gets the usual prompt; nothing is loaded.
+
+- Feature pins: a `feature:NAME` target is resolved by
+  `Shell::tutorialFeatureRect` (`tutorial/tutorialshell.cpp`). It projects the
+  feature's triangle centroids with the viewport's own matrices and accepts a
+  point only when `Fluid::pickDesign` hits the same feature there and no other
+  widget covers it. The result is cached per feature by camera, size, scene and
+  design hash. A suppressed, hidden or occluded feature has no pin.
+- Detach: `Shell::detachDesignStudy` reports to the player, which completes the
+  step only when the design is the lesson's practice copy and the Editor shows
+  exactly its generated source. The bytes are kept in
+  `<practice>/<lesson>/detached/`.
+- An exercise with `"document": "detached"` is built from those bytes. Its
+  `edits` (a regular expression that must match once, and a replacement with
+  markers) place the blanks; a changed source is refused, not guessed at.
+- `evolve.appliedPracticeShown` counts only an Apply and open Evolve begun during
+  the step whose load read the last passed practice copy with the SHA-256 of the
+  checked text. Another document, a failed load, or an Apply that finishes while
+  paused leaves the step open with the reason. `evolve.appliedDocumentShown`
+  now also needs the Apply to begin during its step.
+- Run the gate with `--verify-tutorial-tube <directory>`. It also compares the
+  energy after the lesson's iterations with a fresh `evolver.exe` run of the
+  same practice copy.
+
+### Independent practice and author tools (milestone 5, D-249)
+
+Pure logic in `tutorial/practice.cpp` (prediction judgement, challenge
+progress, command classification, recap classes) and `tutorial/schema.cpp`
+(the JSON Schema and catalog listing generated from `lesson.cpp`), tested by
+`tests/test_tutorialpractice.cpp`. The author catalog view is
+`tutorial/catalogview.cpp`.
+
+- `predict`: the player reads the published value (`Host::publishedState`,
+  `Host::stateRevision`) when the counted run is sent and from the next
+  snapshot after it. It sends nothing itself.
+- An exercise with `repair` uses the Editor's own Problems rows
+  (`Host::problems`, `Host::showProblem`) and the disposable check.
+- `challenge`: operations from `classifyCommand` of the learner's successful
+  commands; nothing is outlined.
+- `manual`: a `doc/` page and anchor resolved by `Actions::manualUrl`; the
+  recap uses the per-step help the session records.
+- Help > Tutorials > Validate and preview lesson and Author catalog. Ctrl+Alt+T
+  focuses the dock.
+- Bundled lessons: `evolve-predict.json`, `editor-repair.json` (fixture
+  `fixtures/cube-repair.fe`) and `evolve-transfer.json`. The schema is
+  `tutorials/tutorial.schema.json`; regenerate it with
+  `EVOLVER_WRITE_TUTORIAL_SCHEMA=gui/tutorials/tutorial.schema.json evolver-gui-unit`.
+- Gates: `--verify-tutorial-practice <directory>` (the three activities, recap,
+  catalog, Validate and preview) and `--verify-tutorial-author <directory>` (a
+  lesson written only from the guide's examples, replayed keyboard-only; also
+  run it with `QT_SCALE_FACTOR=2`). Both run serially.

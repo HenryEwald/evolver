@@ -1,3 +1,5 @@
+#include "../tutorial/player.h"
+#include "ide/feeditor.h"
 #include "ide/editorworkspace.h"
 #include "ide/documentstate.h"
 #include "ide/programrunner.h"
@@ -1104,10 +1106,16 @@ bool Shell::detachDesignStudy()
     // document; nothing is loaded until the user applies it.
     buildEditorWorkspace();
     const QString title=(designPath.isEmpty()?QStringLiteral("design"):QFileInfo(designPath).completeBaseName())+".fe";
-    editorWorkspace->newDocument(Ide::DocumentState::fromBytes(source).text(),false,title);
+    const QString text=Ide::DocumentState::fromBytes(source).text();
+    editorWorkspace->newDocument(text,false,title);
     loadedDesignHash.clear();loadedDesignPath.clear();loadedDesignGeneration=0;
     ghostCandidatePath.clear();ghostCandidateGeneration=0;viewport->setGhostScene({});
-    selectWorkspace(Workspace::Editor);return true;
+    selectWorkspace(Workspace::Editor);
+    // A tutorial step completes only when the Editor shows exactly this
+    // design's source (tutorial plan milestone 4).
+    if(tutorial) tutorial->documentDetached(designPath,source,
+        editorMode && editorWorkspace->currentEditor() && editorWorkspace->currentEditor()->text()==text);
+    return true;
 }
 
 Fluid::LifecycleFacts Shell::designFacts() const

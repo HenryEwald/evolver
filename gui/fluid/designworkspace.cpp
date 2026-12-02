@@ -987,7 +987,8 @@ void Shell::setDesignMode(bool on)
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
-            dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock || dock == designResearchDock)
+            dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock || dock == designResearchDock
+            || dock->property("workspaceIndependent").toBool())   // the Tutorial dock follows the learner
             continue;
         if(on) {
             dock->setProperty("beforeDesignVisible",dock->isVisible());

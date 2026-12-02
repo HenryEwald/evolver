@@ -1,0 +1,258 @@
+#pragma once
+// Guided tutorials: the native player (tutorial-system-plan.md, milestone 2).
+//
+// The player owns the Tutorial dock and a transparent overlay over the main
+// window. It resolves catalog targets to the production widgets by object
+// name, outlines the step's primary target, attaches its annotation tags and
+// completes steps from outcome events the shell reports. It sends nothing to
+// the engine itself: Start opens a practice model through the host's own open
+// route (an explicit learner operation), and every step is completed by the
+// learner using the ordinary controls (D-031 single dispatcher).
+#include "tutorial/session.h"
+#include "tutorial/exercise.h"
+#include "tutorial/practice.h"
+#include <QJsonObject>
+#include <QMetaObject>
+#include <QObject>
+#include <QPointer>
+#include <QRect>
+#include <functional>
+#include <memory>
+
+class QAbstractButton;
+class QComboBox;
+class QAction;
+class QDockWidget;
+class QLabel;
+class QListWidget;
+class QMainWindow;
+class QPushButton;
+class QCheckBox;
+class QTimer;
+class QWidget;
+namespace Ide { class FeEditor; }
+namespace Authoring { class DisposableValidation; }
+
+namespace Tutorial {
+
+class Overlay;
+class ExerciseView;
+
+class Player : public QObject
+{
+public:
+    struct Host {
+        QMainWindow *window = nullptr;
+        std::function<QString()> workspace;                  // "Evolve", "Editor", "Design"
+        std::function<bool(const QString &)> selectWorkspace;
+        std::function<bool()> modelPresent;
+        std::function<QString()> loadedModel;                 // absolute path or empty
+        std::function<bool(const QString &path)> openModel;   // the shell's own open route
+        // Milestone 3: Editor practice documents and the disposable engine
+        // that checks them (the Editor's own preview route, never the session).
+        std::function<Ide::FeEditor *(const QString &path, QString *why)> openDocument;   // opens or shows it
+        std::function<bool(const QString &path)> documentOpen;
+        std::function<QString()> engineExecutable;
+        // Milestone 4: the practice design and its features. openDesign is
+        // the shell's own Open design route (with its unsaved-changes prompt);
+        // designPath is the open Design document; featureRect asks the Design
+        // view where it draws a visible point of the named feature (window
+        // coordinates, null when the feature is absent, hidden or occluded).
+        std::function<bool(const QString &path)> openDesign;
+        std::function<QString()> designPath;
+        std::function<QRect(const QString &feature)> featureRect;
+        std::function<void(QDockWidget *)> revealDock;      // shows (and renders) a closed panel
+        // Milestone 5. publishedState is the engine's last state snapshot
+        // (protocol v1 values) and stateRevision its revision, read and never
+        // requested; problems lists a document's Problems messages in row
+        // order and showProblem selects one and goes to it; manualUrl maps a
+        // "page.htm#anchor" to the local manual (empty when not installed).
+        std::function<QJsonObject()> publishedState;
+        std::function<quint64()> stateRevision;
+        std::function<QStringList(const QString &path)> problems;
+        std::function<bool(const QString &path, int row)> showProblem;
+        std::function<QString(const QString &page)> manualUrl;
+    };
+
+    explicit Player(Host host, QObject *parent = nullptr);
+    ~Player() override;
+
+    // Loads and validates a lesson; on failure the dock lists the diagnostics.
+    bool open(const QString &path, QList<Diagnostic> *diagnostics = nullptr);
+    // Milestone 5, Validate and preview: opens the lesson for its author. The
+    // dock adds Validate again and a step picker; a preview starts at any step
+    // with the lesson's practice fixtures and saves no progress.
+    bool openForAuthor(const QString &path, QList<Diagnostic> *diagnostics = nullptr);
+    bool validateAgain();
+    bool preview(int index);
+    bool authoring() const { return author_; }
+    bool previewing() const { return preview_; }
+    // Starts (or resumes) the open lesson. With a practice model, a fresh
+    // learner-owned copy is opened first; false if the host refused it.
+    bool start(bool resume = false, int from = 0);
+    void close();
+
+    // Outcome events from the shell.
+    void workspaceShown(const QString &name);
+    void commandSent(const QString &origin, const QString &command);
+    void commandFinished(const QString &outcome);
+    // Milestone 4: Detach and Apply outcomes, each matched to this lesson's
+    // documents. `designPath` is the Design document Detach generated from and
+    // `source` the bytes it opened; `opened` says the Editor shows exactly them.
+    void documentDetached(const QString &designPath, const QByteArray &source, bool opened);
+    // Apply and open Evolve: begun (a request the learner made), then
+    // resolved. `hash` is the hex SHA-256 of the bytes the load read.
+    void handoffBegan(const QString &origin, const QString &path);
+    void handoffApplied(const QString &origin, const QString &path, const QByteArray &hash);
+    void handoffEnded(const QString &message);   // failed, cancelled, superseded or stayed
+    // Milestone 5: a new state snapshot was published (a prediction waits
+    // for the snapshot after its run).
+    void stateChanged();
+    // A layout restore (Reset layout, leaving the Editor) must not close a
+    // running lesson's dock.
+    void keepDockShown();
+
+    // Where learner-owned practice copies go (default: the application's
+    // local data folder). The verification route points it at its own folder.
+    QString practiceRoot;
+
+    const Session &session() const { return session_; }
+    bool active() const;
+    bool canResume() const { return resumeIndex_ >= 0; }
+    QDockWidget *dock() const { return dock_; }
+    Overlay *overlay() const { return overlay_; }
+    QString practiceCopy() const;
+    QString practiceDesignCopy() const;
+    QString detachedSource() const { return detachedPath_; }   // the saved Detach output
+    QString checkedPractice() const { return checkedPath_; }   // the last passed exercise copy
+    QString feedback() const;
+    // Milestone 3: the current step's exercise, its practice document and the
+    // last check. `checkAnswer` is the learner's explicit Check answer; with
+    // engine checks it starts a disposable engine and reports later.
+    ExerciseView *exercise() const { return exercise_.get(); }
+    QString exerciseDocument() const { return exercisePath_; }
+    bool checkAnswer();
+    bool checkRunning() const;
+    bool exercisePassed() const { return passed_; }
+    QString checkResult() const { return checkText_; }
+    bool restoreExercise();             // a fresh copy; the current document keeps its text
+    bool nextBlank(int direction = 1);
+
+    // Milestone 5: Predict, run, explain. `predict` records the learner's
+    // choice (a direction); the next matching run is compared from the
+    // published values before and after it.
+    bool predict(const QString &direction);
+    bool retryPrediction();
+    QString prediction() const { return predicted_; }
+    bool predictionPassed() const { return predictionPassed_; }
+    QString predictionResult() const { return predictionText_; }
+    QString predictionBefore() const { return before_; }
+    QString predictionAfter() const { return after_; }
+    // Diagnose and repair: selects the Problems entry the step names.
+    bool showProblem();
+    // Independent challenge progress.
+    ChallengeProgress challengeProgress() const { return challenge_; }
+    QString challengeText() const;
+    // The manual stage of progressive help.
+    bool openManual();
+    std::function<bool(const QString &url)> openUrl;   // default: the desktop's browser
+    QString lastManualUrl() const { return manualUrl_; }
+    QStringList recap() const;   // the closing recap's lines
+
+    // Resolution, for the dock and the verification route.
+    QWidget *resolve(const QString &targetId, QAction **action = nullptr) const;
+    QRect targetRect(const QString &targetId) const;   // window coordinates, null if not visible
+    void refresh();                                   // re-resolve targets and repaint
+
+    // Dock controls (also reachable by keyboard in the dock).
+    bool continueStep();
+    bool showHint();
+    bool showSolution();
+    bool togglePause();
+    bool reviewStep(int index);
+    void returnToCurrent();
+    void revealTarget();
+
+private:
+    void build();
+    void stepChanged();
+    void render();
+    void saveProgress();
+    void connectTarget();
+    void fire(const QString &event, quint64 token);
+    void setFeedback(const QString &text, bool error = false);
+    void prepareExercise();
+    bool openExercise(bool overwrite, QString *why);
+    bool reattachExercise(const QJsonObject &saved);
+    void dropExercise();
+    void cancelCheck(const QString &why = QString());
+    void exerciseEdited();
+    void engineChecked(Authoring::DisposableValidation *, quint64 token, quint64 revision);
+    void report(const CheckReport &);
+    QJsonObject exerciseSnapshot() const;
+
+    Host host_;
+    Session session_;
+    int resumeIndex_ = -1;
+    QList<Diagnostic> diagnostics_;
+    QDockWidget *dock_ = nullptr;   // owned by the window
+    Overlay *overlay_ = nullptr;
+    QTimer *timer_ = nullptr;
+    // Dock widgets.
+    QLabel *title_ = nullptr, *intro_ = nullptr, *progress_ = nullptr, *stepTitle_ = nullptr,
+           *stepText_ = nullptr, *contextLabel_ = nullptr, *feedback_ = nullptr, *help_ = nullptr;
+    QListWidget *outline_ = nullptr, *notes_ = nullptr;
+    QPushButton *startButton_ = nullptr, *resumeButton_ = nullptr, *contextButton_ = nullptr,
+                *backButton_ = nullptr, *continueButton_ = nullptr, *pauseButton_ = nullptr,
+                *hintButton_ = nullptr, *solutionButton_ = nullptr, *exitButton_ = nullptr;
+    QCheckBox *tags_ = nullptr;
+    // Milestone 5 dock widgets.
+    QWidget *predictBox_ = nullptr, *challengeBox_ = nullptr, *authorBox_ = nullptr;
+    QLabel *predictQuestion_ = nullptr, *predictResult_ = nullptr, *challengeLabel_ = nullptr, *authorLabel_ = nullptr;
+    QList<QAbstractButton *> predictChoices_;
+    QPushButton *predictRecord_ = nullptr, *predictRetry_ = nullptr, *problemButton_ = nullptr, *manualButton_ = nullptr,
+                *validateButton_ = nullptr, *previewButton_ = nullptr;
+    QComboBox *previewStep_ = nullptr;
+    // Milestone 5 state of the current step.
+    QString predicted_, before_, after_, predictionText_, manualUrl_;
+    quint64 beforeRevision_ = 0, awaitingAfter_ = 0;
+    bool predictionPassed_ = false, predictionError_ = false;
+    ChallengeProgress challenge_;
+    QString challengeNote_;
+    bool author_ = false, preview_ = false;
+    QString lessonPath_;
+    void resetPractice();
+    void scrollIntoView(QWidget *);
+    void judgeRun();
+    QWidget *exerciseBox_ = nullptr;
+    QLabel *checkLabel_ = nullptr;
+    QPushButton *checkButton_ = nullptr, *nextBlankButton_ = nullptr, *restoreButton_ = nullptr;
+    // The current step's exercise.
+    std::unique_ptr<ExerciseView> exercise_;
+    int exerciseStep_ = -1;
+    QString exercisePath_;
+    QString exerciseProblem_;          // why the practice document is not attached
+    QJsonObject resumeExercise_;       // the saved snapshot a Resume reattaches
+    QPointer<Authoring::DisposableValidation> validation_;
+    bool passed_ = false, checkError_ = false, lostShown_ = false;
+    QStringList passedAnswers_;
+    QString checkText_;
+    // The current step's listeners; each carries the step token it was made for.
+    QMetaObject::Connection targetConnection_;
+    QPointer<QObject> connectedTarget_;
+    quint64 connectedToken_ = 0;
+    bool pending_ = false;
+    quint64 pendingToken_ = 0;
+    // Milestone 4: the Apply the learner began during the current step, the
+    // Detach output the next exercise is built from, and the passed copy an
+    // Apply step must load (its path and the SHA-256 of the checked text).
+    quint64 handoffToken_ = 0;
+    QString detachedPath_, checkedPath_;
+    QByteArray checkedSha_;
+    QString pendingOrigin_, pendingCommand_;
+    QString feedbackText_;
+    bool feedbackError_ = false;
+    enum class Context { None, Workspace, Model, Document, Target, Review } context_ = Context::None;
+};
+
+} // namespace Tutorial

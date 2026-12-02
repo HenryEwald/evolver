@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "id": "tube-first-step",
+  "title": "From design to first iteration",
+  "requires": "Prepared tube design with generated source",
+  "modules": [
+    "design.inspect",
+    "design.detach",
+    "editor.dimension",
+    "editor.apply",
+    "evolve.step"
+  ],
+  "library": {
+    "design.inspect": {
+      "workspace": "Design",
+      "title": "Inspect the tube",
+      "text": "The wall bounds the liquid. The mesh spans the free surface inside it. Find both in the highlighted viewport.",
+      "target": "design.viewport",
+      "complete": "continue",
+      "tag": "Free surface · The triangles span the liquid interface inside the wall."
+    },
+    "design.detach": {
+      "workspace": "Design",
+      "title": "Open the generated source",
+      "text": "Choose Detach to copy the generated datafile into Editor. The design remains available for geometry edits.",
+      "target": "design.detach",
+      "complete": "editor.detachedDocumentOpened",
+      "tag": "Detach · Opens an editable copy of the generated source."
+    },
+    "editor.apply": {
+      "workspace": "Editor",
+      "title": "Load this source into Evolve",
+      "text": "The editor contains a copy of the generated model. Choose Apply and open Evolve to load that datafile into the live session.",
+      "target": "editor.applyAndOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "tag": "Apply · Loads this document into the live engine."
+    },
+    "evolve.step": {
+      "workspace": "Evolve",
+      "title": "Take one gradient step",
+      "text": "Choose Step to run one iteration on the live surface. A successful engine reply completes this lesson.",
+      "target": "evolve.step",
+      "complete": "engine.stepSucceeded",
+      "tag": "Step · Requests one gradient iteration."
+    },
+    "editor.dimension": {
+      "workspace": "Editor",
+      "title": "Set the embedding dimension",
+      "text": "The tube has x, y and z coordinates. Fill in the missing integer in the practice copy, then check your answer.",
+      "target": "editor.dimensionBlank",
+      "complete": "practice.correct",
+      "blank": {
+        "prefix": "SPACE_DIMENSION ",
+        "answer": "3",
+        "hint": "Count the independent coordinates of a point on the tube.",
+        "feedback": "Two describes the surface itself. How many coordinates locate a point in space?"
+      },
+      "tag": "SPACE_DIMENSION · The number of coordinates per vertex."
+    }
+  }
+}

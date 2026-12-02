@@ -71,6 +71,12 @@ Engine::Engine(QObject *parent) : QObject(parent)
 Engine::~Engine()
 {
     process.disconnect(this);
+    // ~QObject deletes the control socket after this body; its disconnected()
+    // must not reach failure() on a half-destroyed Engine (and through it a
+    // half-destroyed DisposableValidation). Found under valgrind (D-249).
+    if(socket) socket->disconnect(this);
+    server.disconnect(this);
+    status=nullptr; output=nullptr; exited=nullptr;
     if(process.state()!=QProcess::NotRunning) { process.kill(); process.waitForFinished(3000); }
 #ifdef Q_OS_WIN
     if(job) CloseHandle(static_cast<HANDLE>(job));

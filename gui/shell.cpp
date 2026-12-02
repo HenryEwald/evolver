@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "criticalpanel.h"
 #include "ide/editorworkspace.h"
@@ -113,6 +114,7 @@ Shell::Shell()
     setDockOptions(AllowNestedDocks | AllowTabbedDocks | AnimatedDocks);
     setDocumentMode(true);
     viewport = new Viewport(this);
+    viewport->setObjectName("modelViewport");   // tutorial target catalog
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
     viewportCentre=new QWidget(this);
@@ -246,8 +248,11 @@ Shell::Shell()
     tools->addAction(resetAction);
     tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
+    buildTutorials(help);
+    help->addSeparator();
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
+    info->setObjectName("helpInfoLabel");   // attachEngine retitles this row by name
     auto corner = new QWidget(this);
     auto cornerLayout = new QHBoxLayout(corner);
     cornerLayout->setContentsMargins(4, 0, 4, 0);
@@ -659,6 +664,7 @@ void Shell::resetLayout()
     }
     selectWorkspace(Workspace::Evolve);
     restoreState(initialLayout);
+    if(tutorial) tutorial->keepDockShown();   // a running lesson keeps its dock
     // D-244: the default arrangement is Inspector and Console open; the rail
     // and the strip select the rest. Documents, engine and history stay.
     workspaceChrome->restored();
@@ -702,9 +708,10 @@ void Shell::attachEngine(Engine *controller)
     consoleDock->setToolTip("Console - real engine");
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
     renderModelTree();
-    for(auto entry:menuBar()->actions())if(entry->menu() && entry->text().remove('&')=="Help" && !entry->menu()->actions().isEmpty())
-        entry->menu()->actions().first()->setText(
-            "Author vertex/edge tools are available; facet/body and visual program tools are under development");
+    // The disabled information row, found by name: the Help menu's first row is
+    // Tutorials on the first attach and Command help after it.
+    if(auto info=findChild<QAction *>("helpInfoLabel"))
+        info->setText("Author vertex/edge tools are available; facet/body and visual program tools are under development");
     displayRequested=false; geometryShown=0; geometryGenerationShown=0;
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
@@ -809,6 +816,7 @@ void Shell::attachEngine(Engine *controller)
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         if(agentCommandActive) *agentCommandActive=false;
         if(agentCommandFinished) agentCommandFinished(outcome);
+        if(tutorial) tutorial->commandFinished(outcome);
         finishHistory(outcome,at);
         observeDatafileLoad();
         renderModelTree();
@@ -833,6 +841,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {
+        if(tutorial) tutorial->stateChanged();   // a prediction compares published values
         refreshEngineChip();
         refreshConsoleVocabulary();
         retireFluidResults();

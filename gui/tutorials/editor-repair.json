@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "kind": "evolver-tutorial",
+  "id": "editor-repair",
+  "title": "Diagnose and repair a datafile",
+  "summary": "Find a broken vertex reference with the Problems list, fix it, and recheck it in a disposable engine.",
+  "objective": "Read an engine diagnostic, locate the faulty line and repair it.",
+  "requires": "Starting the lesson opens a practice copy of a cube datafile with one fault in the Editor. The live session is not changed.",
+  "result": "A repaired cube datafile that the engine loads without error.",
+  "modules": ["common.json#workspace.orient", "repair.find", "repair.after"],
+  "library": {
+    "repair.find": {
+      "title": "Repair the vertex reference",
+      "text": "This practice copy does not load. Choose Show the problem to select the engine's message in Problems, read it, fix the line it names, then choose Check repair.",
+      "complete": "exercise.passed",
+      "target": "editor.problems",
+      "tag": "Problems · The Editor's own list: local checks and the preview engine.",
+      "exercise": {
+        "document": "fixtures/cube-repair.fe",
+        "repair": {
+          "problem": "vertex 9.*not defined",
+          "explanation": "Every edge names two vertices that the vertices section declares. Edge 12 is the vertical edge of the back face, from vertex 4 at the bottom to vertex 8 at the top."
+        },
+        "engine": [
+          {"value": "counts.bodies", "equals": 1, "tolerance": 0, "wrong": "The engine loads {value} bodies; the cube has one."},
+          {"value": "bodies[1].target_volume", "equals": 1, "tolerance": 1e-12}
+        ]
+      },
+      "hints": [
+        "The message names an edge and a vertex. Find that edge in the edges section and compare its vertices with those declared above it.",
+        "Faces 3 and 4 use edge 12 to join vertex 4 to the vertex above it. Which vertex is directly above vertex 4 (0,1,0)?"
+      ],
+      "manual": {"page": "datafile.htm#edges section", "label": "the edges section"},
+      "solution": "Change the line `12 4 9` to `12 4 8`: vertex 8 (0,1,1) is above vertex 4.",
+      "success": "The repaired copy loads. The disposable engine never touched the live session."
+    },
+    "repair.after": {
+      "workspace": "Editor",
+      "title": "Problems stays with the document",
+      "text": "Problems now lists nothing for the practice copy. It updates a moment after every edit, so the same route finds the next fault you write.",
+      "target": "editor.problems",
+      "complete": "continue"
+    }
+  }
+}

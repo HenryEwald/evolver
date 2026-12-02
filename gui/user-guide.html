@@ -1552,4 +1552,72 @@ project paths. Copy the Claude Desktop configuration into your client, then
 connect there. Test connection starts the selected server with --version and
 shows its server/catalog versions. Auto mode asks for consent before attaching
 to an enabled GUI and otherwise runs private engines.</p></section>
+<section><a name="tutorials"></a><h2>Guided tutorials</h2>
+<p>Help &gt; Tutorials lists the bundled lessons; Open lesson file opens your
+own. The Tutorial dock shows what the lesson teaches, what it needs and what
+you will have at the end. Start begins the lesson. A lesson with a practice
+model first loads a fresh copy of that model into the live session, through
+the same route as File &gt; Open model.</p>
+<p>Each step outlines one control and can attach short explanation tags to
+others. The dock lists the same explanations, numbered, so a crowded tag that
+collapses to its number is still readable. Clear Show explanation tags to keep
+only the numbers. A reading step has Continue. An action step completes when you
+use the highlighted control, its menu or keyboard equivalent, or the matching
+console command, and the engine reports success. A failed command leaves the
+step open. Hint gives one clue at a time; Show solution gives the answer. Both
+mark the step as done with help in the closing recap.</p>
+<p>Back reviews an earlier step without repeating it. Pause stops the lesson
+listening for actions until you resume it. If the control for a step is hidden,
+the dock offers Show target or names the workspace to open. Exit keeps your
+place: reopening the lesson offers Resume at the saved step, as long as the
+lesson file has not changed. The lesson format is described in
+gui/tutorials/README.md.</p>
+<p>An Editor exercise opens a practice copy of a datafile in the Editor. It is
+an ordinary document of yours, in the tutorials folder of your local data. The
+blanks are outlined; an empty blank shows as a dashed slot. Type your answer in
+the blank. F8 selects the next blank and Shift+F8 the previous one; Next blank
+in the dock does the same. Choose Check answer when you are ready. Empty blanks
+are named first, then answers that are not right yet, with an explanation where
+the lesson has one. Some answers are checked by loading your text in a separate,
+disposable engine, so any expression with the right value passes. That check
+never changes the live model. If you edit a checked answer, check it again
+before you continue. If an edit removes the text around a blank, choose Restore
+the exercise in a fresh copy; your current document keeps its text. Applying the
+finished datafile to the live session is always your own choice.</p>
+<p>From design to first iteration opens a practice copy of a tube design in
+Design. Tags point at parts of the design itself, such as the free surface and
+the wall; turn the view if a tag is missing. Detach in the Study panel copies
+the design's datafile into the Editor; the step completes only for the
+lesson's own design. The exercise is then built from that datafile. Apply and
+open Evolve completes the Apply step only for your checked practice copy: if you
+apply another document, the load fails, or you edit the copy after the check,
+the dock says so and the step stays open.</p>
+<p>Predict, run, explain asks what you expect before you run. Choose a
+direction and Record prediction, then use Run, Step or Refine as usual; a run
+before you record a prediction does not count. The dock then shows the total
+energy the engine published before and after your run, and explains the result.
+If your prediction did not match, read the discussion, choose Predict again and
+run once more.</p>
+<p>Diagnose and repair opens a datafile with a fault in the Editor. Show the
+problem selects the engine's message in Problems and moves to its line. Fix the
+line and choose Check repair; the copy is loaded in a disposable engine, never
+the live session.</p>
+<p>A challenge step outlines nothing: it lists the operations to do, such as
+opening a fresh practice cube, refining once and running ten iterations, and
+ticks each one as it succeeds. Doing them out of order starts the list again
+and says why. Hints are there on request.</p>
+<p>Help comes in stages: Hint, then a link to the page of the manual, then Show
+solution (Reveal answer for an exercise or a prediction). The closing recap says
+which steps you did on your own and which with a hint, the manual, the solution
+or a revealed answer. There are no timers or penalties.</p>
+<p>Ctrl+Alt+T moves the keyboard focus into the Tutorial dock, to the next
+thing to do; Tab and Space work there as in any dialog.</p>
+<p>For lesson authors: Help &gt; Tutorials &gt; Validate and preview lesson
+checks a lesson file and lists each problem with its file, module, step and
+field. Validate again rereads it after you save. Choose a step and Preview from
+this step to start there with the lesson's practice files; a preview saves no
+progress. Help &gt; Tutorials &gt; Author catalog lists the controls, events and
+checks a lesson may use. gui/tutorials/README.md explains how to build a lesson
+from shared modules and a fixture, and tutorial.schema.json beside it lets a
+JSON editor check a lesson as you type.</p></section>
 </html>

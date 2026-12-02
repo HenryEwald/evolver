@@ -5401,7 +5401,199 @@ the existing detailed rows. This preserves the frame limits and lets the console
 find procedures defined by a datafile or a script it reads. Each boundary
 replaces the previous vocabulary, including after a reload.
 
-## D-247 - Shared datafile opens and Editor preview highlights (2026-11-28)
+## D-246 - Guided tutorials: declarative lessons, an observing player (2026-11-28)
+
+Lessons teach the real controls. A lesson is versioned JSON
+(`format_version` 1) that lists modules. A module is a step or an ordered
+group of steps, from the lesson's own library or from another file named
+relative to the declaring file. The loader expands every reference into
+namespaced step instances. It validates the whole lesson against a fixed
+target and event catalog before the lesson starts. Unknown fields, targets,
+events, workspaces and placements, missing files and modules, reference cycles
+and duplicate instances are errors. Each error names the file, module, step and
+field. See `planning/gui/tutorial-preview/tutorial-system-plan.md` (milestone 2)
+and `gui/tutorials/README.md`.
+
+- The player observes and never acts. It sends no engine command. A step
+  completes on a Continue, a workspace switch, a target activation, or the
+  outcome of a command sent through `Shell::dispatch` while that step was
+  current (D-031). Each step change advances a token, and pausing voids the
+  token, so a late reply cannot complete another step. Console spellings of
+  `go 1` and `go n` count as Step and Run.
+- Start with a practice model copies the bundled fixture into the learner's
+  data folder and opens it through `Shell::openModel`, the File > Open route.
+  This is the learner's explicit action, and History records it. A resume keeps
+  the practice copy when it is still the live model.
+- Targets are catalog ids mapped to production object names. They are never
+  free-form widget paths, so a renamed control fails the `--verify-tutorial`
+  catalog check and does not silently break a lesson. Targets are resolved
+  from what is visible now and outlined by a transparent overlay that takes no
+  input. Tags avoid every target, the dock and one another, or collapse to
+  their number. The dock lists the same explanations.
+- Progress is stored per lesson id with a SHA-256 over every file the lesson
+  read. A changed lesson does not resume.
+- The Tutorial dock is `workspaceIndependent`. Design and Editor entry and the
+  Evolve panel collapse skip it, and a layout restore re-shows it while a
+  lesson runs.
+
+Not yet built: the cross-workspace tube lesson (milestone 4) and author tools
+(milestone 5). Editor exercises (milestone 3) are D-247.
+
+## D-247 - Guided tutorials: Editor exercises with tracked blanks and a disposable check (2026-11-28)
+
+A step may carry an `exercise`: a fixture template with `{{blank:ID}}` markers,
+the blanks' checkers and feedback, and optional engine checks. See
+`gui/tutorials/README.md` and milestone 3 of
+`planning/gui/tutorial-preview/tutorial-system-plan.md`.
+
+- The practice copy is ordinary source. Instantiation removes every marker, and
+  the copy is written to the learner's data folder and opened with
+  `EditorWorkspace::openFile`. Answer keys, prompts and feedback stay in the
+  lesson. The bundled template is never written.
+- Blanks are byte ranges (UTF-8, as Scintilla counts) owned by
+  `Tutorial::ExerciseView`, not by the snippet tab walk. Snippet stops end on
+  Esc or `$0` and are cleared by the next snippet, but an exercise lives as long
+  as its step, so it has its own tracker and indicator (26). An insertion at a
+  blank's edge or inside it widens the blank. A deletion that removes the text
+  on both sides loses the blank. A lost blank is not restored silently, even by
+  Undo: Restore opens a fresh copy under a new name and leaves the learner's
+  document as it is. The view changes no text, so typing, paste and Undo are the
+  Editor's own.
+- Check answer is the learner's explicit operation. Lost, empty and invalid
+  blanks are reported first, then wrong answers, earliest in the document
+  first. Engine checks then load the learner's current text in
+  `Authoring::DisposableValidation`, the Editor's preview process (IDE-5). They
+  compare a published state value with an authored target and absolute
+  tolerance, so the engine stays the numerical authority (D-003). This uses
+  existing protocol v1 fields only. The session engine, its model and History are
+  untouched. Outcomes are "correct", "try again" (with the authored feedback or
+  the engine's first error) and "could not check" (no engine, a timeout, an
+  unpublished or stale value, or an edit during the check).
+- A check carries the step token and the document revision. An edit, a pause, a
+  step change or Exit cancels it, which stops its engine. After a pass, the step
+  completes only on Continue. An edit withdraws a pass that depends on the
+  engine, and an edit to a checked blank withdraws a local pass.
+- Saved progress adds the blank ranges and a SHA-256 of the document text.
+  Resume reattaches them only when the open text matches exactly. Otherwise
+  the dock offers a fresh copy.
+- F8 and Shift+F8 select the next and previous blank. They are widget
+  shortcuts on the practice editor and were unused in the GUI.
+
+Not built in milestone 3: local manual links as a help stage (hints and Show
+solution cover progressive help for now), and the Problems-guided repair
+activity (milestone 5).
+
+## D-248 - Guided tutorials: the cross-workspace tube lesson (2026-11-29)
+
+Milestone 4 of `planning/gui/tutorial-preview/tutorial-system-plan.md`: the
+bundled lesson `tube-first-step` goes Design, Detach, Editor exercise, Apply,
+one Evolve Step. See `gui/tutorials/README.md`.
+
+- A lesson may name a `practice.design`. Start copies it into the learner's
+  folder and opens it with `Shell::openDesign`, so the unsaved-design prompt is
+  the ordinary one. The bundled design is template 17 (elliptic tube with an end
+  drop), copied beside the lesson so the folder works offline.
+- Feature pins (`feature:NAME`) are answered by the Design view, not by the
+  player: a projected triangle centroid of the feature counts only where
+  `Fluid::pickDesign` hits the same feature and no widget covers it. So a pin is
+  always on something the learner can see, follows the camera and every design
+  edit, and is withdrawn (not moved to a guess) when the feature is suppressed,
+  hidden or occluded. Engine-element pins (generation, revision, oriented ID)
+  are not built; no lesson needs them yet.
+- Clicking Detach is not the outcome. `detachDesignStudy` reports the design
+  path and the bytes it opened; the step completes only for the practice
+  design's path and when the Editor shows exactly those bytes. The bytes are
+  saved in the practice folder so the exercise survives a restart.
+- The exercise is built from the detached source by `edits` (regex that must
+  match once, replacement with markers) instead of a committed copy of the
+  generated datafile, which would go stale when the generator changes. A
+  source the edits no longer fit is refused with the reason.
+- `evolve.appliedPracticeShown` binds the Apply to the request and the
+  document: the Apply must begin during the step and while active
+  (`handoffBegan`), resolve as Applied, read the last passed practice copy, and
+  carry the handoff's SHA-256 of the checked text. Any other outcome, another
+  document, a changed copy, or a reply after Pause leaves the step open with the
+  reason. `evolve.appliedDocumentShown` gains the same begun-in-this-step rule.
+- A catalog target may name the `dock` that builds it only while shown (Study's
+  Detach); Show target opens that panel and renders it.
+
+Not built: milestone 5 (prediction, repair and transfer activities,
+assisted/independent recap, schema, target catalog view, author guide and
+Validate and preview).
+
+## D-249 - Guided tutorials: independent practice and author tools (2026-11-30)
+
+Milestone 5 of `planning/gui/tutorial-preview/tutorial-system-plan.md`. Lesson
+files stay `format_version` 1: every new field and event is optional and
+additive, and older lessons and saved progress load unchanged. See
+`gui/tutorials/README.md`.
+
+- **Predict, run, explain** (`predict`, event `prediction.explained`). The
+  player still never acts (D-246): it does not disable Run. A run sent before
+  the learner records a prediction simply does not count, and the dock says so.
+  The before value is the state snapshot published when the counted command is
+  sent, the after value the first snapshot with a newer generation or revision
+  (normally before `command_finished`, otherwise the next one is awaited). Both
+  are quoted as the engine's strings; the lesson sends no `print` or `recalc`
+  (D-003). The direction is decided by the author's absolute `tolerance`. A
+  wrong prediction shows the discussion and Predict again, and is counted as a
+  retry; the step completes only on Continue after a matching run.
+  A run changes the model (one Run of 10 already brings the coarse practice
+  cube to equilibrium), so Predict again reopens a fresh practice copy through
+  `Shell::openModel`, the learner's explicit operation like Start
+  (`"retry": "fresh"`, the default; `"same"` keeps the model, for a refine).
+- **Diagnose and repair** is an exercise with `repair` and no blanks. The
+  practice copy is the fixture verbatim. Show the problem selects the first row
+  of the Editor's own Problems list whose message matches the author's pattern
+  and activates it like Enter; there is no second validator. Check repair is the
+  exercise engine stage (`Authoring::DisposableValidation`, D-247), passing when
+  the engine accepts the text and the optional engine checks hold.
+- **Independent challenge** (`challenge`, event `challenge.completed`) lists
+  operations observed in order from the learner's successful commands. A
+  challenge step may not declare a target, tag or annotations, so nothing is
+  outlined; guidance lives in hints. A load restarts the sequence (only a load of
+  the lesson's practice copy counts as "fresh"); a listed operation out of order
+  resets it with the reason; Step and Run accumulate `iterations`; unrelated
+  commands are ignored. Refine is recognised as `Refine`, `'r'`, `r` or
+  `refine` (new event `engine.refineSucceeded`).
+- **Progressive help and recap.** `manual` names a page of the local `doc/`
+  manual (or `../gui/user-guide.html`) and an anchor, resolved through
+  `Actions::manualUrl` like the action forms. Its button appears after the
+  first hint (at once without hints) and before Show solution, which reads
+  Reveal answer on an exercise or prediction step. The session keeps per-step
+  help (hints, manual, solution, retries) beside the existing `assisted` list in
+  progress records; a record from before this decision restores as "with help".
+  The recap classes each step by the strongest help used: independently, with a
+  hint, with the manual, with the solution, with the answer revealed.
+- **Author tools.** The catalog in `lesson.cpp` (targets, events, and a new
+  checker list) and the loader's field lists are the single source: the Author
+  catalog view, the shipped `gui/tutorials/tutorial.schema.json` (JSON Schema
+  2020-12, generated by `tutorial/schema.cpp`) and the guide's catalog listing
+  are generated from them, and the `tutorialSchema` unit suite fails when any
+  of them drifts. Validate and preview reuses the loader's diagnostics, adds
+  Validate again and a step picker, and starts at any step with the lesson's
+  practice fixtures; a preview saves no progress. New catalog targets:
+  `evolve.refine`, `editor.problems`.
+- **Keyboard.** Ctrl+Alt+T (application shortcut, unused before) moves focus
+  into the Tutorial dock, to the next thing to do (a prediction choice, the
+  context action, Continue, Check, Start, ...).
+- **Exit check.** `--verify-tutorial-author` writes a lesson folder only from
+  the guide's marked example blocks, validates it and replays it keyboard-only;
+  run it at 100% and with `QT_SCALE_FACTOR=2`. `--verify-tutorial-practice`
+  covers the three activities, the recap and the author tools.
+
+- **Milestone-4 fixes.** Show target scrolls a control below the fold of its
+  panel's scroll area into view and raises closed or tabbed panels of
+  annotation targets; `resolve` prefers an exposed twin. `Engine::~Engine`
+  now disconnects its control socket and server and clears its callbacks first:
+  valgrind showed the socket's `disconnected()` reaching `Engine::failure()`
+  and `DisposableValidation::poll()` on half-destroyed objects whenever a
+  running Editor preview was replaced, which corrupted the heap.
+
+Not built: engine-element pins (generation, revision, oriented source ID); no
+lesson needs them yet.
+
+## D-250 - Shared datafile opens and Editor preview highlights (2026-11-28)
 
 A successful explicit .fe Open in Evolve, Editor or Design, or a file loaded at
 startup, is shared with the other workspaces. The engine confirms the new

@@ -7,6 +7,7 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "ide/editorworkspace.h"
 #include "ide/programrunner.h"
@@ -285,6 +286,7 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
     recordHistory(command,origin);
+    if(tutorial) tutorial->commandSent(origin,command);
     updateWorkflow();
     return true;
 }
