@@ -37,7 +37,9 @@
 #include <QAbstractButton>
 #include <QLabel>
 #include <QLineEdit>
+#include <QProcess>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QTextStream>
 #include <QToolButton>
@@ -691,6 +693,200 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         QTest::mouseClick(primary, Qt::LeftButton);
     }
     WorkspaceEvidence::userSwitch(shell, 0);
+
+    // ---- Task 15: try it yourself -----------------------------------------------------
+    const QString tryFile = out.filePath("coach-try.json");
+    {
+        QFile f(tryFile);
+        f.open(QIODevice::WriteOnly);
+        f.write(R"J({"format_version": 2, "id": "coach-try", "title": "Coach try",
+  "practice": {"model": "fixtures/cube.fe"},
+  "checkpoints": {"seed": "fixtures/cube.fe"},
+  "modules": ["design", "evolve"],
+  "library": {
+    "design": {"kind": "try", "workspace": "Design", "title": "Set the tube", "text": "Set AR and th in Properties.",
+               "try": {"goal": "AR = 1.5, th = 40, End drop active.",
+                       "criteria": [{"label": "AR = 1.5", "value": "design:parameters.AR", "equals": 1.5, "tolerance": 1e-9,
+                                     "wrong": "AR is {value}; select AR in the browser and set its Expression."},
+                                    {"label": "th = 40", "value": "design:parameters.th", "equals": 40, "tolerance": 1e-9,
+                                     "wrong": "th is {value}, the template's contact angle."},
+                                    {"label": "End drop active", "value": "design:activeShape", "text": "End drop"}]},
+               "success": "The tube is set."},
+    "evolve": {"kind": "try", "workspace": "Evolve", "title": "Lower the energy", "text": "Run 10 iterations.",
+               "target": "evolve.consoleInput", "solution": "go 10",
+               "try": {"goal": "Run until the energy is below 5.2.", "checkpoint": "seed",
+                       "criteria": [{"label": "E < 5.2", "value": "total_energy", "below": 5.2, "wrong": "The energy is {value}."},
+                                    {"label": "a run finished", "event": "engine.runSucceeded"}]}}
+  }})J");
+    }
+    {
+        const QString design = out.filePath("elliptic-tube.fe");
+        QFile::remove(design);
+        QFile::copy(":/tutorials/fixtures/elliptic-tube.fe", design);
+        QFile::setPermissions(design, QFile::permissions(design) | QFileDevice::WriteOwner);
+        QString why2;
+        WorkspaceEvidence::userSwitch(shell, 2);
+        shell.openDesign(design, &why2, true);
+        QTest::qWait(400);
+    }
+    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    check(shell.openTutorial(tryFile, &why), "the try lesson opens: " + why);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait(settled) && wait([&] { return player->session().state() == Tutorial::Session::State::Active; }, 5000),
+          "Start opens the practice cube");
+    rest();
+    if (player->hopping()) {
+        QTest::mouseClick(primary, Qt::LeftButton);   // Go to Design
+        WorkspaceEvidence::settle(shell, 2);
+        rest();
+    }
+    auto *tryView = card->findChild<QWidget *>("tutorialTry");
+    check(tryView && primary->text() == "Check my result", "the Design try shows its goal, three criteria and Check my result");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    QTest::qWait(100);
+    auto results = player->tryResults();
+    check(player->tryChecked() && !player->tryPassed() && results.size() == 3 && results[0].state == Tutorial::CriterionResult::Fail
+              && results[0].measured == "2" && results[0].message.contains("AR is 2") && results[1].measured == "30"
+              && results[1].message.contains("th is 30") && results[2].state == Tutorial::CriterionResult::Pass,
+          "with the template values AR and th fail and are named (AR " + (results.size() > 1 ? results[0].measured + ", th " + results[1].measured : QString()) + ")");
+    check(card->feedbackState() == Tutorial::Card::Feedback::TryAgain && card->feedbackText().contains("Not yet") && primary->text() == "Check again",
+          "the card says Not yet and offers Check again");
+    // The learner edits Properties: AR, then th.
+    auto setParameter = [&](const QString &name, const QString &value) {
+        QTreeWidget *tree = nullptr;
+        for (auto *t : shell.findChildren<QTreeWidget *>())
+            if (t->isVisible() && !t->findItems(name, Qt::MatchExactly | Qt::MatchRecursive).isEmpty()) tree = t;
+        auto *item = tree ? tree->findItems(name, Qt::MatchExactly | Qt::MatchRecursive).value(0) : nullptr;
+        if (!item) return false;
+        tree->scrollToItem(item);
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, {}, tree->visualItemRect(item).center());
+        QTest::qWait(300);
+        QLineEdit *field = nullptr;
+        for (auto *e : shell.findChildren<QLineEdit *>("designParameter_" + name))
+            if (e->isVisible()) field = e;
+        if (!field) {
+            for (auto *e : shell.findChildren<QLineEdit *>("designParameter_" + name))
+                for (QWidget *p = e; p; p = p->parentWidget())
+                    if (auto *dock = qobject_cast<QDockWidget *>(p)) { dock->show(); dock->raise(); break; }
+            QTest::qWait(300);
+            for (auto *e : shell.findChildren<QLineEdit *>("designParameter_" + name))
+                if (e->isVisible()) field = e;
+        }
+        if (!field) return false;
+        field->setFocus();
+        field->selectAll();
+        QTest::keyClicks(field, value);
+        QTest::keyClick(field, Qt::Key_Return);
+        QTest::qWait(300);
+        return true;
+    };
+    const int undoBefore = shell.designUndo.count();
+    check(setParameter("AR", "1.5") && setParameter("th", "40"), "the learner sets AR 1.5 and th 40 in Properties");
+    check(shell.designUndo.count() == undoBefore + 2, "two Design edits are on the Design Undo stack");
+    rest();
+    check(!player->tryChecked(), "a Design edit clears the earlier result (design.valueChanged)");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    QTest::qWait(100);
+    check(player->tryPassed() && card->feedbackState() == Tutorial::Card::Feedback::Correct && card->feedbackText().contains("The tube is set"),
+          "Check my result passes and shows the success text");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().current() == 1; }, 2000), "Next completes the Design try (try.passed)");
+    rest();
+    if (player->hopping()) {
+        QTest::mouseClick(primary, Qt::LeftButton);   // Go to Evolve
+        WorkspaceEvidence::settle(shell, 0);
+        rest();
+    }
+    QTest::mouseClick(primary, Qt::LeftButton);
+    QTest::qWait(100);
+    results = player->tryResults();
+    check(results.size() == 2 && results[0].state == Tutorial::CriterionResult::Fail && results[0].measured == "6"
+              && results[1].state == Tutorial::CriterionResult::Fail,
+          "before a run the Evolve try fails with the energy 6 and no run");
+    check(primary->text() == "Retry from seed", "a failed try with a checkpoint offers Retry from seed");
+    const quint64 generationBefore = engine.stateGeneration;
+    const QString seedCopy = player->checkpointCopy("seed");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait(settled) && wait([&] { return engine.stateGeneration > generationBefore; }, 10000)
+              && QFileInfo(shell.loadedModelPath) == QFileInfo(seedCopy) && seedCopy.contains("/checkpoints/"),
+          QString("Retry reopens a fresh copy of the seed (%1, generation %2 -> %3)").arg(QFileInfo(seedCopy).fileName())
+              .arg(generationBefore).arg(engine.stateGeneration));
+    check(player->session().help(1).retries == 1 && !player->tryChecked(), "the retry is counted and the result cleared");
+    // A late snapshot: a run stopped through the pill, then Retry at once.
+    rest();
+    check(shell.dispatch("go 1000000", "Console"), "the learner starts a long run");
+    check(wait([&] { return player->runningPill(); }, 3000), "the running pill appears");
+    QTest::mouseClick(player->pill()->actionButton(), Qt::LeftButton);
+    check(wait([&] { return !player->runningPill() && card->isVisible(); }, 30000), "Stop ends the run and the card returns");
+    const quint64 stoppedGeneration = engine.stateGeneration;
+    check(primary->text() == "Check my result", "after the stopped run the try is unchecked");
+    QTest::mouseClick(primary, Qt::LeftButton);   // a check of the stopped run's snapshot
+    QTest::qWait(100);
+    results = player->tryResults();
+    note("stopped run: E " + (results.isEmpty() ? QString() : results[0].measured) + ", run criterion "
+         + (results.size() > 1 ? QString::number(int(results[1].state)) : QString()));
+    check(!player->tryPassed() && results.size() == 2 && results[1].state == Tutorial::CriterionResult::Fail,
+          "a stopped run does not satisfy the run criterion, so the step does not pass");
+    QTest::mouseClick(primary, Qt::LeftButton);   // Retry from seed, before anything else is published
+    QTest::mouseClick(primary, Qt::LeftButton);   // Check at once
+    results = player->tryResults();
+    note(QString("check right after Retry: generation %1 (stopped run %2), E state %3 %4")
+             .arg(engine.stateGeneration).arg(stoppedGeneration).arg(results.isEmpty() ? -1 : int(results[0].state))
+             .arg(results.isEmpty() ? QString() : results[0].measured + " " + results[0].message));
+    note("note after that check: " + player->tryNote());
+    // Either the check is refused while the reopen's load runs, or it reads
+    // no value from before the fresh copy: never a pass on the old snapshot.
+    check(!player->tryPassed()
+              && ((results.isEmpty() && player->tryNote().contains("still running"))
+                  || (!results.isEmpty() && results[0].state != Tutorial::CriterionResult::Pass)),
+          "a check right after Retry does not pass on the old run's snapshot");
+    check(wait(settled) && wait([&] { return engine.stateGeneration > stoppedGeneration; }, 10000), "the fresh seed copy is published");
+    rest();
+    // Show me fills the console input and sends nothing.
+    const int historyShow = int(shell.historyRecords.size());
+    QWidget *showMe = nullptr;
+    for (int i = 0; i < 3; ++i)
+        if (auto *b = card->findChild<QPushButton *>(QString("tutorialCardHelp%1").arg(i)); b && b->isVisible() && b->text() == "Show me") showMe = b;
+    check(showMe != nullptr, "Show me is offered");
+    if (showMe) QTest::mouseClick(showMe, Qt::LeftButton);
+    QTest::qWait(200);
+    auto *consoleInput = shell.findChild<QLineEdit *>("consoleInput");
+    check(consoleInput && consoleInput->text() == "go 10" && int(shell.historyRecords.size()) == historyShow,
+          "Show me types go 10 into the console input and sends nothing (History unchanged)");
+    // The learner presses Enter.
+    consoleInput->setFocus();
+    QTest::keyClick(consoleInput, Qt::Key_Return);
+    check(wait([&] { return int(shell.historyRecords.size()) == historyShow + 1; }, 3000) && wait(settled, 30000), "Enter sends go 10");
+    QTest::qWait(300);
+    rest();
+    QTest::mouseClick(primary, Qt::LeftButton);
+    QTest::qWait(100);
+    results = player->tryResults();
+    const QString energy = engine.stateValues.value("total_energy").toString();
+    check(player->tryPassed() && results.size() == 2 && results[0].state == Tutorial::CriterionResult::Pass
+              && results[1].state == Tutorial::CriterionResult::Pass,
+          "after the learner's go 10 the try passes: E " + (results.isEmpty() ? QString() : results[0].measured));
+    // A fresh CLI replay of the same commands, 10 digits.
+    const QString cli = QFileInfo(engine.executablePath()).dir().filePath("evolver.exe");
+    QProcess replay;
+    replay.setWorkingDirectory(QFileInfo(seedCopy).path());
+    replay.start(cli, {seedCopy});
+    replay.write("g 10\nprint total_energy\nq\nq\n");
+    replay.closeWriteChannel();
+    replay.waitForFinished(60000);
+    const QString printed = QString::fromLocal8Bit(replay.readAllStandardOutput());
+    QRegularExpression last("Enter command:\\s*([-+0-9.eE]+)\\s*\\n");
+    QString cliEnergy;
+    for (auto it = last.globalMatch(printed); it.hasNext();) cliEnergy = it.next().captured(1);
+    const double a = energy.toDouble(), b = cliEnergy.toDouble();
+    note("published " + energy + ", CLI " + cliEnergy + " (" + cli + ")");
+    check(!cliEnergy.isEmpty() && qAbs(a - b) <= 1e-10 * qMax(1.0, qAbs(b)), "the passing energy equals a fresh CLI replay to 10 digits");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "Next completes the Evolve try");
+    note("recap: " + QString(card->textLabel()->text()).replace("<br>", " | "));
+    check(card->textLabel()->text().contains("Lower the energy — with help, after 2 retries"),
+          "the recap marks the retried try");
+    QTest::mouseClick(primary, Qt::LeftButton);
 
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

@@ -211,3 +211,23 @@ Task 14 (try-it view: check, pass, not yet, retry):
   Routes: tutorial-coach 94/94, tutorial 61/61, tutorial-author 29/29, tutorial-practice 69/70 (CLI path). The try
     route checks are Task 15.
   Windows: units, the six tutorial routes, bin/ copies.
+
+Task 15 (try-it route checks, in --verify-tutorial-coach):
+  Failed first attempt 120/122 (kept, both route expectations):
+    114 "a check right after Retry": the check was refused with "A command is still running" (the reopen's load had
+      not finished), so it produced no results instead of a failing one; both mean no pass, and the check now accepts
+      either. 122 the recap says "after 2 retries" (recapLines' wording), not "two retries".
+  Final: tutorial-coach 122/122 at 100% (34 s) and at QT_SCALE_FACTOR=2 (49 s).
+    1. Design try on the bundled tube fixture: AR and th fail with the template values and are named (AR 2, th 30);
+       the learner sets AR 1.5 and th 40 in the Properties fields (two Design Undo entries), the edit clears the
+       result, Check passes with the success text, Next fires try.passed.
+    2. Evolve try (E < 5.2 and engine.runSucceeded, checkpoint seed): fails before a run with E 6; Retry from seed
+       reopens <practice>/coach-try/checkpoints/cube.fe with a new model generation; the retry is counted.
+    3. Late snapshot: go 1000000, Stop on the pill, a check of the stopped run's state fails the run criterion
+       (E 5.112493128 but no successful run); Retry then Check at once is refused while the reopen loads.
+    4. Show me types "go 10" into the console input; History unchanged; the learner's Enter sends it.
+    5. The passing energy 5.1124931277273991 equals a fresh CLI replay of the seed copy with g 10
+       (build-engine/bin/evolver.exe: 5.1124931277274) to 1e-10 relative.
+    Recap: "Lower the energy — with help, after 2 retries"; by workspace "Design 1/1 on your own · Evolve 1/1, one answer
+    shown, two retries" (Show me is counted as help).
+  Windows: tutorial-coach at 100% and 200% with the native engine; its CLI check uses evolver.exe beside the engine.
