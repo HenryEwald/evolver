@@ -133,6 +133,7 @@ int verifyTutorialExercise(Shell &,Engine &,const QString &);   // milestone 3: 
 int verifyTutorialTube(Shell &,Engine &,const QString &);   // milestone 4: the cross-workspace tube lesson
 int verifyTutorialPractice(Shell &,Engine &,const QString &);   // milestone 5: practice activities and author tools
 int verifyTutorialAuthor(Shell &,Engine &,const QString &);     // milestone 5: a second author's lesson, keyboard only
+int verifyTutorialCoach(Shell &,Engine &,const QString &);      // D-251: the overlay coach card
 
 int main(int argc, char **argv)
 {
@@ -247,7 +248,7 @@ int main(int argc, char **argv)
         QString verifyDesignCommandsDir;
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
-        QString verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir;
+        QString verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir,verifyTutorialCoachDir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidWallsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -310,6 +311,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-tutorial-tube") verifyTutorialTubeDir = value;
             else if (option == "--verify-tutorial-practice") verifyTutorialPracticeDir = value;
             else if (option == "--verify-tutorial-author") verifyTutorialAuthorDir = value;
+            else if (option == "--verify-tutorial-coach") verifyTutorialCoachDir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-visual-fixes") verifyVisualFixesDir=value;
             else if(option=="--verify-design-datafile") verifyDesignDatafileDir=value;
@@ -540,6 +542,9 @@ int main(int argc, char **argv)
         });
         if (!verifyTutorialAuthorDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialAuthorDir] {
             app.exit(verifyTutorialAuthor(shell, *engine, verifyTutorialAuthorDir));
+        });
+        if (!verifyTutorialCoachDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialCoachDir] {
+            app.exit(verifyTutorialCoach(shell, *engine, verifyTutorialCoachDir));
         });
         if (!verifyTutorialTubeDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialTubeDir] {
             app.exit(verifyTutorialTube(shell, *engine, verifyTutorialTubeDir));

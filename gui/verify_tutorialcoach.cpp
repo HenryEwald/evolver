@@ -1,0 +1,365 @@
+// Guided tutorials, overlay coach (overlay-coach-plan.md milestone 6, D-251):
+// the coach card in a real window against the real engine.
+//
+//   1. design-tour, evolve-first-run and editor-first-datafile, every step
+//      (author preview, so no step is completed for the learner): the card is
+//      visible, inside the window and clear of the ringed target grown by 6 px.
+//   2. A workspace hop rings the workspace button and offers Go to W; the
+//      learner's click shows W and the card moves beside the target after the
+//      ring held still for two frames.
+//   3. Hysteresis: a 2 px panel resize does not move the card; a 40 px one does.
+//   4. Reduced motion: the card reaches its final place in the first frame.
+//   5. A click on a ringed control under the Dim scrim reaches it.
+//   6. Pause shows the pill and hides ring and scrim; Resume restores them.
+//   7. The running pill for go 200, Stop through the pill, the card returns.
+//   8. The lesson map: every step under its workspace, Review.
+//   9. A target in a floating Inspector is ringed in its own window.
+//  10. Keyboard only: Ctrl+Alt+T, Enter, Alt+Left, Esc.
+//  11. Scales: run again with QT_SCALE_FACTOR=1.5 and 2.
+#include "engine.h"
+#include "shell.h"
+#include "tutorial/card.h"
+#include "tutorial/coach.h"
+#include "tutorial/lessonmap.h"
+#include "tutorial/player.h"
+#include "verifycapture.h"
+#include "verify_workspacecommon.h"
+#include "ide/editorworkspace.h"
+#include <QApplication>
+#include <QDir>
+#include <QDockWidget>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QLabel>
+#include <QPushButton>
+#include <QSettings>
+#include <QTextStream>
+#include <QToolButton>
+#include <QWindow>
+#include <QtTest/QTest>
+
+namespace {
+// The route's own lesson: one reading step on the console, a Step, a Run,
+// a hop to Design, the Inspector, and a closing step with no workspace.
+const char *coachLesson = R"({
+  "format_version": 1, "id": "coach-route", "title": "Coach route lesson",
+  "summary": "Written by --verify-tutorial-coach.",
+  "practice": {"model": "fixtures/cube.fe"},
+  "modules": ["console", "step", "run", "design", "inspector", "finish"],
+  "library": {
+    "console": {"workspace": "Evolve", "title": "The console", "text": "Commands you type go here.",
+                "target": "evolve.console", "complete": "continue"},
+    "step": {"workspace": "Evolve", "title": "Take one step", "text": "Choose Step.",
+             "target": "evolve.step", "complete": "engine.stepSucceeded", "requires": "model",
+             "hints": ["It is in the toolbar."]},
+    "run": {"workspace": "Evolve", "title": "Run", "text": "Run 200 iterations from the console, or choose Run.",
+            "target": "evolve.run", "complete": "engine.runSucceeded", "requires": "model"},
+    "design": {"workspace": "Design", "title": "The workspace bar", "text": "Design lives here.",
+               "target": "workspace.bar", "complete": "continue"},
+    "inspector": {"workspace": "Evolve", "title": "The Inspector", "text": "Published values.",
+                  "target": "evolve.inspector", "complete": "continue"},
+    "finish": {"title": "Done", "text": "That is the coach.", "complete": "continue"}
+  }
+})";
+} // namespace
+
+int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
+{
+    QDir().mkpath(directory);
+    const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if (!checks.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
+    QTextStream log(&checks);
+    bool passed = true;
+    int number = 0;
+    auto check = [&](bool ok, const QString &name) {
+        log << (ok ? "PASS " : "FAIL ") << ++number << ". " << name << '\n';
+        log.flush();
+        passed &= ok;
+    };
+    auto note = [&](const QString &text) {
+        log << "     " << text << '\n';
+        log.flush();
+    };
+    auto wait = [&](auto condition, int limit = 30000) {
+        QElapsedTimer t;
+        t.start();
+        while (!condition() && t.elapsed() < limit) QTest::qWait(20);
+        return condition();
+    };
+    auto settled = [&] { return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState; };
+    auto *player = shell.tutorial;
+    auto rect = [](const QRect &r) { return QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); };
+
+    check(wait(settled), "real engine ready with the start model");
+    shell.resize(1600, 960);
+    QTest::qWait(400);
+    check(shell.isVisible() && shell.windowHandle() && shell.windowHandle()->isExposed(), "real Qt window exposed");
+    const qreal ratio = shell.devicePixelRatioF();
+    const QString scale = qEnvironmentVariable("QT_SCALE_FACTOR");
+    note(QString("device pixel ratio %1, QT_SCALE_FACTOR=%2").arg(ratio).arg(scale.isEmpty() ? QString("(unset)") : scale));
+    check(scale.isEmpty() || qAbs(ratio - scale.toDouble()) < 0.01, "the window runs at the requested display scale");
+    shell.buildEditorWorkspace();
+    if (!player || !player->card() || !shell.editorWorkspace) { log << "RESULT FAIL\n"; return 1; }
+    shell.editorWorkspace->askYesNo = [](const QString &) { return true; };
+    player->practiceRoot = out.filePath("practice");
+    QDir(player->practiceRoot).removeRecursively();
+    const Tutorial::PresentationScope presentation("coach");
+    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    qunsetenv("EVOLVER_TUTORIAL_REDUCE_MOTION");
+    auto *card = player->card();
+    auto *coach = player->overlay();
+    auto *primary = card->primaryButton();
+    // The card at rest: settled, not gliding.
+    auto rest = [&] {
+        return wait([&] {
+            return !player->settling() && !coach->animating() && card->isVisible()
+                   && card->geometry().topLeft() == player->cardPlacement().rect.topLeft();
+        }, 3000);
+    };
+    auto clear = [&](QString *why) {
+        const QRect window = shell.rect();
+        const QRect ring = player->ringTarget();
+        const QRect cardRect = card->geometry();
+        const bool inside = window.contains(cardRect);
+        const bool overlap = !ring.isNull() && cardRect.intersects(ring.adjusted(-6, -6, 6, 6));
+        *why = QString("card %1, ring %2%3").arg(rect(cardRect), rect(ring), player->cardPlacement().overlaps ? " (overlaps reported)" : "");
+        return card->isVisible() && inside && (!overlap || player->cardPlacement().overlaps);
+    };
+    check(card->objectName() == "tutorialCard" && coach->objectName() == "tutorialOverlay", "the coach card and layer exist");
+
+    // ---- 1. Every step of three bundled lessons ------------------------------
+    for (const QString &lessonPath : {QString(":/tutorials/design-tour.json"), QString(":/tutorials/evolve-first-run.json"),
+                                      QString(":/tutorials/editor-first-datafile.json")}) {
+        QList<Tutorial::Diagnostic> d;
+        if (!player->openForAuthor(lessonPath, &d)) { check(false, lessonPath + " opens for preview"); continue; }
+        check(card->isVisible() && !player->dock()->isVisible(), lessonPath + ": the card presents the introduction and the panel stays hidden");
+        const int steps = player->session().lesson().steps.size();
+        int good = 0, overlaps = 0;
+        QStringList bad;
+        for (int i = 0; i < steps; ++i) {
+            player->preview(i);
+            wait(settled, 15000);
+            QTest::qWait(150);
+            rest();
+            QString why;
+            if (clear(&why)) ++good;
+            else bad << QString("step %1: %2").arg(i + 1).arg(why);
+            if (player->cardPlacement().overlaps) { ++overlaps; note(QString("step %1 overlaps: %2").arg(i + 1).arg(why)); }
+        }
+        player->close();
+        check(good == steps, QString("%1: the card is visible, inside the window and clear of the target on %2 of %3 steps%4")
+                                 .arg(QFileInfo(lessonPath).fileName()).arg(good).arg(steps)
+                                 .arg(bad.isEmpty() ? QString() : " (" + bad.join("; ") + ")"));
+        note(QString("%1 corner fallbacks").arg(overlaps));
+    }
+
+    // The route's own lesson.
+    const QString lessonFile = out.filePath("coach-route.json");
+    {
+        QFile f(lessonFile);
+        f.open(QIODevice::WriteOnly);
+        f.write(coachLesson);
+    }
+    QDir().mkpath(out.filePath("fixtures"));
+    QFile::remove(out.filePath("fixtures/cube.fe"));
+    QFile::copy(":/tutorials/fixtures/cube.fe", out.filePath("fixtures/cube.fe"));
+    QString why;
+    check(shell.openTutorial(lessonFile, &why), "the route lesson opens: " + why);
+    check(primary->isVisible() && primary->text().startsWith("Start"), "the introduction's primary is Start");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait(settled) && wait([&] { return player->session().state() == Tutorial::Session::State::Active; }, 5000),
+          "Start opens the practice model and enters step 1");
+    rest();
+    Verify::captureWindow(&shell, out, "card-100");
+    QString w1;
+    check(clear(&w1), "step 1 is placed beside the console: " + w1);
+
+    // ---- 3. Hysteresis -------------------------------------------------------
+    auto *console = shell.consoleDock;
+    const QPoint before = card->pos();
+    shell.resizeDocks({console}, {console->height() + 2}, Qt::Vertical);
+    QTest::qWait(400);
+    rest();
+    check(card->pos() == before, QString("a 2 px panel resize keeps the card (%1,%2)").arg(card->pos().x()).arg(card->pos().y()));
+    shell.resizeDocks({console}, {console->height() + 40}, Qt::Vertical);
+    QTest::qWait(400);
+    rest();
+    check(card->pos() != before, QString("a 40 px panel resize moves the card to %1,%2").arg(card->pos().x()).arg(card->pos().y()));
+
+    // ---- 10. Keyboard only: Ctrl+Alt+T, Enter ---------------------------------
+    shell.activateWindow();
+    QTest::keyClick(&shell, Qt::Key_T, Qt::ControlModifier | Qt::AltModifier);
+    QTest::qWait(150);
+    check(QApplication::focusWidget() == primary, "Ctrl+Alt+T focuses the card's primary action");
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+    check(wait([&] { return player->session().current() == 1; }, 2000), "Enter runs Next on the reading step");
+
+    // ---- 5. Pointer input through the Dim scrim --------------------------------
+    rest();
+    check(coach->scrim() == Tutorial::Coach::ScrimPolicy::Dim && coach->testAttribute(Qt::WA_TransparentForMouseEvents)
+              && qAbs(coach->dim() - 0.30) < 1e-9,
+          "an action step dims at 0.30 and passes input through");
+    QWidget *stepButton = player->resolve("evolve.step");
+    check(stepButton && !player->ringTarget().isNull(), "the Step control is ringed at " + rect(player->ringTarget()));
+    check(!primary->isEnabled() && card->findChild<QLabel *>("tutorialCardWaiting")
+              && card->findChild<QLabel *>("tutorialCardWaiting")->text().contains("Waiting for Step"),
+          "the card waits for Step with its primary disabled");
+    if (stepButton) QTest::mouseClick(stepButton, Qt::LeftButton);
+    check(wait(settled) && wait([&] { return player->session().current() == 2; }, 8000),
+          "a click on the ringed Step under the scrim takes the step and completes it");
+
+    // ---- 10. Alt+Left and Esc ----------------------------------------------------
+    rest();
+    // The Run step's primary waits (disabled), so keyboard focus is on Back.
+    auto *back = card->backButton();
+    back->setFocus();
+    QTest::keyClick(back, Qt::Key_Left, Qt::AltModifier);
+    check(wait([&] { return player->session().reviewing() && player->session().viewed() == 1; }, 2000),
+          "Alt+Left reviews the previous step");
+    rest();
+    check(primary->text() == "Return to the current step", "review offers Return to the current step");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return !player->session().reviewing(); }, 2000), "Return goes back to the current step");
+
+    // ---- 6. Pause and the pill ----------------------------------------------------
+    rest();
+    back->setFocus();
+    QTest::keyClick(back, Qt::Key_Escape);
+    auto *pill = player->pill();
+    check(wait([&] { return player->session().state() == Tutorial::Session::State::Paused; }, 2000) && pill->isVisible()
+              && !card->isVisible() && !coach->isVisible() && pill->text().contains("Paused") && pill->text().contains("Step 3 of 6"),
+          "Esc pauses: the pill reads \"" + pill->text() + "\" and the card, ring and scrim are hidden");
+    const QRect pr = pill->geometry();
+    check(shell.width() - pr.right() - 1 == 18 && shell.height() - pr.bottom() - 1 == 18, "the pill sits 18 px from the lower right corner");
+    QTest::mouseClick(pill->actionButton(), Qt::LeftButton);
+    check(wait([&] { return player->session().state() == Tutorial::Session::State::Active; }, 2000)
+              && wait([&] { return card->isVisible() && coach->isVisible() && !player->ringTarget().isNull(); }, 2000) && !pill->isVisible(),
+          "Resume restores the card, the ring and the scrim");
+
+    // ---- 7. The running pill --------------------------------------------------------
+    rest();
+    const int historyBefore = int(shell.historyRecords.size());
+    // go 200 (and go 20000) on the coarse practice cube finish in well under
+    // 600 ms on a fast machine, so the route runs long enough for the pill and Stop.
+    check(shell.dispatch("go 1000000", "Console"), "the learner sends go 1000000 from the console");
+    check(wait([&] { return player->runningPill() && pill->isVisible(); }, 3000) && !card->isVisible()
+              && pill->text().startsWith("Running go"),
+          "after 600 ms the card collapses to \"" + pill->text() + "\"");
+    QTest::qWait(1100);
+    note("pill after a second: " + pill->text());
+    Verify::captureWindow(&shell, out, "running-pill");
+    QTest::mouseClick(pill->actionButton(), Qt::LeftButton);
+    check(wait(settled, 60000) && wait([&] { return !player->runningPill() && card->isVisible(); }, 5000),
+          "Stop on the pill stops the run and the card returns");
+    QStringList recent;
+    for (int i = historyBefore; i < int(shell.historyRecords.size()); ++i) recent << shell.historyRecords[i].command;
+    note("History since the run: " + recent.join(" | "));
+    check(player->session().current() == 2, "a stopped run does not complete the Run step");
+    // The learner's own Run of 10 completes it.
+    check(shell.dispatch("go 10", "Console") && wait(settled) && wait([&] { return player->session().current() == 3; }, 8000),
+          "go 10 completes the Run step");
+
+    // ---- 2. A workspace hop ------------------------------------------------------------
+    QTest::qWait(400);
+    rest();
+    auto *designButton = WorkspaceEvidence::barButton(shell, 2);
+    check(player->hopping() && primary->text() == "Go to Design" && designButton
+              && player->ringTarget() == player->targetRect("workspace.design"),
+          "the next step is in Design: the ring is on the Design button and the primary is Go to Design");
+    Verify::captureWindow(&shell, out, "hop");
+    QElapsedTimer hop;
+    hop.start();
+    QTest::mouseClick(primary, Qt::LeftButton);
+    qint64 shown = -1;
+    while (hop.elapsed() < 3000) {
+        QTest::qWait(16);
+        if (shown < 0 && WorkspaceEvidence::current(shell) == 2) shown = hop.elapsed();
+        if (!player->hopping() && !player->settling() && player->ringTarget() == player->targetRect("workspace.bar")) break;
+    }
+    // The 400 ms budget runs from the switch the click asked for, not from
+    // the click: building Design under a software renderer takes longer.
+    const qint64 moved = hop.elapsed() - qMax<qint64>(0, shown);
+    note(QString("Design shown %1 ms after the click").arg(shown));
+    const QList<QRect> frames = player->settleTrace();
+    QStringList trace;
+    for (const auto &f : frames) trace << rect(f);
+    note(QString("hop placed after %1 ms; settle frames: %2").arg(moved).arg(trace.join(" | ")));
+    check(WorkspaceEvidence::current(shell) == 2 && moved <= 400, QString("Go to Design shows Design and the ring settles %1 ms after it is shown").arg(moved));
+    check(frames.size() >= 2 && frames.last() == frames[frames.size() - 2] && frames.last() == player->ringTarget(),
+          "the target held the same rectangle for the last two frames before the ring moved");
+    rest();
+    QString w2;
+    check(clear(&w2), "after the hop the card is beside its new target: " + w2);
+
+    // ---- 8. The lesson map ----------------------------------------------------------------
+    auto *chip = shell.findChild<QToolButton *>("workspaceLessonChip");
+    check(chip && chip->isVisible() && chip->text().contains("3/6"), "the lesson chip reads " + (chip ? chip->text() : QString()));
+    if (chip) QTest::mouseClick(chip, Qt::LeftButton);
+    auto *map = player->lessonMap();
+    check(wait([&] { return map->isOpen() && map->isVisible(); }, 1000), "the chip opens the lesson map");
+    QStringList groups;
+    bool grouped = true;
+    const auto &steps = player->session().lesson().steps;
+    for (const auto &r : map->rows()) {
+        groups << QString("%1:%2").arg(r.index + 1).arg(r.workspace);
+        const QString expect = steps[r.index].workspace.isEmpty() ? (r.index == 0 ? "Start" : "Finish") : steps[r.index].workspace;
+        grouped &= r.workspace == expect;
+    }
+    check(map->rows().size() == steps.size() && grouped, "the map lists every step under its workspace: " + groups.join(" "));
+    QWidget *row = map->findChild<QWidget *>("tutorialMapRow_1");
+    if (row) QTest::mouseClick(row, Qt::LeftButton);
+    check(wait([&] { return player->session().reviewing() && player->session().viewed() == 1 && !map->isOpen(); }, 2000),
+          "a map row opens that step for review and closes the map");
+    player->returnToCurrent();
+    QTest::mouseClick(primary, Qt::LeftButton);   // Next on the Design reading step
+    check(wait([&] { return player->session().current() == 4; }, 2000), "Next completes the Design step");
+
+    // ---- 9. A floating Inspector ---------------------------------------------------------------
+    WorkspaceEvidence::userSwitch(shell, 0);
+    QTest::qWait(300);
+    auto *inspector = shell.inspectorDock;
+    inspector->show();
+    inspector->setFloating(true);
+    inspector->move(shell.geometry().topLeft() + QPoint(80, 120));
+    QTest::qWait(600);
+    player->refresh();
+    QTest::qWait(200);
+    auto *floating = player->floatingCoach();
+    check(floating && floating->isVisible() && floating->window() == inspector && !floating->primary().isNull(),
+          "a target in the floating Inspector is ringed in its own window"
+              + (floating ? " at " + rect(floating->primary()) : QString()));
+    inspector->setFloating(false);
+    QTest::qWait(300);
+    rest();
+    note("after redocking the Inspector the primary reads " + primary->text());
+    if (primary->text() == "Show target") {
+        QTest::mouseClick(primary, Qt::LeftButton);
+        wait([&] { return primary->text() == "Next"; }, 3000);
+    }
+
+    // ---- 4. Reduced motion ------------------------------------------------------------------------
+    qputenv("EVOLVER_TUTORIAL_REDUCE_MOTION", "1");
+    rest();
+    QTest::mouseClick(primary, Qt::LeftButton);   // Next: the closing step has no target, so the card moves to the centre
+    QTest::qWait(1);
+    QCoreApplication::processEvents();
+    const QPoint first = card->pos();
+    QTest::qWait(400);
+    note(QString("reduced motion: step %1, first frame %2,%3, final %4,%5")
+             .arg(player->session().current() + 1).arg(first.x()).arg(first.y()).arg(card->pos().x()).arg(card->pos().y()));
+    check(player->session().current() == 5 && card->pos() == first && first == player->cardPlacement().rect.topLeft(),
+          "with reduced motion the card is at its final place in the first frame");
+    qunsetenv("EVOLVER_TUTORIAL_REDUCE_MOTION");
+    Verify::captureWindow(&shell, out, QString("card-%1").arg(int(ratio * 100)));
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000)
+              && card->stepLabel()->text().contains("COMPLETE"),
+          "the last Next finishes the lesson and the card shows the recap");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return !card->isVisible() && !chip->isVisible(); }, 2000), "Finish closes the card and the chip");
+
+    log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
+    return passed ? 0 : 1;
+}

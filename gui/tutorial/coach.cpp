@@ -241,7 +241,11 @@ void Coach::paintEvent(QPaintEvent *)
     const QColor accent = palette().color(QPalette::Highlight);
     // The scrim, with a rounded cutout around the ring.
     if (policy_ != ScrimPolicy::None && alpha_ > 0) {
-        QColor shade = palette().color(QPalette::Shadow);
+        // The palette's Shadow hue, taken to near black: the theme sets Shadow
+        // to a light bevel grey in Light (QA-029), and a scrim must darken in
+        // every theme, as the mockup's does.
+        const QColor base = palette().color(QPalette::Shadow).toHsl();
+        QColor shade = QColor::fromHsl(qMax(0, base.hslHue()), base.hslSaturation(), qMin(base.lightness(), 12));
         shade.setAlphaF(qBound(0.0, alpha_, 1.0));
         QPainterPath path;
         path.addRect(QRectF(rect()));

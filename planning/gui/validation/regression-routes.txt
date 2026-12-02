@@ -144,3 +144,4 @@ tutorial-exercise
 tutorial-tube
 tutorial-practice
 tutorial-author
+tutorial-coach

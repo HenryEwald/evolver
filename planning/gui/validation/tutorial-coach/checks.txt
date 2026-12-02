@@ -70,3 +70,32 @@ Task 6 (pills, lesson chip and map): units above; routes through Task 7's coach 
   then moved after the settle), and the card's height taken in the same frame (the old activity widget left the
   layout only on deleteLater).
   Windows: units (tutorialSchema), the six tutorial routes, bin/ copies.
+
+Task 7 (coach route, --verify-tutorial-coach, tutorial-coach in $serial and regression-routes.txt):
+  run-routes.sh ... tutorial-coach, then ROUTE_ENV=QT_SCALE_FACTOR=1.5 and =2.
+  Failed first attempt 36/46 (kept):
+    23-27 Alt+Left and Esc: the route sent the keys to the Run step's primary, which is disabled while the step waits,
+      so it had no focus; route now focuses Back (a learner tabs to an enabled control). Route fix.
+    30, 32 running pill: go 200 on the coarse practice cube finishes in well under 600 ms here (and completed the step).
+      The route now sends go 1000000 and stops it through the pill. Route fix; on Windows go 200 may also be too fast.
+    36 settle: the route sampled one frame; the player now exposes the rectangles fed to the settle check (settleTrace).
+    44-46 reduced motion: after redocking the Inspector the step's primary was Show target (route clicks it), and the
+      card moved after its first frame: placed against the previous ring, then again after the settle (product fix:
+      a new step is placed against its live target), and 3 px later still because the old activity widget left the
+      layout only on deleteLater (product fix in Card::setActivity; size by heightForWidth).
+    35 at 1.5x and 2x: 422 and 719 ms from the click, because building Design under llvmpipe takes 576-673 ms; the
+      budget now runs from the moment Design is shown (the click's switch), and both times are logged.
+    The capture showed no visible scrim: the theme sets QPalette::Shadow to a light bevel grey (QA-029), so the scrim is
+      now the Shadow hue at lightness <= 12 (white 255 -> 121 under 0.55; product fix in coach.cpp).
+  Final: tutorial-coach PASS 46/46 at 100% (14 s), 46/46 at QT_SCALE_FACTOR=1.5, 46/46 at 2 (device pixel ratio 2).
+    Every step of design-tour (5), evolve-first-run (7) and editor-first-datafile (2) in preview: card visible, inside the
+    window, clear of the ring grown by 6 px, 0 corner fallbacks. Hop: Design shown 279 ms after the click, ring settled
+    within one frame after it; settle trace 0,27 1600x32 | 0,27 1600x32. Hysteresis: 2 px kept 620,505; 40 px moved to
+    620,463. Running pill "Running go · 0:01", Stop through the pill, the Run step stayed open, go 10 completed it.
+    Floating Inspector ringed in its own window at 0,0 360x201. Reduced motion: first frame 620,387 = final.
+    Reduced motion is set in the same process (qputenv EVOLVER_TUTORIAL_REDUCE_MOTION=1, read on every change) rather
+    than a child run.
+  Older routes with Tasks 3-7: tutorial 61/61, tutorial-exercise 64/64, tutorial-tube 61/61, tutorial-practice 69/70
+    (CLI at <repo>/bin/evolver, environmental), tutorial-author 29/29.
+  Captures (untracked, build-gui/routes*/tutorial-coach/): hop.png, card-100.png, card-200.png, running-pill.png.
+  Windows: --verify-tutorial-coach at 100/150/200% desktop scale with regressions.ps1, bin/ copies.
