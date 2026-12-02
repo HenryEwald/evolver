@@ -247,9 +247,12 @@ target_sources(evolver-gui PRIVATE tutorial/lesson.cpp tutorial/session.cpp tuto
     tutorial/player.cpp tutorial/tutorialshell.cpp verify_tutorial.cpp verify_tutorialexercise.cpp
     verify_tutorialtube.cpp   # milestone 4: the cross-workspace tube lesson
     verify_tutorialpractice.cpp verify_tutorialauthor.cpp)   # milestone 5
+# Overlay coach (overlay-coach-plan.md, D-251).
+target_sources(evolver-gui PRIVATE tutorial/coachplace.cpp)
 target_sources(evolver-gui-unit PRIVATE tutorial/lesson.cpp tutorial/session.cpp tutorial/placement.cpp
     tutorial/exercise.cpp tests/test_tutorial.cpp tests/test_tutorialexercise.cpp
     tutorial/practice.cpp tutorial/schema.cpp tests/test_tutorialpractice.cpp)   # milestone 5
+target_sources(evolver-gui-unit PRIVATE tutorial/coachplace.cpp tests/test_tutorialcoach.cpp)   # overlay coach
 set(EVOLVER_TUTORIAL_FILES tutorials/common.json tutorials/evolve-first-run.json
     tutorials/design-tour.json tutorials/editor-first-datafile.json
     tutorials/fixtures/cube.fe tutorials/fixtures/cube-exercise.fe

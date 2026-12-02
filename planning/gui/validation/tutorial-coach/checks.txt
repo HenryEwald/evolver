@@ -1,0 +1,18 @@
+Tutorial overlay coach (D-251), planning/gui/tutorial-preview/overlay-coach-tasks.md.
+
+Environment for every card below unless a line says otherwise: Linux cloud container (Ubuntu 24.04, GCC 13.3),
+Qt 6.4.2 from Ubuntu (the pinned Qt 6.8.3 could not be installed here: download.qt.io is blocked by the proxy).
+DIAGNOSTIC ONLY, not the pinned Windows kit. Configure: build-gui with -DQT_NO_PACKAGE_VERSION_CHECK=ON and a local
+Qt6 config shim that reports 6.8.3 (outside the repository; gui/CMakeLists.txt unchanged). A few existing files use
+Qt 6.5+ API (theme.cpp colorScheme, sourceimport.cpp QByteArrayView::mid); they were patched locally for this container
+and never committed. Windows-native gates (pinned kits, regressions.ps1, bin/ copies with cmp, package) are listed
+per card under "Windows:" and collected in planning/gui/handoffs/tutorial-coach-windows.md.
+
+Task 1 (native milestone-5 baseline): NOT RUN. Records only, and its input
+  planning/gui/validation/tutorial-practice/regressions-native.txt is untracked on the Windows machine and absent here.
+  Carried to the Windows handoff unchanged.
+
+Task 2 (card placement and settle geometry):
+  Unit, standalone driver (g++ -std=c++17, Qt6Core 6.4.2, tutorial/coachplace.cpp + tests/test_tutorialcoach.cpp):
+    tutorialCoachPlace 31 passed, 0 failed.
+  Windows: build-gui, evolver-gui-unit.exe (all suites), copy evolver-gui.exe and evolver-gui-unit.exe to bin/ and cmp.
