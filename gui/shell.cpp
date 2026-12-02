@@ -252,6 +252,7 @@ Shell::Shell()
     help->addSeparator();
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
+    info->setObjectName("helpInfoLabel");   // attachEngine retitles this row by name
     auto corner = new QWidget(this);
     auto cornerLayout = new QHBoxLayout(corner);
     cornerLayout->setContentsMargins(4, 0, 4, 0);
@@ -706,9 +707,10 @@ void Shell::attachEngine(Engine *controller)
     consoleDock->setToolTip("Console - real engine");
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
     renderModelTree();
-    for(auto entry:menuBar()->actions())if(entry->menu() && entry->text().remove('&')=="Help" && !entry->menu()->actions().isEmpty())
-        entry->menu()->actions().first()->setText(
-            "Author vertex/edge tools are available; facet/body and visual program tools are under development");
+    // The disabled information row, found by name: the Help menu's first row is
+    // Tutorials on the first attach and Command help after it.
+    if(auto info=findChild<QAction *>("helpInfoLabel"))
+        info->setText("Author vertex/edge tools are available; facet/body and visual program tools are under development");
     displayRequested=false; geometryShown=0; geometryGenerationShown=0;
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;

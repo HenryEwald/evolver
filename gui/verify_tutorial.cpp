@@ -23,12 +23,14 @@
 #include "ide/editorworkspace.h"
 #include <QAbstractButton>
 #include <QAction>
+#include <QDialog>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -90,6 +92,25 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     check(menu && entries.contains("First run in Evolve") && entries.contains("Tour of the Design workspace")
               && entries.contains("Open lesson file..."),
           "Help > Tutorials lists both bundled lessons and Open lesson file");
+    // The engine attach retitles Help's information row; it once retitled
+    // the first row, which hid the Tutorials submenu under that text.
+    log << "Help > Tutorials title: " << (menu ? menu->menuAction()->text() : QString()) << '\n';
+    check(menu && QString(menu->menuAction()->text()).remove('&') == "Tutorials",
+          "the Tutorials submenu keeps its title after the engine attaches");
+    shell.openActionSearch();
+    QTest::qWait(150);
+    if (auto *search = shell.findChild<QDialog *>("actionSearch")) {
+        auto *filter = search->findChild<QLineEdit *>("actionSearchFilter");
+        auto *results = search->findChild<QListWidget *>("actionSearchResults");
+        if (filter) filter->setText("tutorial first run");
+        QStringList rows;
+        for (int i = 0; results && i < results->count(); ++i)
+            rows << results->item(i)->data(Qt::UserRole).toString();
+        log << "search tutorial first run: " << rows.join(" | ") << '\n';
+        check(rows.contains("tutorial:tutorialOpen.evolve-first-run"),
+              "the action search lists a bundled lesson as a Help > Tutorials row");
+        search->close();
+    } else check(false, "the action search opens");
 
     // 2. Catalog.
     QStringList unresolved;
