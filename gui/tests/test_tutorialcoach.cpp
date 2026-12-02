@@ -227,7 +227,7 @@ UNIT_SUITE(tutorialFormat2)
         {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "hotspot", "question": "q", "regions": [{"id": "wall", "correct": true}]}})", "quiz.target", "names the target", "hotspot without a target", 2},
         {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "hotspot", "question": "q", "target": "evolve.viewport", "regions": []}})", "quiz.regions", "at least one region", "hotspot without regions", 2},
         {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "hotspot", "question": "q", "target": "evolve.viewport", "regions": [{"id": "wall"}, {"id": "free-surface"}]}})", "quiz.regions", "exactly one correct region", "hotspot with no correct region", 2},
-        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "essay", "question": "q"}})", "quiz.type", "single, multi, numeric or hotspot", "an unknown quiz type", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "essay", "question": "q"}})", "quiz.type", "single, multi, numeric, hotspot or blank", "an unknown quiz type", 2},
         {R"({"kind": "read", "title": "T", "text": "x", "scrim": "fog"})", "scrim", "dim, block or none", "an unknown scrim", 2},
         {R"({"kind": "read", "title": "T", "text": "x", "card": {"placement": "middle"}})", "card.placement", "unknown placement", "an unknown card placement", 2},
         {R"({"kind": "read", "title": "T", "text": "x", "card": {"width": 600}})", "card.width", "300 to 420", "a card width out of range", 2},
@@ -397,4 +397,76 @@ UNIT_SUITE(tutorialParameterTargets)
     u.check(!l.valid() && says(d, "complete", "cannot be activated"), "a line cannot be activated");
     l = loadOne(R"({"kind": "read", "workspace": "Editor", "title": "T", "text": "x", "target": "editor.line:0"})", &d);
     u.check(!l.valid() && says(d, "target", "at least 1"), "a malformed line target is refused");
+}
+
+// ---- Choice blanks and card blanks (Task 11) --------------------------------
+UNIT_SUITE(tutorialCardBlanks)
+{
+    // A choice blank in an exercise: parsed, judged by its token check.
+    QList<Diagnostic> d;
+    MemoryFiles f;
+    f.map["/l/t.fe"] = "gap_constant {{blank:gap}}\n";
+    auto exerciseLesson = [&](const QString &blank, int version) {
+        f.map["/l/lesson.json"] = QString(R"({"format_version": %1, "id": "c", "title": "C", "modules": ["s"], "library": {"s":
+            {%2"workspace": "Editor", "title": "Gap", "text": "Choose.", "complete": "exercise.passed",
+             "exercise": {"document": "t.fe", "blanks": [%3]}}}})")
+                                      .arg(version).arg(version >= 2 ? R"("kind": "blank", )" : "").arg(blank).toUtf8();
+        return load("/l/lesson.json", &d, f.reader());
+    };
+    auto l = exerciseLesson(R"({"id": "gap", "label": "gap_constant", "check": {"type": "token", "accept": ["1"]}, "choices": ["0", "1"],
+        "feedback": [{"answer": "0", "text": "The straight contact-line edges cut across the curved wall."}]})", 2);
+    u.check(l.valid() && l.steps[0].exercise.blanks[0].choices == QStringList({"0", "1"}), "a version 2 exercise blank may offer choices");
+    QString m;
+    const auto &gap = l.steps[0].exercise.blanks.value(0);
+    u.check(judge(gap, "0", &m) == Verdict::Wrong && m.contains("curved wall") && judge(gap, "1", &m) == Verdict::Correct,
+            "a choice blank is judged by its token check and feedback");
+    l = exerciseLesson(R"({"id": "gap", "label": "g", "check": {"type": "token", "accept": ["1"]}, "choices": ["0", "1"]})", 1);
+    u.check(!l.valid() && says(d, "exercise.blanks[0].choices", "needs format_version 2"), "a version 1 file cannot use choices");
+    l = exerciseLesson(R"({"id": "gap", "label": "g", "check": {"type": "token", "accept": ["1"]}, "choices": ["0", "2"]})", 2);
+    u.check(!l.valid() && says(d, "exercise.blanks[0].choices", "no choice is an accepted answer"), "choices without the answer are refused");
+    l = exerciseLesson(R"({"id": "gap", "label": "g", "check": {"type": "token", "accept": ["1"]}, "choices": ["1"]})", 2);
+    u.check(!l.valid() && says(d, "exercise.blanks[0].choices", "at least two"), "a single choice is refused");
+
+    // A card blank quiz.
+    l = loadOne(R"({"kind": "quiz", "title": "E*", "text": "Complete the formula.",
+        "quiz": {"type": "blank", "question": "Scale the energy", "text": "E* = E / {{blank:len}}^2", "explanation": "Lref = sqrt(a b).",
+                 "blanks": [{"id": "len", "label": "the length", "check": {"type": "token", "accept": ["Lref"], "case": "insensitive"},
+                             "feedback": [{"answer": "a", "text": "a alone is not the length scale."}]}]}})", &d);
+    u.check(l.valid() && l.steps[0].quiz.type == "blank" && l.steps[0].quiz.blanks.size() == 1
+                && l.steps[0].solution.contains("Lref"),
+            "a card blank quiz loads and its solution is the accepted answer");
+    QStringList parts;
+    QString why;
+    u.check(splitCardText(l.steps[0].quiz, &parts, &why) && parts == QStringList({"E* = E / ", "len", "^2"}),
+            "the text splits at its marker: " + parts.join(" | "));
+    const auto &quiz = l.steps[0].quiz;
+    int focus = -2;
+    auto r = checkCardBlanks(quiz, {""}, &focus);
+    u.check(!r.correct && r.feedback.contains("is empty") && focus == 0, "an empty card blank is reported first");
+    r = checkCardBlanks(quiz, {"a"}, &focus);
+    u.check(!r.correct && r.feedback.contains("not the length scale"), "a wrong card blank gets its feedback");
+    r = checkCardBlanks(quiz, {"lref"}, &focus);
+    u.check(r.correct && r.feedback.contains("sqrt") && focus == -1, "the right answer passes (case-insensitive)");
+    // Errors.
+    struct Case { const char *quiz, *field, *text, *name; };
+    const QList<Case> cases = {
+        {R"({"type": "blank", "question": "q", "text": "x {{blank:a}}", "blanks": [{"id": "b", "label": "B", "check": {"type": "integer", "accept": [1]}}]})",
+         "quiz.text", "unknown blank", "a marker with no blank"},
+        {R"({"type": "blank", "question": "q", "text": "x", "blanks": [{"id": "b", "label": "B", "check": {"type": "integer", "accept": [1]}}]})",
+         "quiz.text", "has no {{blank:b}}", "a blank with no marker"},
+        {R"({"type": "blank", "question": "q", "text": "{{blank:b}} {{blank:b}}", "blanks": [{"id": "b", "label": "B", "check": {"type": "integer", "accept": [1]}}]})",
+         "quiz.text", "appears twice", "a repeated marker"},
+        {R"({"type": "blank", "question": "q", "text": "{{blank:b}}", "blanks": [{"id": "b", "label": "B", "check": {"type": "engine"}}]})",
+         "quiz.blanks", "no engine check", "an engine check in the card"},
+        {R"({"type": "blank", "question": "q", "text": "{{blank:b}}"})", "quiz.blanks", "lists its blanks", "no blanks"},
+        {R"({"type": "single", "question": "q", "text": "{{blank:b}}", "choices": [{"text": "a", "correct": true}, {"text": "b"}]})",
+         "quiz.text", "only a card blank", "text on a single quiz"},
+    };
+    for (const auto &c : cases) {
+        QList<Diagnostic> dd;
+        const auto bad = loadOne(QString(R"({"kind": "quiz", "title": "T", "text": "x", "quiz": %1})").arg(c.quiz), &dd);
+        QStringList texts;
+        for (const auto &x : dd) texts << x.field + ": " + x.message;
+        u.check(!bad.valid() && says(dd, c.field, c.text), QString("refused: %1 (%2)").arg(c.name, texts.join("; ")));
+    }
 }

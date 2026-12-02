@@ -4,6 +4,8 @@
 
 #include <Qsci/qsciscintillabase.h>
 
+#include <QComboBox>
+#include <QSignalBlocker>
 #include <QEvent>
 #include <QFontMetrics>
 #include <QPainter>
@@ -84,7 +86,58 @@ ExerciseView::ExerciseView(Ide::FeEditor *editor, const Exercise &exercise, QLis
     previous_ = new QShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F8), editor, nullptr, nullptr, Qt::WidgetShortcut);
     connect(next_.data(), &QShortcut::activated, this, [this] { move(1); });
     connect(previous_.data(), &QShortcut::activated, this, [this] { move(-1); });
+    for (int i = 0; i < exercise_.blanks.size(); ++i) {
+        const auto &b = exercise_.blanks[i];
+        if (b.choices.isEmpty()) { choices_ << nullptr; continue; }
+        auto *box = new QComboBox(editor->viewport());
+        box->setObjectName("tutorialBlankChoice_" + b.id);
+        box->setAccessibleName(b.label);
+        box->addItem(QString::fromUtf8("Choose\u2026"));
+        box->addItems(b.choices);
+        connect(box, &QComboBox::activated, this, [this, i, box](int row) {
+            if (row > 0) choose(i, box->itemText(row));
+        });
+        choices_ << box;
+    }
+    connect(editor, &QsciScintillaBase::SCN_UPDATEUI, this, [this](int) { placeChoices(); });
     repaint();
+}
+
+QComboBox *ExerciseView::choiceBox(int index) const
+{
+    return index >= 0 && index < choices_.size() ? choices_[index].data() : nullptr;
+}
+
+bool ExerciseView::choose(int index, const QString &text)
+{
+    if (!editor_ || index < 0 || index >= ranges_.size() || ranges_[index].lost) return false;
+    const auto &r = ranges_[index];
+    const QByteArray utf8 = text.toUtf8();
+    // One Undo step that replaces the slot's text, as typing it would.
+    editor_->SendScintilla(SB::SCI_BEGINUNDOACTION);
+    editor_->SendScintilla(SB::SCI_SETTARGETRANGE, (unsigned long)r.begin, long(r.end));
+    editor_->SendScintilla(SB::SCI_REPLACETARGET, (unsigned long)utf8.size(), utf8.constData());
+    editor_->SendScintilla(SB::SCI_ENDUNDOACTION);
+    return true;
+}
+
+void ExerciseView::placeChoices()
+{
+    for (int i = 0; i < choices_.size(); ++i) {
+        auto *box = choices_[i].data();
+        if (!box) continue;
+        const QRect r = rect(i);
+        if (r.isNull()) { box->hide(); continue; }
+        const int w = qMax(box->sizeHint().width(), r.width());
+        box->setGeometry(r.left(), r.top(), w, qMax(r.height(), box->sizeHint().height() - 6));
+        const int row = box->findText(answer(i));
+        if (box->currentIndex() != qMax(0, row)) {
+            const QSignalBlocker block(box);
+            box->setCurrentIndex(qMax(0, row));
+        }
+        box->show();
+        box->raise();
+    }
 }
 
 ExerciseView::~ExerciseView()
@@ -94,6 +147,7 @@ ExerciseView::~ExerciseView()
         editor_->SendScintilla(SB::SCI_INDICATORCLEARRANGE, 0UL, long(editor_->length()));
     }
     delete layer_.data();
+    for (auto &box : choices_) delete box.data();
     delete next_.data();
     delete previous_.data();
 }
@@ -206,6 +260,7 @@ void ExerciseView::repaint()
         if (!r.lost && r.end > r.begin)
             editor_->SendScintilla(SB::SCI_INDICATORFILLRANGE, (unsigned long)r.begin, long(r.end - r.begin));
     if (layer_) layer_->update();
+    placeChoices();
 }
 
 } // namespace Tutorial

@@ -748,7 +748,10 @@ bool Player::checkQuizAnswer()
     if (s->quiz.type == "hotspot") return false;   // answered by a click on the target
     auto *view = static_cast<QuizView *>((coachMode() ? actQuiz_ : dockQuiz_).data());
     if (!view) return false;
-    const auto r = checkQuiz(s->quiz, view->chosen(), view->numeric(), QString());
+    int focus = -1;
+    const auto r = s->quiz.type == "blank" ? checkCardBlanks(s->quiz, view->answers(), &focus)
+                                           : checkQuiz(s->quiz, view->chosen(), view->numeric(), QString());
+    if (focus >= 0) view->focusBlank(focus);
     session_.noteAttempt();
     quizPassed_ = r.correct;
     quizError_ = !r.correct;
@@ -757,7 +760,9 @@ bool Player::checkQuizAnswer()
         view->setLocked(true);
     } else {
         QString why = r.feedback.toHtmlEscaped();
-        if (!why.contains("Try again") && !why.startsWith("Choose") && !why.startsWith("Enter")) why += " Try again.";
+        if (!why.contains("Try again") && !why.startsWith("Choose") && !why.startsWith("Enter") && !why.contains(" is empty")
+            && !why.contains("needs a whole number"))
+            why += " Try again.";
         quizText_ = why;
     }
     saveProgress();

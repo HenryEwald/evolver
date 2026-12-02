@@ -25,6 +25,9 @@
 #include "verifycapture.h"
 #include "verify_workspacecommon.h"
 #include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "tutorial/exerciseview.h"
+#include <QComboBox>
 #include <QApplication>
 #include <QDir>
 #include <QDockWidget>
@@ -598,6 +601,96 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
     QTest::mouseClick(primary, Qt::LeftButton);
     check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "Next completes the hotspot quiz");
     QTest::mouseClick(primary, Qt::LeftButton);
+
+    // ---- Task 11: a choice blank in the Editor and a blank in the card -----------
+    {
+        QFile cube(":/tutorials/fixtures/cube.fe");
+        cube.open(QIODevice::ReadOnly);
+        QByteArray bytes = cube.readAll();
+        bytes.replace("\r\n", "\n");
+        const int at = bytes.indexOf("\nvertices\n");
+        bytes.replace(at + 1, 8, "{{blank:section}}");
+        QFile t(out.filePath("fixtures/cube-choice.fe"));
+        t.open(QIODevice::WriteOnly);
+        t.write(bytes);
+    }
+    const QString blankFile = out.filePath("coach-blanks.json");
+    {
+        QFile f(blankFile);
+        f.open(QIODevice::WriteOnly);
+        f.write(R"({"format_version": 2, "id": "coach-blanks", "title": "Coach blanks",
+  "modules": ["choice", "card"],
+  "library": {
+    "choice": {"kind": "blank", "workspace": "Editor", "title": "The first section", "text": "Choose the section keyword.",
+               "complete": "exercise.passed",
+               "exercise": {"document": "fixtures/cube-choice.fe", "blanks": [
+                 {"id": "section", "label": "the section keyword", "choices": ["nodes", "vertices"],
+                  "check": {"type": "token", "accept": ["vertices"]},
+                  "feedback": [{"answer": "nodes", "text": "Evolver calls points vertices."}]}]}},
+    "card": {"kind": "quiz", "workspace": "Editor", "title": "Scale the energy", "text": "Energies are compared without units.",
+             "quiz": {"type": "blank", "question": "Complete the scaling", "text": "E* = E / {{blank:len}}^2",
+                      "explanation": "Lref = sqrt(a b).",
+                      "blanks": [{"id": "len", "label": "the length scale", "check": {"type": "token", "accept": ["Lref"]},
+                                  "feedback": [{"answer": "a", "text": "a alone is not the length scale."}]}]}}
+  }})");
+    }
+    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    check(shell.openTutorial(blankFile, &why), "the blank lesson opens: " + why);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->exercise() && player->exercise()->alive(); }, 8000), "Start opens the practice copy with a choice blank");
+    WorkspaceEvidence::settle(shell, 1);
+    QTest::qWait(400);
+    auto *box = player->exercise() ? player->exercise()->choiceBox(0) : nullptr;
+    check(box && box->isVisible() && box->objectName() == "tutorialBlankChoice_section" && box->count() == 3,
+          "the blank's slot shows a drop-down with its two choices");
+    auto pick = [&](const QString &text) {
+        const int row = box->findText(text);
+        box->setFocus();
+        box->setCurrentIndex(row);
+        emit box->activated(row);   // as a choice in the popup does
+        QTest::qWait(100);
+    };
+    if (box) pick("nodes");
+    check(player->exercise()->answer(0) == "nodes", "choosing nodes writes it into the practice copy");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    QTest::qWait(200);
+    check(card->findChild<QLabel *>("tutorialCardCheckResult") && card->findChild<QLabel *>("tutorialCardCheckResult")->text().contains("vertices"),
+          "Check answer explains the wrong choice: " + player->checkResult());
+    // The Editor's own Undo takes the choice back.
+    player->exercise()->editor()->undo();
+    QTest::qWait(150);
+    check(player->exercise()->answer(0).isEmpty() && box->currentIndex() == 0, "Undo in the Editor empties the slot and the drop-down");
+    if (box) pick("vertices");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->exercisePassed(); }, 3000) && primary->text() == "Next", "the right choice passes the check");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(wait([&] { return player->session().current() == 1; }, 3000), "Next completes the choice blank");
+    rest();
+    QLineEdit *len = nullptr;
+    for (auto *e : card->findChildren<QLineEdit *>("tutorialCardBlank_len"))
+        if (e->isVisible()) len = e;
+    check(len != nullptr, "the card shows the formula with a field in its slot");
+    if (len) {
+        QTest::mouseClick(primary, Qt::LeftButton);
+        QTest::qWait(60);
+        check(card->feedbackState() == Tutorial::Card::Feedback::TryAgain && card->feedbackText().contains("is empty"),
+              "an empty slot is reported: " + card->feedbackText());
+        len->setFocus();
+        QTest::keyClicks(len, "a");
+        QTest::keyClick(len, Qt::Key_Return);
+        QTest::qWait(60);
+        check(card->feedbackText().contains("not the length scale"), "a wrong answer gets its feedback: " + card->feedbackText());
+        len->clear();
+        QTest::keyClicks(len, "Lref");
+        QTest::mouseClick(primary, Qt::LeftButton);
+        QTest::qWait(60);
+        check(card->feedbackState() == Tutorial::Card::Feedback::Correct && card->feedbackText().contains("sqrt"),
+              "Lref passes with the explanation");
+        QTest::mouseClick(primary, Qt::LeftButton);
+        check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "the card blank completes the lesson");
+        QTest::mouseClick(primary, Qt::LeftButton);
+    }
+    WorkspaceEvidence::userSwitch(shell, 0);
 
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

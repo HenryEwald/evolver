@@ -38,6 +38,16 @@
                 "check": {
                     "$ref": "#/$defs/check"
                 },
+                "choices": {
+                    "description": "Format version 2: offered in a drop-down in the slot; judged by the integer or token check.",
+                    "items": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "minItems": 2,
+                    "type": "array",
+                    "uniqueItems": true
+                },
                 "explanation": {
                     "description": "Shown when the exercise passes.",
                     "type": "string"
@@ -590,6 +600,14 @@
                     "description": "numeric: the answer.",
                     "type": "number"
                 },
+                "blanks": {
+                    "description": "blank: the slots, judged by integer or token checks.",
+                    "items": {
+                        "$ref": "#/$defs/blank"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
                 "choices": {
                     "description": "single and multi: the choices.",
                     "items": {
@@ -631,6 +649,10 @@
                 "target": {
                     "$ref": "#/$defs/target"
                 },
+                "text": {
+                    "description": "blank: a sentence or formula with {{blank:ID}} slots.",
+                    "type": "string"
+                },
                 "tolerance": {
                     "exclusiveMinimum": 0,
                     "type": "number"
@@ -640,7 +662,8 @@
                         "single",
                         "multi",
                         "numeric",
-                        "hotspot"
+                        "hotspot",
+                        "blank"
                     ]
                 },
                 "units": {

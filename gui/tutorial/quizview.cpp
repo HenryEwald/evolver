@@ -58,6 +58,37 @@ QuizView::QuizView(const QuizDef &q, QWidget *parent) : QWidget(parent), quiz_(q
             v->addWidget(b);
             choices_ << b;
         }
+    } else if (q.type == "blank") {
+        // The sentence or formula with an inline field in each slot.
+        QStringList parts;
+        splitCardText(q, &parts, nullptr);
+        for (int i = 0; i < q.blanks.size(); ++i) blanks_ << nullptr;
+        auto *line = new QHBoxLayout;
+        line->setSpacing(4);
+        for (int k = 0; k < parts.size(); ++k) {
+            if (k % 2 == 0) {
+                if (!parts[k].isEmpty()) line->addWidget(new QLabel(parts[k]));
+                continue;
+            }
+            for (int i = 0; i < q.blanks.size(); ++i) {
+                if (q.blanks[i].id != parts[k]) continue;
+                auto *field = new QLineEdit;
+                field->setObjectName("tutorialCardBlank_" + q.blanks[i].id);
+                field->setAccessibleName(q.blanks[i].label);
+                field->setPlaceholderText(QString::fromUtf8("\u2026"));
+                field->setMaximumWidth(120);
+                connect(field, &QLineEdit::textEdited, this, [this] {
+                    if (onChanged) onChanged();
+                });
+                connect(field, &QLineEdit::returnPressed, this, [this] {
+                    if (onSubmit) onSubmit();
+                });
+                line->addWidget(field);
+                blanks_[i] = field;
+            }
+        }
+        line->addStretch(1);
+        v->addLayout(line);
     } else if (q.type == "numeric") {
         auto *h = new QHBoxLayout;
         number_ = new QLineEdit;
@@ -94,14 +125,33 @@ QString QuizView::numeric() const
     return number_ ? number_->text() : QString();
 }
 
+QStringList QuizView::answers() const
+{
+    QStringList out;
+    for (auto *b : blanks_) out << (b ? b->text() : QString());
+    return out;
+}
+
+void QuizView::focusBlank(int index)
+{
+    if (index >= 0 && index < blanks_.size() && blanks_[index]) {
+        blanks_[index]->setFocus(Qt::OtherFocusReason);
+        blanks_[index]->selectAll();
+    }
+}
+
 void QuizView::setLocked(bool locked)
 {
+    for (auto *b : blanks_)
+        if (b) b->setReadOnly(locked);
     for (auto *b : choices_) b->setEnabled(!locked);
     if (number_) number_->setReadOnly(locked);
 }
 
 void QuizView::focusAnswer()
 {
+    for (auto *b : blanks_)
+        if (b) { b->setFocus(Qt::OtherFocusReason); return; }
     if (number_) { number_->setFocus(Qt::OtherFocusReason); return; }
     for (auto *b : choices_)
         if (b->isEnabled()) { b->setFocus(Qt::OtherFocusReason); return; }

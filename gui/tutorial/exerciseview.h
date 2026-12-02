@@ -16,6 +16,7 @@
 #include <QRect>
 #include <functional>
 
+class QComboBox;
 class QShortcut;
 class QWidget;
 namespace Ide { class FeEditor; }
@@ -50,6 +51,12 @@ public:
 
     std::function<void()> changed;    // after an edit that the ranges followed
 
+    // Format version 2 (D-251): a blank with choices has a drop-down in its
+    // slot. Choosing writes the text into the document through the editor,
+    // as one Undo step; the blank's own check judges it.
+    QComboBox *choiceBox(int index) const;
+    bool choose(int index, const QString &text);
+
 private:
     void modified(int position, int type, int length);
     QPointer<Ide::FeEditor> editor_;
@@ -58,6 +65,8 @@ private:
     quint64 revision_ = 0;
     QPointer<QWidget> layer_;
     QPointer<QShortcut> next_, previous_;
+    QList<QPointer<QComboBox>> choices_;
+    void placeChoices();
 };
 
 } // namespace Tutorial

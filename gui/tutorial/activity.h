@@ -4,6 +4,7 @@
 // guided tour and a quiz, and the card and scrim hints. Pure logic: parsing
 // and the quiz checker, no widget and no engine.
 #include "tutorial/practice.h"
+#include "tutorial/exercise.h"
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -41,13 +42,17 @@ struct QuizValueFeedback {   // numeric: an expected wrong value and why
     QString text;
 };
 struct QuizDef {
-    QString type;          // single | multi | numeric | hotspot
+    QString type;          // single | multi | numeric | hotspot | blank
     QString question, explanation, units, in = "card";
     QList<QuizChoice> choices;
     double answer = 0, tolerance = 0;
     QList<QuizValueFeedback> valueFeedback;
     QString hotspotTarget;   // the target the regions belong to
     QList<QuizRegion> regions;
+    // blank: a sentence or formula with {{blank:ID}} slots, shown in the card
+    // with an inline field per slot and judged by the blanks' own checks.
+    QString text;
+    QList<BlankDef> blanks;
     bool present() const { return !type.isEmpty(); }
 };
 const QStringList &quizTypes();
@@ -78,5 +83,11 @@ struct QuizResult {
 // (numeric) and `region` the region id a hotspot click hit ("none" for a
 // miss).
 QuizResult checkQuiz(const QuizDef &, const QList<int> &chosen, const QString &numeric, const QString &region);
+// A card blank quiz: empty and invalid answers first, then wrong ones, in
+// the order of the slots; `focus` gets the slot to select.
+QuizResult checkCardBlanks(const QuizDef &, const QStringList &answers, int *focus = nullptr);
+// The text split at its markers: text, blank id, text, blank id, ..., text.
+// False (with `why`) when a marker is unknown, repeated, missing or unclosed.
+bool splitCardText(const QuizDef &, QStringList *parts, QString *why);
 
 } // namespace Tutorial

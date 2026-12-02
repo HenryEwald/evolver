@@ -90,7 +90,11 @@ QJsonObject schema()
                                  {"check", ref("check")},
                                  {"feedback", listOf(ref("feedback"), "Explanations for expected wrong answers.")},
                                  {"explanation", text("Shown when the exercise passes.")},
-                                 {"solution", text("The worked answer behind Show solution.")}},
+                                 {"solution", text("The worked answer behind Show solution.")},
+                                 {"choices", QJsonObject{{"type", "array"}, {"minItems", 2}, {"uniqueItems", true},
+                                                         {"items", QJsonObject{{"type", "string"}, {"minLength", 1}}},
+                                                         {"description", "Format version 2: offered in a drop-down in the slot; "
+                                                                         "judged by the integer or token check."}}}},
                                 {"id", "label", "check"}, "One {{blank:ID}} slot of the template."));
     defs.insert("engineCheck", object({{"value", nonEmpty("A published state value: total_energy, counts.facets, bodies[1].target_volume.")},
                                        {"equals", QJsonObject{{"type", "number"}}},
@@ -168,7 +172,9 @@ QJsonObject schema()
                                 {"explanation", text("Shown with Correct.")},
                                 {"in", QJsonObject{{"enum", QJsonArray{"card", "tag"}}}},
                                 {"target", ref("target")},
-                                {"regions", listOf(ref("quizRegion"), "hotspot: the regions, exactly one correct.", 1)}},
+                                {"regions", listOf(ref("quizRegion"), "hotspot: the regions, exactly one correct.", 1)},
+                                {"text", text("blank: a sentence or formula with {{blank:ID}} slots.")},
+                                {"blanks", listOf(ref("blank"), "blank: the slots, judged by integer or token checks.", 1)}},
                                {"type", "question"}, "A quiz in the coach card."));
     defs.insert("card", object({{"placement", QJsonObject{{"enum", array(cardPlacementNames())}}},
                                 {"width", QJsonObject{{"type", "integer"}, {"minimum", 300}, {"maximum", 420}}}},

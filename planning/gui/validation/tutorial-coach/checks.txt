@@ -155,3 +155,16 @@ Task 10 (hotspot quizzes and parameter, inspector, console and line targets):
   Older routes unchanged: tutorial 61/61 (its catalog sweep includes evolve.consoleInput), tutorial-exercise 64/64,
     tutorial-tube 61/61, tutorial-author 29/29, tutorial-practice 69/70 (CLI path, environmental).
   Windows: units, the six tutorial routes, bin/ copies.
+
+Task 11 (choice blanks and card blanks):
+  The blank parser is shared (parseBlanks in exercise.cpp, moved out of parseExercise unchanged) by exercises and card
+    blank quizzes. blanks[].choices is a version 2 field (refused in a version 1 file); at least one choice must be an
+    accepted answer. Card blank quizzes (quiz type "blank": text with {{blank:ID}} slots, integer or token checks).
+  Units: tutorialCardBlanks 16/16; tutorialFormat2 57/57 after updating its expected list of quiz types (failed first
+    run 56/57: the message now names "blank"); exercise suites unchanged (tutorialExerciseCheck 19, Lesson 15, Judge 16);
+    tutorialSchema 18/18 after regenerating.
+  Route tutorial-coach 94/94 at the first run of the new checks: the drop-down in the slot (tutorialBlankChoice_section)
+    writes "nodes" into the practice copy, Check answer explains it, the Editor's Undo empties the slot and the drop-down,
+    "vertices" passes; the card blank reports an empty slot, explains "a", passes "Lref". tutorial-author 29/29 (it
+    reads the guide's examples), tutorial-exercise 64/64.
+  Windows: units, tutorial-coach, tutorial-exercise, tutorial-author, bin/ copies.

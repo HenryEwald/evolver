@@ -220,6 +220,33 @@ learner's data folder and opens it in the Editor. The original is never changed.
 - A step's `target` and annotation targets may be `blank:ID`. The tag follows the
   blank as the learner types and scrolls.
 
+### Choice blanks and card blanks (version 2)
+
+A blank can offer its answers in a drop-down: add `choices`, a list of at
+least two strings, to the blank. The drop-down sits in the blank's slot in the
+Editor; choosing writes the text into the practice copy through the editor, as
+one Undo step, and the blank's own `integer` or `token` check judges it. At
+least one choice must be an accepted answer.
+
+```json
+{"id": "gap", "label": "gap_constant", "choices": ["0", "1"],
+ "check": {"type": "token", "accept": ["1"]},
+ "feedback": [{"answer": "0", "text": "The straight contact-line edges cut across the curved wall."}]}
+```
+
+A card blank puts a sentence or formula with slots in the coach card, for an
+idea that does not belong in a source file. It is a quiz of type `blank`:
+`text` holds `{{blank:ID}}` markers and `blanks` the slots, with `integer` or
+`token` checks (no engine checks). Empty and invalid slots are reported first,
+then wrong ones, left to right.
+
+```json
+{"kind": "quiz", "title": "Scale the energy", "text": "Energies are compared without units.",
+ "quiz": {"type": "blank", "question": "Complete the scaling", "text": "E* = E / {{blank:len}}^2",
+          "explanation": "Lref = sqrt(a b) makes E* independent of the tube's size.",
+          "blanks": [{"id": "len", "label": "the length scale", "check": {"type": "token", "accept": ["Lref"]}}]}}
+```
+
 ## Practice activities
 
 ### Predict, run, explain

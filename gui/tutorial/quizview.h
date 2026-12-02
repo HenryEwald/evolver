@@ -21,6 +21,8 @@ public:
     QuizView(const QuizDef &, QWidget *parent = nullptr);
     QList<int> chosen() const;
     QString numeric() const;
+    QStringList answers() const;   // blank: one per quiz blank, in definition order
+    void focusBlank(int index);
     void setLocked(bool);   // after a correct answer
     void focusAnswer();
     std::function<void()> onChanged;   // the learner changed the answer
@@ -30,6 +32,7 @@ private:
     QuizDef quiz_;
     QList<QAbstractButton *> choices_;
     QLineEdit *number_ = nullptr;
+    QList<QLineEdit *> blanks_;   // by quiz blank index
 };
 
 } // namespace Tutorial

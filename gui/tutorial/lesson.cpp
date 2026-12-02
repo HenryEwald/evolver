@@ -372,6 +372,9 @@ struct Loader {
                 s.exercise = parseExercise(o.value("exercise").toObject(), path, [&](const QString &field, const QString &message) {
                     error(path, moduleId, instance, field, message);
                 });
+                for (int b = 0; b < s.exercise.blanks.size(); ++b)
+                    if (!s.exercise.blanks[b].choices.isEmpty() && versions.value(path, 1) < 2)
+                        error(path, moduleId, instance, QString("exercise.blanks[%1].choices").arg(b), "needs format_version 2");
                 // Show solution reveals each blank's worked answer unless the
                 // step gives its own.
                 if (s.solution.isEmpty()) {
@@ -609,6 +612,8 @@ struct Loader {
                 for (const auto &r : s.quiz.regions)
                     if (r.correct) right << r.id;
                 if (s.quiz.type == "numeric") right << QString::number(s.quiz.answer, 'g', 12) + (s.quiz.units.isEmpty() ? QString() : " " + s.quiz.units);
+                for (const auto &b : s.quiz.blanks)
+                    right << b.label + ": " + (b.solution.isEmpty() ? b.check.accept.value(0) : b.solution);
                 s.solution = right.join("; ");
             }
         }
