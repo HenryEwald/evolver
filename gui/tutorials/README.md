@@ -589,6 +589,7 @@ Events (id | description)
   challenge.completed | The step's challenge operations are all observed, in order, during this step. Needs challenge.
   tour.finished | The learner chooses Next on the tour's last stop. Needs stops.
   quiz.passed | The learner's answer to the step's quiz is correct, and the learner chooses Next. Needs quiz.
+  design.valueChanged | The learner commits an edit to the open Design document during this step.
   try.passed | Every criterion of the step's try passes on a check the learner asked for, and the learner chooses Next. Needs try.
 Checkers (id | field | description)
   integer | exercise.blanks[].check | The blank holds a whole number listed in accept.

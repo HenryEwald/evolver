@@ -1,3 +1,4 @@
+#include "../tutorial/player.h"
 #include "placefluid.h"
 #include "placefluidpanel.h"
 #include "../shell.h"
@@ -482,6 +483,7 @@ void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString 
         cancelSeedSweep();
         fluidSweepStatus = "Design replaced; earlier seed results are historical.";
     }
+    if (tutorial) tutorial->designChanged();   // D-251: design.valueChanged
 }
 
 void Shell::startUntitledDesign(WorkspaceReason reason)

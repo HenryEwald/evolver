@@ -324,6 +324,7 @@
                 "challenge.completed",
                 "tour.finished",
                 "quiz.passed",
+                "design.valueChanged",
                 "try.passed"
             ]
         },

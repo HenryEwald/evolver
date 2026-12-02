@@ -180,3 +180,16 @@ Task 12 (try definitions and the criteria evaluator):
     plus the volumes_current rule). The evaluator has no other functions than sqrt, and no access to anything but the
     value source.
   Windows: units, bin/ copies.
+
+Task 13 (Design values and design events):
+  tutorial/designvalue.{h,cpp}: parameters.NAME (the expression, trimmed), activeShape (the only unsuppressed
+    FluidShape; checked against the bundled template 17 copy: End drop), features.NAME.suppressed. Host::designValue
+    reads Shell::design through it. Player::designChanged is called after applyDesignEdit pushes its command and at
+    the end of replaceDesignDocument; it fires the new catalog event design.valueChanged and clears a try result.
+    The event carries no name: a step cannot yet say which value it waits for (the plan's "with name"); try criteria
+    read the values themselves, which is what the lessons need.
+  Units: tutorialDesignValues 9/9 (template values AR 2, th 30, End drop, suppressed flags, two active shapes give
+    empty, a design: criterion passes on an edited document); tutorialSchema 19/19 after regenerating (first
+    regeneration ran on the binary from before the event was added; rerun after the build).
+  Routes (the Design paths touched): tutorial-tube 61/61, tutorial 61/61. The try-it route check is in Task 15.
+  Windows: units, tutorial-tube, design routes (design-workspace, fluid-templates), bin/ copies.

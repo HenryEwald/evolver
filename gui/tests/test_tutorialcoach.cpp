@@ -618,3 +618,39 @@ UNIT_SUITE(tutorialCriteria)
         "library": {"s": {"title": "T", "text": "x", "complete": "continue"}}})";
     u.check(!load("/l/v1.json", &d1, f.reader()).valid() && says(d1, "checkpoints", "needs format_version 2"), "a version 1 lesson cannot declare checkpoints");
 }
+
+// ---- Design values (Task 13) --------------------------------------------------
+#include "tutorial/designvalue.h"
+#include "fluid/templates.h"
+
+UNIT_SUITE(tutorialDesignValues)
+{
+    QString why;
+    auto design = Fluid::loadTemplate(":/tutorials/fixtures/elliptic-tube.fe", &why);
+    u.check(design.has_value(), "the bundled tube fixture (template 17) reads as a design: " + why);
+    if (!design) return;
+    u.check(designValue(*design, "parameters.AR") == QString("2") && designValue(*design, "parameters.th") == QString("30"),
+            "parameters.AR and parameters.th are the template's expressions, 2 and 30");
+    u.check(!designValue(*design, "parameters.nope"), "an unknown parameter has no value");
+    u.check(designValue(*design, "activeShape") == QString("End drop"), "End drop is the only unsuppressed starting shape");
+    u.check(designValue(*design, "features.End drop.suppressed") == QString("false")
+                && designValue(*design, "features.Plug.suppressed") == QString("true"),
+            "features.NAME.suppressed reads the flag");
+    u.check(!designValue(*design, "features.Nothing.suppressed") && !designValue(*design, "colour"), "unknown paths have no value");
+    auto both = *design;
+    for (auto &f : both.features)
+        if (f.name == "Plug") f.suppressed = false;
+    u.check(designValue(both, "activeShape") == QString(), "two active shapes give an empty active shape");
+    auto edited = *design;
+    for (auto &p : edited.parameters)
+        if (p.name == "AR") p.expression = " 1.5 ";
+    u.check(designValue(edited, "parameters.AR") == QString("1.5"), "an expression is read as typed, trimmed");
+    // The criteria read design: paths through the same function.
+    const ValueSource source = publishedSource(QJsonObject(), [&](const QString &path) { return designValue(edited, path); });
+    Criterion ar;
+    ar.label = "AR";
+    ar.value = "design:parameters.AR";
+    ar.equals = 1.5;
+    ar.tolerance = 1e-12;
+    u.check(evaluate(ar, source, {}).state == CriterionResult::Pass, "a design: criterion passes on the edited document");
+}

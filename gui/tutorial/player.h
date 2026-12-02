@@ -20,6 +20,7 @@
 #include <QRect>
 #include <functional>
 #include <memory>
+#include <optional>
 
 class QAbstractButton;
 class QComboBox;
@@ -96,6 +97,8 @@ public:
         // "none"), answered by the view's own projection and pick.
         std::function<Ide::FeEditor *(const QString &path)> editorFor;
         std::function<QString(const QString &target, const QPoint &windowPos)> regionAt;
+        // A value of the open Design document (designvalue.h), for design: criteria.
+        std::function<std::optional<QString>(const QString &path)> designValue;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -132,6 +135,10 @@ public:
     // Milestone 5: a new state snapshot was published (a prediction waits
     // for the snapshot after its run).
     void stateChanged();
+    // Format version 2: a Design document edit was committed (applyDesignEdit,
+    // or the document was replaced). Fires design.valueChanged and clears a
+    // try result that read the document before the edit.
+    void designChanged();
     // A layout restore (Reset layout, leaving the Editor) must not close a
     // running lesson's dock.
     void keepDockShown();
@@ -374,6 +381,9 @@ private:
     QWidget *resolveParameterised(const QString &targetId) const;
     QString practiceDocument() const;
     QString lastRegion_;
+    // Format version 2: the current try step's last check.
+    QList<CriterionResult> tryResults_;
+    bool tryChecked_ = false, tryPassed_ = false;
 };
 
 } // namespace Tutorial

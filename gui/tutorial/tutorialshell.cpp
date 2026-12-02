@@ -4,6 +4,7 @@
 #include "shell.h"
 #include "tutorial/player.h"
 #include "tutorial/catalogview.h"
+#include "tutorial/designvalue.h"
 #include "actions.h"
 #include "ide/problemspanel.h"
 #include "engine.h"
@@ -142,6 +143,7 @@ void Shell::buildTutorials(QMenu *help)
         return index >= 0 ? editorWorkspace->editorAt(index) : nullptr;
     };
     host.regionAt = [this](const QString &target, const QPoint &windowPos) { return tutorialRegionAt(target, windowPos); };
+    host.designValue = [this](const QString &path) { return Tutorial::designValue(design, path); };
     tutorial = new Tutorial::Player(host, this);
     // D-251: the coach card is the default presentation; Window > Tutorial
     // panel shows the lesson in the dock instead (for authors, screen-reader

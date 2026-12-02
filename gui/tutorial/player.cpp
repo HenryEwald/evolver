@@ -1950,6 +1950,18 @@ bool Player::retryPrediction()
     return true;
 }
 
+void Player::designChanged()
+{
+    if (session_.state() != Session::State::Active) return;
+    // A try result that read the Design document is stale after an edit.
+    if (tryChecked_ && session_.currentStep() && session_.currentStep()->kind == "try") {
+        tryChecked_ = tryPassed_ = false;
+        tryResults_.clear();
+    }
+    fire("design.valueChanged", session_.token());
+    if (active()) render();
+}
+
 void Player::stateChanged()
 {
     if (awaitingAfter_ != 0 && host_.stateRevision && host_.stateRevision() != beforeRevision_) judgeRun();

@@ -86,6 +86,7 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
     }
     fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
+    if(tutorial) tutorial->designChanged();   // D-251: design.valueChanged, after the edit is committed
 }
 
 void Shell::pickDesignFace(const Fluid::DesignPick &pick)

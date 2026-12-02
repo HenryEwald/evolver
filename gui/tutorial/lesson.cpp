@@ -99,6 +99,7 @@ const QList<EventInfo> &events()
         // Format version 2 (D-251): tours and quizzes in the coach card.
         {"tour.finished", "The learner chooses Next on the tour's last stop.", false, "stops"},
         {"quiz.passed", "The learner's answer to the step's quiz is correct, and the learner chooses Next.", false, "quiz"},
+        {"design.valueChanged", "The learner commits an edit to the open Design document during this step."},
         {"try.passed", "Every criterion of the step's try passes on a check the learner asked for, and the learner chooses Next.", false, "try"},
     };
     return list;
