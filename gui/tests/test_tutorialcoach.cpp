@@ -117,3 +117,179 @@ UNIT_SUITE(tutorialCoachPlace)
     m = edgeMarker(view, QRect(400, 300, 50, 20), &side);
     u.check(side.isEmpty() && m == QRect(400, 300, 50, 20).center(), "a visible target has no edge side");
 }
+
+// ---- Lesson format version 2 (Task 8) --------------------------------------
+#include "tutorial/activity.h"
+#include "tutorial/lesson.h"
+#include <QHash>
+
+namespace {
+struct MemoryFiles {
+    QHash<QString, QByteArray> map;
+    FileReader reader() const
+    {
+        return [this](const QString &path, QByteArray *bytes) {
+            auto it = map.find(path);
+            if (it == map.end()) return false;
+            *bytes = it.value();
+            return true;
+        };
+    }
+};
+bool says(const QList<Diagnostic> &d, const QString &field, const QString &text)
+{
+    for (const auto &x : d)
+        if (x.field == field && x.text().contains(text)) return true;
+    return false;
+}
+// A version 2 lesson whose single library step is `step`.
+QByteArray lesson2(const QString &step, int version = 2)
+{
+    return QString(R"({"format_version": %1, "id": "v2", "title": "V2", "modules": ["s"], "library": {"s": %2}})")
+        .arg(version).arg(step).toUtf8();
+}
+Lesson loadOne(const QString &step, QList<Diagnostic> *d, int version = 2)
+{
+    MemoryFiles f;
+    f.map["/l/lesson.json"] = lesson2(step, version);
+    return load("/l/lesson.json", d, f.reader());
+}
+} // namespace
+
+UNIT_SUITE(tutorialFormat2)
+{
+    u.check(FormatVersion == 2, "this build reads format version 2");
+    // Version 1: every bundled lesson still loads, and each step's kind is inferred.
+    const QStringList bundled = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
+                                 ":/tutorials/editor-first-datafile.json", ":/tutorials/tube-first-step.json",
+                                 ":/tutorials/evolve-predict.json", ":/tutorials/editor-repair.json",
+                                 ":/tutorials/evolve-transfer.json"};
+    QStringList seen;
+    for (const auto &path : bundled) {
+        QList<Diagnostic> d;
+        const auto l = load(path, &d);
+        bool inferred = l.valid() && l.formatVersion == 1;
+        for (const auto &s : l.steps) {
+            inferred &= s.kind == inferKind(s) && stepKinds().contains(s.kind);
+            if (!seen.contains(s.kind)) seen << s.kind;
+        }
+        u.check(inferred, "version 1 lesson loads with inferred kinds: " + path);
+    }
+    seen.sort();
+    u.check(seen == QStringList({"action", "blank", "challenge", "predict", "read", "repair"}),
+            "the bundled lessons cover every version 1 kind: " + seen.join(", "));
+    Step s;
+    s.complete = "continue";
+    u.check(inferKind(s) == "read", "continue infers read");
+    s.complete = "engine.stepSucceeded";
+    u.check(inferKind(s) == "action", "an outcome event infers action");
+
+    // A good tour and quizzes.
+    QList<Diagnostic> d;
+    auto l = loadOne(R"({"kind": "tour", "workspace": "Design", "title": "Tour", "text": "Look.",
+        "stops": [{"target": "design.browser", "title": "Browser", "text": "Features."},
+                  {"target": "design.properties", "title": "Properties",
+                   "annotations": [{"target": "design.ribbon", "label": "Ribbon"}]}]})", &d);
+    u.check(l.valid() && l.formatVersion == 2 && l.steps[0].kind == "tour" && l.steps[0].stops.size() == 2
+                && l.steps[0].complete == "tour.finished" && l.steps[0].stops[1].annotations.size() == 1,
+            "a version 2 tour loads; complete defaults to tour.finished");
+    l = loadOne(R"({"kind": "quiz", "title": "Q", "text": "Answer.", "card": {"placement": "inside-tr", "width": 380}, "scrim": "none",
+        "quiz": {"type": "single", "question": "b?", "explanation": "b = 0.79206",
+                 "choices": [{"text": "longer", "feedback": "The perimeter stays 2π."}, {"text": "shorter", "correct": true}]}})", &d);
+    u.check(l.valid() && l.steps[0].quiz.type == "single" && l.steps[0].complete == "quiz.passed" && l.steps[0].card.width == 380
+                && l.steps[0].card.placement == "inside-tr" && l.steps[0].scrim == "none" && l.steps[0].answerStep(),
+            "a single-choice quiz with card hints and scrim loads");
+    l = loadOne(R"({"kind": "quiz", "workspace": "Evolve", "title": "Click", "text": "Click the contact line.",
+        "quiz": {"type": "hotspot", "question": "Where?", "target": "evolve.viewport",
+                 "regions": [{"id": "contact-line", "correct": true}, {"id": "free-surface", "feedback": "That is the free surface."}]}})", &d);
+    u.check(l.valid() && l.steps[0].quiz.regions.size() == 2 && l.steps[0].scrim == "block",
+            "a hotspot quiz loads and blocks the scrim by default");
+    l = loadOne(R"({"kind": "read", "title": "R", "text": "Read."})", &d);
+    u.check(l.valid() && l.steps[0].complete == "continue", "a version 2 read step defaults to continue");
+
+    // Each validation error.
+    struct Case { const char *step, *field, *text, *name; int version; };
+    const QList<Case> cases = {
+        {R"({"title": "T", "text": "x", "complete": "continue", "kind": "read"})", "kind", "needs format_version 2", "a version 1 file using kind", 1},
+        {R"({"title": "T", "text": "x", "complete": "continue", "scrim": "none"})", "scrim", "needs format_version 2", "a version 1 file using scrim", 1},
+        {R"({"title": "T", "text": "x", "complete": "continue"})", "kind", "is required", "version 2 requires kind", 2},
+        {R"({"kind": "lecture", "title": "T", "text": "x", "complete": "continue"})", "kind", "unknown kind", "an unknown kind", 2},
+        {R"({"kind": "tour", "title": "T", "text": "x", "stops": []})", "stops", "at least one stop", "a tour with no stops", 2},
+        {R"({"kind": "tour", "title": "T", "text": "x", "stops": [{"target": "nowhere", "title": "N"}]})", "stops[0].target", "unknown target", "a stop with an unknown target", 2},
+        {R"({"kind": "tour", "workspace": "Evolve", "title": "T", "text": "x", "stops": [{"target": "design.browser", "title": "N"}]})", "stops[0].target", "is in Design", "a stop in another workspace", 2},
+        {R"({"kind": "tour", "title": "T", "text": "x", "stops": [{"target": "workspace.bar"}]})", "stops[0].title", "is required", "a stop with no title", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x"})", "quiz", "needs a quiz object", "a quiz step with no quiz", 2},
+        {R"({"kind": "read", "title": "T", "text": "x", "quiz": {"type": "single", "question": "q", "choices": [{"text": "a", "correct": true}, {"text": "b"}]}})", "quiz", "only a quiz step", "a quiz on a read step", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "single", "question": "q", "choices": [{"text": "a", "correct": true}, {"text": "b", "correct": true}]}})", "quiz.choices", "exactly one correct", "single with two correct choices", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "multi", "question": "q", "choices": [{"text": "a"}, {"text": "b"}]}})", "quiz.choices", "at least one correct", "multi with none correct", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "numeric", "question": "q", "answer": 1}})", "quiz.tolerance", "greater than 0", "numeric without tolerance", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "numeric", "question": "q", "answer": 1, "tolerance": 0}})", "quiz.tolerance", "greater than 0", "numeric with tolerance 0", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "hotspot", "question": "q", "regions": [{"id": "wall", "correct": true}]}})", "quiz.target", "names the target", "hotspot without a target", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "hotspot", "question": "q", "target": "evolve.viewport", "regions": []}})", "quiz.regions", "at least one region", "hotspot without regions", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "hotspot", "question": "q", "target": "evolve.viewport", "regions": [{"id": "wall"}, {"id": "free-surface"}]}})", "quiz.regions", "exactly one correct region", "hotspot with no correct region", 2},
+        {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "essay", "question": "q"}})", "quiz.type", "single, multi, numeric or hotspot", "an unknown quiz type", 2},
+        {R"({"kind": "read", "title": "T", "text": "x", "scrim": "fog"})", "scrim", "dim, block or none", "an unknown scrim", 2},
+        {R"({"kind": "read", "title": "T", "text": "x", "card": {"placement": "middle"}})", "card.placement", "unknown placement", "an unknown card placement", 2},
+        {R"({"kind": "read", "title": "T", "text": "x", "card": {"width": 600}})", "card.width", "300 to 420", "a card width out of range", 2},
+        {R"({"kind": "read", "title": "T", "text": "x", "complete": "engine.stepSucceeded"})", "complete", "completes on \"continue\"", "a read step with an outcome event", 2},
+        {R"({"kind": "action", "title": "T", "text": "x", "complete": "continue"})", "kind", "an action step completes on an outcome", "an action step on continue", 2},
+        {R"({"kind": "tour", "title": "T", "text": "x", "complete": "continue", "stops": [{"target": "workspace.bar", "title": "B"}]})", "complete", "tour.finished", "a tour on continue", 2},
+    };
+    for (const auto &c : cases) {
+        QList<Diagnostic> dd;
+        const auto bad = loadOne(c.step, &dd, c.version);
+        QStringList texts;
+        for (const auto &x : dd) texts << x.field + ": " + x.message;
+        u.check(!bad.valid() && says(dd, c.field, c.text), QString("refused: %1 (%2)").arg(c.name, texts.join("; ")));
+    }
+
+    // Each checker branch.
+    QuizDef single;
+    single.type = "single";
+    single.explanation = "Right.";
+    single.choices = {{"longer", "The perimeter stays 2π, so b shrinks.", false}, {"shorter", QString(), true}, {"stays 1", QString(), false}};
+    auto r = checkQuiz(single, {}, QString(), QString());
+    u.check(!r.correct && r.feedback.contains("Choose"), "single: no choice asks for one");
+    r = checkQuiz(single, {0}, QString(), QString());
+    u.check(!r.correct && r.feedback.contains("perimeter"), "single: a wrong choice gives its own feedback");
+    r = checkQuiz(single, {2}, QString(), QString());
+    u.check(!r.correct && r.feedback.contains("Try again"), "single: a wrong choice without feedback says try again");
+    r = checkQuiz(single, {1}, QString(), QString());
+    u.check(r.correct && r.feedback == "Right.", "single: the correct choice passes with the explanation");
+    QuizDef multi = single;
+    multi.type = "multi";
+    multi.choices = {{"a", QString(), true}, {"b", "b is wrong.", false}, {"c", QString(), true}};
+    u.check(!checkQuiz(multi, {}, QString(), QString()).correct, "multi: nothing chosen fails");
+    r = checkQuiz(multi, {0, 1}, QString(), QString());
+    u.check(!r.correct && r.feedback == "b is wrong.", "multi: a wrong choice explains itself");
+    r = checkQuiz(multi, {0}, QString(), QString());
+    u.check(!r.correct && r.feedback.contains("another answer"), "multi: a missing correct choice is named");
+    u.check(checkQuiz(multi, {2, 0}, QString(), QString()).correct, "multi: every correct choice and no wrong one passes");
+    QuizDef numeric;
+    numeric.type = "numeric";
+    numeric.answer = 0.9700707;
+    numeric.tolerance = 1e-3;
+    numeric.units = "m";
+    numeric.valueFeedback = {{0.941, 0, "That is a·b; Lref is its square root."}, {0.99, 0.005, "Too large."}};
+    r = checkQuiz(numeric, {}, "about one", QString());
+    u.check(!r.correct && r.feedback == "Enter a number.", "numeric: text that is not a number");
+    u.check(checkQuiz(numeric, {}, "0.97007", QString()).correct, "numeric: within tolerance passes");
+    u.check(checkQuiz(numeric, {}, " 0.9705 m", QString()).correct, "numeric: units after the number are accepted");
+    r = checkQuiz(numeric, {}, "0.9414", QString());
+    u.check(!r.correct && r.feedback.contains("a·b"), "numeric: an expected wrong value gets its feedback");
+    r = checkQuiz(numeric, {}, "0.993", QString());
+    u.check(!r.correct && r.feedback == "Too large.", "numeric: feedback with its own tolerance");
+    r = checkQuiz(numeric, {}, "0.5", QString());
+    u.check(!r.correct && r.feedback.contains("0.5"), "numeric: another wrong value names it");
+    QuizDef hot;
+    hot.type = "hotspot";
+    hot.explanation = "The contact line is on the wall.";
+    hot.regions = {{"contact-line", QString(), true}, {"free-surface", "That is the free surface.", false}, {"wall", QString(), false}};
+    u.check(checkQuiz(hot, {}, QString(), "contact-line").correct, "hotspot: the correct region passes");
+    r = checkQuiz(hot, {}, QString(), "free-surface");
+    u.check(!r.correct && r.feedback.contains("free surface"), "hotspot: a wrong region explains itself");
+    r = checkQuiz(hot, {}, QString(), "wall");
+    u.check(!r.correct && r.feedback.contains("not the right place"), "hotspot: a wrong region without feedback");
+    r = checkQuiz(hot, {}, QString(), "none");
+    u.check(!r.correct && r.feedback.contains("model"), "hotspot: a miss asks for a click on the model");
+}

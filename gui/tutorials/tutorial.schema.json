@@ -70,6 +70,28 @@
             ],
             "type": "object"
         },
+        "card": {
+            "additionalProperties": false,
+            "description": "Hints for the coach card.",
+            "properties": {
+                "placement": {
+                    "enum": [
+                        "auto",
+                        "right",
+                        "below",
+                        "left",
+                        "above",
+                        "inside-tr"
+                    ]
+                },
+                "width": {
+                    "maximum": 420,
+                    "minimum": 300,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
         "challenge": {
             "additionalProperties": false,
             "description": "An independent challenge: no outline, no tags.",
@@ -238,7 +260,9 @@
                 "evolve.appliedPracticeShown",
                 "engine.refineSucceeded",
                 "prediction.explained",
-                "challenge.completed"
+                "challenge.completed",
+                "tour.finished",
+                "quiz.passed"
             ]
         },
         "exercise": {
@@ -308,8 +332,11 @@
             "type": "object"
         },
         "formatVersion": {
-            "const": 1,
-            "description": "The format this build reads."
+            "description": "The formats this build reads; version 2 adds kind, stops, quiz, card and scrim.",
+            "enum": [
+                1,
+                2
+            ]
         },
         "group": {
             "additionalProperties": false,
@@ -555,6 +582,156 @@
             ],
             "type": "object"
         },
+        "quiz": {
+            "additionalProperties": false,
+            "description": "A quiz in the coach card.",
+            "properties": {
+                "answer": {
+                    "description": "numeric: the answer.",
+                    "type": "number"
+                },
+                "choices": {
+                    "description": "single and multi: the choices.",
+                    "items": {
+                        "$ref": "#/$defs/quizChoice"
+                    },
+                    "minItems": 2,
+                    "type": "array"
+                },
+                "explanation": {
+                    "description": "Shown with Correct.",
+                    "type": "string"
+                },
+                "feedback": {
+                    "description": "numeric: explanations for expected wrong values.",
+                    "items": {
+                        "$ref": "#/$defs/quizFeedback"
+                    },
+                    "type": "array"
+                },
+                "in": {
+                    "enum": [
+                        "card",
+                        "tag"
+                    ]
+                },
+                "question": {
+                    "description": "Asked in the card.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "regions": {
+                    "description": "hotspot: the regions, exactly one correct.",
+                    "items": {
+                        "$ref": "#/$defs/quizRegion"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "target": {
+                    "$ref": "#/$defs/target"
+                },
+                "tolerance": {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                },
+                "type": {
+                    "enum": [
+                        "single",
+                        "multi",
+                        "numeric",
+                        "hotspot"
+                    ]
+                },
+                "units": {
+                    "description": "numeric: shown after the field.",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "type",
+                "question"
+            ],
+            "type": "object"
+        },
+        "quizChoice": {
+            "additionalProperties": false,
+            "description": "A choice of a single or multi quiz.",
+            "properties": {
+                "correct": {
+                    "type": "boolean"
+                },
+                "feedback": {
+                    "description": "Why this choice is not right (shown on a wrong answer).",
+                    "type": "string"
+                },
+                "text": {
+                    "description": "The choice as shown.",
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "text"
+            ],
+            "type": "object"
+        },
+        "quizFeedback": {
+            "additionalProperties": false,
+            "description": "An expected wrong value of a numeric quiz.",
+            "properties": {
+                "text": {
+                    "description": "Why that value is not right.",
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "tolerance": {
+                    "minimum": 0,
+                    "type": "number"
+                },
+                "value": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "value",
+                "text"
+            ],
+            "type": "object"
+        },
+        "quizRegion": {
+            "additionalProperties": false,
+            "description": "A region of a hotspot quiz.",
+            "properties": {
+                "correct": {
+                    "type": "boolean"
+                },
+                "feedback": {
+                    "description": "Shown when the learner clicks this region and it is not the answer.",
+                    "type": "string"
+                },
+                "id": {
+                    "anyOf": [
+                        {
+                            "enum": [
+                                "contact-line",
+                                "free-surface",
+                                "wall"
+                            ]
+                        },
+                        {
+                            "pattern": "^feature:.+$",
+                            "type": "string"
+                        }
+                    ],
+                    "description": "A region of the hotspot target."
+                }
+            },
+            "required": [
+                "id"
+            ],
+            "type": "object"
+        },
         "repair": {
             "additionalProperties": false,
             "description": "Diagnose and repair: the fixture has an authored fault and no blanks.",
@@ -584,6 +761,9 @@
                         "$ref": "#/$defs/annotation"
                     },
                     "type": "array"
+                },
+                "card": {
+                    "$ref": "#/$defs/card"
                 },
                 "challenge": {
                     "$ref": "#/$defs/challenge"
@@ -631,18 +811,51 @@
                     "description": "The step's id inside its module.",
                     "type": "string"
                 },
+                "kind": {
+                    "description": "Format version 2: how the step is presented (required there).",
+                    "enum": [
+                        "read",
+                        "tour",
+                        "quiz",
+                        "blank",
+                        "action",
+                        "predict",
+                        "repair",
+                        "challenge",
+                        "recap"
+                    ]
+                },
                 "manual": {
                     "$ref": "#/$defs/manual"
                 },
                 "predict": {
                     "$ref": "#/$defs/predict"
                 },
+                "quiz": {
+                    "$ref": "#/$defs/quiz"
+                },
                 "requires": {
                     "const": "model"
+                },
+                "scrim": {
+                    "description": "Format version 2: dim (default), block or none.",
+                    "enum": [
+                        "dim",
+                        "block",
+                        "none"
+                    ]
                 },
                 "solution": {
                     "description": "The worked answer behind Show solution.",
                     "type": "string"
+                },
+                "stops": {
+                    "description": "Format version 2, tour: the stops.",
+                    "items": {
+                        "$ref": "#/$defs/tourStop"
+                    },
+                    "minItems": 1,
+                    "type": "array"
                 },
                 "success": {
                     "description": "Shown after the step completes.",
@@ -675,8 +888,7 @@
             },
             "required": [
                 "title",
-                "text",
-                "complete"
+                "text"
             ],
             "type": "object"
         },
@@ -729,6 +941,36 @@
                 }
             ],
             "description": "A catalog target (Help > Tutorials > Author catalog), \"blank:ID\" for a blank of the step's exercise, or \"feature:NAME\" for a feature of the open design."
+        },
+        "tourStop": {
+            "additionalProperties": false,
+            "description": "One stop of a guided tour.",
+            "properties": {
+                "annotations": {
+                    "description": "Tags on other targets at this stop.",
+                    "items": {
+                        "$ref": "#/$defs/annotation"
+                    },
+                    "type": "array"
+                },
+                "target": {
+                    "$ref": "#/$defs/target"
+                },
+                "text": {
+                    "description": "One or two sentences about the target.",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "The stop's heading.",
+                    "minLength": 1,
+                    "type": "string"
+                }
+            },
+            "required": [
+                "target",
+                "title"
+            ],
+            "type": "object"
         }
     },
     "$id": "tutorial.schema.json",
@@ -742,5 +984,5 @@
             "$ref": "#/$defs/moduleFile"
         }
     ],
-    "title": "Surface Evolver guided tutorial, format_version 1"
+    "title": "Surface Evolver guided tutorial, format_version 1 and 2"
 }

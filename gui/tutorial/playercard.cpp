@@ -68,13 +68,8 @@ PresentationScope::~PresentationScope()
 
 QString Player::kindOf(const Step &s)
 {
-    // Version 1 steps (Task 5 of overlay-coach-tasks.md): the kind follows
-    // from the fields the step declares.
-    if (s.exercise.present()) return s.exercise.repair.present() ? "repair" : "blank";
-    if (s.predict.present()) return "predict";
-    if (s.challenge.present()) return "challenge";
-    if (s.complete == "continue") return "read";
-    return "action";
+    // The loader names every step's kind; version 1 steps get it inferred.
+    return s.kind.isEmpty() ? inferKind(s) : s.kind;
 }
 
 void Player::setPresentation(const QString &mode)

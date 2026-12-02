@@ -99,3 +99,14 @@ Task 7 (coach route, --verify-tutorial-coach, tutorial-coach in $serial and regr
     (CLI at <repo>/bin/evolver, environmental), tutorial-author 29/29.
   Captures (untracked, build-gui/routes*/tutorial-coach/): hop.png, card-100.png, card-200.png, running-pill.png.
   Windows: --verify-tutorial-coach at 100/150/200% desktop scale with regressions.ps1, bin/ copies.
+
+Task 8 (lesson format version 2: kind, tour, quiz, card, scrim):
+  Units: tutorialFormat2 57/57 at the first run (every bundled lesson loads as version 1 with inferred kinds covering
+    action, blank, challenge, predict, read, repair; 24 refused cases; every checkQuiz branch). Schema and listing
+    regenerated: tutorialSchema 18/18.
+  Full unit run: 302 suites, 10544 passed, 29 failed: the 28 Windows-recorded fluid baselines and
+    tutorialValidate "an incompatible version is refused", which asserted that version 2 is unsupported. Version 2
+    is now read, so the case uses version 3 (test updated to the new contract).
+  A version 2 step's complete defaults from its kind (read and recap: continue, tour: tour.finished, quiz:
+    quiz.passed); the schema's step requires only title and text, and the loader keeps complete required for version 1.
+  Windows: units, bin/ copies.

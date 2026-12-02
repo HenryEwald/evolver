@@ -14,6 +14,7 @@
 // lesson starts engine activity only through an explicit learner operation.
 #include "tutorial/exercise.h"
 #include "tutorial/practice.h"
+#include "tutorial/activity.h"
 #include <QByteArray>
 #include <QJsonObject>
 #include <QList>
@@ -23,15 +24,10 @@
 
 namespace Tutorial {
 
-constexpr int FormatVersion = 1;
-
-// A short explanation attached to a highlighted target.
-struct Annotation {
-    QString target;     // catalog target id
-    QString label;      // a few words, shown on the tag
-    QString text;       // one or two sentences, shown on the tag and in the dock
-    QString placement;  // "auto" (default), "right", "left", "above", "below"
-};
+// The newest format this build reads. Version 2 (D-251) is additive: every
+// version 1 file still loads, and a version 1 file that uses a version 2
+// field is refused with the field named.
+constexpr int FormatVersion = 2;
 
 struct Step {
     QString instanceId;   // unique in the lesson: the module path, e.g. "evolve.tour/step"
@@ -52,8 +48,17 @@ struct Step {
     ChallengeDef challenge;   // an independent challenge, no tags (complete: "challenge.completed")
     QString manual;           // a local manual page and anchor, "commands.htm#refine"
     QString manualLabel;      // the link's text; the page name when empty
+    // Format version 2 (D-251): how the step is presented, a tour's stops, a
+    // quiz, the card's placement hints and the scrim policy (dim, block,
+    // none; empty for the player's default). A version 1 step's kind is
+    // inferred from its fields.
+    QString kind;
+    QList<TourStop> stops;
+    QuizDef quiz;
+    CardHints card;
+    QString scrim;
     // An answer step's Show solution reveals the answer (recap "revealed").
-    bool answerStep() const { return exercise.present() || predict.present(); }
+    bool answerStep() const { return exercise.present() || predict.present() || quiz.present(); }
 };
 
 struct Diagnostic {
@@ -70,7 +75,7 @@ struct Lesson {
     QString practiceDesign;  // milestone 4: optional fluid design copied and opened in Design (absolute)
     QList<Step> steps;
     QStringList files;       // every file read, lesson first
-    bool valid() const { return formatVersion == FormatVersion && !steps.isEmpty(); }
+    bool valid() const { return formatVersion >= 1 && formatVersion <= FormatVersion && !steps.isEmpty(); }
     int indexOf(const QString &instanceId) const;
 };
 
@@ -101,6 +106,11 @@ const QStringList &groupFields();
 const QStringList &annotationFields();
 const QStringList &placementNames();
 const QStringList &workspaceNames();
+// The version 2 step fields: a version 1 file that uses one is an error.
+const QStringList &version2StepFields();
+// A version 1 step's kind, from its fields: exercise (blank or repair),
+// predict, challenge, continue (read), anything else (action).
+QString inferKind(const Step &);
 // "commands.htm#refine" or "../gui/user-guide.html#tutorials": a page of the
 // local manual (doc/) and an optional anchor.
 bool validManualLink(const QString &);

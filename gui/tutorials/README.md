@@ -27,7 +27,8 @@ and edit the text.
 }
 ```
 
-- `format_version` must be 1. `id` uses letters, digits, `.`, `_` and `-`.
+- `format_version` is 1 or 2 (see Format version 2 below). `id` uses letters,
+  digits, `.`, `_` and `-`.
   Saved progress is stored under this id.
 - `practice.model` is optional. It is resolved relative to the lesson file.
   Start copies it to the learner's data folder and opens the copy in the live
@@ -62,6 +63,11 @@ A library entry is either a step or a module with `"steps"`. Each item in
 | `manual` | A page of the local manual, `"single.htm#g"` or `{"page": "datafile.htm#edges section", "label": "the edges section"}`. Offered after the first hint (see Progressive help). |
 | `predict` | A Predict, run, explain activity (see below). Completes on `prediction.explained`. |
 | `challenge` | An independent challenge (see below). Completes on `challenge.completed`. |
+| `kind` | Version 2, required there: `read`, `tour`, `quiz`, `blank`, `action`, `predict`, `repair`, `challenge` or `recap`. |
+| `stops` | Version 2, `tour`: the stops, each `{target, title, text, annotations}`. |
+| `quiz` | Version 2, `quiz`: a quiz in the coach card (see Format version 2). |
+| `card` | Version 2: hints for the coach card, `{placement, width}`. `placement` is `auto`, `right`, `below`, `left`, `above` or `inside-tr`; `width` 300-420. |
+| `scrim` | Version 2: `dim` (default), `block` (clicks outside the ringed target are swallowed; used for tours and hotspots) or `none`. |
 
 Unknown fields are errors, so a misspelt field is caught before the lesson starts.
 
@@ -83,11 +89,83 @@ Unknown fields are errors, so a misspelt field is caught before the lesson start
 | `engine.refineSucceeded` | A whole-mesh refine (Refine, Ctrl+R, `r`) finishes without error. |
 | `prediction.explained` | A run sent after the learner records a prediction matches it, and the learner chooses Continue. Needs `predict`. |
 | `challenge.completed` | Every operation of the step's `challenge` succeeds, in order, during the step. Needs `challenge`. |
+| `tour.finished` | Version 2: the learner chooses Next on the tour's last stop. Needs `stops`. |
+| `quiz.passed` | Version 2: the learner's answer is correct and the learner chooses Next. Needs `quiz`. |
 
 An engine event counts only for a command sent while the step is current and
 the lesson is not paused. Apply events count only for an Apply begun during the
 step. A failed command leaves the step open and tells the
 learner.
+
+## Format version 2
+
+Version 2 (D-251) adds the coach card's activities. It is additive: every
+version 1 file keeps loading, and a version 1 file that uses a version 2 field
+(`kind`, `stops`, `quiz`, `card`, `scrim`) is refused with the field named and
+"needs format_version 2". Module files keep their own version, so a version 2
+lesson can use the version 1 modules in `common.json`.
+
+Every version 2 step names its `kind`. A version 1 step gets one from its
+fields: an exercise is `blank` (or `repair` with `repair`), `predict`,
+`challenge`, `continue` is `read`, and anything else is `action`.
+
+| Kind | Holds | Completes on |
+| --- | --- | --- |
+| `read` | Text only. | `continue` (the default). |
+| `tour` | `stops`, at least one. The ring follows the current stop. | `tour.finished` (the default). |
+| `quiz` | `quiz`. | `quiz.passed` (the default). |
+| `blank`, `repair` | `exercise`. | `exercise.passed`. |
+| `action` | A `target` and an outcome event. | That event. |
+| `predict`, `challenge` | `predict` or `challenge`. | `prediction.explained` or `challenge.completed`. |
+| `recap` | Text; the card adds the mastery list. | `continue` (the default). |
+
+A tour:
+
+```json
+{
+  "kind": "tour", "workspace": "Design", "title": "The Design workspace",
+  "text": "Five stops through the controls you will use.",
+  "stops": [
+    {"target": "design.browser", "title": "Browser", "text": "Lists the design's features."},
+    {"target": "design.properties", "title": "Properties", "text": "Edits the selected feature.",
+     "annotations": [{"target": "design.ribbon", "label": "Ribbon"}]}
+  ]
+}
+```
+
+A quiz. `type` is `single` (exactly one choice is correct), `multi` (at least
+one), `numeric` (`answer` and `tolerance` greater than 0, optional `units` and
+`feedback` for expected wrong values) or `hotspot` (`target` and `regions`,
+exactly one correct; the regions of `evolve.viewport` are `contact-line`,
+`free-surface` and `wall`). Each wrong choice or region may explain itself;
+`explanation` is shown with Correct. Reveal answer marks the step assisted.
+
+```json
+{
+  "kind": "quiz", "workspace": "Design", "title": "Perimeter fixed",
+  "text": "The perimeter stays 2π.",
+  "quiz": {
+    "type": "single", "question": "As AR rises from 1.1 to 1.5, b gets",
+    "choices": [
+      {"text": "longer", "feedback": "With a fixed perimeter, a longer a needs a shorter b."},
+      {"text": "shorter", "correct": true},
+      {"text": "stays 1"}
+    ],
+    "explanation": "b = 0.79206 at AR 1.5."
+  }
+}
+```
+
+```json
+{
+  "kind": "quiz", "workspace": "Evolve", "title": "Lref",
+  "text": "Lref = √(a·b) with a = 1.18809 and b = 0.79206.",
+  "quiz": {
+    "type": "numeric", "question": "What is Lref?", "answer": 0.97007, "tolerance": 0.001,
+    "feedback": [{"value": 0.941, "text": "That is a·b. Lref is its square root."}]
+  }
+}
+```
 
 ## Editor exercises
 
@@ -474,6 +552,8 @@ Events (id | description)
   engine.refineSucceeded | A whole-mesh refine sent during this step (Refine, Ctrl+R, r) finishes without error.
   prediction.explained | A run sent after the learner records a prediction matches it, and the learner chooses Continue. Needs predict.
   challenge.completed | The step's challenge operations are all observed, in order, during this step. Needs challenge.
+  tour.finished | The learner chooses Next on the tour's last stop. Needs stops.
+  quiz.passed | The learner's answer to the step's quiz is correct, and the learner chooses Next. Needs quiz.
 Checkers (id | field | description)
   integer | exercise.blanks[].check | The blank holds a whole number listed in accept.
   token | exercise.blanks[].check | The blank holds a spelling listed in accept, with its case and whitespace rules.
@@ -482,6 +562,10 @@ Checkers (id | field | description)
   repair | exercise.repair | The disposable engine loads the repaired text without error; Problems offers the entry the pattern matches.
   prediction | predict | The direction of a published value across the learner's run (decrease, increase, unchanged) matches the prediction.
   challenge | challenge.operations[] | Each listed operation succeeds in order during the step; Step and Run may count iterations.
+  single | quiz.type | Exactly one choice is correct; each wrong choice may explain itself.
+  multi | quiz.type | Every correct choice and no wrong one is chosen.
+  numeric | quiz.type | The number is within tolerance of answer; feedback names expected wrong values.
+  hotspot | quiz.type | The click lands in the correct region of the quiz's target.
 ```
 <!-- catalog:end -->
 

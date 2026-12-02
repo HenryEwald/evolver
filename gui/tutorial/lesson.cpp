@@ -95,6 +95,9 @@ const QList<EventInfo> &events()
         {"engine.refineSucceeded", "A whole-mesh refine sent during this step (Refine, Ctrl+R, r) finishes without error."},
         {"prediction.explained", "A run sent after the learner records a prediction matches it, and the learner chooses Continue.", false, "predict"},
         {"challenge.completed", "The step's challenge operations are all observed, in order, during this step.", false, "challenge"},
+        // Format version 2 (D-251): tours and quizzes in the coach card.
+        {"tour.finished", "The learner chooses Next on the tour's last stop.", false, "stops"},
+        {"quiz.passed", "The learner's answer to the step's quiz is correct, and the learner chooses Next.", false, "quiz"},
     };
     return list;
 }
@@ -109,6 +112,10 @@ const QList<CheckerInfo> &checkers()
         {"repair", "exercise.repair", "The disposable engine loads the repaired text without error; Problems offers the entry the pattern matches."},
         {"prediction", "predict", "The direction of a published value across the learner's run (decrease, increase, unchanged) matches the prediction."},
         {"challenge", "challenge.operations[]", "Each listed operation succeeds in order during the step; Step and Run may count iterations."},
+        {"single", "quiz.type", "Exactly one choice is correct; each wrong choice may explain itself."},
+        {"multi", "quiz.type", "Every correct choice and no wrong one is chosen."},
+        {"numeric", "quiz.type", "The number is within tolerance of answer; feedback names expected wrong values."},
+        {"hotspot", "quiz.type", "The click lands in the correct region of the quiz's target."},
     };
     return list;
 }
@@ -124,8 +131,19 @@ const QStringList &stepFields()
 {
     static const QStringList l = {"id", "workspace", "title", "text", "target", "complete", "tag",
                                   "annotations", "hints", "hint", "solution", "success", "requires",
-                                  "exercise", "feedback", "manual", "predict", "challenge"};
+                                  "exercise", "feedback", "manual", "predict", "challenge",
+                                  "kind", "stops", "quiz", "card", "scrim"};   // format version 2
     return l;
+}
+const QStringList &version2StepFields() { static const QStringList l = {"kind", "stops", "quiz", "card", "scrim"}; return l; }
+
+QString inferKind(const Step &s)
+{
+    if (s.exercise.present()) return s.exercise.repair.present() ? "repair" : "blank";
+    if (s.predict.present()) return "predict";
+    if (s.challenge.present()) return "challenge";
+    if (s.complete == "continue") return "read";
+    return "action";
 }
 const QStringList &groupFields() { static const QStringList l = {"title", "steps"}; return l; }
 const QStringList &annotationFields() { static const QStringList l = {"target", "label", "text", "placement"}; return l; }
@@ -207,6 +225,7 @@ struct Loader {
     QList<Diagnostic> &diags;
     Loader(const FileReader &r, QList<Diagnostic> &d) : reader(r), diags(d) {}
     QHash<QString, QJsonObject> files;   // parsed, by clean path
+    QHash<QString, int> versions;        // each file's format_version
     QStringList order;                   // every file read, in order
     QCryptographicHash hash{QCryptographicHash::Sha256};
     QStringList stack;                   // module keys being expanded
@@ -260,13 +279,14 @@ struct Loader {
         }
         const auto o = doc.object();
         const auto version = o.value("format_version");
-        if (!version.isDouble() || version.toInt() != FormatVersion || version.toDouble() != FormatVersion) {
+        if (!version.isDouble() || version.toDouble() != version.toInt() || version.toInt() < 1 || version.toInt() > FormatVersion) {
             error(path, QString(), QString(), "format_version",
-                  QString("unsupported version %1; this build reads version %2")
+                  QString("unsupported version %1; this build reads versions 1 to %2")
                       .arg(version.isUndefined() ? QString("(missing)") : version.toVariant().toString())
                       .arg(FormatVersion));
             return nullptr;
         }
+        versions.insert(path, version.toInt());
         const auto kind = o.value("kind").toString(lessonFile ? "evolver-tutorial" : "evolver-tutorial-modules");
         const QString expected = lessonFile ? "evolver-tutorial" : "evolver-tutorial-modules";
         if (kind != expected && !(!lessonFile && kind == "evolver-tutorial"))
@@ -298,7 +318,20 @@ struct Loader {
         s.text = str("text", true);
         s.workspace = str("workspace", false);
         s.target = str("target", false);
-        s.complete = str("complete", true);
+        // Format version 2 (D-251): the kind, required there, decides the
+        // default completion of reading, tour, quiz and recap steps.
+        const int version = versions.value(path, 1);
+        for (const auto &f : version2StepFields())
+            if (version < 2 && o.contains(f))
+                error(path, moduleId, instance, f, "needs format_version 2 (this file is version 1)");
+        if (version >= 2) {
+            s.kind = str("kind", true);
+            if (!s.kind.isEmpty() && !stepKinds().contains(s.kind))
+                error(path, moduleId, instance, "kind", "unknown kind \"" + s.kind + "\" (" + stepKinds().join(", ") + ")");
+        }
+        const QString implied = s.kind == "tour" ? "tour.finished" : s.kind == "quiz" ? "quiz.passed"
+                                : s.kind == "read" || s.kind == "recap" ? "continue" : QString();
+        s.complete = implied.isEmpty() || o.contains("complete") ? str("complete", true) : implied;
         s.solution = str("solution", false);
         s.success = str("success", false);
         const auto feedback = str("feedback", false);
@@ -465,7 +498,94 @@ struct Loader {
                 error(path, moduleId, instance, field + ".placement", "unknown placement \"" + an.placement + "\"");
             s.annotations << an;
         }
+        if (version >= 2) addActivities(o, path, moduleId, instance, s);
+        if (s.kind.isEmpty()) s.kind = inferKind(s);
         lesson.steps << s;
+    }
+
+    // Format version 2: tours, quizzes, the card hints and the scrim, and
+    // the kind each step declares checked against what the step holds.
+    void addActivities(const QJsonObject &o, const QString &path, const QString &moduleId, const QString &instance, Step &s)
+    {
+        auto fieldError = [&](const QString &field, const QString &message) { error(path, moduleId, instance, field, message); };
+        auto targetOk = [&](const QString &t, const QString &field) {
+            if (t.isEmpty()) return;
+            if (!featureTarget(t).isEmpty()) {
+                if (s.workspace != "Design") fieldError(field, "a design feature is shown in Design; set the step's workspace to Design");
+                return;
+            }
+            const auto *info = findTarget(t);
+            if (!info) fieldError(field, "unknown target \"" + t + "\"");
+            else if (!info->workspace.isEmpty() && !s.workspace.isEmpty() && info->workspace != s.workspace)
+                fieldError(field, "\"" + t + "\" is in " + info->workspace + ", not " + s.workspace);
+        };
+        if (o.contains("stops")) {
+            const auto stops = o.value("stops");
+            if (!stops.isArray() || stops.toArray().isEmpty()) fieldError("stops", "a tour lists at least one stop");
+            int n = 0;
+            for (const auto item : stops.toArray()) {
+                const QString field = QString("stops[%1]").arg(n++);
+                if (!item.isObject()) { fieldError(field, "must be an object"); continue; }
+                const auto so = item.toObject();
+                unknownKeys(so, keySet(tourStopFields()), path, moduleId, instance, field + ".");
+                TourStop stop;
+                stop.target = so.value("target").toString();
+                stop.title = so.value("title").toString();
+                stop.text = so.value("text").toString();
+                if (stop.target.isEmpty()) fieldError(field + ".target", "is required");
+                else targetOk(stop.target, field + ".target");
+                if (stop.title.trimmed().isEmpty()) fieldError(field + ".title", "is required");
+                int k = 0;
+                for (const auto a : so.value("annotations").toArray()) {
+                    const QString af = QString("%1.annotations[%2]").arg(field).arg(k++);
+                    const auto ao = a.toObject();
+                    Annotation an;
+                    an.target = ao.value("target").toString(stop.target);
+                    an.label = ao.value("label").toString().trimmed();
+                    an.text = ao.value("text").toString().trimmed();
+                    an.placement = ao.value("placement").toString("auto");
+                    targetOk(an.target, af + ".target");
+                    if (an.label.isEmpty()) fieldError(af + ".label", "is required");
+                    if (!placements.contains(an.placement)) fieldError(af + ".placement", "unknown placement \"" + an.placement + "\"");
+                    stop.annotations << an;
+                }
+                s.stops << stop;
+            }
+        }
+        if (o.contains("quiz")) {
+            if (!o.value("quiz").isObject()) fieldError("quiz", "must be an object");
+            else s.quiz = parseQuiz(o.value("quiz").toObject(), fieldError);
+            if (s.quiz.type == "hotspot") targetOk(s.quiz.hotspotTarget, "quiz.target");
+        }
+        if (o.contains("card")) {
+            if (!o.value("card").isObject()) fieldError("card", "must be an object");
+            else s.card = parseCard(o.value("card").toObject(), fieldError);
+        }
+        if (o.contains("scrim")) {
+            s.scrim = o.value("scrim").toString();
+            if (!scrimNames().contains(s.scrim)) fieldError("scrim", "must be dim, block or none");
+        }
+        // The kind matches what the step holds.
+        const QString &k = s.kind;
+        if (k == "tour" && s.stops.isEmpty()) fieldError("stops", "a tour step lists its stops");
+        if (k != "tour" && o.contains("stops")) fieldError("stops", "only a tour step has stops");
+        if (k == "quiz" && !s.quiz.present()) fieldError("quiz", "a quiz step needs a quiz object");
+        if (k != "quiz" && o.contains("quiz")) fieldError("quiz", "only a quiz step has a quiz");
+        if (k == "tour" && s.complete != "tour.finished") fieldError("complete", "a tour step completes on \"tour.finished\"");
+        if (k == "quiz" && s.complete != "quiz.passed") fieldError("complete", "a quiz step completes on \"quiz.passed\"");
+        if ((k == "read" || k == "recap") && s.complete != "continue")
+            fieldError("complete", "a " + k + " step completes on \"continue\"");
+        if (k == "blank" && (!s.exercise.present() || s.exercise.repair.present()))
+            fieldError("kind", "a blank step has an exercise with blanks");
+        if (k == "repair" && !s.exercise.repair.present()) fieldError("kind", "a repair step has an exercise with repair");
+        if (k == "predict" && !s.predict.present()) fieldError("kind", "a predict step has a predict object");
+        if (k == "challenge" && !s.challenge.present()) fieldError("kind", "a challenge step has a challenge object");
+        if (k == "action" && (s.complete == "continue" || s.exercise.present() || s.predict.present() || s.challenge.present()))
+            fieldError("kind", "an action step completes on an outcome event and holds no exercise, prediction or challenge");
+        if (k != "blank" && k != "repair" && s.exercise.present()) fieldError("kind", "a step with an exercise is a blank or repair step");
+        if (k != "predict" && s.predict.present()) fieldError("kind", "a step with a prediction is a predict step");
+        if (k != "challenge" && s.challenge.present()) fieldError("kind", "a step with a challenge is a challenge step");
+        if (k == "quiz" && s.quiz.type == "hotspot" && s.scrim.isEmpty()) s.scrim = "block";
     }
 
     // Expands one reference declared in `declaring`.
@@ -609,7 +729,7 @@ Lesson load(const QString &lessonPath, QList<Diagnostic> *diagnostics, const Fil
     lesson.files = loader.order;
     lesson.contentVersion = QString::fromLatin1(loader.hash.result().toHex());
     if (!diags.isEmpty()) return Lesson{};
-    lesson.formatVersion = FormatVersion;
+    lesson.formatVersion = loader.versions.value(path, 1);
     return lesson;
 }
 

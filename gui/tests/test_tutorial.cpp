@@ -112,8 +112,9 @@ UNIT_SUITE(tutorialValidate)
         u.check(d.size() == 1 && d[0].text().contains("invalid JSON"), "malformed JSON is reported with its offset");
     }
     {
-        const auto d = diags({{"/l/lesson.json", R"({"format_version": 2, "id": "x", "title": "X", "modules": ["a"]})"}});
-        u.check(mentions(d, "format_version", "unsupported version 2"), "an incompatible version is refused");
+        // Version 2 is read since D-251; the next one is not.
+        const auto d = diags({{"/l/lesson.json", R"({"format_version": 3, "id": "x", "title": "X", "modules": ["a"]})"}});
+        u.check(mentions(d, "format_version", "unsupported version 3"), "an incompatible version is refused");
     }
     {
         const auto d = diags({{"/l/lesson.json", R"({"format_version": 1, "id": "x", "title": "X",
