@@ -899,6 +899,7 @@ private:
     void buildWorkflow();
     void buildActionMenus();
     QMap<QString,QAction *> registryActions;
+    bool historyAtEnd() const;
     void recordHistory(const QString &command,const QString &origin);
     void finishHistory(const QString &outcome,const QString &boundary);
     void pumpStop();

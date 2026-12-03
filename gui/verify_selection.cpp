@@ -160,6 +160,17 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
               .arg(shell.browsePage.value("elements").toArray().size()).arg(edgeTotal));
     const auto firstPageIds = shell.browsePage.value("elements").toArray();
     auto next = shell.findChild<QPushButton *>("browseNext");
+    {
+        auto first = shell.findChild<QPushButton *>("browsePrevious");
+        auto label = shell.findChild<QLabel *>("browsePageLabel");
+        check(first && next && !first->isEnabled() && next->isEnabled(),
+              "on the first page Previous is disabled and Next is enabled");
+        check(label && label->text().startsWith("1-") &&
+              label->text().contains(" of " + QString::number(edgeTotal) + " edges"),
+              "the page label gives the range shown (" + (label ? label->text() : QString()) + ")");
+        check(types && types->itemText(ElementKey::Vertex) == "vertices" &&
+              types->itemText(ElementKey::Body) == "bodies", "element types are named in the plural");
+    }
     if (next) next->click();
     check(wait([&] { return shell.browseOffset > 0; }) &&
           (settle(), shell.browsePage.value("offset").toString().toULongLong() > 0),
@@ -172,6 +183,7 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
     check(disjoint && !secondPageIds.isEmpty(),
           "the second page holds different elements from the first");
     auto previous = shell.findChild<QPushButton *>("browsePrevious");
+    check(previous && previous->isEnabled(), "after Next, Previous is enabled");
     if (previous) previous->click();
     settle();
     check(shell.browsePage.value("offset").toString() == "0",
