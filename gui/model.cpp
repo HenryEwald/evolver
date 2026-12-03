@@ -397,6 +397,10 @@ void Shell::renderModel()
         QScrollArea *scroll;
         ~ResponsivePanel(){if(scroll)Responsive::tame(scroll->widget(),scroll->viewport());}
     } responsivePanel{qobject_cast<QScrollArea *>(modelPanelDock->widget())};
+    // A parameter, body or boundary value being typed survives the rebuild
+    // every published snapshot makes, within one model generation.
+    const Responsive::KeepTypedEdits keepTyped(modelPanelDock->widget(),
+        engine && engine->haveState ? QString::number(engine->stateGeneration) : QString());
     const bool have=engine && engine->haveState;
     const auto values=have?engine->stateValues:QJsonObject();
     const bool loaded=have && values.value("model_present").toBool();

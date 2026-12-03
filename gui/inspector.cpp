@@ -520,26 +520,9 @@ void Shell::renderSelection()
     // value the user was typing and take the focus away mid-run. A field's
     // typed text, caret and focus are carried over while the same element is
     // still selected; an untouched field shows the newly published value.
-    struct KeptEdit { QString text; int caret; bool focused, modified; };
-    struct RestoreEdits {
-        Shell *shell; QWidget *page; ElementKey key; QHash<QString, KeptEdit> kept;
-        ~RestoreEdits() {
-            if (kept.isEmpty() || !shell->selection.isSet() ||
-                shell->selection.packedId != key.packedId || shell->selection.generation != key.generation ||
-                shell->selection.inverted != key.inverted) return;
-            for (auto *field : page->findChildren<QLineEdit *>()) {
-                const auto it = kept.constFind(field->objectName());
-                if (it == kept.cend() || field->isReadOnly()) continue;
-                if (it->modified && field->text() != it->text) { field->setText(it->text); field->setModified(true); }
-                field->setCursorPosition(qMin(it->caret, int(field->text().size())));
-                if (it->focused) field->setFocus(Qt::OtherFocusReason);
-            }
-        }
-    } restoreEdits{this, selectionForm->parentWidget(), selection, {}};
-    for (auto *field : selectionForm->parentWidget()->findChildren<QLineEdit *>())
-        if (!field->objectName().isEmpty() && (field->isModified() || field->hasFocus()))
-            restoreEdits.kept.insert(field->objectName(),
-                {field->text(), field->cursorPosition(), field->hasFocus(), field->isModified()});
+    const Responsive::KeepTypedEdits keepTyped(selectionForm->parentWidget(),
+        selection.isSet() ? QString("%1/%2/%3").arg(selection.generation).arg(selection.packedId)
+                                .arg(selection.inverted ? "-" : "+") : QString());
     auto summary = persistentControl<QLabel *>("selectionSummary");
     auto note = persistentControl<QLabel *>("selectionNote");
     while (selectionForm->rowCount()) selectionForm->removeRow(0);

@@ -49,3 +49,6 @@ Third round (after the merge into main):
   Inspector: every snapshot rebuilt the Selection form, which discarded a value being typed and
   took the focus. Typed text, caret and focus are now kept while the same element stays selected.
   selection 88/90: both new checks pass, and the 2 native-window/hardware-GL failures remain.
+  Model panel: the same rebuild discarded parameter, body and boundary values being typed. The shared
+  Responsive::KeepTypedEdits now covers both panels. model 100/102 and selection 88/90: all new
+  checks pass, and the 2 native-window/hardware-GL failures remain. workspace-navigation 178/178.

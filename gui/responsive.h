@@ -1,6 +1,8 @@
 // gui/responsive.h
 #pragma once
+#include <QHash>
 #include <QLayout>
+#include <QPointer>
 #include <QList>
 #include <QString>
 #include <QVector>
@@ -24,6 +26,25 @@ void makeVerticalScroll(QScrollArea *scroll);
 struct ViewState { int x = 0, y = 0; QString focus; };
 ViewState saveView(const QScrollArea *scroll);
 void restoreView(QScrollArea *scroll, const ViewState &state);
+// A value being typed in a QLineEdit under `root` survives a rebuild of the
+// rows: created before the rows are removed, it puts the typed text, caret and
+// focus back by objectName when it goes out of scope. Text carries over only
+// when `scope` (for example the model generation or the selected element) is
+// the one the fields were last built for; untouched fields keep the newly
+// published value.
+class KeepTypedEdits {
+public:
+    KeepTypedEdits(QWidget *root, const QString &scope);
+    ~KeepTypedEdits();
+    KeepTypedEdits(const KeepTypedEdits &) = delete;
+    KeepTypedEdits &operator=(const KeepTypedEdits &) = delete;
+private:
+    struct Entry { QString text; int caret = 0; bool focused = false, modified = false; };
+    QPointer<QWidget> root;
+    QString scope, before;
+    bool sameScope = false;
+    QHash<QString, Entry> kept;
+};
 // Call after a page is populated. Wraps labels (except property keepWhole),
 // caps form label columns, lets fields, combos and item views shrink, and
 // switches each QFormLayout between WrapLongRows and WrapAllRows at

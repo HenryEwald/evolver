@@ -512,6 +512,8 @@ vertices`), and Previous and Next are disabled at the first and last page.
 A value being typed in an editable property field keeps its text, caret and focus
 when a published snapshot rebuilds the panel, while the same element stays selected;
 after Return sends it, the field shows whatever the engine then publishes.
+The Model panel's parameter, body and boundary fields behave the same way within one
+model generation (`Responsive::KeepTypedEdits`).
 
 A selection is the packed ID inside one `model_generation`, stamped with the
 `state_revision` it was last confirmed at, plus the engine's fingerprint for the

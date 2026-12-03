@@ -211,6 +211,33 @@ Responsive::ViewState Responsive::saveView(const QScrollArea *scroll)
     return state;
 }
 
+Responsive::KeepTypedEdits::KeepTypedEdits(QWidget *page, const QString &key)
+    : root(page), scope(key)
+{
+    if (!page) return;
+    before = page->property("typedEditsScope").toString();
+    sameScope = before == key;
+    if (!sameScope) return;
+    for (auto *field : page->findChildren<QLineEdit *>())
+        if (!field->objectName().isEmpty() && !field->isReadOnly() && (field->isModified() || field->hasFocus()))
+            kept.insert(field->objectName(), {field->text(), field->cursorPosition(), field->hasFocus(), field->isModified()});
+}
+
+Responsive::KeepTypedEdits::~KeepTypedEdits()
+{
+    // A rebuild nested inside this one (a render that cleared the selection
+    // and rendered again) has already recorded its own scope.
+    if (!root || root->property("typedEditsScope").toString() != before) return;
+    root->setProperty("typedEditsScope", scope);
+    for (auto *field : root->findChildren<QLineEdit *>()) {
+        const auto it = kept.constFind(field->objectName());
+        if (it == kept.cend() || field->isReadOnly()) continue;
+        if (it->modified && field->text() != it->text) { field->setText(it->text); field->setModified(true); }
+        field->setCursorPosition(qMin(it->caret, int(field->text().size())));
+        if (it->focused) field->setFocus(Qt::OtherFocusReason);
+    }
+}
+
 void Responsive::restoreView(QScrollArea *scroll, const ViewState &state)
 {
     QPointer<QScrollArea> area(scroll);
