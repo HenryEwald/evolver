@@ -35,3 +35,14 @@ Second round (same environment):
   gui-unit (RelWithDebInfo, full run): 300 suites, 10455 passed, 28 failed. The 28 failures are
     fluidSiEmissionCompatibility 13, generatorGradient 14 and fluidZeroVaneEquivalence 1. These
     Windows byte/SHA-256 baselines are the same 28 recorded in validation/tutorial-practice/checks.txt.
+
+Third round (after the merge into main):
+  Status bar: the engine status handler cleared every message on each submit and command_finished.
+  A control's note, such as why a loaded design draws nothing, was erased as soon as its own command
+  finished. The handler now clears only messages it showed, plus other messages after 10 s.
+  console 51/57: the new check passes, and the same 6 baseline failures remain. workflow 64/66.
+  qa-forms 11/11. qa-pairwise passed every check it reached (5/5) but hit the 900 s runner limit.
+  Design ghosts: refreshDesignGhosts re-read and re-parsed the loaded model file on every snapshot
+  when the model was not the open design. It now reads the file once per generation.
+  fluid-physics 164/170 with the change and 164/170 with the original logic. The same 6 failures
+  (provenance, ghost walls, Program solve route) appear in both, so they are environmental.

@@ -31,6 +31,7 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QScrollBar>
+#include <QDateTime>
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QToolBar>
@@ -319,6 +320,11 @@ Shell::Shell()
     cornerLayout->addWidget(ribbonSearch);
     menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
     new MenuBarFit(menuBar(),corner,ribbonSearch,searchText,searchHint);
+    // When each message appeared, so the engine status handler can let a
+    // control's note stand for a while before clearing it.
+    connect(statusBar(),&QStatusBar::messageChanged,this,[this](const QString &) {
+        statusBar()->setProperty("messageShownMs",QDateTime::currentMSecsSinceEpoch());
+    });
     statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
     refreshEngineChip();
     // VP4/VD-6: all committed sections use the ordinary shared dispatcher.
@@ -600,8 +606,10 @@ void Shell::renderState()
         " revision "+QString::number(engine->stateRevision)+
         (pendingEdits.isEmpty()?QString():QString(" | %1 pending edit(s)")
             .arg(pendingEdits.size())));
-    if(!viewport->property("navigationNote").toString().isEmpty())
+    if(!viewport->property("navigationNote").toString().isEmpty()) {
         statusBar()->showMessage(viewport->property("navigationNote").toString());
+        statusBar()->setProperty("engineOwnedMessage",viewport->property("navigationNote").toString());
+    }
     // The permanent status widgets carry the published summary, so a transient
     // engine message cannot hide the numbers the workflow is judged by.
     if(energyLabel) energyLabel->setText("Energy "+values.value("total_energy").toString());
@@ -706,7 +714,7 @@ void Shell::attachEngine(Engine *controller)
     // Generation numbers are local to a process. An equal number in the new
     // session cannot establish that the configured sweep's model is loaded.
     loadedDesignHash.clear();loadedDesignGeneration=0;
-    ghostCandidatePath.clear();ghostCandidateGeneration=0;
+    ghostCandidatePath.clear();ghostCandidateGeneration=0;ghostCheckedGeneration=0;ghostFileDesignHash.clear();ghostFileHeader.clear();
     if(engine) {
         engine->output=nullptr;
         engine->printed=nullptr;
@@ -835,8 +843,17 @@ void Shell::attachEngine(Engine *controller)
         refreshEngineChip();
         refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();
-        if(engine->failed || engine->finished || !note.isEmpty())statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
-        else statusBar()->clearMessage();
+        // Clear only a message this handler (or the navigation note) put up.
+        // Clearing every message on each submit and command_finished erased a
+        // control's own note, such as why a loaded model draws nothing, as
+        // soon as the command it had just sent finished.
+        if(engine->failed || engine->finished || !note.isEmpty()) {
+            const auto message=text+(note.isEmpty()?QString():" | "+note);
+            statusBar()->showMessage(message);
+            statusBar()->setProperty("engineOwnedMessage",message);
+        } else if(statusBar()->currentMessage()==statusBar()->property("engineOwnedMessage").toString() ||
+                  QDateTime::currentMSecsSinceEpoch()-statusBar()->property("messageShownMs").toLongLong()>=10000)
+            statusBar()->clearMessage();   // a control's note is kept for at least 10 s
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
         if(engine->failed || engine->finished) {

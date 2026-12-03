@@ -29,6 +29,7 @@
 #include <QScrollBar>
 #include <QPlainTextEdit>
 #include <QSettings>
+#include <QStatusBar>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTextBlock>
@@ -222,6 +223,16 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
               !transcript().contains("> "+camera),"the console names a camera commit in one line");
         check(shell.historyRecords.size()==records+1 && shell.historyRecords.last().command==camera,
               "History keeps the exact camera command");
+    }
+
+    {
+        // A control's note shown as it sends a command outlives that command.
+        shell.statusBar()->showMessage("console review note");
+        type("print 535350+1"); enter();
+        check(settled() && wait([&] { return transcript().contains("535351\n"); },10000) &&
+              shell.statusBar()->currentMessage()=="console review note",
+              "a control's status note survives the command it sent finishing ("+shell.statusBar()->currentMessage()+")");
+        shell.statusBar()->clearMessage();
     }
 
     // ---- History: scroll-back and the row menu ------------------------------------
