@@ -435,7 +435,10 @@ indistinguishable to the engine:
 | Stop | the protocol cancel request, not a command |
 
 The History dock records what was actually sent, where it came from, and the
-outcome and boundary the engine reported; double-clicking a row replays it. The
+outcome and boundary the engine reported; double-clicking a row replays it. Its
+right-click menu has Run again (one row, at a ready boundary) and Copy command(s),
+which copies the exact text of the selected rows. New rows scroll the list only
+while it is already at the end. The
 status bar carries the engine state, the published energy string unchanged, the
 element counts and the largest body `volume - target_volume` residual. Model
 actions are held while an execution is running and at every prompt so a control

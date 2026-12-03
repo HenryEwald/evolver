@@ -156,6 +156,7 @@ void Shell::showConsoleTips()
         "[Console]   help <topic>     the engine's help entry, then its manual anchor and related topics",
         "[Console]   help <question>  ask the AI assistant in words, e.g. help how do I refine only long edges?",
         "[Console]   Errors and warnings the engine prints are shown in red and orange.",
+        "[Console]   right-click      the console: Scroll to end, Clear console; a History row: Run again, Copy command",
     };
     transcript->appendPlainText(tips.join('\n')+
         (AiHelp::apiKey().isEmpty()?QString("\n[Console]   AI help needs a Gemini API key: Help > AI help key..., or GEMINI_API_KEY."):QString()));

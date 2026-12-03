@@ -16,6 +16,8 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
+#include <QListWidget>
 #include <QDockWidget>
 #include <QDir>
 #include <QElapsedTimer>
@@ -220,6 +222,40 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
               !transcript().contains("> "+camera),"the console names a camera commit in one line");
         check(shell.historyRecords.size()==records+1 && shell.historyRecords.last().command==camera,
               "History keeps the exact camera command");
+    }
+
+    // ---- History: scroll-back and the row menu ------------------------------------
+    {
+        shell.historyDock->show(); shell.historyDock->raise();
+        auto *list=shell.historyList;
+        auto *hbar=list->verticalScrollBar();
+        QTest::qWait(100);
+        for(int i=0;i<30 && hbar->maximum()<3;++i) { type("print "+QString::number(7000+i)); enter(); settled(); QTest::qWait(20); }
+        check(hbar->maximum()>=3,"History is long enough to scroll ("+QString::number(hbar->maximum())+")");
+        hbar->setValue(0);
+        type("print 515150+1"); enter();
+        check(settled() && hbar->value()==0,"a new History row does not move a reader who scrolled back");
+        hbar->setValue(hbar->maximum());
+        type("print 525250+1"); enter();
+        check(settled() && hbar->value()==hbar->maximum(),"a new History row is followed at the end");
+        const int row=list->count()-1;
+        list->clearSelection(); list->item(row)->setSelected(true);
+        const auto command=list->item(row)->data(Qt::UserRole).toString();
+        emit list->customContextMenuRequested(list->visualItemRect(list->item(row)).center());
+        QMenu *menu=nullptr;
+        for(auto *m:list->findChildren<QMenu *>("historyContextMenu")) if(m->isVisible()) menu=m;
+        auto *copy=menu?menu->findChild<QAction *>("historyCopy"):nullptr;
+        auto *again=menu?menu->findChild<QAction *>("historyRunAgain"):nullptr;
+        check(copy && again && copy->isEnabled() && again->isEnabled(),"the History row menu offers Run again and Copy");
+        if(copy) copy->trigger();
+        check(QGuiApplication::clipboard()->text()==command,"Copy puts the exact command on the clipboard ("+command+")");
+        const auto records=shell.historyRecords.size();
+        if(again) again->trigger();
+        if(menu) menu->close();
+        check(settled() && shell.historyRecords.size()==records+1 &&
+              shell.historyRecords.last().command==command && shell.historyRecords.last().origin=="History",
+              "Run again sends the same command from History");
+        shell.consoleDock->raise();
     }
 
     // ---- help -------------------------------------------------------------------

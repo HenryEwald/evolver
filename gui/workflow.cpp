@@ -19,6 +19,9 @@
 #include "fluid/datafiledoc.h"
 #include "fluid/datafilescene.h"
 #include <QProgressBar>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QScrollBar>
 #include <QAction>
 #include <QDateTime>
 #include <QDir>
@@ -165,6 +168,33 @@ void Shell::buildWorkflow()
     connect(historyList,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item) {
         const auto command=item->data(Qt::UserRole).toString();
         if(!command.isEmpty()) dispatch(command,"History");
+    });
+    // Right-click: the double-click replay, and copying the exact commands.
+    historyList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(historyList,&QWidget::customContextMenuRequested,this,[this](const QPoint &at) {
+        QStringList commands;
+        for(int row=0;row<historyList->count();++row)
+            if(historyList->item(row)->isSelected())
+                commands<<historyList->item(row)->data(Qt::UserRole).toString();
+        if(commands.isEmpty())
+            if(auto *item=historyList->itemAt(at)) commands<<item->data(Qt::UserRole).toString();
+        commands.removeAll(QString());
+        auto *menu=new QMenu(historyList);
+        menu->setObjectName("historyContextMenu");
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        auto *again=menu->addAction("&Run again",this,[this,command=commands.value(0)] {
+            if(!command.isEmpty()) dispatch(command,"History");
+        });
+        again->setObjectName("historyRunAgain");
+        again->setEnabled(commands.size()==1 && engine && engine->ready && !engine->busy() &&
+                          engine->inputContext().isEmpty());
+        again->setToolTip("Sends this command again, as a double-click does");
+        auto *copy=menu->addAction(commands.size()>1?"&Copy commands":"&Copy command",this,[commands] {
+            QGuiApplication::clipboard()->setText(commands.join("\n"));
+        });
+        copy->setObjectName("historyCopy");
+        copy->setEnabled(!commands.isEmpty());
+        menu->popup(historyList->viewport()->mapToGlobal(at));
     });
     // QA-022: the list scrolls, so a short window (911x512 at 150%) may give
     // it less than a scroll area's default minimum height.
@@ -601,8 +631,11 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     item->setData(Qt::UserRole,command);
     item->setData(historyRecordRole,int(historyRecords.size())-1);
     item->setToolTip("Sent from "+origin+": "+command);
+    // Like the console, follow the end only when the reader is there, so a
+    // user looking back for a command to replay keeps their place.
+    const bool follow=historyAtEnd();
     historyList->addItem(item);
-    historyList->scrollToBottom();
+    if(follow) historyList->scrollToBottom();
     historyPending=historyList->count()-1;
 }
 
@@ -617,7 +650,14 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     const int record=item->data(historyRecordRole).toInt();
     if(record>=0&&record<historyRecords.size())historyRecords[record].outcome=outcome;
     historyPending=-1;
-    historyList->scrollToBottom();
+    if(historyAtEnd()) historyList->scrollToBottom();
+}
+
+bool Shell::historyAtEnd() const
+{
+    if(!historyList) return true;
+    const auto *bar=historyList->verticalScrollBar();
+    return bar->value()>=bar->maximum();
 }
 
 void Shell::noteRecent(const QString &path)
