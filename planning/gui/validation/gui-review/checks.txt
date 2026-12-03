@@ -60,3 +60,9 @@ Third round (after the merge into main):
   9 failures appear with the original files. design-workspace 124/128, design-commands 301/305,
   design-datafile 67/70 and fluid-sweep 10/15 give identical failures with and without the change.
   gui-unit (O2): 300 suites, 10455 passed, the same 28 Windows byte-baseline failures.
+  Display dock: every snapshot rewrote the transform depth, expression, labels, back thickness and
+  curved-edge tolerance fields from published state. A value typed before pressing its button was
+  replaced, and the button then sent the engine's old value. Changed fields are now kept until
+  their own button sends them. display 81/81 with the change; with the original display.cpp the
+  3 new checks fail (78/81). display-entry 83/91 and display-text 79/82 give identical failures
+  with and without the change (CLI comparison and colorfile resource checks).

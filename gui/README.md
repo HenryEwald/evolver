@@ -690,7 +690,10 @@ transform depth and expression, element visibility through the engine's own
 `show_trans` graphics keys, element and front/back colours, opacity,
 element-number labels, back thickness and the curved-edge tolerance. Each
 control is a shared registry action sent through the ordinary dispatcher and
-History; each shows the exact command it will send.
+History; each shows the exact command it will send. The transform depth and
+expression, labels, back thickness and tolerance fields show the published
+value, except one the user has changed and not yet applied: it keeps its value
+until its own button sends it.
 
 The picture follows the engine's published `display` block: facet_colors,
 shading, backcull, interpolated normals, and UNSHOWN/CLEAR
