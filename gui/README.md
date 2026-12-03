@@ -444,6 +444,9 @@ element counts and the largest body `volume - target_volume` residual. Model
 actions are held while an execution is running and at every prompt so a control
 cannot become an accidental prompt answer; the console itself is never disabled.
 Recent models are stored in `QSettings` under `SurfaceEvolver/evolver-gui`.
+The first nine entries are numbered for the keyboard (`Alt+F`, `R`, `1`). A file that
+has been moved or deleted is marked `(missing)`; choosing it removes it from the list
+and sends nothing to the engine.
 
 `--verify-workflow <directory>` runs the phase-10 acceptance journey against the
 real engine: open `fe/cube.fe` at the startup prompt, `g 10` from the button, a

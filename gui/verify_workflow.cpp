@@ -162,6 +162,24 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
               recent->actions().first()->text().contains("cube model.fe"),
               "the recent-models menu offers it");
     else check(false, "the recent-models menu exists");
+    if (auto recent = shell.findChild<QMenu *>("recentModelsMenu")) {
+        // A moved or deleted file is marked and is dropped, not sent.
+        const auto gone = QDir(directory).absoluteFilePath("no-such-model.fe");
+        QFile::remove(gone);
+        const auto saved = shell.recentModels;
+        shell.recentModels.prepend(gone);
+        emit recent->aboutToShow();
+        auto first = recent->actions().first();
+        check(first->text().startsWith("&1") && first->text().endsWith("(missing)"),
+              "a missing recent file is numbered and marked (" + first->text() + ")");
+        const auto records = shell.historyRecords.size();
+        first->trigger();
+        check(!shell.recentModels.contains(gone) && shell.historyRecords.size() == records &&
+              !recent->actions().first()->text().contains("no-such-model"),
+              "choosing it removes it from the list and sends nothing");
+        shell.recentModels = saved;
+        emit recent->aboutToShow();
+    }
     shell.screen()->grabWindow(shell.winId()).save(directory + "/01-opened.png");
 
     // ---- 2. run ten steps with a button ------------------------------------

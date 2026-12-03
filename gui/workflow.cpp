@@ -74,6 +74,9 @@ void Shell::buildWorkflow()
 
     recentMenu=new QMenu("Open &recent",this);
     recentMenu->setObjectName("recentModelsMenu");
+    // Rebuilt as it opens, so a file deleted since the list last changed is
+    // already marked missing.
+    connect(recentMenu,&QMenu::aboutToShow,this,&Shell::rebuildRecent);
     insert(recentMenu->menuAction());
 
     auto saveAction=new QAction("&Save snapshot...",this);
@@ -677,10 +680,33 @@ void Shell::rebuildRecent()
         recentMenu->addAction("No recent models")->setEnabled(false);
         return;
     }
+    int number=0;
     for(const auto &path : recentModels) {
-        auto action=recentMenu->addAction(QDir::toNativeSeparators(path));
-        connect(action,&QAction::triggered,this,[this,path] { openSharedDatafile(path,"Open"); });
+        // &1..&9 make the first entries keyboard reachable. A file that has
+        // since been moved or deleted says so, and choosing it drops it from
+        // the list instead of sending a load the engine can only refuse.
+        ++number;
+        const bool missing=!QFileInfo::exists(path);
+        QString text=QDir::toNativeSeparators(path);
+        text.replace("&","&&");
+        if(number<10) text="&"+QString::number(number)+"  "+text;
+        if(missing) text+="  (missing)";
+        auto action=recentMenu->addAction(text);
+        action->setToolTip(missing?"This file no longer exists; choose it to remove it from the list"
+                                  :QDir::toNativeSeparators(path));
+        connect(action,&QAction::triggered,this,[this,path] {
+            if(!QFileInfo::exists(path)) {
+                recentModels.removeAll(path);
+                workflowSettings().setValue("recentModels",recentModels);
+                statusBar()->showMessage(QDir::toNativeSeparators(path)+
+                    " no longer exists; removed from the recent list",8000);
+                rebuildRecent();
+                return;
+            }
+            openSharedDatafile(path,"Open");
+        });
     }
+    recentMenu->setToolTipsVisible(true);
     recentMenu->addSeparator();
     auto clear=recentMenu->addAction("Clear list");
     connect(clear,&QAction::triggered,this,[this] {
