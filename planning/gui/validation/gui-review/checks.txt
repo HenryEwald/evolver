@@ -1,0 +1,20 @@
+GUI code review fixes (2026-12-03). Linux cloud container, DIAGNOSTIC only, not the pinned Windows kit.
+Build: GCC 13.3 with Ubuntu Qt 6.4.2 (the conda-forge 6.8.3 install was not permitted in this session),
+  in a scratch copy with the version pin relaxed and six scratch-only 6.4 API shims (theme colorScheme,
+  main colorSchemeChanged, announce QAccessibleAnnouncementEvent, sourceimport QByteArrayView::mid,
+  profiles, mcp tools_export). None of the shimmed files are changed in the repository.
+Engine: bin/evolver-engine built from unchanged source (2.70a, headless). CLI smoke: passed.
+Display: Xvfb 1600x960x24, xcb, Mesa llvmpipe. Runner: planning/gui/validation/run-routes.sh.
+
+Routes, final:
+  selection 86/88. New checks pass (first-page button states, range label, plural type names,
+  Previous enabled after Next). The 2 failures are "real native Windows window exposed" and
+  "hardware GL context, not a rasterizer", which cannot pass in this container.
+  console 44/50. All 9 new checks pass (scroll-back kept, end followed, selection kept, camera
+  commit one line, History exact, transcript menu, Clear console sends nothing). The 6 failures
+  (help refine manual anchor, AI-suggested refine run, vane tank load and its 3 follow-ons) are
+  identical on the untouched baseline GUI with the original route, so they come from the environment
+  and are not caused by this change.
+First attempts kept: the selection check failed twice for test reasons. The first selection ended at
+  the document end, so it grew with inserted text. The second selected an empty block.
+Blocked: native Windows builds, native routes, the bin/ copies CLAUDE.md requires, and full regression matrix.

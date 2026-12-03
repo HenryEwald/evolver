@@ -1,5 +1,14 @@
 # Integrated GUI implementation status
 
+GUI review fixes (2026-12-03, branch `claude/intelligent-euler-w92d68`). The console no
+longer scrolls a reader who has scrolled back, and output no longer drops their selection. The
+transcript menu adds Scroll to end and Clear console. Camera commits appear as one console line;
+History keeps the exact `view_matrix` text (D-031). The camera preview status note clears after
+the commit. The element browser uses plural names and a range label, and disables Previous and
+Next at the ends. Checked only on Linux (Qt 6.4.2 with scratch shims, Xvfb): the new `console` and
+`selection` checks pass, and the remaining failures also fail on the untouched baseline.
+[Evidence](validation/gui-review/checks.txt). Native builds, routes and `bin/` copies are blocked.
+
 Editor model preview (2026-11-28, D-250). A successful datafile Open is
 shared by Evolve, Editor and Design. The source caret highlights bound
 geometry and the preview can show source vertex numbers.

@@ -196,14 +196,20 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
           bar->value()==bar->maximum(),"output keeps a reader at the end at the end");
     {
         auto cursor=shell.transcript->textCursor();
+        // An interior block: a selection that ends at the very end grows with
+        // text inserted there, as every QTextCursor at an insertion point does.
         cursor.movePosition(QTextCursor::End);
-        cursor.movePosition(QTextCursor::PreviousBlock,QTextCursor::KeepAnchor,2);
+        cursor.movePosition(QTextCursor::PreviousBlock,QTextCursor::MoveAnchor,8);
+        cursor.movePosition(QTextCursor::StartOfBlock);
+        cursor.movePosition(QTextCursor::NextBlock,QTextCursor::KeepAnchor,5);
+        cursor.movePosition(QTextCursor::EndOfBlock,QTextCursor::KeepAnchor);
         shell.transcript->setTextCursor(cursor);
         const auto selected=shell.transcript->textCursor().selectedText();
         type("print 444443+1"); enter();
         check(settled() && wait([&] { return transcript().contains("444444\n"); },10000) &&
               !selected.isEmpty() && shell.transcript->textCursor().selectedText()==selected,
-              "output keeps the reader's transcript selection");
+              "output keeps the reader's transcript selection (\""+selected+"\" -> \""+
+              shell.transcript->textCursor().selectedText()+"\")");
     }
     {
         const auto camera=shell.viewport->camera.commands();
