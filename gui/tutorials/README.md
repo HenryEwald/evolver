@@ -9,6 +9,25 @@ module, step and field it is in.
 The simplest way to start is to copy `design-tour.json`, give it a new `id`,
 and edit the text.
 
+## The coach and the Lesson panel
+
+A lesson plays in the coach (D-251): a card beside the step's target, a ring
+around the target and a dimmed window. The card shows `STEP n OF m`, the step's
+kind, its title and text, the activity (choices, fields, criteria), a feedback
+strip and the step's actions. The ring and the card move only after the target
+has held still for two frames, and glide in 180 ms unless motion is reduced
+(Preferences, the system setting, or `EVOLVER_TUTORIAL_REDUCE_MOTION=1`). A step
+in another workspace rings that workspace's button and offers Go to it; the
+lesson never switches workspace by itself. The lesson chip in the workspace bar
+opens the lesson map, where any earlier step can be reviewed. Pause and a
+command that is still running collapse the card to a pill in the lower right
+corner (Resume, or Stop). Ctrl+Alt+T focuses the card; Enter runs its primary
+action, Alt+Left goes back and Esc pauses.
+
+Window > Tutorial panel shows the same lesson in the dock instead (for authors,
+screen readers, or by preference). The panel and the card read the same
+session, so a lesson needs nothing special for either.
+
 ## Lesson file
 
 ```json
@@ -247,6 +266,43 @@ then wrong ones, left to right.
           "blanks": [{"id": "len", "label": "the length scale", "check": {"type": "token", "accept": ["Lref"]}}]}}
 ```
 
+## Try it yourself (version 2)
+
+A `try` step states a goal and the criteria that measure the learner's own
+result. Check my result reads only what the engine has published (protocol v1
+state values) and the open Design document; the tutorial sends nothing. A value
+that is not published, or a body volume the engine marks as not current, gives
+"could not check", never a pass.
+
+```json
+{"kind": "try", "workspace": "Evolve", "title": "Lower the energy", "text": "Run 10 iterations.",
+ "target": "evolve.consoleInput", "solution": "go 10",
+ "try": {"goal": "Run until the energy is below 5.2.", "checkpoint": "seed",
+         "criteria": [{"label": "E < 5.2", "value": "total_energy", "below": 5.2, "wrong": "The energy is {value}."},
+                      {"label": "a run finished", "event": "engine.runSucceeded"}]}}
+```
+
+- A value criterion has `value`, an expression over published value paths
+  (`total_energy`, `bodies[1].volume`, `parameters[aa].value`) with `+ - * / ^`,
+  unary minus, parentheses and `sqrt`, and `equals` with `tolerance`, or `below`
+  or `above`. A `design:` path reads the Design document:
+  `design:parameters.AR` (the expression as typed), `design:activeShape` (the
+  only starting shape not suppressed) or `design:features.NAME.suppressed`; give
+  `text` to compare a string.
+- An event criterion has `event` (an outcome seen during the step) and an
+  optional `command` pattern, such as `^\\s*fluid_solve\\b`.
+- `wrong` is shown when a criterion fails, with `{value}` replaced by the
+  measured value; `source` notes where a reference value comes from.
+- `checkpoint` names one of the lesson's `checkpoints` (name to fixture,
+  relative to the lesson file). After a failed check, Retry from the checkpoint
+  opens a fresh copy of it, as Start does, and values from before that copy is
+  published do not count.
+- Show me rings the control and, for `evolve.consoleInput` or `evolve.console`,
+  types the step's `solution` into the console input without sending it. It
+  counts as help in the recap.
+- A Design edit clears a result that read the document before it (and fires
+  `design.valueChanged`).
+
 ## Practice activities
 
 ### Predict, run, explain
@@ -328,8 +384,10 @@ no timers or penalties.
 
 The closing recap lists every step as done independently, with a hint, with the
 manual, with the solution or with the answer revealed (the strongest help used),
-and notes retries after a wrong prediction. Progress saved by an older build
-reads as "with help".
+and notes retries after a wrong prediction or a failed try. A quiz answered in
+more than one try says how many. Show me counts as "with help". A last line
+sums up by workspace: "Design 2/2 on your own · Evolve 3/3, one hint". Progress
+saved by an older build reads as "with help".
 
 ## Author tools
 
@@ -346,8 +404,8 @@ reads as "with help".
   and module files, for editors that check JSON as you type. It is generated
   from the same catalog as the loader; the loader also checks what a schema
   cannot (files exist, references resolve, no cycles, blank markers).
-- Ctrl+Alt+T moves keyboard focus into the Tutorial dock, to the next thing to
-  do. Tab moves between its buttons; Space presses one.
+- Ctrl+Alt+T moves keyboard focus into the coach card (or the Tutorial panel),
+  to the next thing to do. Tab moves between its buttons; Space presses one.
 
 ## Build a lesson from modules and a fixture
 

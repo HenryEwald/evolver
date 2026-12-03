@@ -2360,6 +2360,32 @@ so an unsaved design gets the usual prompt; nothing is loaded.
   energy after the lesson's iterations with a fresh `evolver.exe` run of the
   same practice copy.
 
+### The overlay coach (milestones 6-8, D-251)
+
+Lessons play in a coach card beside the step's target
+(`planning/gui/tutorial-preview/overlay-coach-plan.md`). `tutorial/coach.cpp`
+is the layer over the window (scrim with a cutout, ring, tags, edge marker;
+Dim, Block or None; a hotspot quiz captures clicks), `tutorial/card.cpp` the
+card, `tutorial/lessonmap.cpp` the lesson map and the pill, and
+`tutorial/playercard.cpp` the player's presentation of the same session the
+Lesson panel shows. Placement and the settle check are pure geometry in
+`tutorial/coachplace.cpp`. Window > Tutorial panel (`tutorials/presentation`)
+switches to the dock.
+
+- Lesson format version 2 (`tutorial/activity.cpp`, `tutorial/lesson.cpp`):
+  step kinds, tours, quizzes (single, multi, numeric, hotspot, card blank),
+  choice blanks, try steps with criteria and checkpoints, card hints and scrim
+  policies; version 1 lessons and progress records keep working. New targets
+  `design.parameter:NAME`, `evolve.inspector:KEY`, `editor.line:N` and
+  `evolve.consoleInput`; hotspot regions from `Shell::tutorialRegionAt`.
+- Try checks read `Host::publishedState` and `Host::designValue`
+  (`tutorial/designvalue.cpp`) and send nothing; Retry reopens a checkpoint copy
+  through `Shell::openModel`; Show me types into the console input without
+  sending.
+- Units: `tests/test_tutorialcoach.cpp`. Gate: `--verify-tutorial-coach
+  <directory>` (serial), also with `QT_SCALE_FACTOR=1.5` and `2`. The older
+  tutorial routes pin the Lesson panel for their run.
+
 ### Independent practice and author tools (milestone 5, D-249)
 
 Pure logic in `tutorial/practice.cpp` (prediction judgement, challenge

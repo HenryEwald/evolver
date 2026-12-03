@@ -1,13 +1,16 @@
 # Integrated GUI implementation status
 
-Tutorial overlay coach (2026-12-02, D-251, approved, not started). A floating
-coach card with a spotlight replaces the Tutorial dock as the default, across
-Evolve, Editor and Design. Lesson format 2 adds tours, quizzes, choice and card
-blanks, and try-it checks with pass or retry. A worked Problem 5 end-drop
-lesson is included. See [the plan](tutorial-preview/overlay-coach-plan.md),
-[the mockup](tutorial-preview/overlay-coach-mockup.html) and
-[19 task cards](tutorial-preview/overlay-coach-tasks.md), branch
-`feat/tutorial-coach`. Next: Task 1, the native milestone-5 records.
+Tutorial overlay coach (D-251, milestones 6-8 built on `feat/tutorial-coach`,
+2026-12-03). Lessons play in a coach card with a ring and a dimming scrim,
+across Evolve, Editor and Design, with pills, a lesson chip and map, and the
+dock as an optional Lesson panel. Format 2 adds tours, quizzes (single, multi,
+numeric, hotspot, card blanks), choice blanks and try-it checks with
+checkpoints and Retry. Tasks 2-15 were checked only in a Linux container (Qt
+6.4.2, Xvfb): units pass and `tutorial-coach` passes 122/122 at 100%, 150% and
+200%. Open: Task 1 and every Windows gate, and the Problem 5 lesson (Tasks
+16-18), which needs the submitted datafile from outside the repository. See
+[the handoff](tutorial-preview/coach-windows-handoff.md) and
+[the evidence](validation/tutorial-coach/checks.txt).
 
 Editor model preview (2026-11-28, D-250). A successful datafile Open is
 shared by Evolve, Editor and Design. The source caret highlights bound

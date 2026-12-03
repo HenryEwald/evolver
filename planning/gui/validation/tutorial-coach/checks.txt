@@ -6,7 +6,7 @@ DIAGNOSTIC ONLY, not the pinned Windows kit. Configure: build-gui with -DQT_NO_P
 Qt6 config shim that reports 6.8.3 (outside the repository; gui/CMakeLists.txt unchanged). A few existing files use
 Qt 6.5+ API (theme.cpp colorScheme, sourceimport.cpp QByteArrayView::mid); they were patched locally for this container
 and never committed. Windows-native gates (pinned kits, regressions.ps1, bin/ copies with cmp, package) are listed
-per card under "Windows:" and collected in planning/gui/handoffs/tutorial-coach-windows.md.
+per card under "Windows:" and collected in planning/gui/tutorial-preview/coach-windows-handoff.md.
 
 Task 1 (native milestone-5 baseline): NOT RUN. Records only, and its input
   planning/gui/validation/tutorial-practice/regressions-native.txt is untracked on the Windows machine and absent here.
@@ -231,3 +231,32 @@ Task 15 (try-it route checks, in --verify-tutorial-coach):
     Recap: "Lower the energy — with help, after 2 retries"; by workspace "Design 1/1 on your own · Evolve 1/1, one answer
     shown, two retries" (Show me is counted as help).
   Windows: tutorial-coach at 100% and 200% with the native engine; its CLI check uses evolver.exe beside the engine.
+
+Tasks 16-18 (Problem 5 fixtures, lesson and route): NOT DONE. The source datafile
+  C:/Users/Henry/Documents/AAE518-Project5/submission/p5_AR1.5_th40_enddrop.fe is not in the repository or this
+  container (no file names p5_AR1.5*, no datafile with vstar/Lref/goto_vstar here). The fixtures must be the submitted
+  case byte for byte (team line removed) for E* = 0.2935 to apply, so they were not reconstructed. The format and
+  route helpers they need are in place (see the handoff, section 6).
+
+Task 19 (documentation, records and release checks), the parts possible here:
+  Docs: gui/tutorials/README.md (the coach and the Lesson panel, try it yourself, the recap, Ctrl+Alt+T),
+    gui/user-guide.html (tutorials section: coach card, ring, hop, chip and map, pills, panel mode, reduced motion,
+    tours, quizzes, choice blanks, try-it), gui/README.md (overlay coach section), D-251 "Built" paragraph, STATUS.
+    Handoff: planning/gui/tutorial-preview/coach-windows-handoff.md.
+  Final Linux build and units: 308 suites, 10649 passed, 28 failed (the Windows-recorded fluid baselines only:
+    fluidSiEmissionCompatibility 13, generatorGradient 14, fluidZeroVaneEquivalence 1).
+  Routes after the docs: tutorial-author 29/29 (reads the guide's examples), tutorial-coach 122/122, tutorial 61/61.
+  Neighbouring routes (files this branch touched outside tutorial/: workspacebar, designpanel, designworkspace,
+    shell.h, snapshot.h, main.cpp):
+    workspace-navigation 178/178, control-ledger 38/38;
+    workspace-visual 219/231 (only the 200% 800x480 clipping class, as in milestone 5's Linux record, 218/231 then);
+    design-workspace 126/128, shell 23/25, workflow 61/63, fluid-templates 202/204 (only the native Windows window and
+      hardware GL checks; fluid-templates also hit the runner's 900 s limit under llvmpipe);
+    ide-session 57/59 (the two CLI comparisons: the route runs <repo>/bin/evolver.exe);
+    design-layout 162/170. Baseline: a worktree of 1000d56 (main plus the D-251 docs, no coach code), built the same
+      way, gives the identical 8 failures (native window, hardware GL, Browser bounds, scaled layouts), so none is
+      caused by this branch.
+  CLI smoke (cmake -DEVOLVER_EXECUTABLE=build-engine/bin/evolver -P scripts/smoke.cmake): passed. No src/,
+    gui/protocol/, generator or template file changed on the branch (git diff origin/main..HEAD).
+  Not run here: the full native matrix, the package (stage.ps1, selftest.ps1) and hash updates, and bin/ copies with
+    cmp. bin/ holds the Windows builds and was not written from this container; no bin/ file was updated.
