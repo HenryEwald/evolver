@@ -66,3 +66,8 @@ Third round (after the merge into main):
   their own button sends them. display 81/81 with the change; with the original display.cpp the
   3 new checks fail (78/81). display-entry 83/91 and display-text 79/82 give identical failures
   with and without the change (CLI comparison and colorfile resource checks).
+  Analysis lists: each snapshot cleared and refilled the quantity and method lists, so a row
+  highlighted by the model tree's Show in Analysis, and the scroll position, were lost on the next
+  command. The highlighted row (by name) and the scroll position are now kept. analysis 42/42; with
+  the original analysis.cpp the new check fails (41/42). model-tree 58/61 (native-window,
+  hardware-GL and hover-time floor only).

@@ -19,6 +19,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QScrollBar>
 #include <QMenu>
 #include <QMenuBar>
 #include <QPushButton>
@@ -310,6 +311,16 @@ void Shell::renderAnalysis()
     auto qchoice=persistentControl<QComboBox *>("analysisQuantityChoice");
     auto mchoice=persistentControl<QComboBox *>("analysisMethodChoice");
     const auto oldq=qchoice->currentText(),oldm=mchoice->currentText();
+    // Each snapshot rebuilds both lists; keep the highlighted row (by its
+    // name, the text before the first space) and the scroll position, so a
+    // row shown from the model tree stays shown while the model evolves.
+    struct ListView { QString name; int scroll=0; };
+    auto saveList=[](QListWidget *list) {
+        ListView view; view.scroll=list->verticalScrollBar()->value();
+        if(auto item=list->currentItem()) view.name=item->text().section(' ',0,0);
+        return view;
+    };
+    const auto qview=saveList(qlist),mview=saveList(mlist);
     qlist->clear(); mlist->clear(); qchoice->clear(); mchoice->clear();
     int methods=0;
     for(const auto &item : quantities) {
@@ -332,6 +343,13 @@ void Shell::renderAnalysis()
                 (m.value("ignore_fixed").toBool()?"  ignore_fixed":""));
         }
     }
+    auto restoreList=[](QListWidget *list,const ListView &view) {
+        if(!view.name.isEmpty())
+            for(int i=0;i<list->count();++i)
+                if(list->item(i)->text().section(' ',0,0)==view.name) { list->setCurrentRow(i); break; }
+        list->verticalScrollBar()->setValue(view.scroll);
+    };
+    restoreList(qlist,qview); restoreList(mlist,mview);
     if(qchoice->findText(oldq)>=0) qchoice->setCurrentText(oldq);
     if(mchoice->findText(oldm)>=0) mchoice->setCurrentText(oldm);
     persistentControl<QLabel *>("analysisQuantitySummary")->setText(!have?

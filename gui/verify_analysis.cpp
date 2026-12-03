@@ -84,6 +84,18 @@ int verifyAnalysis(Shell &shell,Engine &engine,const QString &directory)
     settle();
     check(quantity("conduct_energy").value("modulus").toString()=="1",
           "panel and typed quantity settings reconcile on the same state");
+    // The lists are rebuilt from each snapshot; the highlighted row stays.
+    if(auto qlist=shell.findChild<QListWidget *>("analysisQuantityList")) {
+        int row=-1;
+        for(int i=0;i<qlist->count();++i)
+            if(qlist->item(i)->text().startsWith("conduct_energy ")) row=i;
+        qlist->setCurrentRow(row);
+        const auto revision=engine.stateRevision;
+        check(row>=0 && typed("g 1") && engine.stateRevision>revision,
+              "a published snapshot rebuilds the quantity list"); settle();
+        check(qlist->currentItem() && qlist->currentItem()->text().startsWith("conduct_energy "),
+              "the highlighted quantity row stays highlighted after the rebuild");
+    } else check(false,"the quantity list exists");
 
     check(open("fe/cube.fe"),"cube fixture loads for second-order work"); settle();
     check(caps.contains("metis_partitioning") ||
