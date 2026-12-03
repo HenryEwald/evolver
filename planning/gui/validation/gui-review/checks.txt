@@ -46,3 +46,6 @@ Third round (after the merge into main):
   when the model was not the open design. It now reads the file once per generation.
   fluid-physics 164/170 with the change and 164/170 with the original logic. The same 6 failures
   (provenance, ghost walls, Program solve route) appear in both, so they are environmental.
+  Inspector: every snapshot rebuilt the Selection form, which discarded a value being typed and
+  took the focus. Typed text, caret and focus are now kept while the same element stays selected.
+  selection 88/90: both new checks pass, and the 2 native-window/hardware-GL failures remain.

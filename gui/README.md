@@ -509,6 +509,9 @@ properties, every one of them an on-demand engine answer to a safe-boundary
 `query_state` carrying an `elements` request (D-042). Nothing is inferred from
 the display floats. The page label gives the range shown (`1-50 of 120
 vertices`), and Previous and Next are disabled at the first and last page.
+A value being typed in an editable property field keeps its text, caret and focus
+when a published snapshot rebuilds the panel, while the same element stays selected;
+after Return sends it, the field shows whatever the engine then publishes.
 
 A selection is the packed ID inside one `model_generation`, stamped with the
 `state_revision` it was last confirmed at, plus the engine's fingerprint for the

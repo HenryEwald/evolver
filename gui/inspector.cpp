@@ -516,6 +516,30 @@ void Shell::renderSelection()
         QWidget *page;
         ~ResponsiveSelection(){Responsive::tame(page,page->parentWidget());}
     } responsiveSelection{selectionForm->parentWidget()};
+    // Every published snapshot rebuilds these rows, which used to wipe a
+    // value the user was typing and take the focus away mid-run. A field's
+    // typed text, caret and focus are carried over while the same element is
+    // still selected; an untouched field shows the newly published value.
+    struct KeptEdit { QString text; int caret; bool focused, modified; };
+    struct RestoreEdits {
+        Shell *shell; QWidget *page; ElementKey key; QHash<QString, KeptEdit> kept;
+        ~RestoreEdits() {
+            if (kept.isEmpty() || !shell->selection.isSet() ||
+                shell->selection.packedId != key.packedId || shell->selection.generation != key.generation ||
+                shell->selection.inverted != key.inverted) return;
+            for (auto *field : page->findChildren<QLineEdit *>()) {
+                const auto it = kept.constFind(field->objectName());
+                if (it == kept.cend() || field->isReadOnly()) continue;
+                if (it->modified && field->text() != it->text) { field->setText(it->text); field->setModified(true); }
+                field->setCursorPosition(qMin(it->caret, int(field->text().size())));
+                if (it->focused) field->setFocus(Qt::OtherFocusReason);
+            }
+        }
+    } restoreEdits{this, selectionForm->parentWidget(), selection, {}};
+    for (auto *field : selectionForm->parentWidget()->findChildren<QLineEdit *>())
+        if (!field->objectName().isEmpty() && (field->isModified() || field->hasFocus()))
+            restoreEdits.kept.insert(field->objectName(),
+                {field->text(), field->cursorPosition(), field->hasFocus(), field->isModified()});
     auto summary = persistentControl<QLabel *>("selectionSummary");
     auto note = persistentControl<QLabel *>("selectionNote");
     while (selectionForm->rowCount()) selectionForm->removeRow(0);
@@ -572,7 +596,9 @@ void Shell::renderSelection()
                     "current revision; it was not edited]");
                 return;
             }
-            dispatch(command(field->text()), "Inspector");
+            // Sent: the next snapshot shows what the engine holds, not the
+            // typed text, even if the engine refused the value.
+            if (dispatch(command(field->text()), "Inspector")) field->setModified(false);
         });
         selectionForm->addRow(caption, field);
     };
