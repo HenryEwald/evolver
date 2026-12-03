@@ -499,7 +499,8 @@ The Selection dock holds the element browser - one element type at a time, paged
 by the engine's own `offset`/`next_offset`/`more` - and the selected element's
 properties, every one of them an on-demand engine answer to a safe-boundary
 `query_state` carrying an `elements` request (D-042). Nothing is inferred from
-the display floats.
+the display floats. The page label gives the range shown (`1-50 of 120
+vertices`), and Previous and Next are disabled at the first and last page.
 
 A selection is the packed ID inside one `model_generation`, stamped with the
 `state_revision` it was last confirmed at, plus the engine's fingerprint for the
@@ -2088,6 +2089,14 @@ one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
 - Transcript colours (`TranscriptHighlighter`): `ERROR n:` lines red,
   `WARNING n:` orange, sent commands bold, local notes muted, AI answers
   italic. Display only; transcript bytes are unchanged.
+- Transcript scrolling: new output follows the end only while the view is
+  already at the bottom; a reader who scrolled back, or who is selecting
+  text, keeps their place. The right-click menu adds Scroll to end and Clear
+  console (view only: History and the engine are untouched).
+- Camera commits: each released drag or navigation key sends the full
+  `view_matrix[i][j] := value` list, but the console shows it as one line
+  (`> [Camera: view_matrix committed, 16 assignments; exact text in History]`).
+  History and exported scripts keep the exact command (D-031).
 - `help`, `help <topic>`: sent to the engine as before; when it finishes the
   console adds the manual anchor, the entries that mention the topic and
   similar topics. A misspelt single word is answered locally with the nearest

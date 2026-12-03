@@ -65,7 +65,7 @@ void Shell::buildSelectionPanel()
     types->setObjectName("browseType");
     types->setAccessibleName("Element type to browse");
     for (int type = ElementKey::Vertex; type <= ElementKey::Facetedge; ++type)
-        types->addItem(elementTypeWord(type) + "s", type);
+        types->addItem(elementTypePlural(type), type);
     controls->addWidget(types, 1);
     auto previous = new QPushButton("Previous");
     previous->setObjectName("browsePrevious");
@@ -399,6 +399,12 @@ void Shell::renderBrowser()
     if (!list || !pageLabel) return;
     const QSignalBlocker block(list);
     list->clear();
+    auto previous = persistentControl<QPushButton *>("browsePrevious");
+    auto next = persistentControl<QPushButton *>("browseNext");
+    // The ends of the list are visible on the buttons, not only as a click
+    // that does nothing.
+    if (previous) previous->setEnabled(!browsePage.isEmpty() && browseOffset > 0);
+    if (next) next->setEnabled(browsePage.value("more").toBool());
     if (browsePage.isEmpty()) { pageLabel->setText("No page requested"); return; }
     const auto elements = browsePage.value("elements").toArray();
     const auto total = browsePage.value("total").toString();
@@ -424,10 +430,15 @@ void Shell::renderBrowser()
         auto row = new QListWidgetItem(text, list);
         row->setData(Qt::UserRole, entry.value("id").toString().toULongLong());
     }
-    pageLabel->setText(QString("%1 of %2 %3s, from %4%5")
-        .arg(elements.size()).arg(total)
-        .arg(browsePage.value("type").toString())
-        .arg(offset + 1)
+    auto plural = elementTypePlural(elementTypeFromWord(browsePage.value("type").toString()));
+    if (plural.isEmpty()) plural = browsePage.value("type").toString();
+    if (elements.isEmpty()) {
+        pageLabel->setText(QString("No %1 in this model").arg(plural));
+        return;
+    }
+    pageLabel->setText(QString("%1-%2 of %3 %4%5")
+        .arg(offset + 1).arg(offset + quint64(elements.size())).arg(total)
+        .arg(plural)
         .arg(browsePage.value("more").toBool() ? " - more pages follow" : ""));
 }
 

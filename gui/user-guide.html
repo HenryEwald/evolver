@@ -330,6 +330,13 @@ problem, or describes the word at the caret. A flagged line is still sent if
 you press Enter, because the engine decides what it accepts.</li>
 <li><b>Colours.</b> Engine <code>ERROR</code> lines are red, <code>WARNING</code>
 lines are orange, and your sent commands are shown in bold.</li>
+<li><b>Scrolling back.</b> New output keeps the console at its end only
+while you are already there; scroll up or select text and it stays put.
+Right-click the console for <b>Scroll to end</b> and <b>Clear console</b>.
+Clearing empties the view only; History and the engine are unchanged.</li>
+<li><b>Camera commits.</b> Releasing a drag sends the new camera as
+<code>view_matrix</code> assignments. The console shows one short line for
+it; History holds the exact command.</li>
 <li><b>help</b> prints the engine's overview. <b>help</b> <i>topic</i>
 prints the engine's entry for that topic, then the local manual page,
 the entries that mention it and similar topics. A misspelt topic lists the

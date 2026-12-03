@@ -281,7 +281,14 @@ bool Shell::dispatch(const QString &command,const QString &origin)
             "waiting for a prompt answer, or unavailable | "+command+"]");
         return false;
     }
-    transcript->appendPlainText("> "+command+"\n");
+    // A camera commit is up to sixteen view_matrix assignments on every drag
+    // release, which flooded the console while navigating. The console names
+    // it in one line; History and exported scripts keep the exact text (D-031).
+    if(origin=="Camera" && command.startsWith("view_matrix[")) {
+        const int count=int(command.count(":="));
+        transcript->appendPlainText(QString("> [Camera: view_matrix committed, %1 assignment%2; "
+            "exact text in History]\n").arg(count).arg(count==1?"":"s"));
+    } else transcript->appendPlainText("> "+command+"\n");
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
