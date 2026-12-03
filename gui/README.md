@@ -514,6 +514,9 @@ when a published snapshot rebuilds the panel, while the same element stays selec
 after Return sends it, the field shows whatever the engine then publishes.
 The Model panel's parameter, body and boundary fields behave the same way within one
 model generation (`Responsive::KeepTypedEdits`).
+The Design Fluid, Mesh, Study and Results docks do the same when a snapshot or the
+sweep refresh rebuilds them: a half-typed value is neither committed to the design
+nor discarded, and it is applied only when its field finishes editing.
 
 A selection is the packed ID inside one `model_generation`, stamped with the
 `state_revision` it was last confirmed at, plus the engine's fingerprint for the

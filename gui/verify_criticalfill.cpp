@@ -1,3 +1,5 @@
+#include <QDockWidget>
+#include <QPointer>
 #include "shell.h"
 #include "engine.h"
 #include "fluid/criticalfillpanel.h"
@@ -51,6 +53,28 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     if(cap){cap->setText("6000");QMetaObject::invokeMethod(cap,"editingFinished",Qt::DirectConnection);}
     d.study.convergenceIterations=6000;
     check(shell.design.study.convergenceIterations==6000 && shell.design.study.tolerance==d.study.tolerance,"production Study edit changes cap through document dispatcher without changing tolerance");
+    {
+        // Engine activity rebuilds the Study form; a value being typed stays,
+        // while a rebuild that is not engine driven shows the design again.
+        if(shell.designStudyDock){shell.designStudyDock->show();shell.designStudyDock->raise();}
+        {QElapsedTimer t;t.start();while(t.elapsed()<5000&&!(shell.designStudyDock&&shell.designStudyDock->property("designPanelExposed").toBool()))QTest::qWait(20);}
+        shell.renderDesignPanels();QTest::qWait(50);
+        QPointer<QLineEdit> typing=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+        if(typing){typing->setFocus();typing->selectAll();QTest::keyClicks(typing,"7");}
+        const auto revision=shell.designStudyDock?shell.designStudyDock->property("designPanelRenderRevision").toULongLong():0;
+        const bool sent=typing&&typing->isModified()&&shell.dispatch("print 3+3","Review");
+        QElapsedTimer t;t.start();while(t.elapsed()<20000&&!(engine.ready&&!engine.busy()&&engine.inputContext().isEmpty()))QTest::qWait(20);
+        QTest::qWait(150);
+        auto kept=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+        const auto after=shell.designStudyDock?shell.designStudyDock->property("designPanelRenderRevision").toULongLong():0;
+        check(sent&&kept&&!typing&&after>revision&&kept->text()=="7"&&kept->isModified()&&shell.design.study.convergenceIterations==6000,
+              "an engine-driven Study rebuild keeps the value being typed and changes no design ("+(kept?kept->text():QString())+
+              QString(" sent %1 oldGone %2 rev %3->%4 modified %5 cap %6)").arg(sent).arg(!typing).arg(revision).arg(after)
+              .arg(kept&&kept->isModified()).arg(shell.design.study.convergenceIterations));
+        // Put the field back to the design value without committing anything.
+        if(kept){kept->setText(QString::number(shell.design.study.convergenceIterations));kept->setModified(false);}
+        check(shell.design.study.convergenceIterations==6000,"the design still holds the committed cap");
+    }
     const auto beforeApproach=shell.design.serialize();
     if(auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient"))approach->click();
     QTest::qWait(100);auto approach=shell.findChild<QCheckBox *>("studyConjugateGradient");

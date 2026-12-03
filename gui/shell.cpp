@@ -864,7 +864,9 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished) finishFluidSweep("error");
         if(engine->failed || engine->finished) Critical::engineFinished(*this,"error");   // D-243
         updateWorkflow();
-        if(ribbon||findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
+        if(ribbon||findChild<QPushButton *>("fluidResultsUpdate")) {
+            setProperty("designPanelsKeepTyped",true);renderDesignPanels();setProperty("designPanelsKeepTyped",false);
+        }
         observeHandoff();   // D-244 stage 5
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {

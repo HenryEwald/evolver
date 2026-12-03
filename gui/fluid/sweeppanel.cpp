@@ -248,7 +248,7 @@ bool Shell::runFluidSweep()
         auto refresh=new QTimer(runner);refresh->setSingleShot(true);refresh->setInterval(100);
         // Private children cannot change the applied report. Retain its form,
         // selection and controls while updating only the sweep's presentation.
-        connect(refresh,&QTimer::timeout,this,[this]{if(!refreshPrivateSweep(*this))renderDesignPanels();});
+        connect(refresh,&QTimer::timeout,this,[this]{if(!refreshPrivateSweep(*this)){setProperty("designPanelsKeepTyped",true);renderDesignPanels();setProperty("designPanelsKeepTyped",false);}});
         runner->rowAdded=[this,refresh](const Fluid::SweepRow &row) {
             fluidSweepRows.append(row);if(!refresh->isActive())refresh->start();
         };

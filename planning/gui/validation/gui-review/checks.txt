@@ -52,3 +52,11 @@ Third round (after the merge into main):
   Model panel: the same rebuild discarded parameter, body and boundary values being typed. The shared
   Responsive::KeepTypedEdits now covers both panels. model 100/102 and selection 88/90: all new
   checks pass, and the 2 native-window/hardware-GL failures remain. workspace-navigation 178/178.
+  Design panels: an engine-driven rebuild of the Fluid, Mesh, Study and Results docks called
+  takeWidget() while a field was being typed in. The focus-out fired editingFinished and committed
+  the half-typed value, with an Undo entry, before the signals were disconnected. Rebuilds driven by
+  snapshots and the sweep timer now disconnect first and carry the typed text over.
+  critical-fill 30/39: the new checks pass (typed "7" survives, design cap stays 6000), and the same
+  9 failures appear with the original files. design-workspace 124/128, design-commands 301/305,
+  design-datafile 67/70 and fluid-sweep 10/15 give identical failures with and without the change.
+  gui-unit (O2): 300 suites, 10455 passed, the same 28 Windows byte-baseline failures.
