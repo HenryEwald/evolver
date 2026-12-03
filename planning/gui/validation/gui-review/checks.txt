@@ -71,3 +71,12 @@ Third round (after the merge into main):
   command. The highlighted row (by name) and the scroll position are now kept. analysis 42/42; with
   the original analysis.cpp the new check fails (41/42). model-tree 58/61 (native-window,
   hardware-GL and hover-time floor only).
+  Route set-up order: since 3311442 (share datafile opens) entering Design opens the live datafile
+  when the Design document is clean. fluid-sweep, fluid-physics, fluid-results and fluid-multiphase
+  assigned their fixture design and cleared Undo before switching to Design, so the startup
+  fe/cube.fe replaced the fixture. These routes now switch to Design first, then assign the
+  fixture. fluid-physics 170/170 (was 164/170; the 6 failures noted above as environmental were
+  this ordering, including the ghost-wall checks). fluid-sweep 44/49 (was 10/15; remaining: 4 need
+  the plain CLI, which this container lacks, and the plot check, whose plot lies outside the
+  scrolled Results viewport in a 1600x960 Xvfb window, so repaint() never paints it).
+  fluid-multiphase 69/71 and fluid-results 189/205: every failure is a fresh-CLI replay check.
