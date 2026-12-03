@@ -7,6 +7,9 @@ History keeps the exact `view_matrix` text (D-031). The camera preview status no
 the commit. The element browser uses plural names and a range label, and disables Previous and
 Next at the ends. Checked only on Linux (Qt 6.4.2 with scratch shims, Xvfb): the new `console` and
 `selection` checks pass, and the remaining failures also fail on the untouched baseline.
+A second round adds the History row menu (Run again, Copy) and scroll-back, numbered Open
+recent entries with missing files dropped, and a window title that follows the front
+document. It also fixes a Debug-only assertion in the wall-field gradient.
 [Evidence](validation/gui-review/checks.txt). Native builds, routes and `bin/` copies are blocked.
 
 Editor model preview (2026-11-28, D-250). A successful datafile Open is
