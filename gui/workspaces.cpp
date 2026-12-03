@@ -324,4 +324,15 @@ void Shell::refreshWorkspaceBar()
         detail=QDir::toNativeSeparators(loadedModelPath);
     }
     workspaceBar->setLiveModel(name,detail);
+    // The title names the document in front: the design in Design, the live
+    // model elsewhere. Design used to set it on every render, so the design's
+    // name stayed in the title after returning to Evolve with another model.
+    QString title;
+    if(workspace()==Workspace::Design && browser)
+        title=designDisplayName()+(!designPath.isEmpty() && !designUndo.isClean()?QStringLiteral(" *"):QString());
+    else if(engine && !engine->failed && !engine->finished && engine->haveState &&
+            engine->stateValues.value("model_present").toBool() && !loadedModelPath.isEmpty())
+        title=QFileInfo(loadedModelPath).fileName();
+    const QString full=title.isEmpty()?QStringLiteral("Surface Evolver"):title+QStringLiteral(" - Surface Evolver");
+    if(windowTitle()!=full) setWindowTitle(full);
 }

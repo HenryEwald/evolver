@@ -157,6 +157,8 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
           "History records the Open with the command actually sent");
     log << "history row 0: " << historyText(0) << '\n';
     check(shell.recentModels.contains(spacedCube), "the opened model is in the recent list");
+    check(wait([&] { return shell.windowTitle() == QFileInfo(spacedCube).fileName() + " - Surface Evolver"; }),
+          "the window title names the live model (" + shell.windowTitle() + ")");
     if (auto recent = shell.findChild<QMenu *>("recentModelsMenu"))
         check(!recent->actions().isEmpty() &&
               recent->actions().first()->text().contains("cube model.fe"),

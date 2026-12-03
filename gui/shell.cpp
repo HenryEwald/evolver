@@ -724,7 +724,7 @@ void Shell::attachEngine(Engine *controller)
     findChild<QLabel *>("commandLabel")->setText("E&nter command:");
     findChild<QLabel *>("engineLabel")->setText(
         "Live console; authoritative state published at safe boundaries");
-    setWindowTitle("Surface Evolver - real engine console");
+    setWindowTitle("Surface Evolver");
     consoleDock->setWindowTitle("Console");
     consoleDock->setToolTip("Console - real engine");
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");

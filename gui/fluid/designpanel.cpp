@@ -289,7 +289,6 @@ void Shell::renderDesign()
     if(!browser) return;
     refreshDesignChecks(*this);
     refreshDatafileScene();
-    setWindowTitle(designDisplayName()+" - Surface Evolver");
     if (ribbon) {
         refreshWorkspaceBar();
         auto tabs = ribbon->findChild<QTabBar *>("designRibbonTabs");

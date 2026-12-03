@@ -446,7 +446,9 @@ cannot become an accidental prompt answer; the console itself is never disabled.
 Recent models are stored in `QSettings` under `SurfaceEvolver/evolver-gui`.
 The first nine entries are numbered for the keyboard (`Alt+F`, `R`, `1`). A file that
 has been moved or deleted is marked `(missing)`; choosing it removes it from the list
-and sends nothing to the engine.
+and sends nothing to the engine. The window title names the document in front:
+the design file in Design (with `*` when it has unsaved changes), otherwise the
+live model's file name.
 
 `--verify-workflow <directory>` runs the phase-10 acceptance journey against the
 real engine: open `fe/cube.fe` at the startup prompt, `g 10` from the button, a
