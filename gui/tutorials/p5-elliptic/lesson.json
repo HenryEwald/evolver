@@ -1,0 +1,232 @@
+{
+  "format_version": 2,
+  "kind": "evolver-tutorial",
+  "id": "p5-elliptic-end-drop",
+  "title": "Problem 5: an end drop in an elliptic tube",
+  "summary": "Set up the AR 1.5, 40° elliptic tube, complete its datafile, solve the end drop at V* = 0.5 and check it against the Problem 5 report.",
+  "objective": "Set up the AR 1.5, 40° elliptic tube in Design, read and complete its datafile in the Editor, solve the end drop at V* = 0.5 in Evolve, and check E* against the Problem 5 report.",
+  "requires": "Start opens a practice copy of the elliptic tube design in Design. If your Design document has unsaved changes, you are asked first. Your own files and the live model are not changed until you choose Apply and open Evolve. About 25 minutes, including one solve of one to five minutes.",
+  "result": "The Problem 5 end drop at AR 1.5, 40° and V* = 0.5, solved in the live session from the datafile you completed.",
+  "practice": {"design": "../fixtures/elliptic-tube.fe"},
+  "checkpoints": {"seed": "fixtures/p5-enddrop-seed.fe"},
+  "modules": [
+    "intro",
+    "design.tour",
+    "design.ellipse",
+    "design.setup",
+    "design.detach",
+    "editor.blanks",
+    "editor.pin",
+    "editor.apply",
+    "evolve.solve",
+    "evolve.lref",
+    "evolve.contact",
+    "recap"
+  ],
+  "library": {
+    "intro": {
+      "kind": "read",
+      "title": "Problem 5: an end drop in an elliptic tube",
+      "text": "You will set up the AR 1.5, 40° elliptic tube, complete its datafile, solve the end drop at V* = 0.5 and check it against the Problem 5 report. Start opens a practice copy of the elliptic tube design in Design. Your own files and live model are not changed. About 25 minutes, including one 1-5 minute solve."
+    },
+    "design.tour": {
+      "kind": "tour",
+      "workspace": "Design",
+      "title": "The elliptic tube design",
+      "text": "Five stops through the design that generates the tube.",
+      "stops": [
+        {"target": "design.browser", "title": "The design is a list of features", "text": "Everything the generator writes comes from these features. Select one to edit it in Properties."},
+        {"target": "design.viewport", "title": "Tube profile", "text": "An ellipse x²/a² + y²/b² = 1. The design scales it so the perimeter is 2π at every aspect ratio, as in Jaron and Collicott."},
+        {"target": "feature:Tube", "title": "Tube wall", "text": "The wall is an exact level set, constraint 1. It is never meshed. Only the liquid's free surface is."},
+        {"target": "design.browser", "title": "Starting shapes", "text": "End drop, Side drop, Plug and Sleeve in the browser are seeds. One is active. The solver relaxes it to the nearest equilibrium."},
+        {"target": "design.properties", "title": "Two numbers drive the case", "text": "AR = a/b sets the cross-section. th is the contact angle where water meets the wall."}
+      ]
+    },
+    "design.ellipse": {
+      "kind": "quiz",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "Check your picture of the ellipse",
+      "text": "The design keeps the tube's perimeter at 2π.",
+      "quiz": {
+        "type": "single",
+        "question": "The perimeter stays 2π. As AR rises from 1.1 to 1.5, the semi-minor axis b…",
+        "choices": [
+          {"text": "gets longer", "feedback": "Only a can grow. If b grew too, the perimeter would grow past 2π."},
+          {"text": "gets shorter", "correct": true},
+          {"text": "stays at 1", "feedback": "b = 1 only for the circle, AR = 1. Any other AR moves both axes."}
+        ],
+        "explanation": "a grows and b shrinks so the perimeter holds at 2π. At AR 1.5, a = 1.18809 and b = 0.79206. Change AR in Properties to watch them move."
+      }
+    },
+    "design.setup": {
+      "kind": "try",
+      "workspace": "Design",
+      "target": "design.properties",
+      "title": "Set up the Problem 5 case",
+      "text": "Set AR to 1.5 and th to 40°. Keep End drop as the active starting shape. Then check your setup.",
+      "hints": ["AR and th are design parameters. Select one in the browser to edit its Expression in Properties."],
+      "try": {
+        "goal": "AR = 1.5, th = 40° and End drop active.",
+        "criteria": [
+          {"label": "AR = 1.5", "value": "design:parameters.AR", "equals": 1.5, "tolerance": 1e-9,
+           "wrong": "AR is {value}. Problem 5 uses 1.5."},
+          {"label": "th = 40°", "value": "design:parameters.th", "equals": 40, "tolerance": 1e-9,
+           "wrong": "th is {value}°, the template default. This case uses 40°."},
+          {"label": "End drop is active", "value": "design:activeShape", "text": "End drop",
+           "wrong": "{value} is active. Choose End drop in the browser."}
+        ]
+      },
+      "success": "The design now describes the Problem 5 case: AR 1.5, a = 1.18809, b = 0.79206, contact angle 40°."
+    },
+    "design.detach": {
+      "kind": "action",
+      "workspace": "Design",
+      "title": "Open the generated datafile",
+      "text": "Choose Detach in the Study panel. It writes the datafile this design generates and opens it in Editor.",
+      "target": "design.detach",
+      "complete": "design.detachedDocumentOpened",
+      "hints": ["Detach is in the Study panel. Detach does not load anything. The live session changes only when you choose Apply."],
+      "success": "The Editor shows the generated datafile. It has fluid_solve but no report. The next step opens the full Problem 5 file."
+    },
+    "editor.blanks": {
+      "kind": "blank",
+      "workspace": "Editor",
+      "title": "Complete the Problem 5 datafile",
+      "text": "The generated file has fluid_solve but no report. This practice copy is the full Problem 5 case with four blanks. Fill them and choose Check answer.",
+      "target": "blank:th",
+      "card": {"placement": "inside-tr"},
+      "complete": "exercise.passed",
+      "hints": [
+        "The contact angle and the target V* are the case's numbers. The gap energy and the length scale come from the model.",
+        "Lref is the geometric mean of the two semi-axes."
+      ],
+      "exercise": {
+        "document": "fixtures/p5-enddrop-exercise.fe",
+        "explanation": "A disposable engine loaded your copy and read th = 40.",
+        "blanks": [
+          {"id": "th", "label": "Contact angle",
+           "check": {"type": "integer", "accept": [40]},
+           "feedback": [{"answer": "30", "text": "30 is the template default. The case is 40°."}],
+           "solution": "40"},
+          {"id": "gap", "label": "Gap energy", "choices": ["0", "1"],
+           "check": {"type": "token", "accept": ["1"]},
+           "feedback": [{"answer": "0", "text": "The straight contact-line edges cut across the curved wall. The gap energy corrects that and must stay on for the solve. It is switched off only for eigenprobe."}],
+           "explanation": "gap_constant 1 keeps the gap energy on.",
+           "solution": "1"},
+          {"id": "lref", "label": "Length scale",
+           "check": {"type": "token", "accept": ["aa*bb", "bb*aa"], "whitespace": "ignore"},
+           "feedback": [
+             {"answer": "aa", "text": "Lref is the geometric mean of both axes, √(a·b)."},
+             {"answer": "aa^2", "text": "Lref is the geometric mean of both axes, √(a·b)."}
+           ],
+           "solution": "aa*bb"},
+          {"id": "vstar", "label": "Target V*",
+           "check": {"type": "token", "accept": ["0.5", ".5", "0.50"]},
+           "feedback": [{"answer": "0.4905", "text": "0.4905 is the seed volume. fluid_solve ramps it to the vstar you set here."}],
+           "solution": "0.5"}
+        ],
+        "engine": [
+          {"value": "parameters[th].value", "equals": 40, "tolerance": 0, "blank": "th",
+           "wrong": "The engine reads th = {value}. The case is 40°."}
+        ]
+      },
+      "success": "The practice copy is the complete Problem 5 case."
+    },
+    "editor.pin": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "target": "editor.line:1699",
+      "title": "Why pin the axis?",
+      "text": "The tube is infinite. set pin_axis target pin_axis.value fixes the first moment of the volume.",
+      "quiz": {
+        "type": "single",
+        "question": "Without pin_axis, the drop could…",
+        "choices": [
+          {"text": "slide along the tube", "correct": true},
+          {"text": "change its volume", "feedback": "The body target already fixes the volume. pin_axis is a separate constraint."},
+          {"text": "change its contact angle", "feedback": "th is a parameter of the wetting energy. No constraint on the volume changes it."}
+        ],
+        "explanation": "Sliding along z costs no energy in an infinite tube, so the Hessian has a zero mode. Fixing the first moment removes it."
+      }
+    },
+    "editor.apply": {
+      "kind": "action",
+      "workspace": "Editor",
+      "title": "Load it into the engine",
+      "text": "Choose Apply and open Evolve with the practice copy selected. The checked practice copy loads into the live session.",
+      "target": "editor.applyOpenEvolve",
+      "complete": "evolve.appliedPracticeShown",
+      "hints": ["The practice copy's tab ends in -practice.fe. Apply loads the selected tab."],
+      "success": "The live session holds the Problem 5 seed: 508 facets at V* = 0.4905."
+    },
+    "evolve.solve": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "title": "Solve the end drop at V* = 0.5",
+      "text": "Run the procedure that ramps the volume, refines and relaxes. Then print the report. A real run takes one to five minutes.",
+      "target": "evolve.consoleInput",
+      "solution": "fluid_solve",
+      "hints": [
+        "The procedure is defined near the end of the file: fluid_solve := { … }.",
+        "After it finishes, type report to print V* and E*."
+      ],
+      "try": {
+        "goal": "The relaxed end drop at V* = 0.5, solved by fluid_solve.",
+        "checkpoint": "seed",
+        "criteria": [
+          {"label": "V* = 0.5", "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5",
+           "equals": 0.5, "tolerance": 1e-3,
+           "wrong": "V* is {value}. The seed is 0.4905; fluid_solve ramps the volume to vstar."},
+          {"label": "E* = 0.2935424927 (Problem 5)", "value": "total_energy / (parameters[aa].value*parameters[bb].value)",
+           "equals": 0.2935424927, "tolerance": 2e-3,
+           "source": "AAE 518 Problem 5 submission (E* = 0.2935); planning/gui/validation/tutorial-coach/p5-reference.txt (CLI replay of the seed with fluid_solve)",
+           "wrong": "E* is {value}. The relaxed end drop is near 0.2935424927."},
+          {"label": "fluid_solve finished", "event": "engine.commandSucceeded", "command": "^\\s*fluid_solve\\b",
+           "wrong": "No fluid_solve has finished during this step."}
+        ]
+      },
+      "success": "E* matches the Problem 5 report within the mesh tolerance."
+    },
+    "evolve.lref": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "target": "evolve.inspector",
+      "title": "Where E* comes from",
+      "text": "E* = E / Lref², with Lref = √(a·b).",
+      "quiz": {
+        "type": "numeric",
+        "question": "Here a = 1.18809 and b = 0.79206. What is Lref?",
+        "answer": 0.9700707,
+        "tolerance": 1e-3,
+        "feedback": [
+          {"value": 0.94104, "tolerance": 2e-3, "text": "0.941 is a·b. Take the square root."},
+          {"value": 0.99, "tolerance": 0.012, "text": "That is the arithmetic mean of a and b. Lref is the geometric mean."}
+        ],
+        "explanation": "Lref = 0.97007. The report divides E by Lref² = a·b and the volume by Lref³, so results compare across aspect ratios."
+      }
+    },
+    "evolve.contact": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Find the contact line",
+      "text": "The contact line is where the free surface meets the wall.",
+      "quiz": {
+        "type": "hotspot",
+        "question": "Click the contact line in the viewport: where the free surface meets the wall.",
+        "target": "evolve.viewport",
+        "regions": [
+          {"id": "contact-line", "correct": true},
+          {"id": "free-surface", "feedback": "That is the free surface. The contact line is its edge on the wall."},
+          {"id": "wall", "feedback": "That is the wall. The contact line is where the free surface meets it."}
+        ],
+        "explanation": "The contact line is the set of edges on constraint 1. The wetting energy −cos(th) × wetted area is integrated along it."
+      }
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "Lesson complete",
+      "text": "You set up the Problem 5 case, completed its datafile, solved the end drop and checked E* against the report."
+    }
+  }
+}

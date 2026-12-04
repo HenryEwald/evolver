@@ -183,6 +183,14 @@ void Shell::buildTutorials(QMenu *help)
         if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
         connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
     }
+    {   // Overlay coach (D-251): the Problem 5 lesson, a folder with its own fixtures.
+        const QString path = ":/tutorials/p5-elliptic/lesson.json";
+        const auto lesson = Tutorial::load(path, nullptr);
+        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("Problem 5"));
+        a->setObjectName("tutorialOpen.p5-elliptic");
+        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
+        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
+    }
     menu->addSeparator();
     auto file = menu->addAction("Open lesson file...");
     file->setObjectName("tutorialOpenFile");
@@ -294,7 +302,12 @@ QRect Shell::tutorialFeatureRect(const QString &name)
 // pick (pickAt) answer it on the current snapshot, within 6 px; nothing is
 // selected and nothing is sent.
 //   contact-line: an edge whose edge-type bits include CONSTRAINT_EDGE
-//                 (an explicit edge, or the facet edge nearest the click);
+//                 (an explicit edge, or the facet edge nearest the click),
+//                 or a facet edge of valence 1 or on a boundary that is not
+//                 fixed: the engine leaves CONSTRAINT_EDGE off every edge of
+//                 a facet that is itself on a constraint (geomsnap.c, D-146),
+//                 such as the one-sided guard on the Problem 5 free surface,
+//                 and an unmeshed wall leaves the surface's rim at valence 1;
 //   wall:         a fixed edge, or a constraint surface the display draws;
 //   free-surface: a facet of the model (constraintNumber < 0);
 //   none:         anything else.
@@ -323,6 +336,7 @@ QString Shell::tutorialRegionAt(const QString &target, const QPoint &windowPos)
     if (nearest <= tolerance) {
         if (nearestType & EvolverDisplay::constraintEdge) return "contact-line";
         if (nearestType & EvolverDisplay::fixedEdge) return "wall";
+        if (nearestType & (EvolverDisplay::singleEdge | EvolverDisplay::boundaryEdge)) return "contact-line";
     }
     // A constraint surface in front of the picked facet is the wall.
     const auto pick = viewport->pickAt(pixel);

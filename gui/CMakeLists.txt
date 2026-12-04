@@ -259,7 +259,9 @@ set(EVOLVER_TUTORIAL_FILES tutorials/common.json tutorials/evolve-first-run.json
     tutorials/fixtures/cube.fe tutorials/fixtures/cube-exercise.fe
     tutorials/tube-first-step.json tutorials/fixtures/elliptic-tube.fe
     tutorials/evolve-predict.json tutorials/editor-repair.json tutorials/evolve-transfer.json
-    tutorials/fixtures/cube-repair.fe tutorials/tutorial.schema.json tutorials/README.md)   # milestone 5
+    tutorials/fixtures/cube-repair.fe tutorials/tutorial.schema.json tutorials/README.md   # milestone 5
+    tutorials/p5-elliptic/lesson.json tutorials/p5-elliptic/fixtures/p5-enddrop-seed.fe
+    tutorials/p5-elliptic/fixtures/p5-enddrop-exercise.fe)   # overlay coach, Problem 5
 qt_add_resources(evolver-gui tutorials PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 qt_add_resources(evolver-gui-unit tutorials-unit PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)

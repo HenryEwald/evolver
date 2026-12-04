@@ -625,7 +625,7 @@ Targets (id | workspace | control | label | description)
   evolve.inspector:KEY | Evolve | the Inspector row KEY: a caption, a parameter or a row name (version 2)
   editor.line:N | Editor | line N of the lesson's practice document (version 2)
 Hotspot regions of evolve.viewport (quiz.regions[].id)
-  contact-line | an edge on a constraint (CONSTRAINT_EDGE), or the facet edge nearest the click
+  contact-line | an edge on a constraint (CONSTRAINT_EDGE), or a free-surface rim edge (valence 1 or on a boundary, not fixed)
   free-surface | a facet of the model, not a constraint surface
   wall | a constraint surface the display draws, or a fixed edge
 Events (id | description)

@@ -233,13 +233,19 @@ UNIT_SUITE(tutorialSession)
 UNIT_SUITE(tutorialBundled)
 {
     // Every lesson shipped in gui/tutorials loads with no diagnostic.
-    const QStringList lessons = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json"};
+    const QStringList lessons = {":/tutorials/evolve-first-run.json", ":/tutorials/design-tour.json",
+                                 ":/tutorials/p5-elliptic/lesson.json"};
     for (const auto &path : lessons) {
         QList<Diagnostic> d;
         const auto lesson = load(path, &d);
         for (const auto &x : d) u.check(false, path + ": " + x.text());
         u.check(lesson.valid(), "bundled lesson loads: " + path);
     }
+    // The Problem 5 lesson (D-251, Task 17): twelve steps, the seed checkpoint and the four-blank exercise.
+    const auto p5 = load(":/tutorials/p5-elliptic/lesson.json", nullptr);
+    u.check(p5.valid() && p5.formatVersion == 2 && p5.id == "p5-elliptic-end-drop" && p5.steps.size() == 12
+                && p5.checkpoints.contains("seed") && p5.steps[5].exercise.blanks.size() == 4,
+            "the Problem 5 lesson has 12 steps, a seed checkpoint and four blanks");
 }
 
 UNIT_SUITE(tutorialPlacement)
