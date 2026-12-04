@@ -1,9 +1,11 @@
 # Design workspace mesh and result audit — handoff
 
 4 December 2026. Baseline `b292cba` on branch `claude/sleepy-mendel-tq3jau`.
-Analysis only: no generator, engine or GUI source changed. Scripts and command
-files are in [`validation/mesh-audit/`](validation/mesh-audit/). Raw logs were
-left untracked; rerun the scripts to regenerate them.
+Analysis only: no generator, engine or GUI source changed. A scratch Linux
+build of the GUI unit target (Qt 6.4) drove the real generator for §6.
+Scripts and command files are in
+[`validation/mesh-audit/`](validation/mesh-audit/). Raw logs were left
+untracked; rerun the scripts to regenerate them.
 
 **Question.** What limits the Design page and its generator? How do its meshes
 and results compare with a hand-optimized `.fe` file across fluid scenarios?
@@ -33,12 +35,16 @@ schedule and the emitted energy terms**, not the mesh topology:
      emitted even when gravity is off (`bond = 0`).
    - On identical meshes a step costs 2.9× (gravity on) to 5.7× (gravity
      off) what a hand file needs.
-3. **The model stays linear.** The generator already supports `quadratic`
-   (`mesh.order`), and its line-integral wetting works in it. With
-   `quadratic` plus Hessian, the *unrefined generated seed* beats the full
-   default solve by 250–7500× in error and 7–70× in time on every smooth
-   single-body case tested: sessile, pendant, sphere bridge, bubble in drop and
-   catenoid.
+3. **The model stays linear, and the quadratic order the page offers does not
+   run today.** A quadratic or lagrange body design fails at load with
+   `ERROR 1038` (`symmetric_content` needs `convert_to_quantities`).
+   - With one extra header line (`everything_quantities`, R0), the
+     *generator's own* quadratic output with `refinements = 0`, a one-step
+     converge and a Hessian polish reaches +1e-7 to +2.5e-5 energy error
+     and wetted areas within 0.014 % in 0.8–7.3 s on seven templates (§6).
+   - That is 45–2000× lower energy error in 1–41 % of the default time.
+     Applying `M 2` to the unrefined seed at run time gave the same picture
+     (§2).
 4. **Raw-seed Hessian is not safe everywhere.** Quadratic + Hessian straight
    from the seed diverged on:
    - the solder column (pinned rings, seed volume 39 % off target);
@@ -47,26 +53,24 @@ schedule and the emitted energy terms**, not the mesh topology:
    - the drop on a sphere (rotational neutral modes).
 
    Starting from the gradient-relaxed default state, the solder column polishes
-   cleanly in quadratic and the drop on a sphere in linear. The two-layer tank
-   still diverges and is not at equilibrium after its default solve (§5).
-   `gap_energy` has no Hessian, and the generator's `gap_constant := 0`
-   cannot switch it off; only the single-letter `k 0` can (§5).
-5. **The Design page's quadratic order does not run today.** A quadratic or
-   lagrange body design fails at load with `ERROR 1038` (`symmetric_content`
-   needs `convert_to_quantities`). With one extra header line
-   (`everything_quantities`, R0), the *generator's own* quadratic output with
-   `refinements = 0`, a one-step converge and a Hessian polish reaches
-   +1e-7 to +2.5e-5 energy error and wetted areas within 0.014 % in
-   0.8–7.3 s on seven templates (§6). That is 45–2000× lower energy
-   error in 1–41 % of the default time.
-7. **On a concave curved wall the linear energy is biased low.** In the
+   cleanly in quadratic and the drop on a sphere in linear and quadratic. The
+   two-layer tank still diverges and is not at equilibrium after its default
+   solve (§5). The quadratic double bubble stays indefinite even with its
+   rigid motions pinned, while linear is fine (§6). `gap_energy` has no
+   Hessian, and the generator's `gap_constant := 0` cannot switch it off;
+   only the single-letter `k 0` can (§5).
+5. **On a concave curved wall the linear energy is biased low.** In the
    spline tank (13) the linear default is 0.46 % *below* the axisymmetric
    reference, and Hessian steps push it further down. A lower linear energy
    is not a better answer there, so energy-only acceptance tests can certify
    the wrong state (§5).
-6. **The reported contact angle is a first-order estimate.** A two-ring
+6. **The default answer depends on the path.** Coefficients that differ only
+   in the 17th digit (Linux versus Windows float formatting) change the
+   converge step count and move the reported energy by 2.8e-4 (§1). On fine
+   meshes the stop fires after a single step (§6).
+7. **The reported contact angle is a first-order estimate.** A two-ring
    quadratic fit on the same linear meshes cuts its error from 0.6–1.6° to
-   0.02–0.09° (§7).
+   0.02–0.09° on planes and from 0.53° to 0.075° on spheres (§7).
 
 ## How the comparison was run
 
