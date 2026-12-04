@@ -119,7 +119,7 @@ added.
 | 09 tank ring | 3 528 | 128.8 s | **2000-step cap** | — | gap energy: no Hessian | angle on wall 3 spans 7.2–62.3° (target 45) |
 | 10 two-layer box tank | 12 488 | 167.8 s | 1592 steps | — | not converged (§5) | wall angle 64.85° (target 60) |
 | 11 bubble in drop, 0 g | 28 368 | 37.7 s | 148 steps | +1.2e-4 | — | pressures within 0.06 % |
-| 12 double bubble | 4 544 | 51.8 s | 1675 steps | +5.4e-4 | see open items | pressures +0.12 %, +0.14 % |
+| 12 double bubble | 4 544 | 51.8 s | 1675 steps | +5.4e-4 | +5.3e-4 (linear Hessian is stable from the default state) | pressures +0.12 %, +0.14 %; the error is in the triple-junction discretization, not the schedule |
 | 13 spline tank | 2 880 | 72.9 s | 1387 steps | inconclusive (see §5) | — | — |
 | 14 catenoid film | 8 320 | 5.8 s | 1184 steps | −1.2e-4 | — | — |
 | 15 zero-vane tank, one fill | — | 431 s | 4490 iterations | — | gap/zero-vane | — |
@@ -265,7 +265,7 @@ clean them up during the run.
 | 04 drop on sphere | raw-seed quadratic Hessian oscillated 4.33 ↔ 4.53 | seed far from equilibrium, plus three rotational neutral modes | linear Hessian after the gradient solve converged (row 04); use `hessian_seek` only near neutral modes, or pin rotation |
 | 08 solder column | raw-seed quadratic diverged to 1e107 | seed volume 39 % off target; pinned boundary rings | after the default solve, quadratic polish converged (0.387836) |
 | 10 two-layer | raw-seed quadratic diverged to NaN; after the default solve, linear `hessian_seek` still lowered E by 6e-4 relative and body 1's pressure moved 1.93 → 3.98; quadratic `hessian_seek` lowered E a further 1.6 %; bare `hessian` then diverged to 278 | **the default result is not an equilibrium**; two bodies, box-tank corner contacts, CG excluded by D-165 | needs its own study: run a long gradient with `hessian_seek` only, check the corner constraints under `quadratic`, and compare with a 2D layer reference |
-| 12 double bubble | raw-seed quadratic diverged | shared interface, triple junction; seed volumes 2 % off | polish after the default solve still to read |
+| 12 double bubble | raw-seed quadratic diverged | shared interface, triple junction; seed volumes 2 % off | linear Hessian after the default solve converged (5.7280519); quadratic polish of that state not yet run |
 | 09, 16, 17 | `ERROR 1571: Method gap_energy has no Hessian available` | `gap_energy` (`src/`) lacks a Hessian | switch gap energy off for the polish, as `stability_check` already does, or add the Hessian in C |
 | 13 spline tank | linear default reached −0.169951, quadratic −0.169180 | spline-wall integrands on chords; the sign of the chord error is unknown | needs an axisymmetric reference before either is trusted |
 
@@ -436,7 +436,7 @@ wall. The latter is what `stability_check` already does (CC-9).
    and §5 with `template-then-hessian.cmd` and a "default solve, then
    quadratic polish" variant (the fifth bullet of *How the comparison was
    run*):
-   - linear Hessian after the default solve for 10, 12, 13, 16 and 17;
+   - linear Hessian after the default solve for 10, 13, 16 and 17;
    - quadratic polish after the default solve for 04, 09, 12, 13, 16 and 17.
 
    Gap-energy templates (09, 16, 17) need `gap_constant := 0` before any
