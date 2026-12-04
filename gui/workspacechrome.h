@@ -102,10 +102,13 @@ private:
     // D-252: grows a just-opened dock from a sliver to its remembered size.
     void growDock(QDockWidget *dock,Qt::Orientation orientation,int size);
     void resetDock(QDockWidget *dock,Qt::Orientation orientation,int size);
+    void sizeArea(Qt::Orientation orientation,int from,int size,int ms);
     // Runs swap with the outgoing pane crossfading over the incoming one.
     void swapPane(QDockWidget *outgoing,const std::function<void()> &swap);
     SelectionIndicator *edge=nullptr, *line=nullptr;
     int panelWidth=0, drawerHeight=0;
+    // D-252: the rows the rail edge and drawer line last marked.
+    QPointer<QAbstractButton> railShown, drawerShown;
 
     Shell &shell;
     QWidget *railFrame=nullptr;

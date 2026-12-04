@@ -1,6 +1,7 @@
 // gui/motion.cpp
 // The motion vocabulary (motion.h, D-252).
 #include "motion.h"
+#include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
 #include <QPointer>
@@ -152,6 +153,32 @@ QVariantAnimation *Motion::running(QObject *target, const char *channel)
     return it.value();
 }
 
+namespace {
+// A transition is anchored to the wall clock from the moment it is asked
+// for. Qt starts an animation's clock at its first timer tick, so a frame
+// blocked by the change itself (a new page's first paint) would push the
+// whole transition back; this one catches up and ends on time instead.
+class AnchoredAnimation : public QVariantAnimation {
+public:
+    using QVariantAnimation::QVariantAnimation;
+    QElapsedTimer clock;
+protected:
+    void updateCurrentTime(int time) override
+    {
+        const int wall = int(qMin<qint64>(clock.elapsed(), duration()));
+        if (!catching && clock.isValid() && wall > time) {
+            catching = true;
+            setCurrentTime(wall);
+            catching = false;
+            return;
+        }
+        QVariantAnimation::updateCurrentTime(time);
+    }
+private:
+    bool catching = false;
+};
+} // namespace
+
 QVariantAnimation *Motion::animate(QObject *target, const char *channel, const QVariant &from,
                                    const QVariant &to, int ms, const QEasingCurve &curve,
                                    Apply apply, std::function<void()> done)
@@ -171,7 +198,8 @@ QVariantAnimation *Motion::animate(QObject *target, const char *channel, const Q
         if (done) done();
         return nullptr;
     }
-    auto animation = new QVariantAnimation(target);
+    auto animation = new AnchoredAnimation(target);
+    animation->clock.start();
     animation->setStartValue(start);
     animation->setEndValue(to);
     animation->setDuration(ms);

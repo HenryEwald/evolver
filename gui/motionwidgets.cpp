@@ -1,8 +1,8 @@
 // gui/motionwidgets.cpp
 // D-252 phase 2: selection indicators and crossfades (motionwidgets.h).
 #include "motionwidgets.h"
+#include <QPaintEvent>
 #include "theme.h"
-#include <QGraphicsOpacityEffect>
 #include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
@@ -140,6 +140,25 @@ QList<Fade> &fades()
 }
 }
 
+namespace {
+// The grabbed picture, painted at the fade's opacity. A painter opacity
+// costs one blended blit per frame; a QGraphicsOpacityEffect would first
+// render the whole label offscreen every frame.
+class CrossfadeOverlay : public QLabel {
+public:
+    using QLabel::QLabel;
+    double opacity = 1;
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QPainter p(this);
+        p.setOpacity(opacity);
+        p.drawPixmap(event->rect(), pixmap(), QRectF(QPointF(event->rect().topLeft()) * pixmap().devicePixelRatio(),
+                                                     QSizeF(event->rect().size()) * pixmap().devicePixelRatio()));
+    }
+};
+} // namespace
+
 QWidget *Motion::crossfadeOverlay(QWidget *area)
 {
     for (int i = fades().size() - 1; i >= 0; --i)
@@ -163,7 +182,7 @@ QWidget *Motion::crossfade(QWidget *area, const std::function<void()> &swap, Tok
         if (f.area == area && f.overlay) { f.overlay->deleteLater(); f.overlay = nullptr; }
     fades().erase(std::remove_if(fades().begin(), fades().end(), [](const Fade &f) { return !f.overlay || !f.area; }), fades().end());
     const QPixmap picture = area->grab(region);
-    auto overlay = new QLabel(host);
+    auto overlay = new CrossfadeOverlay(host);
     overlay->setObjectName("motionCrossfade");
     overlay->setAttribute(Qt::WA_TransparentForMouseEvents);
     overlay->setFocusPolicy(Qt::NoFocus);
@@ -175,18 +194,16 @@ QWidget *Motion::crossfade(QWidget *area, const std::function<void()> &swap, Tok
     fades().append({area, overlay});
     if (swap) swap();
     overlay->raise();
-    auto effect = new QGraphicsOpacityEffect(overlay);
-    effect->setOpacity(1);
-    overlay->setGraphicsEffect(effect);
-    QPointer<QLabel> label(overlay);
+    QPointer<CrossfadeOverlay> label(overlay);
     const QPoint travel = mode() == Mode::Full ? slideBy : QPoint();
     animate(overlay, "crossfade", 0.0, 1.0, ms, out(),
-        [label, effect, origin, travel](const QVariant &v) {
+        [label, origin, travel](const QVariant &v) {
             if (!label) return;
             const double t = v.toDouble();
-            effect->setOpacity(1 - t);
+            label->opacity = 1 - t;
             if (!travel.isNull()) label->move(origin + QPoint(int(travel.x() * t), int(travel.y() * t)));
+            label->update();
         },
-        [label] { if (label) label->deleteLater(); });
+        [label] { if (label) { label->hide(); label->deleteLater(); } });
     return overlay;
 }

@@ -574,6 +574,34 @@ Element shrink keeps the triangles of each source facet together. Orientation
 tint distinguishes front and back winding. X-ray reveals overlapping faces;
 the ground grid reports its spacing and requires three dimensions. All these
 options are local presentation settings and leave the simulation unchanged.</p>
+<h2 id="appearance">Appearance: interface motion</h2>
+<p>Preferences &gt; Appearance&hellip; sets <b>Interface motion</b>. <b>System
+default</b> follows the operating system: on Windows, turning off
+&ldquo;Show animations in Windows&rdquo; (Settings &gt; Accessibility &gt; Visual
+effects) selects Off. <b>Full</b> moves the selection marks (the workspace pill,
+the Evolve rail edge, the drawer line and the Design task underline) to their
+new place, fades and slides panels and pages, grows a reopened panel or drawer
+to its size and eases the camera. <b>Reduced</b> keeps only short fades
+(120&nbsp;ms or less) and stops repeating motion. <b>Off</b> makes every change
+at once. All three end in the same layout; the preview in the dialog shows the
+chosen mode. The setting is saved for your account.</p>
+<p>Motion never delays a command, and every transition can be interrupted: a
+second click while something moves goes straight on to the new target. Values
+the engine publishes are never animated. Energy, residual and the Evolution
+figures switch to the exact published text and then flash briefly; the solver
+plot&rsquo;s newest point pulses once.</p>
+<p>Feedback uses the same settings. A thin line under the workspace bar shows
+the engine is working when a command runs longer than 300&nbsp;ms. Messages
+appear as notices at the lower right of the viewport: hovering one pauses it,
+Escape closes it, warnings and errors stay until closed, and the clock button
+in the status bar lists the last 20. A failed command opens a banner under the
+header with <b>Edit in Console</b>. When the Console is scrolled up, new output
+is counted in a &ldquo;&darr; n new lines&rdquo; button; Ctrl+End jumps to the
+end. Double-clicking a splitter handle, or the edge of the Evolve panel or
+drawer, restores its default size. Evolve reopens the panel and drawer pane you
+used last.</p>
+<p>For testing, the environment variable <code>EVOLVER_MOTION_SCALE</code>
+multiplies every duration (0 to 20; 0 is the same as Off).</p>
 <h2 id="fluid-study">Fluid Study workflow</h2>
 <p>Save your Design document as .fe, then choose Study. Generate reports named
 geometry and mesh errors. Preview uses a disposable engine. Apply validates and

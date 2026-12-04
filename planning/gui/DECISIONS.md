@@ -5641,3 +5641,52 @@ its mockup `overlay-coach-mockup.html` and the cards in `overlay-coach-tasks.md`
   `report`, `vstar` or `Lref`. The generator and template hashes stay
   unchanged. The reference E* is 0.2935 (Problem 5 report) until the fresh CLI
   replay of Task 16 replaces it.
+
+## D-252 - Interface motion and feedback (2026-12-04)
+
+Implements `planning/gui/motion-preview/motion-plan.md` (written as D-251,
+renumbered because D-251 is the overlay coach) and its mockup
+`motion-design.html`, phases 1-5, on `feat/tutorial-coach`.
+
+- **One vocabulary.** `gui/motion.h` owns the modes (Full, Reduced, Off), the
+  tokens (Fast 120, Standard 200, Emphasis 280, Camera 250, Flash 700 ms; exits
+  x0.7; 8 px slides), the cubic curves and `Motion::animate`, one retargetable
+  animation per object and channel. A retarget starts from the running value;
+  an animation is anchored to the wall clock from the request, so a blocked
+  first frame does not push its end back. Reduced turns movement into fades of
+  at most 120 ms and stops loops; Off is instant and ends in the same geometry
+  (checked by `--verify-motion`).
+- **Setting.** Preferences > Appearance > Interface motion: System default,
+  Full, Reduced, Off (`appearance/motion`). System default is Off when Windows
+  reports SPI_GETCLIENTAREAANIMATION false. `EVOLVER_MOTION_SCALE` (0-20)
+  scales durations for testing.
+- **Verification.** Every `--verify-*` route and `--author-fluid-templates`
+  locks motion Off and disables the feedback overlays, so earlier pixel probes,
+  ledgers and timing gates see the D-244 window; the camera keeps its 250 ms
+  tween there because navigation checks assert it. `--verify-motion` alone
+  switches to Full.
+- **Marks at rest are the style sheet's.** Selection indicators (workspace
+  pill, rail edge, drawer line, task underline) are separate widgets visible
+  only while they travel; meanwhile property `motionTransit` hides the
+  target's own mark. Crossfades grab the outgoing pixels into an overlay
+  (QWidget::grab includes the GL viewport), swap at once and fade the overlay.
+  No opacity effect is set on live content or on the QOpenGLWidget.
+- **Numbers are never animated** (D-003). Published values switch to the exact
+  text and then flash; the SolverPlot head pulses once per new sample. Stop
+  shows "Stop (k/n)" only from published solver counts; protocol v1 publishes
+  none, so it stays "Stop" until an optional additive field exists.
+- **Feedback.** Busy line (300 ms delay, 400 ms minimum), notices replacing
+  every `statusBar()->showMessage` call outside verify routes (status text is
+  kept; Announce::say; history of 20), the command error banner, the console
+  new-lines pill and Ctrl+End, skeleton rows for explicit reads after 150 ms,
+  state-chip crossfades, History tile entry and error pulse, and Evolve's
+  remembered panel and drawer pane.
+- **Polish.** MotionStyle, a QProxyStyle over Fusion, fades the bar, rail and
+  drawer hover fills; only those three `:hover` backgrounds left the style
+  sheet. Dialogs fade in and return focus; a field a form problem names gets
+  an error ring and accessible description; tooltips wake after 500 ms with a
+  1 s hover-intent window; double-clicking a splitter handle or the Evolve
+  panel or drawer separator restores the default size; views scroll per pixel
+  except in Off.
+- **Unchanged.** Protocol v1, ActionSpec, the History record, action IDs and
+  `Shell::dispatch`, which is never delayed by a transition. No new dependency.

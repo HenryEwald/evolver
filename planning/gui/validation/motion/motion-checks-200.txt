@@ -1,0 +1,51 @@
+platform xcb scale 2
+PASS real engine ready with cube.fe
+PASS GL viewport drawing
+PASS workspace bar and Evolve chrome present
+PASS route runs with interface motion Full
+PASS the crossfade adds under 100 ms to the switch (Off 59 ms, Full 90 ms)
+PASS workspace pill travels on a switch
+PASS workspace page crossfade overlay shown
+overlay viewport colours 278
+PASS crossfade overlay holds the drawn GL viewport (no blank frame)
+PASS workspace pill rests within 300 ms (236 ms)
+PASS workspace crossfade ends within 300 ms (236 ms)
+PASS no button keeps the transit property at rest
+PASS workspace pill: a second click mid-transition ends on the second target
+PASS rail rows and edge present
+PASS rail edge travels on a panel change
+PASS rail edge rests within 300 ms (210 ms)
+  rail edge destination 6,4 3x24 resting 6,4 3x24 hidden 1 moving 0
+PASS rail edge: a second click mid-transition ends on the second target
+PASS drawer selectors and line present
+PASS drawer line travels on a pane change
+PASS drawer line rests within 300 ms (210 ms)
+  drawer line destination 4,4 102x2 resting 4,4 102x2 hidden 1 moving 0
+PASS drawer line: a second click mid-transition ends on the second target
+PASS Design task underline rests within 300 ms (220 ms)
+PASS dispatch during a transition is not delayed (returned 5 ms, engine 43 ms)
+PASS busy line present
+PASS short command g 1 ran
+PASS busy line stays hidden for a short command (52 ms)
+PASS g 5 ran
+PASS a changed published energy switches to the published text and flashes
+PASS notice card posted
+PASS notice announced
+PASS notice kept in history
+PASS notice pauses while hovered (3564 -> 3564 ms)
+PASS notice resumes when the pointer leaves
+PASS notice leaves after its life
+PASS a failed command opens the error banner
+PASS error banner dismisses
+PASS console counts unread lines (61)
+PASS Ctrl+End scrolls to the end and clears the pill
+PASS Off and Full end with identical geometry
+PASS cube.fe refined three times
+GL renderer llvmpipe (LLVM 20.1.2, 256 bits); idle orbit Off 34.8662 fps, Full 33.7968 fps
+PASS Full motion costs the idle orbit under 10% (33.8 vs 34.9 fps)
+PASS g 100 started
+g 100 on refined cube.fe: 0.320385 s, orbit 28.0912 fps
+FAIL viewport holds 50 fps during g 100 (28.1 fps)
+PASS busy line shows after 300 ms for a long command (at 366 ms)
+PASS busy line hides after the command
+RESULT FAIL

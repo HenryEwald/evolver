@@ -5,19 +5,29 @@ Evolve's panel rail, Design's document strip and task row). All sizes are
 logical pixels and colours come from Theme tokens for the current scheme
 (`muted` is `mutedText`, `selectedFill` is Theme::selectedFill).
 
-| Element | Rest | Hover | Active / selected | Disabled |
-| --- | --- | --- | --- | --- |
-| Workspace button (bar) | text muted, semibold | text text, fill raised | text text, fill selectedFill | - |
-| Evolve rail row | text text, no fill | fill raised | fill selectedFill, 3 px accent left edge | text muted |
-| Drawer selector (Console, History) | text text | fill raised | fill selectedFill, 2 px accent top line | - |
-| Ribbon task tab | text muted, no fill | text text, fill raised | text text, 2 px accent underline | muted at 50% |
-| SKETCH contextual tab | text finish | as task tab | finish underline | - |
-| Document state chip | text muted, 1 px border | - | Unsaved and Changed since apply: text text, warning border; Applied: accent border | - |
-| Apply and open Evolve | text white, fill accent | accent, text-coloured border | - | text muted, no fill, border |
-| Dock tab (Design, Editor) | text muted | fill raised | fill panel, 2 px accent top line | - |
-| HUD button | icon text | fill raised | fill selectedFill | Qt disabled icon |
-| History tile | table below | table below | table below | table below |
-| Browser row | no fill | fill raised | selectedFill + readableOn | muted |
+| Element | Rest | Hover | Active / selected | Disabled | Motion (D-252, Full) |
+| --- | --- | --- | --- | --- | --- |
+| Workspace button (bar) | text muted, semibold | text text, fill raised | text text, fill selectedFill | - | hover fill fades in Fast (120 ms); the selectedFill pill slides to the new button (Standard 200 ms, in-out); page crossfades under the header (Standard) |
+| Evolve rail row | text text, no fill | fill raised | fill selectedFill, 3 px accent left edge | text muted | hover fill fades (Fast); the accent edge travels (Standard); the outgoing panel fades out and moves 8 px (Standard x0.7); a reopened panel area grows (Emphasis 280 ms) |
+| Drawer selector (Console, History) | text text | fill raised | fill selectedFill, 2 px accent top line | - | hover fill fades (Fast); the top line travels (Standard); the outgoing pane fades and moves 8 px; a reopened drawer grows (Emphasis) |
+| Ribbon task tab | text muted, no fill | text text, fill raised | text text, 2 px accent underline | muted at 50% | the underline travels (Standard); the command row crossfades (Standard x0.7) |
+| SKETCH contextual tab | text finish | as task tab | finish underline | - | the underline travels in finish colour |
+| Document state chip | text muted, 1 px border | - | Unsaved and Changed since apply: text text, warning border; Applied: accent border | - | text and tone crossfade (Standard) |
+| Apply and open Evolve | text white, fill accent | accent, text-coloured border | - | text muted, no fill, border | - |
+| Dock tab (Design, Editor) | text muted | fill raised | fill panel, 2 px accent top line | - | - |
+| HUD button | icon text | fill raised | fill selectedFill | Qt disabled icon | - |
+| History tile | table below | table below | table below | table below | a new tile fades in and slides 8 px (Emphasis); a tile that turns error pulses its ring once |
+| Browser row | no fill | fill raised | selectedFill + readableOn | muted | scrolls per pixel |
+
+At rest, and with Interface motion Off, every mark above is drawn by the
+style sheet exactly as specified: a travelling mark is a separate widget
+visible only while it moves, and its target's own mark is hidden only for that
+time (property `motionTransit`). Reduced replaces each movement with a fade
+of at most 120 ms and stops loops; Off is instant and ends in the same
+geometry. Hover fills of the bar, rail and drawer are painted by MotionStyle
+(gui/motionstyle.h), the same raised colour as before. Durations are tokens in
+gui/motion.h (Fast 120, Standard 200, Emphasis 280, Camera 250, Flash 700 ms;
+exits x0.7).
 
 History uses Theme::selectedFill(scheme) and Theme::readableOn(fill).
 

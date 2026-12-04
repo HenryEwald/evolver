@@ -1,0 +1,20 @@
+Off
+console 0,705 1600x180
+designTaskUnderline 0
+drawerLineIndicator 0
+inspector 1270,102 330x597
+model 0,102 230x597
+overlays 0
+railEdgeIndicator 0
+workspace 0
+workspacePill 0
+Full
+console 0,705 1600x180
+designTaskUnderline 0
+drawerLineIndicator 0
+inspector 1270,102 330x597
+model 0,102 230x597
+overlays 0
+railEdgeIndicator 0
+workspace 0
+workspacePill 0

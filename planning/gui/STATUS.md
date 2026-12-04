@@ -1,5 +1,19 @@
 # Integrated GUI implementation status
 
+Interface motion and feedback (2026-12-04, D-252, branch `feat/tutorial-coach`).
+[The motion plan](motion-preview/motion-plan.md), phases 1-5: Preferences >
+Appearance > Interface motion (System default, Full, Reduced, Off); travelling
+selection marks and crossfades; busy line, notices, error banner, console
+new-lines pill, value flash; MotionStyle hover fills, dialog fade and focus
+return, splitter reset and smooth scrolling. Every verify route runs with motion
+Off; `--verify-motion` runs Full and passes 43/44 at 100% and 200%. The miss is
+the 50 fps floor during `g 100`, which llvmpipe misses even idle with motion Off.
+Checked only on Linux (Qt 6.4.2 with scratch shims, Xvfb): the 142-route
+matrix has the same failures as the baseline, and gui-unit shows only the 28
+known baseline failures. Stop (k/n) stays "Stop" until the engine publishes
+iteration counts. [Evidence](validation/motion/checks.txt). Native builds,
+routes and `bin/` copies are blocked.
+
 Tutorial overlay coach (2026-12-02, D-251, approved, not started). A floating
 coach card with a spotlight replaces the Tutorial dock as the default, across
 Evolve, Editor and Design. Lesson format 2 adds tours, quizzes, choice and card

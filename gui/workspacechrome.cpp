@@ -539,26 +539,31 @@ void WorkspaceChrome::growDock(QDockWidget *d,Qt::Orientation orientation,int si
     // it had; the window keeps its size because only the dock split moves.
     const int ms=Motion::duration(Motion::Emphasis,true);
     if(!d || d->isFloating() || size<=0 || ms<=0 || !shell.isVisible()) return;
-    QPointer<QDockWidget> target(d);
-    Shell *owner=&shell;
     const int from=orientation==Qt::Horizontal?qMax(d->minimumSizeHint().width(),24):qMax(d->minimumSizeHint().height(),24);
     if(from>=size) return;
-    Motion::animate(d,orientation==Qt::Horizontal?"dockWidth":"dockHeight",from,size,ms,Motion::inOut(),
-        [target,owner,orientation](const QVariant &v) {
-            if(target && target->isVisible()) owner->resizeDocks({target.data()},{v.toInt()},orientation);
+    sizeArea(orientation,from,size,ms);
+}
+
+void WorkspaceChrome::sizeArea(Qt::Orientation orientation,int from,int size,int ms)
+{
+    // The area is sized, not one dock: a pane chosen while the area grows
+    // takes the rest of the change, so the end matches motion Off.
+    QPointer<WorkspaceChrome> self(this);
+    Motion::animate(&shell,orientation==Qt::Horizontal?"panelAreaWidth":"drawerAreaHeight",from,size,ms,Motion::inOut(),
+        [self,orientation](const QVariant &v) {
+            if(!self) return;
+            auto target=orientation==Qt::Horizontal?self->activePanel():self->activeDrawer();
+            if(target && target->isVisible() && !target->isFloating())
+                self->shell.resizeDocks({target},{v.toInt()},orientation);
         });
 }
 
 void WorkspaceChrome::resetDock(QDockWidget *d,Qt::Orientation orientation,int size)
 {
-    QPointer<QDockWidget> target(d);
-    Shell *owner=&shell;
     const int from=orientation==Qt::Horizontal?d->width():d->height();
-    Motion::animate(d,orientation==Qt::Horizontal?"dockWidth":"dockHeight",from,size,
-        Motion::duration(Motion::Standard,true),Motion::inOut(),
-        [target,owner,orientation](const QVariant &v) {
-            if(target && target->isVisible()) owner->resizeDocks({target.data()},{v.toInt()},orientation);
-        });
+    const int ms=Motion::duration(Motion::Standard,true);
+    if(ms<=0) { shell.resizeDocks({d},{size},orientation); return; }
+    sizeArea(orientation,from,size,ms);
 }
 
 void WorkspaceChrome::swapPane(QDockWidget *outgoing,const std::function<void()> &swap)
@@ -598,9 +603,6 @@ void WorkspaceChrome::refresh()
         watchedTabs.append(bar);
         connect(bar,&QTabBar::currentChanged,this,[this] { schedule(); });
     }
-    QAbstractButton *railBefore=nullptr, *drawerBefore=nullptr;
-    for(auto it=rows.cbegin();it!=rows.cend();++it) if(it.value()->isChecked())
-        (it.value()->property("railRow").toBool()?railBefore:drawerBefore)=it.value();
     for(auto it=rows.cbegin();it!=rows.cend();++it) {
         auto row=it.value();
         auto d=dock(it.key());
@@ -614,15 +616,21 @@ void WorkspaceChrome::refresh()
         }
         if(d) row->setProperty("floatingPanel",d->isFloating());
     }
-    // D-252 S3/S4: the accent edge and the drawer line travel to the newly
-    // selected row; at rest the style sheet draws them.
+    // D-252 S3/S4: the accent edge and the drawer line travel from the row
+    // they last marked to the newly selected one (a click checks its own row
+    // before this runs, so the checked state cannot say where they were); at
+    // rest the style sheet draws them.
     for(auto it=rows.cbegin();it!=rows.cend();++it) {
         auto row=it.value();
         if(!row->isChecked()) continue;
         const bool rail=row->property("railRow").toBool();
-        auto before=rail?railBefore:drawerBefore;
+        auto &shown=rail?railShown:drawerShown;
         auto mark=rail?edge:line;
-        if(mark && before && before!=row) { mark->tint=Theme::tokens(Theme::current()).accent; mark->travel(before,row); }
+        if(mark && shown && shown!=row && shown->isVisible() && row->isVisible()) {
+            mark->tint=Theme::tokens(Theme::current()).accent;
+            mark->travel(shown,row);
+        }
+        shown=row;
     }
     if(panelToggle) {
         const bool c=panelCollapsed();

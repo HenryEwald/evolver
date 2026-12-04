@@ -1,0 +1,58 @@
+D-252 interface motion: evidence (2026-12-04, branch feat/tutorial-coach)
+
+Host: Linux cloud container, Qt 6.4.2 with scratch-only compatibility shims
+(never committed), Xvfb with the xcb platform, Mesa llvmpipe (software GL),
+4 cores. Native Windows (Qt 6.8.3 / MinGW 13.1.0, TDM-GCC 10.3) was not
+available: no native gate ran, and no executable was copied to bin/.
+
+--verify-motion (real window, real engine, cube.fe; motion Full)
+  100%: 3 runs, each 43/44 (motion-checks-100.txt, motion-timings-100.txt)
+  QT_SCALE_FACTOR=2: 3 runs, each 43/44 (motion-checks-200.txt, -200 timings)
+  The one failure in every run: "viewport holds 50 fps during g 100".
+    Orbit during g 100 on cube.fe refined 3x: 31.3, 33.2, 27.2 fps (100%);
+    28.1, 28.8, 26.0 fps (200%). The same orbit with the engine idle and
+    motion Off reaches only 50.0, 46.4, 42.9 fps (100%) and 34.9, 33.3,
+    35.4 fps (200%) on llvmpipe, so the floor needs the native hardware run.
+    Full vs Off idle orbit: 46.6/50.0, 50.3/46.4, 42.3/42.9 fps (100%).
+  Transition end, from the click returning (budget duration + 100 = 300 ms):
+    workspace pill 218-248, rail edge 210-237, drawer line 204-236,
+    Design underline 216-226; retargets 185-261 ms.
+  Dispatch during a running transition: returned in 4-8 ms, engine started
+    in 35-66 ms. Busy line: hidden for g 1 (32-64 ms); shown at 339-407 ms
+    for g 1000; hidden again after the command.
+  Off and Full end with identical dock geometry (geometry-off-full.txt).
+  Crossfade overlay holds the drawn GL viewport: 281 distinct colours in
+    the viewport region of the grabbed overlay.
+  Bugs found and fixed by the route before commit: a drawer pane chosen
+  while the drawer regrew ended 22 px short; the rail edge and drawer line
+  could start from the newly clicked row; a blocked first frame pushed a
+  transition's end back (animations are now wall-clock anchored).
+
+Regression matrix, run-routes.sh (Linux stand-in for regressions.ps1), all
+142 routes in regression-routes.txt, motion Off forced by the lock:
+  baseline (6e15e48 binaries) 19 pass / 123 fail; candidate 19 pass / 123
+  fail, plus motion (new; 43/44 as above). The FAIL check names are the
+  same in all 141 shared routes after normalising scratch paths, UUIDs and
+  hash-ordered lists. One matrix-only difference (fluid-vanes, a layout
+  check failing on the baseline under load) was rerun twice on each build
+  with the host idle: 86/119 on both every time. Most failures are the
+  host: native Windows platform, hardware renderer, Windows byte baselines,
+  evolver.exe paths.
+
+gui-unit (evolver-gui-unit, final build): 304 suites, 10522 passed, 28
+  failed; the 28 are the known Windows byte/SHA baselines
+  (fluidSiEmissionCompatibility 13, generatorGradient 14,
+  fluidZeroVaneEquivalence 1), the same as the untouched baseline.
+Smoke (cmake -P scripts/smoke.cmake, Linux CLI): passed.
+
+frames/: before (legacy presentation: motion Off, no overlays) and after
+(Full, slowed 3x via Motion::setScale) for each surface, from
+EVOLVER_MOTION_FRAMES=1 --verify-motion.
+
+Blocked here; rerun natively from the repository root (PowerShell):
+  cmake --build build-gui --target evolver-gui evolver-gui-unit
+  ctest --test-dir build-gui -R gui-unit --output-on-failure
+  build-gui\gui\bin\evolver-gui.exe --engine bin\evolver-engine.exe --model fe\cube.fe --directory . --verify-motion planning\gui\validation\motion\native
+  $env:QT_SCALE_FACTOR=2; (same command, ...\motion\native-200)
+  powershell -File planning\gui\validation\regressions.ps1
+  then copy evolver-gui.exe and evolver-gui-unit.exe to bin\ and cmp each.
