@@ -1,0 +1,39 @@
+Problem 5 end drop: CLI reference for the p5-elliptic-end-drop lesson (Task 16, D-251)
+
+Date: 2026-12-03, Windows 11, native.
+CLI: bin/evolver.exe (TDM-GCC 10.3 build from build-native-270, Surface Evolver 2.70a;
+  MD5 105eaa8fca777430a0d904bc9c495517, identical to build-native-270/bin/evolver.exe). No -p option.
+Priority: Idle (Start-Process, PriorityClass Idle). EVOLVERPATH=<repo>/fe;<repo>/doc.
+
+Files (SHA-256):
+  source   C:/Users/Henry/Documents/AAE518-Project5/submission/p5_AR1.5_th40_enddrop.fe
+           18a67ec88f1bb666857b2b7534c06308ab4d6ef3beba5810e8dfc5ad887ffaca (1764 lines, LF)
+  seed     gui/tutorials/p5-elliptic/fixtures/p5-enddrop-seed.fe
+           9fdac79bf1b12ce1e0be400f502bbbabe4bb36b58e7e83517b5476e37d89735d
+           (the source without line 1, the team line; otherwise byte-identical, LF kept)
+  exercise gui/tutorials/p5-elliptic/fixtures/p5-enddrop-exercise.fe
+           bc2cf75b3938370dde395e7985b66c26a08b735ae90f4fcb43239c69e40a7034
+           (the seed with four markers: line 44 parameter th = {{blank:th}}, line 50 gap_constant {{blank:gap}},
+           line 1728 Lref := sqrt({{blank:lref}});, line 1729 vstar := {{blank:vstar}};)
+  Note: the card's line numbers (45, 51, 1700) count the source; in the fixtures each is one less
+  (th 44, gap_constant 50, set pin_axis 1699).
+
+Plain load of the seed, then report:
+  facets 508, contact edges 68
+  V* = 0.4905058144  E* = 0.9104982556  P* = 0.00000000
+  (V* expected 0.4905058, facets expected 508: both match.)
+
+Reference run, stdin: quiet on / fluid_solve / report / q / q
+  Wall time 50.7 s.
+  facets 9216, contact edges 544
+  V* = 0.5000000000  E* = 0.2935424927  P* = -0.02899525
+  free area* = 2.6351545704  wetted area* = 3.0567974196  contact length* = 6.2128194294
+  prism-law (long plug) P* = -1.57935798
+
+Check: |E* - 0.2935| = 4.2e-5 <= 2e-3. The lesson's step 9 uses E* = 0.2935424927 with tolerance 2e-3
+(plan section 6: the fresh replay replaces 0.2935, and 2e-3 is kept because the replay is within it).
+Source of 0.2935: research/jaron-2008/reports/problem5.html and the submitted Problem 5 deck.
+
+Failed first attempt (kept): the plain load was first run with -x -f <script> and no q at the end; at the end
+of the script the CLI kept printing "Enter command:" at EOF of the inherited console input and never exited.
+It was stopped and both runs were redone with the commands on standard input ending in q, q.
