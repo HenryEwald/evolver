@@ -48,8 +48,20 @@ schedule and the emitted energy terms**, not the mesh topology:
 
    Starting from the gradient-relaxed default state, the solder column polishes
    cleanly in quadratic and the drop on a sphere in linear. The two-layer tank
-   still diverges and is not at equilibrium after its default solve (§5). `gap_energy` has no Hessian, so no tube or tank-ring
-   template can use Hessian at all.
+   still diverges and is not at equilibrium after its default solve (§5).
+   `gap_energy` has no Hessian, and the generator's `gap_constant := 0`
+   cannot switch it off; only the single-letter `k 0` can (§5).
+5. **The Design page's quadratic order does not run today.** A quadratic or
+   lagrange body design fails at load with `ERROR 1038` (`symmetric_content`
+   needs `convert_to_quantities`). With a one-line header fix
+   (`everything_quantities`), the *generator's own* quadratic output with
+   `refinements = 0`, a one-step converge and a Hessian polish reaches
+   +1e-7 to +2.5e-5 energy error and wetted areas within 0.014 % in
+   0.8–7.3 s on six smooth templates (§6). That is 45–2000× lower energy
+   error in 1–41 % of the default time.
+6. **The reported contact angle is a first-order estimate.** A two-ring
+   quadratic fit on the same linear meshes cuts its error from 0.6–1.6° to
+   0.02–0.09° (§7).
 
 ## How the comparison was run
 
@@ -111,20 +123,20 @@ added.
 | 01 sessile, Bo 1, 60° | 17 920 | 7.8 s | ΔE < 1e-7 after 1 step | +2.0e-4 | +4.0e-5 | wet area −1.37 %, height +2.1 %, angle 59.63° |
 | 02 pendant, Bo 1, 90° | 15 360 | 65.9 s | 500 steps | +2.5e-4 | +6.4e-5 | wet area +2.2 %, height −2.2 % |
 | 03 inclined, pinned rim, 20° | 13 392 | 89.6 s | 880 steps | +1.6e-4 (q-ref) | +8.8e-5 | — |
-| 04 drop on sphere, 90° | 4 480 | 111.9 s | **2000-step cap** | +1.6e-3 | +3.0e-4 | wet area +8.2 %, pressure +0.48 %, angle 88.5° |
+| 04 drop on sphere, 90° | 4 480 | 111.9 s | **2000-step cap** | +1.6e-3 | +3.0e-4 linear; **+8.9e-10** after `M 2`, `hessian_seek` ×2, `hessian` ×2 (4 s) | wet area +8.2 %, pressure +0.48 %, angle 88.5°; quadratic polish gives P = 2.892914837 (closed form 2.89291483) |
 | 05 plate bridge, Bo 1, 90° | 5 888 | 59.8 s | 1390 steps | +1.2e-4 | +9.8e-5 | bottom wet area −1.41 % → −0.04 % after Hessian; top +1.81 % → −0.02 %. Energy looked converged, the footprint was not |
 | 06 rod bridge, Bo 1, 60° | 3 328 | 2.2 s | 35 steps | +1.12e-3 | +1.11e-3 | plate wet area −0.44 % (−0.14 % after Hessian); pressure −3.3 % after Hessian (small P, cancellation); angle 61.5° on the plate (target 60) even after Hessian: the facet-normal angle estimator has an O(h) bias |
 | 07 sphere bridge, 0 g, 45° | 4 320 | 9.1 s | 12 steps | +9.5e-4 | +9.5e-4 | pressure +0.26 %, angle 45.6° |
 | 08 solder column, pinned | 12 096 | 4.3 s | 1 step | −6.6e-5 (q-ref) | −6.6e-5; linear Hessian wanders ±1e-6 | seed volume 39 % above target; quadratic polish gives 0.3878361 |
-| 09 tank ring | 3 528 | 128.8 s | **2000-step cap** | — | gap energy: no Hessian | angle on wall 3 spans 7.2–62.3° (target 45) |
-| 10 two-layer box tank | 12 488 | 167.8 s | 1592 steps | — | not converged (§5) | wall angle 64.85° (target 60) |
+| 09 tank ring | 3 528 | 128.8 s | **2000-step cap** | — | gap energy; after `k 0`, `hessian_seek` lowers E 0.78 % at Hessian index 20–22, then `hessian` runs away | angle on wall 3 spans 7.2–62.3° (target 45) |
+| 10 two-layer box tank | 12 488 | 167.8 s | 1592 steps | — | not converged: Hessian index 2 after one `hessian_seek`, bare `hessian` diverges (§5) | wall angle 64.85° (target 60) |
 | 11 bubble in drop, 0 g | 28 368 | 37.7 s | 148 steps | +1.2e-4 | — | pressures within 0.06 % |
-| 12 double bubble | 4 544 | 51.8 s | 1675 steps | +5.4e-4 | +5.3e-4 (linear Hessian is stable from the default state) | pressures +0.12 %, +0.14 %; the error is in the triple-junction discretization, not the schedule |
-| 13 spline tank | 2 880 | 72.9 s | 1387 steps | inconclusive (see §5) | — | — |
+| 12 double bubble | 4 544 | 51.8 s | 1675 steps | +5.4e-4 | +5.3e-4 linear; **+7.9e-6** after `M 2` and `hessian_seek` ×2 (2 s); bare quadratic `hessian` diverges | pressures +0.12 %, +0.14 %; the error is in the triple-junction discretization, not the schedule |
+| 13 spline tank | 2 880 | 72.9 s | 1387 steps | inconclusive (see §5) | `hessian_seek` lowers E −0.169951 → −0.1699996; bare `hessian` then climbs, linear and quadratic | — |
 | 14 catenoid film | 8 320 | 5.8 s | 1184 steps | −1.2e-4 | — | — |
 | 15 zero-vane tank, one fill | — | 431 s | 4490 iterations | — | gap/zero-vane | — |
-| 16 flattened tube | 2 584 | 89.7 s | **2000-step cap** | — | gap energy: no Hessian | angle spans 28.8–35.7° (target 30) |
-| 17 elliptic tube | — | see `runs/` | — | — | gap energy: no Hessian | — |
+| 16 flattened tube | 2 584 | 89.7 s | **2000-step cap** | — | after `k 0`: E −0.61 % (7.68555 → 7.63843), stable | angle mean 31.4°, 28.8–35.7° (target 30); after the polish the pressure moves −17.31 → −18.94 (9 %) and the mean angle to 30.7° |
+| 17 elliptic tube | 2 192 | 79.3 s | **2000-step cap** | — | after `k 0`: `hessian_seek` lowers E 3 %, then `hessian` runs away (index 2) | angle mean 33.1°, 30.8–37.9° (target 30) |
 
 Reading the table:
 
@@ -264,10 +276,125 @@ clean them up during the run.
 | --- | --- | --- | --- |
 | 04 drop on sphere | raw-seed quadratic Hessian oscillated 4.33 ↔ 4.53 | seed far from equilibrium, plus three rotational neutral modes | linear Hessian after the gradient solve converged (row 04); use `hessian_seek` only near neutral modes, or pin rotation |
 | 08 solder column | raw-seed quadratic diverged to 1e107 | seed volume 39 % off target; pinned boundary rings | after the default solve, quadratic polish converged (0.387836) |
-| 10 two-layer | raw-seed quadratic diverged to NaN; after the default solve, linear `hessian_seek` still lowered E by 6e-4 relative and body 1's pressure moved 1.93 → 3.98; quadratic `hessian_seek` lowered E a further 1.6 %; bare `hessian` then diverged to 278 | **the default result is not an equilibrium**; two bodies, box-tank corner contacts, CG excluded by D-165 | needs its own study: run a long gradient with `hessian_seek` only, check the corner constraints under `quadratic`, and compare with a 2D layer reference |
-| 12 double bubble | raw-seed quadratic diverged | shared interface, triple junction; seed volumes 2 % off | linear Hessian after the default solve converged (5.7280519); quadratic polish of that state not yet run |
-| 09, 16, 17 | `ERROR 1571: Method gap_energy has no Hessian available` | `gap_energy` (`src/`) lacks a Hessian | switch gap energy off for the polish, as `stability_check` already does, or add the Hessian in C |
-| 13 spline tank | linear default reached −0.169951, quadratic −0.169180 | spline-wall integrands on chords; the sign of the chord error is unknown | needs an axisymmetric reference before either is trusted |
+| 10 two-layer | raw-seed quadratic diverged to NaN; after the default solve, linear `hessian_seek` still lowered E by 6e-4 relative and body 1's pressure moved 1.93 → 3.98; quadratic `hessian_seek` lowered E a further 1.6 %; bare `hessian` then diverged to 278. A second linear run: the first `hessian_seek` lowered E 2.25982 → 2.25944, the next reported index 2 and raised E to 2.845, bare `hessian` then diverged to 1.5e6 | **the default result is not an equilibrium**, and the Hessian there has two negative directions; two bodies, box-tank corner contacts, CG excluded by D-165 | needs its own study: run a long gradient with `hessian_seek` only, check the corner constraints under `quadratic`, and compare with a 2D layer reference |
+| 12 double bubble | raw-seed quadratic diverged; from the default state, quadratic `hessian_seek` reached 5.7250214 (+7.9e-6) but bare `hessian` then rose to 5.8324; generator-level quadratic (§6) reports index 4 → 2 → 1 and the same blow-up | shared interface, triple junction, and six free-body zero modes (three translations, three rotations) that the Hessian sees as small negative directions | use `hessian_seek` only for free bodies, or pin the rigid motions; at 1 136 quadratic facets the triple junction still costs +2.9e-4 |
+| 09, 16, 17 | `ERROR 1571: Method gap_energy has no Hessian available`; with `gap_constant := 0` first, `ERROR 1604: Cannot do gap energy Hessian` | `gap_energy` (`src/`) lacks a Hessian. **Engine inconsistency:** the assignment `gap_constant := v` (`evalmore.c:654`) only sets `web.spring_constant`; the single-letter `k v` (`SET_GAP_CONSTANT_NODE`, `evalmore.c:450-456`) also sets the gap quantity's modulus and clears `web.convex_flag`, which `hessian.c:1651` tests | `k 0` unblocks Hessian: 16 polishes cleanly (E −0.61 %, pressure 9 %); 17 runs away (index 2) after `hessian_seek` lowered E 3 %, and 09 runs away (index 20–22) after `hessian_seek` lowered E 0.78 %, so gap off may let chords cut the curved walls; restore with `k 1` and a few `g`. Either make the assignment behave like `k` or have the generator emit `k` |
+| 13 spline tank | linear default reached −0.169951, quadratic −0.169180. Linear `hessian_seek` ×2 reached −0.1699996; bare `hessian` then climbed to −0.169333 over three steps. Quadratic `hessian_seek` −0.169120, then `hessian` climbed to −0.154950 | spline-wall integrands on chords; the sign of the chord error is unknown; bare `hessian` climbing on both orders points to an indefinite Hessian (the revolved spline wall is a piecewise cubic written with `?:` branches, so its second derivatives jump at the knots) | needs an axisymmetric reference before either is trusted; use `hessian_seek` only |
+
+### 6. Generator-level settings: quadratic order, refinements and a one-step converge
+
+Sections 2 and 2b changed the *run*; this section changes only the *design
+settings* and regenerates the file with the real generator.
+
+- **Driver.** [`regen_driver.cpp`](validation/mesh-audit/regen_driver.cpp) is
+  a scratch unit suite. It reads a template, patches `mesh` and `study` in the
+  embedded design JSON, calls `Fluid::generate` and `writeDesignFile`, and
+  writes the `.fe`. With an empty patch it reproduces every template tested
+  byte for byte, apart from `@author` ids.
+- **Build.** The GUI was built on Linux with Qt 6.4. That needs five
+  compatibility edits, listed in the driver's header comment.
+- **Run.** Each file runs `fluid_solve`, then the polish `hessian_seek ×2;
+  hessian ×2` ([`generated-then-polish.cmd`](validation/mesh-audit/generated-then-polish.cmd)).
+
+**Finding 1: a design with Element order *quadratic* or *lagrange* produces a
+file that does not load.**
+
+- The engine stops at load with `ERROR 1038: Do convert_to_quantities for
+  symmetric content for quadratic model` (`filmq.c:251`). Every body design
+  emits `symmetric_content`.
+- The Design page offers the order (`designpanels.cpp:580-588`). The only test
+  is a unit check that generation succeeds (`test_generator.cpp:415`), and it
+  never loads the file.
+- **Fix:** emit the header keyword `everything_quantities` (`lexinit.c:695`
+  sets the same option as `-q`) whenever the order is not linear. A file
+  patched with that one line loads and runs; all runs below use `-q`, which
+  is equivalent.
+- The catenoid film (14) refuses quadratic at generation: "a quadratic
+  boundary edge needs an explicit midpoint vertex with its boundary
+  parameter". Parametric-boundary designs (catenoid rings, and likely the
+  solder column and pinned rims) cannot use quadratic from the Design page.
+
+**Finding 2: with quadratic, no extra refinement and the converge loop cut to
+one step (`convergence_iterations = 1`), the Hessian polish gives 45–2000×
+lower energy error and about 100× closer wetted areas, in 1–41 % of the
+default time** (1–2 % for the slow gravity cases 02 and 05). All of this is reachable from the
+existing Design page fields once Finding 1 is fixed, except the polish.
+
+| Template | Default as shipped: facets, time, rel. err, wetted area | Q0, default converge, + polish | **Q0, 1-step converge, + polish** | Q1, 1-step converge, + polish |
+| --- | --- | --- | --- | --- |
+| 01 sessile | 17 920, 7.8 s, +2.0e-4, −1.37 % | 1 120, 17.4 s, +3.9e-7, −0.003 % | **1 120, 1.1 s, +5.0e-7, −0.003 %** | 4 480, 5.1 s, +1.0e-6, −0.001 % |
+| 02 pendant | 15 360, 65.9 s, +2.5e-4, +2.2 % | 960, 26.5 s, −1.2e-8, 0.000 % | **960, 0.8 s, +6.2e-7, 0.000 %** | 3 840, 4.5 s, +2.3e-7, 0.000 % |
+| 05 plate bridge | 5 888, 59.8 s, +1.2e-4, −1.41 % / +1.81 % | 1 472, 48.0 s, −1.0e-6, 0.000 % / +0.001 % | **1 472, 1.4 s, +1.4e-7, 0.000 % / 0.000 %** | 5 888, 7.4 s, +7.6e-9, 0.000 % / 0.000 % |
+| 06 rod bridge | 3 328, 2.2 s, +1.12e-3, −0.44 % / — | 832, 3.9 s, +1.7e-5, −0.008 % / −0.010 % | **832, 0.9 s, +2.5e-5, −0.009 % / −0.014 %** | 3 328, 4.0 s, +3.4e-6, −0.003 % / −0.002 % |
+| 07 sphere bridge | 4 320, 9.1 s, +9.5e-4 | 1 080, 23.8 s, −1.0e-6 | **1 080, 3.4 s, −4.7e-7** | 4 320, 9.8 s, +4.7e-7 |
+| 11 bubble in drop | 28 368, 37.7 s, +1.2e-4 | 7 092, 6.9 s, +7.1e-7 | **7 092, 7.3 s, +7.1e-7** | 28 368, 36.0 s, +3.8e-7 |
+| 04 drop on sphere | 4 480, 111.9 s, +1.6e-3 | 1 120, 61.5 s, +5.4e-6 | diverges (+465) | diverges (+0.39) |
+| 12 double bubble | 4 544, 51.8 s, +5.4e-4 | 1 136, `hessian` diverges; `hessian_seek` +2.9e-4 | `hessian` diverges; `hessian_seek ×6` stalls at +3.0e-4 | `hessian_seek ×6` stalls at +5.3e-4 |
+
+Wetted areas are bottom / top for the bridges; "—" where the template has no
+second contact. Energies can undershoot slightly in quadratic (numerical
+integration on curved elements).
+
+Reading the table:
+
+- **The converge loop is the cost, not the mesh.** On the same Q0 mesh the
+  default converge took 3.6–61 s and still left the wetted area 1–2 % off;
+  the polish takes 0.2–2.4 s and lands within 0.014 %. Cutting the loop to
+  one step loses nothing on rows 01, 02, 05, 06, 07 and 11.
+- **Refinement under quadratic is rarely worth it.** Q1 cost 3–6× Q0. It
+  helped the bridges (05: 1.4e-7 → 7.6e-9; 06: 2.5e-5 → 3.4e-6) but not the
+  sessile drop (5.0e-7 → 1.0e-6). Contact-line and gravity integration
+  orders are probably the floor there; that is untested.
+- **The drop on a sphere needs relaxation first.** From the 1-step state the
+  polish diverges, and `hessian_seek ×4` alone stalls at +1.4e-2. After
+  `g 200`, `hessian_seek ×2` and `hessian ×2`
+  ([`relax-then-polish.cmd`](validation/mesh-audit/relax-then-polish.cmd))
+  reach **+1.2e-5 in 8.2 s**,
+  against +1.6e-3 in 112 s by default. The seed starts away from the target
+  volume (R4), and the drop has three rotational zero modes about the sphere
+  centre.
+- **Free multi-body designs need the rigid motions pinned.** The double
+  bubble's Hessian has 1–4 negative directions at every state. These are the
+  six rigid motions of a body touching no wall. Bare `hessian` diverges and
+  `hessian_seek` stalls
+  ([`seek-only-polish.cmd`](validation/mesh-audit/seek-only-polish.cmd)). Polishing the relaxed linear default with `M 2` and
+  `hessian_seek` (§1) did reach +7.9e-6, so relaxation helps, but the robust
+  fix is to pin translation and rotation (fix one vertex and constrain two
+  more) before any Hessian step on a body with no wall contact.
+
+### 7. Contact-angle estimators ([`angle_est.py`](validation/mesh-audit/angle_est.py))
+
+`fluid_report` takes the angle from the flat facet beside each contact edge.
+`angle_est.py` reproduces that value exactly from an Evolver `dump` (the
+`facet` column) and compares two second-order estimators:
+
+- **fit** (linear meshes): a least-squares quadratic fit of the free surface
+  over the two-ring of each contact vertex, through the vertex;
+- **patch** (quadratic meshes): the exact tangent of the curved six-node
+  facet at the contact edge's midpoint,
+  `dx = −A/2 − B/2 − C − 2 M_AB + 2 M_BC + 2 M_CA`, projected normal to the
+  edge.
+
+All runs are after the default solve and the Hessian polish; the target is
+60° on every wall.
+
+| Mesh | `fluid_report` (facet) | fit | patch |
+| --- | ---: | ---: | ---: |
+| 01 sessile, linear, 17 920 facets | 59.416° | **60.024°** | — |
+| 01 sessile, quadratic Q0, 1 120 facets | 57.768° | — | 59.719° |
+| 06 rod bridge, linear, 3 328 facets, plate / rod end | 61.492° / 61.645° | **59.909° / 59.926°** | — |
+| 06 rod bridge, quadratic Q0, 832 facets, plate / rod end | 62.474° / 62.800° | — | 60.962° / 60.898° |
+
+- On linear meshes the fit cuts the bias from 0.6–1.6° to 0.02–0.09°. The
+  surface is already right; only the measurement is first order.
+- On quadratic meshes the facet estimate is *worse* than on linear (2.2–2.8°)
+  because the coarse mesh has long chords. The patch tangent removes most of
+  it, but 0.3–1.0° remains at 64–80 contact edges. The discrete Young
+  condition holds only in the weak sense on so few edges.
+- The angle is a poor convergence or accuracy signal on its own. Report the
+  fitted angle as a resolution indicator next to the energy, wetted area and
+  pressure, and compute it in the GUI from the published geometry snapshot
+  rather than in the Evolver command language.
 
 ## Limitations of the Design page and tools
 
@@ -284,18 +411,29 @@ Ranked by effect on results, then on cost.
      mode is reported as settled.
    - Results show contact-angle statistics but do not compare them with the
      prescribed angle.
+   - Results never say why the solve stopped. `gui_converge_steps` is read
+     only by verification routes (`verify_fluidphysics.cpp:138` and others);
+     `fluid/results.cpp` raises warnings only for crossings, run-off, guard
+     holds and stale values. A run that hit the 2000-step cap looks the same
+     as one that met the tolerance.
 2. **Plain gradient by default.** Hessian appears only for the
    `hessian_interleave` experiment, which is restricted to one domed-tank case
    (D-232, `generator.cpp:1376-1398`). Conjugate gradients are off for tank
    contacts (D-165).
-3. **Linear elements by default**, with error dominated by contact-line
-   chords on curved walls.
-   - The `quadratic` order is offered (`generator.cpp:176`, `:740`) but not
-     recommended, not exercised in any template and not covered by the
-     report procedure.
-   - `fluid_report` measures contact angles from flat facet normals and
-     wetted area from edge integrals, so it would need checking under
-     quadratic.
+3. **Linear elements by default, and the higher orders the page offers do
+   not run.** Error is dominated by contact-line chords on curved walls.
+   - The Design page's Element order box offers linear, quadratic and
+     lagrange (`designpanels.cpp:580-588`; `generator.cpp:176`, `:740`).
+   - A quadratic or lagrange body design fails at load with `ERROR 1038`,
+     because `symmetric_content` needs `convert_to_quantities` (§6). No test
+     loads such a file; `test_generator.cpp:415` only checks that
+     generation succeeds.
+   - Designs with parametric-boundary contacts (catenoid rings) refuse
+     quadratic at generation (§6).
+   - `fluid_report` measures contact angles from flat facet normals. That is
+     an O(h) estimate, and it is worse on coarse quadratic meshes (§7).
+     Wetted area comes from edge integrals and agrees with the references
+     under quadratic (§6); contact length was not checked.
 4. **General-purpose energy terms emitted unconditionally**
    (`generator.cpp:745-801`, `:831`, `:912`):
    - gravity as a three-component general `facet_vector_integral`, even when
@@ -321,7 +459,9 @@ Ranked by effect on results, then on cost.
    revolved spline walls (template 13).
 8. **`gap_energy` blocks every Hessian route** for tubes and tank rings.
    Their default solves hit the 2000-step cap with a 7° (tube) to 55°
-   (tank-ring wall 3) contact-angle spread.
+   (tank-ring wall 3) contact-angle spread. The generator's own
+   `gap_constant := v` assignment cannot switch it off for a Hessian step:
+   only the single-letter `k v` clears `web.convex_flag` (§5).
 9. **No symmetry reduction.** Axisymmetric or mirror-symmetric designs
    (sessile, pendant, bridges, catenoid, bubble-in-drop) are solved on the
    full 3D domain. A hand file would often model a half or a sector with
@@ -331,8 +471,27 @@ Ranked by effect on results, then on cost.
 10. **A run-time-flexible header costs every run.** Gravity components, bond
     and tension are run-time parameters so that Study can sweep them. That
     flexibility is paid for on every step of every run that does not use it.
+11. **Free bodies have rigid-motion zero modes.** A body touching no wall
+    (double bubble, and the drop on a sphere about the sphere's centre) gives
+    a Hessian with negative or zero directions, so bare `hessian` diverges
+    and `hessian_seek` stalls (§6). Nothing in the generated file pins the
+    rigid motions.
+12. **The only general-purpose accelerators are restricted.** Hessian
+    interleaving and the fixed-scale window are limited to one domed-tank
+    gas case and are labelled "not scientifically qualified"
+    (`designpanels.cpp:729-732`). The page exposes no Hessian polish for any
+    other design, although §6 shows it is the largest single gain.
 
 ## Recommendations
+
+### R0. Make the offered element orders load (one-line fix, do first)
+
+Emit `everything_quantities` in the generated header whenever
+`mesh.order` is not `linear`, and add a test that *loads* a quadratic and a
+lagrange design in the engine and runs `fluid_solve` and `fluid_report`.
+Then teach the generator to emit boundary-parameter midpoints so that
+parametric-boundary designs (catenoid, pinned rims) can use quadratic too.
+Without R0, R2 is unreachable from the Design page.
 
 ### R1. Replace the final converge with a staged schedule that certifies equilibrium
 
@@ -365,12 +524,15 @@ and closed-form wetted areas, and the reported mean angle must be within
 
 ### R2. Offer quadratic as the accuracy route and make it the default for smooth statics
 
-Sequence: generate linear → relax as in R1 → `M 2` → `hessian_seek` /
-`hessian`.
+Measured route (§6): generate quadratic with `refinements = 0`, run the
+approach and the final `g 40`, skip the long converge, then `hessian_seek ×2;
+hessian ×2`. On rows 01, 02, 05, 06, 07 and 11 this took 0.8–7.3 s for
++1e-7 to +2.5e-5 energy error and wetted areas within 0.014 %. The shipped
+defaults take 2–66 s for +1e-4 to +1e-3 and percent-level wetted areas.
 
 Raising order is better than refining. A quadratic solve on the *unrefined*
-seed beat the full default on every smooth single-body template (§2), at 1/10
-of the time or less. The work needed:
+seed beat the full default on every smooth single-body template (§2, §6), at
+1/10 of the time or less. The work needed:
 
 - Teach `fluid_report` to measure angles at quadratic edge midpoints or by
   wall-normal projection, and check wetted area and contact length under
@@ -413,9 +575,21 @@ of the time or less. The work needed:
 
 ### R5. Unblock Hessian for gap-energy designs
 
-Either add a Hessian to `gap_energy` in `src/`, or set `gap_constant := 0`
-for the polish and verify that the guard alone keeps the contact line on the
-wall. The latter is what `stability_check` already does (CC-9).
+`gap_constant := 0` does **not** work: the assignment leaves
+`web.convex_flag` set, and `hessian.c:1651` refuses with ERROR 1604. The
+single-letter `k 0` works (§5). Options, in order of effort:
+
+1. Emit `k 0` / `k <v>` for the polish instead of the assignment. On the
+   flattened tube (16) this gives a stable polish that lowers E 0.61 % and
+   moves the pressure 9 % from the capped default. On the elliptic tube (17)
+   the polish ran away, so each prism shape needs its own gate, and the
+   result must be re-relaxed with `k 1; g 20` before reporting.
+2. Fix the engine so that `gap_constant := v` does what `k v` does
+   (`evalmore.c:654` versus `:450-456`). That is a legacy-C behaviour change:
+   document it and check the zero-vane gates (D-206, D-207, D-225).
+3. Add a Hessian to `gap_energy` in `src/` (method4.c). The engine says this
+   "would need third derivatives" of the constraint; a Gauss-Newton
+   approximation may be enough for a penalty term.
 
 ### R6. Make the Design page show these trade-offs
 
@@ -428,19 +602,34 @@ wall. The latter is what `stability_check` already does (CC-9).
   - the angle residual (mean − prescribed) on each contact;
   - the observable change between the last two refinement levels;
   - an explicit warning when the converge loop hit its step limit. Templates
-    04, 09 and 16 hit the 2000-step cap silently.
+    04, 09, 16 and 17 hit the 2000-step cap silently. The value is already
+    in `gui_converge_steps`; only `fluid/results.cpp` needs to read it.
+
+### R7. Report a second-order contact angle
+
+Replace the flat-facet angle in Results with the two-ring quadratic fit
+(linear meshes) or the curved-patch tangent (quadratic meshes) from §7.
+Compute it in C++ from the published geometry snapshot, not in the Evolver
+command language. On the tested meshes this cut the angle error from
+0.6–1.6° to 0.02–0.09° (linear). Keep the facet value as a resolution
+indicator: the gap between the two is a cheap local error estimate.
+
+### R8. Pin rigid motions before Hessian steps on free bodies
+
+For a body that touches no wall, or one free to rotate about a curved wall's
+centre, fix the translations and rotations (one fixed vertex plus two
+constrained ones, or a centroid constraint) before any Hessian step. Fall
+back to `hessian_seek` only when that is not possible, and do not report a
+Hessian-certified result in that case.
 
 ## Open items for the next session
 
-1. Not yet run, or not read before handoff. Fill the remaining cells in §1
-   and §5 with `template-then-hessian.cmd` and a "default solve, then
-   quadratic polish" variant (the fifth bullet of *How the comparison was
-   run*):
-   - linear Hessian after the default solve for 10, 13, 16 and 17;
-   - quadratic polish after the default solve for 04, 09, 12, 13, 16 and 17.
-
-   Gap-energy templates (09, 16, 17) need `gap_constant := 0` before any
-   Hessian.
+1. Done after the first handoff: linear Hessian after the default solve for
+   10, 13, 16 and 17, and quadratic polish for 04, 12 and 13 (§1, §5).
+   Gap-energy templates need `k 0`, not `gap_constant := 0`
+   ([`gap-off-hessian.cmd`](validation/mesh-audit/gap-off-hessian.cmd)).
+   Still open: why the elliptic tube (17) and the tank ring (09) run away
+   with gap energy off while the flattened tube (16) does not.
 2. Done after the first handoff: `bridge_gravity_ref.py` gives true
    references for rows 05 and 06. They agree with the converged quadratic
    values to 1e-9 and 3e-6.
@@ -460,6 +649,21 @@ wall. The latter is what `stability_check` already does (CC-9).
 6. Zero-vane template 15 took 431 s and 4490 iterations for one fill point
    of the default sweep. Profile it separately; its schedule is governed by
    D-206, D-207 and D-225.
+7. Prototype R0 (header keyword plus a load test) and R2's one-step-converge
+   route in `generator.cpp`. Then rerun §6 through the GUI's own engine
+   path. The `regen_driver.cpp` sweep also ran Q2, Q3 and L2 with the default
+   converge; read those logs or rerun them for the refinement-versus-order
+   trade-off.
+8. Sessile drop: Q1 (4 480 facets) was not more accurate than Q0
+   (+1.0e-6 against +5.0e-7), whereas §2's seed with `M 2` and one `r`
+   reached +5.3e-8. Check whether `integral_order_2d 2` (gravity on curved
+   facets) or the weed/equiangulate steps set that floor.
+9. Test R8 on the double bubble: pin the rigid motions, then run the
+   quadratic Hessian polish, and compare with the +7.9e-6 that `M 2` and
+   `hessian_seek` reached from the relaxed linear state.
+10. Implement R7 in C++ against `angle_est.py`, and check the fit on curved
+    walls (sphere bridge, drop on a sphere) where the wall normal varies
+    along the line.
 
 ## Reproduce
 
@@ -476,6 +680,14 @@ python3 $A/yl.py 0.197078008978199 60 1 sessile      # pendant: ... 90 -1 sessil
 python3 $A/bridge_ref.py 1.3107962043836836 1.441875824822052 45 1   # about 7 minutes
 python3 $A/bridge_gravity_ref.py 0.73320044618783098 0.309569412595007 90 90 1   # under 1 s
 python3 $A/meshq.py gui/fluid/templates/*.fe
+bin/evolver -f $A/gap-off-hessian.cmd gui/fluid/templates/16-flattened-tube.fe < /dev/null | grep -E '^PST|^BODY|fluid_report wall'
+# §6: build evolver-gui-unit with regen_driver.cpp (see its header), then
+REGEN_IN=gui/fluid/templates/02-pendant-drop.fe REGEN_OUT=/tmp/q0c1.fe \
+  REGEN_PATCH='{"mesh":{"order":"quadratic"},"study":{"refinements":0,"convergence_iterations":1}}' \
+  QT_QPA_PLATFORM=offscreen build-gui/gui/bin/evolver-gui-unit regen
+bin/evolver -q -f $A/generated-then-polish.cmd /tmp/q0c1.fe < /dev/null | grep -E '^PST|wetted_area'
+# §7: append  dump "/tmp/s.dmp";  to a run, then
+python3 $A/angle_est.py /tmp/s.dmp 1:0,0,-1        # wall label : normal out of the liquid
 ```
 
 The command files use `t0`/`clock` for CPU time. `ladder-quadratic.cmd`'s
