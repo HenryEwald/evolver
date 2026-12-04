@@ -268,6 +268,13 @@ above the `Coach`.
   a second accent (accent hue + 60°) horizontal gradient, white bold text,
   radius 12. Width 360 dp, clamped 300-420 (`setFixedWidth`), height from
   `sizeHint()`.
+- Icon + text spacing (all roles): icon and label form one centred group with a 6 px gap; never
+  stretch them apart. Padding 0 12 on the text side and 0 10 on the icon side. Buttons in rows
+  keep their natural width (QSizePolicy::Fixed / Maximum horizontally); only list-row commands
+  stretch, and those align left. A trailing icon (Continue →) uses a QToolButton with
+  ToolButtonTextBesideIcon and setLayoutDirection(Qt::RightToLeft), or a QPushButton with the
+  icon placed after the text by the same layout direction. Use the Lucide "arrow-right" /
+  "arrow-left" icons (`gui/resources/icons/lucide/`, through `Theme::icon`), not → / ← glyphs.
 - Drag by the header (not by its buttons). Remember the dragged position per
   target id until the target changes workspace (`draggedFor()`,
   `clearDrag()`).
