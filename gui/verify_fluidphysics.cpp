@@ -149,7 +149,7 @@ int verifyFluidPhysics(Shell &shell,Engine &active,const QString &directory) {
     wait([&]{return probe.stdoutBytes.mid(marker).contains("FM3_RESIDUAL");});auto match=QRegularExpression("FM3_RESIDUAL ([-+0-9.eE]+)").match(QString::fromUtf8(probe.stdoutBytes.mid(marker)));
     check(match.hasMatch()&&match.captured(1).toDouble()<=1e-10,"sphere contact residual <= 1e-10");
     probe.stop();wait([&]{return probe.finished;});save("engine-stdout.txt",probe.stdoutBytes);save("engine-stderr.txt",probe.stderrBytes);
-    shell.design=sessileDesign(60,false);shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);QString why;
+    WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.design=sessileDesign(60,false);shell.designUndo.clear();shell.renderDesign();QString why;
     check(shell.saveDesign(out.filePath("study.evfd"),&why),"design saved: "+why);
     auto tab = [&](QString name) {
         if (name == "Create" || name == "Modify") {

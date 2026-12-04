@@ -517,6 +517,13 @@ void Shell::renderSelection()
         QWidget *page;
         ~ResponsiveSelection(){Responsive::tame(page,page->parentWidget());}
     } responsiveSelection{selectionForm->parentWidget()};
+    // Every published snapshot rebuilds these rows, which used to wipe a
+    // value the user was typing and take the focus away mid-run. A field's
+    // typed text, caret and focus are carried over while the same element is
+    // still selected; an untouched field shows the newly published value.
+    const Responsive::KeepTypedEdits keepTyped(selectionForm->parentWidget(),
+        selection.isSet() ? QString("%1/%2/%3").arg(selection.generation).arg(selection.packedId)
+                                .arg(selection.inverted ? "-" : "+") : QString());
     auto summary = persistentControl<QLabel *>("selectionSummary");
     auto note = persistentControl<QLabel *>("selectionNote");
     while (selectionForm->rowCount()) selectionForm->removeRow(0);
@@ -573,7 +580,9 @@ void Shell::renderSelection()
                     "current revision; it was not edited]");
                 return;
             }
-            dispatch(command(field->text()), "Inspector");
+            // Sent: the next snapshot shows what the engine holds, not the
+            // typed text, even if the engine refused the value.
+            if (dispatch(command(field->text()), "Inspector")) field->setModified(false);
         });
         selectionForm->addRow(caption, field);
     };

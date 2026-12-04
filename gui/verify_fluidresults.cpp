@@ -70,7 +70,7 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
             if(!settle()){check(false,name+" fresh real session ready");return false;}
             check(true,name+" fresh real session ready");
         }
-        shell.design=d;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);QString why;
+        WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.design=d;shell.designUndo.clear();shell.renderDesign();QString why;
         check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" design saved "+why);
         tab("Study");
         click("designStudy_generate");

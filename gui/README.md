@@ -509,6 +509,14 @@ properties, every one of them an on-demand engine answer to a safe-boundary
 `query_state` carrying an `elements` request (D-042). Nothing is inferred from
 the display floats. The page label gives the range shown (`1-50 of 120
 vertices`), and Previous and Next are disabled at the first and last page.
+A value being typed in an editable property field keeps its text, caret and focus
+when a published snapshot rebuilds the panel, while the same element stays selected;
+after Return sends it, the field shows whatever the engine then publishes.
+The Model panel's parameter, body and boundary fields behave the same way within one
+model generation (`Responsive::KeepTypedEdits`).
+The Design Fluid, Mesh, Study and Results docks do the same when a snapshot or the
+sweep refresh rebuilds them: a half-typed value is neither committed to the design
+nor discarded, and it is applied only when its field finishes editing.
 
 A selection is the packed ID inside one `model_generation`, stamped with the
 `state_revision` it was last confirmed at, plus the engine's fingerprint for the
@@ -682,7 +690,10 @@ transform depth and expression, element visibility through the engine's own
 `show_trans` graphics keys, element and front/back colours, opacity,
 element-number labels, back thickness and the curved-edge tolerance. Each
 control is a shared registry action sent through the ordinary dispatcher and
-History; each shows the exact command it will send.
+History; each shows the exact command it will send. The transform depth and
+expression, labels, back thickness and tolerance fields show the published
+value, except one the user has changed and not yet applied: it keeps its value
+until its own button sends it.
 
 The picture follows the engine's published `display` block: facet_colors,
 shading, backcull, interpolated normals, and UNSHOWN/CLEAR

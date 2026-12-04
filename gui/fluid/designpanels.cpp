@@ -126,6 +126,21 @@ void Shell::renderDesignPanels()
         scroll->setUpdatesEnabled(false);
         // A rebuild replaces every control; keep the reader's place and focus.
         const auto view = Responsive::saveView(scroll);
+        // A rebuild caused by engine activity or a sweep refresh, not by a
+        // design edit, keeps a value the user is still typing. After a design
+        // edit the fields show the design, so a refused value reverts.
+        QHash<QString, QPair<QString, int>> typed;
+        if (property("designPanelsKeepTyped").toBool() && scroll->widget()) {
+            for (auto *field : scroll->widget()->findChildren<QLineEdit *>())
+                if (!field->objectName().isEmpty() && !field->isReadOnly() && field->isModified())
+                    typed.insert(field->objectName(), {field->text(), field->cursorPosition()});
+            // takeWidget() moves the focus out of the field being typed in,
+            // and its editingFinished then committed the half-typed value to
+            // the design (with an Undo entry) before the loop below could
+            // disconnect it. Disconnect first; the text is carried over.
+            for (auto child : scroll->widget()->findChildren<QObject *>())
+                QObject::disconnect(child, nullptr, this, nullptr);
+        }
         auto old = scroll->takeWidget();
         if (old) {
             for (auto child : old->findChildren<QObject *>()) {
@@ -150,6 +165,12 @@ void Shell::renderDesignPanels()
         // Attach the finished form once, rather than laying out the visible
         // scroll area again for each control added during a sweep refresh.
         scroll->setWidget(page);
+        for (auto *field : page->findChildren<QLineEdit *>()) {
+            const auto it = typed.constFind(field->objectName());
+            if (it == typed.cend() || field->isReadOnly()) continue;
+            if (field->text() != it->first) { field->setText(it->first); field->setModified(true); }
+            field->setCursorPosition(qMin(it->second, int(field->text().size())));
+        }
         Responsive::restoreView(scroll, view);
         scroll->setUpdatesEnabled(updates);
         renderTimings<<QString("%1 %2 ms exposed %3").arg(dock->objectName()).arg(renderClock.elapsed()-start).arg(!dock->visibleRegion().isEmpty());

@@ -35,6 +35,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
 #include <QListWidget>
 #include <QOpenGLContext>
 #include <QPixmap>
@@ -270,6 +271,20 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
           "the engine publishes the new parameter value");
     check(label("modelParameterState_angle") == "applied",
           "once published, the edit is applied rather than still pending");
+    {
+        // A value being typed survives the rebuild a published snapshot makes.
+        QPointer<QLineEdit> typing = field("modelParameter_angle");
+        if (typing) { typing->setFocus(); typing->selectAll(); QTest::keyClicks(typing, "45"); }
+        const int records = historyCount();
+        check(typing && typing->isModified() && shell.dispatch("print 2+2", "Review") && ready(),
+              "an unrelated command runs while a parameter value is being typed");
+        settle();
+        auto rebuilt = field("modelParameter_angle");
+        check(rebuilt && !typing && rebuilt->text() == "45" && rebuilt->hasFocus() &&
+              historyCount() == records + 1 && parameter("angle").value("value").toString() == "60",
+              "the rebuilt parameter field keeps the typed 45 and focus, and sends nothing");
+        if (rebuilt) { rebuilt->setText("60"); rebuilt->setModified(false); }
+    }
     // The same edit typed by hand reaches the same published value.
     type("angle := 90");
     check(ready(), "the typed spelling of the same edit runs");

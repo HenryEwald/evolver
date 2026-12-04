@@ -283,9 +283,15 @@ void Shell::buildDisplayPanel()
     periodicForm->addRow(modeApply);
     auto depth=new QSpinBox; depth->setObjectName("displayTransformDepth");
     depth->setRange(0,12);
+    // A value the user changed is not overwritten by the next snapshot
+    // until its own Apply sends it (renderDisplay).
+    connect(depth,&QSpinBox::valueChanged,this,[this,depth] {
+        if(!displayRefreshing) depth->setProperty("userEdited",true);
+    });
     auto depthApply=new QPushButton("Generate transforms");
     depthApply->setObjectName("displayTransformDepthApply");
     connect(depthApply,&QPushButton::clicked,this,[this,depth] {
+        depth->setProperty("userEdited",false);
         runDisplayAction("display.transform_depth",
             {{"depth",QString::number(depth->value())}},"Display panel");
     });
@@ -295,6 +301,7 @@ void Shell::buildDisplayPanel()
     auto exprApply=new QPushButton("Generate from expression");
     exprApply->setObjectName("displayTransformExprApply");
     connect(exprApply,&QPushButton::clicked,this,[this,expression] {
+        expression->setModified(false);
         runDisplayAction("display.transform_expr",
             {{"expression",expression->text()}},"Display panel");
     });
@@ -333,8 +340,12 @@ void Shell::buildDisplayPanel()
     auto appearanceBox=new QVBoxLayout(appearance);
     auto labels=new QComboBox; labels->setObjectName("displayLabels");
     labels->addItems({"off","on"});
+    connect(labels,&QComboBox::currentIndexChanged,this,[this,labels] {
+        if(!displayRefreshing) labels->setProperty("userEdited",true);
+    });
     auto labelApply=new QPushButton("Apply labels"); labelApply->setObjectName("displayLabelsApply");
     connect(labelApply,&QPushButton::clicked,this,[this,labels] {
+        labels->setProperty("userEdited",false);
         runDisplayAction("display.labels",{{"state",labels->currentText()}},"Display panel");
     });
     auto labelRow=new QFormLayout;
@@ -363,6 +374,7 @@ void Shell::buildDisplayPanel()
     auto thicknessApply=new QPushButton("Set back thickness");
     thicknessApply->setObjectName("displayThicknessApply");
     connect(thicknessApply,&QPushButton::clicked,this,[this,thickness] {
+        thickness->setModified(false);
         runDisplayAction("display.thickness",{{"value",thickness->text()}},"Display panel");
     });
     labelRow->addRow("Facet back thickness:",thickness);
@@ -371,6 +383,7 @@ void Shell::buildDisplayPanel()
     auto toleranceApply=new QPushButton("Set curved-edge tolerance");
     toleranceApply->setObjectName("displayCurveToleranceApply");
     connect(toleranceApply,&QPushButton::clicked,this,[this,tolerance] {
+        tolerance->setModified(false);
         runDisplayAction("display.string_curve_tolerance",
             {{"value",tolerance->text()}},"Display panel");
     });
@@ -586,16 +599,21 @@ void Shell::renderDisplay()
         :"Unavailable: capability torus is false for the loaded model.");
 
     if(have) {
-        persistentControl<QSpinBox *>("displayTransformDepth")
-            ->setValue(block.value("transform_depth").toString().toInt());
-        persistentControl<QLineEdit *>("displayTransformExpr")
-            ->setText(block.value("transform_expr").toString());
-        persistentControl<QLineEdit *>("displayThickness")
-            ->setText(block.value("thickness").toString());
-        persistentControl<QLineEdit *>("displayCurveTolerance")
-            ->setText(block.value("string_curve_tolerance").toString());
-        persistentControl<QComboBox *>("displayLabels")
-            ->setCurrentText(block.value("labels").toString()=="id"?"on":"off");
+        // A field the user has changed since the last snapshot keeps its value
+        // until its Apply sends it; otherwise it shows the published value.
+        auto showText=[&](const char *name,const char *key) {
+            auto field=persistentControl<QLineEdit *>(name);
+            if(!field->isModified()) field->setText(block.value(QLatin1String(key)).toString());
+        };
+        auto depth=persistentControl<QSpinBox *>("displayTransformDepth");
+        if(!depth->property("userEdited").toBool())
+            depth->setValue(block.value("transform_depth").toString().toInt());
+        showText("displayTransformExpr","transform_expr");
+        showText("displayThickness","thickness");
+        showText("displayCurveTolerance","string_curve_tolerance");
+        auto labels=persistentControl<QComboBox *>("displayLabels");
+        if(!labels->property("userEdited").toBool())
+            labels->setCurrentText(block.value("labels").toString()=="id"?"on":"off");
     }
 
     for(const auto &item : checkToggles()) {

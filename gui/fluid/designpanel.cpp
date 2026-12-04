@@ -1111,7 +1111,7 @@ bool Shell::detachDesignStudy()
     const QString text=Ide::DocumentState::fromBytes(source).text();
     editorWorkspace->newDocument(text,false,title);
     loadedDesignHash.clear();loadedDesignPath.clear();loadedDesignGeneration=0;
-    ghostCandidatePath.clear();ghostCandidateGeneration=0;viewport->setGhostScene({});
+    ghostCandidatePath.clear();ghostCandidateGeneration=0;ghostCheckedGeneration=0;ghostFileDesignHash.clear();ghostFileHeader.clear();viewport->setGhostScene({});
     selectWorkspace(Workspace::Editor);
     // A tutorial step completes only when the Editor shows exactly this
     // design's source (tutorial plan milestone 4).
@@ -1143,17 +1143,27 @@ Fluid::LifecycleFacts Shell::designFacts() const
 void Shell::refreshDesignGhosts()
 {
     if(!engine||!engine->haveState||!engine->stateValues.value("model_present").toBool()) {loadedDesignHash.clear();loadedDesignGeneration=0;viewport->setGhostScene({});return;}
-    if(loadedDesignGeneration!=engine->stateGeneration) {
-        loadedDesignHash.clear();loadedDesignGeneration=0;
-        QFile file(ghostCandidateGeneration==engine->stateGeneration?ghostCandidatePath:QString());
-        if(file.open(QIODevice::ReadOnly)) {
+    // Read the loaded file once per model generation. A model that is not
+    // this design never sets loadedDesignGeneration, so the file used to be
+    // read and parsed again on every published snapshot, including each
+    // iteration of a run.
+    if(ghostCheckedGeneration!=engine->stateGeneration) {
+        ghostCheckedGeneration=engine->stateGeneration;
+        ghostFileDesignHash.clear();ghostFileHeader.clear();
+        const QString path=ghostCandidateGeneration==engine->stateGeneration?ghostCandidatePath:QString();
+        QFile file(path);
+        if(!path.isEmpty() && file.open(QIODevice::ReadOnly)) {
             const auto read=Fluid::readDesignFile(file.readAll());
             file.seek(0);
-            const auto line=QString::fromUtf8(file.readLine(256)).trimmed();
-            if(read.design) {
-                if(read.design->sha256Hex()==design.sha256Hex()) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
-            } else if(line=="// evolver-fluid-design "+design.id+" sha256 "+design.sha256Hex()) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
+            if(read.design) ghostFileDesignHash=read.design->sha256Hex();
+            else ghostFileHeader=QString::fromUtf8(file.readLine(256)).trimmed();
         }
+    }
+    if(loadedDesignGeneration!=engine->stateGeneration) {
+        loadedDesignHash.clear();loadedDesignGeneration=0;
+        const bool matches=!ghostFileDesignHash.isEmpty()?ghostFileDesignHash==design.sha256Hex():
+            !ghostFileHeader.isEmpty() && ghostFileHeader=="// evolver-fluid-design "+design.id+" sha256 "+design.sha256Hex();
+        if(matches) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
     }
     if(loadedDesignHash!=design.sha256Hex()||loadedDesignGeneration!=engine->stateGeneration){viewport->setGhostScene({});return;}
     if(!generatedStudy||generatedDesignHash!=loadedDesignHash){generatedStudy=Fluid::generate(design);generatedDesignHash=design.sha256Hex();}

@@ -14,14 +14,6 @@ known baseline failures. Stop (k/n) stays "Stop" until the engine publishes
 iteration counts. [Evidence](validation/motion/checks.txt). Native builds,
 routes and `bin/` copies are blocked.
 
-Tutorial overlay coach (2026-12-02, D-251, approved, not started). A floating
-coach card with a spotlight replaces the Tutorial dock as the default, across
-Evolve, Editor and Design. Lesson format 2 adds tours, quizzes, choice and card
-blanks, and try-it checks with pass or retry. A worked Problem 5 end-drop
-lesson is included. See [the plan](tutorial-preview/overlay-coach-plan.md),
-[the mockup](tutorial-preview/overlay-coach-mockup.html) and
-[19 task cards](tutorial-preview/overlay-coach-tasks.md), branch
-`feat/tutorial-coach`. Next: Task 1, the native milestone-5 records.
 Tutorial overlay coach (D-251, milestones 6-8 built on `feat/tutorial-coach`,
 2026-12-03). Lessons play in a coach card with a ring and a dimming scrim,
 across Evolve, Editor and Design, with pills, a lesson chip and map, and the

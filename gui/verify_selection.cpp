@@ -27,6 +27,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
+#include <QPointer>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPlainTextEdit>
@@ -404,6 +405,21 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
     check(shell.selection.isSet() && !shell.selectionStale &&
           shell.selectionEntry.value("coordinates").toArray().at(1).toString() == "0.625",
           "a typed edit is reconciled into the same inspector, without re-picking");
+    {
+        // A value being typed survives a snapshot that rebuilds the form.
+        QPointer<QLineEdit> z = shell.findChild<QLineEdit *>("selectionCoordinate_z");
+        if (z) { z->setFocus(); z->selectAll(); QTest::keyClicks(z, "0.12"); }
+        const int records = shell.historyRecords.size();
+        check(z && z->isModified() && shell.dispatch("print 1+1", "Review") && ready(),
+              "an unrelated command runs while a z value is being typed");
+        settle();
+        auto rebuilt = shell.findChild<QLineEdit *>("selectionCoordinate_z");
+        check(rebuilt && rebuilt != z.data() && rebuilt->text() == "0.12" && rebuilt->hasFocus() &&
+              rebuilt->cursorPosition() == 4 && shell.historyRecords.size() == records + 1,
+              "the rebuilt field keeps the typed text, caret and focus, and sends nothing ("+
+              (rebuilt ? rebuilt->text() : QString()) + ")");
+        if (rebuilt) { rebuilt->setText(shell.selectionEntry.value("coordinates").toArray().at(2).toString()); rebuilt->setModified(false); }
+    }
     // A body target is the phase-10 editable property, now on the selection.
     if (types) types->setCurrentIndex(ElementKey::Body);
     settle();

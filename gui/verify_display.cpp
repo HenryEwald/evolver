@@ -21,6 +21,7 @@
 #include <QOpenGLContext>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTextStream>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -420,6 +421,35 @@ int verifyDisplay(Shell &shell,Engine &engine,const QString &directory)
           "the flag returned to the state the engine started in");
     check(shell.lastDispatched=="show_trans \"e\"",
           "the control sent exactly the engine's own graphics command");
+
+    // ---- 12. a value being edited survives the next snapshot --------------
+    // renderDisplay refreshed every field from each published snapshot, so a
+    // value typed before pressing its Apply was replaced, and Apply then sent
+    // the engine's old value.
+    auto thickness=shell.findChild<QLineEdit *>("displayThickness");
+    auto depth=shell.findChild<QSpinBox *>("displayTransformDepth");
+    check(thickness && depth,"the thickness and transform-depth fields exist");
+    if(thickness && depth) {
+        thickness->setFocus(); thickness->selectAll();
+        QTest::keyClicks(thickness,"0.25");
+        depth->setValue(depth->value()==3?4:3);
+        const int wanted=depth->value();
+        const auto revision=engine.stateRevision;
+        check(typed("g 1") && wait([&] { return engine.stateRevision>revision; }),
+              "a command publishes a new snapshot while the fields are edited"); settle();
+        check(thickness->text()=="0.25" && thickness->isModified() && depth->value()==wanted,
+              "edited display values are kept across a published snapshot");
+        shell.findChild<QPushButton *>("displayThicknessApply")->click();
+        check(ready() && std::abs(display().value("thickness").toString().toDouble()-0.25)<1e-12,
+              "Apply sends the edited thickness, not the engine's old value"); settle();
+        check(!thickness->isModified() &&
+              std::abs(thickness->text().toDouble()-0.25)<1e-12,
+              "after Apply the field follows the published value again");
+        depth->setProperty("userEdited",false);
+        check(typed("g 1"),"a further command completes"); settle();
+        check(depth->value()==display().value("transform_depth").toString().toInt(),
+              "an unedited field shows the published value");
+    }
 
     log << (passed?"ALL PASS\n":"FAILURES\n");
     QFile transcript(directory+"/transcript.txt");

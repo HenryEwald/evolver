@@ -35,3 +35,48 @@ Second round (same environment):
   gui-unit (RelWithDebInfo, full run): 300 suites, 10455 passed, 28 failed. The 28 failures are
     fluidSiEmissionCompatibility 13, generatorGradient 14 and fluidZeroVaneEquivalence 1. These
     Windows byte/SHA-256 baselines are the same 28 recorded in validation/tutorial-practice/checks.txt.
+
+Third round (after the merge into main):
+  Status bar: the engine status handler cleared every message on each submit and command_finished.
+  A control's note, such as why a loaded design draws nothing, was erased as soon as its own command
+  finished. The handler now clears only messages it showed, plus other messages after 10 s.
+  console 51/57: the new check passes, and the same 6 baseline failures remain. workflow 64/66.
+  qa-forms 11/11. qa-pairwise passed every check it reached (5/5) but hit the 900 s runner limit.
+  Design ghosts: refreshDesignGhosts re-read and re-parsed the loaded model file on every snapshot
+  when the model was not the open design. It now reads the file once per generation.
+  fluid-physics 164/170 with the change and 164/170 with the original logic. The same 6 failures
+  (provenance, ghost walls, Program solve route) appear in both, so they are environmental.
+  Inspector: every snapshot rebuilt the Selection form, which discarded a value being typed and
+  took the focus. Typed text, caret and focus are now kept while the same element stays selected.
+  selection 88/90: both new checks pass, and the 2 native-window/hardware-GL failures remain.
+  Model panel: the same rebuild discarded parameter, body and boundary values being typed. The shared
+  Responsive::KeepTypedEdits now covers both panels. model 100/102 and selection 88/90: all new
+  checks pass, and the 2 native-window/hardware-GL failures remain. workspace-navigation 178/178.
+  Design panels: an engine-driven rebuild of the Fluid, Mesh, Study and Results docks called
+  takeWidget() while a field was being typed in. The focus-out fired editingFinished and committed
+  the half-typed value, with an Undo entry, before the signals were disconnected. Rebuilds driven by
+  snapshots and the sweep timer now disconnect first and carry the typed text over.
+  critical-fill 30/39: the new checks pass (typed "7" survives, design cap stays 6000), and the same
+  9 failures appear with the original files. design-workspace 124/128, design-commands 301/305,
+  design-datafile 67/70 and fluid-sweep 10/15 give identical failures with and without the change.
+  gui-unit (O2): 300 suites, 10455 passed, the same 28 Windows byte-baseline failures.
+  Display dock: every snapshot rewrote the transform depth, expression, labels, back thickness and
+  curved-edge tolerance fields from published state. A value typed before pressing its button was
+  replaced, and the button then sent the engine's old value. Changed fields are now kept until
+  their own button sends them. display 81/81 with the change; with the original display.cpp the
+  3 new checks fail (78/81). display-entry 83/91 and display-text 79/82 give identical failures
+  with and without the change (CLI comparison and colorfile resource checks).
+  Analysis lists: each snapshot cleared and refilled the quantity and method lists, so a row
+  highlighted by the model tree's Show in Analysis, and the scroll position, were lost on the next
+  command. The highlighted row (by name) and the scroll position are now kept. analysis 42/42; with
+  the original analysis.cpp the new check fails (41/42). model-tree 58/61 (native-window,
+  hardware-GL and hover-time floor only).
+  Route set-up order: since 3311442 (share datafile opens) entering Design opens the live datafile
+  when the Design document is clean. fluid-sweep, fluid-physics, fluid-results and fluid-multiphase
+  assigned their fixture design and cleared Undo before switching to Design, so the startup
+  fe/cube.fe replaced the fixture. These routes now switch to Design first, then assign the
+  fixture. fluid-physics 170/170 (was 164/170; the 6 failures noted above as environmental were
+  this ordering, including the ghost-wall checks). fluid-sweep 44/49 (was 10/15; remaining: 4 need
+  the plain CLI, which this container lacks, and the plot check, whose plot lies outside the
+  scrolled Results viewport in a 1600x960 Xvfb window, so repaint() never paints it).
+  fluid-multiphase 69/71 and fluid-results 189/205: every failure is a fresh-CLI replay check.

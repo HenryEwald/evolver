@@ -65,7 +65,7 @@ int verifyFluidMultiphase(Shell &shell,Engine &engine,const QString &directory) 
     auto printed=[&](QString commandText,QString marker)->QString{QString text;const auto previous=engine.printed;engine.printed=[&text,previous](const QString &chunk){text+=chunk;if(previous)previous(chunk);};
         check(command(commandText),marker+" explicit engine print");check(wait([&]{return text.contains(marker);}),marker+" print complete");QTest::qWait(150);engine.printed=previous;save(marker+".txt",text.toUtf8());return text;};
     auto install=[&](const FluidDesign &d,QString name)->std::optional<GeneratedStudy>{
-        shell.design=d;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.renderDesign();QString why;
+        WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.design=d;shell.designUndo.clear();shell.renderDesign();QString why;
         check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" design saved: "+why);
         const bool generated=shell.generateDesignStudy();check(generated,name+" production Generate: "+(shell.generatedStudy?shell.generatedStudy->errors.join("; "):shell.studyStatus));
         if(!shell.generatedStudy||!shell.generatedStudy->errors.isEmpty())return {};
@@ -83,7 +83,7 @@ int verifyFluidMultiphase(Shell &shell,Engine &engine,const QString &directory) 
         return s;
     };
     auto tank=baseDesign();Feature wall;wall.id=Authoring::newAuthorId();wall.name="Tank";wall.role=Role::Wall;wall.kind=FeatureKind::CylinderTank;wall.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};tank.features={wall};
-    shell.design=tank;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.renderDesign();
+    WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.design=tank;shell.designUndo.clear();shell.renderDesign();
     shell.showDesignPanel("Fluid setup");
     shell.renderDesignPanels();
     auto height=shell.findChild<QLineEdit *>("designFillHeight");auto fraction=shell.findChild<QCheckBox *>("designFillFraction");auto fill=shell.findChild<QPushButton *>("designFillTankButton");

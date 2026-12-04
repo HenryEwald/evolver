@@ -144,6 +144,11 @@ confirm the selection again. Reloading cannot silently reuse an old ID.</li>
 shows its reason, including absent optional builds and demonstrated engine
 defects. The viewport is an approximation of the engine's display primitives;
 use the reported coordinates and quantities for numerical work.</p>
+<p>A value you are typing in a panel is not lost when the engine publishes new
+state, for example while an evolution runs. The Inspector and Model fields keep
+the typed text, caret and focus; the Display fields keep a changed value until
+their own button sends it; and the Design Fluid, Mesh, Study and Results fields
+commit only when you finish editing them.</p>
 
 <h2 id="editor">Edit a datafile in Editor</h2>
 <p>Editor is the workspace for writing <code>.fe</code> datafiles and

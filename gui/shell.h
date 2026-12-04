@@ -285,6 +285,10 @@ public:
     std::optional<Fluid::GeneratedStudy> generatedStudy;
     QString generatedDesignHash,loadedDesignPath,loadedDesignHash,studyStatus;
     quint64 loadedDesignGeneration=0,ghostCandidateGeneration=0;
+    // What the loaded file says about its design, read once per model
+    // generation: the embedded design's hash, or the generated header line.
+    quint64 ghostCheckedGeneration=0;
+    QString ghostFileDesignHash,ghostFileHeader;
     QString ghostCandidatePath;
     QPointer<Authoring::DisposableValidation> studyValidation;
     bool generateDesignStudy();

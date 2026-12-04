@@ -42,7 +42,7 @@ int verifyFluidSweep(Shell &shell,Engine &engine,const QString &directory)
     bubble.dims={{"width","0.2"},{"depth","0.2"},{"height","0.2"}};
     d.features={tank,bubble};d.angles={{bubble.fluid,tank.id,"0"}};
     d.parameters.append({Authoring::newAuthorId(),"probe","0",true});
-    shell.design=d;shell.designUndo.clear();WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.showDesignPanel("Study");
+    WorkspaceEvidence::selector(shell)->setCurrentIndex(2);shell.design=d;shell.designUndo.clear();shell.renderDesign();shell.showDesignPanel("Study");
     const auto energy=engine.stateValues["total_energy"];
     const auto revision=engine.stateRevision;
     click("designStudySweep");auto dialog=shell.findChild<QDialog *>("designSweepDialog");
