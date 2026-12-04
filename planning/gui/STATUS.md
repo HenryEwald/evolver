@@ -14,6 +14,15 @@ known baseline failures. Stop (k/n) stays "Stop" until the engine publishes
 iteration counts. [Evidence](validation/motion/checks.txt). Native builds,
 routes and `bin/` copies are blocked.
 
+Merged into main 2026-12-04 with D-252 motion and origin/main. Windows kit
+(Qt 6.8.3, MinGW 13.1) on the merged tree: gui-unit 312 suites, 10747 passed,
+0 failed; tutorial-p5 52/52, motion 44/44 (on retry), console 57/57,
+navigation 142/142; fluid-templates 332/332 before the main merge (on retry).
+tutorial-coach 121/122: check 69 fails at 150% desktop scale because the
+Inspector rows `Total energy` and `stateFacets` are scrolled below the dock in
+a 1600x960 window, and `evolve.inspector:` resolves only visible rows (Show
+target does not scroll the Inspector). Open follow-up.
+
 Tutorial overlay coach (D-251, milestones 6-8 built on `feat/tutorial-coach`,
 2026-12-03). Lessons play in a coach card with a ring and a dimming scrim,
 across Evolve, Editor and Design, with pills, a lesson chip and map, and the
