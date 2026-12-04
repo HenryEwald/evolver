@@ -112,8 +112,8 @@ added.
 | 02 pendant, Bo 1, 90° | 15 360 | 65.9 s | 500 steps | +2.5e-4 | +6.4e-5 | wet area +2.2 %, height −2.2 % |
 | 03 inclined, pinned rim, 20° | 13 392 | 89.6 s | 880 steps | +1.6e-4 (q-ref) | +8.8e-5 | — |
 | 04 drop on sphere, 90° | 4 480 | 111.9 s | **2000-step cap** | +1.6e-3 | +3.0e-4 | wet area +8.2 %, pressure +0.48 %, angle 88.5° |
-| 05 plate bridge, gravity | 5 888 | 59.8 s | 1390 steps | +1.2e-4 (q-ref) | +9.8e-5 | angle 89.91° (target 90) |
-| 06 rod bridge, gravity | 3 328 | 2.2 s | 35 steps | +1.1e-3 (q-ref) | +1.1e-3 | angle 61.5° on the plate (target 60) even after Hessian: the facet-normal angle estimator has an O(h) bias |
+| 05 plate bridge, Bo 1, 90° | 5 888 | 59.8 s | 1390 steps | +1.2e-4 | +9.8e-5 | bottom wet area −1.41 % → −0.04 % after Hessian; top +1.81 % → −0.02 %. Energy looked converged, the footprint was not |
+| 06 rod bridge, Bo 1, 60° | 3 328 | 2.2 s | 35 steps | +1.12e-3 | +1.11e-3 | plate wet area −0.44 % (−0.14 % after Hessian); pressure −3.3 % after Hessian (small P, cancellation); angle 61.5° on the plate (target 60) even after Hessian: the facet-normal angle estimator has an O(h) bias |
 | 07 sphere bridge, 0 g, 45° | 4 320 | 9.1 s | 12 steps | +9.5e-4 | +9.5e-4 | pressure +0.26 %, angle 45.6° |
 | 08 solder column, pinned | 12 096 | 4.3 s | 1 step | −6.6e-5 (q-ref) | −6.6e-5; linear Hessian wanders ±1e-6 | seed volume 39 % above target; quadratic polish gives 0.3878361 |
 | 09 tank ring | 3 528 | 128.8 s | **2000-step cap** | — | gap energy: no Hessian | angle on wall 3 spans 7.2–62.3° (target 45) |
@@ -441,9 +441,9 @@ wall. The latter is what `stability_check` already does (CC-9).
 
    Gap-energy templates (09, 16, 17) need `gap_constant := 0` before any
    Hessian.
-2. Compute a gravity liquid-bridge reference (two plates, θ = 90°, and the
-   rod end) by extending `yl.py`, to turn the q-ref rows 05 and 06 into true
-   references.
+2. Done after the first handoff: `bridge_gravity_ref.py` gives true
+   references for rows 05 and 06. They agree with the converged quadratic
+   values to 1e-9 and 3e-6.
 3. Template 13 spline tank: compute the axisymmetric reference for the fill
    meniscus and decide whether the linear or the quadratic result is right.
    The quadratic is 4.5e-3 *higher* than the linear default.
@@ -474,6 +474,7 @@ bin/evolver -f $A/template-seed-quadratic.cmd gui/fluid/templates/07-sphere-brid
 python3 $A/mkcap.py 0.197078008978199 60 1 /tmp/sessile.fe && bin/evolver -f $A/ladder-linear.cmd /tmp/sessile.fe < /dev/null | grep LEVEL
 python3 $A/yl.py 0.197078008978199 60 1 sessile      # pendant: ... 90 -1 sessile
 python3 $A/bridge_ref.py 1.3107962043836836 1.441875824822052 45 1   # about 7 minutes
+python3 $A/bridge_gravity_ref.py 0.73320044618783098 0.309569412595007 90 90 1   # under 1 s
 python3 $A/meshq.py gui/fluid/templates/*.fe
 ```
 
@@ -500,3 +501,12 @@ The closed-form references, all in model units with tension 1:
     height 0.469564573561.
 - **Sphere bridge** (`bridge_ref.py`): E = 0.821611847643,
   P = 0.96125770488, both wetted caps together 4.53983124131.
+- **Gravity bridges between horizontal planes** (`bridge_gravity_ref.py`,
+  Newton continuation in Bond number; checked against the zero-g cylinder
+  to 1e-16).
+  - Plate bridge (H 0.733200446, V 0.309569413, 90°/90°, Bo 1):
+    E = 1.79892062909, P(z=0) = 3.0965256072, wetted areas bottom
+    0.486681668872 and top 0.359018939793.
+  - Rod bridge (H 0.366600223, V 0.154784706, 60°/60°, Bo 1):
+    E = 0.411847669467, P(z=0) = 0.0672734500791, wetted areas plate
+    0.511269097322 and rod end 0.497999105984.
