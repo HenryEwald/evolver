@@ -489,7 +489,7 @@ void Player::renderCard()
         }
         if (context_ == Context::None) {
             const bool attached = exercise_ && exercise_->alive();
-            if (kind == "read") {
+            if (kind == "read" || kind == "recap") {   // both complete on continue
                 card_->setPrimary(session_.viewed() + 1 == total ? "Finish" : "Next", current);
                 primaryAction_ = [this] { continueStep(); };
             } else if (kind == "action") {

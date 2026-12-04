@@ -1233,6 +1233,15 @@ void Player::revealTarget()
                              : t.startsWith(QLatin1String("evolve.inspector:")) ? QString("inspector") : QString();
         if (t.startsWith(QLatin1String("editor.line:"))) {
             if (host_.openDocument && !practiceDocument().isEmpty()) host_.openDocument(practiceDocument(), nullptr);
+            // Scroll the line into view, a third from the top; the caret and
+            // the text stay as the learner left them.
+            if (auto *editor = host_.editorFor ? host_.editorFor(practiceDocument()) : nullptr) {
+                using SB = QsciScintillaBase;
+                const long line = qMax(0L, targetParameter(t).toLong() - 1);
+                const long shown = editor->SendScintilla(SB::SCI_VISIBLEFROMDOCLINE, (unsigned long)line);
+                const long rows = editor->SendScintilla(SB::SCI_LINESONSCREEN);
+                editor->SendScintilla(SB::SCI_SETFIRSTVISIBLELINE, (unsigned long)qMax(0L, shown - rows / 3));
+            }
             return;
         }
         for (auto *c : host_.window->findChildren<QWidget *>(name))
