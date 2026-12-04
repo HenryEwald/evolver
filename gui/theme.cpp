@@ -97,7 +97,7 @@ void Theme::apply(QApplication &app)
         auto ring = new FocusRing(&app);
         QObject::connect(&app, &QApplication::focusChanged, ring, [ring](QWidget *old, QWidget *now) { ring->focusChanged(old, now); });
     }
-    if(!app.style() || app.style()->objectName().compare("fusion",Qt::CaseInsensitive)!=0)app.setStyle("Fusion");
+    if(!app.property("motionStyle").toBool() && (!app.style() || app.style()->objectName().compare("fusion",Qt::CaseInsensitive)!=0))app.setStyle("Fusion");
     const auto &t = tokens(current());
     QPalette palette;
     palette.setColor(QPalette::Window, t.window);
@@ -150,7 +150,8 @@ void Theme::apply(QApplication &app)
         // D-244: the fixed workspace bar; the current workspace is text plus a fill.
         "QWidget#workspaceBar { background: %7; border-bottom: 1px solid %3; }"
         "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"] { padding: 3px 10px; font-weight: 600; color: %4; border: 1px solid transparent; }"
-        "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:hover { color: %1; background: %2; }"
+        // D-252: MotionStyle paints these hover fills, fading them; the sheet keeps the text colour.
+        "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:hover { color: %1; background: transparent; }"
         "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:checked { color: %1; background: %11; }"
         "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:focus { border: 1px solid %5; }"
         "QWidget#workspaceBar QLabel[mutedText=\"true\"] { color: %4; }"
@@ -164,13 +165,12 @@ void Theme::apply(QApplication &app)
         "QPushButton[railRow=\"true\"] { text-align: left; padding: 5px 8px 5px 6px; color: %1; background: transparent;"
         " border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 3px; }"
         "QFrame#evolvePanelRail[compact=\"true\"] QPushButton[railRow=\"true\"] { padding-top: 3px; padding-bottom: 3px; }"
-        "QPushButton[railRow=\"true\"]:hover { background: %2; }"
         "QPushButton[railRow=\"true\"]:checked { background: %11; border-left-color: %5; }"
         "QPushButton[railRow=\"true\"]:focus { border-color: %5; }"
         "QPushButton[railRow=\"true\"]:disabled { color: %4; }"
         "QToolBar#evolveDrawer { background: %7; border-top: 1px solid %3; spacing: 4px; padding: 1px 4px; }"
         "QToolBar#evolveDrawer QToolButton { padding: 3px 8px; color: %1; border: 1px solid transparent; border-top: 2px solid transparent; }"
-        "QToolBar#evolveDrawer QToolButton:hover { background: %2; }"
+        "QToolBar#evolveDrawer QToolButton:hover { background: transparent; }"
         "QToolBar#evolveDrawer QToolButton:checked { background: %11; border-top-color: %5; }"
         "QToolBar#evolveDrawer QToolButton:focus { border-color: %5; }")
         .arg(t.text.name()).arg(t.raised.name()).arg(t.border.name()).arg(t.mutedText.name())

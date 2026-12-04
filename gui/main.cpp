@@ -4,6 +4,7 @@
 #include "install.h"
 #include "theme.h"
 #include "motion.h"
+#include "motionstyle.h"
 #include "startup.h"
 #include <QSettings>
 #include <QStyleHints>
@@ -165,6 +166,9 @@ int main(int argc, char **argv)
     const auto scheme=verifying?QString("system"):themeSettings.value("theme","system").toString();
     Theme::setOverride(scheme=="dark"?std::optional<Theme::Scheme>(Theme::Scheme::Dark):
         scheme=="light"?std::optional<Theme::Scheme>(Theme::Scheme::Light):std::nullopt);
+    // D-252 phase 4: a proxy over Fusion fades hover fills; Theme keeps it.
+    app.setStyle(new MotionStyle);
+    app.setProperty("motionStyle", true);
     Theme::apply(app);
     // D-252: every verification route runs with interface motion Off, so no
     // pixel or timing assertion depends on an animation; --verify-motion

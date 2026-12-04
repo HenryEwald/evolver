@@ -60,6 +60,8 @@ public:
     void setDrawerCollapsed(bool collapsed);
     bool panelCollapsed() const;
     bool drawerCollapsed() const;
+    // D-252 QoL 5: sizes a double-clicked separator restores.
+    static constexpr int DefaultPanelWidth=360, DefaultDrawerHeight=180;
     QDockWidget *activePanel() const;
     QDockWidget *activeDrawer() const;
     QAbstractButton *selector(const QString &dockName) const { return rows.value(dockName); }
@@ -99,6 +101,7 @@ private:
 
     // D-252: grows a just-opened dock from a sliver to its remembered size.
     void growDock(QDockWidget *dock,Qt::Orientation orientation,int size);
+    void resetDock(QDockWidget *dock,Qt::Orientation orientation,int size);
     // Runs swap with the outgoing pane crossfading over the incoming one.
     void swapPane(QDockWidget *outgoing,const std::function<void()> &swap);
     SelectionIndicator *edge=nullptr, *line=nullptr;

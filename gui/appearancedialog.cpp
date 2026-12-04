@@ -1,6 +1,7 @@
 // gui/appearancedialog.cpp
 #include "appearancedialog.h"
 #include "motion.h"
+#include "motionstyle.h"
 #include "theme.h"
 #include <QComboBox>
 #include <QDialog>
@@ -109,5 +110,6 @@ bool editAppearance(QWidget *parent)
         Motion::savePreference(setting);
         Motion::applyPreference();
     }
+    MotionStyle::modeChanged();
     return true;
 }

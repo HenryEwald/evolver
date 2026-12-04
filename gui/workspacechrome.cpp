@@ -549,6 +549,18 @@ void WorkspaceChrome::growDock(QDockWidget *d,Qt::Orientation orientation,int si
         });
 }
 
+void WorkspaceChrome::resetDock(QDockWidget *d,Qt::Orientation orientation,int size)
+{
+    QPointer<QDockWidget> target(d);
+    Shell *owner=&shell;
+    const int from=orientation==Qt::Horizontal?d->width():d->height();
+    Motion::animate(d,orientation==Qt::Horizontal?"dockWidth":"dockHeight",from,size,
+        Motion::duration(Motion::Standard,true),Motion::inOut(),
+        [target,owner,orientation](const QVariant &v) {
+            if(target && target->isVisible()) owner->resizeDocks({target.data()},{v.toInt()},orientation);
+        });
+}
+
 void WorkspaceChrome::swapPane(QDockWidget *outgoing,const std::function<void()> &swap)
 {
     // D-252 S3/S4: the outgoing pane's grab fades out (Standard x0.7) and
@@ -668,6 +680,19 @@ bool WorkspaceChrome::eventFilter(QObject *object,QEvent *event)
             raising=false;
         }
         return false;
+    }
+    // D-252 QoL 5: double-clicking the separator of the panel or drawer
+    // restores its default size (360 px wide, 180 px tall), eased.
+    if(object==&shell && event->type()==QEvent::MouseButtonDblClick && evolve()) {
+        const auto shape=shell.cursor().shape();
+        QDockWidget *target=nullptr;
+        if(shape==Qt::SplitHCursor) target=activePanel();
+        if(shape==Qt::SplitVCursor) target=activeDrawer();
+        if(target && !target->isFloating()) {
+            const auto orientation=shape==Qt::SplitHCursor?Qt::Horizontal:Qt::Vertical;
+            resetDock(target,orientation,orientation==Qt::Horizontal?DefaultPanelWidth:DefaultDrawerHeight);
+            return true;
+        }
     }
     if(object==railFrame && (event->type()==QEvent::FontChange || event->type()==QEvent::StyleChange)) fitRail();
     if(object==&shell && event->type()==QEvent::Resize)
