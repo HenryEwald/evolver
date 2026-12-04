@@ -670,7 +670,7 @@ void Shell::buildStudyForm(QFormLayout *form)
         auto update=[this,key,setter](QString value) {
             auto after=design;
             if(!setter(after,value)) {
-                statusBar()->showMessage("Invalid "+key);
+                notify("Invalid "+key);
                 renderDesignPanels();
                 return;
             }

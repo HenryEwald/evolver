@@ -24,6 +24,7 @@
 #include "motionwidgets.h"
 #include <QApplication>
 #include <QDir>
+#include <QDockWidget>
 #include <QFileInfo>
 #include <QMenuBar>
 #include <QScopedValueRollback>
@@ -158,7 +159,7 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
 {
     auto refuse=[&](const QString &text) {
         if(why) *why=text;
-        statusBar()->showMessage("Apply and open Evolve: "+text,8000);
+        notify("Apply and open Evolve: "+text,8000);
         return false;
     };
     // One click submits one load: a second request waits for the first.
@@ -260,7 +261,11 @@ void Shell::resolveHandoff(Handoff::Outcome outcome)
     // D-244 stage 6: the outcome reaches assistive technology too; a refusal
     // interrupts, a success waits its turn.
     Announce::say(this,handoffMessage,outcome==Outcome::Failed||outcome==Outcome::Superseded);
-    statusBar()->showMessage(handoffMessage,outcome==Outcome::Applied?5000:0);
+    // D-252 S8: the notice carries an action, not only text.
+    notify(handoffMessage,outcome==Outcome::Applied?5000:0,0,"Show in History",[this] {
+        if(workspace()!=Workspace::Evolve) selectWorkspace(Workspace::Evolve,WorkspaceReason::User);
+        if(workspaceChrome) workspaceChrome->openDrawer(findChild<QDockWidget *>("history",Qt::FindDirectChildrenOnly));
+    });
     if(outcome==Outcome::Applied) selectWorkspace(Workspace::Evolve,WorkspaceReason::Programmatic);
     refreshWorkspaceBar();
 }

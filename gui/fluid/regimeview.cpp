@@ -1,3 +1,5 @@
+#include <QDesktopServices>
+#include <QUrl>
 #include "regimeview.h"
 #include "regimeplot.h"
 #include "regimepanel.h"
@@ -155,8 +157,8 @@ public:
         const auto path=dumpPath(); if(!QFileInfo::exists(path)) return;
         QMessageBox box(QMessageBox::Question,"Load regime state","Replace the current model with this state?",QMessageBox::Yes|QMessageBox::No,&shell); box.setObjectName("regimeLoadConfirm");
         if(box.exec()!=QMessageBox::Yes) return;
-        if(!shell.engine||shell.engine->busy()) { shell.statusBar()->showMessage("The engine is busy; try again when it is ready"); return; }
-        if(!shell.openModel(path)) shell.statusBar()->showMessage("The engine would not take the load command"); else shell.statusBar()->showMessage("Loaded "+QDir::toNativeSeparators(path),5000);
+        if(!shell.engine||shell.engine->busy()) { shell.notify("The engine is busy; try again when it is ready"); return; }
+        if(!shell.openModel(path)) shell.notify("The engine would not take the load command"); else shell.notify("Loaded "+QDir::toNativeSeparators(path),5000);
     }
     void exportFiles() {
         auto target=shell.property("regimeExportDirectory").toString();
@@ -165,7 +167,8 @@ public:
         QDir().mkpath(target); int copied=0; QStringList failed;
         for(const auto &f:QDir(folder).entryInfoList({"*.csv","*.csv.json"},QDir::Files)) { const auto to=QDir(target).filePath(f.fileName()); QFile::remove(to); if(QFile::copy(f.absoluteFilePath(),to)) ++copied; else failed<<f.fileName(); }
         const auto png=QDir(target).filePath("regime-map.png"); if(!map->grab().save(png)) failed<<"regime-map.png";
-        shell.statusBar()->showMessage(failed.isEmpty()?QString("Exported %1 tables and the map PNG to %2").arg(copied).arg(QDir::toNativeSeparators(target)):"Export failed: "+failed.join(", "));
+        shell.notify(failed.isEmpty()?QString("Exported %1 tables and the map PNG to %2").arg(copied).arg(QDir::toNativeSeparators(target)):"Export failed: "+failed.join(", "),
+                     0,0,failed.isEmpty()?QString("Open folder"):QString(),[target] { QDesktopServices::openUrl(QUrl::fromLocalFile(target)); });
     }
     void fillTraces() {
         const auto previous=trace->currentData().toString(); trace->clear(); trace->addItem("(no trace)",QString());
@@ -178,7 +181,7 @@ public:
     void overlay() {
         const auto path=trace->currentData().toString(); if(path.isEmpty()) { map->setOverlay({},{}); return; }
         const auto bytes=read(path); const auto t=bytes?regimeTraceFromCsv(*bytes):RegimeTrace{{},"Cannot read "+path};
-        if(!t.why.isEmpty()) shell.statusBar()->showMessage(t.why);
+        if(!t.why.isEmpty()) shell.notify(t.why);
         map->setOverlay(t.lines,trace->currentText());
     }
 };

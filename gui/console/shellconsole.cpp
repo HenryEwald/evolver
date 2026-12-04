@@ -173,7 +173,7 @@ void Shell::editAiKey()
         QLineEdit::Password,current,&ok);
     if(!ok) return;
     AiHelp::setApiKey(key);
-    statusBar()->showMessage(key.trimmed().isEmpty()?"AI help key removed":"AI help key saved",4000);
+    notify(key.trimmed().isEmpty()?"AI help key removed":"AI help key saved",4000);
 }
 
 void Shell::submitConsoleLine()

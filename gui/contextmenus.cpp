@@ -331,7 +331,7 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
         auto copy=menu.addAction("Copy view image",this,[this] {
             // A picture of what this window drew, never engine state.
             QGuiApplication::clipboard()->setImage(viewport->grabFramebuffer());
-            statusBar()->showMessage("Viewport image copied to the clipboard",4000);
+            notify("Viewport image copied to the clipboard",4000);
         });
         copy->setObjectName("contextCopyViewImage");
     }

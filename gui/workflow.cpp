@@ -325,6 +325,7 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
+    lastErrorDiagnostic.clear();
     recordHistory(command,origin);
     if(tutorial) tutorial->commandSent(origin,command);
     updateWorkflow();
@@ -368,7 +369,7 @@ bool Shell::openSharedDatafile(const QString &path,const QString &origin,QString
     if(openModel(path,origin,share)) return true;
     const QString message="Open model needs a ready engine or the startup file-name prompt.";
     if(why) *why=message;
-    statusBar()->showMessage(message,8000);
+    notify(message,8000);
     return false;
 }
 
@@ -405,7 +406,7 @@ void Shell::noteModelLoaded(const QString &path,int record,bool share)
             (why.isEmpty()?QString("; open it in Design and Generate to see why"):" because Generate refused it"+why);
         if(transcript) transcript->appendPlainText("["+note+"]");
         if(viewport) viewport->emptyModelNote=note;
-        statusBar()->showMessage(note);
+        notify(note);
     }
 }
 
@@ -620,6 +621,7 @@ void Shell::updateWorkflow()
         if(countsLabel) countsLabel->setText("V/E/F -");
     }
     refreshDesignStatus();
+    refreshFeedback();   // D-252: busy line, Stop label, skeleton rows
 }
 
 void Shell::recordHistory(const QString &command,const QString &origin)
@@ -698,7 +700,7 @@ void Shell::rebuildRecent()
             if(!QFileInfo::exists(path)) {
                 recentModels.removeAll(path);
                 workflowSettings().setValue("recentModels",recentModels);
-                statusBar()->showMessage(QDir::toNativeSeparators(path)+
+                notify(QDir::toNativeSeparators(path)+
                     " no longer exists; removed from the recent list",8000);
                 rebuildRecent();
                 return;

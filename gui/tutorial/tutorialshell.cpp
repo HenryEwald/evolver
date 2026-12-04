@@ -69,7 +69,7 @@ void Shell::buildTutorials(QMenu *help)
         selectWorkspace(Workspace::Design, WorkspaceReason::FileOpen);
         QString why;
         const bool ok = openDesign(path, &why);
-        if (!ok && !why.isEmpty()) statusBar()->showMessage(why, 8000);
+        if (!ok && !why.isEmpty()) notify(why, 8000);
         return ok;
     };
     host.designPath = [this] { return designPath; };

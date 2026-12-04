@@ -395,26 +395,39 @@ void RibbonBar::setDocument(const QString &name, const QString &path, const QStr
     if (!documentLabel->fullText().isEmpty() && documentLabel->fullText() != name && isVisible())
         Announce::say(documentLabel, "Design document " + name);
     documentLabel->setFullText(name, path.isEmpty() ? QString() : QDir::toNativeSeparators(path));
-    stateLabel->setText(state);
-    stateLabel->setAccessibleName("Design document state " + state);
-    if (stateLabel->property("tone").toString() != tone) {
-        stateLabel->setProperty("tone", tone);
-        stateLabel->style()->unpolish(stateLabel);
-        stateLabel->style()->polish(stateLabel);
-    }
+    // D-252 S15: a state change fades the chip's border and text (Standard).
+    const auto setState = [this, &state, &tone] {
+        stateLabel->setText(state);
+        stateLabel->setAccessibleName("Design document state " + state);
+        if (stateLabel->property("tone").toString() != tone) {
+            stateLabel->setProperty("tone", tone);
+            stateLabel->style()->unpolish(stateLabel);
+            stateLabel->style()->polish(stateLabel);
+        }
+    };
+    if (stateLabel->text() != state || stateLabel->property("tone").toString() != tone)
+        Motion::crossfade(stateLabel, setState);
+    else
+        setState();
 }
 
 QString RibbonBar::documentName() const { return documentLabel->fullText(); }
 
 void RibbonBar::setApplyState(const QString &state, const QString &tone)
 {
-    applyStateLabel->setText(state);
-    applyStateLabel->setAccessibleName("Design source binding " + state);
-    if (applyStateLabel->property("tone").toString() != tone) {
-        applyStateLabel->setProperty("tone", tone);
-        applyStateLabel->style()->unpolish(applyStateLabel);
-        applyStateLabel->style()->polish(applyStateLabel);
-    }
+    const auto setState = [this, &state, &tone] {
+        applyStateLabel->setText(state);
+        applyStateLabel->setAccessibleName("Design source binding " + state);
+        if (applyStateLabel->property("tone").toString() != tone) {
+            applyStateLabel->setProperty("tone", tone);
+            applyStateLabel->style()->unpolish(applyStateLabel);
+            applyStateLabel->style()->polish(applyStateLabel);
+        }
+    };
+    if (applyStateLabel->text() != state || applyStateLabel->property("tone").toString() != tone)
+        Motion::crossfade(applyStateLabel, setState);
+    else
+        setState();
     wrapStrip();
 }
 

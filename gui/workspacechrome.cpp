@@ -20,6 +20,7 @@
 #include <QScrollBar>
 #include <QStyle>
 #include <QSet>
+#include <QSettings>
 #include <QTabBar>
 #include <QTimer>
 #include <QToolBar>
@@ -44,9 +45,20 @@ const Pane *pane(const QString &name)
 }
 }
 
+namespace {
+// D-252 QoL 6: the Evolve rail panel and drawer pane the user left, across
+// switches and restarts. Verification routes neither read nor write it.
+QSettings memory() { return QSettings("SurfaceEvolver","evolver-gui"); }
+}
+
 WorkspaceChrome::WorkspaceChrome(Shell &s)
     : QObject(&s), shell(s)
 {
+    if(Motion::verificationLocked()) return;
+    const auto panel=memory().value("workspace/evolve/panel").toString();
+    const auto drawer=memory().value("workspace/evolve/drawer").toString();
+    if((primaryPanels()+secondaryPanels()).contains(panel)) lastPanel=panel;
+    if(drawerPanes().contains(drawer)) lastDrawer=drawer;
 }
 
 QStringList WorkspaceChrome::primaryPanels() { return {"inspector","evolution","mesh","selection"}; }
@@ -271,12 +283,21 @@ void WorkspaceChrome::bind()
     schedule();
 }
 
+void WorkspaceChrome::restoreRemembered()
+{
+    if(Motion::verificationLocked() || !evolve()) return;
+    if(auto d=dock(lastPanel); d && activePanel() && activePanel()!=d) openPanel(d);
+    if(auto d=dock(lastDrawer); d && activeDrawer() && activeDrawer()!=d) openDrawer(d);
+}
+
 void WorkspaceChrome::opened(QDockWidget *d)
 {
     openedAt.insert(d,++sequence);
     const QString name=d->objectName();
     if(drawerPanes().contains(name)) lastDrawer=name;
     else lastPanel=name;
+    if(!Motion::verificationLocked() && !normalizing)
+        memory().setValue(drawerPanes().contains(name)?"workspace/evolve/drawer":"workspace/evolve/panel",name);
 }
 
 void WorkspaceChrome::park(QDockWidget *d)

@@ -1,6 +1,7 @@
 #include "shell.h"
 #include "appearancedialog.h"
 #include "motionwidgets.h"
+#include "feedback.h"
 #include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "criticalpanel.h"
@@ -321,7 +322,7 @@ Shell::Shell()
     cornerLayout->addWidget(ribbonSearch);
     menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
     new MenuBarFit(menuBar(),corner,ribbonSearch,searchText,searchHint);
-    statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
+    statusLine("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
     refreshEngineChip();
     // VP4/VD-6: all committed sections use the ordinary shared dispatcher.
     viewport->sectionRefusal=[this]() -> QString {
@@ -364,11 +365,13 @@ Shell::Shell()
     cameraCommit->setAccessibleName("Commit camera to engine");cameraLayout->addWidget(cameraCommit);
     connect(cameraCommit,&QPushButton::clicked,this,[this]{viewport->commitCamera();});
     statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
+    buildFeedback();   // D-252: notices, busy line, error banner, console pill
     resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
     resizeDocks({consoleDock},{180},Qt::Vertical);
     setupConsoleAssist();
     workspaceChrome->bind();
     initialLayout = saveState();
+    QTimer::singleShot(0,this,[this] { if(workspaceChrome) workspaceChrome->restoreRemembered(); });
     input->setFocus();
 }
 
@@ -603,13 +606,20 @@ void Shell::renderState()
         (pendingEdits.isEmpty()?QString():QString(" | %1 pending edit(s)")
             .arg(pendingEdits.size())));
     if(!viewport->property("navigationNote").toString().isEmpty())
-        statusBar()->showMessage(viewport->property("navigationNote").toString());
+        statusLine(viewport->property("navigationNote").toString());
     // The permanent status widgets carry the published summary, so a transient
     // engine message cannot hide the numbers the workflow is judged by.
-    if(energyLabel) energyLabel->setText("Energy "+values.value("total_energy").toString());
+    // D-252 S6: exact text first, then a flash when it changed.
+    const auto publish=[](QLabel *label,const QString &value) {
+        if(!label || label->text()==value) return;
+        const bool had=!label->text().endsWith(" -") && !label->text().isEmpty();
+        label->setText(value);
+        if(had) Feedback::flash(label);
+    };
+    publish(energyLabel,"Energy "+values.value("total_energy").toString());
     if(residualLabel) {
         const auto residual=residualText();
-        residualLabel->setText(residual.isEmpty()?QString("Volume residual n/a"):
+        publish(residualLabel,residual.isEmpty()?QString("Volume residual n/a"):
                                "Volume residual "+residual);
     }
     if(countsLabel) countsLabel->setText("V/E/F "+counts.value("vertices").toString()+
@@ -760,14 +770,20 @@ void Shell::attachEngine(Engine *controller)
         // channel. It is still exactly the view_matrix assignments of D-029.
         return engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty() && dispatch(command,"Camera");
     };
-    viewport->navigationStatus=[this](const QString &text) {statusBar()->showMessage(text);};
+    viewport->navigationStatus=[this](const QString &text) {statusLine(text);};
     viewport->cameraChanged=[this] {
         if(viewport->cameraMode==CameraMode::Local) {
             if(auto chip=findChild<QWidget *>("cameraCommitChip"))chip->hide();
-            statusBar()->showMessage("Design camera - local viewing");return;
+            statusLine("Design camera - local viewing");return;
         }
-        if(auto chip=findChild<QWidget *>("cameraCommitChip"))
-            chip->setVisible(viewport->previewing && viewport->property("cameraCommitRefused").toBool());
+        if(auto chip=findChild<QWidget *>("cameraCommitChip")) {
+            const bool show=viewport->previewing && viewport->property("cameraCommitRefused").toBool();
+            // D-252 S12: the chip arrives with the status bar's grab sliding
+            // down and fading (Standard); it leaves at once.
+            if(show && !chip->isVisible())
+                Motion::crossfade(statusBar(),[chip] { chip->setVisible(true); },Motion::Standard,false,QPoint(0,Motion::slide()));
+            else chip->setVisible(show);
+        }
         static const QString previewText="Camera preview - release to commit view_matrix to the engine";
         if(!viewport->previewing) {
             // The preview note had no timeout, so it outlived the commit and
@@ -775,7 +791,7 @@ void Shell::attachEngine(Engine *controller)
             if(statusBar()->currentMessage()==previewText) statusBar()->clearMessage();
             return;
         }
-        statusBar()->showMessage(previewText);
+        statusLine(previewText);
     };
     if(transcript->toPlainText().contains("Desktop feasibility shell.")) transcript->clear();
     transcript->setAccessibleName("Engine console transcript");
@@ -830,6 +846,8 @@ void Shell::attachEngine(Engine *controller)
             bar->setValue(bar->maximum());
         } else bar->setValue(qMin(keptScroll,bar->maximum()));
         transcript->setUpdatesEnabled(true);
+        // D-252 S11: a reader who scrolled back is told how much arrived.
+        if(consoleJump) consoleJump->linesArrived(int(text.count(newline)),follow);
     };
     // 21ae: Command help shows the text its own request printed.
     engine->printed=[this](const QString &text) { receiveSweepOutput(text);Critical::engineOutput(*this,text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
@@ -837,7 +855,7 @@ void Shell::attachEngine(Engine *controller)
         refreshEngineChip();
         refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();
-        if(engine->failed || engine->finished || !note.isEmpty())statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
+        if(engine->failed || engine->finished || !note.isEmpty())statusLine(text+(note.isEmpty()?QString():" | "+note));
         else statusBar()->clearMessage();
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
@@ -857,6 +875,8 @@ void Shell::attachEngine(Engine *controller)
         if(agentCommandFinished) agentCommandFinished(outcome);
         if(tutorial) tutorial->commandFinished(outcome);
         finishHistory(outcome,at);
+        if(outcome=="error" && errorBanner && !lastDispatched.isEmpty())   // D-252 S9
+            errorBanner->showError(lastDispatched,lastErrorDiagnostic);
         observeDatafileLoad();
         renderModelTree();
         consoleCommandFinished();
@@ -874,6 +894,7 @@ void Shell::attachEngine(Engine *controller)
         QTimer::singleShot(0,this,[this] { pumpElementQueries();refreshConstraintView(*this); });
     };
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
+        if(item.severity=="error" && lastErrorDiagnostic.isEmpty()) lastErrorDiagnostic=item.text.trimmed();
         if(programRunner) programRunner->engineDiagnostic(item);
         // D-238 Task 24: the Editor lists them for the document they name.
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
@@ -900,6 +921,7 @@ void Shell::attachEngine(Engine *controller)
         // asked only for the model the Apply loaded.
         updateAuthorBinding();
         applyElementPage();
+        refreshFeedback();
         // The mesh panel is a view of the same published snapshot: element
         // counts, the engine's own operation counters, and what the last
         // operation changed between two boundaries.
@@ -949,7 +971,7 @@ void Shell::attachEngine(Engine *controller)
             if(!engine->queryState()) transcript->appendPlainText(
                 "[State query needs a ready boundary; the engine is busy or prompting]");
             // QA-017: an accepted query otherwise gives no sign that it ran.
-            else statusBar()->showMessage("Engine state refreshed",5000);
+            else notify("Engine state refreshed",5000);
         });
         buildActionMenus();
         buildSelectionPanel();

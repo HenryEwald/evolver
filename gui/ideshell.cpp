@@ -30,7 +30,7 @@ void Shell::buildEditorWorkspace()
 {
     if(editorWorkspace) return;
     editorWorkspace=new Ide::EditorWorkspace;
-    editorWorkspace->statusMessage=[this](const QString &text) { statusBar()->showMessage(text,8000); };
+    editorWorkspace->statusMessage=[this](const QString &text) { notify(text,8000); };
     // Task 19: ">" in Go to anything lists the registry and opens its form,
     // which sends through Shell::dispatch like every other action.
     editorWorkspace->actionTitles=[] {
@@ -105,7 +105,7 @@ void Shell::buildEditorWorkspace()
         selectWorkspace(Workspace::Evolve,WorkspaceReason::Selection);
         QString message;
         selectAuthorElement(key,&message);
-        statusBar()->showMessage(message,8000);
+        notify(message,8000);
     };
     centreStack->addWidget(editorWorkspace);
     editorRibbonHost=new QToolBar("Editor ribbon",this);
@@ -165,7 +165,7 @@ void Shell::setEditorMode(bool on)
         syncEditorDatafile();
         editorWorkspace->sessionChanged();
     }
-    statusBar()->showMessage(on?"Editor workspace - edits change only the text; Apply loads it into the simulation":
+    statusLine(on?"Editor workspace - edits change only the text; Apply loads it into the simulation":
                                 "Evolve workspace - Editor documents stay open");
     refreshWorkspaceBar();
     if(workspaceChrome) workspaceChrome->sync();
@@ -223,7 +223,7 @@ void Shell::syncEditorDatafile()
     if(editorDatafilePending && sharedDatafileGeneration==engine->stateGeneration) {
         editorDatafilePending=false;
         QString why;
-        if(!editorWorkspace->openFile(sharedDatafile,&why)) statusBar()->showMessage(why,8000);
+        if(!editorWorkspace->openFile(sharedDatafile,&why)) notify(why,8000);
     }
     if(!editorMode) return;
     if(authorBinding.documentId!=treeDatafile || authorBinding.generation!=treeDatafileGeneration) {
@@ -354,7 +354,7 @@ bool Shell::showProcedureInEditor(const QString &name)
     int index=editorWorkspace->indexOfPath(loadedModelPath);
     if(index<0) {
         QString why;
-        if(!editorWorkspace->openFile(loadedModelPath,&why)) { statusBar()->showMessage(why,8000); return false; }
+        if(!editorWorkspace->openFile(loadedModelPath,&why)) { notify(why,8000); return false; }
         index=editorWorkspace->indexOfPath(loadedModelPath);
     }
     editorWorkspace->setCurrent(index);

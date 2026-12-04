@@ -214,7 +214,7 @@ bool Shell::newSketch(Fluid::SketchPlane plane, const QString &offset, const Flu
     s.constraints = {{0, Fluid::ConstraintKind::Fixed, {0}, "0,0"}};
     QString why;
     if (!Fluid::sketchPlaneFrame(design, s, &why)) {
-        statusBar()->showMessage(why);
+        notify(why);
         return false;
     }
     auto after = design;
@@ -310,7 +310,7 @@ bool Shell::runSketchAction(const QString &id)
                     if (i == 3 && !designMovingFace.hit) {
                         viewport->designFacePickOnly = true;
                         viewport->setDesignPlanePick(true);
-                        statusBar()->showMessage("Click a planar face of a solid to start the sketch");
+                        notify("Click a planar face of a solid to start the sketch");
                         return;
                     }
                     viewport->setDesignPlanePick(false);
@@ -422,7 +422,7 @@ bool Shell::projectDesignFace(const Fluid::DesignPick &pick)
             if (pick.hit && candidate.feature == pick.feature && candidate.index == pick.face)
                 face = &candidate;
     if (!face) {
-        statusBar()->showMessage("Click a face of the design to project its edges");
+        notify("Click a face of the design to project its edges");
         return false;
     }
     const auto &frame = viewport->sketchFrame;
@@ -439,7 +439,7 @@ bool Shell::projectDesignFace(const Fluid::DesignPick &pick)
         loops.append(projected);
     }
     const bool done = sketchController->projectLoops(loops);
-    statusBar()->showMessage(done ? "Projected the face edges into the sketch" : sketchController->view().message);
+    notify(done ? "Projected the face edges into the sketch" : sketchController->view().message);
     viewport->sketchChanged();
     viewport->update();
     renderDesign();
@@ -525,7 +525,7 @@ void Shell::buildDesignWorkspace()
         if (id == "design.open_embedded") {
             QString why;
             if (!openDesign(loadedModelPath, &why) && !why.isEmpty())
-                statusBar()->showMessage(why);
+                notify(why);
             refreshWorkspaceBar();
             return;
         }
@@ -784,7 +784,7 @@ void Shell::buildDesignWorkspace()
                 ok&=numeric;
             }
         if(!ok) {
-            statusBar()->showMessage("origin is an expression; edit it in Properties");
+            notify("origin is an expression; edit it in Properties");
             return false;
         }
         designDragBefore=design;
@@ -1039,7 +1039,7 @@ void Shell::setDesignMode(bool on)
         viewport->fit();
     }
     refreshDesignGhosts();
-    statusBar()->showMessage(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
+    statusLine(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
     refreshDesignStatus();
     layoutDesignOverlays();
     refreshWorkspaceBar();
@@ -1222,7 +1222,7 @@ void Shell::showGeneratedDatafile(const QByteArray &fileText, const QByteArray &
     if (auto chip = datafilePanel->findChild<QLabel *>("datafileLinked"))
         chip->setText("Linked · up to date");
     if (!problems.isEmpty())
-        statusBar()->showMessage("Datafile: " + problems.join("; "));
+        notify("Datafile: " + problems.join("; "));
 }
 
 void Shell::editDatafileUserText(const QByteArray &userText)

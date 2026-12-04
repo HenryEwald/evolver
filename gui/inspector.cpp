@@ -176,6 +176,7 @@ void Shell::pumpElementQueries()
     if (!engine->queryElements(elementQueue.first())) return;
     elementQueue.removeFirst();
     elementQueryInFlight = true;
+    refreshFeedback();   // D-252 S14: skeleton rows if the read is slow
 }
 
 bool Shell::requestElementPage(int type, quint64 offset)
@@ -251,7 +252,7 @@ void Shell::selectElement(int type, quint64 packedId, int transformIndex,
     renderMesh();
     renderModel();
     if (!origin.isEmpty())
-        statusBar()->showMessage("Selected from " + origin + ": " +
+        notify("Selected from " + origin + ": " +
                                  elementTypeWord(type) + " id " +
                                  QString::number(packedId));
 }

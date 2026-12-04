@@ -41,6 +41,8 @@ public:
     static QStringList drawerPanes();
     // Connects the docks that exist now; safe to call again.
     void bind();
+    // D-252 QoL 6: opens the remembered panel and drawer pane at startup.
+    void restoreRemembered();
     // One open docked panel per dock area and one open docked drawer pane.
     // preferCurrentTab keeps each tab group's current tab (a restored or
     // migrated layout); otherwise the most recently opened pane is kept.

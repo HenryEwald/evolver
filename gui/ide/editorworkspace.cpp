@@ -2,6 +2,7 @@
 // of plan section 5.1 with its object names; panels whose card comes later
 // show a one-line placeholder and their ribbon buttons are disabled with the
 // card that delivers them.
+#include "../motionwidgets.h"
 #include "ide/editorworkspace.h"
 #include <algorithm>
 #include <QCheckBox>
@@ -2412,7 +2413,9 @@ void EditorWorkspace::refreshLiveRelation()
                 detail+=QStringLiteral("\nAlready open; Open live source shows it with its unsaved text.");
         }
     }
-    liveRelation->setFullText(text,detail);
+    // D-252 S15: the Editor tab row's state text fades between states.
+    if(liveRelation->fullText()!=text) Motion::crossfade(liveRelation,[&] { liveRelation->setFullText(text,detail); });
+    else liveRelation->setFullText(text,detail);
     openLiveButton->setVisible(offerOpen);
     const bool eligible=index>=0 && !script && bool(applyAndOpen);
     applyOpenButton->setVisible(eligible);

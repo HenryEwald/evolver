@@ -1,6 +1,9 @@
 #include "historybar.h"
 #include "../shell.h"
 #include "../theme.h"
+#include "../motion.h"
+#include <QPointer>
+#include <QSet>
 #include <QContextMenuEvent>
 #include <QEvent>
 #include <QFontMetrics>
@@ -55,7 +58,33 @@ void HistoryBar::refresh()
     const bool hasContent=shell->designFacts().hasContent;
     const bool contentChanged=property("startHasContent").toBool()!=hasContent;
     setProperty("startHasContent",hasContent);
+    QSet<QString> before, failedBefore;
+    for (const auto &item : items) { before.insert(item.id); if (item.error) failedBefore.insert(item.id); }
     items = Fluid::historyItems(shell->design);
+    // D-252 S10: a tile that was not there enters with the 8 px slide and a
+    // fade (Emphasis, out); a tile that just failed pulses its dot once.
+    if (!wasEmpty || !before.isEmpty()) {
+        QPointer<HistoryBar> self(this);
+        for (const auto &item : items) {
+            if (!before.contains(item.id)) {
+                const QString id = item.id;
+                const QByteArray channel = "enter:" + id.toUtf8();
+                const int ms = Motion::duration(Motion::Emphasis);
+                if (ms > 0) ++entries;
+                Motion::animate(this, channel.constData(), 0.0, 1.0, ms, Motion::out(),
+                    [self, id](const QVariant &v) { if (self) { self->entering[id] = v.toDouble(); self->update(); } },
+                    [self, id] { if (self) { self->entering.remove(id); self->update(); } });
+            }
+            if (item.error && !failedBefore.contains(item.id) && Motion::loops()) {
+                const QString id = item.id;
+                const QByteArray channel = "pulse:" + id.toUtf8();
+                ++pulses;
+                Motion::animate(this, channel.constData(), 0.0, 1.0, int(Motion::duration(Motion::Emphasis) * 1.6), Motion::out(),
+                    [self, id](const QVariant &v) { if (self) { self->pulsing[id] = v.toDouble(); self->update(); } },
+                    [self, id] { if (self) { self->pulsing.remove(id); self->update(); } });
+            }
+        }
+    }
     setFixedHeight(items.isEmpty()?36:StripHeight);
     setGeometry(Margin,parentWidget()->height()-height()-Margin,qMax(1,parentWidget()->width()-2*Margin),height());
     const QFontMetrics metrics(font());
@@ -121,9 +150,11 @@ void HistoryBar::paintEvent(QPaintEvent *)
     }
     for (int i = 0; i < items.size(); ++i) {
         const auto &item = items[i];
-        const QRect cell = itemRect(i);
+        const double entry = entering.value(item.id, 1.0);
+        const QRect cell = itemRect(i).translated(int(Motion::slide() * (1 - entry)), 0);
         if (!cell.intersects(rect()))
             continue;
+        painter.setOpacity(entry);
         const bool selected = item.id == shell->designSelection;
         const auto fill=selected?Theme::selectedFill(Theme::current()):property("historyHover").toInt()==i?tokens.raised:tokens.panel;
         const auto textColour=selected?Theme::readableOn(fill):item.error?tokens.error:tokens.text;
@@ -131,7 +162,15 @@ void HistoryBar::paintEvent(QPaintEvent *)
         painter.setBrush(fill);
         painter.drawRoundedRect(cell, 6, 6);
         if(selected)painter.fillRect(QRect(cell.left()+6,cell.bottom()-3,cell.width()-12,3),tokens.accent);
-        painter.setOpacity(item.suppressed ? .5 : 1.0);
+        painter.setOpacity((item.suppressed ? .5 : 1.0) * entry);
+        if (item.error && pulsing.contains(item.id)) {
+            const double t = pulsing.value(item.id);
+            QColor ring = tokens.error;
+            ring.setAlphaF(1 - t);
+            painter.setPen(QPen(ring, 1.2));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawEllipse(QPointF(cell.left() + kPad + 3, cell.center().y()), 3 + 7 * t, 3 + 7 * t);
+        }
         const int iconLeft=cell.left()+kPad+(item.error?8:0);
         if(selected&&item.error) {
             painter.setPen(Qt::NoPen);painter.setBrush(tokens.error);
