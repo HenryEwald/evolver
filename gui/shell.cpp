@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "appearancedialog.h"
 #include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "criticalpanel.h"
@@ -1088,6 +1089,11 @@ void Shell::attachEngine(Engine *controller)
             });
             connect(themes,&QMenu::aboutToShow,this,[this,a,i] {a->setChecked(property("themeScheme").toInt()==i);});
         }
+        // D-252: Preferences > Appearance, the interface motion setting.
+        auto appearance=preferences->addAction("Appearance…");
+        appearance->setObjectName("appearancePreferencesAction");
+        appearance->setToolTip("Interface motion: Full, Reduced or Off");
+        connect(appearance,&QAction::triggered,this,[this] { editAppearance(this); });
         // VP5: preserve every operation and use the same actions in menus.
         const QHash<QString,QString> chromeIcons={
             {"openModelAction","folder-open"},{"saveSnapshotAction","save"},

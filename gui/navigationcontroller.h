@@ -28,5 +28,6 @@ private:
     double pivot[3]={0,0,0};
     Navigation::Gesture gesture=Navigation::Gesture::None;
     bool dragging=false,changed=false,cubePress=false;
+    int span=250;
     void preview(); void commit();
 };

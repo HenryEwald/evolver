@@ -3,6 +3,7 @@
 #include "engine.h"
 #include "install.h"
 #include "theme.h"
+#include "motion.h"
 #include "startup.h"
 #include <QSettings>
 #include <QStyleHints>
@@ -165,6 +166,10 @@ int main(int argc, char **argv)
     Theme::setOverride(scheme=="dark"?std::optional<Theme::Scheme>(Theme::Scheme::Dark):
         scheme=="light"?std::optional<Theme::Scheme>(Theme::Scheme::Light):std::nullopt);
     Theme::apply(app);
+    // D-252: every verification route runs with interface motion Off, so no
+    // pixel or timing assertion depends on an animation; --verify-motion
+    // switches to Full inside its own route.
+    if (verifying) Motion::lockForVerification(); else Motion::applyPreference();
     QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&app,[&app]{Theme::apply(app);});
     Shell shell;
     VerificationWindows verificationWindows(shell);
