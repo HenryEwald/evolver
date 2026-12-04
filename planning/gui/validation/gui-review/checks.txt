@@ -1,0 +1,37 @@
+GUI code review fixes (2026-12-03). Linux cloud container, DIAGNOSTIC only, not the pinned Windows kit.
+Build: GCC 13.3 with Ubuntu Qt 6.4.2 (the conda-forge 6.8.3 install was not permitted in this session),
+  in a scratch copy with the version pin relaxed and six scratch-only 6.4 API shims (theme colorScheme,
+  main colorSchemeChanged, announce QAccessibleAnnouncementEvent, sourceimport QByteArrayView::mid,
+  profiles, mcp tools_export). None of the shimmed files are changed in the repository.
+Engine: bin/evolver-engine built from unchanged source (2.70a, headless). CLI smoke: passed.
+Display: Xvfb 1600x960x24, xcb, Mesa llvmpipe. Runner: planning/gui/validation/run-routes.sh.
+
+Routes, final:
+  selection 86/88. New checks pass (first-page button states, range label, plural type names,
+  Previous enabled after Next). The 2 failures are "real native Windows window exposed" and
+  "hardware GL context, not a rasterizer", which cannot pass in this container.
+  console 44/50. All 9 new checks pass (scroll-back kept, end followed, selection kept, camera
+  commit one line, History exact, transcript menu, Clear console sends nothing). The 6 failures
+  (help refine manual anchor, AI-suggested refine run, vane tank load and its 3 follow-ons) are
+  identical on the untouched baseline GUI with the original route, so they come from the environment
+  and are not caused by this change.
+First attempts kept: the selection check failed twice for test reasons. The first selection ended at
+  the document end, so it grew with inserted text. The second selected an empty block.
+Blocked: native Windows builds, native routes, the bin/ copies CLAUDE.md requires, and full regression matrix.
+
+Second round (same environment):
+  History scroll-back and row menu (Run again, Copy), Open recent numbering and missing files,
+  the window title, the help console tips line, and a Debug assertion in fluid/wallfields.cpp
+  (an 8-value vector passed to a 6-variable Poly; release results unchanged).
+  console 50/56. All 15 new checks pass. The same 6 baseline failures remain.
+    First attempt kept: the History block ran after the vane tank load, which fails here.
+    Each settled() waited out its timeout and the route hit 900 s. The block was moved earlier.
+  selection 86/88, workflow 64/66 (new title and recent checks pass), design-start 8/10,
+  camera-commands 180/180, workspace-navigation 178/178, navigation 138/142.
+  Every remaining failure is a native-window, hardware-GL or frame-rate floor check.
+  gui-unit (Debug -O0): aborted at Poly::evaluate before the fix. Later runs timed out in the slow
+    meniscus suite. The known Windows byte-baseline failures (fluidSiEmissionCompatibility,
+    fluidZeroVaneEquivalence) also appear.
+  gui-unit (RelWithDebInfo, full run): 300 suites, 10455 passed, 28 failed. The 28 failures are
+    fluidSiEmissionCompatibility 13, generatorGradient 14 and fluidZeroVaneEquivalence 1. These
+    Windows byte/SHA-256 baselines are the same 28 recorded in validation/tutorial-practice/checks.txt.

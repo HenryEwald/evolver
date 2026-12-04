@@ -14,6 +14,16 @@ QString elementTypeWord(int type)
     return QString();
 }
 
+QString elementTypePlural(int type)
+{
+    switch (type) {
+    case ElementKey::Vertex: return "vertices";
+    case ElementKey::Body: return "bodies";
+    }
+    const auto word = elementTypeWord(type);
+    return word.isEmpty() ? word : word + "s";
+}
+
 int elementTypeFromWord(const QString &word)
 {
     if (word == "vertex") return ElementKey::Vertex;

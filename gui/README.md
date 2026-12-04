@@ -435,12 +435,20 @@ indistinguishable to the engine:
 | Stop | the protocol cancel request, not a command |
 
 The History dock records what was actually sent, where it came from, and the
-outcome and boundary the engine reported; double-clicking a row replays it. The
+outcome and boundary the engine reported; double-clicking a row replays it. Its
+right-click menu has Run again (one row, at a ready boundary) and Copy command(s),
+which copies the exact text of the selected rows. New rows scroll the list only
+while it is already at the end. The
 status bar carries the engine state, the published energy string unchanged, the
 element counts and the largest body `volume - target_volume` residual. Model
 actions are held while an execution is running and at every prompt so a control
 cannot become an accidental prompt answer; the console itself is never disabled.
 Recent models are stored in `QSettings` under `SurfaceEvolver/evolver-gui`.
+The first nine entries are numbered for the keyboard (`Alt+F`, `R`, `1`). A file that
+has been moved or deleted is marked `(missing)`; choosing it removes it from the list
+and sends nothing to the engine. The window title names the document in front:
+the design file in Design (with `*` when it has unsaved changes), otherwise the
+live model's file name.
 
 `--verify-workflow <directory>` runs the phase-10 acceptance journey against the
 real engine: open `fe/cube.fe` at the startup prompt, `g 10` from the button, a
@@ -499,7 +507,8 @@ The Selection dock holds the element browser - one element type at a time, paged
 by the engine's own `offset`/`next_offset`/`more` - and the selected element's
 properties, every one of them an on-demand engine answer to a safe-boundary
 `query_state` carrying an `elements` request (D-042). Nothing is inferred from
-the display floats.
+the display floats. The page label gives the range shown (`1-50 of 120
+vertices`), and Previous and Next are disabled at the first and last page.
 
 A selection is the packed ID inside one `model_generation`, stamped with the
 `state_revision` it was last confirmed at, plus the engine's fingerprint for the
@@ -2088,6 +2097,14 @@ one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
 - Transcript colours (`TranscriptHighlighter`): `ERROR n:` lines red,
   `WARNING n:` orange, sent commands bold, local notes muted, AI answers
   italic. Display only; transcript bytes are unchanged.
+- Transcript scrolling: new output follows the end only while the view is
+  already at the bottom; a reader who scrolled back, or who is selecting
+  text, keeps their place. The right-click menu adds Scroll to end and Clear
+  console (view only: History and the engine are untouched).
+- Camera commits: each released drag or navigation key sends the full
+  `view_matrix[i][j] := value` list, but the console shows it as one line
+  (`> [Camera: view_matrix committed, 16 assignments; exact text in History]`).
+  History and exported scripts keep the exact command (D-031).
 - `help`, `help <topic>`: sent to the engine as before; when it finishes the
   console adds the manual anchor, the entries that mention the topic and
   similar topics. A misspelt single word is answered locally with the nearest

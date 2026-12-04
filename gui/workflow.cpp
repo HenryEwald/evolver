@@ -19,6 +19,9 @@
 #include "fluid/datafiledoc.h"
 #include "fluid/datafilescene.h"
 #include <QProgressBar>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QScrollBar>
 #include <QAction>
 #include <QDateTime>
 #include <QDir>
@@ -71,6 +74,9 @@ void Shell::buildWorkflow()
 
     recentMenu=new QMenu("Open &recent",this);
     recentMenu->setObjectName("recentModelsMenu");
+    // Rebuilt as it opens, so a file deleted since the list last changed is
+    // already marked missing.
+    connect(recentMenu,&QMenu::aboutToShow,this,&Shell::rebuildRecent);
     insert(recentMenu->menuAction());
 
     auto saveAction=new QAction("&Save snapshot...",this);
@@ -165,6 +171,33 @@ void Shell::buildWorkflow()
     connect(historyList,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item) {
         const auto command=item->data(Qt::UserRole).toString();
         if(!command.isEmpty()) dispatch(command,"History");
+    });
+    // Right-click: the double-click replay, and copying the exact commands.
+    historyList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(historyList,&QWidget::customContextMenuRequested,this,[this](const QPoint &at) {
+        QStringList commands;
+        for(int row=0;row<historyList->count();++row)
+            if(historyList->item(row)->isSelected())
+                commands<<historyList->item(row)->data(Qt::UserRole).toString();
+        if(commands.isEmpty())
+            if(auto *item=historyList->itemAt(at)) commands<<item->data(Qt::UserRole).toString();
+        commands.removeAll(QString());
+        auto *menu=new QMenu(historyList);
+        menu->setObjectName("historyContextMenu");
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        auto *again=menu->addAction("&Run again",this,[this,command=commands.value(0)] {
+            if(!command.isEmpty()) dispatch(command,"History");
+        });
+        again->setObjectName("historyRunAgain");
+        again->setEnabled(commands.size()==1 && engine && engine->ready && !engine->busy() &&
+                          engine->inputContext().isEmpty());
+        again->setToolTip("Sends this command again, as a double-click does");
+        auto *copy=menu->addAction(commands.size()>1?"&Copy commands":"&Copy command",this,[commands] {
+            QGuiApplication::clipboard()->setText(commands.join("\n"));
+        });
+        copy->setObjectName("historyCopy");
+        copy->setEnabled(!commands.isEmpty());
+        menu->popup(historyList->viewport()->mapToGlobal(at));
     });
     // QA-022: the list scrolls, so a short window (911x512 at 150%) may give
     // it less than a scroll area's default minimum height.
@@ -281,7 +314,14 @@ bool Shell::dispatch(const QString &command,const QString &origin)
             "waiting for a prompt answer, or unavailable | "+command+"]");
         return false;
     }
-    transcript->appendPlainText("> "+command+"\n");
+    // A camera commit is up to sixteen view_matrix assignments on every drag
+    // release, which flooded the console while navigating. The console names
+    // it in one line; History and exported scripts keep the exact text (D-031).
+    if(origin=="Camera" && command.startsWith("view_matrix[")) {
+        const int count=int(command.count(":="));
+        transcript->appendPlainText(QString("> [Camera: view_matrix committed, %1 assignment%2; "
+            "exact text in History]\n").arg(count).arg(count==1?"":"s"));
+    } else transcript->appendPlainText("> "+command+"\n");
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
@@ -594,8 +634,11 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     item->setData(Qt::UserRole,command);
     item->setData(historyRecordRole,int(historyRecords.size())-1);
     item->setToolTip("Sent from "+origin+": "+command);
+    // Like the console, follow the end only when the reader is there, so a
+    // user looking back for a command to replay keeps their place.
+    const bool follow=historyAtEnd();
     historyList->addItem(item);
-    historyList->scrollToBottom();
+    if(follow) historyList->scrollToBottom();
     historyPending=historyList->count()-1;
 }
 
@@ -610,7 +653,14 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     const int record=item->data(historyRecordRole).toInt();
     if(record>=0&&record<historyRecords.size())historyRecords[record].outcome=outcome;
     historyPending=-1;
-    historyList->scrollToBottom();
+    if(historyAtEnd()) historyList->scrollToBottom();
+}
+
+bool Shell::historyAtEnd() const
+{
+    if(!historyList) return true;
+    const auto *bar=historyList->verticalScrollBar();
+    return bar->value()>=bar->maximum();
 }
 
 void Shell::noteRecent(const QString &path)
@@ -630,10 +680,33 @@ void Shell::rebuildRecent()
         recentMenu->addAction("No recent models")->setEnabled(false);
         return;
     }
+    int number=0;
     for(const auto &path : recentModels) {
-        auto action=recentMenu->addAction(QDir::toNativeSeparators(path));
-        connect(action,&QAction::triggered,this,[this,path] { openSharedDatafile(path,"Open"); });
+        // &1..&9 make the first entries keyboard reachable. A file that has
+        // since been moved or deleted says so, and choosing it drops it from
+        // the list instead of sending a load the engine can only refuse.
+        ++number;
+        const bool missing=!QFileInfo::exists(path);
+        QString text=QDir::toNativeSeparators(path);
+        text.replace("&","&&");
+        if(number<10) text="&"+QString::number(number)+"  "+text;
+        if(missing) text+="  (missing)";
+        auto action=recentMenu->addAction(text);
+        action->setToolTip(missing?"This file no longer exists; choose it to remove it from the list"
+                                  :QDir::toNativeSeparators(path));
+        connect(action,&QAction::triggered,this,[this,path] {
+            if(!QFileInfo::exists(path)) {
+                recentModels.removeAll(path);
+                workflowSettings().setValue("recentModels",recentModels);
+                statusBar()->showMessage(QDir::toNativeSeparators(path)+
+                    " no longer exists; removed from the recent list",8000);
+                rebuildRecent();
+                return;
+            }
+            openSharedDatafile(path,"Open");
+        });
     }
+    recentMenu->setToolTipsVisible(true);
     recentMenu->addSeparator();
     auto clear=recentMenu->addAction("Clear list");
     connect(clear,&QAction::triggered,this,[this] {

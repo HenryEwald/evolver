@@ -49,6 +49,8 @@ inline quint64 unorientedElementId(quint64 id)
 }
 
 QString elementTypeWord(int type);
+// "vertices", "edges", "facets", "bodies", "facetedges".
+QString elementTypePlural(int type);
 int elementTypeFromWord(const QString &word);
 
 // The fingerprint of one `element_page` entry: what must stay the same for a

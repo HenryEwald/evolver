@@ -156,7 +156,7 @@ public:
         QMessageBox box(QMessageBox::Question,"Load regime state","Replace the current model with this state?",QMessageBox::Yes|QMessageBox::No,&shell); box.setObjectName("regimeLoadConfirm");
         if(box.exec()!=QMessageBox::Yes) return;
         if(!shell.engine||shell.engine->busy()) { shell.statusBar()->showMessage("The engine is busy; try again when it is ready"); return; }
-        if(!shell.openModel(path)) shell.statusBar()->showMessage("The engine would not take the load command"); else shell.statusBar()->showMessage("Loaded "+QDir::toNativeSeparators(path));
+        if(!shell.openModel(path)) shell.statusBar()->showMessage("The engine would not take the load command"); else shell.statusBar()->showMessage("Loaded "+QDir::toNativeSeparators(path),5000);
     }
     void exportFiles() {
         auto target=shell.property("regimeExportDirectory").toString();

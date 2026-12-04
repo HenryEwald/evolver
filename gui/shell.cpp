@@ -30,6 +30,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QScrollBar>
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QToolBar>
@@ -177,6 +178,26 @@ Shell::Shell()
     // QA-022: the transcript scrolls; a short window may give it less than the
     // default scroll-area minimum height.
     transcript->setMinimumHeight(48);
+    // The standard Copy / Select All menu plus two local view actions. Clearing
+    // empties this widget only: no engine command, and History is untouched.
+    transcript->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(transcript,&QWidget::customContextMenuRequested,this,[this](const QPoint &at) {
+        auto *menu=transcript->createStandardContextMenu(at);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        menu->addSeparator();
+        auto *end=menu->addAction("Scroll to &end",this,[this] {
+            transcript->verticalScrollBar()->setValue(transcript->verticalScrollBar()->maximum());
+        });
+        end->setObjectName("consoleScrollEnd");
+        auto *clear=menu->addAction("C&lear console",this,[this] {
+            transcript->clear();
+            transcript->setProperty("consoleEndedCR",false);
+        });
+        clear->setObjectName("consoleClear");
+        clear->setToolTip("Empties the console view only; History and the engine are unchanged");
+        clear->setEnabled(!transcript->document()->isEmpty());
+        menu->popup(transcript->viewport()->mapToGlobal(at));
+    });
     transcript->setAccessibleName("Fixture console transcript");
     transcript->setPlainText("Desktop feasibility shell. Input is echoed locally.\n"
         "Commands are NOT executed; engine integration starts in later phases.");
@@ -703,7 +724,7 @@ void Shell::attachEngine(Engine *controller)
     findChild<QLabel *>("commandLabel")->setText("E&nter command:");
     findChild<QLabel *>("engineLabel")->setText(
         "Live console; authoritative state published at safe boundaries");
-    setWindowTitle("Surface Evolver - real engine console");
+    setWindowTitle("Surface Evolver");
     consoleDock->setWindowTitle("Console");
     consoleDock->setToolTip("Console - real engine");
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
@@ -745,8 +766,14 @@ void Shell::attachEngine(Engine *controller)
         }
         if(auto chip=findChild<QWidget *>("cameraCommitChip"))
             chip->setVisible(viewport->previewing && viewport->property("cameraCommitRefused").toBool());
-        if(!viewport->previewing) return;
-        statusBar()->showMessage("Camera preview - release to commit view_matrix to the engine");
+        static const QString previewText="Camera preview - release to commit view_matrix to the engine";
+        if(!viewport->previewing) {
+            // The preview note had no timeout, so it outlived the commit and
+            // still told the user to release a mouse they had released.
+            if(statusBar()->currentMessage()==previewText) statusBar()->clearMessage();
+            return;
+        }
+        statusBar()->showMessage(previewText);
     };
     if(transcript->toPlainText().contains("Desktop feasibility shell.")) transcript->clear();
     transcript->setAccessibleName("Engine console transcript");
@@ -773,23 +800,33 @@ void Shell::attachEngine(Engine *controller)
             for(int lines=0; lines<limit && at>0; ++lines) at=text.lastIndexOf(newline,at-1);
             if(at>0) { text=text.mid(at+1); replace=true; }
         }
+        // Follow the tail only when the reader is already there. Moving the
+        // widget's own cursor scrolled a reader who had scrolled back to the
+        // bottom on every chunk and dropped any text they were selecting to
+        // copy; insertion goes through a document cursor instead.
+        auto *bar=transcript->verticalScrollBar();
+        const bool follow=replace || bar->value()>=bar->maximum();
+        const int keptScroll=bar->value();
         transcript->setUpdatesEnabled(false);
         // D-152: lay out the retained text once, after insertion and eviction.
         transcript->document()->setLayoutEnabled(false);
         // Every old block would be evicted by this chunk. Replacing the
         // document avoids laying out and removing those blocks one by one.
         if(replace) transcript->setPlainText(text);
-        auto cursor=transcript->textCursor(); cursor.movePosition(QTextCursor::End);
+        QTextCursor cursor(transcript->document()); cursor.movePosition(QTextCursor::End);
         if(!replace) cursor.insertText(text);
         const int excess=transcript->document()->characterCount()-2*1024*1024;
         if(excess>0) {
             cursor.setPosition(0); cursor.setPosition(excess,QTextCursor::KeepAnchor);
             cursor.removeSelectedText();
             cursor.insertText("[Earlier console text truncated]\n");
-            cursor.movePosition(QTextCursor::End);
         }
-        transcript->setTextCursor(cursor);
         transcript->document()->setLayoutEnabled(true);
+        if(follow) {
+            auto end=transcript->textCursor();
+            if(!end.hasSelection()) { end.movePosition(QTextCursor::End); transcript->setTextCursor(end); }
+            bar->setValue(bar->maximum());
+        } else bar->setValue(qMin(keptScroll,bar->maximum()));
         transcript->setUpdatesEnabled(true);
     };
     // 21ae: Command help shows the text its own request printed.
