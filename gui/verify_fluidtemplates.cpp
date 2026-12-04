@@ -106,7 +106,8 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
         ribbonButton("design.add_parameter", "design_add_parameterButton");
         prop("name", name);
         select(name);
-        prop("expression", expression);
+        // D-251: the selected parameter's Expression field is named for the parameter.
+        edit("designParameter_" + name, expression);
     };
     // Create a feature with the command model, then set the properties the
     // command does not carry (target volume, support radius, optional dims).
