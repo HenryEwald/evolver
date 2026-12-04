@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "regimeview.h"
 #include "regimeplot.h"
 #include "regimepanel.h"
@@ -76,14 +77,14 @@ public:
         trace=new QComboBox; trace->setObjectName("regimeCompareTrace"); top->addWidget(new QLabel("Compare")); top->addWidget(trace,1);
         colourBy=new QComboBox; colourBy->setObjectName("regimeColourBy"); colourBy->addItems({"Least-energy class","Point type"}); top->addWidget(new QLabel("Colour by")); top->addWidget(colourBy);
         colourBy->setToolTip("Point type colours each point by its own Hessian record: minimum, saddle (negative eigenvalues) or marginal (a zero mode)");
-        exporter=new QPushButton("Export…"); exporter->setObjectName("regimeExport"); top->addWidget(exporter);
+        exporter=new QPushButton("Export…"); exporter->setObjectName("regimeExport"); Theme::setRole(exporter,"command","save"); top->addWidget(exporter);
         status=new QLabel; status->setObjectName("regimeMapStatus"); status->setWordWrap(true); status->setTextFormat(Qt::PlainText); layout->addWidget(status);
         map=new RegimePlot; map->setMinimumHeight(320); layout->addWidget(map,2);
         ev=new EvPlot; layout->addWidget(ev,1);
         table=new QTableWidget; table->setObjectName("regimeExistenceTable"); table->setColumnCount(6); table->setHorizontalHeaderLabels({"Family","θ [deg]","V* low","Cause low","V* high","Cause high"});
         table->setEditTriggers(QAbstractItemView::NoEditTriggers); table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents); table->setMinimumHeight(140); layout->addWidget(table,1);
         auto box=new QGroupBox("Point"); box->setObjectName("regimePointInspector"); auto bl=new QVBoxLayout(box); inspector=new QLabel("Select a map cell"); inspector->setTextFormat(Qt::PlainText); inspector->setWordWrap(true); inspector->setTextInteractionFlags(Qt::TextSelectableByMouse); bl->addWidget(inspector);
-        load=new QPushButton("Load state into the engine"); load->setObjectName("regimeLoadState"); bl->addWidget(load); layout->addWidget(box);
+        load=new QPushButton("Load state into the engine"); load->setObjectName("regimeLoadState"); Theme::setRole(load,"primary","play"); bl->addWidget(load,0,Qt::AlignLeft); layout->addWidget(box);
         connect(geometry,&QComboBox::activated,this,[this]{ refreshGeometry(); });
         connect(trace,&QComboBox::activated,this,[this]{ overlay(); });
         connect(load,&QPushButton::clicked,this,[this]{ loadState(); });

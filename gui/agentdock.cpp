@@ -40,7 +40,10 @@ void buildAgentDock(Shell &shell)
     auto pause=new QPushButton("Pause"); pause->setObjectName("agentPause"); pause->setCheckable(true);
     auto stop=new QPushButton("Stop job"); stop->setObjectName("agentStop");
     auto revoke=new QPushButton("Revoke"); revoke->setObjectName("agentRevoke");
+    // D-252: pausing is a command; stopping the job and revoking access discard.
+    Theme::setRole(pause,"command","square"); Theme::setRole(stop,"caution","octagon-x"); Theme::setRole(revoke,"caution","x");
     for(auto button:{pause,stop,revoke}) controls->addWidget(button);
+    controls->addStretch(1);
     auto scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(body);
     auto frame=new QWidget; auto frameLayout=new QVBoxLayout(frame); frameLayout->setContentsMargins(0,0,0,0);
     frameLayout->addWidget(scroll,1); frameLayout->addLayout(controls); dock->setWidget(frame);
@@ -101,6 +104,7 @@ void buildAgentDock(Shell &shell)
             auto buttons=new QHBoxLayout; content->addLayout(buttons);
             for(const auto &choice:{"Accept","Decline","Cancel"}) {
                 auto button=new QPushButton(choice); button->setObjectName("agentQuestion"+QString(choice)); buttons->addWidget(button);
+                Theme::setRole(button,QString(choice)=="Accept"?"primary":QString(choice)=="Decline"?"caution":"command");
                 QObject::connect(button,&QPushButton::clicked,&shell,[&shell,id,choice=QString(choice),editors,properties,error] {
                     QJsonObject answer{{"action",choice.toLower()}},values;
                     if(choice=="Accept") for(auto it=editors.begin();it!=editors.end();++it) {

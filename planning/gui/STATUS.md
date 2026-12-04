@@ -1,5 +1,17 @@
 # Integrated GUI implementation status
 
+Button roles (2026-12-04, D-252, approved; branch `claude/amazing-carson-pqct8x`). Every
+button outside the Design ribbon now uses the ribbon's look: flat until touched, led by an icon,
+tinted when on, one filled primary per surface, and a 1.5 px keyboard focus ring. Roles are set
+only through the `role` dynamic property and the app style sheet. No widget class or objectName
+changes, and handlers are unchanged. `--verify-visual-styles` checks (a) role coverage,
+(b) 4.5:1 contrast, (c) one primary per surface, (d) icon and label spacing and (e) Design
+ribbon pixel identity. It was checked only on Linux (Qt 6.4.2 with scratch shims, Xvfb, scale 1
+and 2): all button-role checks pass, and the routes that still fail also fail on the untouched
+baseline. [Evidence and captures](validation/button-roles/README.md). Native builds,
+`regressions.ps1`, the Windows ribbon baseline for (e) and the `bin/` copies are blocked in this
+container. The executable change invalidates the installer package hashes.
+
 Tutorial overlay coach (2026-12-02, D-251, approved; implementation in progress on branch `feat/tutorial-coach`, not merged). A floating
 coach card with a spotlight replaces the Tutorial dock as the default, across
 Evolve, Editor and Design. Lesson format 2 adds tours, quizzes, choice and card

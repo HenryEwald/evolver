@@ -2,7 +2,9 @@
 // reads "▾ mound.fe 4" (bold, faint count); a match row reads "  4  PARAMETER
 // angletheta = 90" with the old text struck through on red and the new text
 // on green while a replacement is typed.
+#include "theme.h"
 #include "ide/searchpanel.h"
+#include "responsive.h"
 #include "ide/popupstyle.h"
 
 #include <QAbstractTextDocumentLayout>
@@ -26,6 +28,7 @@ QToolButton *chip(const QString &text,const QString &tip,const QString &name)
 {
     auto b=new QToolButton; b->setText(text); b->setToolTip(tip); b->setCheckable(true);
     b->setObjectName(name); b->setFocusPolicy(Qt::NoFocus); b->setCursor(Qt::PointingHandCursor);
+    Theme::setRole(b,"segment");
     return b;
 }
 
@@ -70,14 +73,19 @@ SearchPanel::SearchPanel(QWidget *parent) : QWidget(parent)
     replacement=new QLineEdit; replacement->setObjectName("ideSearchReplace"); replacement->setPlaceholderText("Replace");
     auto every=new QToolButton; every->setObjectName("ideSearchReplaceAll"); every->setText("Replace all");
     every->setFocusPolicy(Qt::NoFocus); every->setCursor(Qt::PointingHandCursor);
+    Theme::setRole(every,"command","replace-all");
     row2->addWidget(replacement,1); row2->addWidget(every);
     auto row3=new QHBoxLayout; field(row3); row3->setContentsMargins(10,6,10,4);
-    row3->addWidget(new QLabel("In:"));
+    // D-252: the scope segments wrap in a flow row, so their role padding
+    // does not set the Editor's minimum width (QA-008).
+    auto scopes=new QWidget; auto scopeFlow=new FlowLayout(scopes,6); scopeFlow->setContentsMargins(0,0,0,0);
+    scopeFlow->addWidget(new QLabel("In:"));
+    row3->addWidget(scopes,1);
     declarations=chip("declarations","Header declarations","ideSearchDeclarations");
     elements=chip("elements","Element rows","ideSearchElements");
     readScope=chip("read / .cmd","Read commands and scripts","ideSearchRead");
     comments=chip("comments","Comments","ideSearchComments");
-    for(auto *c:{declarations,elements,readScope,comments}) { c->setChecked(true); row3->addWidget(c); }
+    for(auto *c:{declarations,elements,readScope,comments}) { c->setChecked(true); scopeFlow->addWidget(c); }
     // QA-008: the file filter shares the short Replace row, and the summary
     // takes only the room left (a long "Bad pattern" text must not widen
     // the Editor), so this page does not set the Editor's minimum width.
@@ -111,7 +119,7 @@ void SearchPanel::applyTheme(bool isDark)
 {
     dark=isDark;
     const PopupPalette p=popupPalette(dark);
-    setStyleSheet(fieldStyleSheet("ideSearch",dark)+
+    setStyleSheet(fieldStyleSheet("ideSearch",dark,false)+
                   QString("#ideSearchResults { background: %1; border: none; font-size: 12.5px; }").arg(p.panel.name()));
     fill();
 }

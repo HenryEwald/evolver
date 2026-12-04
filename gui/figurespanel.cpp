@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "figurespanel.h"
 #include "shell.h"
 #include "engine.h"
@@ -46,7 +47,9 @@ FiguresPanel::FiguresPanel(Shell &s,QString project,QString target):QWidget(&s),
     published=pane("Published crop","figurePublished");overlay=pane("Trace overlay","figureOverlay");replication=pane("Replication","figureReplication");
     summary=new QLabel;summary->setTextFormat(Qt::PlainText);summary->setWordWrap(true);layout->addWidget(summary);
     message=new QLabel;message->setObjectName("figureMessage");message->setTextFormat(Qt::PlainText);message->setWordWrap(true);layout->addWidget(message);
-    auto button=[&](QString title,QString name,auto callback){auto b=new QPushButton(title);b->setObjectName(name);layout->addWidget(b);connect(b,&QPushButton::clicked,this,callback);};
+    // D-252: Approve is the panel's one filled action; Reject discards.
+    auto button=[&](QString title,QString name,auto callback){auto b=new QPushButton(title);b->setObjectName(name);layout->addWidget(b,0,Qt::AlignLeft);connect(b,&QPushButton::clicked,this,callback);
+        Theme::setRole(b,name=="figureApprove"?"primary":name=="figureReject"?"caution":"command",name=="figureApprove"?"check":name=="figureReject"?"x":name=="figureCapture"?"camera":"pen-line");};
     button("Approve trace","figureApprove",[this]{approve(true);});button("Reject trace","figureReject",[this]{approve(false);});
     button("Edit calibration…","figureCalibration",[this]{if(!approve(false))return;const auto file=path("figures/"+id+"/calibration.json");if(!file.isEmpty())QDesktopServices::openUrl(QUrl::fromLocalFile(file));});
     views=new QComboBox;views->setObjectName("figureSavedView");for(const auto &view:shell.viewport->presentation.views)views->addItem(view.name);layout->addWidget(views);

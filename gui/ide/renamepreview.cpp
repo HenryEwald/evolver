@@ -1,6 +1,7 @@
 // Editor workspace Task 21 (D-238): see renamepreview.h. A row reads
 // "line  before → after" with the whole changed line, so a sign kept on a
 // renumbered reference shows.
+#include "theme.h"
 #include "ide/renamepreview.h"
 
 #include <QDialogButtonBox>
@@ -30,6 +31,7 @@ RenamePreview::RenamePreview(QWidget *parent) : QDialog(parent)
     auto buttons=new QDialogButtonBox;
     apply=buttons->addButton("Apply",QDialogButtonBox::AcceptRole); apply->setObjectName("ideRenameApply");
     auto cancel=buttons->addButton(QDialogButtonBox::Cancel); cancel->setObjectName("ideRenameCancel");
+    Theme::styleButtonBox(buttons);
     l->addWidget(heading); l->addWidget(name); l->addWidget(refusal); l->addWidget(view,1); l->addWidget(buttons);
     connect(name,&QLineEdit::textChanged,this,[this] { recompute(); });
     connect(apply,&QPushButton::clicked,this,[this] {

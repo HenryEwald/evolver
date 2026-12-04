@@ -56,7 +56,9 @@ inline QString menuStyleSheet(bool dark)
 }
 
 // .inp and .tog, for QLineEdit and checkable QToolButton children of `root`.
-inline QString fieldStyleSheet(const QString &root,bool dark)
+// D-252: a root whose buttons carry Theme roles passes toggles=false, so the
+// app's role rules style them.
+inline QString fieldStyleSheet(const QString &root,bool dark,bool toggles=true)
 {
     const PopupPalette p=popupPalette(dark);
     return QString("#%1 { background: %2; }"
@@ -64,10 +66,14 @@ inline QString fieldStyleSheet(const QString &root,bool dark)
                    " font-family: 'Cascadia Code','Cascadia Mono',Consolas,monospace; font-size: 12.5px; color: %5;"
                    " selection-background-color: %10; }"
                    "#%1 QLineEdit:focus { border-color: %6; }"
+                   +QString(toggles?
                    "#%1 QToolButton { border: 1px solid %4; border-radius: 3px; padding: 1px 6px;"
                    " font-family: 'Cascadia Code','Cascadia Mono',Consolas,monospace; font-size: 11px; color: %7; background: transparent; }"
                    "#%1 QToolButton:checked { border-color: %6; color: %8; background: %9; }"
                    "#%1 QToolButton:hover { border-color: %6; }"
+                   // Without the toggle rules %8 and %9 must still be consumed, or
+                   // the multi-argument arg() shifts %10 (D-252 role toggles).
+                   :"/* %8 %9 */")+
                    "#%1 QLabel { color: %7; font-size: 12px; }")
         .arg(root,p.panel.name(),p.inputBack.name(),p.inputBorder.name(),p.text.name(),p.accent.name(),
              p.dim.name(),p.toggleOnText.name(),p.toggleOnBack.name())

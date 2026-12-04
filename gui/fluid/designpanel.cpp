@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "../tutorial/player.h"
 #include "ide/feeditor.h"
 #include "ide/editorworkspace.h"
@@ -765,7 +766,7 @@ bool Shell::runDesignAction(const QString &id)
         auto layout=new QHBoxLayout(&dialog);auto list=new QListWidget;list->setObjectName("designTemplateList");list->setIconSize(QSize(64,64));list->setMinimumWidth(320);
         auto side=new QVBoxLayout;auto preview=new QLabel;preview->setObjectName("designTemplateThumbnail");preview->setFixedSize(256,256);
         auto description=new QLabel;description->setObjectName("designTemplateDescription");description->setWordWrap(true);description->setMaximumWidth(256);
-        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);Theme::styleButtonBox(buttons);
         layout->addWidget(list);side->addWidget(preview);side->addWidget(description);side->addStretch();side->addWidget(buttons);layout->addLayout(side);
         const auto library=Fluid::templateLibrary();const auto tokens=Theme::tokens(Theme::current());QVector<QImage> pictures;
         for(const auto &t:library){QString why;const auto d=Fluid::loadTemplate(t.resource,&why);pictures<<(d?Fluid::designThumbnail(*d,tokens,QSize(256,256)):QImage());

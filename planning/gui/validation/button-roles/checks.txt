@@ -1,0 +1,186 @@
+D-252 button roles: route results. Linux diagnostic only: Ubuntu Qt 6.4.2 with scratch shims, Xvfb (xcb, never offscreen),
+Mesa llvmpipe, a fresh XDG_CONFIG_HOME for every route. Native Windows routes and regressions.ps1 are blocked here.
+Runner: planning/gui/validation/run-routes.sh <build> bin/evolver-engine <out> <route>
+Line format: route PASS|FAIL pass/total seconds exit-code, then each failing check.
+
+==== AFTER: final build
+visual-styles FAIL 221/234  (scale 1)
+    FAIL native window exposed off desktop
+    FAIL real hardware graphics
+    FAIL Legacy matches every VP1 baseline probe
+    FAIL wireframe Legacy background at interior
+    FAIL wireframe Studio background at interior
+    FAIL gradient control restores exact flat background
+    FAIL engine hidden-facet interior is not filled
+    FAIL shaded hidden-facet interior is not filled
+    FAIL shaded_edges hidden-facet interior is not filled
+    FAIL wireframe hidden-facet interior is not filled
+    FAIL hidden_line hidden-facet interior is not filled
+    FAIL 6144 orbit frame-rate floor
+    FAIL 98304 orbit frame-rate floor
+  button-role checks: 124 PASS, 0 FAIL
+    PASS dark: (b) every role text state >= 4.5:1
+    PASS light: (b) every role text state >= 4.5:1
+    PASS (e) Design ribbon pixel-identical to the pre-change capture xcb/design-ribbon-dark@1.png outside the Apply and open Evolve ink (0 pixels differ outside, 874 inside the alias button; its box unchanged)
+    PASS (e) Design ribbon pixel-identical to the pre-change capture xcb/design-ribbon-light@1.png outside the Apply and open Evolve ink (0 pixels differ outside, 66 inside the alias button; its box unchanged)
+    PASS role audit covered 735 visible QPushButtons, 865 role buttons, 791 icon-and-label measurements
+
+visual-styles FAIL 221/234  (scale 2, QT_SCALE_FACTOR=2)
+    FAIL native window exposed off desktop
+    FAIL real hardware graphics
+    FAIL Legacy matches every VP1 baseline probe
+    FAIL wireframe Legacy background at interior
+    FAIL wireframe Studio background at interior
+    FAIL gradient control restores exact flat background
+    FAIL engine hidden-facet interior is not filled
+    FAIL shaded hidden-facet interior is not filled
+    FAIL shaded_edges hidden-facet interior is not filled
+    FAIL wireframe hidden-facet interior is not filled
+    FAIL hidden_line hidden-facet interior is not filled
+    FAIL 6144 orbit frame-rate floor
+    FAIL 98304 orbit frame-rate floor
+  button-role checks: 124 PASS, 0 FAIL
+    PASS dark: (b) every role text state >= 4.5:1
+    PASS light: (b) every role text state >= 4.5:1
+    PASS (e) Design ribbon pixel-identical to the pre-change capture xcb/design-ribbon-dark@2.png outside the Apply and open Evolve ink (0 pixels differ outside, 2886 inside the alias button; its box unchanged)
+    PASS (e) Design ribbon pixel-identical to the pre-change capture xcb/design-ribbon-light@2.png outside the Apply and open Evolve ink (0 pixels differ outside, 204 inside the alias button; its box unchanged)
+    PASS role audit covered 735 visible QPushButtons, 865 role buttons, 791 icon-and-label measurements
+
+== other gates, scale 1 (workspace-visual runs its 125-200% cases as child processes). These ran on the final source
+   except for the visual-styles capture framing (docks floated before grabbing), which only that route executes.
+visual-fixes FAIL 507/511 109s exit=1
+    FAIL real window exposed off desktop
+    FAIL real hardware OpenGL
+    FAIL VF-24 narrow analysis has no form-level horizontal scroll
+    FAIL VF-24 narrow display has no form-level horizontal scroll
+usability FAIL 64/68 28s exit=1
+    FAIL large_long_solve: GUI event loop never blocked 100 ms
+    FAIL layout at QT_SCALE_FACTOR 1 passes
+    FAIL layout at QT_SCALE_FACTOR 1.5 passes
+    FAIL layout at QT_SCALE_FACTOR 2 passes
+layout FAIL 12/13 3s exit=1
+    FAIL reset restores every dock's original area, tabs and visibility
+workspace-visual FAIL 219/231 212s exit=1
+    FAIL [child 2] 200% Dark 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x486, minimum 605x486)
+    FAIL [child 2] 200% Dark 800x480 Editor: one click shows it and every permanent target is whole (clipped window 820x480, minimum 820x449)
+    FAIL [child 2] 200% Dark 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x495, evolution grew the window to 800x495, mesh grew the window to 800x495, selection grew the window to 800x495, history grew the window to 800x495)
+    FAIL [child 2] 200% Dark 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x495, minimum 605x495)
+    FAIL [child 2] 200% Dark 800x480 Editor: one click shows it and every permanent target is whole (clipped window 820x480, minimum 820x449)
+    FAIL [child 2] 200% Dark 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x495, evolution grew the window to 800x495, mesh grew the window to 800x495, selection grew the window to 800x495, history grew the window to 800x495)
+    FAIL [child 2] 200% Light 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x495, minimum 605x495)
+    FAIL [child 2] 200% Light 800x480 Editor: one click shows it and every permanent target is whole (clipped window 820x480, minimum 820x449)
+    FAIL [child 2] 200% Light 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x495, evolution grew the window to 800x495, mesh grew the window to 800x495, selection grew the window to 800x495, history grew the window to 800x495)
+    FAIL [child 2] 200% Light 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x495, minimum 605x495)
+    FAIL [child 2] 200% Light 800x480 Editor: one click shows it and every permanent target is whole (clipped window 820x480, minimum 820x449)
+    FAIL [child 2] 200% Light 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x495, evolution grew the window to 800x495, mesh grew the window to 800x495, selection grew the window to 800x495, history grew the window to 800x495)
+workspace-navigation PASS 178/178 57s exit=0
+design-layout FAIL 162/170 54s exit=1
+    FAIL real window exposed off desktop
+    FAIL real hardware OpenGL
+    FAIL with room again the Browser unfolds and the start card shows
+    FAIL collapsed tree components shrink Browser bounds
+    FAIL expanded tree components restore Browser bounds
+    FAIL Design layout at QT_SCALE_FACTOR 1.5
+    FAIL Design layout at QT_SCALE_FACTOR 2
+    FAIL Design layout after shrinking to 683x427 at QT_SCALE_FACTOR 1.5
+critical-point FAIL 64/69 6s exit=1
+    FAIL Show mode moves the surface and reports it
+    FAIL Perturb finds the saddle along mode 1
+    FAIL stabilityLoadMinus enabled
+    FAIL Load the - side
+    FAIL the - side is the lower-energy relaxed surface
+tutorial PASS 61/61 15s exit=0
+tutorial-author PASS 29/29 6s exit=0
+tutorial-exercise PASS 64/64 9s exit=0
+tutorial-practice PASS 70/70 8s exit=0
+tutorial-tube FAIL 60/61 25s exit=1
+    FAIL a CLI reference is available
+qa-forms PASS 11/11 35s exit=0
+qa-inventory PASS 21/21 5s exit=0
+qa-explore FAIL 9/10 106s exit=1
+    FAIL no outside findings (6)
+
+==== BEFORE: untouched pre-change build (same environment, fresh settings)
+critical-point FAIL 64/69
+    FAIL Show mode moves the surface and reports it
+    FAIL Perturb finds the saddle along mode 1
+    FAIL stabilityLoadMinus enabled
+    FAIL Load the - side
+    FAIL the - side is the lower-energy relaxed surface
+design-layout FAIL 162/170
+    FAIL real window exposed off desktop
+    FAIL real hardware OpenGL
+    FAIL with room again the Browser unfolds and the start card shows
+    FAIL collapsed tree components shrink Browser bounds
+    FAIL expanded tree components restore Browser bounds
+    FAIL Design layout at QT_SCALE_FACTOR 1.5
+    FAIL Design layout at QT_SCALE_FACTOR 2
+    FAIL Design layout after shrinking to 683x427 at QT_SCALE_FACTOR 1.5
+layout FAIL 12/13
+    FAIL reset restores every dock's original area, tabs and visibility
+qa-explore FAIL 9/10
+    FAIL no outside findings (6)
+qa-forms PASS 11/11
+qa-inventory PASS 21/21
+tutorial-author PASS 29/29
+tutorial-exercise PASS 64/64
+tutorial-practice PASS 70/70
+tutorial-tube FAIL 60/61
+    FAIL a CLI reference is available
+tutorial PASS 61/61
+usability FAIL 64/68
+    FAIL large_long_solve: GUI event loop never blocked 100 ms
+    FAIL layout at QT_SCALE_FACTOR 1 passes
+    FAIL layout at QT_SCALE_FACTOR 1.5 passes
+    FAIL layout at QT_SCALE_FACTOR 2 passes
+visual-fixes FAIL 507/511
+    FAIL real window exposed off desktop
+    FAIL real hardware OpenGL
+    FAIL VF-24 narrow analysis has no form-level horizontal scroll
+    FAIL VF-24 narrow display has no form-level horizontal scroll
+workspace-navigation PASS 178/178
+workspace-visual FAIL 219/231
+    FAIL [child 2] 200% Dark 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x488, minimum 605x488)
+    FAIL [child 2] 200% Dark 800x480 Editor: one click shows it and every permanent target is whole (clipped window 821x480, minimum 821x446)
+    FAIL [child 2] 200% Dark 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x497, evolution grew the window to 800x497, mesh grew the window to 800x497, selection grew the window to 800x497, history grew the window to 800x497)
+    FAIL [child 2] 200% Dark 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x497, minimum 605x497)
+    FAIL [child 2] 200% Dark 800x480 Editor: one click shows it and every permanent target is whole (clipped window 821x480, minimum 821x446)
+    FAIL [child 2] 200% Dark 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x497, evolution grew the window to 800x497, mesh grew the window to 800x497, selection grew the window to 800x497, history grew the window to 800x497)
+    FAIL [child 2] 200% Light 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x497, minimum 605x497)
+    FAIL [child 2] 200% Light 800x480 Editor: one click shows it and every permanent target is whole (clipped window 821x480, minimum 821x446)
+    FAIL [child 2] 200% Light 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x497, evolution grew the window to 800x497, mesh grew the window to 800x497, selection grew the window to 800x497, history grew the window to 800x497)
+    FAIL [child 2] 200% Light 800x480 Evolve: one click shows it and every permanent target is whole (clipped window 800x497, minimum 605x497)
+    FAIL [child 2] 200% Light 800x480 Editor: one click shows it and every permanent target is whole (clipped window 821x480, minimum 821x446)
+    FAIL [child 2] 200% Light 800x480: one click opens each primary panel, and History after the drawer is collapsed, and the window keeps its size (missed inspector grew the window to 800x497, evolution grew the window to 800x497, mesh grew the window to 800x497, selection grew the window to 800x497, history grew the window to 800x497)
+
+==== gui-unit (final build, DISPLAY on Xvfb, xcb)
+301 suites, 10529 passed, 28 failed
+    FAIL fluidSiEmissionCompatibility: 13
+    FAIL fluidZeroVaneEquivalence: 1
+    FAIL generatorGradient: 14
+    The 28 are the Windows byte/SHA-256 baselines recorded in validation/gui-review/checks.txt.
+    themeButtonRoles: 74 PASS, 0 FAIL
+
+==== engine smoke: cmake -P scripts/smoke.cmake
+-- Evolver smoke check passed (src/ unchanged)
+
+==== Failed first attempts (kept; each fixed before the final runs above)
+visual-fixes, first pass: 492/511. Beyond the baseline's 4 it failed 15 more:
+    FAIL VF-24 evolution|analysis|display at 1280 and 1600 have no form-level horizontal scroll
+    FAIL VF-24 narrow evolution|checkpoints|mesh|files have no form-level horizontal scroll
+    (narrow analysis and narrow display also fail on the baseline)
+    FAIL VF-25 Apply live activity fixture, submitted command offers Stop, Running updates Stop, Stop returns to Ready,
+         idle restores Solve (5 checks)
+  VF-24 cause: icon-led role buttons are about 26 px wider than Fusion's. Fixed by fitCaption using the real
+  role-button overhead, the Evolution form rows with Manual on their own line, the Mesh apply suffix, the
+  two-column Analysis grid and wrapping Files rows (D-252). VF-25: that pass overlapped a rebuild of the binary
+  under test; the five checks pass on every clean rerun since.
+workspace-visual, first pass: 215/231. 200% 800x480 minimums Editor 901x456, Evolve 605x502 (baseline 821x446, 605x497).
+  Editor: tool-button segments carried 10 px padding on top of QToolButton's own; now 6 px (minimum 841).
+  A later pass found the status bar at 33 px (baseline 28): QStatusBar sizes itself from hidden permanent
+  widgets, and the Commit and Design checks buttons had full role height. Status-bar role buttons now drop
+  min-height and vertical padding (bar 26 px). The Problems filter groups and Search scope segments now wrap,
+  so they no longer set the Editor's width (841 -> 820).
+qa-explore, one pass: "no warning findings (76)". fieldStyleSheet(toggles=false) dropped two arguments, so the
+  multi-argument arg() shifted %10; fixed with a placeholder comment that consumes %8 and %9.
+usability, one pass: "large_output_stress: event loop" failed once and passed on rerun (timing under load).

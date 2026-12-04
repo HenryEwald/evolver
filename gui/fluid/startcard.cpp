@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "startcard.h"
 #include "../shell.h"
 #include "../theme.h"
@@ -17,8 +18,11 @@ StartCard::StartCard(QWidget *parent, Shell *owner) : QFrame(parent), shell(owne
     auto titleFont=title->font();titleFont.setBold(true);titleFont.setPointSize(titleFont.pointSize()+2);title->setFont(titleFont);
     layout->addWidget(title);
     auto action=[&](const QString &name,const QString &caption,const QString &description,const QString &id,const QString &icon) {
-        auto button=new QPushButton(caption);button->setObjectName(name);button->setMinimumHeight(28);
-        Theme::themed(button,icon);layout->addWidget(button);
+        auto button=new QPushButton(caption);button->setObjectName(name);
+        // D-252: the card's first choice is its one filled action; the others are list rows.
+        if(name=="designStartSketch")Theme::setRole(button,"primary",icon);else Theme::setListRow(button,icon);
+        button->setSizePolicy(QSizePolicy::Expanding,button->sizePolicy().verticalPolicy());
+        layout->addWidget(button);
         auto note=new QLabel(description);note->setProperty("startDescription",true);note->setToolTip(description);
         note->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);layout->addWidget(note);descriptions<<note;
         connect(button,&QPushButton::clicked,this,[this,id] {shell->runDesignAction(id);shell->layoutDesignOverlays();});
@@ -27,7 +31,7 @@ StartCard::StartCard(QWidget *parent, Shell *owner) : QFrame(parent), shell(owne
     // Ribbon exposes no public CREATE-menu route; use the brief's solid fallback.
     action("designStartSolid","Create a solid","Start with a domed tank and edit its dimensions.","design.create_domed_tank","ev-tank-domed");
     action("designStartTemplate","Start from a template",QString("Sessile drop, tanks and vanes: %1 templates.").arg(Fluid::templateLibrary().size()),"design.new_template","ev-library");
-    auto dismiss=new QPushButton("Dismiss");dismiss->setObjectName("designStartDismiss");dismiss->setFlat(true);
+    auto dismiss=new QPushButton("Dismiss");dismiss->setObjectName("designStartDismiss");Theme::setRole(dismiss,"help","x");
     layout->addWidget(dismiss,0,Qt::AlignHCenter);
     connect(dismiss,&QPushButton::clicked,this,[this] {sessionDismissed=true;hide();shell->layoutDesignOverlays();});
     refreshTheme();qApp->installEventFilter(this);hide();
@@ -66,8 +70,8 @@ int StartCard::formMinimumHeight(bool compactSize) const
 void StartCard::refreshTheme()
 {
     const auto &tokens=Theme::tokens(Theme::current());auto fill=tokens.raised;fill.setAlphaF(.94);
-    const auto css=QString("QFrame#designStartCard { background: %1; border-radius: 8px; } QLabel[startDescription=\"true\"] { color: %2; } QPushButton#designStartDismiss { color: %3; }")
-        .arg(fill.name(QColor::HexArgb),tokens.mutedText.name(),tokens.accent.name());
+    const auto css=QString("QFrame#designStartCard { background: %1; border-radius: 8px; } QLabel[startDescription=\"true\"] { color: %2; }")
+        .arg(fill.name(QColor::HexArgb),tokens.mutedText.name());
     if(styleSheet()!=css)setStyleSheet(css);
 }
 

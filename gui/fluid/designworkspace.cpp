@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "placefluid.h"
 #include "placefluidpanel.h"
 #include "../shell.h"
@@ -276,6 +277,7 @@ void Shell::fillConstructionPlaneChoices(QWidget *chooser, QLineEdit *offset)
     for (const auto &plane : design.planes) {
         auto button = new QPushButton(plane.name, holder);
         button->setObjectName("sketchPlaneRef_" + plane.id);
+        Theme::setListRow(button, "square-dashed");
         button->setToolTip("Parallel to " + plane.base.toUpper() + ", offset " + plane.offset);
         layout->addWidget(button);
         const auto id = plane.id;
@@ -297,7 +299,9 @@ bool Shell::runSketchAction(const QString &id)
             chooser->setObjectName("sketchPlaneChooser");
             chooser->setAutoFillBackground(true);
             auto layout = new QVBoxLayout(chooser);
-            layout->addWidget(new QLabel("Choose sketch plane"));
+            auto heading = new QLabel;
+            Theme::setCaption(heading, "Choose sketch plane");
+            layout->addWidget(heading);
             auto offset = new QLineEdit("0");
             offset->setObjectName("sketchPlaneOffset");
             layout->addWidget(offset);
@@ -305,6 +309,7 @@ bool Shell::runSketchAction(const QString &id)
             for (int i = 0; i < names.size(); ++i) {
                 auto button = new QPushButton(i == 3 ? "Pick a planar face" : names[i]);
                 button->setObjectName("sketchPlane" + names[i]);
+                Theme::setListRow(button, i == 3 ? "target" : "square-dashed");
                 layout->addWidget(button);
                 connect(button, &QPushButton::clicked, this, [this, chooser, offset, i] {
                     if (i == 3 && !designMovingFace.hit) {
@@ -326,6 +331,7 @@ bool Shell::runSketchAction(const QString &id)
             constructionLayout->setContentsMargins(0, 0, 0, 0);
             layout->addWidget(construction);
             auto cancel = new QPushButton("Cancel");
+            Theme::setRole(cancel, "command");
             layout->addWidget(cancel);
             connect(cancel, &QPushButton::clicked, chooser, &QWidget::hide);
             connect(cancel, &QPushButton::clicked, this, [this] {

@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "regimepanel.h"
 #include "regimesetup.h"
 #include "../shell.h"
@@ -163,7 +164,7 @@ QWidget *regimePanel(Shell &s)
     auto engines=new QLineEdit(QString::number(c->engines)); engines->setObjectName("regimeEngines"); engines->setToolTip(QString("Concurrent -p1 engines; the budget allows %1").arg(c->policy.budget.engines)); form->addRow("Engines",engines);
     QObject::connect(engines,&QLineEdit::editingFinished,panel,[c,engines]{bool ok=false;const int n=engines->text().toInt(&ok);c->engines=ok?std::clamp(n,1,64):c->engines;engines->setText(QString::number(c->engines));});
     auto controls=new QWidget; auto row=new FlowLayout(controls); row->setContentsMargins(0,0,0,0); layout->addWidget(controls);
-    auto run=new QPushButton(Actions::find("design.study_run_regime")->title),stop=new QPushButton("Stop"); run->setObjectName("regimeRun"); stop->setObjectName("regimeStop"); row->addWidget(run); row->addWidget(stop);
+    auto run=new QPushButton(Actions::find("design.study_run_regime")->title),stop=new QPushButton("Stop"); run->setObjectName("regimeRun"); stop->setObjectName("regimeStop"); Theme::setRole(run,"command","play"); Theme::setRole(stop,"caution","square"); row->addWidget(run); row->addWidget(stop);
     auto estimate=new QLabel; estimate->setObjectName("regimeEstimate"); estimate->setWordWrap(true); layout->addWidget(estimate);
     const auto e=Fluid::regimeRunEstimate(settings,c->budgetPoints);
     estimate->setText(settings.stage=="energy"?QString("Energy stage: no engine runs; reads the last complete existence output."):e.why.isEmpty()?QString("Estimate: %1 jobs, about %2 points (budget %3)").arg(e.jobs).arg(std::ceil(e.points)).arg(c->budgetPoints):e.why);

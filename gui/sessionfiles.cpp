@@ -1,4 +1,5 @@
 // 21af: interpreter file scopes and engine-owned logging state.
+#include "theme.h"
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
@@ -54,6 +55,7 @@ QWidget *Shell::buildSessionFilesPanel()
     auto row=new QHBoxLayout;
     row->addWidget(path);
     auto browse=new QPushButton("Browse..."); row->addWidget(browse);
+    Theme::setRole(browse,"command","folder-open");
     connect(browse,&QPushButton::clicked,this,[this,path] {
         const auto name=QFileDialog::getOpenFileName(this,"Read commands or load a datafile");
         if(!name.isEmpty()) path->setText(name);
@@ -65,6 +67,8 @@ QWidget *Shell::buildSessionFilesPanel()
     preview->setObjectName("filesReadPreview"); form->addWidget(preview);
     auto send=new QPushButton("Read / Load"); send->setObjectName("filesReadRun");
     auto manual=new QPushButton("Manual"); manual->setObjectName("filesReadManual");
+    Theme::setRole(send,"command","play"); Theme::setRole(manual,"help","book-open");
+    // No stretch: Responsive::tame turns a row of controls into a wrapping flow row (D-252 widths).
     row=new QHBoxLayout; row->addWidget(send); row->addWidget(manual); form->addLayout(row);
     auto describe=[this,scope,path,note,preview,manual] {
         const auto spec=Actions::fileReadAction(scope->currentData().toString());
@@ -105,6 +109,7 @@ QWidget *Shell::buildSessionFilesPanel()
         name->setAccessibleName(group->title()+" log file");
         auto buttons=new QHBoxLayout; buttons->addWidget(name);
         auto browseLog=new QPushButton("Browse..."); buttons->addWidget(browseLog);
+        Theme::setRole(browseLog,"command","folder-open");
         connect(browseLog,&QPushButton::clicked,this,[this,name,group] {
             const auto file=QFileDialog::getSaveFileName(this,group->title()+" log (append)");
             if(!file.isEmpty()) name->setText(file);
@@ -116,6 +121,7 @@ QWidget *Shell::buildSessionFilesPanel()
         auto stop=new QPushButton("Stop"); stop->setObjectName("filesLogStop_"+kind);
         auto help=new QPushButton("Manual"); help->setObjectName("filesLogManual_"+kind);
         help->setProperty("manualUrl",Actions::manualUrl(*Actions::find(id),Actions::documentationRoot()));
+        Theme::setRole(start,"command","play"); Theme::setRole(stop,"command","square"); Theme::setRole(help,"help","book-open");
         buttons=new QHBoxLayout; buttons->addWidget(start); buttons->addWidget(stop); buttons->addWidget(help);
         controls->addLayout(buttons);
         connect(name,&QLineEdit::textChanged,this,[this,id,name,previewLog] {
@@ -146,7 +152,8 @@ QWidget *Shell::buildSessionFilesPanel()
     legacyPath->setAccessibleName("Legacy command log filename (replaced)");
     legacyLayout->addWidget(legacyPath);
     auto legacyToggle=new QPushButton("Start / Stop F log");
-    legacyToggle->setObjectName("filesLegacyLogToggle"); legacyLayout->addWidget(legacyToggle);
+    legacyToggle->setObjectName("filesLegacyLogToggle"); legacyLayout->addWidget(legacyToggle,0,Qt::AlignLeft);
+    Theme::setRole(legacyToggle,"command","terminal");
     auto legacyPreview=new QLabel("Command: 'F'; when starting, answer Name of log file with the filename above.");
     legacyPreview->setWordWrap(true); legacyLayout->addWidget(legacyPreview);
     auto legacyManual=new QPushButton("Manual"); legacyManual->setObjectName("filesLegacyLogManual");
@@ -156,7 +163,8 @@ QWidget *Shell::buildSessionFilesPanel()
     connect(legacyManual,&QPushButton::clicked,this,[legacyManual] {
         QDesktopServices::openUrl(QUrl(legacyManual->property("manualUrl").toString()));
     });
-    legacyLayout->addWidget(legacyManual);
+    Theme::setRole(legacyManual,"help","book-open");
+    legacyLayout->addWidget(legacyManual,0,Qt::AlignLeft);
     connect(legacyPath,&QLineEdit::textChanged,this,[this] { renderSessionFiles(); });
     connect(legacyToggle,&QPushButton::clicked,this,[this,legacyPath] {
         const bool active=publishedValues().value("session_logs").toObject().value("legacy_commands_active").toBool();

@@ -29,6 +29,7 @@
 #include "authoring/programdocument.h"
 #include "authoring/validation.h"
 #include "actions.h"
+#include "responsive.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -381,7 +382,7 @@ QWidget *EditorWorkspace::buildCentre()
     liveRelation=new ElidedLabel; liveRelation->setObjectName("ideLiveRelation"); liveRelation->setProperty("mutedText",true);
     tl->addWidget(liveRelation,0);
     openLiveButton=new QToolButton; openLiveButton->setObjectName("ideOpenLiveSource"); openLiveButton->setText("Open live source");
-    openLiveButton->setAccessibleName("Open live source"); openLiveButton->setAutoRaise(true); openLiveButton->hide();
+    openLiveButton->setAccessibleName("Open live source"); Theme::setRole(openLiveButton,"command","file-text"); openLiveButton->hide();
     openLiveButton->setToolTip("Open the live model's source file, or show it if it is already open");
     connect(openLiveButton,&QToolButton::clicked,this,[this] {
         QString why;
@@ -389,7 +390,7 @@ QWidget *EditorWorkspace::buildCentre()
     });
     tl->addWidget(openLiveButton);
     applyOpenButton=new QToolButton; applyOpenButton->setObjectName("ideApplyOpenEvolve"); applyOpenButton->setText("Apply and open Evolve");
-    applyOpenButton->setAccessibleName("Apply and open Evolve"); applyOpenButton->setProperty("primaryAction",true); applyOpenButton->hide();
+    applyOpenButton->setAccessibleName("Apply and open Evolve"); Theme::setRole(applyOpenButton,"primary","play"); applyOpenButton->hide();
     connect(applyOpenButton,&QToolButton::clicked,this,[this] {
         QString why;
         if(applyAndOpen && !applyAndOpen(&why) && !why.isEmpty() && statusMessage) statusMessage("Apply and open Evolve: "+why);
@@ -450,6 +451,7 @@ QWidget *EditorWorkspace::buildCentre()
                          std::make_tuple("ideDebugWhereami","Where am I","debug.whereami")}) {
           auto button=new QToolButton; button->setObjectName(std::get<0>(b)); button->setText(std::get<1>(b));
           const QString id=std::get<2>(b);
+          Theme::setRole(button,"command");
           connect(button,&QToolButton::clicked,this,[this,id] { if(runActionId) runActionId(id); });
           row->addWidget(button);
       }
@@ -507,10 +509,12 @@ QWidget *EditorWorkspace::buildRight()
         inspectorText->setAlignment(Qt::AlignLeft|Qt::AlignTop); inspectorText->setContentsMargins(10,6,10,6);
         inspectorText->setTextInteractionFlags(Qt::TextSelectableByMouse);
         l->addWidget(inspectorText);
-        auto row=new QHBoxLayout; row->setContentsMargins(10,4,10,4);
+        // A wrapping row (D-252): the icon-led buttons do not widen the side panel.
+        auto row=new FlowLayout(nullptr,6); row->setContentsMargins(10,4,10,4);
         reverseButton=new QToolButton; reverseButton->setObjectName("ideInspectorReverse"); reverseButton->setText("Reverse orientation");
         exploreButton=new QToolButton; exploreButton->setObjectName("ideInspectorExplore"); exploreButton->setText("Select in Explore");
-        row->addWidget(reverseButton); row->addWidget(exploreButton); row->addStretch();
+        Theme::setRole(reverseButton,"command","repeat"); Theme::setRole(exploreButton,"command","mouse-pointer-click");
+        row->addWidget(reverseButton); row->addWidget(exploreButton);
         l->addLayout(row);
         auto note=new QLabel("Changes made here are edits of the text. They land in the editor's Undo stack, like typing.");
         note->setWordWrap(true); note->setEnabled(false); note->setContentsMargins(10,4,10,6);

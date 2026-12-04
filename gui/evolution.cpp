@@ -48,6 +48,10 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QDesktopServices>
+#include <QHBoxLayout>
+#include <QUrl>
+#include "theme.h"
 #include <cmath>
 #include <limits>
 
@@ -67,6 +71,48 @@ QString boolWord(const QJsonObject &solver,const char *key)
     return value.toBool()?QString("on"):QString("off");
 }
 
+}
+
+
+// D-252: the manual link of an action is a quiet help button on the action's
+// own row, not a separate "Manual" line under it.
+static QToolButton *manualButton(const ActionSpec &spec)
+{
+    auto help=new QToolButton;
+    help->setText("Manual");
+    const QString url=Actions::manualUrl(spec,Actions::documentationRoot());
+    help->setAccessibleName("Manual: "+spec.title);
+    help->setToolTip("Manual: "+spec.title);
+    help->setProperty("manualUrl",url);
+    Theme::setRole(help,"help","book-open");
+    QObject::connect(help,&QToolButton::clicked,help,[url] { QDesktopServices::openUrl(QUrl(url)); });
+    return help;
+}
+// A list-row command (with an optional published value beside it) and, on the
+// line below as before D-252, its Manual help button, so the row is no wider
+// than the command itself.
+static QWidget *commandRow(QAbstractButton *button,const ActionSpec &spec,const QString &icon,QWidget *value=nullptr)
+{
+    auto row=new QWidget;
+    auto column=new QVBoxLayout(row);column->setContentsMargins(0,0,0,0);column->setSpacing(2);
+    auto line=new QHBoxLayout;line->setContentsMargins(0,0,0,0);line->setSpacing(6);
+    Theme::setListRow(button,spec.icon.isEmpty()?icon:spec.icon);
+    line->addWidget(button,1);
+    if(value) line->addWidget(value);
+    column->addLayout(line);
+    column->addWidget(manualButton(spec),0,Qt::AlignLeft);
+    return row;
+}
+
+// A command and its published value as a form row, so Responsive::tame can
+// stack the value under the command in a narrow pane, then the Manual button.
+static void formCommand(QFormLayout *form,QAbstractButton *button,const ActionSpec &spec,const QString &icon,QWidget *value)
+{
+    Theme::setListRow(button,spec.icon.isEmpty()?icon:spec.icon);
+    form->addRow(button,value);
+    auto help=new QWidget;auto line=new QHBoxLayout(help);line->setContentsMargins(0,0,0,0);
+    line->addWidget(manualButton(spec));line->addStretch();
+    form->addRow(help);
 }
 
 // 21au: the flow model switches in dock order.
@@ -97,6 +143,7 @@ void Shell::buildEvolutionPanel()
     for(const QString &name:{QString("runAction"),QString("stepAction"),QString("stopAction")}) {
         auto button=new QToolButton;button->setObjectName("solver_"+name);
         button->setDefaultAction(findChild<QAction *>(name));button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        Theme::setRole(button,"command");
         runRow->addWidget(button);
     }
     outer->addWidget(runControls);
@@ -141,9 +188,7 @@ void Shell::buildEvolutionPanel()
         const auto spec=Actions::find(id);
         auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+QString(id));
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
-        perturbLayout->addWidget(button);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
-        manual->setOpenExternalLinks(true); perturbLayout->addWidget(manual);
+        perturbLayout->addWidget(commandRow(button,*spec,"move-3d"));
     }
     outer->addWidget(perturb);
 
@@ -153,9 +198,7 @@ void Shell::buildEvolutionPanel()
         const auto spec=Actions::find(id);
         auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+QString(id));
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
-        motionLayout->addWidget(button);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
-        manual->setOpenExternalLinks(true); motionLayout->addWidget(manual);
+        motionLayout->addWidget(commandRow(button,*spec,"step-forward"));
     }
     outer->addWidget(motion);
 
@@ -167,9 +210,7 @@ void Shell::buildEvolutionPanel()
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
         auto published=new QLabel("unknown"); published->setObjectName("topologyState_"+QString(id));
         published->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        topologyLayout->addRow(button,published);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
-        manual->setOpenExternalLinks(true); topologyLayout->addRow(manual);
+        formCommand(topologyLayout,button,*spec,"settings-2",published);
     }
     outer->addWidget(topology);
 
@@ -184,9 +225,7 @@ void Shell::buildEvolutionPanel()
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
         auto published=new QLabel("unknown"); published->setObjectName("flowState_"+word);
         published->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        flowsLayout->addRow(button,published);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
-        manual->setOpenExternalLinks(true); flowsLayout->addRow(manual);
+        formCommand(flowsLayout,button,*spec,"droplets",published);
     }
     outer->addWidget(flows);
 
@@ -200,9 +239,7 @@ void Shell::buildEvolutionPanel()
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
         auto published=new QLabel(id.startsWith("numeric.")?"unknown":""); published->setObjectName("numericState_"+id.section('.',1));
         published->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        numericLayout->addRow(button,published);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
-        manual->setOpenExternalLinks(true); numericLayout->addRow(manual);
+        formCommand(numericLayout,button,*spec,"sliders-horizontal",published);
     }
     outer->addWidget(numeric);
 
@@ -212,9 +249,7 @@ void Shell::buildEvolutionPanel()
         const auto spec=Actions::find(id);
         auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+QString(id));
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
-        gravityLayout->addWidget(button);
-        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
-        manual->setOpenExternalLinks(true); gravityLayout->addWidget(manual);
+        gravityLayout->addWidget(commandRow(button,*spec,"circle-dot"));
     }
     outer->addWidget(gravity);
 
@@ -235,6 +270,7 @@ void Shell::buildEvolutionPanel()
         button->setObjectName(buttonName);
         const auto spec=Actions::find(actionId);
         button->setToolTip(spec?spec->summary:QString());
+        Theme::bindApply(field,button);
         auto send=[this,actionId,parameter,field,fieldName,origin] {
             const auto published=field->property("published").toString();
             if(!published.isEmpty() && field->text()==published) {
@@ -250,6 +286,7 @@ void Shell::buildEvolutionPanel()
         scaleGrid->addWidget(new QLabel(caption),row,0);
         scaleGrid->addWidget(field,row,1);
         scaleGrid->addWidget(button,row,2);
+        scaleGrid->setColumnStretch(1,1);
         ++row;
         return field;
     };
@@ -267,7 +304,8 @@ void Shell::buildEvolutionPanel()
     connect(fix,&QPushButton::clicked,this,[this] {
         runSolverAction("evolve.fix_scale",{},"Evolution fix scale");
     });
-    scaleGrid->addWidget(fix,row++,0,1,3);
+    Theme::setRole(fix,"command","pin");
+    scaleGrid->addWidget(fix,row++,0,1,3,Qt::AlignLeft);
     outer->addWidget(scale);
 
     // ---- conjugate gradient and the motion toggles -------------------------
@@ -314,6 +352,7 @@ void Shell::buildEvolutionPanel()
         field->setAccessibleName(caption);
         auto button=new QPushButton("Apply");
         button->setObjectName(buttonName);
+        Theme::bindApply(field,button);
         auto send=[this,actionId,field,fieldName,origin] {
             const auto published=field->property("published").toString();
             if(!published.isEmpty() && field->text()==published) {
@@ -329,6 +368,7 @@ void Shell::buildEvolutionPanel()
         extraGrid->addWidget(new QLabel(caption),extra,0);
         extraGrid->addWidget(field,extra,1);
         extraGrid->addWidget(button,extra,2);
+        extraGrid->setColumnStretch(1,1);
         ++extra;
     };
     extraRow("Jiggle temperature","evolve.jiggle_temperature",
@@ -360,6 +400,7 @@ void Shell::buildEvolutionPanel()
     convergeForm->addRow("Command to send:",preview);
     auto run=new QPushButton("Run to convergence");
     run->setObjectName("solverConvergeRun");
+    Theme::setRole(run,"primary","play");
     run->setToolTip("The engine evaluates the threshold itself, in an ordinary "
                     "DO ... WHILE loop. Stop ends it at the next safe point.");
     convergeForm->addRow(run);
@@ -402,6 +443,7 @@ void Shell::buildEvolutionPanel()
     plotBox->addWidget(plotCount);
     auto clear=new QPushButton("Clear history");
     clear->setObjectName("solverPlotClear");
+    Theme::setRole(clear,"caution","trash-2");
     clear->setToolTip("Forget the collected samples. The engine is not touched.");
     connect(clear,&QPushButton::clicked,this,[this] {
         solverHistory.clear();
@@ -571,7 +613,7 @@ void Shell::renderSolver()
         const auto published=have?solver.value(QString::fromLatin1(key)).toString():
                                   QString();
         const auto previous=edit->property("published").toString();
-        edit->setProperty("published",published);
+        Theme::setPublished(edit,published);
         // Text the user is in the middle of editing is never overwritten;
         // a field still showing the previous published value follows it.
         if(!edit->hasFocus() && (edit->text().isEmpty() || edit->text()==previous))

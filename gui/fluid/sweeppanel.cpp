@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "../shell.h"
 #include "../criticalpanel.h"
 #include "../engine.h"
@@ -195,7 +196,7 @@ QWidget *Shell::buildSweepPanel()
     column->addItems({"Liquid centroid x","Liquid centroid y","Liquid centroid z","Gas centroid x","Gas centroid y","Gas centroid z","Energy"});column->setCurrentIndex(fluidSweepColumn);layout->addWidget(column);
     auto plot=new Fluid::SweepPlot;if(seam)plot->setLengthUnitLabel(property("fluidSeedSweepLengthUnit").toString());plot->setRows(fluidSweepRows,fluidSweepColumn);layout->addWidget(plot);
     connect(column,&QComboBox::currentIndexChanged,this,[this,plot](int index){fluidSweepColumn=index;plot->setRows(fluidSweepRows,index);});
-    auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidSweepCsv");csv->setEnabled(!fluidSweepRows.isEmpty());layout->addWidget(csv);
+    auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidSweepCsv");Theme::setRole(csv,"command","save");csv->setEnabled(!fluidSweepRows.isEmpty());layout->addWidget(csv);
     connect(csv,&QPushButton::clicked,this,[this]{const auto path=QFileDialog::getSaveFileName(this,"Export sweep",{},"CSV (*.csv)");if(!path.isEmpty())exportFluidSweep(path);});
     return panel;
 }

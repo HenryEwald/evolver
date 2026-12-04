@@ -23,6 +23,7 @@
 // fingerprint for the element - its lineage and its structural neighbourhood -
 // and is revalidated against it whenever the revision moves. A selection that
 // fails revalidation is dropped and said to be dropped.
+#include "theme.h"
 #include "shell.h"
 #include "responsive.h"
 #include "actions.h"
@@ -71,6 +72,8 @@ void Shell::buildSelectionPanel()
     previous->setObjectName("browsePrevious");
     auto next = new QPushButton("Next");
     next->setObjectName("browseNext");
+    Theme::setRole(previous, "command", "arrow-left");
+    Theme::setTrailingIcon(next, "arrow-right");
     controls->addWidget(previous);
     controls->addWidget(next);
     browseLayout->addLayout(controls);
@@ -619,6 +622,7 @@ void Shell::renderSelection()
         button->setEnabled(status.usable() && !selectionStale && engine && engine->ready && !engine->busy());
         button->setToolTip(status.usable()?action->summary:status.explanation);
         connect(button,&QPushButton::clicked,this,[this,attribute] { openActionForm("analysis."+attribute); });
+        Theme::setRole(button,"command","search");
         selectionForm->addRow(button);
     }
 

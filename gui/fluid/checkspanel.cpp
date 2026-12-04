@@ -1,4 +1,5 @@
 // gui/fluid/checkspanel.cpp
+#include "theme.h"
 #include "checkspanel.h"
 #include "checksmodel.h"
 #include "sketchcontroller.h"
@@ -10,6 +11,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QStyle>
 #include <QScrollArea>
 #include <QStatusBar>
 #include <QVBoxLayout>
@@ -60,6 +62,7 @@ void fillPanel(Shell &shell, QWidget *panel, const QVector<Fluid::CheckRow> &row
             auto fix = new QPushButton(row.check.fixLabel.isEmpty() ? QString("Fix") : row.check.fixLabel);
             fix->setObjectName("checkFix_" + row.check.code);
             fix->setEnabled(row.fixEnabled);
+            Theme::setRole(fix, "command", "check");
             fix->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
             h->addWidget(fix, 0, Qt::AlignTop);
             const auto check = row.check;
@@ -121,10 +124,15 @@ void refreshDesignChecks(Shell &shell)
         shell.statusBar()->addPermanentWidget(chip);
         QObject::connect(chip, &QPushButton::clicked, &shell, [&shell] { showDesignChecks(shell); });
     }
-    const auto &tokens = Theme::tokens(Theme::current());
-    const QColor color = counts.errors ? tokens.error : counts.warnings ? tokens.warning : tokens.mutedText;
+    // D-252: an app rule colours the chip from its tone; no inline sheet.
+    const QString tone = counts.errors ? "error" : counts.warnings ? "warning" : "muted";
     chip->setText(Fluid::checkChipText(counts));
-    chip->setStyleSheet(QString("QPushButton { color: %1; padding: 0 6px; }").arg(color.name()));
+    if (chip->property("role").toString() != "help") Theme::setRole(chip, "help", "triangle-alert");
+    if (chip->property("tone").toString() != tone) {
+        chip->setProperty("tone", tone);
+        chip->style()->unpolish(chip);
+        chip->style()->polish(chip);
+    }
     chip->setToolTip("Design checks; click to open the Checks panel");
     chip->setProperty("checksMilliseconds", ms);
     chip->setVisible(shell.designMode);

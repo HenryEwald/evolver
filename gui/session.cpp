@@ -7,6 +7,7 @@
 // directory changes the directory with `chdir`.  The directory shown is the
 // one the engine publishes (`working_directory`, D-103); `whereami` cannot
 // show it, because it prints a stack trace at a debugging breakpoint.
+#include "theme.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "actions.h"
@@ -61,6 +62,7 @@ QPushButton *manualButton(QWidget *parent,const QString &name)
 {
     auto button=new QPushButton("Manual",parent);
     button->setObjectName(name);
+    Theme::setRole(button,"help","book-open");
     QObject::connect(button,&QPushButton::clicked,button,[button] {
         const auto url=button->property("manualUrl").toString();
         if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
@@ -247,6 +249,7 @@ void Shell::showCommandHelp(const QString &topic)
         show->setObjectName("helpShow");
         show->setDefault(true);
         auto closeButton=new QPushButton("Close",dialog);
+        Theme::setRole(show,"primary","book-open"); Theme::setRole(closeButton,"command");
         buttons->addStretch(1);
         buttons->addWidget(show);
         buttons->addWidget(closeButton);
@@ -344,6 +347,7 @@ void Shell::showWorkingDirectory()
         target->setPlaceholderText("an existing directory; a relative one is taken from the engine directory");
         auto browse=new QPushButton("Browse...",dialog);
         browse->setObjectName("wdBrowse");
+        Theme::setRole(browse,"command","folder-open");
         targetRow->addWidget(target,1);
         targetRow->addWidget(browse);
         auto targetLabel=new QLabel("&Change to:",dialog);
@@ -373,6 +377,7 @@ void Shell::showWorkingDirectory()
         auto change=new QPushButton("C&hange directory",dialog);
         change->setObjectName("wdChange");
         auto closeButton=new QPushButton("Close",dialog);
+        Theme::setRole(change,"primary","folder-open"); Theme::setRole(closeButton,"command");
         buttons->addWidget(manual);
         buttons->addStretch(1);
         buttons->addWidget(change);

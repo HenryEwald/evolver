@@ -100,9 +100,17 @@ void fitCaption(QWidget *widget,QWidget *source)
         const auto tip=group->property("responsiveCaptionTip").toString();
         group->setToolTip(full+(tip.isEmpty()?QString():"\n"+tip));
     } else {
-        available-=button->style()->pixelMetric(QStyle::PM_ButtonMargin,nullptr,button)*2;
-        if(qobject_cast<QCheckBox *>(button))available-=button->style()->pixelMetric(QStyle::PM_IndicatorWidth,nullptr,button)+6;
-        if(!button->icon().isNull())available-=button->iconSize().width()+6;
+        if(!button->property("role").toString().isEmpty()) {
+            // D-252 role buttons: the style sheet sets border, padding and the
+            // icon's place, so their real overhead is the size hint less the text.
+            int widest=0;
+            for(const auto &line:current.split('\n'))widest=qMax(widest,button->fontMetrics().horizontalAdvance(line));
+            available-=qMax(0,button->sizeHint().width()-widest);
+        } else {
+            available-=button->style()->pixelMetric(QStyle::PM_ButtonMargin,nullptr,button)*2;
+            if(qobject_cast<QCheckBox *>(button))available-=button->style()->pixelMetric(QStyle::PM_IndicatorWidth,nullptr,button)+6;
+            if(!button->icon().isNull())available-=button->iconSize().width()+6;
+        }
         QTextLayout layout(full,button->font());QTextOption option;option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
         layout.setTextOption(option);layout.beginLayout();QStringList lines;
         while(true) {auto line=layout.createLine();if(!line.isValid())break;line.setLineWidth(qMax(24,available));lines<<full.mid(line.textStart(),line.textLength()).trimmed();}

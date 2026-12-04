@@ -27,6 +27,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QHash>
 #include <QScrollArea>
 #include <QStatusBar>
 #include <QTableWidget>
@@ -342,6 +343,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     form->addRow("Fill fluid",fluids);
     form->addRow("Fill height ("+Fluid::effectiveUnits(design.units).length+") / fraction",height);
     form->addRow(fraction);
+    Theme::setRole(fill,"command","droplet");
     form->addRow(fill);
     connect(fill,&QPushButton::clicked,this,[this] {
         fillTankFromPanel();
@@ -420,6 +422,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     auto row=new QWidget;
     auto layout=new FlowLayout(row,6);
     layout->addWidget(library);
+    Theme::setRole(add,"command","droplets");Theme::setRole(custom,"command","pen-line");Theme::setRole(removeFluid,"caution","trash-2");
     layout->addWidget(add);
     layout->addWidget(custom);
     layout->addWidget(removeFluid);
@@ -589,6 +592,7 @@ void Shell::buildMeshForm(QFormLayout *form)
     });
     auto preview=new QPushButton("Preview mesh");
     preview->setObjectName("designPreviewMesh");
+    Theme::setRole(preview,"command","grid-2x2");
     form->addRow(preview);
     connect(preview,&QPushButton::clicked,this,[this] {
         runDesignAction("design.preview_mesh");
@@ -622,10 +626,12 @@ void Shell::buildStudyForm(QFormLayout *form)
     cardLayout->addWidget(status);
     auto primary=new QPushButton(step.label);primary->setObjectName("designStudyNext");
     primary->setVisible(!step.actionId.isEmpty());primary->setToolTip(step.reason);
-    const auto fill=step.actionId=="design.study_stop"?tokens.error:tokens.accent;
-    primary->setStyleSheet(QString("QPushButton { background: %1; color: %2; border-radius: 6px; padding: 6px 12px; }")
-        .arg(fill.name(),Theme::readableOn(fill).name()));
-    primary->setMinimumHeight(primary->sizeHint().height());
+    // D-252: the card's next step is the surface's one filled action; Stop is
+    // a caution outline, never a red fill.
+    const bool stopping=step.actionId=="design.study_stop";
+    Theme::setRole(primary,stopping?"caution":"primary",stopping?"octagon-x":"arrow-right");
+    if(!stopping)Theme::setTrailingIcon(primary,"arrow-right");
+    primary->setSizePolicy(QSizePolicy::Expanding,primary->sizePolicy().verticalPolicy());
     primary->setEnabled(step.actionId!="design.study_apply"||!seedSweepRunning());
     cardLayout->addWidget(primary);form->addRow(card);
     connect(primary,&QPushButton::clicked,this,[this] {
@@ -634,8 +640,8 @@ void Shell::buildStudyForm(QFormLayout *form)
         else if(action.startsWith("design."))runDesignAction(action);
     });
     auto header=[&](const QString &title) {
-        auto label=new QLabel(title);
-        label->setStyleSheet(QString("font-weight: bold; color: %1;").arg(tokens.mutedText.name()));
+        auto label=new QLabel;
+        Theme::setCaption(label,title);
         form->addRow(label);
     };
     auto studyButton=[&](const QString &id,FlowLayout *row) {
@@ -643,24 +649,23 @@ void Shell::buildStudyForm(QFormLayout *form)
         auto button=new QPushButton(action->title);
         button->setObjectName("designStudy_"+id);
         if(row)row->addWidget(button);else form->addRow(button);
+        static const QHash<QString,QString> icons{{"generate","layers"},{"preview","eye"},{"apply","check"},{"solve","play"},{"stop","octagon-x"},{"detach","scissors"}};
+        Theme::setRole(button,id=="stop"?"caution":"command",icons.value(id));
         if(id=="apply")button->setEnabled(!seedSweepRunning());
         if(id=="generate") {
             const auto block=Fluid::generateBlock(Fluid::checkRows(design));
             button->setEnabled(block.isEmpty());
             button->setToolTip(block.isEmpty()?QString():"Fix the design checks first: "+block);
         }
-        if(id=="stop") {
-            button->setEnabled(facts.running);
-            button->setStyleSheet(QString("QPushButton:enabled { color: %1; }").arg(tokens.error.name()));
-        }
+        if(id=="stop")button->setEnabled(facts.running);
         connect(button,&QPushButton::clicked,this,[this,id] {
             runDesignAction("design.study_"+id);
         });
     };
-    header("1 Prepare");
+    header(QString::fromUtf8("1 · Prepare"));
     auto prepare=new QWidget;auto prepareRow=new FlowLayout(prepare);
     studyButton("generate",prepareRow);studyButton("preview",prepareRow);form->addRow(prepare);
-    header("2 Run");
+    header(QString::fromUtf8("2 · Run"));
     auto run=new QWidget;auto runRow=new FlowLayout(run);
     studyButton("apply",runRow);studyButton("solve",runRow);studyButton("stop",runRow);form->addRow(run);
     header("Sweep");
@@ -670,10 +675,10 @@ void Shell::buildStudyForm(QFormLayout *form)
     auto map=regimePanel(*this);map->setVisible(mode->currentIndex()==3);form->addRow(map);
     connect(mode,&QComboBox::activated,this,[this,mode,critical,map]{setProperty("designSweepMode",mode->currentIndex());critical->setVisible(mode->currentIndex()==1);map->setVisible(mode->currentIndex()==3);});
 
-    auto sweep=new QPushButton(Actions::find("design.study_sweep")->title);sweep->setObjectName("designStudySweep");form->addRow(sweep);
+    auto sweep=new QPushButton(Actions::find("design.study_sweep")->title);sweep->setObjectName("designStudySweep");Theme::setRole(sweep,"command","sliders-horizontal");form->addRow(sweep);
     connect(sweep,&QPushButton::clicked,this,[this]{showSweepDialog();});
     sweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,sweep,[mode,sweep]{sweep->setVisible(mode->currentIndex()%2==0);});
-    auto runSweep=new QPushButton(Actions::find("design.study_run_sweep")->title);runSweep->setObjectName("designStudyRunSweep");form->addRow(runSweep);
+    auto runSweep=new QPushButton(Actions::find("design.study_run_sweep")->title);runSweep->setObjectName("designStudyRunSweep");Theme::setRole(runSweep,"command","play");form->addRow(runSweep);
     runSweep->setEnabled(canRunSweep());runSweep->setToolTip("Apply the configured design before running fluid_sweep() through History. Stop requests safe cancellation.");
     connect(runSweep,&QPushButton::clicked,this,[this]{runFluidSweep();});
     runSweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,runSweep,[mode,runSweep]{runSweep->setVisible(mode->currentIndex()%2==0);});

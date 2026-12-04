@@ -1,4 +1,5 @@
 // 21ag: external process form and visible unavailable Geomview transports.
+#include "theme.h"
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
@@ -24,12 +25,14 @@ QWidget *Shell::buildExternalPanel()
         auto run=new QPushButton(spec->title);
         run->setObjectName("external_"+id);
         connect(run,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
-        row->addWidget(run);
+        Theme::setListRow(run,spec->icon.isEmpty()?"terminal":spec->icon);
+        row->addWidget(run,1);
         const auto url=Actions::manualUrl(*spec,Actions::documentationRoot());
         auto manual=new QPushButton("Manual");
         manual->setObjectName("externalManual_"+id);
         manual->setProperty("manualUrl",url);
         connect(manual,&QPushButton::clicked,this,[url] { QDesktopServices::openUrl(QUrl(url)); });
+        Theme::setRole(manual,"help","book-open");
         row->addWidget(manual); layout->addLayout(row);
         auto note=new QLabel;
         note->setObjectName("externalNote_"+id); note->setWordWrap(true);

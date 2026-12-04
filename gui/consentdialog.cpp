@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "consentdialog.h"
 #include "responsive.h"
 #include <QCheckBox>
@@ -35,7 +36,7 @@ AgentConsent askAgentConsent(QWidget *parent,const QString &client,qint64 pid,co
     layout->addWidget(plain(!external?"This engine has not published its external-program permission.":*external?"This engine allows external programs in console commands.":"This engine refuses external programs.","agentConsentScope"));
     auto *buttons=new QDialogButtonBox; auto *deny=buttons->addButton("Deny",QDialogButtonBox::RejectRole);
     auto *once=buttons->addButton("Allow once",QDialogButtonBox::AcceptRole); auto *session=buttons->addButton("Allow for this session",QDialogButtonBox::AcceptRole);
-    deny->setObjectName("agentConsentDeny"); once->setObjectName("agentConsentOnce"); session->setObjectName("agentConsentSession"); deny->setDefault(true);
+    deny->setObjectName("agentConsentDeny"); once->setObjectName("agentConsentOnce"); session->setObjectName("agentConsentSession"); deny->setDefault(true); Theme::styleButtonBox(buttons);
     QObject::connect(deny,&QPushButton::clicked,&dialog,[&] { dialog.done(0); });
     QObject::connect(once,&QPushButton::clicked,&dialog,[&] { dialog.done(1); });
     QObject::connect(session,&QPushButton::clicked,&dialog,[&] { dialog.done(2); });
@@ -52,7 +53,7 @@ bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preference
     auto *askNew=check("automationAskNewClients","Ask before new clients",true); askNew->setEnabled(false); askNew->setToolTip("Named consent is required; Allow for this session can remember a client in this window.");
     auto *folders=new QPlainTextEdit(preferences->projectFolders.join('\n')); folders->setObjectName("automationProjectFolders"); folders->setMaximumHeight(100);
     form->addRow("Project folders",folders); form->addRow(plain("One existing absolute folder per line. The first is the active writable project; remaining folders are read-only."));
-    auto *browse=new QPushButton("Add folder..."); form->addRow(browse);
+    auto *browse=new QPushButton("Add folder..."); form->addRow(browse); Theme::setRole(browse,"command","folder-open");
     QObject::connect(browse,&QPushButton::clicked,&dialog,[&] { const auto path=QFileDialog::getExistingDirectory(&dialog,"Project folder"); if(!path.isEmpty()) folders->appendPlainText(path); });
     auto integer=[&](const char *id,const QString &label,int value,int maximum) { auto *s=new QSpinBox; s->setObjectName(id); s->setRange(1,maximum); s->setValue(value); form->addRow(label,s); return s; };
     auto number=[&](const char *id,const QString &label,double value) { auto *s=new QDoubleSpinBox; s->setObjectName(id); s->setDecimals(3); s->setRange(.001,1000000); s->setValue(value); form->addRow(label,s); return s; };
@@ -64,7 +65,7 @@ bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preference
     auto *over=check("automationAskOverBudget","Ask before going over budget",true); over->setEnabled(false); over->setToolTip("Limits remain enforced until you change the budget here.");
     auto *solve=check("automationAskSolve","Ask before each solve, sweep, console command or action",preferences->askSolve);
     form->addRow(plain("Private worker engines use the process sandbox. Agents cannot change these preferences or the allowed folders through the tool catalog."));
-    auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel); outer->addWidget(buttons);
+    auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel); outer->addWidget(buttons); Theme::styleButtonBox(buttons);
     QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,[&] {
         auto next=*preferences; next.allowAttach=allow->isChecked(); next.projectFolders.clear();

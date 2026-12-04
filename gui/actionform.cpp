@@ -86,6 +86,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             edit->setObjectName("edit_"+parameter.id);
             auto capture=new QPushButton("Capture current selection");
             capture->setObjectName("capture_"+parameter.id);
+            Theme::setRole(capture,"command","focus");
             const auto p=parameter;
             connect(capture,&QPushButton::clicked,this,[this,edit,p] {
                 QString value;
@@ -115,6 +116,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             auto browse=new QPushButton("Browse...");
             browse->setObjectName("browse_"+parameter.id);
+            Theme::setRole(browse,"command","folder-open");
             const bool mustExist=parameter.mustExist;
             connect(browse,&QPushButton::clicked,this,[this,edit,mustExist] {
                 const auto path=mustExist?
@@ -157,6 +159,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             auto use=new QPushButton("Use selection");
             use->setObjectName("useSelection_"+parameter.id);
+            Theme::setRole(use,"command","focus");
             const bool selected=shell && shell->selection.isSet() &&
                                 !shell->selectionStale;
             use->setEnabled(selected);
@@ -243,6 +246,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     manualLayout->setContentsMargins(0,0,0,0);
     auto manualButton=new QPushButton("Manual page");
     manualButton->setObjectName("manualButton");
+    Theme::setRole(manualButton,"help","book-open");
     manualButton->setEnabled(!manual.isEmpty());
     connect(manualButton,&QPushButton::clicked,this,[manual] {
         if(!manual.isEmpty()) QDesktopServices::openUrl(QUrl(manual));
@@ -260,6 +264,8 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     buttons->setObjectName("actionButtons");
     auto run=buttons->addButton("Send command",QDialogButtonBox::AcceptRole);
     run->setObjectName("runButton");
+    Theme::styleButtonBox(buttons);
+    Theme::setRole(run,"primary","play");
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(run,&QPushButton::clicked,this,[this] {
         if(spec.id=="display.text_delete" && !blockUse) {
@@ -538,6 +544,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
     auto buttons=new QDialogButtonBox(QDialogButtonBox::Close);
     auto openButton=buttons->addButton("Open",QDialogButtonBox::AcceptRole);
     openButton->setObjectName("actionSearchOpen");
+    Theme::styleButtonBox(buttons);
     connect(openButton,&QPushButton::clicked,this,open);
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     layout->addWidget(buttons);

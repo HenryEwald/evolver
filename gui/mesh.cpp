@@ -19,6 +19,7 @@
 // command sent through `Shell::dispatch` like every other control (D-031).
 // Nothing in this file computes a mesh quantity, and nothing polls: no
 // `recalc`, no state-changing query (D-008).
+#include "theme.h"
 #include "shell.h"
 #include "responsive.h"
 #include "actions.h"
@@ -156,6 +157,7 @@ void Shell::buildMeshPanel()
         button->setToolTip(spec?spec->summary:QString());
         button->setProperty("actionId",actionId);
         button->setProperty("meshScope","whole");
+        Theme::setRole(button,"command",spec&&!spec->icon.isEmpty()?spec->icon:"grid-2x2");
         connect(button,&QPushButton::clicked,this,[this,actionId,origin] {
             runMeshAction(actionId,{},origin);
         });
@@ -191,14 +193,17 @@ void Shell::buildMeshPanel()
         button->setToolTip(spec?spec->summary:QString());
         button->setProperty("actionId",actionId);
         button->setProperty("meshScope","whole");
+        // D-252 apply suffix: a check icon while the field holds the value last
+        // sent (or the default), "Apply" once it is edited.
+        Theme::bindApply(field,button);
+        Theme::setPublished(field,field->text());
         auto send=[this,actionId,parameter,field,origin] {
-            runMeshAction(actionId,{{parameter,field->text()}},origin);
+            if(runMeshAction(actionId,{{parameter,field->text()}},origin))Theme::setPublished(field,field->text());
         };
         connect(button,&QPushButton::clicked,this,send);
         connect(field,&QLineEdit::returnPressed,this,send);
         thresholdGrid->addWidget(new QLabel(caption),thresholdRow,0);
-        thresholdGrid->addWidget(field,thresholdRow,1);
-        thresholdGrid->addWidget(button,thresholdRow,2);
+        thresholdGrid->addWidget(Theme::fusedRow(field,button),thresholdRow,1);
         ++thresholdRow;
     };
     thresholdField("Delete edges shorter than","mesh.weed","minlength",
@@ -251,12 +256,16 @@ void Shell::buildMeshPanel()
         button->setToolTip(spec?spec->summary:QString());
         button->setProperty("actionId",actionId);
         button->setProperty("meshScope","selected");
+        // Deleting or dissolving elements cannot be undone by the GUI (D-252 caution).
+        const bool removes=actionId.contains("delete") || actionId.contains("dissolve");
+        Theme::setRole(button,removes?"caution":"command",removes?"trash-2":(spec&&!spec->icon.isEmpty()?spec->icon:"grid-2x2"));
         connect(button,&QPushButton::clicked,this,[this,actionId,origin,mode] {
             runSelectionMeshAction(actionId,origin,mode?mode->currentText():QString());
         });
         if(mode) {
-            scopedGrid->addWidget(mode,scopedRow,0);
-            scopedGrid->addWidget(button,scopedRow,1);
+            // The mode above its command, so the command keeps the full width.
+            scopedGrid->addWidget(mode,scopedRow++,0,1,2);
+            scopedGrid->addWidget(button,scopedRow,0,1,2);
         } else {
             scopedGrid->addWidget(button,scopedRow,0,1,2);
         }
@@ -293,6 +302,7 @@ void Shell::buildMeshPanel()
         if(auto spec=Actions::find(actionId)) button->setToolTip(spec->summary);
         button->setProperty("actionId",actionId);
         connect(button,&QPushButton::clicked,this,[this,actionId] { openActionForm(actionId); });
+        Theme::setRole(button,"caution","trash-2");
         guidedRow->addWidget(button);
     }
     scopedBox->addLayout(guidedRow);
@@ -305,6 +315,7 @@ void Shell::buildMeshPanel()
     auto checkBox=new QVBoxLayout(checks);
     auto runCheck=new QPushButton("Run consistency check");
     runCheck->setObjectName("meshRunCheck");
+    Theme::setRole(runCheck,"command","scan");
     runCheck->setToolTip("Sends the engine's own `check` command, which walks "
                          "the element connectivity and reports what it finds.");
     connect(runCheck,&QPushButton::clicked,this,[this] {

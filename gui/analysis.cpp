@@ -4,6 +4,7 @@
 // metadata from the engine's quantity registry, second-order settings are the
 // globals the Hessian code actually reads, and every operation is an action
 // registry form dispatched through the same command route as the console.
+#include "theme.h"
 #include "shell.h"
 #include "actions.h"
 #include "engine.h"
@@ -89,7 +90,8 @@ void Shell::buildAnalysisPanel()
     auto qvalue=new QLineEdit; qvalue->setObjectName("analysisQuantityValue");
     auto qapply=new QPushButton("Apply quantity setting"); qapply->setObjectName("analysisQuantityApply");
     qform->addRow("Quantity:",qchoice); qform->addRow("Attribute:",qattr);
-    qform->addRow("Value:",qvalue); qform->addRow(qapply); qbox->addLayout(qform);
+    qapply->setAccessibleName("Apply quantity setting"); qvalue->setAccessibleName("Quantity value");
+    qform->addRow("Value:",Theme::fusedRow(qvalue,qapply)); qbox->addLayout(qform);
     connect(qapply,&QPushButton::clicked,this,[this,qchoice,qattr,qvalue] {
         const auto id="quantity."+qattr->currentText();
         runAnalysisAction(id,{{"name",qchoice->currentText()},{"value",qvalue->text()}},
@@ -99,8 +101,8 @@ void Shell::buildAnalysisPanel()
     auto mchoice=new QComboBox; mchoice->setObjectName("analysisMethodChoice");
     auto mvalue=new QLineEdit; mvalue->setObjectName("analysisMethodValue");
     auto mapply=new QPushButton("Apply method modulus"); mapply->setObjectName("analysisMethodApply");
-    mform->addRow("Method instance:",mchoice); mform->addRow("Modulus:",mvalue);
-    mform->addRow(mapply); qbox->addLayout(mform);
+    mapply->setAccessibleName("Apply method modulus"); mvalue->setAccessibleName("Method modulus");
+    mform->addRow("Method instance:",mchoice); mform->addRow("Modulus:",Theme::fusedRow(mvalue,mapply)); qbox->addLayout(mform);
     connect(mapply,&QPushButton::clicked,this,[this,mchoice,mvalue] {
         runAnalysisAction("quantity.method_modulus",
             {{"name",mchoice->currentText()},{"value",mvalue->text()}},"Quantities panel");
@@ -118,6 +120,7 @@ void Shell::buildAnalysisPanel()
         button->setObjectName("information_"+id);
         button->setToolTip(action->summary);
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm("analysis."+id); });
+        Theme::setListRow(button,action->icon.isEmpty()?"info":action->icon);
         informationBox->addWidget(button);
     }
     outer->addWidget(information);
@@ -129,6 +132,7 @@ void Shell::buildAnalysisPanel()
         auto button=new QPushButton(word); button->setObjectName("curvatureControl_"+word);
         auto state=new QLabel("unknown"); state->setObjectName("curvatureState_"+word);
         connect(button,&QPushButton::clicked,this,[this,word] { openActionForm("curvature."+word); });
+        Theme::setListRow(button,"sliders-horizontal");
         curvatureBox->addRow(button,state);
     }
     outer->addWidget(curvature);
@@ -141,6 +145,7 @@ void Shell::buildAnalysisPanel()
         const auto action=Actions::find(id);
         auto button=new QPushButton(action->title); button->setObjectName("outputControl_"+id);
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        Theme::setListRow(button,action->icon.isEmpty()?"terminal":action->icon);
         auto state=new QLabel(id.startsWith("output.") && id!="output.warning_messages"?"unknown":"");
         state->setObjectName("outputState_"+id.section('.',1));
         outputBox->addRow(button,state);
@@ -158,6 +163,7 @@ void Shell::buildAnalysisPanel()
         const auto action=Actions::find(id);
         auto button=new QPushButton(action->title); button->setObjectName("diagnosticControl_"+id);
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        Theme::setListRow(button,action->icon.isEmpty()?"layers":action->icon);
         diagnosticsBox->addWidget(button);
     }
     outer->addWidget(diagnostics);
@@ -170,6 +176,7 @@ void Shell::buildAnalysisPanel()
         const auto action=Actions::find("platform."+word);
         auto button=new QPushButton(action->title); button->setObjectName("platformControl_"+word);
         connect(button,&QPushButton::clicked,this,[this,word] { openActionForm("platform."+word); });
+        Theme::setListRow(button,"settings-2");
         auto state=new QLabel("unknown"); state->setObjectName("platformState_"+word);
         platformBox->addRow(button,state);
     }
@@ -183,6 +190,7 @@ void Shell::buildAnalysisPanel()
         const auto action=Actions::find(id);
         auto button=new QPushButton(action->title); button->setObjectName("optionalControl_"+id);
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        Theme::setListRow(button,"box");
         optionalBox->addWidget(button);
     }
     outer->addWidget(optional);
@@ -197,6 +205,7 @@ void Shell::buildAnalysisPanel()
         auto button=new QPushButton(action->title); button->setObjectName("geometryQuery_"+id);
         button->setToolTip(action->summary);
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm("analysis."+id); });
+        Theme::setListRow(button,"ruler");
         geometryBox->addWidget(button);
     }
     outer->addWidget(geometry);
@@ -223,8 +232,12 @@ void Shell::buildAnalysisPanel()
     connect(metis,&QPushButton::clicked,this,[this] {
         runAnalysisAction("hessian.metis_factor",{},"Advanced analysis");
     });
-    opgrid->addWidget(hessian,0,0); opgrid->addWidget(seekValue,0,1); opgrid->addWidget(seek,0,2);
-    opgrid->addWidget(consistency,1,0); opgrid->addWidget(metis,1,1,1,2);
+    Theme::setRole(hessian,"command","step-forward"); Theme::setRole(seek,"command","search");
+    Theme::setRole(consistency,"command","scan"); Theme::setRole(metis,"command","layers");
+    // Two columns (D-252): icon-led commands are wider than the old bare buttons.
+    opgrid->addWidget(hessian,0,0); opgrid->addWidget(consistency,0,1);
+    opgrid->addWidget(seekValue,1,0); opgrid->addWidget(seek,1,1);
+    opgrid->addWidget(metis,2,0,1,2,Qt::AlignLeft);
     auto selector=new QLineEdit("edges"); selector->setObjectName("analysisHistogramSelector");
     auto expression=new QLineEdit("length"); expression->setObjectName("analysisHistogramExpression");
     auto histogram=new QPushButton("Print histogram"); histogram->setObjectName("analysisHistogram");
@@ -232,7 +245,8 @@ void Shell::buildAnalysisPanel()
         runAnalysisAction("analysis.histogram",{{"mode","histogram"},
             {"selector",selector->text()},{"expression",expression->text()}},"Advanced analysis");
     });
-    opgrid->addWidget(selector,2,0); opgrid->addWidget(expression,2,1); opgrid->addWidget(histogram,2,2);
+    Theme::setRole(histogram,"command","list-ordered");
+    opgrid->addWidget(selector,3,0); opgrid->addWidget(expression,3,1); opgrid->addWidget(histogram,4,1);
     outer->addWidget(operations);
 
     // 21at: the remaining second-order commands, metric flows and the
@@ -247,6 +261,7 @@ void Shell::buildAnalysisPanel()
         const auto action=Actions::find(id);
         auto button=new QPushButton(action->title); button->setObjectName("secondOrder_"+id);
         connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        Theme::setListRow(button,"step-forward");
         flowsBox->addWidget(button);
     }
     outer->addWidget(flows);

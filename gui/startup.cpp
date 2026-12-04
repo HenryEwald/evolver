@@ -4,6 +4,7 @@
 // Every statement below about what an option does was measured on the GUI
 // engine (`evolver-engine --bridge`) and on the plain CLI with the same option
 // list, on fe/cube.fe; see planning/gui/sessions/21ad.md.
+#include "theme.h"
 #include "startup.h"
 #include "actions.h"
 #include "engine.h"
@@ -198,6 +199,7 @@ StartupDialog::StartupDialog(Shell *owner) : QDialog(owner), shell(owner)
         h->addWidget(control,1);
         auto manual=new QPushButton("Manual");
         manual->setObjectName(name+"Manual");
+        Theme::setRole(manual,"help","book-open");
         const auto url=manualUrl(id);
         manual->setProperty("manualUrl",url);
         manual->setEnabled(!url.isEmpty());
@@ -228,6 +230,7 @@ StartupDialog::StartupDialog(Shell *owner) : QDialog(owner), shell(owner)
     commandFile->setAccessibleName("Command file run at startup");
     connect(commandFile,&QLineEdit::textChanged,this,[this] { refresh(); });
     auto browse=new QPushButton("Browse..."); browse->setObjectName("startupCommandFileBrowse");
+    Theme::setRole(browse,"command","folder-open");
     connect(browse,&QPushButton::clicked,this,[this] {
         const auto path=QFileDialog::getOpenFileName(this,"Command file run at startup",
             commandFile->text().isEmpty()?QDir::currentPath():commandFile->text(),
@@ -257,6 +260,7 @@ StartupDialog::StartupDialog(Shell *owner) : QDialog(owner), shell(owner)
     qh->setContentsMargins(0,0,0,0); qh->addWidget(quantities,1);
     auto quantityManual=new QPushButton("Manual");
     quantityManual->setObjectName("startupQuantitiesManual");
+    Theme::setRole(quantityManual,"help","book-open");
     qh->addWidget(quantityManual);
     auto quantityEffect=new QLabel; quantityEffect->setWordWrap(true);
     quantityEffect->setObjectName("startupQuantitiesEffect");
@@ -314,6 +318,7 @@ StartupDialog::StartupDialog(Shell *owner) : QDialog(owner), shell(owner)
     restartButton->setObjectName("startupRestart");
     auto close=buttons->addButton(QDialogButtonBox::Close);
     close->setObjectName("startupClose");
+    Theme::styleButtonBox(buttons);
     connect(restartButton,&QPushButton::clicked,this,[this] { restart(); });
     connect(close,&QPushButton::clicked,this,&QDialog::hide);
     outer->addWidget(buttons);

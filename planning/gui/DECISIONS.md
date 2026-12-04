@@ -5641,3 +5641,78 @@ its mockup `overlay-coach-mockup.html` and the cards in `overlay-coach-tasks.md`
   `report`, `vstar` or `Lref`. The generator and template hashes stay
   unchanged. The reference E* is 0.2935 (Problem 5 report) until the fresh CLI
   replay of Task 16 replaces it.
+
+## D-252 - Button roles (2026-12-04)
+
+Approved by the user on 2026-12-04: every button outside the Design ribbon
+takes the ribbon's visual language. Buttons are flat until touched, led by an
+icon, and tinted with the selected fill when on, never bevelled. They are
+grouped under small uppercase captions. A surface has one filled action, and a
+1.5 px accent ring shows after keyboard use.
+
+- **Reference surfaces stay as they were.** These are the Design ribbon tool
+  buttons and task tabs (`ribbon.cpp`), the workspace bar, the Evolve panel rail
+  and the Console/History drawer, the viewport HUD, and the Editor's activity
+  bar and ribbon. The one exception is the strip's Apply and open Evolve
+  button, the `primaryAction` alias. Its white-on-accent ink was 2.9:1 in Dark;
+  it now uses the primary ink (`readableOn(accent)`) at the same size.
+- **Six roles, set only through a dynamic property.** `Theme::setRole(button,
+  role, icon)` sets `role` = `primary`, `command`, `apply`, `segment`,
+  `caution` or `help`, and the app style sheet built in `Theme::apply` draws
+  them. No widget class or objectName changes, because the verify routes find
+  buttons by class. Inline button style sheets that fought the roles were
+  removed; chips use a `tone` property. `primaryAction` stays as an alias of
+  `primary`. `styleButtonBox` maps Accept, Yes and Apply to primary,
+  Destructive to caution and Help to help, and anything else to command, and
+  keeps only the first primary. It drops the platform's stock icons, which are
+  not Lucide and are not spaced.
+- **Apply is a suffix.** `bindApply`/`fusedRow` fuse an apply button to its
+  field. It shows a check icon when idle and reads "Apply" while the field
+  differs from the engine's published value (`setPublished`).
+- **Contrast.** `cautionText` (#ff7b72 Dark, #b3261e Light) is new, because
+  `error` is only 4.3:1 as text on the Dark panel. The Light warning tone is
+  drawn 25% toward the text colour (Light `warning` is 3.9:1 on the window).
+  The pressed caution tint is 16%, not 20%. `Theme::roleTextPairs` lists every
+  enabled text state; a unit suite and the visual-styles route hold each to
+  4.5:1 with `Theme::contrast`. Disabled states are exempt.
+- **Spacing is carried by the icon pixmap.** Qt's style-sheet buttons have no
+  icon-spacing property. They reserve 4 px after the icon but draw the label
+  about 2 px after it, or flush when the icon trails, and right-to-left buttons
+  mirror QSS padding. Role icons are therefore padded on the label side: 4 px
+  for a leading icon, 5 px for a trailing push button, 2 px for a left-aligned
+  list row. The QSS padding takes out the measured offsets, so the result shows
+  10 px on the icon side, 6 px to the label and 12 px on the label side.
+  Trailing icons (Continue, Next) use `setLayoutDirection(Qt::RightToLeft)`. A
+  tool button showing its default action gets the padded icon back after each
+  change of the action.
+- **Panels keep their widths.** Icon-led buttons are about 26 px wider than
+  Fusion's bare ones, which made Evolve panels scroll sideways at 300 px
+  (VF-24). `Responsive::fitCaption` now wraps role-button captions using the
+  real overhead (size hint less text) instead of Fusion's button margin.
+  Evolution's commands keep their published value as a form row, so `tame` can
+  stack the value under the command, and the Manual button sits on its own line
+  as the old link did. Mesh thresholds use the apply suffix. The Analysis
+  operations grid has two columns. The Files and Editor Inspector button rows
+  wrap, and so do the Editor's Problems filter groups and Search scope
+  segments, so they do not set the Editor's minimum width (QA-008).
+  Tool-button segments use 6 px padding, because QToolButton adds its own 3 px
+  a side, and role tool buttons are capped at the 28 px row height. Role
+  buttons in the status bar (camera Commit, Design checks) drop the minimum
+  height and vertical padding. QStatusBar sizes itself from hidden permanent
+  widgets too, so a full-height button there grew the bar in every workspace.
+- **The focus ring is painted, not QSS.** QSS border widths are integers, and
+  `:focus` cannot tell keyboard focus from mouse focus. `FocusRing` paints the
+  1.5 px ring for role buttons after keyboard navigation: accent, or the text
+  colour on primary.
+- **Check.** `--verify-visual-styles` asserts in both schemes, in Evolve (each
+  rail panel and every Stability tab), the show_expr dialog, the tutorial
+  player, Editor (with the find bar) and each Design dock:
+  - (a) every visible QPushButton outside the reference surfaces has a role;
+  - (b) contrast;
+  - (c) at most one primary per dock or window;
+  - (d) icon and label 3-8 px apart (icon box to label ink) and centred within
+    2 px;
+  - (e) the Design ribbon pixel-identical to a capture from the pre-change
+    build, outside the alias button's ink. Baselines are per platform and scale
+    in `validation/button-roles/baseline/<platform>/`; a platform without one
+    fails.

@@ -15,6 +15,7 @@
 // same point (`src/glutgraph.c` Oglz_facet): front and back colours, the
 // facet_colors and shading flags, back-face culling, interpolated normals,
 // the UNSHOWN and CLEAR colour words, the INVISIBLE_EDGE rule, and labels.
+#include "theme.h"
 #include "shell.h"
 #include "responsive.h"
 #include "constraintview.h"
@@ -38,6 +39,7 @@
 #include <QSpinBox>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <cmath>
 
 namespace {
@@ -171,7 +173,9 @@ void Shell::buildDisplayPanel()
             if(Actions::find(id)->parameters.isEmpty()) runDisplayAction(id,{},"Display panel");
             else openActionForm(id);
         });
-        predicateBox->addWidget(button);
+        Theme::setListRow(button,spec->icon.isEmpty()?"eye":spec->icon);
+        auto row=new QHBoxLayout; row->setSpacing(6); row->addWidget(button,1);
+        predicateBox->addLayout(row);
         auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
         manual->setToolTip(spec->manualAnchor);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
         manual->setObjectName("displayManual_"+id);
@@ -221,7 +225,9 @@ void Shell::buildDisplayPanel()
             if(Actions::find(id)->parameters.isEmpty()) runDisplayAction(id,{},"Display panel");
             else openActionForm(id);
         });
-        navigationBox->addWidget(button);
+        Theme::setListRow(button,spec->icon.isEmpty()?"rotate-3d":spec->icon);
+        auto row=new QHBoxLayout; row->setSpacing(6); row->addWidget(button,1);
+        navigationBox->addLayout(row);
         auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
         manual->setToolTip(spec->manualAnchor);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
         manual->setObjectName("displayManual_"+id); manual->setOpenExternalLinks(true);
@@ -260,9 +266,14 @@ void Shell::buildDisplayPanel()
     auto clipChoice=new QWidget;auto clipChoices=new FlowLayout(clipChoice);
     clipChoices->setContentsMargins(0,0,0,0);clipChoices->addWidget(plane);clipChoices->addWidget(coefficient);
     clipGrid->addRow("Clip plane and index:",clipChoice);
-    clipGrid->addRow("Clip coefficient:",clipValue);clipGrid->addRow(clipApply);
-    clipGrid->addRow("Slice index:",sliceIndex);clipGrid->addRow("Slice coefficient:",sliceValue);
-    clipGrid->addRow(sliceApply);
+    // D-252: each value takes an apply suffix; the value just sent is the new reference.
+    clipValue->setAccessibleName("Clip coefficient"); clipApply->setAccessibleName("Set clip coefficient");
+    sliceValue->setAccessibleName("Slice coefficient"); sliceApply->setAccessibleName("Set slice coefficient");
+    clipGrid->addRow("Clip coefficient:",Theme::fusedRow(clipValue,clipApply));
+    clipGrid->addRow("Slice index:",sliceIndex);clipGrid->addRow("Slice coefficient:",Theme::fusedRow(sliceValue,sliceApply));
+    Theme::setPublished(clipValue,clipValue->text()); Theme::setPublished(sliceValue,sliceValue->text());
+    connect(clipApply,&QPushButton::clicked,clipValue,[clipValue] { Theme::setPublished(clipValue,clipValue->text()); });
+    connect(sliceApply,&QPushButton::clicked,sliceValue,[sliceValue] { Theme::setPublished(sliceValue,sliceValue->text()); });
     clipBox->addLayout(clipGrid);
     auto planes=new QLabel("-"); planes->setObjectName("displayPlanes");
     planes->setWordWrap(true); planes->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -280,6 +291,7 @@ void Shell::buildDisplayPanel()
         runDisplayAction("display.torus_mode",{{"mode",mode->currentText()}},"Display panel");
     });
     periodicForm->addRow("Periodic mode:",mode);
+    Theme::setRole(modeApply,"command","check");
     periodicForm->addRow(modeApply);
     auto depth=new QSpinBox; depth->setObjectName("displayTransformDepth");
     depth->setRange(0,12);
@@ -296,6 +308,7 @@ void Shell::buildDisplayPanel()
             {{"depth",QString::number(depth->value())}},"Display panel");
     });
     periodicForm->addRow("Transform depth:",depth);
+    Theme::setRole(depthApply,"command","layers");
     periodicForm->addRow(depthApply);
     auto expression=new QLineEdit; expression->setObjectName("displayTransformExpr");
     auto exprApply=new QPushButton("Generate from expression");
@@ -306,6 +319,7 @@ void Shell::buildDisplayPanel()
             {{"expression",expression->text()}},"Display panel");
     });
     periodicForm->addRow("Transform expression:",expression);
+    Theme::setRole(exprApply,"command","layers");
     periodicForm->addRow(exprApply);
     auto copies=new QLabel("-"); copies->setObjectName("displayCopies");
     copies->setWordWrap(true); periodicForm->addRow(copies);
@@ -324,6 +338,7 @@ void Shell::buildDisplayPanel()
             runDisplayAction(id,{},"Display panel");
         });
         auto state=new QLabel("-"); state->setObjectName("displayFlipState_"+item.first);
+        Theme::setListRow(button,"eye");
         visGrid->addWidget(button,row,0); visGrid->addWidget(state,row,1);
         ++row;
     }
@@ -332,7 +347,8 @@ void Shell::buildDisplayPanel()
     connect(centre,&QPushButton::clicked,this,[this] {
         runDisplayAction("display.center",{},"Display panel");
     });
-    visGrid->addWidget(centre,row,0,1,2);
+    Theme::setRole(centre,"command","focus");
+    visGrid->addWidget(centre,row,0,1,2,Qt::AlignLeft);
     outer->addWidget(visibility);
 
     // ---- colours, labels and higher-order display -------------------------
@@ -350,6 +366,7 @@ void Shell::buildDisplayPanel()
     });
     auto labelRow=new QFormLayout;
     labelRow->addRow("Element-number labels:",labels);
+    Theme::setRole(labelApply,"command","check");
     labelRow->addRow(labelApply);
     auto colorSelector=new QLineEdit("facet[1]");
     colorSelector->setObjectName("displayColorSelector");
@@ -369,6 +386,7 @@ void Shell::buildDisplayPanel()
     labelRow->addRow("Elements:",colorSelector);
     labelRow->addRow("Colour attribute:",colorAttribute);
     labelRow->addRow("Colour:",colorValue);
+    Theme::setRole(colorApply,"command","check");
     labelRow->addRow(colorApply);
     auto thickness=new QLineEdit("0.001"); thickness->setObjectName("displayThickness");
     auto thicknessApply=new QPushButton("Set back thickness");
@@ -377,8 +395,8 @@ void Shell::buildDisplayPanel()
         thickness->setModified(false);
         runDisplayAction("display.thickness",{{"value",thickness->text()}},"Display panel");
     });
-    labelRow->addRow("Facet back thickness:",thickness);
-    labelRow->addRow(thicknessApply);
+    thickness->setAccessibleName("Facet back thickness"); thicknessApply->setAccessibleName("Set back thickness");
+    labelRow->addRow("Facet back thickness:",Theme::fusedRow(thickness,thicknessApply));
     auto tolerance=new QLineEdit("2"); tolerance->setObjectName("displayCurveTolerance");
     auto toleranceApply=new QPushButton("Set curved-edge tolerance");
     toleranceApply->setObjectName("displayCurveToleranceApply");
@@ -387,8 +405,8 @@ void Shell::buildDisplayPanel()
         runDisplayAction("display.string_curve_tolerance",
             {{"value",tolerance->text()}},"Display panel");
     });
-    labelRow->addRow("Curved-edge tolerance (deg):",tolerance);
-    labelRow->addRow(toleranceApply);
+    tolerance->setAccessibleName("Curved-edge tolerance"); toleranceApply->setAccessibleName("Set curved-edge tolerance");
+    labelRow->addRow("Curved-edge tolerance (deg):",Theme::fusedRow(tolerance,toleranceApply));
     appearanceBox->addLayout(labelRow);
     for(const auto &item : checkToggles()) {
         const auto id=item.second;
@@ -603,7 +621,9 @@ void Shell::renderDisplay()
         // until its Apply sends it; otherwise it shows the published value.
         auto showText=[&](const char *name,const char *key) {
             auto field=persistentControl<QLineEdit *>(name);
-            if(!field->isModified()) field->setText(block.value(QLatin1String(key)).toString());
+            const QString value=block.value(QLatin1String(key)).toString();
+            Theme::setPublished(field,value);
+            if(!field->isModified()) field->setText(value);
         };
         auto depth=persistentControl<QSpinBox *>("displayTransformDepth");
         if(!depth->property("userEdited").toBool())
