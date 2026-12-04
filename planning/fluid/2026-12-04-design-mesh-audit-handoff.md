@@ -196,7 +196,20 @@ seed, same energy terms, same contact pre-refinement):
 
 R1 alone makes the default 2–60× faster and 3–20× more accurate, and leaves
 only discretization error. The remaining per-step time is mostly the
-general gravity integral (§3), so R1 and R3 together should compound.
+general gravity integral (§3), so R1 and R3 together compound.
+
+**R1 + R3 measured**
+([`r1-plus-native-gravity.cmd`](validation/mesh-audit/r1-plus-native-gravity.cmd)).
+The run unsets `gravity_Water`, `gravity_wall_*` and `tension_update_*`, then
+sets body density 1 and `gravity_constant := 1` before the R1 schedule. The
+final energies are identical to R1 to 10–12 digits.
+
+- Pendant: 15 360 facets in **1.74 s**, against 3.9 s for R1 and 65.9 s for
+  the default (38× faster, and 3.7× more accurate than the default).
+- Sessile: 17 920 facets in 2.31 s, against 4.3 s and 7.8 s.
+
+This substitution is valid here because gravity is along −z and each body
+has one density. The generator would choose it automatically under R3.
 
 ### 3. Per-step cost of the emitted energy terms
 
