@@ -2385,6 +2385,13 @@ switches to the dock.
 - Units: `tests/test_tutorialcoach.cpp`. Gate: `--verify-tutorial-coach
   <directory>` (serial), also with `QT_SCALE_FACTOR=1.5` and `2`. The older
   tutorial routes pin the Lesson panel for their run.
+- The Problem 5 lesson (milestone 9): `tutorials/p5-elliptic/lesson.json` with
+  `fixtures/p5-enddrop-seed.fe` (the submitted end-drop datafile without its
+  team line) and `fixtures/p5-enddrop-exercise.fe` (four blanks). Its try step
+  compares E* with the CLI replay in
+  `planning/gui/validation/tutorial-coach/p5-reference.txt`. Gate:
+  `--verify-tutorial-p5 <directory>` (serial; about 70 s, one real
+  `fluid_solve`), also with `QT_SCALE_FACTOR=2`.
 
 ### Independent practice and author tools (milestone 5, D-249)
 
