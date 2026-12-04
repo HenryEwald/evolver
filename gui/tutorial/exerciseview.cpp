@@ -116,7 +116,7 @@ bool ExerciseView::choose(int index, const QString &text)
     // One Undo step that replaces the slot's text, as typing it would.
     editor_->SendScintilla(SB::SCI_BEGINUNDOACTION);
     editor_->SendScintilla(SB::SCI_SETTARGETRANGE, (unsigned long)r.begin, long(r.end));
-    editor_->SendScintilla(SB::SCI_REPLACETARGET, (unsigned long)utf8.size(), utf8.constData());
+    editor_->SendScintilla(SB::SCI_REPLACETARGET, uintptr_t(utf8.size()), utf8.constData());
     editor_->SendScintilla(SB::SCI_ENDUNDOACTION);
     return true;
 }
