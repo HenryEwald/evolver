@@ -16,6 +16,7 @@
 #include <QMenu>
 #include <QResizeEvent>
 #include <QStackedWidget>
+#include "motionwidgets.h"
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleOptionToolButton>
@@ -136,6 +137,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
             tabActivated(name);
     });
     tabs->setAccessibleName("Design tasks");
+    underline = new SelectionIndicator(tabs, SelectionIndicator::Shape::Underline, "designTaskUnderline");
     top->addWidget(tabs);
     top->addStretch();
     tabs->linesChanged = [this] { updateHeights(); };
@@ -332,9 +334,23 @@ void RibbonBar::setCurrentTab(const QString &name)
         if (tabs->tabText(i) != name)
             continue;
         tabs->setCurrentIndex(i);
+        // D-252 S5: the underline moves and stretches to the tab's width
+        // (finish colour on SKETCH) while the tabs fit on one line; a wrapped
+        // row snaps. The command row crossfades with exit x0.7.
+        int before = -1;
+        for (int k = 0; k < tabs->count(); ++k)
+            if (tabs->tabText(k) == shownTab)
+                before = k;
+        if (underline && before >= 0 && before != i && tabs->lines() == 1) {
+            const bool sketch = tabs->property("hasSketchTab").toBool() && i == tabs->count() - 1;
+            underline->tint = sketch ? Theme::tokens(Theme::current()).finish : Theme::tokens(Theme::current()).accent;
+            underline->travelTo(underline->markRect(tabs->tabRect(before)), underline->markRect(tabs->tabRect(i)), tabs);
+        }
+        shownTab = name;
         for (int page = 0; page < model.size(); ++page)
-            if (model[page].name == name)
-                pages->setCurrentIndex(page);
+            if (model[page].name == name && pages->currentIndex() != page) {
+                Motion::crossfade(pages, [this, page] { pages->setCurrentIndex(page); }, Motion::Standard, true);
+            }
         relayout();
         return;
     }

@@ -8,6 +8,7 @@
 #include <functional>
 
 class QToolButton;
+class SelectionIndicator;
 
 // A label that elides its text in the middle when narrow; the full text is in
 // its tooltip and accessible description, shown on keyboard focus and copied
@@ -42,6 +43,8 @@ public:
     void setLiveModel(const QString &name,const QString &detail);
     QToolButton *button(int index) const;
     ElidedLabel *liveModel() const { return model; }
+    // D-252 S1: the pill that slides between the buttons on a change.
+    SelectionIndicator *indicator() const { return pill; }
 protected:
     bool eventFilter(QObject *,QEvent *) override;
     void changeEvent(QEvent *) override;
@@ -50,6 +53,7 @@ private:
     QToolButton *buttons[3]={};
     QLabel *caption=nullptr;
     ElidedLabel *model=nullptr;
+    SelectionIndicator *pill=nullptr;
     int shown=0;
     bool designDirty=false;
 };

@@ -15,6 +15,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
+#include <functional>
 
 class Shell;
 class QDockWidget;
@@ -25,6 +26,7 @@ class QTabBar;
 class QToolBar;
 class QToolButton;
 class QWidget;
+class SelectionIndicator;
 
 class WorkspaceChrome : public QObject {
 public:
@@ -66,6 +68,9 @@ public:
     QToolBar *strip() const { return drawerBar; }
     // Saved with a workspace document: the remembered selector choices.
     QJsonObject state() const;
+    // D-252 S3/S4: the rail's travelling accent edge and the drawer's line.
+    SelectionIndicator *railEdge() const { return edge; }
+    SelectionIndicator *drawerLine() const { return line; }
 protected:
     bool eventFilter(QObject *object,QEvent *event) override;
 private:
@@ -89,6 +94,13 @@ private:
     void setCompactRail(bool on);
     bool compactRail=false;
     QList<QAbstractButton *> siblings(QAbstractButton *button) const;
+
+    // D-252: grows a just-opened dock from a sliver to its remembered size.
+    void growDock(QDockWidget *dock,Qt::Orientation orientation,int size);
+    // Runs swap with the outgoing pane crossfading over the incoming one.
+    void swapPane(QDockWidget *outgoing,const std::function<void()> &swap);
+    SelectionIndicator *edge=nullptr, *line=nullptr;
+    int panelWidth=0, drawerHeight=0;
 
     Shell &shell;
     QWidget *railFrame=nullptr;

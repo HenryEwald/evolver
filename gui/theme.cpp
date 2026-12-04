@@ -191,7 +191,14 @@ void Theme::apply(QApplication &app)
         "QToolButton[primaryAction=\"true\"]:hover { background: %4; border-color: %1; }"
         "QToolButton[primaryAction=\"true\"]:focus { border: 2px solid %1; }"
         "QToolButton[primaryAction=\"true\"]:disabled { color: %2; background: transparent; border-color: %3; }")
-        .arg(t.text.name(),t.mutedText.name(),t.border.name(),t.accent.name(),t.warning.name(),t.finish.name()));
+        .arg(t.text.name(),t.mutedText.name(),t.border.name(),t.accent.name(),t.warning.name(),t.finish.name())+
+        // D-252: while a SelectionIndicator travels to a control, that
+        // control's resting mark is hidden; at rest these rules never match.
+        QString("QWidget#workspaceBar QToolButton[workspaceButton=\"true\"][motionTransit=\"true\"]:checked { background: transparent; }"
+        "QPushButton[railRow=\"true\"][motionTransit=\"true\"]:checked { border-left-color: transparent; }"
+        "QToolBar#evolveDrawer QToolButton[motionTransit=\"true\"]:checked { border-top-color: transparent; }"
+        "QTabBar#designRibbonTabs[motionTransit=\"true\"]::tab:selected { border-bottom-color: transparent; }"
+        "QTabBar#designRibbonTabs[motionTransit=\"true\"][hasSketchTab=\"true\"]::tab:last:selected { border-bottom-color: transparent; }"));
     // Icons are rasterized with the current text colour; replace them on a live switch.
     for(auto widget:app.allWidgets()) {
         for(auto action:widget->findChildren<QAction *>()) {

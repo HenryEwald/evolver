@@ -4,6 +4,7 @@
 #include "responsive.h"
 #include "shell.h"
 #include "theme.h"
+#include "motionwidgets.h"
 #include <QAccessible>
 #include <QDockWidget>
 #include <QEvent>
@@ -197,6 +198,8 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     drawerToggle=makeStripButton(drawerAction,"drawerCollapse","Collapse drawer","panel-bottom-close");
     connect(drawerAction,&QAction::triggered,this,[this] { setDrawerCollapsed(!drawerCollapsed()); });
     shell.addToolBar(Qt::BottomToolBarArea,drawerBar);
+    edge=new SelectionIndicator(frame,SelectionIndicator::Shape::Edge,"railEdgeIndicator");
+    line=new SelectionIndicator(drawerBar,SelectionIndicator::Shape::TopLine,"drawerLineIndicator");
     fitRail();
     // Decide before the first show, so a window opened on a short screen is
     // not held above it by the non-compact minimum.
@@ -421,12 +424,14 @@ void WorkspaceChrome::openPanel(QDockWidget *d)
         // A floating panel is raised where it is.
         d->show(); d->raise(); d->activateWindow();
     } else {
-        opened(d);
-        clearArea(primaryPanels()+secondaryPanels(),d);
-        normalizing=true;
-        d->show(); d->raise();
-        normalizing=false;
-        exclusive(primaryPanels()+secondaryPanels(),d,false);
+        swapPane(activePanel()!=d?activePanel():nullptr,[&] {
+            opened(d);
+            clearArea(primaryPanels()+secondaryPanels(),d);
+            normalizing=true;
+            d->show(); d->raise();
+            normalizing=false;
+            exclusive(primaryPanels()+secondaryPanels(),d,false);
+        });
     }
     lastPanel=d->objectName();
     refresh();
@@ -438,12 +443,14 @@ void WorkspaceChrome::openDrawer(QDockWidget *d)
     if(d->isFloating()) {
         d->show(); d->raise(); d->activateWindow();
     } else {
-        opened(d);
-        clearArea(drawerPanes(),d);
-        normalizing=true;
-        d->show(); d->raise();
-        normalizing=false;
-        exclusive(drawerPanes(),d,false);
+        swapPane(activeDrawer()!=d?activeDrawer():nullptr,[&] {
+            opened(d);
+            clearArea(drawerPanes(),d);
+            normalizing=true;
+            d->show(); d->raise();
+            normalizing=false;
+            exclusive(drawerPanes(),d,false);
+        });
     }
     lastDrawer=d->objectName();
     refresh();
@@ -483,32 +490,69 @@ void WorkspaceChrome::setPanelCollapsed(bool collapsed)
 {
     if(collapsed) {
         collapsedPanels.clear();
-        if(auto active=activePanel()) lastPanel=active->objectName();
+        if(auto active=activePanel()) { lastPanel=active->objectName(); panelWidth=active->width(); }
+        QList<QDockWidget *> closing;
+        QRect area;
         for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly))
             if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea
-               && !d->property("workspaceIndependent").toBool()) {
-                collapsedPanels.append(d);
-                park(d);
-            }
+               && !d->property("workspaceIndependent").toBool()) { closing.append(d); area|=d->geometry(); }
+        // D-252 S3: the state changes at once; a grab of the panel area slides
+        // out to the right and fades (Emphasis exit) while the viewport grows.
+        Motion::crossfade(&shell,[&] {
+            for(auto d:closing) { collapsedPanels.append(d); park(d); }
+        },Motion::Emphasis,true,QPoint(area.width(),0),area);
         refresh();
         return;
     }
     const auto again=collapsedPanels;
     QDockWidget *panel=dock(lastPanel);
     for(const auto &d:again) if(d && d!=panel && !(primaryPanels()+secondaryPanels()).contains(d->objectName())) d->show();
-    openPanel(panel?panel:dock("inspector"));
+    auto opening=panel?panel:dock("inspector");
+    openPanel(opening);
+    growDock(opening,Qt::Horizontal,panelWidth);
+}
+
+void WorkspaceChrome::growDock(QDockWidget *d,Qt::Orientation orientation,int size)
+{
+    // D-252 S3/S4: a user's open grows the dock (Emphasis, in-out) to the size
+    // it had; the window keeps its size because only the dock split moves.
+    const int ms=Motion::duration(Motion::Emphasis,true);
+    if(!d || d->isFloating() || size<=0 || ms<=0 || !shell.isVisible()) return;
+    QPointer<QDockWidget> target(d);
+    Shell *owner=&shell;
+    const int from=orientation==Qt::Horizontal?qMax(d->minimumSizeHint().width(),24):qMax(d->minimumSizeHint().height(),24);
+    if(from>=size) return;
+    Motion::animate(d,orientation==Qt::Horizontal?"dockWidth":"dockHeight",from,size,ms,Motion::inOut(),
+        [target,owner,orientation](const QVariant &v) {
+            if(target && target->isVisible()) owner->resizeDocks({target.data()},{v.toInt()},orientation);
+        });
+}
+
+void WorkspaceChrome::swapPane(QDockWidget *outgoing,const std::function<void()> &swap)
+{
+    // D-252 S3/S4: the outgoing pane's grab fades out (Standard x0.7) and
+    // moves 8 px, so the incoming pane, live from the first frame, shows
+    // through; with motion Off this is just the swap.
+    if(!outgoing || outgoing->isFloating() || !evolve()) { swap(); return; }
+    Motion::crossfade(outgoing,swap,Motion::Standard,true,QPoint(0,Motion::slide()));
 }
 
 void WorkspaceChrome::setDrawerCollapsed(bool collapsed)
 {
     if(collapsed) {
-        if(auto active=activeDrawer()) lastDrawer=active->objectName();
-        for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) park(d);
+        if(auto active=activeDrawer()) { lastDrawer=active->objectName(); drawerHeight=active->height(); }
+        QRect area;
+        for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) area|=d->geometry();
+        Motion::crossfade(&shell,[&] {
+            for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) park(d);
+        },Motion::Emphasis,true,QPoint(0,area.height()),area);
         refresh();
         return;
     }
     auto pane=dock(lastDrawer);
-    openDrawer(pane?pane:dock("console"));
+    auto opening=pane?pane:dock("console");
+    openDrawer(opening);
+    growDock(opening,Qt::Vertical,drawerHeight);
 }
 
 void WorkspaceChrome::refresh()
@@ -521,6 +565,9 @@ void WorkspaceChrome::refresh()
         watchedTabs.append(bar);
         connect(bar,&QTabBar::currentChanged,this,[this] { schedule(); });
     }
+    QAbstractButton *railBefore=nullptr, *drawerBefore=nullptr;
+    for(auto it=rows.cbegin();it!=rows.cend();++it) if(it.value()->isChecked())
+        (it.value()->property("railRow").toBool()?railBefore:drawerBefore)=it.value();
     for(auto it=rows.cbegin();it!=rows.cend();++it) {
         auto row=it.value();
         auto d=dock(it.key());
@@ -533,6 +580,16 @@ void WorkspaceChrome::refresh()
             if(on) { QAccessibleEvent event(row,QAccessible::Selection); QAccessible::updateAccessibility(&event); }
         }
         if(d) row->setProperty("floatingPanel",d->isFloating());
+    }
+    // D-252 S3/S4: the accent edge and the drawer line travel to the newly
+    // selected row; at rest the style sheet draws them.
+    for(auto it=rows.cbegin();it!=rows.cend();++it) {
+        auto row=it.value();
+        if(!row->isChecked()) continue;
+        const bool rail=row->property("railRow").toBool();
+        auto before=rail?railBefore:drawerBefore;
+        auto mark=rail?edge:line;
+        if(mark && before && before!=row) { mark->tint=Theme::tokens(Theme::current()).accent; mark->travel(before,row); }
     }
     if(panelToggle) {
         const bool c=panelCollapsed();

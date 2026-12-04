@@ -551,3 +551,4 @@ set_source_files_properties(${EVOLVER_IDE_TEST_SOURCES} PROPERTIES
 target_sources(evolver-gui PRIVATE motion.cpp)
 target_sources(evolver-gui-unit PRIVATE motion.cpp tests/test_motion.cpp)
 target_sources(evolver-gui PRIVATE appearancedialog.cpp)
+target_sources(evolver-gui PRIVATE motionwidgets.cpp)

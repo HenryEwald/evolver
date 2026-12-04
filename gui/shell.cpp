@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "appearancedialog.h"
+#include "motionwidgets.h"
 #include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "criticalpanel.h"
@@ -1081,11 +1082,14 @@ void Shell::attachEngine(Engine *controller)
         for(int i=0;i<schemes.size();++i) {
             auto a=themes->addAction(schemes[i]);a->setCheckable(true);a->setObjectName("themeScheme"+QString::number(i));
             connect(a,&QAction::triggered,this,[this,i] {
-                Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
-                if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("theme",QStringList{"system","dark","light"}[i]);
-                Theme::apply(*qApp);setProperty("themeScheme",i);
-                if(browser)renderDesign();
-                if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
+                // D-252 S16: a live scheme change crossfades the whole window.
+                Motion::crossfade(this,[this,i] {
+                    Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
+                    if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("theme",QStringList{"system","dark","light"}[i]);
+                    Theme::apply(*qApp);setProperty("themeScheme",i);
+                    if(browser)renderDesign();
+                    if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
+                });
             });
             connect(themes,&QMenu::aboutToShow,this,[this,a,i] {a->setChecked(property("themeScheme").toInt()==i);});
         }

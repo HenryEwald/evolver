@@ -11,6 +11,7 @@ class QHBoxLayout;
 class QLabel;
 class QStackedWidget;
 class QToolButton;
+class SelectionIndicator;
 class QVBoxLayout;
 
 // D-244 stage 6: the Design task row's tab bar. Every permanent task stays
@@ -119,6 +120,9 @@ private:
     };
     QList<RibbonTab> model;
     TaskTabBar *tabs = nullptr;
+    // D-252 S5: the travelling task underline and the tab it last stood on.
+    SelectionIndicator *underline = nullptr;
+    QString shownTab;
     QStackedWidget *pages = nullptr;
     ElidedLabel *documentLabel = nullptr;
     QLabel *stateLabel = nullptr;

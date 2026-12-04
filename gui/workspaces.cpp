@@ -21,6 +21,7 @@
 #include <QStatusBar>
 #include "workspacechrome.h"
 #include "announce.h"
+#include "motionwidgets.h"
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -78,11 +79,16 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
     if(focus && !fromBar && isAncestorOf(focus)) workspaceFocus[int(from)]=focus;
     // Mode entry and exit stay in setDesignMode and setEditorMode, in the
     // order the Task 33 selector used: leave the others, then enter.
-    if(workspaceChrome) workspaceChrome->prepare(target==Workspace::Evolve);
-    if(target!=Workspace::Design) setDesignMode(false);
-    if(target!=Workspace::Editor) setEditorMode(false);
-    if(target==Workspace::Editor) setEditorMode(true);
-    if(target==Workspace::Design) setDesignMode(true);
+    // D-252 S1: the area under the header crossfades (Standard, out) from a
+    // grab of the workspace being left; the switch itself happens at once.
+    const int header=menuWidget()?menuWidget()->geometry().bottom()+1:0;
+    Motion::crossfade(this,[&] {
+        if(workspaceChrome) workspaceChrome->prepare(target==Workspace::Evolve);
+        if(target!=Workspace::Design) setDesignMode(false);
+        if(target!=Workspace::Editor) setEditorMode(false);
+        if(target==Workspace::Editor) setEditorMode(true);
+        if(target==Workspace::Design) setDesignMode(true);
+    },Motion::Standard,false,QPoint(),QRect(0,header,width(),qMax(0,height()-header)));
     lastWorkspaceReason=reason;
     // D-244 stage 5: a choice of the user's own outranks a pending Apply and
     // open Evolve; the request then applies and stays where the user went.
