@@ -57,8 +57,13 @@ schedule and the emitted energy terms**, not the mesh topology:
    (`everything_quantities`, R0), the *generator's own* quadratic output with
    `refinements = 0`, a one-step converge and a Hessian polish reaches
    +1e-7 to +2.5e-5 energy error and wetted areas within 0.014 % in
-   0.8–7.3 s on six smooth templates (§6). That is 45–2000× lower energy
+   0.8–7.3 s on seven templates (§6). That is 45–2000× lower energy
    error in 1–41 % of the default time.
+7. **On a concave curved wall the linear energy is biased low.** In the
+   spline tank (13) the linear default is 0.46 % *below* the axisymmetric
+   reference, and Hessian steps push it further down. A lower linear energy
+   is not a better answer there, so energy-only acceptance tests can certify
+   the wrong state (§5).
 6. **The reported contact angle is a first-order estimate.** A two-ring
    quadratic fit on the same linear meshes cuts its error from 0.6–1.6° to
    0.02–0.09° (§7).
@@ -132,7 +137,7 @@ added.
 | 10 two-layer box tank | 12 488 | 167.8 s | 1592 steps | — | not converged: Hessian index 2 after one `hessian_seek`, bare `hessian` diverges (§5) | wall angle 64.85° (target 60) |
 | 11 bubble in drop, 0 g | 28 368 | 37.7 s | 148 steps | +1.2e-4 | — | pressures within 0.06 % |
 | 12 double bubble | 4 544 | 51.8 s | 1675 steps | +5.4e-4 | +5.3e-4 linear; **+7.9e-6** after `M 2` and `hessian_seek` ×2 (2 s); bare quadratic `hessian` diverges | pressures +0.12 %, +0.14 %; the error is in the triple-junction discretization, not the schedule |
-| 13 spline tank | 2 880 | 72.9 s | 1387 steps | inconclusive (see §5) | `hessian_seek` lowers E −0.169951 → −0.1699996; bare `hessian` then climbs, linear and quadratic | — |
+| 13 spline tank | 2 880 | 72.9 s | 1387 steps | **−4.6e-3** (energy too *low*) | linear `hessian_seek` moves it further below, to −4.8e-3; quadratic route +7.1e-6 (§6) | wall wetted area −0.22 %, contact length −0.07 %, angle 61.0° (60.9–61.6) |
 | 14 catenoid film | 8 320 | 5.8 s | 1184 steps | −1.2e-4 | — | — |
 | 15 zero-vane tank, one fill | — | 431 s | 4490 iterations | — | gap/zero-vane | — |
 | 16 flattened tube | 2 584 | 89.7 s | **2000-step cap** | — | after `k 0`: E −0.61 % (7.68555 → 7.63843), stable | angle mean 31.4°, 28.8–35.7° (target 30); after the polish the pressure moves −17.31 → −18.94 (9 %) and the mean angle to 30.7° |
@@ -279,7 +284,7 @@ clean them up during the run.
 | 10 two-layer | raw-seed quadratic diverged to NaN; after the default solve, linear `hessian_seek` still lowered E by 6e-4 relative and body 1's pressure moved 1.93 → 3.98; quadratic `hessian_seek` lowered E a further 1.6 %; bare `hessian` then diverged to 278. A second linear run: the first `hessian_seek` lowered E 2.25982 → 2.25944, the next reported index 2 and raised E to 2.845, bare `hessian` then diverged to 1.5e6 | **the default result is not an equilibrium**, and the Hessian there has two negative directions; two bodies, box-tank corner contacts, CG excluded by D-165 | needs its own study: run a long gradient with `hessian_seek` only, check the corner constraints under `quadratic`, and compare with a 2D layer reference |
 | 12 double bubble | raw-seed quadratic diverged; from the default state, quadratic `hessian_seek` reached 5.7250214 (+7.9e-6) but bare `hessian` then rose to 5.8324; generator-level quadratic (§6) reports index 4 → 2 → 1 and the same blow-up | shared interface and triple junction **under quadratic**. Pinning the six rigid motions does not remove the negative directions (index 4 → 3 → 54, §6), and the same coarse mesh in linear has a positive-definite Hessian | use the linear Hessian for designs with triple junctions, or `hessian_seek` only in quadratic; find out why the quadratic triple junction is indefinite (R8) |
 | 09, 16, 17 | `ERROR 1571: Method gap_energy has no Hessian available`; with `gap_constant := 0` first, `ERROR 1604: Cannot do gap energy Hessian` | `gap_energy` (`src/`) lacks a Hessian. **Engine inconsistency:** the assignment `gap_constant := v` (`evalmore.c:654`) only sets `web.spring_constant`; the single-letter `k v` (`SET_GAP_CONSTANT_NODE`, `evalmore.c:450-456`) also sets the gap quantity's modulus and clears `web.convex_flag`, which `hessian.c:1651` tests | `k 0` unblocks Hessian: 16 polishes cleanly (E −0.61 %, pressure 9 %); 17 runs away (index 2) after `hessian_seek` lowered E 3 %, and 09 runs away (index 20–22) after `hessian_seek` lowered E 0.78 %, so gap off may let chords cut the curved walls; restore with `k 1` and a few `g`. Either make the assignment behave like `k` or have the generator emit `k` |
-| 13 spline tank | linear default reached −0.169951, quadratic −0.169180. Linear `hessian_seek` ×2 reached −0.1699996; bare `hessian` then climbed to −0.169333 over three steps. Quadratic `hessian_seek` −0.169120, then `hessian` climbed to −0.154950 | spline-wall integrands on chords; the sign of the chord error is unknown; bare `hessian` climbing on both orders points to an indefinite Hessian (the revolved spline wall is a piecewise cubic written with `?:` branches, so its second derivatives jump at the knots) | needs an axisymmetric reference before either is trusted; use `hessian_seek` only |
+| 13 spline tank | linear default reached −0.169951 and linear `hessian_seek` −0.1699996; bare `hessian` then climbed to −0.169333. The axisymmetric reference ([`spline_tank_ref.py`](validation/mesh-audit/spline_tank_ref.py)) is **−0.169180662** | the linear energy is **biased low** by 4.6e-3 on this wall, which flares outward and is concave seen from the liquid. Contact-line chords and the content and wall integrals evaluated on them undercount; "lower" is not "better" here, so the Hessian climbing back toward the reference is not a failure. The wall formula's three `?:` pieces are one quadratic polynomial, so the branches are not the cause | use quadratic: the generator's own Q0 route gives +7.1e-6, wetted area −0.001 %, contact length 0.000 % in 1.7 s (§6), and the template seed with `M 2` and Hessian gave +1.2e-6 at 2 700 facets (§2's method) |
 
 ### 6. Generator-level settings: quadratic order, refinements and a one-step converge
 
@@ -328,6 +333,7 @@ existing Design page fields once Finding 1 is fixed, except the polish.
 | 06 rod bridge | 3 328, 2.2 s, +1.12e-3, −0.44 % / — | 832, 3.9 s, +1.7e-5, −0.008 % / −0.010 % | **832, 0.9 s, +2.5e-5, −0.009 % / −0.014 %** | 3 328, 4.0 s, +3.4e-6, −0.003 % / −0.002 % |
 | 07 sphere bridge | 4 320, 9.1 s, +9.5e-4 | 1 080, 23.8 s, −1.0e-6 | **1 080, 3.4 s, −4.7e-7** | 4 320, 9.8 s, +4.7e-7 |
 | 11 bubble in drop | 28 368, 37.7 s, +1.2e-4 | 7 092, 6.9 s, +7.1e-7 | **7 092, 7.3 s, +7.1e-7** | 28 368, 36.0 s, +3.8e-7 |
+| 13 spline tank | 2 880, 72.9 s, −4.6e-3, −0.22 % | — | **720, 1.7 s, +7.1e-6, −0.001 %** | 2 880, 5.9 s, +6.3e-6, −0.001 % |
 | 04 drop on sphere | 4 480, 111.9 s, +1.6e-3 | 1 120, 61.5 s, +5.4e-6 | diverges (+465) | diverges (+0.39) |
 | 12 double bubble | 4 544, 51.8 s, +5.4e-4 | 1 136, `hessian` diverges; `hessian_seek` +2.9e-4 | `hessian` diverges; `hessian_seek ×6` stalls at +3.0e-4 | `hessian_seek ×6` stalls at +5.3e-4 |
 
@@ -340,7 +346,7 @@ Reading the table:
 - **The converge loop is the cost, not the mesh.** On the same Q0 mesh the
   default converge took 3.6–61 s and still left the wetted area 1–2 % off;
   the polish takes 0.2–2.4 s and lands within 0.014 %. Cutting the loop to
-  one step loses nothing on rows 01, 02, 05, 06, 07 and 11.
+  one step loses nothing on rows 01, 02, 05, 06, 07, 11 and 13.
 - **Refinement under quadratic is rarely worth it.** Q1 cost 3–6× Q0. It
   helped the bridges (05: 1.4e-7 → 7.6e-9; 06: 2.5e-5 → 3.4e-6) but not the
   sessile drop (5.0e-7 → 1.0e-6). Contact-line and gravity integration
@@ -545,9 +551,10 @@ and closed-form wetted areas, and the reported mean angle must be within
 
 Measured route (§6): generate quadratic with `refinements = 0`, run the
 approach and the final `g 40`, skip the long converge, then `hessian_seek ×2;
-hessian ×2`. On rows 01, 02, 05, 06, 07 and 11 this took 0.8–7.3 s for
+hessian ×2`. On rows 01, 02, 05, 06, 07, 11 and 13 this took 0.8–7.3 s for
 +1e-7 to +2.5e-5 energy error and wetted areas within 0.014 %. The shipped
-defaults take 2–66 s for +1e-4 to +1e-3 and percent-level wetted areas.
+defaults take 2–73 s for +1e-4 to +4.6e-3 and wetted areas off by
+0.2–2 %.
 
 Raising order is better than refining. A quadratic solve on the *unrefined*
 seed beat the full default on every smooth single-body template (§2, §6), at
@@ -638,6 +645,8 @@ indicator: the gap between the two is a cheap local error estimate.
 - Accept a Hessian step only if the energy falls and the volumes stay within
   tolerance. On a rise, or on `WARNING 1825` (not positive definite), revert
   to `hessian_seek` and then to the gradient. Report which path finished.
+  On linear meshes against concave curved walls the energy test can favour
+  a biased state (template 13, §5), so pair it with an observable check.
 - For designs with a triple junction (double bubble, two-layer tank), run
   the polish in linear until the quadratic indefiniteness is understood.
   Pinning rigid motions was tested and does not help (§6).
@@ -655,9 +664,11 @@ indicator: the gap between the two is a cheap local error estimate.
 2. Done after the first handoff: `bridge_gravity_ref.py` gives true
    references for rows 05 and 06. They agree with the converged quadratic
    values to 1e-9 and 3e-6.
-3. Template 13 spline tank: compute the axisymmetric reference for the fill
-   meniscus and decide whether the linear or the quadratic result is right.
-   The quadratic is 4.5e-3 *higher* than the linear default.
+3. Done after the first handoff: the spline-tank reference
+   (`spline_tank_ref.py`, E = −0.169180662) confirms the quadratic result;
+   the linear default is 4.6e-3 too low. Still open: which linear term
+   (content, wall wetting or wall gravity integral on chords) carries the
+   bias, and whether contact pre-refinement removes it.
 4. Prototype R1 and R3 in `generator.cpp` behind a study flag:
    - `study.certify = hessian`;
    - `gravity_form = auto|general`.
@@ -704,6 +715,7 @@ python3 $A/mkcap.py 0.197078008978199 60 1 /tmp/sessile.fe && bin/evolver -f $A/
 python3 $A/yl.py 0.197078008978199 60 1 sessile      # pendant: ... 90 -1 sessile
 python3 $A/bridge_ref.py 1.3107962043836836 1.441875824822052 45 1   # about 7 minutes
 python3 $A/bridge_gravity_ref.py 0.73320044618783098 0.309569412595007 90 90 1   # under 1 s
+python3 $A/spline_tank_ref.py 0.38520341148 60 1                                   # about 1 s
 python3 $A/meshq.py gui/fluid/templates/*.fe
 bin/evolver -f $A/gap-off-hessian.cmd gui/fluid/templates/16-flattened-tube.fe < /dev/null | grep -E '^PST|^BODY|fluid_report wall'
 # §6: build evolver-gui-unit with regen_driver.cpp (see its header), then
@@ -747,3 +759,8 @@ The closed-form references, all in model units with tension 1:
   - Rod bridge (H 0.366600223, V 0.154784706, 60°/60°, Bo 1):
     E = 0.411847669467, P(z=0) = 0.0672734500791, wetted areas plate
     0.511269097322 and rod end 0.497999105984.
+- **Spline tank** (`spline_tank_ref.py 0.38520341148 60 1`). The wall is
+  R(z) = a + b t + c t² with t = 2z/h − 1, from the generated constraint.
+  Apex z₀ = 0.69062198621; contact at r = 0.460986105687,
+  z = 0.778527488787. E = −0.169180661895, wall wetted area 2.02571257511,
+  contact length 2.89646112606.
