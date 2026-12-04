@@ -60,7 +60,9 @@ bool Feedback::flash(QWidget *target)
 {
     const int ms = Motion::duration(Motion::Flash);
     if (!target || ms <= 0 || !visibleNow(target)) return false;
-    auto overlay = target->findChild<FlashOverlay *>(QString(), Qt::FindDirectChildrenOnly);
+    // FlashOverlay has no Q_OBJECT, so Qt 6.8's findChild<FlashOverlay *> does
+    // not compile; find it by its object name instead.
+    auto overlay = static_cast<FlashOverlay *>(target->findChild<QWidget *>("motionFlash", Qt::FindDirectChildrenOnly));
     if (!overlay) overlay = new FlashOverlay(target);
     overlay->setGeometry(target->rect());
     overlay->show();
