@@ -86,6 +86,7 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
     }
     fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
+    if(tutorial) tutorial->designChanged();   // D-251: design.valueChanged, after the edit is committed
 }
 
 void Shell::pickDesignFace(const Fluid::DesignPick &pick)
@@ -531,6 +532,8 @@ void Shell::renderDesign()
     } else for(const auto &p:design.parameters) if(p.id==selected) {
         text("Name","name",p.name,[selected](auto &d,const auto &v){for(auto &x:d.parameters)if(x.id==selected)x.name=v;},false);
         text("Expression","expression",p.expression,[selected](auto &d,const auto &v){for(auto &x:d.parameters)if(x.id==selected)x.expression=v;});
+        // D-251: the tutorial target design.parameter:NAME rings this field.
+        if(auto in=panel->findChild<QLineEdit *>("designProperty_expression")) in->setObjectName("designParameter_"+p.name);
     }
     if(!design.feature(selected)&&!design.fluid(selected)&&std::none_of(design.parameters.cbegin(),design.parameters.cend(),[&](const auto &p){return p.id==selected;})&&std::none_of(design.sketches.cbegin(),design.sketches.cend(),[&](const auto &s){return s.id==selected;}))
         text("Design name","design_name",design.name,[](auto &d,const auto &v){d.name=v;},false);

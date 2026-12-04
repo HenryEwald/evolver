@@ -1595,12 +1595,29 @@ shows its server/catalog versions. Auto mode asks for consent before attaching
 to an enabled GUI and otherwise runs private engines.</p></section>
 <section><a name="tutorials"></a><h2>Guided tutorials</h2>
 <p>Help &gt; Tutorials lists the bundled lessons; Open lesson file opens your
-own. The Tutorial dock shows what the lesson teaches, what it needs and what
-you will have at the end. Start begins the lesson. A lesson with a practice
+own. A lesson plays in a coach card beside the control it is about: the card
+says which step you are on, what to do and what completes it, a ring marks the
+control and the rest of the window is dimmed. Every control stays usable. The
+card shows what the lesson teaches, what it needs and what you will have at the
+end; Start begins the lesson. A lesson with a practice
 model first loads a fresh copy of that model into the live session, through
 the same route as File &gt; Open model.</p>
-<p>Each step outlines one control and can attach short explanation tags to
-others. The dock lists the same explanations, numbered, so a crowded tag that
+<p>The ring moves to the next control once that control holds still, so it does
+not flicker while panels rearrange; the card glides beside it, or moves at once
+when reduced motion is on (the system setting, or EVOLVER_TUTORIAL_REDUCE_MOTION=1).
+You can drag the card by its header; it stays there until the lesson moves to
+another workspace. When the next step is in another workspace, the card rings
+that workspace's button and offers Go to it: the lesson never switches
+workspace by itself. The lesson chip in the workspace bar shows the lesson and
+its progress in every workspace; click it for the lesson map, which lists the
+steps by workspace and opens any earlier one for review. Pause (or Esc in the
+card) shrinks the card to a pill in the lower right corner with Resume. While a
+command you sent is still running after a moment, the card also becomes a pill
+with the elapsed time and Stop, which is the ordinary Stop; the card returns
+when the command finishes. Window &gt; Tutorial panel shows the lesson in the
+Tutorial dock instead of the card.</p>
+<p>Each step rings one control and can attach short explanation tags to
+others. The Tutorial panel lists the same explanations, numbered, so a crowded tag that
 collapses to its number is still readable. Clear Show explanation tags to keep
 only the numbers. A reading step has Continue. An action step completes when you
 use the highlighted control, its menu or keyboard equivalent, or the matching
@@ -1609,7 +1626,7 @@ step open. Hint gives one clue at a time; Show solution gives the answer. Both
 mark the step as done with help in the closing recap.</p>
 <p>Back reviews an earlier step without repeating it. Pause stops the lesson
 listening for actions until you resume it. If the control for a step is hidden,
-the dock offers Show target or names the workspace to open. Exit keeps your
+the card offers Show target or names the workspace to open. Exit keeps your
 place: reopening the lesson offers Resume at the saved step, as long as the
 lesson file has not changed. The lesson format is described in
 gui/tutorials/README.md.</p>
@@ -1617,7 +1634,7 @@ gui/tutorials/README.md.</p>
 an ordinary document of yours, in the tutorials folder of your local data. The
 blanks are outlined; an empty blank shows as a dashed slot. Type your answer in
 the blank. F8 selects the next blank and Shift+F8 the previous one; Next blank
-in the dock does the same. Choose Check answer when you are ready. Empty blanks
+in the card does the same. Choose Check answer when you are ready. Empty blanks
 are named first, then answers that are not right yet, with an explanation where
 the lesson has one. Some answers are checked by loading your text in a separate,
 disposable engine, so any expression with the right value passes. That check
@@ -1632,10 +1649,10 @@ the design's datafile into the Editor; the step completes only for the
 lesson's own design. The exercise is then built from that datafile. Apply and
 open Evolve completes the Apply step only for your checked practice copy: if you
 apply another document, the load fails, or you edit the copy after the check,
-the dock says so and the step stays open.</p>
+the card says so and the step stays open.</p>
 <p>Predict, run, explain asks what you expect before you run. Choose a
 direction and Record prediction, then use Run, Step or Refine as usual; a run
-before you record a prediction does not count. The dock then shows the total
+before you record a prediction does not count. The card then shows the total
 energy the engine published before and after your run, and explains the result.
 If your prediction did not match, read the discussion, choose Predict again and
 run once more.</p>
@@ -1650,9 +1667,25 @@ and says why. Hints are there on request.</p>
 <p>Help comes in stages: Hint, then a link to the page of the manual, then Show
 solution (Reveal answer for an exercise or a prediction). The closing recap says
 which steps you did on your own and which with a hint, the manual, the solution
-or a revealed answer. There are no timers or penalties.</p>
-<p>Ctrl+Alt+T moves the keyboard focus into the Tutorial dock, to the next
-thing to do; Tab and Space work there as in any dialog.</p>
+or a revealed answer, how many tries a quiz took and which try-it steps you
+retried, with a line by workspace. There are no timers or penalties.</p>
+<p>A tour walks through several controls, one stop at a time; Next moves the
+ring and Back goes one stop back. A quiz asks a question in the card: choose one
+or more answers, type a number, fill in the slots of a formula, or click a part
+of the model in the view (the click only answers the quiz; nothing is selected).
+A wrong answer says why; Correct explains the answer, and Next goes on. Some
+exercise blanks offer a drop-down of answers in the Editor; choosing one writes
+it into your copy, and the Editor's Undo takes it back.</p>
+<p>A try-it step gives a goal and lists what will be measured. Do the work with
+the ordinary controls, then choose Check my result: the card shows each measured
+value, read from what the engine has published and from your Design document,
+and Pass or Not yet. A value the engine has not recalculated cannot be checked,
+and the card says so instead of passing. After Not yet, Retry from a checkpoint
+opens a fresh copy of the lesson's starting model; Show me rings the control and,
+for a console step, types the command into the console input for you to send.</p>
+<p>Ctrl+Alt+T moves the keyboard focus into the coach card (or the Tutorial
+panel), to the next thing to do; Enter runs the card's main action, Alt+Left
+goes back and Esc pauses. Tab and Space work as in any dialog.</p>
 <p>For lesson authors: Help &gt; Tutorials &gt; Validate and preview lesson
 checks a lesson file and lists each problem with its file, module, step and
 field. Validate again rereads it after you save. Choose a step and Preview from

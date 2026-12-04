@@ -18,6 +18,7 @@
 //
 // This is pure logic: no widget, no engine.
 #include <QByteArray>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -44,6 +45,7 @@ struct BlankDef {
     QList<AnswerFeedback> feedback;   // explanations for expected wrong answers
     QString explanation;              // shown once the exercise passes
     QString solution;                 // the worked answer behind Show solution
+    QStringList choices;              // format version 2: offered in a drop-down in the slot
 };
 
 // A behavioural check on the disposable engine's published state.
@@ -84,6 +86,11 @@ struct Exercise {
     int indexOf(const QString &blankId) const;
     bool needsEngine() const { return !engine.isEmpty() || repair.present(); }
 };
+
+// Parses a list of blank definitions (an exercise's, or a card blank quiz's
+// in format version 2); `prefix` names the list in messages.
+QList<BlankDef> parseBlanks(const QJsonArray &blanks, const QString &prefix,
+                            const std::function<void(const QString &field, const QString &message)> &error);
 
 // The fields parseExercise accepts, for the schema and its test.
 const QStringList &exerciseFields();

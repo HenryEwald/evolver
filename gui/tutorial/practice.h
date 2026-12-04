@@ -109,6 +109,8 @@ struct StepHelp {
     bool solution = false;   // Show solution / Reveal answer
     int retries = 0;         // wrong predictions or failed checks before success
     bool legacy = false;     // restored from a record that only said "assisted"
+    int attempts = 0;        // format version 2: quiz answers checked (not help)
+    bool shown = false;      // format version 2: Show me (rings the control, types the command)
 };
 
 enum class Assistance { Independent, Hint, Manual, Solution, Revealed, Help };

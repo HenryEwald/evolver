@@ -1,0 +1,408 @@
+// Guided tutorials, overlay coach: the card (see card.h). The look follows
+// #coach, .chead, .cbody, .fb and .cfoot in overlay-coach-mockup.html.
+#include "tutorial/card.h"
+#include "announce.h"
+
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QComboBox>
+#include <QEvent>
+#include <QFontDatabase>
+#include <QGraphicsDropShadowEffect>
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMouseEvent>
+#include <QPlainTextEdit>
+#include <QProgressBar>
+#include <QRegularExpression>
+#include <QPushButton>
+#include <QTextEdit>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+namespace Tutorial {
+
+namespace {
+QString rgba(const QColor &c)
+{
+    return QString("rgba(%1,%2,%3,%4)").arg(c.red()).arg(c.green()).arg(c.blue()).arg(c.alpha());
+}
+QColor withAlpha(QColor c, double a)
+{
+    c.setAlphaF(a);
+    return c;
+}
+// A colour between two others, for theme-safe tints.
+QColor mix(const QColor &a, const QColor &b, double t)
+{
+    return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t,
+                            a.blueF() + (b.blueF() - a.blueF()) * t);
+}
+bool isTextField(QObject *o)
+{
+    return qobject_cast<QLineEdit *>(o) || qobject_cast<QTextEdit *>(o) || qobject_cast<QPlainTextEdit *>(o)
+           || qobject_cast<QAbstractSpinBox *>(o) || qobject_cast<QComboBox *>(o);
+}
+} // namespace
+
+QString Card::kindLabel(const QString &kind)
+{
+    if (kind == "try") return "TRY IT";
+    if (kind == "blank") return "FILL IN";
+    if (kind == "read") return "READ";
+    if (kind.isEmpty()) return QString();
+    return kind.toUpper();
+}
+
+QString Card::kindIcon(const QString &kind)
+{
+    // Plain symbols every system font has.
+    if (kind == "tour") return QString::fromUtf8("◎");        // ◎
+    if (kind == "quiz") return "?";
+    if (kind == "blank" || kind == "repair") return QString::fromUtf8("✎");   // ✎
+    if (kind == "action") return QString::fromUtf8("▶");      // ▶
+    if (kind == "try") return QString::fromUtf8("✓");         // ✓
+    if (kind == "predict") return QString::fromUtf8("↗");     // ↗
+    if (kind == "challenge") return QString::fromUtf8("⚑");   // ⚑
+    if (kind == "recap") return QString::fromUtf8("★");       // ★
+    return QString::fromUtf8("◆");                            // ◆ read
+}
+
+Card::Card(QWidget *window) : QFrame(window)
+{
+    setObjectName("tutorialCard");
+    setAccessibleName("Tutorial step");
+    setAccessibleDescription("The current lesson step. Ctrl+Alt+T moves focus here; Enter runs the primary action, "
+                             "Alt+Left goes back and Esc pauses.");
+    setFrameShape(QFrame::NoFrame);
+    setAutoFillBackground(false);
+    setAttribute(Qt::WA_StyledBackground);
+    auto *v = new QVBoxLayout(this);
+    v->setContentsMargins(1, 1, 1, 1);
+    v->setSpacing(0);
+
+    progress_ = new QProgressBar;
+    progress_->setObjectName("tutorialCardProgress");
+    progress_->setRange(0, 1000);
+    progress_->setTextVisible(false);
+    progress_->setFixedHeight(4);
+    progress_->setAccessibleName("Lesson progress");
+    v->addWidget(progress_);
+
+    header_ = new QWidget;
+    header_->setObjectName("tutorialCardHeader");
+    header_->setCursor(Qt::OpenHandCursor);
+    auto *h = new QHBoxLayout(header_);
+    h->setContentsMargins(18, 12, 12, 0);
+    h->setSpacing(10);
+    icon_ = new QLabel;
+    icon_->setObjectName("tutorialCardIcon");
+    h->addWidget(icon_);
+    step_ = new QLabel;
+    step_->setObjectName("tutorialCardStep");
+    QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    mono.setLetterSpacing(QFont::PercentageSpacing, 112);
+    step_->setFont(mono);
+    h->addWidget(step_, 1);
+    map_ = new QToolButton;
+    map_->setObjectName("tutorialCardMap");
+    map_->setText(QString::fromUtf8("☰"));   // ☰
+    map_->setToolTip("Lesson map");
+    map_->setAccessibleName("Lesson map");
+    map_->setAutoRaise(true);
+    h->addWidget(map_);
+    pause_ = new QToolButton;
+    pause_->setObjectName("tutorialCardPause");
+    pause_->setAutoRaise(true);
+    h->addWidget(pause_);
+    setPaused(false);
+    header_->installEventFilter(this);
+    step_->installEventFilter(this);
+    icon_->installEventFilter(this);
+    v->addWidget(header_);
+
+    auto *body = new QWidget;
+    auto *b = new QVBoxLayout(body);
+    b->setContentsMargins(18, 10, 18, 4);
+    b->setSpacing(10);
+    title_ = new QLabel;
+    title_->setObjectName("tutorialCardTitle");
+    title_->setWordWrap(true);
+    QFont tf = title_->font();
+    tf.setBold(true);
+    tf.setPointSizeF(tf.pointSizeF() * 1.45);
+    title_->setFont(tf);
+    b->addWidget(title_);
+    text_ = new QLabel;
+    text_->setObjectName("tutorialCardText");
+    text_->setWordWrap(true);
+    text_->setTextFormat(Qt::RichText);
+    text_->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    text_->setOpenExternalLinks(false);
+    b->addWidget(text_);
+    slot_ = new QVBoxLayout;
+    slot_->setContentsMargins(0, 0, 0, 0);
+    slot_->setSpacing(6);
+    b->addLayout(slot_);
+    feedbackLabel_ = new QLabel;
+    feedbackLabel_->setObjectName("tutorialCardFeedback");
+    feedbackLabel_->setWordWrap(true);
+    feedbackLabel_->setTextFormat(Qt::RichText);
+    feedbackLabel_->setAccessibleName("Feedback");
+    feedbackLabel_->hide();
+    b->addWidget(feedbackLabel_);
+    v->addWidget(body);
+
+    auto *foot = new QHBoxLayout;
+    foot->setContentsMargins(18, 12, 18, 18);
+    foot->setSpacing(8);
+    back_ = new QPushButton("Back");
+    back_->setObjectName("tutorialCardBack");
+    back_->setFlat(true);
+    foot->addWidget(back_);
+    for (int i = 0; i < 3; ++i) {
+        auto *l = new QPushButton;
+        l->setObjectName(QString("tutorialCardHelp%1").arg(i));
+        l->setFlat(true);
+        l->hide();
+        foot->addWidget(l);
+        help_ << l;
+        connect(l, &QPushButton::clicked, this, [this, i] {
+            if (onHelp) onHelp(i);
+        });
+    }
+    foot->addStretch(1);
+    primary_ = new QPushButton;
+    primary_->setObjectName("tutorialCardPrimary");
+    foot->addWidget(primary_);
+    v->addLayout(foot);
+
+    connect(primary_, &QPushButton::clicked, this, [this] {
+        if (onPrimary) onPrimary();
+    });
+    connect(back_, &QPushButton::clicked, this, [this] {
+        if (onBack) onBack();
+    });
+    connect(map_, &QToolButton::clicked, this, [this] {
+        if (onMap) onMap();
+    });
+    connect(pause_, &QToolButton::clicked, this, [this] {
+        if (onPause) onPause();
+    });
+
+    auto *shadow = new QGraphicsDropShadowEffect(this);
+    shadow->setBlurRadius(40);
+    shadow->setOffset(0, 12);
+    shadow->setColor(withAlpha(palette().color(QPalette::Shadow), 0.55));
+    setGraphicsEffect(shadow);
+    setCardWidth(360);
+    restyle();
+    // Keys pressed on any of the card's controls (and the activity's).
+    qApp->installEventFilter(this);
+    hide();
+}
+
+void Card::setPaused(bool paused)
+{
+    pause_->setText(paused ? QString::fromUtf8("▶") : QString::fromUtf8("❚❚"));
+    pause_->setToolTip(paused ? "Resume" : "Pause (Esc)");
+    pause_->setAccessibleName(paused ? "Resume" : "Pause");
+}
+
+void Card::setStep(int number, int total, const QString &kind, double progress)
+{
+    QString label = QString("STEP %1 OF %2").arg(number).arg(total);
+    const QString k = kindLabel(kind);
+    if (!k.isEmpty()) label += QString::fromUtf8(" · ") + k;
+    step_->setText(label);
+    icon_->setText(kindIcon(kind));
+    progress_->setValue(qBound(0, int(progress * 1000 + 0.5), 1000));
+}
+
+void Card::setStepLabel(const QString &text)
+{
+    step_->setText(text.toUpper());
+}
+
+void Card::setTitle(const QString &t)
+{
+    title_->setText(t);
+    title_->setVisible(!t.isEmpty());
+}
+
+void Card::setText(const QString &t)
+{
+    text_->setText(t);
+    text_->setVisible(!t.isEmpty());
+}
+
+void Card::setActivity(QWidget *w)
+{
+    if (activity_ == w) return;
+    if (activity_) {
+        // Out of the layout now, so the card's size is right in this frame.
+        activity_->hide();
+        slot_->removeWidget(activity_);
+        activity_->deleteLater();
+    }
+    activity_ = w;
+    if (w) {
+        slot_->addWidget(w);
+        w->show();
+    }
+    adjustSize();
+}
+
+QString Card::feedbackText() const
+{
+    return feedbackLabel_->isVisible() ? feedbackLabel_->text() : QString();
+}
+
+void Card::setFeedback(Feedback state, const QString &text)
+{
+    const bool changed = state != feedback_ || text != feedbackLabel_->text();
+    feedback_ = text.isEmpty() ? Feedback::None : state;
+    feedbackLabel_->setText(text);
+    feedbackLabel_->setVisible(feedback_ != Feedback::None);
+    restyle();
+    // The strip is a live region: feedback is announced to screen readers.
+    if (changed && feedback_ != Feedback::None) {
+        QString plain = text;
+        plain.remove(QRegularExpression("<[^>]*>"));
+        Announce::say(feedbackLabel_, plain, feedback_ == Feedback::TryAgain);
+    }
+}
+
+void Card::setPrimary(const QString &text, bool enabled)
+{
+    primary_->setText(text);
+    primary_->setVisible(!text.isEmpty());
+    primary_->setEnabled(enabled);
+}
+
+void Card::setBack(bool visible, bool enabled)
+{
+    back_->setVisible(visible);
+    back_->setEnabled(enabled);
+}
+
+void Card::setHelp(const QStringList &labels)
+{
+    for (int i = 0; i < help_.size(); ++i) {
+        help_[i]->setVisible(i < labels.size());
+        if (i < labels.size()) help_[i]->setText(labels[i]);
+    }
+}
+
+void Card::setCardWidth(int dp)
+{
+    setFixedWidth(qBound(300, dp <= 0 ? 360 : dp, 420));
+}
+
+void Card::changeEvent(QEvent *e)
+{
+    QFrame::changeEvent(e);
+    if (!styling_ && (e->type() == QEvent::PaletteChange || e->type() == QEvent::ApplicationPaletteChange)) restyle();
+}
+
+void Card::restyle()
+{
+    if (styling_) return;
+    styling_ = true;
+    const QPalette p = qApp->palette();
+    const QColor window = p.color(QPalette::Window), text = p.color(QPalette::WindowText);
+    const QColor accent = p.color(QPalette::Highlight);
+    const bool dark = window.lightness() < 128;
+    const QColor back = dark ? window.darker(110) : window.lighter(103);
+    QColor accent2 = accent.toHsl();
+    accent2.setHsl((accent2.hslHue() + 60) % 360, accent2.hslSaturation(), accent2.lightness());
+    const QColor muted = mix(back, text, 0.6);
+    // Feedback tints: a hue mixed into the card's own background, so the
+    // strip reads in light and dark themes alike; grey for could not check.
+    QColor hue;
+    switch (feedback_) {
+    case Feedback::Correct: hue = QColor::fromHsl(150, 150, 110); break;
+    case Feedback::TryAgain: hue = QColor::fromHsl(38, 200, 120); break;
+    case Feedback::CouldNotCheck: hue = muted; break;
+    default: hue = accent; break;
+    }
+    const QColor fbBack = mix(back, hue, feedback_ == Feedback::CouldNotCheck ? 0.10 : 0.16);
+    QString css = QString("QFrame#tutorialCard { background: %1; border: 1px solid %2; border-radius: 16px; }"
+                          "QProgressBar#tutorialCardProgress { background: %3; border: none; border-top-left-radius: 15px;"
+                          " border-top-right-radius: 15px; }"
+                          "QProgressBar#tutorialCardProgress::chunk { background: %4; }"
+                          "QLabel#tutorialCardStep, QLabel#tutorialCardIcon { color: %4; }"
+                          "QLabel#tutorialCardText { color: %5; }"
+                          "QLabel#tutorialCardFeedback { background: %6; border: 1px solid %7; border-radius: 9px;"
+                          " padding: 8px 11px; color: %8; }"
+                          "QPushButton#tutorialCardBack, QPushButton[flat=\"true\"] { color: %5; border: none; padding: 6px 4px; }"
+                          "QPushButton#tutorialCardBack:disabled { color: %9; }"
+                          "QPushButton#tutorialCardPrimary { color: white; font-weight: bold; border: none; border-radius: 12px;"
+                          " padding: 10px 20px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %4, stop:1 %10); }"
+                          "QPushButton#tutorialCardPrimary:disabled { background: %9; color: %3; }"
+                          "QPushButton#tutorialCardPrimary:focus { border: 2px solid %8; }")
+                      .arg(rgba(back), rgba(withAlpha(accent, 0.55)), rgba(mix(back, text, 0.12)), rgba(accent),
+                           rgba(mix(back, text, 0.82)), rgba(fbBack), rgba(withAlpha(hue, 0.45)), rgba(text),
+                           rgba(withAlpha(muted, 0.6)))
+                      .arg(rgba(accent2));
+    setStyleSheet(css);
+    styling_ = false;
+}
+
+bool Card::eventFilter(QObject *o, QEvent *e)
+{
+    // Dragging by the header (its labels included, its buttons not).
+    if ((o == header_ || o == step_ || o == icon_) && parentWidget()) {
+        if (e->type() == QEvent::MouseButtonPress) {
+            auto *m = static_cast<QMouseEvent *>(e);
+            if (m->button() == Qt::LeftButton) {
+                pressing_ = true;
+                pressOffset_ = mapFromGlobal(m->globalPosition().toPoint());
+                header_->setCursor(Qt::ClosedHandCursor);
+                return true;
+            }
+        } else if (e->type() == QEvent::MouseMove && pressing_) {
+            auto *m = static_cast<QMouseEvent *>(e);
+            QPoint to = parentWidget()->mapFromGlobal(m->globalPosition().toPoint()) - pressOffset_;
+            const QRect area = parentWidget()->rect();
+            to.setX(qBound(area.left(), to.x(), qMax(area.left(), area.right() - width())));
+            to.setY(qBound(area.top(), to.y(), qMax(area.top(), area.bottom() - height())));
+            move(to);
+            dragged_ = true;
+            draggedPos_ = to;
+            return true;
+        } else if (e->type() == QEvent::MouseButtonRelease && pressing_) {
+            pressing_ = false;
+            header_->setCursor(Qt::OpenHandCursor);
+            return true;
+        }
+    }
+    if (e->type() == QEvent::KeyPress && isVisible()) {
+        auto *w = qobject_cast<QWidget *>(o);
+        if (w && (w == this || isAncestorOf(w)) && w->hasFocus()) {
+            auto *k = static_cast<QKeyEvent *>(e);
+            if (k->key() == Qt::Key_Escape && k->modifiers() == Qt::NoModifier) {
+                if (onPause) onPause();
+                return true;
+            }
+            if (k->key() == Qt::Key_Left && k->modifiers() == Qt::AltModifier) {
+                if (back_->isVisible() && back_->isEnabled() && onBack) onBack();
+                return true;
+            }
+            if ((k->key() == Qt::Key_Return || k->key() == Qt::Key_Enter) && !isTextField(w)) {
+                // A focused button runs itself; anything else runs the primary.
+                if (auto *b = qobject_cast<QAbstractButton *>(w); b && b != primary_) {
+                    if (b->isEnabled()) b->click();
+                    return true;
+                }
+                if (primary_->isVisible() && primary_->isEnabled()) primary_->click();
+                return true;
+            }
+        }
+    }
+    return QFrame::eventFilter(o, e);
+}
+
+} // namespace Tutorial

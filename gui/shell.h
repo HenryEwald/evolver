@@ -113,6 +113,7 @@ public:
     // Milestone 4: where the Design view shows a visible point of a named
     // feature (window coordinates), for a tutorial pin; null when it cannot.
     QRect tutorialFeatureRect(const QString &feature);
+    QString tutorialRegionAt(const QString &target, const QPoint &windowPos);   // D-251: hotspot regions
     void resetLayout();
     void attachEngine(Engine *);
     // Rebuilds the inspector from the engine's last published snapshot. Engine

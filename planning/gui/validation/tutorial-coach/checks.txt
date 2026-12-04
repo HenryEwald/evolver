@@ -1,0 +1,262 @@
+Tutorial overlay coach (D-251), planning/gui/tutorial-preview/overlay-coach-tasks.md.
+
+Environment for every card below unless a line says otherwise: Linux cloud container (Ubuntu 24.04, GCC 13.3),
+Qt 6.4.2 from Ubuntu (the pinned Qt 6.8.3 could not be installed here: download.qt.io is blocked by the proxy).
+DIAGNOSTIC ONLY, not the pinned Windows kit. Configure: build-gui with -DQT_NO_PACKAGE_VERSION_CHECK=ON and a local
+Qt6 config shim that reports 6.8.3 (outside the repository; gui/CMakeLists.txt unchanged). A few existing files use
+Qt 6.5+ API (theme.cpp colorScheme, sourceimport.cpp QByteArrayView::mid); they were patched locally for this container
+and never committed. Windows-native gates (pinned kits, regressions.ps1, bin/ copies with cmp, package) are listed
+per card under "Windows:" and collected in planning/gui/tutorial-preview/coach-windows-handoff.md.
+
+Task 1 (native milestone-5 baseline): NOT RUN. Records only, and its input
+  planning/gui/validation/tutorial-practice/regressions-native.txt is untracked on the Windows machine and absent here.
+  Carried to the Windows handoff unchanged.
+
+Task 2 (card placement and settle geometry):
+  Unit, standalone driver (g++ -std=c++17, Qt6Core 6.4.2, tutorial/coachplace.cpp + tests/test_tutorialcoach.cpp):
+    tutorialCoachPlace 31 passed, 0 failed.
+  Windows: build-gui, evolver-gui-unit.exe (all suites), copy evolver-gui.exe and evolver-gui-unit.exe to bin/ and cmp.
+
+Task 3 (coach overlay replaces the outline layer):
+  Compile: tutorial/coach.cpp and tutorial/player.cpp, -fsyntax-only with the build-gui flags (Qt 6.4.2): no errors.
+  Overlay removed from player.cpp; Player::overlay() returns the main window's Coach (object name tutorialOverlay,
+  primary()/placements()/notes() kept). Scrim policy None in this card.
+  Routes: run after the first full Linux build (see "Linux routes" below).
+  Windows: the five tutorial routes with regressions.ps1, bin/ copies.
+
+Task 4 (coach card widget):
+  Compile: tutorial/card.cpp -fsyntax-only with the build-gui flags: no errors. Not wired to the player in this card.
+  Routes: the five tutorial routes, after the first full Linux build (unchanged behaviour expected).
+  Windows: the five tutorial routes, bin/ copies.
+
+Task 5 (the player presents steps in the card):
+  Compile: tutorial/playercard.cpp, player.cpp, tutorialshell.cpp and the five older routes, -fsyntax-only: no errors.
+  Presentation setting tutorials/presentation (coach default, panel). The toggle is Window > Tutorial panel
+  (tutorialPanelAction): the plan says View, but every dock toggle of this window lives in the Window menu and the card
+  asks for it "next to the other dock toggles" (deviation recorded for D-251).
+  Route compatibility: verify_tutorial, verify_tutorialexercise, verify_tutorialtube, verify_tutorialpractice and
+  verify_tutorialauthor click the Lesson panel's buttons (tutorialStart, tutorialContinue, tutorialCheck, ...), which
+  coach mode hides, so each pins panel mode at its start with Tutorial::PresentationScope("panel"). The scope restores
+  the learner's own tutorials/presentation afterwards, because these routes use the real settings store.
+  The coach itself is tested by --verify-tutorial-coach (Task 7).
+
+Linux build and units after Tasks 2-6 (first full build of this branch here):
+  Build: cmake --build build-gui --parallel 4 (Ninja, RelWithDebInfo). Engine and CLI: build-engine (headless, 2.70a,
+    unchanged source) -> build-engine/bin/evolver-engine and evolver; build-engine/bin/evolver.exe is a symlink to evolver
+    (in the ignored build tree) because tutorial-tube looks for evolver.exe beside the engine.
+  First attempt failed: Qt 6.4 lacks QStyleHints::colorScheme (theme.cpp, main.cpp), QByteArrayView::mid
+    (authoring/sourceimport.cpp), QAccessibleAnnouncementEvent (announce.cpp), plus two const/QJsonValue overloads
+    (fluid/profiles.cpp, mcp/tools_export.cpp). Patched locally only (a marked local patch, never committed).
+    Second attempt: QPointer<Coach> in player.h needs the complete type in every includer; now QPointer<QWidget>.
+  Units: build-gui/gui/bin/evolver-gui-unit (QT_QPA_PLATFORM=offscreen; pure logic, no real-graphics check):
+    301 suites, 10484 passed, 30 failed. 28 are the Windows-recorded fluid baselines also failing in milestone 5's
+    Linux record (fluidSiEmissionCompatibility 13, generatorGradient 14, fluidZeroVaneEquivalence 1); 2 were
+    tutorialSchema, because Task 6 added workspace.lessonChip. Regenerated tutorial.schema.json and the README
+    listing, rebuilt: tutorialSchema 16/16, tutorialCoachPlace 31/31.
+
+Linux routes (planning/gui/validation/run-routes.sh, Xvfb 1600x960x24, xcb, Mesa llvmpipe; diagnostic only):
+  With Tasks 3-5 (older routes pinned to panel mode):
+    tutorial 60/61 (FAIL every catalog target resolves: missing workspace.lessonChip; the chip shows only while a lesson
+      is open, so the sweep now opens design-tour for that one target), tutorial-exercise 64/64,
+    tutorial-tube 60/61 (FAIL a CLI reference is available: no evolver.exe beside the engine; symlink added in build-engine),
+    tutorial-practice 69/70 (FAIL the published energies equal the CLI's: the route runs <repo>/bin/evolver, which this
+      container may not create because bin/ is reserved for the Windows builds; environmental).
+  After the fixes: tutorial 61/61, tutorial-exercise 64/64, tutorial-tube 61/61, tutorial-practice 69/70 (same CLI
+    path), tutorial-author 29/29.
+
+Task 6 (pills, lesson chip and map): units above; routes through Task 7's coach route. The Task 6 commit also carries
+  the product fixes that route found before it was committed: the floating-panel coach layer (tutorialFloatOverlay),
+  the settle trace, placing a new step against its live target (the card was placed against the previous ring and
+  then moved after the settle), and the card's height taken in the same frame (the old activity widget left the
+  layout only on deleteLater).
+  Windows: units (tutorialSchema), the six tutorial routes, bin/ copies.
+
+Task 7 (coach route, --verify-tutorial-coach, tutorial-coach in $serial and regression-routes.txt):
+  run-routes.sh ... tutorial-coach, then ROUTE_ENV=QT_SCALE_FACTOR=1.5 and =2.
+  Failed first attempt 36/46 (kept):
+    23-27 Alt+Left and Esc: the route sent the keys to the Run step's primary, which is disabled while the step waits,
+      so it had no focus; route now focuses Back (a learner tabs to an enabled control). Route fix.
+    30, 32 running pill: go 200 on the coarse practice cube finishes in well under 600 ms here (and completed the step).
+      The route now sends go 1000000 and stops it through the pill. Route fix; on Windows go 200 may also be too fast.
+    36 settle: the route sampled one frame; the player now exposes the rectangles fed to the settle check (settleTrace).
+    44-46 reduced motion: after redocking the Inspector the step's primary was Show target (route clicks it), and the
+      card moved after its first frame: placed against the previous ring, then again after the settle (product fix:
+      a new step is placed against its live target), and 3 px later still because the old activity widget left the
+      layout only on deleteLater (product fix in Card::setActivity; size by heightForWidth).
+    35 at 1.5x and 2x: 422 and 719 ms from the click, because building Design under llvmpipe takes 576-673 ms; the
+      budget now runs from the moment Design is shown (the click's switch), and both times are logged.
+    The capture showed no visible scrim: the theme sets QPalette::Shadow to a light bevel grey (QA-029), so the scrim is
+      now the Shadow hue at lightness <= 12 (white 255 -> 121 under 0.55; product fix in coach.cpp).
+  Final: tutorial-coach PASS 46/46 at 100% (14 s), 46/46 at QT_SCALE_FACTOR=1.5, 46/46 at 2 (device pixel ratio 2).
+    Every step of design-tour (5), evolve-first-run (7) and editor-first-datafile (2) in preview: card visible, inside the
+    window, clear of the ring grown by 6 px, 0 corner fallbacks. Hop: Design shown 279 ms after the click, ring settled
+    within one frame after it; settle trace 0,27 1600x32 | 0,27 1600x32. Hysteresis: 2 px kept 620,505; 40 px moved to
+    620,463. Running pill "Running go · 0:01", Stop through the pill, the Run step stayed open, go 10 completed it.
+    Floating Inspector ringed in its own window at 0,0 360x201. Reduced motion: first frame 620,387 = final.
+    Reduced motion is set in the same process (qputenv EVOLVER_TUTORIAL_REDUCE_MOTION=1, read on every change) rather
+    than a child run.
+  Older routes with Tasks 3-7: tutorial 61/61, tutorial-exercise 64/64, tutorial-tube 61/61, tutorial-practice 69/70
+    (CLI at <repo>/bin/evolver, environmental), tutorial-author 29/29.
+  Captures (untracked, build-gui/routes*/tutorial-coach/): hop.png, card-100.png, card-200.png, running-pill.png.
+  Windows: --verify-tutorial-coach at 100/150/200% desktop scale with regressions.ps1, bin/ copies.
+
+Task 8 (lesson format version 2: kind, tour, quiz, card, scrim):
+  Units: tutorialFormat2 57/57 at the first run (every bundled lesson loads as version 1 with inferred kinds covering
+    action, blank, challenge, predict, read, repair; 24 refused cases; every checkQuiz branch). Schema and listing
+    regenerated: tutorialSchema 18/18.
+  Full unit run: 302 suites, 10544 passed, 29 failed: the 28 Windows-recorded fluid baselines and
+    tutorialValidate "an incompatible version is refused", which asserted that version 2 is unsupported. Version 2
+    is now read, so the case uses version 3 (test updated to the new contract).
+  A version 2 step's complete defaults from its kind (read and recap: continue, tour: tour.finished, quiz:
+    quiz.passed); the schema's step requires only title and text, and the loader keeps complete required for version 1.
+  Windows: units, bin/ copies.
+
+Task 9 (tours and quizzes in the card):
+  Units: tutorialTourQuiz 18/18 (stops, token kept across stops, tour.finished only from the last stop, attempts are
+    not help, progress round trip with attempts, an older record without attempts restores 0, recap tries, the
+    per-workspace line); all 23 tutorial suites pass (tutorialSchema 18, tutorialFormat2 57, ...).
+  The per-workspace recap is a separate line (workspaceRecap) shown under the recap in the card and the panel, so the
+    milestone 5 recap lines and their counts are unchanged (tutorialRecap, tutorial-practice and tutorial-author read them).
+  Quiz steps get the correct choice, region or value as their solution when the author gives none (Reveal answer).
+  The Lesson panel shows the same quiz (tutorialPanelQuiz, tutorialQuizCheck) and the tour's current stop.
+  Route tutorial-coach, extended (a route-written lesson: 3-stop tour, single, multi, numeric):
+    Failed first attempt 57/65 (kept): the multi quiz read no answer. A QCheckBox takes clicks only on its indicator
+    and label text, and the route clicked the middle of the row the mockup styles as one choice (the radio rows of the
+    single quiz happened to be hit). Product fix: every choice row is its whole width (RowButton::hitButton).
+    The route also takes the visible control of a name, since the previous step's view may wait for deleteLater.
+  Final: tutorial-coach PASS 67/67 at 100% and 67/67 at QT_SCALE_FACTOR=2. Recap: "One answer — independently,
+    2 tries | Two answers — independently, 3 tries | A number — independently, 2 tries | ... | Evolve 4/4 on your own".
+  Older routes: tutorial 61/61, tutorial-exercise 64/64, tutorial-tube 61/61, tutorial-author 29/29,
+    tutorial-practice 69/70 (CLI at <repo>/bin/evolver, environmental). Manual replay of that check with
+    build-engine/bin/evolver: g 10, g 10 prints 5.1124931277274; the route published 5.1124931277273991 (agree to 1e-15).
+  Windows: units, tutorial-coach at 100/200%, the five older routes, bin/ copies.
+
+Task 10 (hotspot quizzes and parameter, inspector, console and line targets):
+  Units: tutorialParameterTargets 15/15; tutorialSchema 18/18 after regenerating (target patterns, the new catalog row
+    evolve.consoleInput and the listing of parameterised forms and hotspot regions).
+  evolve.inspector:KEY resolves by the Inspector's existing row keys (inspectorRowKey "label/<caption>:", the published
+    parameter fields parameter_<name>, or a row object name such as stateEnergy) instead of new inspectorRow_<KEY>
+    names: every row already has a stable key, so shell.cpp is unchanged. design.parameter:NAME is the selected
+    parameter's Expression field, renamed designParameter_<NAME> in designpanel.cpp (no route used its old name).
+  Hotspots: Shell::tutorialRegionAt uses the viewport's projectPoint and pickAt on the current snapshot, 6 px; the
+    edge-type bits are mirrored in snapshot.h (FIXED_EDGE 0x10, CONSTRAINT_EDGE 0x20, BARE_EDGE 0x40 from src/extern.h).
+    While a hotspot quiz is open the coach captures every click (setCapture), so the model is never selected.
+  Route tutorial-coach: failed first attempt 80/81 (kept): design.parameter:AR was 0x0 because Properties shared a
+    tabbed column with another panel after the design opened; the route raises the field's panel as Show target does,
+    and Player::revealTarget now raises the panel of a parameterised target (product fix).
+    Final 81/81: evolve.consoleInput, evolve.inspector:Total energy and :stateFacets, editor.line:3 (one line of the
+    editor-first-datafile practice copy), design.parameter:AR (Expression "2" of template 17) resolve; design.parameter:th
+    has no field while AR is selected. Hotspot on the practice cube (no constraint edges, so the route lesson's correct
+    region is free-surface, as the card says): a click beside the model is "none" and explained; a click on the largest
+    projected facet is free-surface and passes; History unchanged; capture ends once answered.
+    The card asked for "passes on an edge click and explains a facet click": on the cube every edge is a plain
+    free-surface edge (no CONSTRAINT or FIXED bits), so an edge and a facet give the same region; the route uses a miss
+    as the wrong click instead. The contact-line case is played on the Problem 5 fixture in Task 18.
+  Older routes unchanged: tutorial 61/61 (its catalog sweep includes evolve.consoleInput), tutorial-exercise 64/64,
+    tutorial-tube 61/61, tutorial-author 29/29, tutorial-practice 69/70 (CLI path, environmental).
+  Windows: units, the six tutorial routes, bin/ copies.
+
+Task 11 (choice blanks and card blanks):
+  The blank parser is shared (parseBlanks in exercise.cpp, moved out of parseExercise unchanged) by exercises and card
+    blank quizzes. blanks[].choices is a version 2 field (refused in a version 1 file); at least one choice must be an
+    accepted answer. Card blank quizzes (quiz type "blank": text with {{blank:ID}} slots, integer or token checks).
+  Units: tutorialCardBlanks 16/16; tutorialFormat2 57/57 after updating its expected list of quiz types (failed first
+    run 56/57: the message now names "blank"); exercise suites unchanged (tutorialExerciseCheck 19, Lesson 15, Judge 16);
+    tutorialSchema 18/18 after regenerating.
+  Route tutorial-coach 94/94 at the first run of the new checks: the drop-down in the slot (tutorialBlankChoice_section)
+    writes "nodes" into the practice copy, Check answer explains it, the Editor's Undo empties the slot and the drop-down,
+    "vertices" passes; the card blank reports an empty slot, explains "a", passes "Lref". tutorial-author 29/29 (it
+    reads the guide's examples), tutorial-exercise 64/64.
+  Windows: units, tutorial-coach, tutorial-exercise, tutorial-author, bin/ copies.
+
+Task 12 (try definitions and the criteria evaluator):
+  Units: tutorialCriteria 40/40 (precedence, ^ right-associative, unary minus, errors, the plan's V* expression and its
+    three paths, design: paths, text criteria, bounds below/above, an event criterion with a command pattern, a body
+    volume marked not current gives could not check, no published state gives could not check, {value} in the wrong
+    text, try-level wrong text by label, checkpoints and 10 refused cases). Failed first build (kept): a raw string in
+    the test held ")\"" inside the E* expression; it uses a custom delimiter now. tutorialSchema 19/19 after regenerating.
+  Additions beyond the card's struct: below/above bounds (Task 15 needs "total_energy below a bound"), try-level
+    "wrong" keyed by criterion label (the plan's example), and publishedSource/publishedReason (the stateValue reader
+    plus the volumes_current rule). The evaluator has no other functions than sqrt, and no access to anything but the
+    value source.
+  Windows: units, bin/ copies.
+
+Task 13 (Design values and design events):
+  tutorial/designvalue.{h,cpp}: parameters.NAME (the expression, trimmed), activeShape (the only unsuppressed
+    FluidShape; checked against the bundled template 17 copy: End drop), features.NAME.suppressed. Host::designValue
+    reads Shell::design through it. Player::designChanged is called after applyDesignEdit pushes its command and at
+    the end of replaceDesignDocument; it fires the new catalog event design.valueChanged and clears a try result.
+    The event carries no name: a step cannot yet say which value it waits for (the plan's "with name"); try criteria
+    read the values themselves, which is what the lessons need.
+  Units: tutorialDesignValues 9/9 (template values AR 2, th 30, End drop, suppressed flags, two active shapes give
+    empty, a design: criterion passes on an edited document); tutorialSchema 19/19 after regenerating (first
+    regeneration ran on the binary from before the event was added; rerun after the build).
+  Routes (the Design paths touched): tutorial-tube 61/61, tutorial 61/61. The try-it route check is in Task 15.
+  Windows: units, tutorial-tube, design routes (design-workspace, fluid-templates), bin/ copies.
+
+Task 14 (try-it view: check, pass, not yet, retry):
+  tutorial/tryview.{h,cpp} (goal, a row per criterion: pending, pass with the measured value and its target, fail or
+    could not check with the measured value and the wrong text). Card: Check my result; after a failure Retry from
+    <checkpoint> (or Check again), with Check again also offered as a help link; Pass shows the step's success text
+    and Next fires try.passed. Hint and Show me are the help links. The Lesson panel shows the same state
+    (tutorialPanelTry, tutorialTryCheck, tutorialTryRetry).
+  Check reads Host::publishedState and Host::designValue only and is refused while a command the learner sent runs.
+    Event criteria read the outcomes seen during the step (commandFinished "ok" for a command sent with the step's
+    token). Retry copies the checkpoint fresh into <practice>/<lesson>/checkpoints/ and opens it with
+    Host::openModel; until a state of a newer model generation is published, published values give could not check.
+  Show me pulses the ring, reveals the target and, for evolve.consoleInput or evolve.console, puts the step's solution
+    in the console input without sending it; it is recorded as help (StepHelp.shown, "with help" in the recap; kept in
+    progress records, absent in older ones).
+  Units: tutorialTryHelp 5/5; tutorialRecap 17, tutorialSession 21, tutorialTourQuiz 18 unchanged.
+  Routes: tutorial-coach 94/94, tutorial 61/61, tutorial-author 29/29, tutorial-practice 69/70 (CLI path). The try
+    route checks are Task 15.
+  Windows: units, the six tutorial routes, bin/ copies.
+
+Task 15 (try-it route checks, in --verify-tutorial-coach):
+  Failed first attempt 120/122 (kept, both route expectations):
+    114 "a check right after Retry": the check was refused with "A command is still running" (the reopen's load had
+      not finished), so it produced no results instead of a failing one; both mean no pass, and the check now accepts
+      either. 122 the recap says "after 2 retries" (recapLines' wording), not "two retries".
+  Final: tutorial-coach 122/122 at 100% (34 s) and at QT_SCALE_FACTOR=2 (49 s).
+    1. Design try on the bundled tube fixture: AR and th fail with the template values and are named (AR 2, th 30);
+       the learner sets AR 1.5 and th 40 in the Properties fields (two Design Undo entries), the edit clears the
+       result, Check passes with the success text, Next fires try.passed.
+    2. Evolve try (E < 5.2 and engine.runSucceeded, checkpoint seed): fails before a run with E 6; Retry from seed
+       reopens <practice>/coach-try/checkpoints/cube.fe with a new model generation; the retry is counted.
+    3. Late snapshot: go 1000000, Stop on the pill, a check of the stopped run's state fails the run criterion
+       (E 5.112493128 but no successful run); Retry then Check at once is refused while the reopen loads.
+    4. Show me types "go 10" into the console input; History unchanged; the learner's Enter sends it.
+    5. The passing energy 5.1124931277273991 equals a fresh CLI replay of the seed copy with g 10
+       (build-engine/bin/evolver.exe: 5.1124931277274) to 1e-10 relative.
+    Recap: "Lower the energy — with help, after 2 retries"; by workspace "Design 1/1 on your own · Evolve 1/1, one answer
+    shown, two retries" (Show me is counted as help).
+  Windows: tutorial-coach at 100% and 200% with the native engine; its CLI check uses evolver.exe beside the engine.
+
+Tasks 16-18 (Problem 5 fixtures, lesson and route): NOT DONE. The source datafile
+  C:/Users/Henry/Documents/AAE518-Project5/submission/p5_AR1.5_th40_enddrop.fe is not in the repository or this
+  container (no file names p5_AR1.5*, no datafile with vstar/Lref/goto_vstar here). The fixtures must be the submitted
+  case byte for byte (team line removed) for E* = 0.2935 to apply, so they were not reconstructed. The format and
+  route helpers they need are in place (see the handoff, section 6).
+
+Task 19 (documentation, records and release checks), the parts possible here:
+  Docs: gui/tutorials/README.md (the coach and the Lesson panel, try it yourself, the recap, Ctrl+Alt+T),
+    gui/user-guide.html (tutorials section: coach card, ring, hop, chip and map, pills, panel mode, reduced motion,
+    tours, quizzes, choice blanks, try-it), gui/README.md (overlay coach section), D-251 "Built" paragraph, STATUS.
+    Handoff: planning/gui/tutorial-preview/coach-windows-handoff.md.
+  Final Linux build and units: 308 suites, 10649 passed, 28 failed (the Windows-recorded fluid baselines only:
+    fluidSiEmissionCompatibility 13, generatorGradient 14, fluidZeroVaneEquivalence 1).
+  Routes after the docs: tutorial-author 29/29 (reads the guide's examples), tutorial-coach 122/122, tutorial 61/61.
+  Neighbouring routes (files this branch touched outside tutorial/: workspacebar, designpanel, designworkspace,
+    shell.h, snapshot.h, main.cpp):
+    workspace-navigation 178/178, control-ledger 38/38;
+    workspace-visual 219/231 (only the 200% 800x480 clipping class, as in milestone 5's Linux record, 218/231 then);
+    design-workspace 126/128, shell 23/25, workflow 61/63, fluid-templates 202/204 (only the native Windows window and
+      hardware GL checks; fluid-templates also hit the runner's 900 s limit under llvmpipe);
+    ide-session 57/59 (the two CLI comparisons: the route runs <repo>/bin/evolver.exe);
+    design-layout 162/170. Baseline: a worktree of 1000d56 (main plus the D-251 docs, no coach code), built the same
+      way, gives the identical 8 failures (native window, hardware GL, Browser bounds, scaled layouts), so none is
+      caused by this branch.
+  CLI smoke (cmake -DEVOLVER_EXECUTABLE=build-engine/bin/evolver -P scripts/smoke.cmake): passed. No src/,
+    gui/protocol/, generator or template file changed on the branch (git diff origin/main..HEAD).
+  Not run here: the full native matrix, the package (stage.ps1, selftest.ps1) and hash updates, and bin/ copies with
+    cmp. bin/ holds the Windows builds and was not written from this container; no bin/ file was updated.

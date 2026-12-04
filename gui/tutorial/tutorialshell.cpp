@@ -4,12 +4,17 @@
 #include "shell.h"
 #include "tutorial/player.h"
 #include "tutorial/catalogview.h"
+#include "tutorial/designvalue.h"
 #include "actions.h"
 #include "ide/problemspanel.h"
 #include "engine.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "fluid/gizmo.h"
+#include "workspacebar.h"
+#include "viewport.h"
+#include "selection.h"
+#include "snapshot.h"
 
 #include <QDir>
 #include <QDockWidget>
@@ -19,6 +24,9 @@
 #include <QLineF>
 #include <QMatrix4x4>
 #include <QMenu>
+#include <QMenuBar>
+#include <QSettings>
+#include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTreeWidget>
@@ -119,7 +127,42 @@ void Shell::buildTutorials(QMenu *help)
         spec.manualAnchor = page.section('#', 1);
         return Actions::manualUrl(spec, Actions::documentationRoot());
     };
+    // D-251: the workspace bar's lesson chip; a click toggles the lesson map.
+    host.lessonChip = [this](const QString &title, int done, int total, bool visible) {
+        if (!workspaceBar) return;
+        if (!workspaceBar->lessonChipClicked)
+            workspaceBar->lessonChipClicked = [this] {
+                if (tutorial) tutorial->toggleMap();
+            };
+        workspaceBar->setLessonChip(title, done, total, visible);
+    };
+    // Format version 2: the Editor showing a document (nothing is opened) and
+    // the hotspot regions of the Evolve view.
+    host.editorFor = [this](const QString &path) -> Ide::FeEditor * {
+        const int index = editorWorkspace && !path.isEmpty() ? editorWorkspace->indexOfPath(path) : -1;
+        return index >= 0 ? editorWorkspace->editorAt(index) : nullptr;
+    };
+    host.regionAt = [this](const QString &target, const QPoint &windowPos) { return tutorialRegionAt(target, windowPos); };
+    host.designValue = [this](const QString &path) { return Tutorial::designValue(design, path); };
     tutorial = new Tutorial::Player(host, this);
+    // D-251: the coach card is the default presentation; Window > Tutorial
+    // panel shows the lesson in the dock instead (for authors, screen-reader
+    // users and anyone who prefers it). It sits with the other panel toggles.
+    auto panel = new QAction("Tutorial panel", this);
+    panel->setObjectName("tutorialPanelAction");
+    panel->setCheckable(true);
+    panel->setToolTip("Show lessons in the Tutorial panel instead of the coach card");
+    panel->setChecked(QSettings("SurfaceEvolver", "evolver-gui").value("tutorials/presentation", "coach").toString() == "panel");
+    connect(panel, &QAction::toggled, this, [this](bool on) { tutorial->setPresentation(on ? "panel" : "coach"); });
+    tutorial->presentationChanged = [panel](const QString &mode) {
+        const QSignalBlocker block(panel);
+        panel->setChecked(mode == "panel");
+    };
+    for (auto *a : menuBar()->actions())
+        if (a->menu() && a->text() == "&Window") {
+            a->menu()->addAction(panel);
+            break;
+        }
 
     auto menu = help->addMenu("&Tutorials");
     menu->setObjectName("tutorialMenu");
@@ -244,6 +287,64 @@ QRect Shell::tutorialFeatureRect(const QString &name)
     }
     cache = Cache{name, sha, clip, size, origin, scene.triangles.size(), rect};
     return rect;
+}
+
+// Format version 2 (D-251): which hotspot region of the Evolve view a click
+// at a window position hits. The view's own projection (projectPoint) and
+// pick (pickAt) answer it on the current snapshot, within 6 px; nothing is
+// selected and nothing is sent.
+//   contact-line: an edge whose edge-type bits include CONSTRAINT_EDGE
+//                 (an explicit edge, or the facet edge nearest the click);
+//   wall:         a fixed edge, or a constraint surface the display draws;
+//   free-surface: a facet of the model (constraintNumber < 0);
+//   none:         anything else.
+QString Shell::tutorialRegionAt(const QString &target, const QPoint &windowPos)
+{
+    if (target != "evolve.viewport" || !viewport || !viewport->isVisible() || !viewport->hasSnapshot()) return "none";
+    const QPoint pixel = viewport->mapFrom(this, windowPos);
+    if (!viewport->rect().contains(pixel)) return "none";
+    const auto &scene = viewport->snapshot();
+    const QPointF at(pixel);
+    constexpr double tolerance = 6;
+    double nearest = tolerance + 1;
+    qint32 nearestType = 0;
+    auto segment = [&](const double a[3], const double b[3], qint32 type) {
+        QPointF pa, pb;
+        if (!viewport->projectPoint(a, &pa) || !viewport->projectPoint(b, &pb)) return;
+        const QPointF d = pb - pa;
+        const double len2 = QPointF::dotProduct(d, d);
+        const double t = len2 > 0 ? qBound(0.0, QPointF::dotProduct(at - pa, d) / len2, 1.0) : 0.0;
+        const double dist = QLineF(at, pa + t * d).length();
+        if (dist < nearest) { nearest = dist; nearestType = type; }
+    };
+    for (const auto &e : scene.edges) segment(e.point[0], e.point[1], e.type);
+    for (const auto &f : scene.facets)
+        for (int i = 0; i < 3; ++i) segment(f.point[i], f.point[(i + 1) % 3], f.edgeType[i]);
+    if (nearest <= tolerance) {
+        if (nearestType & EvolverDisplay::constraintEdge) return "contact-line";
+        if (nearestType & EvolverDisplay::fixedEdge) return "wall";
+    }
+    // A constraint surface in front of the picked facet is the wall.
+    const auto pick = viewport->pickAt(pixel);
+    double wallDepth = 2;
+    for (const auto &f : scene.constraintFacets) {
+        QPointF p[3];
+        double z[3];
+        bool ok = true;
+        for (int i = 0; i < 3 && ok; ++i) ok = viewport->projectPoint(f.point[i], &p[i], &z[i]);
+        if (!ok) continue;
+        const double den = (p[1].y() - p[2].y()) * (p[0].x() - p[2].x()) + (p[2].x() - p[1].x()) * (p[0].y() - p[2].y());
+        if (qFuzzyIsNull(den)) continue;
+        const double l0 = ((p[1].y() - p[2].y()) * (at.x() - p[2].x()) + (p[2].x() - p[1].x()) * (at.y() - p[2].y())) / den;
+        const double l1 = ((p[2].y() - p[0].y()) * (at.x() - p[2].x()) + (p[0].x() - p[2].x()) * (at.y() - p[2].y())) / den;
+        const double l2 = 1 - l0 - l1;
+        if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+        wallDepth = qMin(wallDepth, l0 * z[0] + l1 * z[1] + l2 * z[2]);
+    }
+    const bool facet = pick.hit && pick.type == ElementKey::Facet;
+    if (wallDepth <= 1 && (!pick.hit || wallDepth < pick.depth)) return "wall";
+    if (facet || (pick.hit && nearest <= tolerance)) return "free-surface";
+    return "none";
 }
 
 bool Shell::openTutorial(const QString &path, QString *why)

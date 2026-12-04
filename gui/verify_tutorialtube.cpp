@@ -89,6 +89,9 @@ int verifyTutorialTube(Shell &shell, Engine &engine, const QString &directory)
     check(player && shell.editorWorkspace, "the shell has a tutorial player and the Editor");
     if (!player || !shell.editorWorkspace) { log << "RESULT FAIL\n"; return 1; }
     player->practiceRoot = out.filePath("practice");
+    // This route drives the Lesson panel's buttons; the coach card (D-251, the
+    // default) has its own route, --verify-tutorial-coach.
+    const Tutorial::PresentationScope presentation("panel");
     QDir(player->practiceRoot).removeRecursively();
     auto *ws = shell.editorWorkspace;
     ws->askYesNo = [](const QString &) { return true; };   // save before Apply; discard on close

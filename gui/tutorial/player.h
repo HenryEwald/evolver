@@ -11,6 +11,8 @@
 #include "tutorial/session.h"
 #include "tutorial/exercise.h"
 #include "tutorial/practice.h"
+#include "tutorial/coachplace.h"
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QObject>
@@ -18,6 +20,7 @@
 #include <QRect>
 #include <functional>
 #include <memory>
+#include <optional>
 
 class QAbstractButton;
 class QComboBox;
@@ -29,14 +32,28 @@ class QMainWindow;
 class QPushButton;
 class QCheckBox;
 class QTimer;
+class QVariantAnimation;
+class QRadioButton;
 class QWidget;
 namespace Ide { class FeEditor; }
 namespace Authoring { class DisposableValidation; }
 
 namespace Tutorial {
 
-class Overlay;
+class Coach;
+class Card;
+class LessonMap;
+class Pill;
 class ExerciseView;
+
+// For verification routes: pins tutorials/presentation for the route's
+// lifetime and restores the learner's own choice when the route ends.
+struct PresentationScope {
+    explicit PresentationScope(const QString &mode);
+    ~PresentationScope();
+    QString was;
+    bool had = false;
+};
 
 class Player : public QObject
 {
@@ -72,6 +89,16 @@ public:
         std::function<QStringList(const QString &path)> problems;
         std::function<bool(const QString &path, int row)> showProblem;
         std::function<QString(const QString &page)> manualUrl;
+        // Overlay coach (D-251): the workspace bar's lesson chip.
+        std::function<void(const QString &title, int done, int total, bool visible)> lessonChip;
+        // Format version 2: the Editor showing a document, if it is open
+        // (nothing is opened), and the hotspot region a click at a window
+        // position hits on a target ("contact-line", "free-surface", "wall",
+        // "none"), answered by the view's own projection and pick.
+        std::function<Ide::FeEditor *(const QString &path)> editorFor;
+        std::function<QString(const QString &target, const QPoint &windowPos)> regionAt;
+        // A value of the open Design document (designvalue.h), for design: criteria.
+        std::function<std::optional<QString>(const QString &path)> designValue;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -108,6 +135,10 @@ public:
     // Milestone 5: a new state snapshot was published (a prediction waits
     // for the snapshot after its run).
     void stateChanged();
+    // Format version 2: a Design document edit was committed (applyDesignEdit,
+    // or the document was replaced). Fires design.valueChanged and clears a
+    // try result that read the document before the edit.
+    void designChanged();
     // A layout restore (Reset layout, leaving the Editor) must not close a
     // running lesson's dock.
     void keepDockShown();
@@ -120,7 +151,8 @@ public:
     bool active() const;
     bool canResume() const { return resumeIndex_ >= 0; }
     QDockWidget *dock() const { return dock_; }
-    Overlay *overlay() const { return overlay_; }
+    // The coach layer over the main window (object name tutorialOverlay).
+    Coach *overlay() const { return overlay_; }
     QString practiceCopy() const;
     QString practiceDesignCopy() const;
     QString detachedSource() const { return detachedPath_; }   // the saved Detach output
@@ -164,6 +196,66 @@ public:
     QRect targetRect(const QString &targetId) const;   // window coordinates, null if not visible
     void refresh();                                   // re-resolve targets and repaint
 
+    // Overlay coach (D-251): "coach" (default) presents steps in a card
+    // beside the target; "panel" shows the Tutorial dock as before. Read
+    // from tutorials/presentation when a lesson opens.
+    QString presentation() const { return presentation_; }
+    void setPresentation(const QString &mode);
+    std::function<void(const QString &)> presentationChanged;   // the Window menu's check mark
+    Card *card() const { return card_; }
+    // The kind a step is presented as (version 1 steps: inferred).
+    static QString kindOf(const Step &);
+    // The rectangle the coach rings now (the workspace button during a hop),
+    // window coordinates; the card's last placement; whether a target change
+    // is still settling.
+    QRect ringTarget() const { return settledRing_; }
+    CardPlacement cardPlacement() const { return placement_; }
+    bool settling() const;
+    // The rectangles the last settle check was fed, oldest first (for the route).
+    QList<QRect> settleTrace() const { return settleTrace_; }
+    bool hopping() const;   // the current step is in another workspace
+    // The lesson map (a side sheet; the workspace bar's chip and the card's
+    // map button toggle it) and the pill shown while paused or running.
+    LessonMap *lessonMap() const { return map_; }
+    Pill *pill() const { return pill_; }
+    void toggleMap();
+    bool runningPill() const { return runningPill_; }
+    // A target in a floating panel is ringed by a coach layer in that
+    // panel's own window (object name tutorialFloatOverlay).
+    Coach *floatingCoach() const;
+    // Stop on the running pill: the existing Stop action, triggered as the
+    // learner's click (it goes through Shell::dispatch like the toolbar's).
+    bool stopRunning();
+
+    // Format version 2 (D-251): the target and tags shown now (a tour's
+    // current stop, else the step's own), and the current quiz. checkQuiz
+    // reads the learner's answer from the quiz view on screen and counts an
+    // attempt; Next after a correct answer completes the step (quiz.passed).
+    QString viewedTarget() const;
+    QList<Annotation> viewedAnnotations() const;
+    bool checkQuizAnswer();
+    bool quizPassed() const { return quizPassed_; }
+    QString quizResult() const { return quizText_; }
+    bool previousStop();
+    // Try it yourself (Task 14). checkTry reads the latest published state and
+    // the Design document only, on the learner's request; it is refused while
+    // a command the learner sent is running. retryTry reopens a fresh copy of
+    // the step's checkpoint through the host's open route (the learner's
+    // click); showMe pulses the ring and, for a console step, types the
+    // step's solution into the console input without sending it.
+    bool checkTry();
+    bool retryTry();
+    bool showMe();
+    QList<CriterionResult> tryResults() const { return tryResults_; }
+    bool tryChecked() const { return tryChecked_; }
+    bool tryPassed() const { return tryPassed_; }
+    QString tryNote() const { return tryNote_; }
+    QStringList seenOutcomes() const { return seen_; }
+    QString checkpointCopy(const QString &name) const;
+    // A hotspot quiz's click, at a window position (the coach captures it).
+    bool hotspotClick(const QPoint &windowPos);
+    QString lastRegion() const { return lastRegion_; }
+
     // Dock controls (also reachable by keyboard in the dock).
     bool continueStep();
     bool showHint();
@@ -175,6 +267,20 @@ public:
 
 private:
     void build();
+    // Overlay coach presentation (playercard.cpp).
+    void buildCard();
+    void renderCard();
+    void runContext();
+    QRect currentRingTarget() const;
+    void feedCoach(const QRect &primary);
+    void settleTick();
+    void placeCardNow(bool force = false);
+    void moveCard(const QPoint &to);
+    bool coachMode() const { return presentation_ != "panel"; }
+    void renderPill();
+    void updateChip();
+    QWidget *resolveFloating(const QString &targetId) const;
+    void feedFloating(const Step *);
     void stepChanged();
     void render();
     void saveProgress();
@@ -196,7 +302,7 @@ private:
     int resumeIndex_ = -1;
     QList<Diagnostic> diagnostics_;
     QDockWidget *dock_ = nullptr;   // owned by the window
-    Overlay *overlay_ = nullptr;
+    Coach *overlay_ = nullptr;
     QTimer *timer_ = nullptr;
     // Dock widgets.
     QLabel *title_ = nullptr, *intro_ = nullptr, *progress_ = nullptr, *stepTitle_ = nullptr,
@@ -253,6 +359,54 @@ private:
     QString feedbackText_;
     bool feedbackError_ = false;
     enum class Context { None, Workspace, Model, Document, Target, Review } context_ = Context::None;
+    // Overlay coach state.
+    QString presentation_ = "coach";
+    bool cardOpen_ = false;          // a lesson is open (introduction to finish)
+    Card *card_ = nullptr;
+    QTimer *settleTimer_ = nullptr;
+    QVariantAnimation *cardAnim_ = nullptr;
+    QElapsedTimer clock_;
+    SettleTracker settle_;
+    QRect seenRing_, settledRing_, placedTarget_;
+    QList<QRect> settleTrace_;
+    QSize placedCard_;
+    QString placedKey_, activityKey_, predictChoice_;
+    CardPlacement placement_;
+    std::function<void()> primaryAction_;
+    QList<std::function<void()>> helpActions_;
+    QPointer<QLabel> actWaiting_, actResult_, actHelp_, actQuestion_;
+    QList<QPointer<QRadioButton>> actChoices_;
+    QPointer<QPushButton> actNextBlank_, actProblem_, actRestore_;
+    LessonMap *map_ = nullptr;
+    Pill *pill_ = nullptr;
+    QTimer *runTimer_ = nullptr, *runTick_ = nullptr;
+    QString runCommand_;
+    qint64 runStart_ = 0;
+    bool runningPill_ = false;
+    QPointer<QWidget> floatCoach_;   // a Coach
+    // Format version 2: the current quiz's result and its views (card, panel).
+    bool quizPassed_ = false, quizError_ = false;
+    QString quizText_;
+    QPointer<QWidget> actQuiz_, dockQuiz_;   // QuizView
+    quint64 dockQuizToken_ = 0;
+    QWidget *quizBox_ = nullptr;
+    QPushButton *quizCheck_ = nullptr;
+    QLabel *quizLabel_ = nullptr;
+    void renderPanelQuiz(const Step *current);
+    QWidget *resolveParameterised(const QString &targetId) const;
+    QString practiceDocument() const;
+    QString lastRegion_;
+    // Format version 2: the current try step's last check.
+    QList<CriterionResult> tryResults_;
+    bool tryChecked_ = false, tryPassed_ = false;
+    QString tryNote_;                 // why a check was refused or could not run
+    QStringList seen_;                // outcomes seen during this step: "event\tcommand"
+    quint64 runToken_ = 0, retryGeneration_ = 0;
+    bool retried_ = false;
+    QPointer<QWidget> actTry_;        // TryView
+    QWidget *tryBox_ = nullptr;
+    QLabel *tryLabel_ = nullptr;
+    QPushButton *tryCheck_ = nullptr, *tryRetry_ = nullptr;
 };
 
 } // namespace Tutorial

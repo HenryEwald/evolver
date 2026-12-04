@@ -3,6 +3,9 @@
 #include "workspacebar.h"
 #include "motionwidgets.h"
 #include "theme.h"
+#include <QIcon>
+#include <QPainter>
+#include <QPixmap>
 #include <QAccessible>
 #include <QApplication>
 #include <QButtonGroup>
@@ -115,6 +118,14 @@ WorkspaceBar::WorkspaceBar(QWidget *parent)
         });
     }
     layout->addStretch(1);
+    chip=new QToolButton(this);
+    chip->setObjectName("workspaceLessonChip");
+    chip->setAutoRaise(true);
+    chip->setFocusPolicy(Qt::TabFocus);
+    chip->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    chip->hide();
+    connect(chip,&QToolButton::clicked,this,[this] { if(lessonChipClicked) lessonChipClicked(); });
+    layout->addWidget(chip);
     caption=new QLabel("Live model",this);
     caption->setObjectName("workspaceLiveCaption");
     caption->setProperty("mutedText",true);
@@ -128,6 +139,34 @@ WorkspaceBar::WorkspaceBar(QWidget *parent)
     setLiveModel("No live model","The engine holds no model");
     setCurrent(0);
     fitButtons();
+}
+
+void WorkspaceBar::setLessonChip(const QString &title,int done,int total,bool visible)
+{
+    chip->setVisible(visible);
+    if(!visible) return;
+    const QString shortTitle=title.size()>24?title.left(23)+QString::fromUtf8("\u2026"):title;
+    chip->setText(QString("%1 \u00B7 %2/%3").arg(shortTitle).arg(done).arg(total));
+    chip->setToolTip(QString("%1: %2 of %3 steps done. Click for the lesson map.").arg(title).arg(done).arg(total));
+    chip->setAccessibleName(QString("Lesson %1, %2 of %3 steps done").arg(title).arg(done).arg(total));
+    // The progress ring, drawn in the palette's accent at the button's DPR.
+    const int side=chip->fontMetrics().height();
+    const qreal dpr=chip->devicePixelRatioF();
+    QPixmap ring(QSize(side,side)*dpr);
+    ring.setDevicePixelRatio(dpr);
+    ring.fill(Qt::transparent);
+    QPainter p(&ring);
+    p.setRenderHint(QPainter::Antialiasing);
+    QColor track=palette().color(QPalette::WindowText);
+    track.setAlphaF(0.25);
+    const QRectF r(1.5,1.5,side-3,side-3);
+    p.setPen(QPen(track,2.5));
+    p.drawEllipse(r);
+    p.setPen(QPen(palette().color(QPalette::Highlight),2.5,Qt::SolidLine,Qt::RoundCap));
+    if(total>0 && done>0) p.drawArc(r,90*16,-int(360.0*16*qMin(done,total)/total));
+    p.end();
+    chip->setIcon(QIcon(ring));
+    chip->setIconSize(QSize(side,side));
 }
 
 QToolButton *WorkspaceBar::button(int index) const

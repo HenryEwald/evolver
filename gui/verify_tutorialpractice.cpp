@@ -104,6 +104,9 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
     if (!player || !shell.editorWorkspace) { log << "RESULT FAIL\n"; return 1; }
     shell.editorWorkspace->askYesNo = [](const QString &) { return true; };
     player->practiceRoot = out.filePath("practice");
+    // This route drives the Lesson panel's buttons; the coach card (D-251, the
+    // default) has its own route, --verify-tutorial-coach.
+    const Tutorial::PresentationScope presentation("panel");
     QDir(player->practiceRoot).removeRecursively();
     QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
     QStringList opened;

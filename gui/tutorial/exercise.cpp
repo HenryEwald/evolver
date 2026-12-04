@@ -20,7 +20,7 @@ int Exercise::indexOf(const QString &blankId) const
 
 const QStringList &exerciseFields() { static const QStringList l = {"document", "edits", "blanks", "engine", "explanation", "repair"}; return l; }
 const QStringList &editFields() { static const QStringList l = {"find", "replace"}; return l; }
-const QStringList &blankFields() { static const QStringList l = {"id", "label", "check", "feedback", "explanation", "solution"}; return l; }
+const QStringList &blankFields() { static const QStringList l = {"id", "label", "check", "feedback", "explanation", "solution", "choices"}; return l; }
 const QStringList &checkFields() { static const QStringList l = {"type", "accept", "case", "whitespace"}; return l; }
 const QStringList &feedbackFields() { static const QStringList l = {"answer", "text"}; return l; }
 const QStringList &engineCheckFields() { static const QStringList l = {"value", "equals", "tolerance", "blank", "wrong"}; return l; }
@@ -71,57 +71,15 @@ QString genericWrong()
 
 } // namespace
 
-Exercise parseExercise(const QJsonObject &o, const QString &declaring,
-                       const std::function<void(const QString &, const QString &)> &error)
+QList<BlankDef> parseBlanks(const QJsonArray &blanks, const QString &prefix,
+                            const std::function<void(const QString &field, const QString &message)> &error)
 {
-    Exercise e;
-    unknown(o, exerciseKeys, "exercise.", error);
-    const QString document = o.value("document").toString();
-    if (document.isEmpty()) error("exercise.document", "is required (a fixture template relative to the lesson, or \"detached\")");
-    else if (document == QLatin1String("detached")) { e.document = document; e.fromDetached = true; }
-    else if (QDir::isAbsolutePath(document) || document.startsWith(":/")) e.document = QDir::cleanPath(document);
-    else e.document = QDir::cleanPath(QFileInfo(declaring).path() + "/" + document);
-    e.explanation = o.value("explanation").toString();
-    const auto edits = o.value("edits");
-    if (!edits.isUndefined() && !edits.isArray()) error("exercise.edits", "must be a list of {\"find\": ..., \"replace\": ...}");
-    int m = 0;
-    for (const auto item : edits.toArray()) {
-        const QString field = QString("exercise.edits[%1]").arg(m++);
-        if (!item.isObject()) { error(field, "must be an object"); continue; }
-        const auto eo = item.toObject();
-        unknown(eo, editKeys, field + ".", error);
-        TemplateEdit t{eo.value("find").toString(), eo.value("replace").toString()};
-        if (t.find.isEmpty()) error(field + ".find", "is required (a regular expression that matches once)");
-        else if (!QRegularExpression(t.find).isValid())
-            error(field + ".find", "invalid regular expression: " + QRegularExpression(t.find).errorString());
-        if (!eo.value("replace").isString()) error(field + ".replace", "must be a string");
-        e.edits << t;
-    }
-    if (e.fromDetached && e.edits.isEmpty())
-        error("exercise.edits", "a detached exercise needs at least one edit to place its blanks");
-    // Milestone 5: a repair exercise has an authored fault and no blanks.
-    const auto repair = o.value("repair");
-    if (!repair.isUndefined()) {
-        if (!repair.isObject()) error("exercise.repair", "must be {\"problem\": \"regular expression\", \"explanation\": ...}");
-        const auto ro = repair.toObject();
-        unknown(ro, repairKeys, "exercise.repair.", error);
-        e.repair.problem = ro.value("problem").toString();
-        e.repair.explanation = ro.value("explanation").toString();
-        if (e.repair.problem.isEmpty())
-            error("exercise.repair.problem", "is required: a regular expression for the Problems entry to offer");
-        else if (!QRegularExpression(e.repair.problem).isValid())
-            error("exercise.repair.problem", "invalid regular expression: " + QRegularExpression(e.repair.problem).errorString());
-        if (e.fromDetached) error("exercise.repair", "a repair starts from a fixture with an authored fault, not from \"detached\"");
-        if (o.contains("blanks")) error("exercise.blanks", "a repair exercise has no blanks; the learner edits the source freely");
-    }
     static const QRegularExpression idPattern("^[A-Za-z][A-Za-z0-9_-]*$");
-    const auto blanks = o.value("blanks");
-    if (!e.repair.present() && repair.isUndefined() && (!blanks.isArray() || blanks.toArray().isEmpty()))
-        error("exercise.blanks", "must be a non-empty list");
+    QList<BlankDef> out;
     QSet<QString> ids;
     int n = 0;
-    for (const auto item : blanks.toArray()) {
-        const QString field = QString("exercise.blanks[%1]").arg(n++);
+    for (const auto item : blanks) {
+        const QString field = QString("%1[%2]").arg(prefix).arg(n++);
         if (!item.isObject()) { error(field, "must be an object"); continue; }
         const auto b = item.toObject();
         unknown(b, blankKeys, field + ".", error);
@@ -182,11 +140,85 @@ Exercise parseExercise(const QJsonObject &o, const QString &declaring,
             if (a.text.trimmed().isEmpty()) error(ff + ".text", "is required");
             d.feedback << a;
         }
-        e.blanks << d;
+        // Format version 2 (D-251): a choice blank offers its answers in a
+        // drop-down; it is still judged by its integer or token check, and at
+        // least one accepted answer must be among the choices.
+        const auto choices = b.value("choices");
+        if (!choices.isUndefined()) {
+            if (!choices.isArray() || choices.toArray().size() < 2) error(field + ".choices", "must list at least two choices");
+            for (const auto c : choices.toArray()) {
+                if (!c.isString() || c.toString().trimmed().isEmpty()) error(field + ".choices", "each choice is a non-empty string");
+                else if (d.choices.contains(c.toString())) error(field + ".choices", "duplicate choice \"" + c.toString() + "\"");
+                else d.choices << c.toString();
+            }
+            if (d.check.type != "integer" && d.check.type != "token")
+                error(field + ".choices", "a choice blank is judged by an integer or token check");
+            else {
+                bool offered = false;
+                for (const auto &c : d.choices) {
+                    QString m;
+                    offered |= judge(d, c, &m) == Verdict::Correct;
+                }
+                if (!d.choices.isEmpty() && !offered) error(field + ".choices", "no choice is an accepted answer");
+            }
+        }
+        out << d;
     }
+    return out;
+}
+
+Exercise parseExercise(const QJsonObject &o, const QString &declaring,
+                       const std::function<void(const QString &, const QString &)> &error)
+{
+    Exercise e;
+    unknown(o, exerciseKeys, "exercise.", error);
+    const QString document = o.value("document").toString();
+    if (document.isEmpty()) error("exercise.document", "is required (a fixture template relative to the lesson, or \"detached\")");
+    else if (document == QLatin1String("detached")) { e.document = document; e.fromDetached = true; }
+    else if (QDir::isAbsolutePath(document) || document.startsWith(":/")) e.document = QDir::cleanPath(document);
+    else e.document = QDir::cleanPath(QFileInfo(declaring).path() + "/" + document);
+    e.explanation = o.value("explanation").toString();
+    const auto edits = o.value("edits");
+    if (!edits.isUndefined() && !edits.isArray()) error("exercise.edits", "must be a list of {\"find\": ..., \"replace\": ...}");
+    int m = 0;
+    for (const auto item : edits.toArray()) {
+        const QString field = QString("exercise.edits[%1]").arg(m++);
+        if (!item.isObject()) { error(field, "must be an object"); continue; }
+        const auto eo = item.toObject();
+        unknown(eo, editKeys, field + ".", error);
+        TemplateEdit t{eo.value("find").toString(), eo.value("replace").toString()};
+        if (t.find.isEmpty()) error(field + ".find", "is required (a regular expression that matches once)");
+        else if (!QRegularExpression(t.find).isValid())
+            error(field + ".find", "invalid regular expression: " + QRegularExpression(t.find).errorString());
+        if (!eo.value("replace").isString()) error(field + ".replace", "must be a string");
+        e.edits << t;
+    }
+    if (e.fromDetached && e.edits.isEmpty())
+        error("exercise.edits", "a detached exercise needs at least one edit to place its blanks");
+    // Milestone 5: a repair exercise has an authored fault and no blanks.
+    const auto repair = o.value("repair");
+    if (!repair.isUndefined()) {
+        if (!repair.isObject()) error("exercise.repair", "must be {\"problem\": \"regular expression\", \"explanation\": ...}");
+        const auto ro = repair.toObject();
+        unknown(ro, repairKeys, "exercise.repair.", error);
+        e.repair.problem = ro.value("problem").toString();
+        e.repair.explanation = ro.value("explanation").toString();
+        if (e.repair.problem.isEmpty())
+            error("exercise.repair.problem", "is required: a regular expression for the Problems entry to offer");
+        else if (!QRegularExpression(e.repair.problem).isValid())
+            error("exercise.repair.problem", "invalid regular expression: " + QRegularExpression(e.repair.problem).errorString());
+        if (e.fromDetached) error("exercise.repair", "a repair starts from a fixture with an authored fault, not from \"detached\"");
+        if (o.contains("blanks")) error("exercise.blanks", "a repair exercise has no blanks; the learner edits the source freely");
+    }
+    const auto blanks = o.value("blanks");
+    if (!e.repair.present() && repair.isUndefined() && (!blanks.isArray() || blanks.toArray().isEmpty()))
+        error("exercise.blanks", "must be a non-empty list");
+    e.blanks = parseBlanks(blanks.toArray(), "exercise.blanks", error);
+    QSet<QString> ids;
+    for (const auto &b : e.blanks) ids << b.id;
     const auto engine = o.value("engine");
     if (!engine.isUndefined() && !engine.isArray()) error("exercise.engine", "must be a list of engine checks");
-    n = 0;
+    int n = 0;
     for (const auto item : engine.toArray()) {
         const QString field = QString("exercise.engine[%1]").arg(n++);
         if (!item.isObject()) { error(field, "must be an object"); continue; }

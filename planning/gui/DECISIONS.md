@@ -5642,6 +5642,28 @@ its mockup `overlay-coach-mockup.html` and the cards in `overlay-coach-tasks.md`
   unchanged. The reference E* is 0.2935 (Problem 5 report) until the fresh CLI
   replay of Task 16 replaces it.
 
+Built (2026-12-03, milestones 6-8; Tasks 2-15, checked in a Linux container
+only, Windows gates open): `tutorial/coachplace`, `coach`, `card`,
+`playercard`, `lessonmap`, `activity`, `quizview`, `tryview` and
+`designvalue`, with the route `--verify-tutorial-coach`. Deviations from the
+plan:
+
+- The panel toggle is Window > Tutorial panel, beside the other panel toggles
+  (the plan said View).
+- `evolve.inspector:KEY` resolves by the Inspector's existing row keys rather
+  than new `inspectorRow_` names, so `shell.cpp` is unchanged.
+- `design.valueChanged` carries no name.
+- The per-workspace recap is its own line, so the milestone 5 recap lines are
+  unchanged.
+- Show me counts as help ("with help").
+- Criteria also take `below`/`above` bounds and a try-level `wrong` keyed by
+  label.
+- The scrim is the palette's Shadow hue taken to near black, because the theme
+  sets Shadow to a light bevel grey.
+
+Milestone 9 (the Problem 5 lesson, Tasks 16-18) waits for the submitted
+datafile.
+
 ## D-252 - Interface motion and feedback (2026-12-04)
 
 Implements `planning/gui/motion-preview/motion-plan.md` (written as D-251,

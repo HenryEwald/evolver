@@ -83,6 +83,9 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     check(player && player->dock() && player->dock()->objectName() == "tutorialDock", "the shell owns one tutorial player and dock");
     if (!player) { log << "RESULT FAIL\n"; return 1; }
     player->practiceRoot = out.filePath("practice");
+    // This route drives the Lesson panel's buttons; the coach card (D-251, the
+    // default) has its own route, --verify-tutorial-coach.
+    const Tutorial::PresentationScope presentation("panel");
 
     // 1. Help menu.
     auto *menu = shell.findChild<QMenu *>("tutorialMenu");
@@ -121,7 +124,12 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
     for (const auto &t : Tutorial::targets()) {
         const int index = workspaceIndex(t.workspace);
         WorkspaceEvidence::quietSwitch(shell, index);
+        // D-251: the lesson chip is shown only while a lesson is open.
+        const bool chip = t.id == "workspace.lessonChip";
+        if (chip) shell.openTutorial(":/tutorials/design-tour.json");
+        QTest::qWait(chip ? 150 : 0);
         QRect r = player->targetRect(t.id);
+        if (chip) player->close();
         if (r.isNull()) {
             // A dock or toolbar may be closed in the default layout; the
             // player's own Show target is the learner's way back to it.

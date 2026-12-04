@@ -14,7 +14,9 @@
 // lesson starts engine activity only through an explicit learner operation.
 #include "tutorial/exercise.h"
 #include "tutorial/practice.h"
+#include "tutorial/activity.h"
 #include <QByteArray>
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -23,15 +25,10 @@
 
 namespace Tutorial {
 
-constexpr int FormatVersion = 1;
-
-// A short explanation attached to a highlighted target.
-struct Annotation {
-    QString target;     // catalog target id
-    QString label;      // a few words, shown on the tag
-    QString text;       // one or two sentences, shown on the tag and in the dock
-    QString placement;  // "auto" (default), "right", "left", "above", "below"
-};
+// The newest format this build reads. Version 2 (D-251) is additive: every
+// version 1 file still loads, and a version 1 file that uses a version 2
+// field is refused with the field named.
+constexpr int FormatVersion = 2;
 
 struct Step {
     QString instanceId;   // unique in the lesson: the module path, e.g. "evolve.tour/step"
@@ -52,8 +49,18 @@ struct Step {
     ChallengeDef challenge;   // an independent challenge, no tags (complete: "challenge.completed")
     QString manual;           // a local manual page and anchor, "commands.htm#refine"
     QString manualLabel;      // the link's text; the page name when empty
+    // Format version 2 (D-251): how the step is presented, a tour's stops, a
+    // quiz, the card's placement hints and the scrim policy (dim, block,
+    // none; empty for the player's default). A version 1 step's kind is
+    // inferred from its fields.
+    QString kind;
+    QList<TourStop> stops;
+    QuizDef quiz;
+    CardHints card;
+    QString scrim;
+    TryDef tryIt;     // a try step's goal, criteria and checkpoint (kind "try")
     // An answer step's Show solution reveals the answer (recap "revealed").
-    bool answerStep() const { return exercise.present() || predict.present(); }
+    bool answerStep() const { return exercise.present() || predict.present() || quiz.present(); }
 };
 
 struct Diagnostic {
@@ -68,9 +75,12 @@ struct Lesson {
     QString contentVersion;  // SHA-256 over every file the lesson read
     QString practiceModel;   // optional datafile copied for the learner (absolute)
     QString practiceDesign;  // milestone 4: optional fluid design copied and opened in Design (absolute)
+    // Format version 2: named fixtures a try step's Retry reopens a fresh copy
+    // of, by name (absolute paths, checked like practice.model).
+    QHash<QString, QString> checkpoints;
     QList<Step> steps;
     QStringList files;       // every file read, lesson first
-    bool valid() const { return formatVersion == FormatVersion && !steps.isEmpty(); }
+    bool valid() const { return formatVersion >= 1 && formatVersion <= FormatVersion && !steps.isEmpty(); }
     int indexOf(const QString &instanceId) const;
 };
 
@@ -101,6 +111,11 @@ const QStringList &groupFields();
 const QStringList &annotationFields();
 const QStringList &placementNames();
 const QStringList &workspaceNames();
+// The version 2 step fields: a version 1 file that uses one is an error.
+const QStringList &version2StepFields();
+// A version 1 step's kind, from its fields: exercise (blank or repair),
+// predict, challenge, continue (read), anything else (action).
+QString inferKind(const Step &);
 // "commands.htm#refine" or "../gui/user-guide.html#tutorials": a page of the
 // local manual (doc/) and an optional anchor.
 bool validManualLink(const QString &);
@@ -110,6 +125,14 @@ QString blankTarget(const QString &target);
 // Milestone 4: "feature:NAME" names a feature of the open Design document,
 // pinned where the Design view draws it; empty for any other target.
 QString featureTarget(const QString &target);
+// Format version 2 (D-251): targets with a parameter. "design.parameter:NAME"
+// is the Properties field editing design parameter NAME, "evolve.inspector:KEY"
+// the Inspector row KEY (its caption, a published parameter name or a row
+// object name), "editor.line:N" line N of the lesson's practice document.
+// True for any of these forms; `workspace` gets its workspace and `problem`
+// says what is wrong with a malformed one.
+bool parameterisedTarget(const QString &target, QString *workspace = nullptr, QString *problem = nullptr);
+QString targetParameter(const QString &target);   // the part after the colon
 const EventInfo *findEvent(const QString &id);
 bool knownWorkspace(const QString &);
 

@@ -81,4 +81,7 @@ constexpr qint32 labelHead = 0x200;     // LABEL_HEAD
 constexpr qint32 labelTail = 0x400;     // LABEL_TAIL
 constexpr qint32 labelFacet = 0x800;    // LABEL_FACET
 constexpr qint32 labelReversed = 0x1000;// LABEL_REVERSED
+constexpr qint32 fixedEdge = 0x10;      // FIXED_EDGE
+constexpr qint32 constraintEdge = 0x20; // CONSTRAINT_EDGE
+constexpr qint32 bareEdge = 0x40;       // BARE_EDGE
 }

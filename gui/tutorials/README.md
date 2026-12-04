@@ -9,6 +9,25 @@ module, step and field it is in.
 The simplest way to start is to copy `design-tour.json`, give it a new `id`,
 and edit the text.
 
+## The coach and the Lesson panel
+
+A lesson plays in the coach (D-251): a card beside the step's target, a ring
+around the target and a dimmed window. The card shows `STEP n OF m`, the step's
+kind, its title and text, the activity (choices, fields, criteria), a feedback
+strip and the step's actions. The ring and the card move only after the target
+has held still for two frames, and glide in 180 ms unless motion is reduced
+(Preferences, the system setting, or `EVOLVER_TUTORIAL_REDUCE_MOTION=1`). A step
+in another workspace rings that workspace's button and offers Go to it; the
+lesson never switches workspace by itself. The lesson chip in the workspace bar
+opens the lesson map, where any earlier step can be reviewed. Pause and a
+command that is still running collapse the card to a pill in the lower right
+corner (Resume, or Stop). Ctrl+Alt+T focuses the card; Enter runs its primary
+action, Alt+Left goes back and Esc pauses.
+
+Window > Tutorial panel shows the same lesson in the dock instead (for authors,
+screen readers, or by preference). The panel and the card read the same
+session, so a lesson needs nothing special for either.
+
 ## Lesson file
 
 ```json
@@ -27,7 +46,8 @@ and edit the text.
 }
 ```
 
-- `format_version` must be 1. `id` uses letters, digits, `.`, `_` and `-`.
+- `format_version` is 1 or 2 (see Format version 2 below). `id` uses letters,
+  digits, `.`, `_` and `-`.
   Saved progress is stored under this id.
 - `practice.model` is optional. It is resolved relative to the lesson file.
   Start copies it to the learner's data folder and opens the copy in the live
@@ -62,6 +82,11 @@ A library entry is either a step or a module with `"steps"`. Each item in
 | `manual` | A page of the local manual, `"single.htm#g"` or `{"page": "datafile.htm#edges section", "label": "the edges section"}`. Offered after the first hint (see Progressive help). |
 | `predict` | A Predict, run, explain activity (see below). Completes on `prediction.explained`. |
 | `challenge` | An independent challenge (see below). Completes on `challenge.completed`. |
+| `kind` | Version 2, required there: `read`, `tour`, `quiz`, `blank`, `action`, `predict`, `repair`, `challenge` or `recap`. |
+| `stops` | Version 2, `tour`: the stops, each `{target, title, text, annotations}`. |
+| `quiz` | Version 2, `quiz`: a quiz in the coach card (see Format version 2). |
+| `card` | Version 2: hints for the coach card, `{placement, width}`. `placement` is `auto`, `right`, `below`, `left`, `above` or `inside-tr`; `width` 300-420. |
+| `scrim` | Version 2: `dim` (default), `block` (clicks outside the ringed target are swallowed; used for tours and hotspots) or `none`. |
 
 Unknown fields are errors, so a misspelt field is caught before the lesson starts.
 
@@ -83,11 +108,83 @@ Unknown fields are errors, so a misspelt field is caught before the lesson start
 | `engine.refineSucceeded` | A whole-mesh refine (Refine, Ctrl+R, `r`) finishes without error. |
 | `prediction.explained` | A run sent after the learner records a prediction matches it, and the learner chooses Continue. Needs `predict`. |
 | `challenge.completed` | Every operation of the step's `challenge` succeeds, in order, during the step. Needs `challenge`. |
+| `tour.finished` | Version 2: the learner chooses Next on the tour's last stop. Needs `stops`. |
+| `quiz.passed` | Version 2: the learner's answer is correct and the learner chooses Next. Needs `quiz`. |
 
 An engine event counts only for a command sent while the step is current and
 the lesson is not paused. Apply events count only for an Apply begun during the
 step. A failed command leaves the step open and tells the
 learner.
+
+## Format version 2
+
+Version 2 (D-251) adds the coach card's activities. It is additive: every
+version 1 file keeps loading, and a version 1 file that uses a version 2 field
+(`kind`, `stops`, `quiz`, `card`, `scrim`) is refused with the field named and
+"needs format_version 2". Module files keep their own version, so a version 2
+lesson can use the version 1 modules in `common.json`.
+
+Every version 2 step names its `kind`. A version 1 step gets one from its
+fields: an exercise is `blank` (or `repair` with `repair`), `predict`,
+`challenge`, `continue` is `read`, and anything else is `action`.
+
+| Kind | Holds | Completes on |
+| --- | --- | --- |
+| `read` | Text only. | `continue` (the default). |
+| `tour` | `stops`, at least one. The ring follows the current stop. | `tour.finished` (the default). |
+| `quiz` | `quiz`. | `quiz.passed` (the default). |
+| `blank`, `repair` | `exercise`. | `exercise.passed`. |
+| `action` | A `target` and an outcome event. | That event. |
+| `predict`, `challenge` | `predict` or `challenge`. | `prediction.explained` or `challenge.completed`. |
+| `recap` | Text; the card adds the mastery list. | `continue` (the default). |
+
+A tour:
+
+```json
+{
+  "kind": "tour", "workspace": "Design", "title": "The Design workspace",
+  "text": "Five stops through the controls you will use.",
+  "stops": [
+    {"target": "design.browser", "title": "Browser", "text": "Lists the design's features."},
+    {"target": "design.properties", "title": "Properties", "text": "Edits the selected feature.",
+     "annotations": [{"target": "design.ribbon", "label": "Ribbon"}]}
+  ]
+}
+```
+
+A quiz. `type` is `single` (exactly one choice is correct), `multi` (at least
+one), `numeric` (`answer` and `tolerance` greater than 0, optional `units` and
+`feedback` for expected wrong values) or `hotspot` (`target` and `regions`,
+exactly one correct; the regions of `evolve.viewport` are `contact-line`,
+`free-surface` and `wall`). Each wrong choice or region may explain itself;
+`explanation` is shown with Correct. Reveal answer marks the step assisted.
+
+```json
+{
+  "kind": "quiz", "workspace": "Design", "title": "Perimeter fixed",
+  "text": "The perimeter stays 2π.",
+  "quiz": {
+    "type": "single", "question": "As AR rises from 1.1 to 1.5, b gets",
+    "choices": [
+      {"text": "longer", "feedback": "With a fixed perimeter, a longer a needs a shorter b."},
+      {"text": "shorter", "correct": true},
+      {"text": "stays 1"}
+    ],
+    "explanation": "b = 0.79206 at AR 1.5."
+  }
+}
+```
+
+```json
+{
+  "kind": "quiz", "workspace": "Evolve", "title": "Lref",
+  "text": "Lref = √(a·b) with a = 1.18809 and b = 0.79206.",
+  "quiz": {
+    "type": "numeric", "question": "What is Lref?", "answer": 0.97007, "tolerance": 0.001,
+    "feedback": [{"value": 0.941, "text": "That is a·b. Lref is its square root."}]
+  }
+}
+```
 
 ## Editor exercises
 
@@ -141,6 +238,70 @@ learner's data folder and opens it in the Editor. The original is never changed.
   template.
 - A step's `target` and annotation targets may be `blank:ID`. The tag follows the
   blank as the learner types and scrolls.
+
+### Choice blanks and card blanks (version 2)
+
+A blank can offer its answers in a drop-down: add `choices`, a list of at
+least two strings, to the blank. The drop-down sits in the blank's slot in the
+Editor; choosing writes the text into the practice copy through the editor, as
+one Undo step, and the blank's own `integer` or `token` check judges it. At
+least one choice must be an accepted answer.
+
+```json
+{"id": "gap", "label": "gap_constant", "choices": ["0", "1"],
+ "check": {"type": "token", "accept": ["1"]},
+ "feedback": [{"answer": "0", "text": "The straight contact-line edges cut across the curved wall."}]}
+```
+
+A card blank puts a sentence or formula with slots in the coach card, for an
+idea that does not belong in a source file. It is a quiz of type `blank`:
+`text` holds `{{blank:ID}}` markers and `blanks` the slots, with `integer` or
+`token` checks (no engine checks). Empty and invalid slots are reported first,
+then wrong ones, left to right.
+
+```json
+{"kind": "quiz", "title": "Scale the energy", "text": "Energies are compared without units.",
+ "quiz": {"type": "blank", "question": "Complete the scaling", "text": "E* = E / {{blank:len}}^2",
+          "explanation": "Lref = sqrt(a b) makes E* independent of the tube's size.",
+          "blanks": [{"id": "len", "label": "the length scale", "check": {"type": "token", "accept": ["Lref"]}}]}}
+```
+
+## Try it yourself (version 2)
+
+A `try` step states a goal and the criteria that measure the learner's own
+result. Check my result reads only what the engine has published (protocol v1
+state values) and the open Design document; the tutorial sends nothing. A value
+that is not published, or a body volume the engine marks as not current, gives
+"could not check", never a pass.
+
+```json
+{"kind": "try", "workspace": "Evolve", "title": "Lower the energy", "text": "Run 10 iterations.",
+ "target": "evolve.consoleInput", "solution": "go 10",
+ "try": {"goal": "Run until the energy is below 5.2.", "checkpoint": "seed",
+         "criteria": [{"label": "E < 5.2", "value": "total_energy", "below": 5.2, "wrong": "The energy is {value}."},
+                      {"label": "a run finished", "event": "engine.runSucceeded"}]}}
+```
+
+- A value criterion has `value`, an expression over published value paths
+  (`total_energy`, `bodies[1].volume`, `parameters[aa].value`) with `+ - * / ^`,
+  unary minus, parentheses and `sqrt`, and `equals` with `tolerance`, or `below`
+  or `above`. A `design:` path reads the Design document:
+  `design:parameters.AR` (the expression as typed), `design:activeShape` (the
+  only starting shape not suppressed) or `design:features.NAME.suppressed`; give
+  `text` to compare a string.
+- An event criterion has `event` (an outcome seen during the step) and an
+  optional `command` pattern, such as `^\\s*fluid_solve\\b`.
+- `wrong` is shown when a criterion fails, with `{value}` replaced by the
+  measured value; `source` notes where a reference value comes from.
+- `checkpoint` names one of the lesson's `checkpoints` (name to fixture,
+  relative to the lesson file). After a failed check, Retry from the checkpoint
+  opens a fresh copy of it, as Start does, and values from before that copy is
+  published do not count.
+- Show me rings the control and, for `evolve.consoleInput` or `evolve.console`,
+  types the step's `solution` into the console input without sending it. It
+  counts as help in the recap.
+- A Design edit clears a result that read the document before it (and fires
+  `design.valueChanged`).
 
 ## Practice activities
 
@@ -223,8 +384,10 @@ no timers or penalties.
 
 The closing recap lists every step as done independently, with a hint, with the
 manual, with the solution or with the answer revealed (the strongest help used),
-and notes retries after a wrong prediction. Progress saved by an older build
-reads as "with help".
+and notes retries after a wrong prediction or a failed try. A quiz answered in
+more than one try says how many. Show me counts as "with help". A last line
+sums up by workspace: "Design 2/2 on your own · Evolve 3/3, one hint". Progress
+saved by an older build reads as "with help".
 
 ## Author tools
 
@@ -241,8 +404,8 @@ reads as "with help".
   and module files, for editors that check JSON as you type. It is generated
   from the same catalog as the loader; the loader also checks what a schema
   cannot (files exist, references resolve, no cycles, blank markers).
-- Ctrl+Alt+T moves keyboard focus into the Tutorial dock, to the next thing to
-  do. Tab moves between its buttons; Space presses one.
+- Ctrl+Alt+T moves keyboard focus into the coach card (or the Tutorial panel),
+  to the next thing to do. Tab moves between its buttons; Space presses one.
 
 ## Build a lesson from modules and a fixture
 
@@ -426,6 +589,7 @@ Targets (id | workspace | control | label | description)
   workspace.evolve | any | workspaceEvolve | Evolve | Opens the Evolve workspace.
   workspace.editor | any | workspaceEditor | Editor | Opens the Editor workspace.
   workspace.design | any | workspaceDesign | Design | Opens the Design workspace.
+  workspace.lessonChip | any | workspaceLessonChip | Lesson chip | Shows the open lesson and its progress in every workspace; opens the lesson map.
   search.actions | any | ribbonSearch | Search actions | Finds any operation by name (Ctrl+Shift+A).
   evolve.viewport | Evolve | modelViewport | Viewport | Shows the live surface the engine published.
   evolve.step | Evolve | stepAction | Step | Runs one iteration (F10).
@@ -435,6 +599,7 @@ Targets (id | workspace | control | label | description)
   evolve.modelTree | Evolve | model | Model tree | Lists the bodies, constraints and quantities.
   evolve.inspector | Evolve | inspector | Inspector | Shows the published engine values.
   evolve.console | Evolve | console | Console | Sends commands to the engine.
+  evolve.consoleInput | Evolve | consoleInput | Command input | Type an engine command; Enter sends it.
   evolve.history | Evolve | history | History | Records every command that was sent.
   evolve.panelRail | Evolve | evolvePanelRail | Panel rail | Opens the Evolve panels.
   evolve.openModel | Evolve | openModelAction | Open model | Loads an Evolver datafile.
@@ -456,6 +621,13 @@ Targets (id | workspace | control | label | description)
   editor.problems | Editor | ideBottom | Problems | Lists the local and engine diagnostics of the current document.
   blank:ID | Editor | a blank of the step's exercise
   feature:NAME | Design | a feature of the open design
+  design.parameter:NAME | Design | the Properties field of design parameter NAME (version 2)
+  evolve.inspector:KEY | Evolve | the Inspector row KEY: a caption, a parameter or a row name (version 2)
+  editor.line:N | Editor | line N of the lesson's practice document (version 2)
+Hotspot regions of evolve.viewport (quiz.regions[].id)
+  contact-line | an edge on a constraint (CONSTRAINT_EDGE), or the facet edge nearest the click
+  free-surface | a facet of the model, not a constraint surface
+  wall | a constraint surface the display draws, or a fixed edge
 Events (id | description)
   continue | The learner chooses Continue.
   target.activated | The learner triggers the step's target (button, menu or shortcut). Needs target.
@@ -473,6 +645,10 @@ Events (id | description)
   engine.refineSucceeded | A whole-mesh refine sent during this step (Refine, Ctrl+R, r) finishes without error.
   prediction.explained | A run sent after the learner records a prediction matches it, and the learner chooses Continue. Needs predict.
   challenge.completed | The step's challenge operations are all observed, in order, during this step. Needs challenge.
+  tour.finished | The learner chooses Next on the tour's last stop. Needs stops.
+  quiz.passed | The learner's answer to the step's quiz is correct, and the learner chooses Next. Needs quiz.
+  design.valueChanged | The learner commits an edit to the open Design document during this step.
+  try.passed | Every criterion of the step's try passes on a check the learner asked for, and the learner chooses Next. Needs try.
 Checkers (id | field | description)
   integer | exercise.blanks[].check | The blank holds a whole number listed in accept.
   token | exercise.blanks[].check | The blank holds a spelling listed in accept, with its case and whitespace rules.
@@ -481,6 +657,12 @@ Checkers (id | field | description)
   repair | exercise.repair | The disposable engine loads the repaired text without error; Problems offers the entry the pattern matches.
   prediction | predict | The direction of a published value across the learner's run (decrease, increase, unchanged) matches the prediction.
   challenge | challenge.operations[] | Each listed operation succeeds in order during the step; Step and Run may count iterations.
+  single | quiz.type | Exactly one choice is correct; each wrong choice may explain itself.
+  multi | quiz.type | Every correct choice and no wrong one is chosen.
+  numeric | quiz.type | The number is within tolerance of answer; feedback names expected wrong values.
+  hotspot | quiz.type | The click lands in the correct region of the quiz's target.
+  blank | quiz.type | Each slot in the card's text passes its integer or token check.
+  try criterion | try.criteria[] | A published value or expression is within tolerance of equals (or below, above), a Design value has the text, or an outcome was seen during the step.
 ```
 <!-- catalog:end -->
 

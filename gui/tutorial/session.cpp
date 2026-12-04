@@ -22,6 +22,7 @@ void Session::enter(int index)
 {
     current_ = viewed_ = index;
     hintsShown_ = 0;
+    stop_ = 0;
     solutionShown_ = false;
     manualShown_ = false;
     ++token_;
@@ -47,6 +48,7 @@ bool Session::event(const QString &name, quint64 token)
     const auto *s = currentStep();
     if (state_ != State::Active || !s || s->complete != name) return false;
     if (token != 0 && token != token_) return false;
+    if (name == "tour.finished" && stop_ + 1 < s->stops.size()) return false;   // only from the last stop
     done_ << current_;
     if (current_ + 1 >= lesson_.steps.size()) {
         state_ = State::Finished;
@@ -126,6 +128,32 @@ void Session::noteRetry()
     if (state_ == State::Active && currentStep()) ++help_[current_].retries;
 }
 
+bool Session::nextStop()
+{
+    const auto *s = currentStep();
+    if (state_ != State::Active || reviewing() || !s || stop_ + 1 >= s->stops.size()) return false;
+    ++stop_;
+    return true;
+}
+
+bool Session::previousStop()
+{
+    const auto *s = currentStep();
+    if (state_ != State::Active || reviewing() || !s || stop_ <= 0) return false;
+    --stop_;
+    return true;
+}
+
+void Session::noteAttempt()
+{
+    if (state_ == State::Active && currentStep()) ++help_[current_].attempts;
+}
+
+void Session::noteShown()
+{
+    if (state_ == State::Active && currentStep()) help_[current_].shown = true;
+}
+
 Assistance Session::assistance(int index) const
 {
     const bool answer = index >= 0 && index < lesson_.steps.size() && lesson_.steps[index].answerStep();
@@ -141,10 +169,13 @@ QJsonObject Session::progress() const
         if (assisted(i)) assistedList << lesson_.steps[i].instanceId;
         // Milestone 5: the detail behind "assisted" (older records have only the list).
         const StepHelp h = help_.value(i);
-        if (h.hints || h.manual || h.solution || h.retries || h.legacy)
-            help.insert(lesson_.steps[i].instanceId, QJsonObject{{"hints", h.hints}, {"manual", h.manual},
-                                                                  {"solution", h.solution}, {"retries", h.retries},
-                                                                  {"legacy", h.legacy}});
+        if (h.hints || h.manual || h.solution || h.retries || h.legacy || h.attempts || h.shown) {
+            QJsonObject detail{{"hints", h.hints}, {"manual", h.manual}, {"solution", h.solution},
+                               {"retries", h.retries}, {"legacy", h.legacy}};
+            if (h.attempts) detail.insert("attempts", h.attempts);   // format version 2; absent in older records
+            if (h.shown) detail.insert("shown", true);
+            help.insert(lesson_.steps[i].instanceId, detail);
+        }
     }
     const auto *s = currentStep();
     return {{"lesson", lesson_.id},
@@ -180,7 +211,8 @@ void Session::restore(const QJsonObject &p)
         if (i < 0 || i > index) continue;
         const auto h = it.value().toObject();
         help_[i] = StepHelp{h.value("hints").toInt(), h.value("manual").toBool(), h.value("solution").toBool(),
-                            h.value("retries").toInt(), h.value("legacy").toBool()};
+                            h.value("retries").toInt(), h.value("legacy").toBool(), h.value("attempts").toInt(0),
+                            h.value("shown").toBool(false)};
     }
     // A record from before milestone 5 says only that a step was assisted.
     for (const auto v : p.value("assisted").toArray()) {
@@ -205,6 +237,7 @@ QStringList recapLines(const Session &session)
         const StepHelp h = session.help(i);
         QString line = QString("✓ %1 — %2").arg(steps[i].title, assistanceText(a));
         if (h.retries > 0) line += h.retries == 1 ? QString(", after one retry") : QString(", after %1 retries").arg(h.retries);
+        if (steps[i].quiz.present() && h.attempts > 1) line += QString(", %1 tries").arg(h.attempts);
         lines << line;
         if (a == Assistance::Independent) ++independent;
         else ++helped[int(a)];
@@ -214,6 +247,44 @@ QStringList recapLines(const Session &session)
         summary << QString("%1 %2").arg(it.value()).arg(assistanceText(Assistance(it.key())));
     lines << summary.join("; ") + ".";
     return lines;
+}
+
+namespace {
+QString counted(int n, const QString &one, const QString &many)
+{
+    static const QStringList words = {"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"};
+    return (n < words.size() ? words[n] : QString::number(n)) + " " + (n == 1 ? one : many);
+}
+} // namespace
+
+QString workspaceRecap(const Session &session)
+{
+    const auto &steps = session.lesson().steps;
+    QStringList order;
+    for (const auto &s : steps)
+        if (!s.workspace.isEmpty() && !order.contains(s.workspace)) order << s.workspace;
+    QStringList parts;
+    for (const auto &w : order) {
+        int total = 0, done = 0, hints = 0, manual = 0, answers = 0, retries = 0;
+        for (int i = 0; i < steps.size(); ++i) {
+            if (steps[i].workspace != w) continue;
+            ++total;
+            if (!session.completed(i)) continue;
+            ++done;
+            const auto a = session.assistance(i);
+            hints += a == Assistance::Hint;
+            manual += a == Assistance::Manual;
+            answers += a == Assistance::Solution || a == Assistance::Revealed || a == Assistance::Help;
+            retries += session.help(i).retries;
+        }
+        QStringList help;
+        if (hints) help << counted(hints, "hint", "hints");
+        if (manual) help << counted(manual, "manual page", "manual pages");
+        if (answers) help << counted(answers, "answer shown", "answers shown");
+        if (retries) help << counted(retries, "retry", "retries");
+        parts << QString("%1 %2/%3%4").arg(w).arg(done).arg(total).arg(help.isEmpty() ? QString(" on your own") : ", " + help.join(", "));
+    }
+    return parts.join(QString::fromUtf8(" \u00B7 "));
 }
 
 } // namespace Tutorial

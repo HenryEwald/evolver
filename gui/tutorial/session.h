@@ -60,6 +60,14 @@ public:
     bool openManual();
     bool manualShown() const { return manualShown_; }
     void noteRetry();
+    // Format version 2 (D-251): the current tour stop (0 for any other step)
+    // and quiz attempts. A tour completes with "tour.finished" only on its
+    // last stop; an attempt is counted for the recap, not as help.
+    int stop() const { return stop_; }
+    bool nextStop();
+    bool previousStop();
+    void noteAttempt();
+    void noteShown();   // Show me: counted as help in the recap
 
     // The progress record: lesson id, content version, current step instance
     // and completed instances. `resumeIndex` returns -1 when the record does
@@ -74,7 +82,7 @@ private:
     State state_ = State::Intro;
     int current_ = -1, viewed_ = -1;
     quint64 token_ = 1;
-    int hintsShown_ = 0;
+    int hintsShown_ = 0, stop_ = 0;
     bool solutionShown_ = false, manualShown_ = false;
     QSet<int> done_;
     QHash<int, StepHelp> help_;
@@ -84,5 +92,9 @@ private:
 // "· Title — not done"), then a summary of how many steps were done
 // independently and with each kind of help.
 QStringList recapLines(const Session &);
+// Format version 2: one line by workspace, in the order the lesson visits
+// them: "Design 4/4 on your own · Editor 3/3, one hint · Evolve 3/3, one
+// retry". Empty when the lesson's steps name no workspace.
+QString workspaceRecap(const Session &);
 
 } // namespace Tutorial
