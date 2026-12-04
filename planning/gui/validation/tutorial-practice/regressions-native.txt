@@ -1,0 +1,213 @@
+﻿bridge PASS 48/48 3s exit=0
+state PASS 36/36 4s exit=0
+geometry PASS 28/28 3s exit=0
+viewport PASS 62/62 5s exit=0
+actions FAIL 69/70 3s exit=1 exit 1
+    FAIL the file form previews the path as an Evolver string literal
+selection PASS 84/84 9s exit=0
+evolution PASS 97/97 12s exit=0
+mesh PASS 101/101 13s exit=0
+model PASS 100/100 13s exit=0
+analysis PASS 40/40 6s exit=0
+display PASS 74/74 12s exit=0
+files PASS 85/85 4s exit=0
+checkpoints PASS 113/113 13s exit=0
+ide-port-quantities PASS 46/46 7s exit=0
+ide-port-periodic FAIL 67/68 70s exit=1 exit 1
+    FAIL a vertex axial_point loads in the real engine
+ide-port-simplex PASS 39/39 6s exit=0
+ide-port-lexical FAIL 51/52 4s exit=1 exit 1
+    FAIL lexical: `2  1.0; 0.0; 0.25` is not imported as three coordinates: the engine reads vertex 2 as (1, 0, 0), not the (1, 0, 0.25) the manual's `semicolons are whitespace` suggests, so the importer refuses it rather than guess
+ide-port-aliases FAIL 58/59 8s exit=1 exit 1
+    FAIL lexer: every one of the 19 datafile_keywords tokens spelled more than one way (42 spellings) reads as one canonical keyword with a coverage row; every table spelling is the lexer's; colon section spellings read as the section; every keyword the two classification rows name is in the table (lexer-aliases.csv): pscale is not scale's token
+ide-port-macros FAIL 39/40 6s exit=1 exit 1
+    FAIL rules: a macro that expands to itself (#define SIDE (SIDE+1)) never finishes in the CLI (killed after 5 s, repeating WARNING 2105; cli/endless.txt keeps 4 KB) and the importer refuses it: Macro SIDE expands to itself without end; the lexer rescans substitutions with no recursion check (doc/datafile.htm#macros)
+ide-port-internals FAIL 15/18 5s exit=1 exit 1
+    FAIL the internal-variable catalog is src/datafile.lex internal_variables in order: 114 lexer rows, 104 catalog rows
+    FAIL each name imports alone, in lower and upper case, as a typed node with its spelling kept: 104/104 internal variables, 22/22 colors; not typed: bounding_box_color BOUNDING_BOX_COLOR detorus_epsilon DETORUS_EPSILON high_constraint HIGH_CONSTRAINT high_boundary HIGH_BOUNDARY bad_next_prev_count BAD_NEXT_PREV_COUNT inconsistent_bodies_count INCONSISTENT_BODIES_COUNT edge_loop_count EDGE_LOOP_COUNT edges_same_vertices_count EDGES_SAME_VERTICES_COUNT facets_same_vertices_count FACETS_SAME_VERTICES_COUNT bad_error_count BAD_ERROR_COUNT
+    FAIL the CLI measures every internal variable (print, then name := name) and the catalog, the builder's read check and the Program dock's assignment check agree for 100/104 (guarded 1, read_only 68, read_write 43, set_only 2); differ: bounding_box_color (missing / cli read_write), detorus_epsilon (missing / cli read_write), high_constraint (missing / cli read_only), high_boundary (missing / cli read_only), autochop_length (read_only / cli read_write), scrollbuffersize (read_write / cli read_only), visibility_debug (read_write / cli read_only), bad_next_prev_count (missing / cli read_only), inconsistent_bodies_count (missing / cli read_only), edge_loop_count (missing / cli read_only), edges_same_vertices_count (missing / cli read_only), facets_same_vertices_count (missing / cli read_only), bad_error_count (missing / cli read_only), breakflag (read_write / cli read_only) (internal-variables.csv)
+ide-port-special FAIL 19/20 8s exit=1 exit 1
+    FAIL the special-function catalog is the lexer's rows for these tokens, each declared by src/command.yac (%token, or %left for DOT_): ; undeclared: MATRIX_MULTIPLY_ MATRIX_INVERSE_ MATRIX_DETERMINANT_ DOT_ SIZEOF_ IS_DEFINED_ VALID_ELEMENT_ VALID_CONSTRAINT_ VALID_BOUNDARY_
+ide-port-strings FAIL 12/18 375s exit=1 exit 1
+    FAIL the string forms are src/datafile.lex keyword rows with src/command.yac stringexpr rules: concat=QUOTATION_, sprintf=SPRINTF_, date_and_time=DATE_AND_TIME_, datafilename=DATAFILENAME_, warning_messages=WARNING_MESSAGES_, transform_expr=TRANSFORM_EXPR_; missing: sprintf lexer row, date_and_time lexer row, datafilename lexer row, warning_messages lexer row, transform_expr lexer row
+    FAIL the forms accepted for sprintf's %s are src/evalmore.c's list (a literal carries HAS_STRING): DATAFILENAME_NODE DATE_AND_TIME_NODE EVOLVER_VERSION_NODE PERM_STRINGGLOBAL_NODE SPRINTFHEAD_NODE STRINGGLOBAL_NODE (catalog: DATAFILENAME_ DATE_AND_TIME_ PERM_STRINGGLOBAL_ SPRINTFHEAD_ STRINGGLOBAL_)
+    FAIL Run in the active engine, the handwritten file (other spellings and spacing) in a separate engine and both files in the CLI print the same text, formatted by the engine: 
+    FAIL the expression validator refuses with the engine's error and a real engine gives the same code: 0/10 (more conversions than values 2044; %s of a number, warning_messages, transform_expr or an sprintf with values 3111; string comparison and arithmetic 2333; a text conditional 3824; sprintf(...) 3894; a parenthesized text 2401)
+    FAIL a numeric conversion of a text and an unrecognized conversion are refused by the validator; a real engine gives no error and prints the wrong text (0 for %d of "x"; [0|] for %i and %c): sprintf "%d", "x": validator "Conversion 1 (%d) prints a number, but the value is a text: the engine prints a number made from the text's address, not the text, and reports no error (measured: %d of "x" gives 0). Use %s", engine printed "" codes no-completion | sprintf "[%i|%c]", 5, 6: validator "The engine does not recognize the conversion '%c': it takes no value and prints whatever the C library makes of it (measured: %i gives 0, %c nothing, %ld the letter d). Use %d, %u, %o, %x, %X, %f, %g, %e, %E, %G or %s", engine printed "" codes no-completion
+    FAIL a text assigned to a variable that holds a number ends the CLI (exit code -1073741819), so the program check refuses it; += of a text is refused and a real engine gives 3988; a string variable may take a number and then a text again (q21 := 7 prints 7): string_into_number, string_assign_operator
+ide-port-references FAIL 15/20 14s exit=1 exit 1
+    FAIL the attribute catalog is every src/command.yac getattrib rule with its src/datafile.lex spellings (48 attributes, 46 grammar tokens; coordinates, boundary parameters, quantities and extra attributes separately; STAR_ has no spelling so no text reads it): MIDV_TOK spellings  vs lexer midv; MID_EDGE_TOK spellings  vs lexer mid_edge; MEAN_CURVATURE_TOK spellings  vs lexer mean_curvature; COLOR_TOK spellings  vs lexer color; NO_TRANSFORM_TOK spellings  vs lexer no_transform; PHASE_TOK spellings  vs lexer phase; AXIAL_POINT_TOK spellings  vs lexer axial_point; SHOW_TOK spellings  vs lexer show; FRONTBODY_TOK spellings  vs lexer frontbody; FIXEDVOL_TOK spellings  vs lexer volfixed; CENTEROFMASS_TOK spellings  vs lexer centerofmass; TARGET_TOK spellings  vs lexer target; FRONTCOLOR_TOK spellings  vs lexer frontcolor; LENGTH_TOK spellings  vs lexer length; MPI_TASK_ATTR_TOK spellings  vs lexer mpi_task; HIT_PARTNER_TOK spellings  vs lexer hit_partner; OPACITY_TOK spellings  vs lexer opacity; ORIENTATION_TOK spellings  vs lexer orientation; MID_FACET_TOK spellings  vs lexer mid_facet; NO_REFINE_TOK spellings  vs lexer no_refine; NODISPLAY_TOK spellings  vs lexer nodisplay/no_display; TETRA_POINT_TOK spellings  vs lexer tetra_point; BACKCOLOR_TOK spellings  vs lexer backcolor; VALENCE_TOK spellings  vs lexer valence; NO_HESSIAN_NORMAL_TOK spellings  vs lexer no_hessian_normal; VOLUME_TOK spellings  vs lexer volume; PRESSURE_TOK spellings  vs lexer pressure; VOLCONST_TOK spellings  vs lexer volconst; OID_TOK spellings  vs lexer oid; SQ_MEAN_CURV_TOK spellings  vs lexer sqcurve; DIHEDRAL_TOK spellings  vs lexer dihedral; WRAP_TOK spellings  vs lexer wrap; TRIPLE_POINT_TOK spellings  vs lexer triple_point; DENSITY_TOK spellings  vs lexer density/tension; AREA_TOK spellings  vs lexer area; ORIGINAL_TOK spellings  vs lexer original; FIXED_TOK spellings  vs lexer fixed; BACKBODY_TOK spellings  vs lexer backbody; ID_TOK spellings  vs lexer id; NONCONTENT_TOK spellings  vs lexer noncontent; BARE_TOK spellings  vs lexer bare; length token LENGTH_ has no getattrib rule; area token AREA_ has no getattrib rule; volume token VOLUME_ has no getattrib rule; target token TARGET_ has no getattrib rule; pressure token PRESSURE_ has no getattrib rule; volconst token VOLCONST_ has no getattrib rule; volfixed token FIXEDVOL_ has no getattrib rule; density token DENSITY_ has no getattrib rule; valence token VALENCE_ has no getattrib rule; id token ID_ has no getattrib rule; oid token OID_ has no getattrib rule; original token ORIGINAL_ has no getattrib rule; tag token TAG_ has no getattrib rule; fixed token FIXED_ has no getattrib rule; no_refine token NO_REFINE_ has no getattrib rule; bare token BARE_ has no getattrib rule; noncontent token NONCONTENT_ has no getattrib rule; no_display token NODISPLAY_ has no getattrib rule; hit_partner token HIT_PARTNER_ has no getattrib rule; axial_point token AXIAL_POINT_ has no getattrib rule; triple_point token TRIPLE_POINT_ has no getattrib rule; tetra_point token TETRA_POINT_ has no getattrib rule; mpi_task token MPI_TASK_ATTR_ has no getattrib rule; dihedral token DIHEDRAL_ has no getattrib rule; orientation token ORIENTATION_ has no getattrib rule; show token SHOW_ has no getattrib rule; color token COLOR_ has no getattrib rule; frontcolor token FRONTCOLOR_ has no getattrib rule; backcolor token BACKCOLOR_ has no getattrib rule; frontbody token FRONTBODY_ has no getattrib rule; backbody token BACKBODY_ has no getattrib rule; phase token PHASE_ has no getattrib rule; wrap token WRAP_ has no getattrib rule; midv token MIDV_ has no getattrib rule; mean_curvature token MEAN_CURVATURE_ has no getattrib rule; sqcurve token SQ_MEAN_CURV_ has no getattrib rule; mid_edge token MID_EDGE_ has no getattrib rule; mid_facet token MID_FACET_ has no getattrib rule; vertexnormal; __v_constraint_list is not predefined for a vertex in src/storage.c; __e_constraint_list is not predefined for a edge in src/storage.c; __f_constraint_list is not predefined for a facet in src/storage.c; __force is not predefined for a vertex in src/storage.c; __velocity is not predefined for a vertex in src/storage.c unreadable METHOD_NAME_TOK,PARAM_TOK,QUANTITY_NAME_TOK,EXTRA_ATTRIBUTE_TOK,COORD_TOK
+    FAIL the quantity attributes are the grammar's QUANTITY_NAME_ '.' rules (), METHOD_NAME_ '.' rules (), the variable members IDENT_ '.' () and TOTAL_ QUANTITY_NAME_
+    FAIL every attribute of every element type: the builder accepts exactly what the CLI prints and refuses the rest with the engine's error code: 233/240 (attributes-by-element.txt); differ: vertex[1].tag engine 3458 builder refused | edge[1].tag engine 3458 builder refused | facet[1].tag engine 3458 builder ok | body[1].tag engine 3458 builder refused | facetedge[1].tag engine 3458 builder refused | facet[1].bare engine 1460 builder ok | body[1].bare engine 1460 builder ok
+    FAIL every quantity, method instance and variable attribute, total, extra and indexed attribute rule: the builder agrees with the CLI and cites its code (3819, 3907, 3817, 2385, 1896, 2333, 3268, 2238, 2568, 1498, 3678, 3574, 2381, 3573): 69/73 (quantities.txt); newx[1] with no element is refused because the engine silently reads element 1 (21i silent 10 10 80); differ: vertex[1].newx + 1 engine 1922 builder refused | vertex[1].newx[1][1] engine 1909 builder refused | edge[1].ebox[1] engine ok builder refused | vertex[1].sq_mean_curvature engine 3458 builder refused
+    FAIL the expression validator refuses with the engine's error and a real engine gives the same code: 15/18
+ide-port-integrands FAIL 24/25 7s exit=1 exit 1
+    FAIL the author document accepts exactly the integrand forms the engine integrates: 26/32 probes, measured live on the CLI (probes.txt, cli/probe-*.txt); differ: base nocolon sameline e7 ep bep
+ide-port-element-values FAIL 19/20 8s exit=1 exit 1
+    FAIL the author document accepts exactly the element values the datafile reader takes: 24/30 probes, measured live on the CLI (probes.txt, cli/probe-*.txt); differ: fcexpr fcreal vdensity ftag ftagreal fopacity
+ide-port-element-flags FAIL 19/20 8s exit=1 exit 1
+    FAIL the author document accepts exactly the flags the datafile readers take, on the element types that take them: 25/29 probes, measured live on the CLI (probes.txt, cli/probe-*.txt); differ: v_efixed v_no_refine v_noncontent v_nodisplay
+ide-port-attributes FAIL 16/18 9s exit=1 exit 1
+    FAIL the author document accepts exactly the declarations and initial values the datafile reader takes (datatypes, element types and spellings, names, sizes, scalar and array initializers) and holds the values it reads: 48/56 probes, measured live on the CLI (probes.txt, cli/probe-*.txt); differ: t_uint_value t_long_int_value n_single s_negative s_fraction s_expression v_matrix_flat v_vertex_on_edge
+    FAIL fe/relaxed.fe without its ref_coord values: typed back in the Editor the text reads back the same entries as the handwritten file (vertex 1: fe/relaxed.fe '0 0' -> 0,0; Editor '0 0' -> 0,0; vertex 2: fe/relaxed.fe '1 0' -> 1,0; Editor '1 0' -> 1,0; vertex 3: fe/relaxed.fe '0 1' -> 0,1; Editor '0 1' -> 0,1); this CLI is built with MAXCOORD 4 and refuses the 5-dimensional file (ERROR 1061), so no engine run compares it
+ide-port-tolerances PASS 15/15 9s exit=0
+ide-port-evolution-settings PASS 16/16 12s exit=0
+ide-port-quantity-methods FAIL 19/20 32s exit=1 exit 1
+    FAIL every knot, curvature and elastic method in a soap-film cube, a string loop, the cube without the extra attributes it needs and after M 2: the author document refuses exactly what the engine refuses (a load refusal, error 1578 at the first iteration, or the conversion's error): 222/230 agree, measured live on the CLI (family-probes.txt); differ: sq_mean_curv_cyl-film sq_mean_curv_cyl-string mean_curvature_integral_A-film levine_energy-film dihedral_hooke-string ackerman-film ackerman-string ackerman-quadratic
+ide-port-torus-display FAIL 47/48 7s exit=1 exit 1
+    FAIL src/datafile.lex spells the modes raw_cells, clipped/clipped_cells and connected/connected_cells
+ide-port-view-transforms FAIL 24/26 4s exit=1 exit 1
+    FAIL doc/model.htm names double_axial_point; src/datafile.lex has only axial_point
+    FAIL measured: the engine skips double_axial_point with warning 2105 and the vertex has no axial flag; axial_point loads with the flag set
+ide-port-metric-view FAIL 38/39 4s exit=1 exit 1
+    FAIL src/lexinit.c reads metric, conformal_metric, klein_metric, view_matrix, display_origin, clip_coeff, slice_coeff, interp_bdry_param, zoom_vertex and zoom_radius in the datafile header
+ide-port-selectors FAIL 28/29 7s exit=1 exit 1
+    FAIL the native CLI defines the same commands and procedures from each canonical text as from the handwritten file and reprints each one identically up to the braces the canonical text puts around every body (list procedures, then print <name>: the engine's own parse), with no error (9/10): differs for fe/wetfoam2.cmd
+ide-port-element-ops FAIL 23/26 11s exit=1 exit 1
+    FAIL src/command.yac: every set_attrib, setattrib and unsetattrib keyword (0/51) and every element operation verb (17/17) is a block choice or a recorded refusal; the quantity/method instance membership (with keyword or bare name), unset constraint/boundary N, fix/unfix of a quantity or parameter, show_expr, the creation functions, the dotted set attribute and the single-element assignment forms are modeled; show is refused (it opens the graphics prompt)
+    FAIL the generated program in the active engine and the handwritten file in a separate real engine print the same 10 lines in the same order, energies to 17 digits, with no engine error
+    FAIL invalid mutations are explained before any engine with the engine's own error, and the engine refuses each: color of a vertex 1487, unset of a valued attribute 3988, a flag assigned 3574, boundary assigned 2033, set triple_point 1235, an extra attribute of another type 1479 / 3678, t1_edgeswap outside the string model 3910, pop_tri_to_edge of an edge 2804, fix of a method instance 2398 (9/10)
+ide-port-variables PASS 11/11 3s exit=0
+ide-port-arrays FAIL 21/24 4s exit=1 exit 1
+    FAIL real CLI refuses a partial 2-D print index with ERROR 3268
+    FAIL real CLI refuses assignment to a string array
+    FAIL real CLI refuses direct array * array syntax
+ide-port-targets FAIL 14/16 4s exit=1 exit 1
+    FAIL Run script from the Editor in the active engine and the generated and handwritten files in the CLI print the same attribute values: 21x-targets 0.75 6 0.001 0.25 4 0.02 5 0.3 3 
+    FAIL the program validator refuses each wrong owner/attribute pair or operator with the engine's error and the CLI gives the same code: 9/11
+ide-port-definitions PASS 20/20 4s exit=0
+ide-port-output FAIL 27/28 11s exit=1 exit 1
+    FAIL the author refuses all 13 measured engine failures (3711, 2331, 2332, 2330, 3212, 4023, 3111, 2044, 1298, 1387 and the access violation of a redirected print eprint) as typed blocks
+ide-port-file-commands FAIL 25/27 8s exit=1 exit 1
+    FAIL the author refuses all 15 measured engine failures as typed blocks with the engine's error
+    FAIL the 5 measured failures without an engine error are refused or warned with the measured effect
+startup PASS 170/170 19s exit=0
+session PASS 77/77 23s exit=0
+session-files PASS 70/70 17s exit=0
+ide-port-runtime-commands PASS 22/22 5s exit=0
+ide-port-geometry-calls PASS 27/27 10s exit=0
+ide-port-transform-definitions FAIL 18/19 6s exit=1 exit 1
+    FAIL the show definitions set the facet display predicate (dumped as show_expr) and the plain show clears it; the engine dumps each definition as the braced command it stores
+workflow PASS 63/63 4s exit=0
+shell PASS 25/25 3s exit=0
+external-io PASS 50/50 5s exit=0
+display-entry PASS 91/91 10s exit=0
+display-text PASS 82/82 11s exit=0
+display-backend PASS 67/67 9s exit=0
+camera-commands PASS 180/180 20s exit=0
+jiggle PASS 135/135 20s exit=0
+gravity PASS 272/272 24s exit=0
+optimization PASS 230/230 24s exit=0
+topology-settings PASS 275/275 28s exit=0
+topology-toggles PASS 770/770 67s exit=0
+torus-duplicate PASS 137/137 17s exit=0
+merge-rebody PASS 185/185 25s exit=0
+delete-dissolve PASS 156/156 19s exit=0
+model-order PASS 329/329 27s exit=0
+runtime-attributes PASS 231/231 26s exit=0
+element-creation PASS 219/219 20s exit=0
+element-orientation PASS 306/306 28s exit=0
+quantity-tools PASS 161/161 16s exit=0
+element-reports PASS 187/187 24s exit=0
+energy-force PASS 167/167 16s exit=0
+info-queries PASS 291/291 25s exit=0
+geometry-queries PASS 330/330 25s exit=0
+curvature-settings PASS 403/403 62s exit=0
+second-order PASS 344/344 43s exit=0
+flow-models PASS 269/269 37s exit=0
+numeric-settings PASS 218/218 30s exit=0
+output-settings FAIL 195/197 34s exit=1 exit 1
+    FAIL break_after_warning-on-script: identical stdout and stderr transcripts
+    FAIL break_after_warning-on-script: every printed line (20) also printed by fresh CLI
+ide-port-debugger FAIL 89/92 10s exit=1 exit 1
+    FAIL abort: identical stdout and stderr
+    FAIL whereami at a breakpoint terminates the engine abnormally
+    FAIL abort: every printed line (8) also printed by fresh CLI
+memory-diagnostics PASS 109/109 15s exit=0
+platform-toggles PASS 144/144 18s exit=0
+optional-builds PASS 58/58 6s exit=0
+usability FAIL 65/68 28s exit=1 exit 1
+    FAIL layout at QT_SCALE_FACTOR 1 passes
+    FAIL layout at QT_SCALE_FACTOR 1.5 passes
+    FAIL layout at QT_SCALE_FACTOR 2 passes
+presentation PASS 1075/1075 8s exit=0
+fluid-core PASS 102/102 124s exit=0
+navigation PASS 142/142 31s exit=0
+design-workspace PASS 127/127 9s exit=0
+visual-styles PASS 107/107 25s exit=0
+fluid-physics PASS 170/170 218s exit=0
+section PASS 60/60 7s exit=0
+fluid-multiphase PASS 71/71 123s exit=0
+ide-port-chrome FAIL 158/161 14s exit=1 exit 1
+    FAIL layout at scale 1 passes with zero elided tabs
+    FAIL layout at scale 1.5 passes with zero elided tabs
+    FAIL layout at scale 2 passes with zero elided tabs
+sketch PASS 462/462 105s exit=0
+model-tree PASS 61/61 9s exit=0
+fluid-results PASS 206/206 54s exit=0
+fluid-templates PASS 332/332 834s exit=0
+design-layout PASS 170/170 45s exit=0
+design-start PASS 10/10 3s exit=0
+design-datafile PASS 70/70 8s exit=0
+sketch-tools FAIL 179/180 58s exit=1 exit 1
+    FAIL sketch tools at QT_SCALE_FACTOR 2
+design-commands PASS 305/305 85s exit=0
+design-interaction PASS 120/120 13s exit=0
+fluid-walls PASS 159/159 353s exit=0
+design-save-follow PASS 33/33 8s exit=0
+tank-reference PASS 31/31 23s exit=0
+constraint-surfaces FAIL 51/54 45s exit=1 exit 1
+    FAIL file defaults select the tank guard itself and both bounded vane planes, with tank clipping
+    FAIL both zero-thickness vane planes include axial strips and both dome caps without truncation
+    FAIL vane triangle vertices and interiors remain inside the physical patches and tank
+fluid-sweep PASS 49/49 39s exit=0
+live-geometry PASS 24/24 7s exit=0
+fluid-vanes FAIL 261/266 1593s exit=1 exit 1
+    FAIL ZV3 cancellation at completed-child boundary preserves finalized rows
+    FAIL ZV3 no next seed after stdout drain
+    FAIL fluid vanes at QT_SCALE_FACTOR 1
+    FAIL fluid vanes at QT_SCALE_FACTOR 1.5
+    FAIL fluid vanes at QT_SCALE_FACTOR 2
+visual-fixes PASS 511/511 81s exit=0
+fluid-gg PASS 109/109 67s exit=0
+console PASS 41/41 5s exit=0
+automation FAIL 29/30 4s exit=1 exit 1
+    FAIL verification settings are files inside this route output
+agent FAIL 40/41 4s exit=1 exit 1
+    FAIL verification settings are files inside this route output
+acceleration-ui PASS 26/26 9s exit=0
+critical-fill PASS 37/37 492s exit=0
+research-ui PASS 27/27 5s exit=0
+agent-attach PASS 57/57 83s exit=0
+vane-profiles PASS 74/74 33s exit=0
+mcp-capture PASS 57/57 82s exit=0
+channel-physics FAIL 3204/3205 19579s exit=1 exit 1
+    FAIL circle-solve-t20-add2 Solve ready
+regime-map PASS 53/53 973s exit=0
+ide-editor PASS 81/81 11s exit=0
+ide-writing PASS 35/35 11s exit=0
+ide-navigation PASS 58/58 11s exit=0
+ide-diagnostics PASS 54/54 14s exit=0 (passed on retry; first run: ide-diagnostics FAIL 42/54 16s exit=1 exit 1)
+ide-session PASS 59/59 12s exit=0
+ide-port-legacy-energies PASS 54/54 6s exit=0
+ide-port-physical-settings PASS 28/28 5s exit=0
+ide-math FAIL 61/62 26s exit=1 exit 1
+    FAIL at 1280x800 every Editor ribbon label fits, the Math button included 
+critical-point FAIL 64/69 8s exit=1 exit 1
+    FAIL Show mode moves the surface and reports it
+    FAIL Perturb finds the saddle along mode 1
+    FAIL stabilityLoadMinus enabled
+    FAIL Load the - side
+    FAIL the - side is the lower-energy relaxed surface
+qa-inventory PASS 21/21 6s exit=0
+qa-forms PASS 11/11 40s exit=0
+qa-pairwise PASS 7/7 749s exit=0
+control-ledger PASS 38/38 19s exit=0
+workspace-navigation PASS 177/177 53s exit=0
+workspace-visual PASS 231/231 197s exit=0
+tutorial PASS 59/59 18s exit=0 (passed on retry; first run: tutorial FAIL 58/59 16s exit=1 exit 1)
+tutorial-exercise PASS 64/64 9s exit=0
+tutorial-tube PASS 61/61 18s exit=0
+tutorial-practice PASS 70/70 7s exit=0
+tutorial-author PASS 29/29 7s exit=0
+TOTAL 140 routes, 36 FAIL, 55542s, parallel 4, evidence c:\Users\Henry\Documents\Research\evolver\build-gui-main\regressions (not committed)
