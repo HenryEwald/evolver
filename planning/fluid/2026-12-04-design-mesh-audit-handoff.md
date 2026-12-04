@@ -53,8 +53,8 @@ schedule and the emitted energy terms**, not the mesh topology:
    cannot switch it off; only the single-letter `k 0` can (§5).
 5. **The Design page's quadratic order does not run today.** A quadratic or
    lagrange body design fails at load with `ERROR 1038` (`symmetric_content`
-   needs `convert_to_quantities`). With a one-line header fix
-   (`everything_quantities`), the *generator's own* quadratic output with
+   needs `convert_to_quantities`). With one extra header line
+   (`everything_quantities`, R0), the *generator's own* quadratic output with
    `refinements = 0`, a one-step converge and a Hessian polish reaches
    +1e-7 to +2.5e-5 energy error and wetted areas within 0.014 % in
    0.8–7.3 s on six smooth templates (§6). That is 45–2000× lower energy
@@ -277,7 +277,7 @@ clean them up during the run.
 | 04 drop on sphere | raw-seed quadratic Hessian oscillated 4.33 ↔ 4.53 | seed far from equilibrium, plus three rotational neutral modes | linear Hessian after the gradient solve converged (row 04); use `hessian_seek` only near neutral modes, or pin rotation |
 | 08 solder column | raw-seed quadratic diverged to 1e107 | seed volume 39 % off target; pinned boundary rings | after the default solve, quadratic polish converged (0.387836) |
 | 10 two-layer | raw-seed quadratic diverged to NaN; after the default solve, linear `hessian_seek` still lowered E by 6e-4 relative and body 1's pressure moved 1.93 → 3.98; quadratic `hessian_seek` lowered E a further 1.6 %; bare `hessian` then diverged to 278. A second linear run: the first `hessian_seek` lowered E 2.25982 → 2.25944, the next reported index 2 and raised E to 2.845, bare `hessian` then diverged to 1.5e6 | **the default result is not an equilibrium**, and the Hessian there has two negative directions; two bodies, box-tank corner contacts, CG excluded by D-165 | needs its own study: run a long gradient with `hessian_seek` only, check the corner constraints under `quadratic`, and compare with a 2D layer reference |
-| 12 double bubble | raw-seed quadratic diverged; from the default state, quadratic `hessian_seek` reached 5.7250214 (+7.9e-6) but bare `hessian` then rose to 5.8324; generator-level quadratic (§6) reports index 4 → 2 → 1 and the same blow-up | shared interface, triple junction, and six free-body zero modes (three translations, three rotations) that the Hessian sees as small negative directions | use `hessian_seek` only for free bodies, or pin the rigid motions; at 1 136 quadratic facets the triple junction still costs +2.9e-4 |
+| 12 double bubble | raw-seed quadratic diverged; from the default state, quadratic `hessian_seek` reached 5.7250214 (+7.9e-6) but bare `hessian` then rose to 5.8324; generator-level quadratic (§6) reports index 4 → 2 → 1 and the same blow-up | shared interface and triple junction **under quadratic**. Pinning the six rigid motions does not remove the negative directions (index 4 → 3 → 54, §6), and the same coarse mesh in linear has a positive-definite Hessian | use the linear Hessian for designs with triple junctions, or `hessian_seek` only in quadratic; find out why the quadratic triple junction is indefinite (R8) |
 | 09, 16, 17 | `ERROR 1571: Method gap_energy has no Hessian available`; with `gap_constant := 0` first, `ERROR 1604: Cannot do gap energy Hessian` | `gap_energy` (`src/`) lacks a Hessian. **Engine inconsistency:** the assignment `gap_constant := v` (`evalmore.c:654`) only sets `web.spring_constant`; the single-letter `k v` (`SET_GAP_CONSTANT_NODE`, `evalmore.c:450-456`) also sets the gap quantity's modulus and clears `web.convex_flag`, which `hessian.c:1651` tests | `k 0` unblocks Hessian: 16 polishes cleanly (E −0.61 %, pressure 9 %); 17 runs away (index 2) after `hessian_seek` lowered E 3 %, and 09 runs away (index 20–22) after `hessian_seek` lowered E 0.78 %, so gap off may let chords cut the curved walls; restore with `k 1` and a few `g`. Either make the assignment behave like `k` or have the generator emit `k` |
 | 13 spline tank | linear default reached −0.169951, quadratic −0.169180. Linear `hessian_seek` ×2 reached −0.1699996; bare `hessian` then climbed to −0.169333 over three steps. Quadratic `hessian_seek` −0.169120, then `hessian` climbed to −0.154950 | spline-wall integrands on chords; the sign of the chord error is unknown; bare `hessian` climbing on both orders points to an indefinite Hessian (the revolved spline wall is a piecewise cubic written with `?:` branches, so its second derivatives jump at the knots) | needs an axisymmetric reference before either is trusted; use `hessian_seek` only |
 
@@ -306,9 +306,9 @@ file that does not load.**
   is a unit check that generation succeeds (`test_generator.cpp:415`), and it
   never loads the file.
 - **Fix:** emit the header keyword `everything_quantities` (`lexinit.c:695`
-  sets the same option as `-q`) whenever the order is not linear. A file
-  patched with that one line loads and runs; all runs below use `-q`, which
-  is equivalent.
+  sets the same option as `-q`) whenever the order is not linear (R0). A
+  file patched with that one line loads and runs; all runs below use `-q`,
+  which is equivalent.
 - The catenoid film (14) refuses quadratic at generation: "a quadratic
   boundary edge needs an explicit midpoint vertex with its boundary
   parameter". Parametric-boundary designs (catenoid rings, and likely the
@@ -353,14 +353,19 @@ Reading the table:
   against +1.6e-3 in 112 s by default. The seed starts away from the target
   volume (R4), and the drop has three rotational zero modes about the sphere
   centre.
-- **Free multi-body designs need the rigid motions pinned.** The double
-  bubble's Hessian has 1–4 negative directions at every state. These are the
-  six rigid motions of a body touching no wall. Bare `hessian` diverges and
-  `hessian_seek` stalls
-  ([`seek-only-polish.cmd`](validation/mesh-audit/seek-only-polish.cmd)). Polishing the relaxed linear default with `M 2` and
-  `hessian_seek` (§1) did reach +7.9e-6, so relaxation helps, but the robust
-  fix is to pin translation and rotation (fix one vertex and constrain two
-  more) before any Hessian step on a body with no wall contact.
+- **The quadratic triple junction has an indefinite Hessian.** The double
+  bubble's quadratic Hessian has 1–4 negative directions at every state
+  tried. Bare `hessian` diverges and `hessian_seek` stalls
+  ([`seek-only-polish.cmd`](validation/mesh-audit/seek-only-polish.cmd)).
+  - **Not the rigid motions.** Pinning all six
+    ([`pin-rigid-then-hessian.cmd`](validation/mesh-audit/pin-rigid-then-hessian.cmd)
+    fixes the +x pole, holds the −x pole on the axis and one vertex on the
+    y = 0 plane) leaves index 4 → 3 and the same divergence.
+  - **Linear is fine.** The same coarse mesh in linear (L0, 1 136 facets) has
+    no negative directions and converges in four steps to its +2.4e-3
+    discretization error.
+  - **Relaxation helps.** `M 2` and `hessian_seek` from the relaxed linear
+    default reached +7.9e-6 (§1).
 
 ### 7. Contact-angle estimators ([`angle_est.py`](validation/mesh-audit/angle_est.py))
 
@@ -471,11 +476,12 @@ Ranked by effect on results, then on cost.
 10. **A run-time-flexible header costs every run.** Gravity components, bond
     and tension are run-time parameters so that Study can sweep them. That
     flexibility is paid for on every step of every run that does not use it.
-11. **Free bodies have rigid-motion zero modes.** A body touching no wall
-    (double bubble, and the drop on a sphere about the sphere's centre) gives
-    a Hessian with negative or zero directions, so bare `hessian` diverges
-    and `hessian_seek` stalls (§6). Nothing in the generated file pins the
-    rigid motions.
+11. **Some states have no safe Hessian path.** The quadratic double bubble
+    (triple junction) has negative Hessian directions that pinning the rigid
+    motions does not remove. The drop on a sphere diverges unless it is
+    relaxed first. In both cases bare `hessian` diverges and `hessian_seek`
+    stalls (§6), so a polish must detect a rising energy or a nonzero index
+    and fall back.
 12. **The only general-purpose accelerators are restricted.** Hessian
     interleaving and the fixed-scale window are limited to one domed-tank
     gas case and are labelled "not scientifically qualified"
@@ -484,11 +490,24 @@ Ranked by effect on results, then on cost.
 
 ## Recommendations
 
-### R0. Make the offered element orders load (one-line fix, do first)
+### R0. Make the offered element orders load (small change, do first)
 
 Emit `everything_quantities` in the generated header whenever
 `mesh.order` is not `linear`, and add a test that *loads* a quadratic and a
 lagrange design in the engine and runs `fluid_solve` and `fluid_report`.
+
+The output is one header line, but the authoring model cannot express it
+yet. `ModelDocument` settings have no `everything_quantities` field, and the
+source importer does not list the keyword. Add it the way
+`symmetric_content` is handled:
+
+- emission (`authoring/modeldocument.cpp:2311`);
+- JSON (`:3005`, `:3130`);
+- import (`authoring/sourceimport.cpp:550`, `:1825`, `:3981`);
+- keyword coverage.
+
+Then set it from `generator.cpp:740` next to the order. A `read`-section
+`convert_to_quantities` is too late, because the load itself fails.
 Then teach the generator to emit boundary-parameter midpoints so that
 parametric-boundary designs (catenoid, pinned rims) can use quadratic too.
 Without R0, R2 is unreachable from the Design page.
@@ -614,13 +633,16 @@ command language. On the tested meshes this cut the angle error from
 0.6–1.6° to 0.02–0.09° (linear). Keep the facet value as a resolution
 indicator: the gap between the two is a cheap local error estimate.
 
-### R8. Pin rigid motions before Hessian steps on free bodies
+### R8. Guard the Hessian polish, and keep triple junctions linear for now
 
-For a body that touches no wall, or one free to rotate about a curved wall's
-centre, fix the translations and rotations (one fixed vertex plus two
-constrained ones, or a centroid constraint) before any Hessian step. Fall
-back to `hessian_seek` only when that is not possible, and do not report a
-Hessian-certified result in that case.
+- Accept a Hessian step only if the energy falls and the volumes stay within
+  tolerance. On a rise, or on `WARNING 1825` (not positive definite), revert
+  to `hessian_seek` and then to the gradient. Report which path finished.
+- For designs with a triple junction (double bubble, two-layer tank), run
+  the polish in linear until the quadratic indefiniteness is understood.
+  Pinning rigid motions was tested and does not help (§6).
+- Relax for a few hundred `g` steps before the first Hessian step when the
+  seed starts away from its target volume (drop on a sphere; R4).
 
 ## Open items for the next session
 
@@ -658,9 +680,12 @@ Hessian-certified result in that case.
    (+1.0e-6 against +5.0e-7), whereas §2's seed with `M 2` and one `r`
    reached +5.3e-8. Check whether `integral_order_2d 2` (gravity on curved
    facets) or the weed/equiangulate steps set that floor.
-9. Test R8 on the double bubble: pin the rigid motions, then run the
-   quadratic Hessian polish, and compare with the +7.9e-6 that `M 2` and
-   `hessian_seek` reached from the relaxed linear state.
+9. Find why the quadratic double bubble's Hessian is indefinite (index 2–4)
+   when the linear one on the same mesh is not, and pinning rigid motions
+   does not help. Candidates: triple-junction edge midpoints under
+   `hessian_normal`, `symmetric_content` with `everything_quantities` on a
+   shared facet, the pole fans. Try `hessian_normal off`, a geodesic seed,
+   and a hand-made quadratic double bubble.
 10. Implement R7 in C++ against `angle_est.py`, and check the fit on curved
     walls (sphere bridge, drop on a sphere) where the wall normal varies
     along the line.
