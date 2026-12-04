@@ -405,8 +405,9 @@ Reading the table:
   `dx = −A/2 − B/2 − C − 2 M_AB + 2 M_BC + 2 M_CA`, projected normal to the
   edge.
 
-All runs are after the default solve and the Hessian polish; the target is
-60° on every wall.
+All runs are after the default solve and the Hessian polish (07 Q0: the
+one-step converge and the polish). The target is 60° for 01 and 06 and 45°
+for 07, whose walls are spheres (wall normal taken per point).
 
 | Mesh | `fluid_report` (facet) | fit | patch |
 | --- | ---: | ---: | ---: |
@@ -414,11 +415,16 @@ All runs are after the default solve and the Hessian polish; the target is
 | 01 sessile, quadratic Q0, 1 120 facets | 57.768° | — | 59.719° |
 | 06 rod bridge, linear, 3 328 facets, plate / rod end | 61.492° / 61.645° | **59.909° / 59.926°** | — |
 | 06 rod bridge, quadratic Q0, 832 facets, plate / rod end | 62.474° / 62.800° | — | 60.962° / 60.898° |
+| 07 sphere bridge, linear, 4 320 facets, both spheres | 45.526° (45.46–45.59) | **45.075°** (45.06–45.12) | — |
+| 07 sphere bridge, quadratic Q0, 1 080 facets, both spheres | 45.072° (44.30–45.84) | — | 45.181° (45.16–45.20) |
 
 - On linear meshes the fit cuts the bias from 0.6–1.6° to 0.02–0.09°. The
   surface is already right; only the measurement is first order.
-- On quadratic meshes the facet estimate is *worse* than on linear (2.2–2.8°)
-  because the coarse mesh has long chords. The patch tangent removes most of
+- The fit works on a curved wall too: on the sphere bridge it cuts the bias
+  from 0.53° to 0.075°.
+- On quadratic meshes the facet estimate is *worse* than on linear (2.2–2.8°
+  on the planes) because the coarse mesh has long chords. On the sphere
+  bridge its mean happens to land near 45°, but single edges spread ±0.8°. The patch tangent removes most of
   it, but 0.3–1.0° remains at 64–80 contact edges. The discrete Young
   condition holds only in the weak sense on so few edges.
 - The angle is a poor convergence or accuracy signal on its own. Report the
@@ -715,9 +721,9 @@ indicator: the gap between the two is a cheap local error estimate.
    `hessian_normal`, `symmetric_content` with `everything_quantities` on a
    shared facet, the pole fans. Try `hessian_normal off`, a geodesic seed,
    and a hand-made quadratic double bubble.
-10. Implement R7 in C++ against `angle_est.py`, and check the fit on curved
-    walls (sphere bridge, drop on a sphere) where the wall normal varies
-    along the line.
+10. Implement R7 in C++ against `angle_est.py`. The fit is checked on
+    planes (01, 06) and spheres (07); the drop on a sphere and the
+    revolved and prism walls are not checked yet.
 
 ## Reproduce
 
@@ -743,6 +749,7 @@ REGEN_IN=gui/fluid/templates/02-pendant-drop.fe REGEN_OUT=/tmp/q0c1.fe \
 bin/evolver -q -f $A/generated-then-polish.cmd /tmp/q0c1.fe < /dev/null | grep -E '^PST|wetted_area'
 # §7: append  dump "/tmp/s.dmp";  to a run, then
 python3 $A/angle_est.py /tmp/s.dmp 1:0,0,-1        # wall label : normal out of the liquid
+python3 $A/angle_est.py /tmp/b.dmp 1:S:0,0,1.441875824822052:-1 3:S:0,0,-1.441875824822052:-1   # sphere walls
 ```
 
 The command files use `t0`/`clock` for CPU time. `ladder-quadratic.cmd`'s

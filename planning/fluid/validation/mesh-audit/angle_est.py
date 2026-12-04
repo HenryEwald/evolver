@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Contact-angle estimators on an Evolver dump of a Design-generated surface
-whose contact walls are planes.
+whose contact walls are planes or spheres.
 
-usage: angle_est.py file.dmp label:nx,ny,nz [label:nx,ny,nz ...]
-  label     the wall's contact constraint number in the dump
-  nx,ny,nz  the wall normal pointing out of the liquid, into the wall
+usage: angle_est.py file.dmp WALL [WALL ...]
+  WALL = label:nx,ny,nz           plane wall; normal out of the liquid
+       | label:S:cx,cy,cz:sign    sphere wall; normal = sign*(P - c)/|P - c|,
+                                  sign -1 when the liquid is outside the sphere
+  label is the wall's contact constraint number in the dump.
 
 For each contact edge (an edge on the wall constraint) the free facet beside
 it is found and the angle through the liquid is measured between
@@ -69,9 +71,15 @@ def main():
     quadratic, V, VC, E, EC, EM, F = parse(sys.argv[1])
     walls = {}
     for arg in sys.argv[2:]:
-        k, n = arg.split(':')
-        n = np.array([float(x) for x in n.split(',')])
-        walls[int(k)] = n / np.linalg.norm(n)
+        parts = arg.split(':')
+        if parts[1] == 'S':
+            c = np.array([float(x) for x in parts[2].split(',')])
+            sg = float(parts[3])
+            walls[int(parts[0])] = (lambda P, c=c, sg=sg: sg * (P - c) / np.linalg.norm(P - c))
+        else:
+            n = np.array([float(x) for x in parts[1].split(',')])
+            n = n / np.linalg.norm(n)
+            walls[int(parts[0])] = (lambda P, n=n: n)
     centroid = np.mean([p for p in V.values()], axis=0)
     edge_faces = {}
     for f, loop in F.items():
@@ -94,7 +102,7 @@ def main():
         t = t - t.dot(line) * line
         return math.degrees(math.acos(max(-1, min(1, t.dot(w) / np.linalg.norm(t)))))
 
-    for k, n in walls.items():
+    for k, nfun in walls.items():
         res = {'facet': [], 'patch': [], 'fit': []}
         contact_vertices = set()
         for e, cs in EC.items():
@@ -113,6 +121,7 @@ def main():
             L = np.linalg.norm(line)
             line /= L
             M = (V[A] + V[B]) / 2
+            n = nfun(M)
             w = wall_dir(M, line, n)
             res['facet'].append((L, angle(V[C] - M, line, w)))
             contact_vertices.update((A, B))
@@ -122,7 +131,7 @@ def main():
                 dx = -V[A] / 2 - V[B] / 2 - V[C] - 2 * V[mAB] + 2 * V[mBC] + 2 * V[mCA]
                 tang = V[B] - V[A]
                 tang /= np.linalg.norm(tang)
-                res['patch'].append((L, angle(dx, tang, wall_dir(V[mAB], tang, n))))
+                res['patch'].append((L, angle(dx, tang, wall_dir(V[mAB], tang, nfun(V[mAB])))))
         if not quadratic:
             for P in contact_vertices:
                 ring = {P}
@@ -132,6 +141,7 @@ def main():
                 line_nb = [q for q in adj[P] if k in VC.get(q, set()) and q != P]
                 if len(line_nb) != 2:
                     continue
+                n = nfun(V[P])
                 line = V[line_nb[0]] - V[line_nb[1]]
                 line -= line.dot(n) * n
                 line /= np.linalg.norm(line)
