@@ -355,6 +355,17 @@ Reading the table:
   default converge took 3.6–61 s and still left the wetted area 1–2 % off;
   the polish takes 0.2–2.4 s and lands within 0.014 %. Cutting the loop to
   one step loses nothing on rows 01, 02, 05, 06, 07, 11 and 13.
+- **On fine meshes the default stop fires at once.** With two refinements
+  in quadratic (Q2: 17 920 and 15 360 facets) the default converge stopped
+  after **one** step on the sessile and pendant drops, because a single
+  step already changes the energy by less than 1e-7. The reported wetted
+  areas were 2.0 % and 3.4 % off. The polish then gave +2.4e-7 and +9.7e-8
+  with wetted areas within 0.001 %. A finer mesh makes the default *less*
+  converged, not more.
+- **On coarse linear meshes the polish fixes the observables but not the
+  energy.** Linear with one refinement (L1) plus the polish: sessile
+  +1.6e-4 with wetted area +0.019 %, pendant +2.6e-4 with +0.037 %. The
+  energy error is discretization; the footprint is right.
 - **Refinement under quadratic is rarely worth it.** Q1 cost 3–6× Q0. It
   helped the bridges (05: 1.4e-7 → 7.6e-9; 06: 2.5e-5 → 3.4e-6) but not the
   sessile drop (5.0e-7 → 1.0e-6). Contact-line and gravity integration
@@ -692,9 +703,8 @@ indicator: the gap between the two is a cheap local error estimate.
    D-206, D-207 and D-225.
 7. Prototype R0 (header keyword plus a load test) and R2's one-step-converge
    route in `generator.cpp`. Then rerun §6 through the GUI's own engine
-   path. The `regen_driver.cpp` sweep also ran Q2, Q3 and L2 with the default
-   converge; read those logs or rerun them for the refinement-versus-order
-   trade-off.
+   path. The §6 sweep was stopped after Q2 for 01 and 02. Q2 for the other
+   templates, and all of L2 and Q3, were not run.
 8. Sessile drop: Q1 (4 480 facets) was not more accurate than Q0
    (+1.0e-6 against +5.0e-7), whereas §2's seed with `M 2` and one `r`
    reached +5.3e-8. Check whether `integral_order_2d 2` (gravity on curved
