@@ -1,6 +1,8 @@
 // gui/workspacebar.cpp
 // D-244: the fixed Evolve / Editor / Design bar and the live model's name.
 #include "workspacebar.h"
+#include "motionwidgets.h"
+#include "theme.h"
 #include <QIcon>
 #include <QPainter>
 #include <QPixmap>
@@ -133,6 +135,7 @@ WorkspaceBar::WorkspaceBar(QWidget *parent)
     QFont bold=model->font(); bold.setBold(true); model->setFont(bold);
     caption->setBuddy(model);
     layout->addWidget(model);
+    pill=new SelectionIndicator(this,SelectionIndicator::Shape::Pill,"workspacePill");
     setLiveModel("No live model","The engine holds no model");
     setCurrent(0);
     fitButtons();
@@ -175,10 +178,16 @@ void WorkspaceBar::setCurrent(int index)
 {
     if(index<0 || index>2) return;
     const bool changed=index!=shown;
+    const int previous=shown;
     shown=index;
     for(int i=0;i<3;++i) {
         const QSignalBlocker block(buttons[i]);
         buttons[i]->setChecked(i==index);
+    }
+    if(changed && pill) {
+        // D-252 S1: Standard, in-out, from wherever the pill is now.
+        pill->tint=Theme::selectedFill(Theme::current());
+        pill->travel(buttons[previous],buttons[index]);
     }
     if(changed) {
         QAccessibleEvent event(buttons[index],QAccessible::Selection);

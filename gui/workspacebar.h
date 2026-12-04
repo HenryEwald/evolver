@@ -8,6 +8,7 @@
 #include <functional>
 
 class QToolButton;
+class SelectionIndicator;
 
 // A label that elides its text in the middle when narrow; the full text is in
 // its tooltip and accessible description, shown on keyboard focus and copied
@@ -42,6 +43,8 @@ public:
     void setLiveModel(const QString &name,const QString &detail);
     QToolButton *button(int index) const;
     ElidedLabel *liveModel() const { return model; }
+    // D-252 S1: the pill that slides between the buttons on a change.
+    SelectionIndicator *indicator() const { return pill; }
     // D-251: the open lesson's chip ("<title> · n/m" with a progress ring),
     // shown in every workspace while a lesson is open. A click opens the map.
     void setLessonChip(const QString &title,int done,int total,bool visible);
@@ -56,6 +59,7 @@ private:
     QLabel *caption=nullptr;
     QToolButton *chip=nullptr;
     ElidedLabel *model=nullptr;
+    SelectionIndicator *pill=nullptr;
     int shown=0;
     bool designDirty=false;
 };

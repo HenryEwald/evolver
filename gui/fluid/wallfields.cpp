@@ -138,8 +138,9 @@ static FieldText revolutionComponent(Density d,const RevolutionFrame &f,const Ve
         result.evaluate=[quotient,bp,f,g,d,centre](const Vec3 &x) {
             const auto y=x-f.c0;const double rr=dot(y,y),scale=f.R/std::sqrt(rr),s=dot(f.a,y)*scale;
             const auto p=y*scale;
+            // quotient is in the first six variables, bp in all eight.
             QVector<double> values{s,norm(p-f.a*s),dot(g,f.c0-centre),dot(g,f.a),dot(g,f.e1),dot(g,f.e2),dot(f.e1,p),dot(f.e2,p)};
-            auto w=cross(f.a,y)*(-scale*scale*quotient.evaluate(values)/(f.R+s))+(f.a-y*(dot(f.a,y)/rr))*(scale*bp.evaluate(values));
+            auto w=cross(f.a,y)*(-scale*scale*quotient.evaluate(values.mid(0,quotient.n))/(f.R+s))+(f.a-y*(dot(f.a,y)/rr))*(scale*bp.evaluate(values));
             if(d==Density::Content)w=w+cross(f.c0,y)*(scale*scale/6);
             return w;
         };

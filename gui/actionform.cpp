@@ -10,6 +10,8 @@
 #include "theme.h"
 #include "engine.h"
 #include "shell.h"
+#include "feedback.h"
+#include "motionstyle.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -419,6 +421,17 @@ void ActionForm::refresh()
             previewLabel->setText(verb+" (one engine control byte shown in hex):  "+visible);
     }
     errorLabel->setText(problem);
+    // D-252 S13: the field a problem names gets an error ring and the
+    // problem as its accessible description; the message stays in
+    // commandProblem under the form. Verification routes keep the old form.
+    if(Feedback::overlaysEnabled())
+        for(const auto &parameter : spec.parameters)
+            if(auto field=fields.value(parameter.id)) {
+                const bool named=!problem.isEmpty() && field->isVisible()
+                    && ((!parameter.label.isEmpty() && problem.contains(parameter.label,Qt::CaseInsensitive))
+                        || problem.contains("'"+parameter.id+"'") || problem.contains("“"+parameter.id+"”"));
+                MotionStyle::setInvalid(field,named?problem:QString());
+            }
 
     if(definition)
         disclosureLabel->setText(QString(

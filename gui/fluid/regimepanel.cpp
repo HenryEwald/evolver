@@ -120,7 +120,7 @@ QWidget *regimePanel(Shell &s)
     // Each field is one Undo entry (merged while the same field is edited again).
     auto edit=[&s](const QString &field,const QString &value) {
         auto after=s.design; QString why;
-        if(!Fluid::setRegimeField(after.regime,s.design,field,value,&why)) { s.statusBar()->showMessage(why); s.renderDesignPanels(); return; }
+        if(!Fluid::setRegimeField(after.regime,s.design,field,value,&why)) { s.notify(why); s.renderDesignPanels(); return; }
         s.applyDesignEdit(after,"Edit regime "+field.section(':',0,0),s.designFieldId(s.design.id,"regime_"+field));
     };
     const bool scaled=!s.design.reportScales.isDefault(); const QString unit=scaled?"V*":"design units";

@@ -50,6 +50,8 @@
 #include <QWidget>
 #include <cmath>
 #include <limits>
+#include <QSet>
+#include "feedback.h"
 
 namespace {
 
@@ -538,8 +540,15 @@ void Shell::renderSolver()
         const auto status=Actions::availability(*Actions::find(id),publishedValues(),haveEngineState());
         button->setEnabled(status.usable()); button->setToolTip(status.usable()?Actions::find(id)->summary:status.explanation);
     }
+    // D-252 S6: a published value switches to the engine's exact text at
+    // once; energy, scale and residual rows then flash (never count up).
     auto text=[this](const char *name,const QString &value) {
-        if(auto label=persistentControl<QLabel *>(name)) label->setText(value);
+        auto label=persistentControl<QLabel *>(name);
+        if(!label) return;
+        const bool changed=label->text()!=value && label->text()!="-";
+        label->setText(value);
+        static const QSet<QByteArray> flashing={"solverScale","solverEnergy","solverResidual","solverTotalTime"};
+        if(changed && flashing.contains(QByteArray(name))) Feedback::flash(label);
     };
     auto word=[&](const char *name,const char *key) {
         text(name,have?boolWord(solver,key):QString("unknown"));

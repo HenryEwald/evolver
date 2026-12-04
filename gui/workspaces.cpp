@@ -21,8 +21,10 @@
 #include <QStatusBar>
 #include "workspacechrome.h"
 #include "announce.h"
+#include "motionwidgets.h"
 #include <QApplication>
 #include <QDir>
+#include <QDockWidget>
 #include <QFileInfo>
 #include <QMenuBar>
 #include <QScopedValueRollback>
@@ -78,11 +80,16 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
     if(focus && !fromBar && isAncestorOf(focus)) workspaceFocus[int(from)]=focus;
     // Mode entry and exit stay in setDesignMode and setEditorMode, in the
     // order the Task 33 selector used: leave the others, then enter.
-    if(workspaceChrome) workspaceChrome->prepare(target==Workspace::Evolve);
-    if(target!=Workspace::Design) setDesignMode(false);
-    if(target!=Workspace::Editor) setEditorMode(false);
-    if(target==Workspace::Editor) setEditorMode(true);
-    if(target==Workspace::Design) setDesignMode(true);
+    // D-252 S1: the area under the header crossfades (Standard, out) from a
+    // grab of the workspace being left; the switch itself happens at once.
+    const int header=menuWidget()?menuWidget()->geometry().bottom()+1:0;
+    Motion::crossfade(this,[&] {
+        if(workspaceChrome) workspaceChrome->prepare(target==Workspace::Evolve);
+        if(target!=Workspace::Design) setDesignMode(false);
+        if(target!=Workspace::Editor) setEditorMode(false);
+        if(target==Workspace::Editor) setEditorMode(true);
+        if(target==Workspace::Design) setDesignMode(true);
+    },Motion::Standard,false,QPoint(),QRect(0,header,width(),qMax(0,height()-header)));
     lastWorkspaceReason=reason;
     // D-244 stage 5: a choice of the user's own outranks a pending Apply and
     // open Evolve; the request then applies and stays where the user went.
@@ -152,7 +159,7 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
 {
     auto refuse=[&](const QString &text) {
         if(why) *why=text;
-        statusBar()->showMessage("Apply and open Evolve: "+text,8000);
+        notify("Apply and open Evolve: "+text,8000);
         return false;
     };
     // One click submits one load: a second request waits for the first.
@@ -254,7 +261,11 @@ void Shell::resolveHandoff(Handoff::Outcome outcome)
     // D-244 stage 6: the outcome reaches assistive technology too; a refusal
     // interrupts, a success waits its turn.
     Announce::say(this,handoffMessage,outcome==Outcome::Failed||outcome==Outcome::Superseded);
-    statusBar()->showMessage(handoffMessage,outcome==Outcome::Applied?5000:0);
+    // D-252 S8: the notice carries an action, not only text.
+    notify(handoffMessage,outcome==Outcome::Applied?5000:0,0,"Show in History",[this] {
+        if(workspace()!=Workspace::Evolve) selectWorkspace(Workspace::Evolve,WorkspaceReason::User);
+        if(workspaceChrome) workspaceChrome->openDrawer(findChild<QDockWidget *>("history",Qt::FindDirectChildrenOnly));
+    });
     if(outcome==Outcome::Applied) selectWorkspace(Workspace::Evolve,WorkspaceReason::Programmatic);
     refreshWorkspaceBar();
 }
@@ -324,4 +335,15 @@ void Shell::refreshWorkspaceBar()
         detail=QDir::toNativeSeparators(loadedModelPath);
     }
     workspaceBar->setLiveModel(name,detail);
+    // The title names the document in front: the design in Design, the live
+    // model elsewhere. Design used to set it on every render, so the design's
+    // name stayed in the title after returning to Evolve with another model.
+    QString title;
+    if(workspace()==Workspace::Design && browser)
+        title=designDisplayName()+(!designPath.isEmpty() && !designUndo.isClean()?QStringLiteral(" *"):QString());
+    else if(engine && !engine->failed && !engine->finished && engine->haveState &&
+            engine->stateValues.value("model_present").toBool() && !loadedModelPath.isEmpty())
+        title=QFileInfo(loadedModelPath).fileName();
+    const QString full=title.isEmpty()?QStringLiteral("Surface Evolver"):title+QStringLiteral(" - Surface Evolver");
+    if(windowTitle()!=full) setWindowTitle(full);
 }

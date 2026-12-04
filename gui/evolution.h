@@ -13,6 +13,8 @@
 #include <QPen>
 #include <QWidget>
 #include <cmath>
+#include <QPointer>
+#include "motion.h"
 
 // The history plot. A pure view: it owns no engine state, sends no command and
 // holds only the samples the shell handed it.
@@ -86,6 +88,26 @@ protected:
         }
         painter.setPen(QPen(palette().highlight().color(),2));
         painter.drawPath(path);
+        // D-252 S6: a sample that arrives gets a head dot with a one-shot ring
+        // pulse (Full only); at rest the plot is drawn as before.
+        const QPointF head=path.currentPosition();
+        const int arrived=samples?int(samples->size()):0;
+        if(arrived>seen && seen>0 && Motion::loops()) {
+            QPointer<SolverPlot> self(this);
+            Motion::animate(this,"headPulse",0.0,1.0,int(Motion::duration(Motion::Emphasis)*1.6),Motion::out(),
+                [self](const QVariant &v) { if(self) { self->pulse=v.toDouble(); self->update(); } },
+                [self] { if(self) { self->pulse=-1; self->update(); } });
+        }
+        seen=arrived;
+        if(pulse>=0) {
+            painter.setRenderHint(QPainter::Antialiasing);
+            QColor ring=palette().highlight().color();
+            painter.setPen(Qt::NoPen);painter.setBrush(ring);
+            painter.drawEllipse(head,3,3);
+            ring.setAlphaF(1-pulse);
+            painter.setPen(QPen(ring,1.2));painter.setBrush(Qt::NoBrush);
+            painter.drawEllipse(head,3+9*pulse,3+9*pulse);
+        }
         painter.setPen(palette().text().color());
         painter.drawText(rect().adjusted(8,4,-8,0),Qt::AlignTop|Qt::AlignLeft,
             caption+QString(" - %1 boundary samples").arg(points.size()));
@@ -97,4 +119,7 @@ protected:
 private:
     const QList<Shell::SolverSample> *samples=nullptr;
     Series series=Energy;
+public:
+    int seen=0;
+    double pulse=-1;
 };

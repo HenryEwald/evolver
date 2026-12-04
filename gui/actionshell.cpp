@@ -342,7 +342,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
             const auto suffix=QFileInfo(path).suffix().toLower();
             if(suffix=="fe"||suffix=="evfd") {
                 QString why;
-                if(!openDesign(path,&why)&&!why.isEmpty())statusBar()->showMessage(why);
+                if(!openDesign(path,&why)&&!why.isEmpty())notify(why);
             }
         }
         return sent;

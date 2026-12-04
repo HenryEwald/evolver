@@ -369,7 +369,7 @@ void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, 
         QString why;
         const auto ids = Fluid::resolveAppliesTo(design, input->text(), &why);
         if (!ids) {
-            statusBar()->showMessage("Applies to refused: " + why);
+            notify("Applies to refused: " + why);
             return;
         }
         auto after = design;
@@ -670,7 +670,7 @@ void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
         } else if (item->column() == 1) {
             const QString problem = Fluid::variantNameProblem(item->text(), list, row);
             if (!problem.isEmpty()) {
-                statusBar()->showMessage("Rename refused: " + problem);
+                notify("Rename refused: " + problem);
                 const QSignalBlocker block(table);
                 item->setText(list[row].name);
                 return;
@@ -749,7 +749,7 @@ void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
     connect(remove, &QPushButton::clicked, this, [this, id, count, list, table] {
         const int row = table->selectionModel()->hasSelection() ? table->currentRow() : -1;
         if (row < 0 || row >= list.size()) {
-            statusBar()->showMessage("Select a saved variant to remove");
+            notify("Select a saved variant to remove");
             return;
         }
         auto after = list;

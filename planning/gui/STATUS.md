@@ -1,5 +1,27 @@
 # Integrated GUI implementation status
 
+Interface motion and feedback (2026-12-04, D-252, branch `feat/tutorial-coach`).
+[The motion plan](motion-preview/motion-plan.md), phases 1-5: Preferences >
+Appearance > Interface motion (System default, Full, Reduced, Off); travelling
+selection marks and crossfades; busy line, notices, error banner, console
+new-lines pill, value flash; MotionStyle hover fills, dialog fade and focus
+return, splitter reset and smooth scrolling. Every verify route runs with motion
+Off; `--verify-motion` runs Full and passes 43/44 at 100% and 200%. The miss is
+the 50 fps floor during `g 100`, which llvmpipe misses even idle with motion Off.
+Checked only on Linux (Qt 6.4.2 with scratch shims, Xvfb): the 142-route
+matrix has the same failures as the baseline, and gui-unit shows only the 28
+known baseline failures. Stop (k/n) stays "Stop" until the engine publishes
+iteration counts. [Evidence](validation/motion/checks.txt). Native builds,
+routes and `bin/` copies are blocked.
+
+Tutorial overlay coach (2026-12-02, D-251, approved, not started). A floating
+coach card with a spotlight replaces the Tutorial dock as the default, across
+Evolve, Editor and Design. Lesson format 2 adds tours, quizzes, choice and card
+blanks, and try-it checks with pass or retry. A worked Problem 5 end-drop
+lesson is included. See [the plan](tutorial-preview/overlay-coach-plan.md),
+[the mockup](tutorial-preview/overlay-coach-mockup.html) and
+[19 task cards](tutorial-preview/overlay-coach-tasks.md), branch
+`feat/tutorial-coach`. Next: Task 1, the native milestone-5 records.
 Tutorial overlay coach (D-251, milestones 6-8 built on `feat/tutorial-coach`,
 2026-12-03). Lessons play in a coach card with a ring and a dimming scrim,
 across Evolve, Editor and Design, with pills, a lesson chip and map, and the
@@ -11,6 +33,18 @@ checkpoints and Retry. Tasks 2-15 were checked only in a Linux container (Qt
 16-18), which needs the submitted datafile from outside the repository. See
 [the handoff](tutorial-preview/coach-windows-handoff.md) and
 [the evidence](validation/tutorial-coach/checks.txt).
+
+GUI review fixes (2026-12-03, branch `claude/intelligent-euler-w92d68`). The console no
+longer scrolls a reader who has scrolled back, and output no longer drops their selection. The
+transcript menu adds Scroll to end and Clear console. Camera commits appear as one console line;
+History keeps the exact `view_matrix` text (D-031). The camera preview status note clears after
+the commit. The element browser uses plural names and a range label, and disables Previous and
+Next at the ends. Checked only on Linux (Qt 6.4.2 with scratch shims, Xvfb): the new `console` and
+`selection` checks pass, and the remaining failures also fail on the untouched baseline.
+A second round adds the History row menu (Run again, Copy) and scroll-back, numbered Open
+recent entries with missing files dropped, and a window title that follows the front
+document. It also fixes a Debug-only assertion in the wall-field gradient.
+[Evidence](validation/gui-review/checks.txt). Native builds, routes and `bin/` copies are blocked.
 
 Editor model preview (2026-11-28, D-250). A successful datafile Open is
 shared by Evolve, Editor and Design. The source caret highlights bound

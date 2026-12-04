@@ -110,7 +110,7 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
         QString why;
         const auto routed=Fluid::routePick(commandDialog->session().kind(),key,design,commandDialog->session().context(),{pick.feature,pick.face},&why);
         if(!routed) {
-            statusBar()->showMessage(why);
+            notify(why);
             return;
         }
         commandDialog->setContext(*routed);
@@ -158,7 +158,7 @@ bool Shell::refreshDatafileScene()
     const QByteArray text=Fluid::composeDatafile(design,generated,&ignored);
     auto candidate=Fluid::datafileScene(text,Theme::tokens(scheme));
     if(!candidate.problems.isEmpty()) {
-        statusBar()->showMessage("Datafile geometry: "+candidate.problems.join("; "));
+        notify("Datafile geometry: "+candidate.problems.join("; "));
         return false;
     }
     Fluid::scaleDatafileScene(candidate,scale);
@@ -290,7 +290,6 @@ void Shell::renderDesign()
     if(!browser) return;
     refreshDesignChecks(*this);
     refreshDatafileScene();
-    setWindowTitle(designDisplayName()+" - Surface Evolver");
     if (ribbon) {
         refreshWorkspaceBar();
         auto tabs = ribbon->findChild<QTabBar *>("designRibbonTabs");
@@ -676,7 +675,7 @@ bool Shell::runDesignAction(const QString &id)
         if(operation=="generate") {
             // CC-7: Generate refuses while a design check reports an error.
             const auto block=Fluid::generateBlock(Fluid::checkRows(design));
-            if(!block.isEmpty()){statusBar()->showMessage("Fix the design checks first: "+block);return false;}
+            if(!block.isEmpty()){notify("Fix the design checks first: "+block);return false;}
             return generateDesignStudy();
         }
         if(operation=="preview"){previewDesignStudy();return true;}
@@ -726,7 +725,7 @@ bool Shell::runDesignAction(const QString &id)
             }
         }
         if (!changed) {
-            statusBar()->showMessage("Select a feature first");
+            notify("Select a feature first");
             return false;
         }
         applyDesignEdit(after, "Set role");
@@ -780,14 +779,14 @@ bool Shell::runDesignAction(const QString &id)
         list->setCurrentRow(0);
         if(dialog.exec()!=QDialog::Accepted||!list->currentItem())return false;
         QString why;const bool ok=newDesignFromTemplate(list->currentItem()->data(Qt::UserRole).toString(),&why);
-        if(!ok&&!why.isEmpty())statusBar()->showMessage(why);
+        if(!ok&&!why.isEmpty())notify(why);
         return ok;
     }
     if(operation=="remove_fluid") {
         // Only an unused, non-ambient fluid can be removed; its angles and pair tensions go with it.
-        const auto f=design.fluid(designSelection);if(!f){statusBar()->showMessage("Select a fluid to remove");return false;}
-        if(f->ambient){statusBar()->showMessage("The ambient fluid cannot be removed");return false;}
-        if(std::any_of(design.features.cbegin(),design.features.cend(),[&](const auto &x){return x.fluid==f->id&&(x.role==Fluid::Role::Liquid||x.role==Fluid::Role::Gas);})){statusBar()->showMessage(f->name+" is used by a feature");return false;}
+        const auto f=design.fluid(designSelection);if(!f){notify("Select a fluid to remove");return false;}
+        if(f->ambient){notify("The ambient fluid cannot be removed");return false;}
+        if(std::any_of(design.features.cbegin(),design.features.cend(),[&](const auto &x){return x.fluid==f->id&&(x.role==Fluid::Role::Liquid||x.role==Fluid::Role::Gas);})){notify(f->name+" is used by a feature");return false;}
         const auto id=f->id;auto after=design;after.fluids.removeIf([&](const auto &x){return x.id==id;});after.angles.removeIf([&](const auto &a){return a.fluid==id;});after.tensions.removeIf([&](const auto &t){return t.a==id||t.b==id;});
         for(auto &x:after.features)if(x.fluid==id)x.fluid.clear();designSelection.clear();applyDesignEdit(after,"Remove fluid");return true;
     }
@@ -801,9 +800,9 @@ bool Shell::runDesignAction(const QString &id)
         const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;All files (*)"):
             operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)");
         if(path.isEmpty())return false;
-        if(operation!="open"&&!reviewDesignSave(path)){statusBar()->showMessage("Save cancelled");return false;}
+        if(operation!="open"&&!reviewDesignSave(path)){notify("Save cancelled");return false;}
         QString why;const bool ok=operation=="open"?openDesignFile(path,&why):saveDesign(path,&why);
-        if(!ok)statusBar()->showMessage(why);
+        if(!ok)notify(why);
         return ok;
     }
     auto after=design;
@@ -871,7 +870,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
     }
     QStringList problems;
     const auto bytes=asDatafile?designFileBytes(&problems):design.serialize();
-    if(!problems.isEmpty())statusBar()->showMessage("Saved with problems: "+problems.join("; "));
+    if(!problems.isEmpty())notify("Saved with problems: "+problems.join("; "));
     QSaveFile file(path);
     if(!file.open(QIODevice::WriteOnly)||file.write(bytes)!=bytes.size()||!file.commit()){if(why)*why=file.errorString();return false;}
     designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();
@@ -880,7 +879,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
     const bool noModel=asDatafile&&!design.features.isEmpty()&&!bytes.startsWith("// >>> design ")&&!bytes.contains("\n// >>> design ");
     if(noModel)studyStatus="Saved the design only; no model was generated:\n"+problems.join("\n");
     renderDesign();renderFiles();
-    if(noModel){renderDesignPanels();statusBar()->showMessage("Saved the design only; no model was generated: "+problems.join("; "));}
+    if(noModel){renderDesignPanels();notify("Saved the design only; no model was generated: "+problems.join("; "));}
     return true;
 }
 bool Shell::reviewDesignSave(const QString &path)
@@ -918,12 +917,12 @@ void Shell::syncDesignDatafile()
     const bool discard=!sharedDesignDiscard.isEmpty() &&
         sharedDesignDiscard==design.serialize()+'\0'+design.userText;
     if(!designUndo.isClean() && !discard) {
-        statusBar()->showMessage("Design has unsaved changes. Open the live datafile after saving them.",8000);
+        notify("Design has unsaved changes. Open the live datafile after saving them.",8000);
         return;
     }
     designDatafilePending=false;
     QString why;
-    if(!openDesign(sharedDatafile,&why,discard) && !why.isEmpty()) statusBar()->showMessage(why,8000);
+    if(!openDesign(sharedDatafile,&why,discard) && !why.isEmpty()) notify(why,8000);
 }
 
 bool Shell::openDesign(const QString &path,QString *why,bool discard)
@@ -941,7 +940,7 @@ bool Shell::openDesign(const QString &path,QString *why,bool discard)
         }
         parsed->userText=read.userText;
         if(!read.problems.isEmpty())
-            statusBar()->showMessage(read.problems.join("; "));
+            notify(read.problems.join("; "));
     } else {
         parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);
     }
@@ -959,7 +958,7 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
     selectWorkspace(Workspace::Design,WorkspaceReason::FileOpen);
     // A template is a new, unsaved design: Save As names it before Apply.
     replaceDesignDocument(*loaded, {});
-    renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();statusBar()->showMessage("New design from template "+design.name+"; save it before Apply");return true;
+    renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();notify("New design from template "+design.name+"; save it before Apply");return true;
 }
 
 bool Shell::generateDesignStudy()
@@ -1180,7 +1179,7 @@ bool Shell::fillTankFromPanel()
     QString why;
     auto fill=Fluid::tankFill(design,tanks->currentData().toString(),fluids->currentData().toString(),height->text(),fraction->isChecked(),&why);
     if(!fill) {
-        statusBar()->showMessage(why);
+        notify(why);
         return false;
     }
     auto after=design;
@@ -1205,7 +1204,7 @@ bool Shell::openCommandDialog(const QString &actionId)
     }
     const auto context=Fluid::initialContext(*kind,design,designSelection,sketchProfileIndex);
     if((*kind==Fluid::CommandKind::FillTank)&&context.feature.isEmpty()){
-        statusBar()->showMessage("Add a tank first");
+        notify("Add a tank first");
         return false;
     }
     showCommandDialog(*kind,context);
@@ -1243,7 +1242,7 @@ bool Shell::showPlaceFluid()
     const auto hosts=Fluid::placeFluidHosts(design);
     Fluid::Id host=hosts.contains(designSelection)?designSelection:hosts.size()==1?hosts.first():Fluid::Id();
     if(hosts.isEmpty()) {
-        statusBar()->showMessage("Place fluid needs a closed vessel or Tube wall");
+        notify("Place fluid needs a closed vessel or Tube wall");
         return false;
     }
     if(host.isEmpty())host=hosts.first();

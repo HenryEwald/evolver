@@ -1,0 +1,17 @@
+grab: window 98 ms, GL framebuffer alone 9 ms (1600x960)
+scale 1 Standard 200 Emphasis 280 Fast 120
+workspace switch click handling: Off 50 ms, Full 72 ms
+workspace transition: 12 event-loop passes, longest 69 ms
+workspace pill 235 ms (budget 300)
+workspace crossfade 235 ms (budget 300)
+workspace pill retarget 203 ms (budget 300)
+rail edge 230 ms (budget 300)
+rail edge retarget 204 ms (budget 300)
+drawer line 214 ms (budget 300)
+drawer line retarget 202 ms (budget 300)
+design underline 226 ms (budget 300)
+dispatch returned 7 ms, engine reached 53 ms
+short command 36 ms
+idle orbit Off 50.0488 fps, Full 46.6271 fps
+g 100 0.19144 s, 6 frames, 31.3414 fps
+g 1000 1835 ms, busy line appeared at 407 ms

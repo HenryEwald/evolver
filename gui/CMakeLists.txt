@@ -552,3 +552,11 @@ qt_add_resources(evolver-gui ide-snippets PREFIX "/ide" BASE ide FILES ${EVOLVER
 qt_add_resources(evolver-gui-unit ide-snippets-unit PREFIX "/ide" BASE ide FILES ${EVOLVER_IDE_SNIPPETS})
 set_source_files_properties(${EVOLVER_IDE_TEST_SOURCES} PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
+
+# D-252 motion and polish: the shared motion vocabulary (pure logic on the unit target).
+target_sources(evolver-gui PRIVATE motion.cpp)
+target_sources(evolver-gui-unit PRIVATE motion.cpp tests/test_motion.cpp)
+target_sources(evolver-gui PRIVATE appearancedialog.cpp)
+target_sources(evolver-gui PRIVATE motionwidgets.cpp)
+target_sources(evolver-gui PRIVATE feedback.cpp shellfeedback.cpp)
+target_sources(evolver-gui PRIVATE motionstyle.cpp verify_motion.cpp)

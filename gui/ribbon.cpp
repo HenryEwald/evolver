@@ -16,6 +16,7 @@
 #include <QMenu>
 #include <QResizeEvent>
 #include <QStackedWidget>
+#include "motionwidgets.h"
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleOptionToolButton>
@@ -136,6 +137,7 @@ RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
             tabActivated(name);
     });
     tabs->setAccessibleName("Design tasks");
+    underline = new SelectionIndicator(tabs, SelectionIndicator::Shape::Underline, "designTaskUnderline");
     top->addWidget(tabs);
     top->addStretch();
     tabs->linesChanged = [this] { updateHeights(); };
@@ -332,9 +334,23 @@ void RibbonBar::setCurrentTab(const QString &name)
         if (tabs->tabText(i) != name)
             continue;
         tabs->setCurrentIndex(i);
+        // D-252 S5: the underline moves and stretches to the tab's width
+        // (finish colour on SKETCH) while the tabs fit on one line; a wrapped
+        // row snaps. The command row crossfades with exit x0.7.
+        int before = -1;
+        for (int k = 0; k < tabs->count(); ++k)
+            if (tabs->tabText(k) == shownTab)
+                before = k;
+        if (underline && before >= 0 && before != i && tabs->lines() == 1) {
+            const bool sketch = tabs->property("hasSketchTab").toBool() && i == tabs->count() - 1;
+            underline->tint = sketch ? Theme::tokens(Theme::current()).finish : Theme::tokens(Theme::current()).accent;
+            underline->travelTo(underline->markRect(tabs->tabRect(before)), underline->markRect(tabs->tabRect(i)), tabs);
+        }
+        shownTab = name;
         for (int page = 0; page < model.size(); ++page)
-            if (model[page].name == name)
-                pages->setCurrentIndex(page);
+            if (model[page].name == name && pages->currentIndex() != page) {
+                Motion::crossfade(pages, [this, page] { pages->setCurrentIndex(page); }, Motion::Standard, true);
+            }
         relayout();
         return;
     }
@@ -379,26 +395,39 @@ void RibbonBar::setDocument(const QString &name, const QString &path, const QStr
     if (!documentLabel->fullText().isEmpty() && documentLabel->fullText() != name && isVisible())
         Announce::say(documentLabel, "Design document " + name);
     documentLabel->setFullText(name, path.isEmpty() ? QString() : QDir::toNativeSeparators(path));
-    stateLabel->setText(state);
-    stateLabel->setAccessibleName("Design document state " + state);
-    if (stateLabel->property("tone").toString() != tone) {
-        stateLabel->setProperty("tone", tone);
-        stateLabel->style()->unpolish(stateLabel);
-        stateLabel->style()->polish(stateLabel);
-    }
+    // D-252 S15: a state change fades the chip's border and text (Standard).
+    const auto setState = [this, &state, &tone] {
+        stateLabel->setText(state);
+        stateLabel->setAccessibleName("Design document state " + state);
+        if (stateLabel->property("tone").toString() != tone) {
+            stateLabel->setProperty("tone", tone);
+            stateLabel->style()->unpolish(stateLabel);
+            stateLabel->style()->polish(stateLabel);
+        }
+    };
+    if (stateLabel->text() != state || stateLabel->property("tone").toString() != tone)
+        Motion::crossfade(stateLabel, setState);
+    else
+        setState();
 }
 
 QString RibbonBar::documentName() const { return documentLabel->fullText(); }
 
 void RibbonBar::setApplyState(const QString &state, const QString &tone)
 {
-    applyStateLabel->setText(state);
-    applyStateLabel->setAccessibleName("Design source binding " + state);
-    if (applyStateLabel->property("tone").toString() != tone) {
-        applyStateLabel->setProperty("tone", tone);
-        applyStateLabel->style()->unpolish(applyStateLabel);
-        applyStateLabel->style()->polish(applyStateLabel);
-    }
+    const auto setState = [this, &state, &tone] {
+        applyStateLabel->setText(state);
+        applyStateLabel->setAccessibleName("Design source binding " + state);
+        if (applyStateLabel->property("tone").toString() != tone) {
+            applyStateLabel->setProperty("tone", tone);
+            applyStateLabel->style()->unpolish(applyStateLabel);
+            applyStateLabel->style()->polish(applyStateLabel);
+        }
+    };
+    if (applyStateLabel->text() != state || applyStateLabel->property("tone").toString() != tone)
+        Motion::crossfade(applyStateLabel, setState);
+    else
+        setState();
     wrapStrip();
 }
 

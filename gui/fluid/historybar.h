@@ -6,6 +6,7 @@
 // change goes through Shell::applyDesignEdit.
 #pragma once
 #include "historymodel.h"
+#include <QHash>
 #include <QWidget>
 class Shell;
 class HistoryBar : public QWidget {
@@ -44,4 +45,8 @@ private:
     bool dragging = false;
     int dropTarget = -1;
     QPoint dragPoint;
+    // D-252 S10: entry progress of new tiles and the error dot's one pulse.
+    QHash<QString, double> entering, pulsing;
+public:
+    int entries = 0, pulses = 0;
 };

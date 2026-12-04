@@ -1,6 +1,7 @@
 #include "navigationcontroller.h"
 #include "viewport.h"
 #include "viewcube.h"
+#include "motion.h"
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QPainter>
@@ -10,7 +11,7 @@ NavigationController::NavigationController(Viewport &viewport):v(viewport)
 {
     timer.setInterval(16);
     QObject::connect(&timer,&QTimer::timeout,&v,[this] {
-        double t=elapsed.elapsed()/250.0;
+        double t=elapsed.elapsed()/double(qMax(1,span));
         if(t>=1) {timer.stop();v.camera.compose(target);preview();commit();}
         else {v.camera.compose(Navigation::interpolate(start,target,Navigation::easeOut(t)));preview();}
     });
@@ -25,7 +26,12 @@ void NavigationController::animateTo(const CameraParts &parts)
 {
     cancelAnimation();start=v.camera.decompose();target=parts;
     // A sheared block is not a rotation; don't feed it to quaternion slerp.
-    if(!v.presentation.animate || !start.similarity) {v.camera.compose(target);preview();commit();return;}
+    // D-252: the duration is Motion::Camera (250 ms); Reduced and Off make the
+    // change instant, and presentation.animate stays the per-view switch.
+    // Verification routes lock motion Off but keep this pre-D-252 tween, so
+    // the navigation gate's transition assertions are unchanged.
+    span=Motion::verificationLocked() && Motion::mode()==Motion::Mode::Off?Motion::base(Motion::Camera):Motion::duration(Motion::Camera,true);
+    if(!v.presentation.animate || !start.similarity || span<=0) {v.camera.compose(target);preview();commit();return;}
     elapsed.start();timer.start();
 }
 void NavigationController::press(QMouseEvent *e)

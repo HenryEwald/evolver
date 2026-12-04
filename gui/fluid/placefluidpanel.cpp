@@ -367,7 +367,7 @@ void PlaceFluidPanel::accept()
         return;
     }
     if (!suppressed.isEmpty())
-        shell->statusBar()->showMessage("Placed " + shapeLabel(controller.request.shape) + "; suppressed " + suppressed.join(", ") + " on the same wall (one active starting shape per wall)", 8000);
+        shell->notify("Placed " + shapeLabel(controller.request.shape) + "; suppressed " + suppressed.join(", ") + " on the same wall (one active starting shape per wall)", 8000);
     finish(true);
 }
 

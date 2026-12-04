@@ -15,6 +15,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
+#include <functional>
 
 class Shell;
 class QDockWidget;
@@ -25,6 +26,7 @@ class QTabBar;
 class QToolBar;
 class QToolButton;
 class QWidget;
+class SelectionIndicator;
 
 class WorkspaceChrome : public QObject {
 public:
@@ -39,6 +41,8 @@ public:
     static QStringList drawerPanes();
     // Connects the docks that exist now; safe to call again.
     void bind();
+    // D-252 QoL 6: opens the remembered panel and drawer pane at startup.
+    void restoreRemembered();
     // One open docked panel per dock area and one open docked drawer pane.
     // preferCurrentTab keeps each tab group's current tab (a restored or
     // migrated layout); otherwise the most recently opened pane is kept.
@@ -56,6 +60,8 @@ public:
     void setDrawerCollapsed(bool collapsed);
     bool panelCollapsed() const;
     bool drawerCollapsed() const;
+    // D-252 QoL 5: sizes a double-clicked separator restores.
+    static constexpr int DefaultPanelWidth=360, DefaultDrawerHeight=180;
     QDockWidget *activePanel() const;
     QDockWidget *activeDrawer() const;
     QAbstractButton *selector(const QString &dockName) const { return rows.value(dockName); }
@@ -66,6 +72,9 @@ public:
     QToolBar *strip() const { return drawerBar; }
     // Saved with a workspace document: the remembered selector choices.
     QJsonObject state() const;
+    // D-252 S3/S4: the rail's travelling accent edge and the drawer's line.
+    SelectionIndicator *railEdge() const { return edge; }
+    SelectionIndicator *drawerLine() const { return line; }
 protected:
     bool eventFilter(QObject *object,QEvent *event) override;
 private:
@@ -89,6 +98,17 @@ private:
     void setCompactRail(bool on);
     bool compactRail=false;
     QList<QAbstractButton *> siblings(QAbstractButton *button) const;
+
+    // D-252: grows a just-opened dock from a sliver to its remembered size.
+    void growDock(QDockWidget *dock,Qt::Orientation orientation,int size);
+    void resetDock(QDockWidget *dock,Qt::Orientation orientation,int size);
+    void sizeArea(Qt::Orientation orientation,int from,int size,int ms);
+    // Runs swap with the outgoing pane crossfading over the incoming one.
+    void swapPane(QDockWidget *outgoing,const std::function<void()> &swap);
+    SelectionIndicator *edge=nullptr, *line=nullptr;
+    int panelWidth=0, drawerHeight=0;
+    // D-252: the rows the rail edge and drawer line last marked.
+    QPointer<QAbstractButton> railShown, drawerShown;
 
     Shell &shell;
     QWidget *railFrame=nullptr;

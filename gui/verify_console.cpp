@@ -12,9 +12,12 @@
 #include "console/aihelp.h"
 #include "console/consoleinput.h"
 #include "ide/completionpopup.h"
+#include "viewport.h"
 
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
+#include <QListWidget>
 #include <QDockWidget>
 #include <QDir>
 #include <QElapsedTimer>
@@ -22,6 +25,8 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QLabel>
+#include <QMenu>
+#include <QScrollBar>
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QTcpServer>
@@ -177,6 +182,82 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
                 red|=range.format.foreground().color()==Theme::tokens(Theme::current()).error;
     check(red,"the engine's ERROR line is highlighted in the error colour");
 
+    // ---- transcript scrolling, selection and the camera echo ---------------------
+    // Output follows the end only while the reader is there; a reader who
+    // scrolled back or is selecting text keeps their place.
+    auto *bar=shell.transcript->verticalScrollBar();
+    for(int i=0;i<40 && bar->maximum()<5;++i) { type("print "+QString::number(9000+i)); enter(); settled(); }
+    check(bar->maximum()>=5,"the transcript is long enough to scroll ("+QString::number(bar->maximum())+")");
+    bar->setValue(0);
+    type("print 424241+1"); enter();
+    check(settled() && wait([&] { return transcript().contains("424242\n"); },10000) && bar->value()==0,
+          "output does not move a reader who scrolled back (value "+QString::number(bar->value())+")");
+    bar->setValue(bar->maximum());
+    type("print 434342+1"); enter();
+    check(settled() && wait([&] { return transcript().contains("434343\n"); },10000) &&
+          bar->value()==bar->maximum(),"output keeps a reader at the end at the end");
+    {
+        auto cursor=shell.transcript->textCursor();
+        // An interior block: a selection that ends at the very end grows with
+        // text inserted there, as every QTextCursor at an insertion point does.
+        cursor.movePosition(QTextCursor::End);
+        cursor.movePosition(QTextCursor::PreviousBlock,QTextCursor::MoveAnchor,8);
+        cursor.movePosition(QTextCursor::StartOfBlock);
+        cursor.movePosition(QTextCursor::NextBlock,QTextCursor::KeepAnchor,5);
+        cursor.movePosition(QTextCursor::EndOfBlock,QTextCursor::KeepAnchor);
+        shell.transcript->setTextCursor(cursor);
+        const auto selected=shell.transcript->textCursor().selectedText();
+        type("print 444443+1"); enter();
+        check(settled() && wait([&] { return transcript().contains("444444\n"); },10000) &&
+              !selected.isEmpty() && shell.transcript->textCursor().selectedText()==selected,
+              "output keeps the reader's transcript selection (\""+selected+"\" -> \""+
+              shell.transcript->textCursor().selectedText()+"\")");
+    }
+    {
+        const auto camera=shell.viewport->camera.commands();
+        const auto records=shell.historyRecords.size();
+        check(!camera.isEmpty() && shell.dispatch(camera,"Camera") && settled(),"a camera commit is sent");
+        check(transcript().contains("> [Camera: view_matrix committed, "+QString::number(camera.count(":="))+
+                                    " assignments; exact text in History]") &&
+              !transcript().contains("> "+camera),"the console names a camera commit in one line");
+        check(shell.historyRecords.size()==records+1 && shell.historyRecords.last().command==camera,
+              "History keeps the exact camera command");
+    }
+
+    // ---- History: scroll-back and the row menu ------------------------------------
+    {
+        shell.historyDock->show(); shell.historyDock->raise();
+        auto *list=shell.historyList;
+        auto *hbar=list->verticalScrollBar();
+        QTest::qWait(100);
+        for(int i=0;i<30 && hbar->maximum()<3;++i) { type("print "+QString::number(7000+i)); enter(); settled(); QTest::qWait(20); }
+        check(hbar->maximum()>=3,"History is long enough to scroll ("+QString::number(hbar->maximum())+")");
+        hbar->setValue(0);
+        type("print 515150+1"); enter();
+        check(settled() && hbar->value()==0,"a new History row does not move a reader who scrolled back");
+        hbar->setValue(hbar->maximum());
+        type("print 525250+1"); enter();
+        check(settled() && hbar->value()==hbar->maximum(),"a new History row is followed at the end");
+        const int row=list->count()-1;
+        list->clearSelection(); list->item(row)->setSelected(true);
+        const auto command=list->item(row)->data(Qt::UserRole).toString();
+        emit list->customContextMenuRequested(list->visualItemRect(list->item(row)).center());
+        QMenu *menu=nullptr;
+        for(auto *m:list->findChildren<QMenu *>("historyContextMenu")) if(m->isVisible()) menu=m;
+        auto *copy=menu?menu->findChild<QAction *>("historyCopy"):nullptr;
+        auto *again=menu?menu->findChild<QAction *>("historyRunAgain"):nullptr;
+        check(copy && again && copy->isEnabled() && again->isEnabled(),"the History row menu offers Run again and Copy");
+        if(copy) copy->trigger();
+        check(QGuiApplication::clipboard()->text()==command,"Copy puts the exact command on the clipboard ("+command+")");
+        const auto records=shell.historyRecords.size();
+        if(again) again->trigger();
+        if(menu) menu->close();
+        check(settled() && shell.historyRecords.size()==records+1 &&
+              shell.historyRecords.last().command==command && shell.historyRecords.last().origin=="History",
+              "Run again sends the same command from History");
+        shell.consoleDock->raise();
+    }
+
     // ---- help -------------------------------------------------------------------
     const auto before=engine.stdoutBytes.size();
     type("help refine"); enter();
@@ -264,6 +345,22 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
     shell.consoleDock->grab().save(QDir(directory).filePath("console.png"));
     QFile out(QDir(directory).filePath("transcript.txt"));
     if(out.open(QIODevice::WriteOnly|QIODevice::Text)) out.write(transcript().toUtf8());
+
+    // ---- transcript context menu ------------------------------------------------
+    {
+        const auto records=shell.historyRecords.size();
+        emit shell.transcript->customContextMenuRequested(QPoint(10,10));
+        QAction *clear=nullptr, *end=nullptr; QMenu *menu=nullptr;
+        for(auto *m:shell.transcript->findChildren<QMenu *>()) {
+            if(auto *a=m->findChild<QAction *>("consoleClear")) { clear=a; menu=m; }
+            if(auto *a=m->findChild<QAction *>("consoleScrollEnd")) end=a;
+        }
+        check(clear && end && clear->isEnabled(),"the transcript menu offers Scroll to end and Clear console");
+        if(clear) clear->trigger();
+        if(menu) menu->close();
+        check(shell.transcript->document()->isEmpty() && shell.historyRecords.size()==records,
+              "Clear console empties the view and sends nothing");
+    }
 
     if(savedHistory.isValid()) settings.setValue("console/history",savedHistory);
     else settings.remove("console/history");

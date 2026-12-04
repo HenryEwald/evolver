@@ -455,6 +455,19 @@ public:
     // button press and a typed line reach the engine by the same route and
     // History records the actual Evolver command that was sent (plan rule 1).
     bool dispatch(const QString &command, const QString &origin);
+    // D-252 S8: every transient message. The status bar keeps the text (its
+    // currentMessage() is unchanged), and a notice card, Announce::say and
+    // the notice history carry it too; Status is the status line only.
+    void notify(const QString &text,int timeout=0,int kind=0,const QString &action=QString(),std::function<void()> run=nullptr);
+    void statusLine(const QString &text,int timeout=0);
+    void buildFeedback();
+    void refreshFeedback();
+    class NoticeHost *notices=nullptr;
+    class BusyLine *busyLine=nullptr;
+    class ErrorBanner *errorBanner=nullptr;
+    class ConsoleJump *consoleJump=nullptr;
+    class SkeletonRows *inspectorSkeleton=nullptr;
+    QString lastErrorDiagnostic;
     // Loads a model, honouring the two places the engine accepts one: the
     // startup file-name prompt and an ordinary `load` at READY_MAIN.
     bool openModel(const QString &path,const QString &origin=QStringLiteral("Open"),bool share=false);
@@ -900,6 +913,7 @@ private:
     void buildWorkflow();
     void buildActionMenus();
     QMap<QString,QAction *> registryActions;
+    bool historyAtEnd() const;
     void recordHistory(const QString &command,const QString &origin);
     void finishHistory(const QString &outcome,const QString &boundary);
     void pumpStop();
