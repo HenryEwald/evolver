@@ -695,9 +695,11 @@ indicator: the gap between the two is a cheap local error estimate.
    values to 1e-9 and 3e-6.
 3. Done after the first handoff: the spline-tank reference
    (`spline_tank_ref.py`, E = −0.169180662) confirms the quadratic result;
-   the linear default is 4.6e-3 too low. Still open: which linear term
-   (content, wall wetting or wall gravity integral on chords) carries the
-   bias, and whether contact pre-refinement removes it.
+   the linear default is 4.6e-3 too low. The term split (§5) puts the bias
+   in the free area: the circular segments between contact chords and the
+   round wall are never covered. Still open: whether more contact
+   pre-refinement, or a segment-area correction like Evolver's gap energy,
+   removes it in linear.
 4. Prototype R1 and R3 in `generator.cpp` behind a study flag:
    - `study.certify = hessian`;
    - `gravity_form = auto|general`.
@@ -717,8 +719,13 @@ indicator: the gap between the two is a cheap local error estimate.
    templates, and all of L2 and Q3, were not run.
 8. Sessile drop: Q1 (4 480 facets) was not more accurate than Q0
    (+1.0e-6 against +5.0e-7), whereas §2's seed with `M 2` and one `r`
-   reached +5.3e-8. Check whether `integral_order_2d 2` (gravity on curved
-   facets) or the weed/equiangulate steps set that floor.
+   reached +5.3e-8. It is not the integration order: `integral_order_2d`
+   4 and 6 gave +2.4e-6, and `integral_order_1d 8` gave the identical
+   +9.98e-7. Vertex averaging between Hessian steps moved it to +6.7e-7
+   (Q1) and +4.6e-6 (Q0). The likely cause is the mesh layout left by contact
+   pre-refinement, equiangulation and weeding; the Hessian moves vertices
+   only along the normal. Low priority: 1e-6 is far below practical
+   needs.
 9. Find why the quadratic double bubble's Hessian is indefinite (index 2–4)
    when the linear one on the same mesh is not, and pinning rigid motions
    does not help. Candidates: triple-junction edge midpoints under
