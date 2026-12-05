@@ -1115,11 +1115,13 @@ QString Player::practiceDocument() const
     return checkedPath_;
 }
 
-QWidget *Player::resolveParameterised(const QString &targetId) const
+QWidget *Player::resolveParameterised(const QString &targetId, bool includeScrolled) const
 {
     const QString key = targetParameter(targetId);
     auto *w = host_.window;
-    auto shown = [&](QWidget *c) { return c && c->isVisible() && c->window() == w && !c->visibleRegion().isEmpty(); };
+    auto shown = [&](QWidget *c) {
+        return c && c->isVisible() && c->window() == w && (includeScrolled || !c->visibleRegion().isEmpty());
+    };
     if (targetId.startsWith(QLatin1String("design.parameter:"))) {
         // The Properties field of the selected design parameter (designpanel.cpp).
         for (auto *c : w->findChildren<QWidget *>("designParameter_" + key))
@@ -1178,6 +1180,13 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
         }
     }
     return nullptr;
+}
+
+bool Player::needsTargetReveal(const QString &targetId) const
+{
+    // A blank can scroll away while the learner fills another slot in the
+    // same document. Keep Check answer available in that document.
+    return !targetId.isEmpty() && (blankTarget(targetId).isEmpty() || !resolve(targetId));
 }
 
 QRect Player::targetRect(const QString &targetId) const
@@ -1270,6 +1279,13 @@ void Player::revealTarget()
                     else { d->show(); d->raise(); }
                     break;
                 }
+        // The dock can rebuild its rows when raised. Scroll the current row
+        // into view after that update, if the learner is still on this target.
+        QTimer::singleShot(0, this, [this, t, token = session_.token()] {
+            if (token != session_.token() || t != viewedTarget()) return;
+            if (auto *c = resolveParameterised(t, true)) scrollIntoView(c);
+            refresh();
+        });
         return;
     }
     const auto *info = findTarget(viewedTarget());
@@ -1396,7 +1412,7 @@ void Player::refresh()
         if (c && !c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) next = Context::Workspace;
         else if (c && c->requiresModel && host_.modelPresent && !host_.modelPresent()) next = Context::Model;
         else if (c && c->exercise.present() && (!exercise_ || !exercise_->alive())) next = Context::Document;
-        else if (c && !c->target.isEmpty() && primary.isNull()) next = Context::Target;
+        else if (c && primary.isNull() && needsTargetReveal(viewedTarget())) next = Context::Target;
         if (next != before) render();
     }
 }
@@ -1513,7 +1529,7 @@ void Player::render()
                                        ? QString("The practice copy for this exercise is not open in the Editor.")
                                        : exerciseProblem_);
             contextButton_->setText("Open a fresh practice copy");
-        } else if (const QString t = viewedTarget(); !t.isEmpty() && targetRect(t).isNull()) {
+        } else if (const QString t = viewedTarget(); needsTargetReveal(t) && targetRect(t).isNull()) {
             context_ = Context::Target;
             const auto *info = findTarget(t);
             contextLabel_->setText(!featureTarget(t).isEmpty()

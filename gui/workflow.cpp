@@ -730,12 +730,27 @@ void Shell::rebuildRecent()
 
 // Moved from author.cpp by D-238 Task 33: the Design hand-off's load of a
 // validated datafile and the 21e engine file checks.
-bool Shell::applyValidatedSource(const QString &path,const QByteArray &source)
+bool Shell::applyValidatedSource(const QString &path,const QByteArray &source,QString *why)
 {
-    if(seedSweepRunning())return false;
+    const auto refuse=[&](const QString &reason) {
+        if(why) *why=reason;
+        return false;
+    };
+    const auto blocker=designApplyBlocker();
+    if(!blocker.isEmpty())return refuse(blocker);
     QFile file(path);
-    if(!file.open(QIODevice::ReadOnly)||file.readAll()!=source)return false;
-    return openModel(path);
+    if(!file.open(QIODevice::ReadOnly))
+        return refuse(QString("Could not reread \"%1\". %2 Check read permissions or save a copy in another folder.")
+            .arg(QDir::toNativeSeparators(path),file.errorString()));
+    const auto saved=file.readAll();
+    if(file.error()!=QFileDevice::NoError)
+        return refuse(QString("Could not read the complete datafile \"%1\". %2 Try Save As in another folder.")
+            .arg(QDir::toNativeSeparators(path),file.errorString()));
+    if(saved!=source)
+        return refuse("The saved datafile differs from the version that passed validation. Try Apply again or use Save As to save a separate copy.");
+    file.close();
+    if(openModel(path))return true;
+    return refuse("The load could not be sent to the engine. See the Evolve Console for details. If the path was rejected, use Save As with a shorter, simpler file name.");
 }
 
 Authoring::FileResolution Shell::engineFileResolution(const QString &spelling,const QString &kind) const

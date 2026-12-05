@@ -245,8 +245,8 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
             const auto *source = byId(d.sketches, sketch);
             if (!refAxis && source)
                 axisLabel = sketchLineDescription(*source, axisEntity).section(", ", 1);
-            out.append(field("axis", "Axis", axisLabel, Field::Selection));
-            out.append(field("axis_source", "Construction axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
+            out.append(field("axis_source", "Axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
+            out.append(field("axis", "Pick in view", axisLabel, Field::Selection));
             const QStringList representations = wallRepresentationKeys();
             const QStringList choices = wallRepresentationLabels(isSplineSketch(d, sketch));
             const int selected = representations.indexOf(e ? e->wallSurface : QString("auto"));

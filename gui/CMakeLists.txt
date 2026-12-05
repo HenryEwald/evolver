@@ -72,6 +72,8 @@ qt_add_resources(evolver-gui app-icon PREFIX "/" BASE resources FILES
   resources/app/png/64.png resources/app/png/128.png resources/app/png/256.png)
 if(WIN32)
   target_sources(evolver-gui PRIVATE resources/app/evolver.rc)
+  set_source_files_properties(resources/app/evolver.rc PROPERTIES
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/app/evolver.ico")
 endif()
 target_sources(evolver-gui-unit PRIVATE tests/test_fluiddesign.cpp)
 target_sources(evolver-gui PRIVATE fluid/fluiddesign.cpp)

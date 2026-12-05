@@ -7,5 +7,14 @@ bin/*
 /compile_commands.json
 /cmake_install.cmake
 
+# Generated Python caches and local run transcripts
+__pycache__/
+/runs/mcp-*/transcript.txt
+
+# Raw output recreated by the Windows package and numerical checks
+/package self-test ü测.dmp
+/planning/gui/validation/24-native/numerical/*-stdout.txt
+/planning/gui/validation/24-native/numerical/*-stderr.txt
+
 # Source scans for reference/ notes are never committed
 /reference/**/*.pdf

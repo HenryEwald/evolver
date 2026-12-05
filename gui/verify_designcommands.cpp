@@ -370,8 +370,19 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
             check(clear != nullptr, "axis selection can be cleared");
             if (clear)
                 windowClick(clear, clear->rect().center());
-            check(shell.commandDialog && shell.commandDialog->session().value("axis").isEmpty() && !shell.commandDialog->session().proposed(nullptr), "cleared axis requires a new viewport pick");
+            check(shell.commandDialog && shell.commandDialog->session().value("axis").isEmpty() && !shell.commandDialog->session().proposed(nullptr), "cleared axis requires a new selection");
             check(unchanged(b), "clearing the Revolve axis leaves document and Undo unchanged");
+            auto axes = shell.commandDialog ? shell.commandDialog->findChild<QComboBox *>("commandField_axis_source") : nullptr;
+            check(axes && axes->currentIndex() == -1 && axes->findData(0) >= 0 && axes->findData(5) == axes->count() - 1,
+                  "the Axis dropdown lists both profile and construction lines");
+            if (axes) {
+                QTest::keyClick(axes, Qt::Key_End);
+                QTest::qWait(100);
+            }
+            const auto proposal = shell.commandDialog ? shell.commandDialog->session().proposed(nullptr) : std::nullopt;
+            check(proposal && proposal->features.last().axisEntity == 5 && v.designAxisHighlights.size() == 1,
+                  "the Axis dropdown restores a valid preview about the second construction line");
+            previewPure(b, "Revolve axis dropdown");
             dialogButton("commandDialogCancel");
             restored(b, "Revolve axis Cancel");
         }

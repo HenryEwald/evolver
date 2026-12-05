@@ -6,6 +6,19 @@
 
 namespace Tutorial {
 
+namespace {
+bool compatibleProblem5Progress(const Lesson &lesson, const QString &savedVersion)
+{
+    if (lesson.path != ":/tutorials/p5-elliptic/lesson.json") return false;
+    // The engine now grades three existing slots. Step IDs, the fixture and
+    // the saved byte ranges are identical. Match the LF and CRLF resource hashes.
+    const bool previous = savedVersion == "ade553838d557f43178fccc019d57c6a6824569b7d0f7536f6dd1995498f427f"
+                          || savedVersion == "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549";
+    return previous && (lesson.contentVersion == "3f49e9589e9eab859b552f10208acacd25d9e85c7c423e99af0035229e2480cb"
+                        || lesson.contentVersion == "1c52c05fd33d03f080a105b6d2979e86678672fbf66aac88071be6c214501f81");
+}
+} // namespace
+
 Session::Session(Lesson lesson) : lesson_(std::move(lesson)) {}
 
 const Step *Session::currentStep() const
@@ -190,7 +203,8 @@ QJsonObject Session::progress() const
 int Session::resumeIndex(const Lesson &lesson, const QJsonObject &p)
 {
     if (p.value("lesson").toString() != lesson.id || lesson.id.isEmpty()) return -1;
-    if (p.value("content_version").toString() != lesson.contentVersion) return -1;
+    const QString version = p.value("content_version").toString();
+    if (version != lesson.contentVersion && !compatibleProblem5Progress(lesson, version)) return -1;
     if (p.value("finished").toBool()) return -1;
     return lesson.indexOf(p.value("step").toString());
 }

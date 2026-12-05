@@ -831,6 +831,11 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         check(shown(button("ribbonOpenDesign")) && shown(button("ribbonNewDesign")) && !shown(button("ribbonOpenEmbeddedDesign")),
               "with another file live, the strip offers Open design and New design");
         check(shown(applyOpen) && applyOpen->isEnabled() && !shown(cancelApply),"Apply and open Evolve is offered for the saved design");
+        check(shell.dispatch("print 1","Apply busy check") &&
+              !shell.applyAndOpenEvolve("Design") && shell.studyStatus.contains("The engine is busy") &&
+              shell.studyStatus.contains("then click Apply again") && !shell.studyValidation &&
+              wait(settled),
+              "Apply explains an in-flight command and can be retried when the engine is ready");
         int before=int(shell.historyRecords.size());
         quint64 generation=engine.stateGeneration;
         // A real double click through the window (press, release, press,
@@ -894,6 +899,8 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         check(shell.designMode && shell.loadedModelPath==liveBefore && loadsOf(before,"apply-broken.fe")==0 &&
               shell.design.id==brokenId && shell.handoffMessage.startsWith("Apply of apply-broken.fe failed"),
               "a design the disposable engine rejects loads nothing: Design stays with its document and apply-drop.fe stays live");
+        check(shell.studyStatus.contains("Generated datafile line") && shell.studyStatus.contains("Detach"),
+              "rejected Apply shows the diagnostic location and how to inspect the generated source");
         check(ribbon->applyState()=="Not applied" && ribbon->liveRelation()=="Live model apply-drop.fe is another file" &&
               shown(button("ribbonOpenEmbeddedDesign")) && shown(applyOpen) && applyOpen->isEnabled(),
               "after the failure the strip offers the live datafile's own design, and Apply is offered again");

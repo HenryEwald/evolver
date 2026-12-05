@@ -5816,3 +5816,31 @@ Refine's `grid-2x2` is a HUD toggle and Design's mesh preview).
 - **Check.** Not yet run: no Qt kit in the authoring container. Needs
   `--verify-visual-styles`, `--verify-workspace-visual`, `--verify-layout`
   and `--verify-design-layout` on the Windows kit.
+
+## D-255 - Tutorial checks follow values and visible targets (2026-12-05)
+
+- A click anywhere inside a dashed Editor text slot places the caret at the
+  slot's insertion point. Check answer remains available while the practice
+  copy is in front and the step's highlighted blank is out of view (D-247).
+- A numeric Design criterion may read `design:parameterValues.NAME` through
+  the same evaluator as the Design workspace. `design:parameters.NAME` still
+  reads the expression as typed for text criteria. The Problem 5 setup uses
+  numeric criteria because the Design workspace accepts equivalent expressions.
+- The Problem 5 Editor exercise checks the contact angle, length scale and
+  target V* in the disposable engine. The document and its tracked slots stay
+  compatible with saved progress from the previous bundled version.
+- Show target scrolls the Inspector row into view (D-251). A viewport hotspot
+  uses the nearest edge with a defined region within six logical pixels, so a
+  closer interior mesh edge cannot hide a contact line.
+
+## D-256 - Design Apply uses the startup file prompt (2026-12-05)
+
+- Design Apply and Apply and open Evolve accept the file-name prompt as
+  well as an idle live engine. Both load through `openModel` and record the
+  submission in History (D-244).
+- Check engine availability before validation and again before writing the
+  datafile. A busy engine or a prompt requiring another kind of answer
+  requires a new click after the current operation finishes.
+- A failed Apply reports the failing step. Study uses generator repair
+  hints and the disposable engine's source diagnostics. Save and Apply show
+  the destination and the reason when a file write fails.

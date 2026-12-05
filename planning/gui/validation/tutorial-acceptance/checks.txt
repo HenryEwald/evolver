@@ -1,0 +1,14 @@
+Tutorial acceptance (D-255), Windows, 2026-12-05
+
+Native Qt 6.8.3 / MinGW-w64 13.1 GUI and TDM-GCC 10.3 Surface Evolver 2.70a.
+
+Reproduction and intermediate checks
+  Before the click fix, the Problem 5 exercise reached the Editor and its
+  contact-angle slot was visible. Clicking near its right edge and typing 40
+  left the tracked answer empty (22/23, stopped at the new assertion).
+  With the click fix alone, the same entry registered, but the coach offered
+  Show target after scrolling away. The gap feedback assertion failed.
+  The exercise shortcuts and Inspector target routes also initially failed
+  at the native desktop's 150% scale. Raw first attempts remain under
+  build-gui-main/contact-angle-before, contact-angle-after and
+  ellipse-tutorial-final.

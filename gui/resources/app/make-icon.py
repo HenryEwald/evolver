@@ -9,7 +9,8 @@ surface it evolves to, split by a yellow line and outlined in white.
     python3 make-icon.py --ico      # also evolver.ico from PNG renders
 
 --ico needs Pillow and PNG renders of evolver.svg named png/<size>.png
-(16 24 32 48 64 128 256); any SVG renderer that keeps transparency will do, e.g.
+(16 24 32 48 64 128 256). Use a renderer with transparency and SVG clip-path
+support so the coarse mesh stays on the left, e.g.
     for s in 16 24 32 48 64 128 256; do rsvg-convert -w $s -h $s evolver.svg -o png/$s.png; done
 """
 import math, os, sys
@@ -27,7 +28,8 @@ def lerp(a, b, t): return '#%02x%02x%02x' % tuple(round(a[i] + (b[i] - a[i]) * t
 LIGHT = norm([-0.55, 0.65, 0.9])
 OUT_DARK, OUT_LIT = (28, 78, 190), (150, 215, 255)     # outside of the film
 IN_DARK, IN_LIT = (40, 30, 100), (150, 120, 235)       # inside, seen through the top
-SCALE, CX, CY = 142, 256, 262
+# Fill the badge at taskbar sizes while leaving room for the outline.
+SCALE, CX, CY = 210, 256, 256
 C, VMAX = 0.5, 0.7                                      # r = C cosh(v / C), |v| <= VMAX
 
 def point(u, v):
@@ -81,7 +83,7 @@ def svg():
     rim = [point(2 * math.pi * i / 96, VMAX) for i in range(97)]
     o.append(f'<polyline points="{pts(rim)}" fill="none" stroke="#e6f4ff" stroke-width="7" stroke-linejoin="round"/>')
     top, bot = min(CY - SCALE * p[1] for p in rim), max(CY - SCALE * point(2 * math.pi * i / 96, -VMAX)[1] for i in range(96))
-    o.append(f'<line x1="{CX}" y1="{top - 30:.0f}" x2="{CX}" y2="{bot + 34:.0f}" stroke="#ffd21a" stroke-width="7" stroke-linecap="round"/>')
+    o.append(f'<line x1="{CX}" y1="{top - 12:.0f}" x2="{CX}" y2="{bot + 12:.0f}" stroke="#ffd21a" stroke-width="10" stroke-linecap="round"/>')
     o.append('</svg>\n')
     return '\n'.join(o)
 

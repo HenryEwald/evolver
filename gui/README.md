@@ -68,11 +68,19 @@ Axis and Measure open command dialogs (R5); ASSIGN also holds the Film, Boundary
 curve and Constraint surface roles (R6).
 Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Explore/Evolve
 keeps its toolbars.
+
+Design Apply accepts the engine's startup file-name prompt and its idle
+command prompt (D-256). Apply checks availability before validating and
+again before saving and sending the load. Study displays generation issues
+with repair hints and validation diagnostics with datafile line numbers.
+Save errors identify the destination and the failing file operation.
 The application icon, a catenoid drawn half as a coarse mesh and half as the
 smooth surface it evolves to, is `resources/app/evolver.svg`; `make-icon.py`
 there regenerates it and `evolver.ico`, which `evolver.rc` compiles into
 `evolver-gui.exe` and the installer uses as its setup icon. The window and
 taskbar take the `resources/app/png/` sizes through `QApplication::setWindowIcon`.
+The catenoid fills most of the badge so the mesh and smooth halves are easier
+to see at taskbar sizes.
 
 The centre holds only the viewport. The Browser overlays its left edge
 (`fluid/browseroverlay.cpp`) with one rectangular translucent backing around
@@ -1656,9 +1664,10 @@ status appear in Properties. Select a constraint in the list to delete it.
 Finish sketch, select a closed profile, then Create > Extrude or Revolve.
 Accepting a feature keeps the preview camera, including the first feature.
 Extrude has a distance expression and a symmetric option. Revolve has an axis
-line and an angle in (0,360], with planar end caps for partial angles. Click its
-Axis selection box and pick a source-sketch line in the viewport; the line is
-highlighted and the box can be cleared. Properties describes lines by geometry.
+line and an angle in (0,360], with planar end caps for partial angles. Choose a
+source-sketch line or named construction axis from the Axis dropdown. Use
+Pick in view to click a source-sketch line in the viewport. The selected sketch
+line is highlighted. Properties describes lines by geometry.
 With Move or Rotate open, gizmo drags update the dialog fields and preview;
 OK commits once, Cancel discards them. Extrude, Revolve and primitive dialogs
 provide their own dimension arrows; drag an arrowhead to update the field and preview.
@@ -2367,13 +2376,14 @@ template in the real Editor. The pure logic is `tutorial/exercise.cpp`
 engine checkers), tested by `tests/test_tutorialexercise.cpp`.
 `tutorial/exerciseview.cpp` attaches the blanks to one `FeEditor`: it follows
 every Scintilla change, draws a filled blank with indicator 26 and an empty one
-on a transparent layer over the viewport, and binds F8 and Shift+F8 to the next
-and previous blank. It edits no text, so typing, paste and Undo are the
-Editor's own.
+on a transparent layer over the viewport. Clicking an empty text slot puts the
+caret at its insertion point. F8 and Shift+F8 select the next and previous
+blank. Typing, paste and Undo use the Editor's normal behavior.
 
-- Check answer reports lost, empty and invalid blanks first, then wrong ones,
-  earliest in the document first. An exercise with `engine` checks then loads
-  the learner's current text in an `Authoring::DisposableValidation`, the
+- Check answer stays available when the highlighted blank scrolls out of view
+  in the active practice copy. It reports lost, empty and invalid blanks first,
+  then wrong ones, earliest in the document first. An exercise with `engine`
+  checks loads the learner's text in an `Authoring::DisposableValidation`, the
   process the Editor's preview uses, in the practice copy's folder. It compares
   a published state value, such as `bodies[1].target_volume`, with the target
   and tolerance. The live session, its model and History are never touched.
@@ -2437,7 +2447,9 @@ switches to the dock.
   choice blanks, try steps with criteria and checkpoints, card hints and scrim
   policies; version 1 lessons and progress records keep working. New targets
   `design.parameter:NAME`, `evolve.inspector:KEY`, `editor.line:N` and
-  `evolve.consoleInput`; hotspot regions from `Shell::tutorialRegionAt`.
+  `evolve.consoleInput`. Show target scrolls Inspector rows into view.
+  Hotspot regions come from `Shell::tutorialRegionAt`, which checks within
+  six logical pixels of a contact line or wall edge.
 - Try checks read `Host::publishedState` and `Host::designValue`
   (`tutorial/designvalue.cpp`) and send nothing; Retry reopens a checkpoint copy
   through `Shell::openModel`; Show me types into the console input without
@@ -2447,8 +2459,10 @@ switches to the dock.
   tutorial routes pin the Lesson panel for their run.
 - The Problem 5 lesson (milestone 9): `tutorials/p5-elliptic/lesson.json` with
   `fixtures/p5-enddrop-seed.fe` (the submitted end-drop datafile without its
-  team line) and `fixtures/p5-enddrop-exercise.fe` (four blanks). Its try step
-  compares E* with the CLI replay in
+  team line) and `fixtures/p5-enddrop-exercise.fe` (four blanks). The exercise
+  grades the contact angle, length scale and target V* from the values the
+  engine reads, so equivalent expressions pass. Its try step compares E* with
+  the CLI replay in
   `planning/gui/validation/tutorial-coach/p5-reference.txt`. Gate:
   `--verify-tutorial-p5 <directory>` (serial; about 70 s, one real
   `fluid_solve`), also with `QT_SCALE_FACTOR=2`.

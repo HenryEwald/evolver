@@ -84,6 +84,7 @@ int verifyTutorialExercise(Shell &shell, Engine &engine, const QString &director
 
     check(wait(settled), "real engine ready with the start model");
     shell.resize(1600, 960);
+    shell.activateWindow();
     QTest::qWait(400);
     check(shell.isVisible() && shell.windowHandle() && shell.windowHandle()->isExposed(), "real Qt window exposed");
     shell.buildEditorWorkspace();   // to install the route's answer to Editor questions

@@ -622,6 +622,8 @@ void Shell::buildStudyForm(QFormLayout *form)
         .arg(tokens.panel.name(),tokens.text.name()));
     cardLayout->addWidget(stage,0,Qt::AlignLeft);
     auto status=new QLabel(studyStatus);status->setObjectName("designStudyStatus");status->setWordWrap(true);
+    status->setTextFormat(Qt::PlainText);
+    status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto statusPolicy=status->sizePolicy();statusPolicy.setVerticalPolicy(QSizePolicy::Minimum);status->setSizePolicy(statusPolicy);
     cardLayout->addWidget(status);
     auto primary=new QPushButton(step.label);primary->setObjectName("designStudyNext");

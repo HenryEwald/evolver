@@ -1,5 +1,21 @@
 # Integrated GUI implementation status
 
+The Revolve Axis dropdown lists lines from the source sketch and named
+construction axes. Pick in view still accepts a sketch line from the viewport.
+[Windows validation](validation/revolve-axis/checks.txt).
+
+Design Apply and Save diagnostics (D-256, 2026-12-05). Design can apply the
+first model at the startup file-name prompt. Apply explains engine state
+and generation or validation failures, and Save reports the destination and
+file error. [Windows validation](validation/design-apply-diagnostics/checks.txt).
+
+Tutorial acceptance (D-255, 2026-12-05). Empty Editor slots place the caret
+anywhere inside their outline, and Check answer stays available while the
+highlighted blank is out of view. Problem 5 checks equivalent expressions in
+Design and Editor and resumes the previous bundled lesson's saved progress.
+Show target scrolls to Inspector rows, and nearby interior mesh edges no
+longer hide the contact-line hotspot. [Windows validation](validation/tutorial-acceptance/checks.txt).
+
 Evolve toolbar row in button roles (D-254, 2026-12-05, branch
 `claude/festive-carson-6kjn0i`): source change only, not built or verified (no
 Qt kit in the authoring container). Next: build on the Windows kit, run

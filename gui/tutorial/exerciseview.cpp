@@ -8,6 +8,7 @@
 #include <QSignalBlocker>
 #include <QEvent>
 #include <QFontMetrics>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QShortcut>
 #include <QTimer>
@@ -18,8 +19,7 @@ using SB = QsciScintillaBase;
 
 namespace {
 
-// Draws the empty slots. It is a child of the editor viewport, as large as
-// the viewport, and lets every click and key through to the editor.
+// Draws the empty slots and maps clicks in them to their insertion points.
 class SlotLayer : public QWidget
 {
 public:
@@ -37,7 +37,22 @@ public:
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
-        if (o == parentWidget() && e->type() == QEvent::Resize) setGeometry(parentWidget()->rect());
+        if (o == parentWidget()) {
+            if (e->type() == QEvent::Resize) setGeometry(parentWidget()->rect());
+            if (e->type() == QEvent::MouseButtonPress) {
+                const auto *click = static_cast<QMouseEvent *>(e);
+                if (click->button() == Qt::LeftButton && click->modifiers() == Qt::NoModifier) {
+                    const auto &ranges = view_->ranges();
+                    for (int i = 0; i < ranges.size(); ++i) {
+                        const auto &r = ranges[i];
+                        if (r.begin == r.end && !view_->choiceBox(i) && view_->rect(i).contains(click->position().toPoint())) {
+                            view_->select(i);
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
         return QWidget::eventFilter(o, e);
     }
     void paintEvent(QPaintEvent *) override
@@ -82,8 +97,8 @@ ExerciseView::ExerciseView(Ide::FeEditor *editor, const Exercise &exercise, QLis
     layer_ = new SlotLayer(this, editor->viewport());
     connect(editor, &QsciScintillaBase::SCN_UPDATEUI, layer_.data(), [this](int) { if (layer_) layer_->update(); });
     connect(editor, &QsciScintillaBase::SCN_ZOOM, layer_.data(), [this] { if (layer_) layer_->update(); });
-    next_ = new QShortcut(QKeySequence(Qt::Key_F8), editor, nullptr, nullptr, Qt::WidgetShortcut);
-    previous_ = new QShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F8), editor, nullptr, nullptr, Qt::WidgetShortcut);
+    next_ = new QShortcut(QKeySequence(Qt::Key_F8), editor, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
+    previous_ = new QShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F8), editor, nullptr, nullptr, Qt::WidgetWithChildrenShortcut);
     connect(next_.data(), &QShortcut::activated, this, [this] { move(1); });
     connect(previous_.data(), &QShortcut::activated, this, [this] { move(-1); });
     for (int i = 0; i < exercise_.blanks.size(); ++i) {

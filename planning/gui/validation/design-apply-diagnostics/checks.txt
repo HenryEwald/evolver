@@ -1,0 +1,40 @@
+Design Apply and Save diagnostics (D-256), Windows, 2026-12-05
+
+Native GUI built with Qt 6.8.3 / MinGW-w64 GCC 13.1.0.
+Native engine and CLI built with TDM-GCC 10.3.0.
+CLI smoke passed. Cube energy fell from 6 to 4.90465376266204.
+
+Real-window verification
+  design-start 17/17. The startup file-name prompt accepted one reply,
+    loaded startup-apply.fe and opened Evolve. Existing folder and missing
+    parent directory saves reported the cause and kept the design unsaved.
+  workspace-navigation 180/180. An in-flight command produced retry advice.
+    An illegal token produced the engine diagnostic and generated line
+    number, with no load sent. Cancel and supersession still worked.
+  design-save-follow 34/34. An unsupported liquid saved as Design only,
+    and Apply explained the generation failure and how to add support.
+  design-datafile 70/70. Production Apply and source round trip passed.
+  ide-preview 34/34. Shared load and preview behavior passed.
+  fluid-physics 170/170. Study Preview and Apply, provenance, ghost walls,
+    Solve, Stop and Detach passed against the real engine.
+  fluid-sweep 49/49. Study Apply and the subsequent sweep passed.
+  design-layout found scaling and focus failures. The pre-fix tutorial
+    acceptance package reproduced these assertions on the same engine.
+    The new run introduced no additional failing assertions in the
+    primary, 150%, 200%, or shrunk-window reports.
+
+Focused GUI unit suites: handoff 25/25, saveReview 7/7, designLifecycle
+22/22. The full unit run was stopped because the prior full run took over
+an hour and the change is covered by the focused suites and GUI routes.
+
+Windows 2.70a installer built. SHA-256
+  ed3c989997369d328196107cb9730045b8ec5c91b80f2f0128c416c189cfe5e0
+Staged package smoke 22/22 with system-only PATH and no EVOLVERPATH.
+  The first attempt passed 21/22. It launched from the staging directory
+  with an explicit engine working directory, so the GUI and engine working
+  directories differed. Both ran from the isolated work directory on retry.
+  The install/uninstall self-test was skipped to preserve the existing
+  package self-test snapshot in the user's Documents folder.
+
+Changed-file git diff --check passed. The whole-tree check found existing
+trailing whitespace in stuffToAdd.txt:8.

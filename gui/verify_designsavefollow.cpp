@@ -160,6 +160,11 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
     auto bytesOf = [](const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
     const auto looseBytes = bytesOf(loosePath);
     check(looseBytes.contains("/* evolver-design 1") && !looseBytes.contains("// >>> design "), "the saved file holds the design and no model");
+    const auto beforeApply = shell.historyRecords.size();
+    check(!shell.runDesignAction("design.study_apply") && shell.studyValidation.isNull() &&
+          shell.studyStatus.contains("has no support under gravity") &&
+          shell.studyStatus.contains("Add a Wall") && shell.historyRecords.size()==beforeApply,
+          "Apply shows the generation error and a repair hint without submitting a load");
 
     // 2. Warnings only: the model is generated; the review lists the caveat.
     const auto restingPath = out.filePath("resting-drop.fe");

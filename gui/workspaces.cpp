@@ -169,7 +169,7 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
     const QString engineId=QString::number(quintptr(engine),16);
     if(origin==QLatin1String("Design")) {
         if(!sketchEditing.isEmpty()) return refuse(QStringLiteral("finish the sketch first"));
-        if(designPath.isEmpty()) return refuse(QStringLiteral("save the design before Apply"));
+        if(designPath.isEmpty()) return refuse(QStringLiteral("use Save or Save As to name the design, then click Apply again"));
         const quint64 id=handoff.begin(origin,designPath,engineId,engine->stateGeneration,modelLoadRecord,navigationEpoch);
         if(tutorial) tutorial->handoffBegan(origin,designPath);
         handoffMessage=QStringLiteral("Validating %1 before Apply...").arg(QFileInfo(designPath).fileName());
@@ -245,6 +245,8 @@ void Shell::resolveHandoff(Handoff::Outcome outcome)
         break;
     case Outcome::Failed:
         handoffMessage=QStringLiteral("Apply of %1 failed: %2").arg(name,handoff.reason());
+        if(request.loadRecord>=0 && request.loadRecord==modelLoadRecord && !lastErrorDiagnostic.isEmpty())
+            handoffMessage+=" "+lastErrorDiagnostic+" See the Evolve Console for the source location and details.";
         break;
     case Outcome::Cancelled:
         handoffMessage=QStringLiteral("Apply of %1 cancelled: %2").arg(name,handoff.reason());
@@ -262,10 +264,17 @@ void Shell::resolveHandoff(Handoff::Outcome outcome)
     // interrupts, a success waits its turn.
     Announce::say(this,handoffMessage,outcome==Outcome::Failed||outcome==Outcome::Superseded);
     // D-252 S8: the notice carries an action, not only text.
-    notify(handoffMessage,outcome==Outcome::Applied?5000:0,0,"Show in History",[this] {
-        if(workspace()!=Workspace::Evolve) selectWorkspace(Workspace::Evolve,WorkspaceReason::User);
-        if(workspaceChrome) workspaceChrome->openDrawer(findChild<QDockWidget *>("history",Qt::FindDirectChildrenOnly));
-    });
+    if(outcome==Outcome::Failed && request.origin=="Design" && request.loadRecord<0) {
+        notify(handoffMessage,0,0,"Show in Study",[this] {
+            selectWorkspace(Workspace::Design,WorkspaceReason::User);
+            showDesignPanel("Study");
+        });
+    } else {
+        notify(handoffMessage,outcome==Outcome::Applied?5000:0,0,"Show in History",[this] {
+            if(workspace()!=Workspace::Evolve) selectWorkspace(Workspace::Evolve,WorkspaceReason::User);
+            if(workspaceChrome) workspaceChrome->openDrawer(findChild<QDockWidget *>("history",Qt::FindDirectChildrenOnly));
+        });
+    }
     if(outcome==Outcome::Applied) selectWorkspace(Workspace::Evolve,WorkspaceReason::Programmatic);
     refreshWorkspaceBar();
 }

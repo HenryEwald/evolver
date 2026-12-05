@@ -286,9 +286,11 @@ that is not published, or a body volume the engine marks as not current, gives
   (`total_energy`, `bodies[1].volume`, `parameters[aa].value`) with `+ - * / ^`,
   unary minus, parentheses and `sqrt`, and `equals` with `tolerance`, or `below`
   or `above`. A `design:` path reads the Design document:
-  `design:parameters.AR` (the expression as typed), `design:activeShape` (the
-  only starting shape not suppressed) or `design:features.NAME.suppressed`; give
-  `text` to compare a string.
+  `design:parameters.AR` reads the expression as typed and
+  `design:parameterValues.AR` reads its numeric value using the Design evaluator.
+  `design:activeShape` reads the only unsuppressed starting shape and
+  `design:features.NAME.suppressed` reads a feature's state. Give `text` to
+  compare a string.
 - An event criterion has `event` (an outcome seen during the step) and an
   optional `command` pattern, such as `^\\s*fluid_solve\\b`.
 - `wrong` is shown when a criterion fails, with `{value}` replaced by the

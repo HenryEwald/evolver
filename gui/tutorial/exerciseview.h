@@ -6,8 +6,9 @@
 // with every change Scintilla reports, typing, paste and Editor Undo alike. It
 // draws a filled blank with indicator 26, clear of the snippet stops (20), the
 // problem squiggles (21-23) and the math view, and an empty blank as a dashed
-// slot on a transparent layer over the editor viewport that takes no input.
-// F8 and Shift+F8 move between blanks. It edits no text: the learner types
+// slot on a transparent layer over the editor viewport. Clicking an empty
+// text slot puts the caret at its insertion point. F8 and Shift+F8 move
+// between blanks. It edits no text: the learner types
 // in the real Editor and the document keeps its own Undo.
 #include "tutorial/exercise.h"
 

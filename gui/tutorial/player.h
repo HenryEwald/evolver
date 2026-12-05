@@ -280,6 +280,7 @@ private:
     void renderPill();
     void updateChip();
     QWidget *resolveFloating(const QString &targetId) const;
+    bool needsTargetReveal(const QString &targetId) const;
     void feedFloating(const Step *);
     void stepChanged();
     void render();
@@ -393,7 +394,7 @@ private:
     QPushButton *quizCheck_ = nullptr;
     QLabel *quizLabel_ = nullptr;
     void renderPanelQuiz(const Step *current);
-    QWidget *resolveParameterised(const QString &targetId) const;
+    QWidget *resolveParameterised(const QString &targetId, bool includeScrolled = false) const;
     QString practiceDocument() const;
     QString lastRegion_;
     // Format version 2: the current try step's last check.

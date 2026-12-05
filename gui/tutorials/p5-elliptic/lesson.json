@@ -69,9 +69,9 @@
       "try": {
         "goal": "AR = 1.5, th = 40° and End drop active.",
         "criteria": [
-          {"label": "AR = 1.5", "value": "design:parameters.AR", "equals": 1.5, "tolerance": 1e-9,
+          {"label": "AR = 1.5", "value": "design:parameterValues.AR", "equals": 1.5, "tolerance": 1e-9,
            "wrong": "AR is {value}. Problem 5 uses 1.5."},
-          {"label": "th = 40°", "value": "design:parameters.th", "equals": 40, "tolerance": 1e-9,
+          {"label": "th = 40°", "value": "design:parameterValues.th", "equals": 40, "tolerance": 1e-9,
            "wrong": "th is {value}°, the template default. This case uses 40°."},
           {"label": "End drop is active", "value": "design:activeShape", "text": "End drop",
            "wrong": "{value} is active. Choose End drop in the browser."}
@@ -103,10 +103,10 @@
       ],
       "exercise": {
         "document": "fixtures/p5-enddrop-exercise.fe",
-        "explanation": "A disposable engine loaded your copy and read th = 40.",
+        "explanation": "A disposable engine checked the contact angle, length scale and target V* in your copy.",
         "blanks": [
           {"id": "th", "label": "Contact angle",
-           "check": {"type": "integer", "accept": [40]},
+           "check": {"type": "engine"},
            "feedback": [{"answer": "30", "text": "30 is the template default. The case is 40°."}],
            "solution": "40"},
           {"id": "gap", "label": "Gap energy", "choices": ["0", "1"],
@@ -115,20 +115,24 @@
            "explanation": "gap_constant 1 keeps the gap energy on.",
            "solution": "1"},
           {"id": "lref", "label": "Length scale",
-           "check": {"type": "token", "accept": ["aa*bb", "bb*aa"], "whitespace": "ignore"},
+           "check": {"type": "engine", "whitespace": "ignore"},
            "feedback": [
              {"answer": "aa", "text": "Lref is the geometric mean of both axes, √(a·b)."},
              {"answer": "aa^2", "text": "Lref is the geometric mean of both axes, √(a·b)."}
            ],
            "solution": "aa*bb"},
           {"id": "vstar", "label": "Target V*",
-           "check": {"type": "token", "accept": ["0.5", ".5", "0.50"]},
+           "check": {"type": "engine"},
            "feedback": [{"answer": "0.4905", "text": "0.4905 is the seed volume. fluid_solve ramps it to the vstar you set here."}],
            "solution": "0.5"}
         ],
         "engine": [
-          {"value": "parameters[th].value", "equals": 40, "tolerance": 0, "blank": "th",
-           "wrong": "The engine reads th = {value}. The case is 40°."}
+          {"value": "parameters[th].value", "equals": 40, "tolerance": 1e-9, "blank": "th",
+           "wrong": "The engine reads th = {value}°. The case is 40°."},
+          {"value": "parameters[Lref].value", "equals": 0.9700706920425054, "tolerance": 1e-9, "blank": "lref",
+           "wrong": "The engine reads Lref = {value}. Use the geometric mean √(a·b)."},
+          {"value": "parameters[vstar].value", "equals": 0.5, "tolerance": 1e-9, "blank": "vstar",
+           "wrong": "The engine reads the target V* as {value}. The case uses 0.5."}
         ]
       },
       "success": "The practice copy is the complete Problem 5 case."
