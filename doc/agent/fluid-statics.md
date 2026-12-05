@@ -86,9 +86,30 @@ coordinates, pressures and quantities; the polish then stops, sets
 `solve.outcome` reads `rejected`. The user's `check_increase` setting is saved
 in `gui_polish_guard` and restored; if an error or Stop ends the polish,
 `gui_polish_active` stays 1 and the next `fluid_solve` or `fluid_hessian_polish`
-restores it first. Gap-energy, prism, Zero (vane) and film studies, and
-triple junctions above linear order, skip the polish with a generation
-warning. A rejected or accepted polish is not an equilibrium certificate.
+restores it first; in the GUI, Results offers **Restore check_increase**
+(action `fluid.hessian_restore`, running `fluid_hessian_restore()`) while the
+published `gui_polish_active` is 1. Gap-energy, prism, Zero (vane) and film
+studies, and triple junctions above linear order, skip the polish with a
+generation warning. A rejected or accepted polish is not an equilibrium
+certificate.
+
+The engine refuses mesh operations in the Lagrange model (refine is ERROR
+2199, vertex averaging ERROR 1379, equiangulation is skipped). A Lagrange
+`fluid_solve` therefore runs `quadratic` before its first mesh operation and
+`lagrange 2` after its last one, so the final relaxation, the convergence loop
+and the polish run at Lagrange order. Both conversions keep every coordinate
+and, at fixed coordinates, the energy to 2.5e-16 relative. Lagrange order 2 is
+not uniformly more accurate than quadratic on the templates (see the step-3
+follow-up evidence); gap-energy designs at quadratic or Lagrange order are not
+validated.
+
+`results_get` `walls` adds `angle2_method` (`fit` on linear meshes, `patch` on
+quadratic ones), `angle2_mean`, `angle2_min`, `angle2_max` (degrees) and
+`angle2_unavailable` (catalog 1.36). These second-order contact angles come
+from an explicit listing appended to the report command; generated datafiles
+are unchanged. They are given only for plane and sphere walls, where the
+estimators were validated against the audit, and never for the Lagrange
+model. `angle_mean` stays the facet-normal value that `fluid_report` prints.
 
 ## Channels
 

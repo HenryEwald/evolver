@@ -16,8 +16,12 @@ branch `claude/sleepy-mendel-tq3jau`).
 * **Exclusions.** Gap-energy, prism, zero-vane and film designs, and
   quadratic triple junctions, are excluded with a warning. Defaults are
   unchanged.
-* **R7.** The contact-angle estimators are validated in units but not wired
-  into Results.
+* **R7.** Results and `results_get` (catalog 1.36.0) show the second-order
+  contact angle: fit on linear meshes, patch on quadratic ones, for plane and
+  sphere walls only. On the real engine it reproduces the audit table.
+* **Guard restore.** While the published `gui_polish_active` is 1, Results
+  shows Restore check_increase. It runs `fluid.hessian_restore` through
+  History.
 * **Verification.** The pinned Windows kit reproduced the quadratic 05
   reference and dump/reload, the 12 Newton rejection and the 17 gap-energy
   exclusion. The complete-generator comparison matched the frozen baseline
@@ -25,11 +29,15 @@ branch `claude/sleepy-mendel-tq3jau`).
   real-window routes passed. The full matrix was stopped after the final
   template gate as requested, with 119 of 144 routes started.
   [Windows evidence](validation/2026-12-05-design-mesh-native/checks.txt).
-* **Open.** Lagrange contact-edge refinement hits ERROR 2199 even at
-  zero requested refinement levels. The Windows scratch probe for 05
-  completed by converting to quadratic for mesh operations and back
-  to Lagrange before final relaxation. The generated schedule still
-  needs a validated conversion policy.
+* **Lagrange.** A Lagrange `fluid_solve` converts to quadratic before its
+  first mesh operation and back with `lagrange 2` after its last. Validated on
+  Linux for 01, 02, 05, 06, 07 and 13 and one refinement level. 05 matches the
+  Windows scratch probe to 15 digits. The accuracy against quadratic is mixed.
+  [Follow-up evidence](../fluid/validation/2026-12-05-step-3-followup/README.md).
+* **Open.** Follow-up native gates: pinned-kit rebuild and `bin/` copies,
+  `--verify-fluid-results` and the other affected routes, and resuming the
+  full matrix from the preserved logs. Gap-energy designs at high order
+  disagree with linear (17), so they are not validated.
 
 [Evidence](../fluid/validation/2026-12-05-step-3/README.md).
 

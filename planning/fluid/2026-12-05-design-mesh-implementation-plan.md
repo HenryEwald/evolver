@@ -64,7 +64,7 @@ Check the Results route with older generated files and current files.
 
 **Status (5 December 2026).** Implemented; see the step 1 status above.
 Step 3 added the rejected-Newton stop reason and validated the second-order
-angle estimator (R7). The second-order estimate still needs Results integration.
+angle estimator (R7). The step 3 follow-up added it to Results.
 
 ## 3. Enable guarded high-order statics (R0, R2, R5, R8)
 
@@ -109,12 +109,27 @@ evidence; see [step 3 evidence](validation/2026-12-05-step-3/README.md).
   * 12 is rejected and restored at the seek energy.
   * 17 is excluded, and the guard is restored after a forced ERROR 1604.
 * **R7.** The second-order angle estimators match `angle_est.py` and the
-  audit table. They are not yet in Results.
+  audit table, and Results and `results_get` (catalog 1.36.0) show them for
+  plane and sphere walls (follow-up below).
+* **Windows.** The Windows high-order CLI and dump/reload probes and complete
+  generator-byte comparison are recorded with the
+  [Windows evidence](../gui/validation/2026-12-05-design-mesh-native/checks.txt).
+
+**Follow-up (5 December 2026, Linux).** See the
+[follow-up evidence](validation/2026-12-05-step-3-followup/README.md).
+
+* **Lagrange.** A Lagrange `fluid_solve` converts to quadratic for its mesh
+  operations and back before the final relaxation. The policy was validated
+  on 01, 02, 05, 06, 07 and 13 before the schedule changed.
+* **Guard.** Results offers Restore check_increase while an interrupted polish
+  is pending.
+* **R7.** Results shows the second-order contact angle.
 * **Open.**
-  * A Lagrange solve stops at ERROR 2199 when the schedule refines.
-  * The Windows high-order CLI and dump/reload probes and complete
-    generator-byte comparison are recorded with the
-    [Windows evidence](../gui/validation/2026-12-05-design-mesh-native/checks.txt).
+  * Pinned Windows rebuild, the affected real-window routes and the
+    full-matrix resume.
+  * Lagrange order 2 is not uniformly more accurate than quadratic.
+  * Gap-energy designs at quadratic or Lagrange order disagree with linear
+    (17).
 
 ## 4. Add material-junction diagnostics and improve the lens seed (R9)
 
