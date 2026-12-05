@@ -194,6 +194,35 @@ weed changed topology. Test topology-preserving maintenance independently
 before changing the zero-vane schedule. For accuracy-driven seeding,
 match target volume first, then compare observables at two levels.
 
+**Status (5 December 2026).** The advisory is implemented. The template 15
+and R4 work is measured only, with no change; see
+[step 5 evidence](validation/2026-12-05-step-5/README.md).
+
+* **R11.** `concus_finn` and `concus_finn_marginal` are Info rows for straight
+  seams between two planar wall faces with declared angles.
+  * The margin's sign decided boundedness on the 60° and 90° wedges.
+  * 80 unit checks: box-tank corner, unequal plates, a 60° tube corner,
+    missing angles, obstacles, a dry corner, a curved wall, and all 17
+    templates, none of which reports a row.
+* **R10 (15).** The schedule is unchanged.
+  * The collapse is a free-surface sliver ring at the waist (ρ ≈ 0.19, z ≈ 0),
+    not the wall sheet. The draft counted every vertex as on the wall, because
+    the wall constraint is global.
+  * `V` moves no vertex on this model. `u` switches 3 edges.
+  * No topology-preserving operation keeps the area ratio below 100.
+    Unrestricted `t` drops a vane vertex, and `w` changes χ.
+  * A zero-scale stop never fires: the longest zero run is 40 iterations.
+  * The energy test alone first passes on a stall 1.2% above the polish.
+  * Normal motion throughout reaches E 5.574, against the default's 5.639, but
+    its audit flags vane contact.
+  * Next: repair the waist ring at its source, make averaging effective, and
+    decide between the two states with a hand reference.
+* **R4.** Matching the lens seed's meshed volume to target worked (to 1e-11)
+  but did not help: the same energy error, and worse R2 floor radius, ring
+  height and P1. It was reverted. At about 3e-4, the solve's stopping test
+  leaves the geometry seed-dependent, so observable-based stopping (R2/R6)
+  comes before the rest of R4.
+
 ## 6. Reduce step cost after physics gates pass (R3)
 
 Specialize emitted gravity and tension methods for genuinely fixed

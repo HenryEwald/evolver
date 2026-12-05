@@ -1,5 +1,30 @@
 # Integrated GUI implementation status
 
+Geometric warnings and evidence-based repairs (2026-12-05, plan
+[2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 5,
+branch `claude/youthful-dirac-mqswgt` from f553acb).
+
+* **Checks.** A Concus–Finn corner advisory: `concus_finn` and
+  `concus_finn_marginal` (Info only). They cover straight seams where a liquid
+  lies on two planar wall faces with declared angles. The check was validated
+  on 60° and 90° straight wedges. Curved seams, smooth walls, dry corners,
+  obstacles and undeclared angles are excluded. No template reports it.
+* **Template 15 (R10).** No schedule change.
+  * The collapsing facets are a free-surface sliver ring at the waist, not
+    the wall sheet.
+  * `V` is a no-op on that model, and `u` barely flips. No
+    topology-preserving operation keeps the area ratio below 100.
+  * A zero-scale stop never fires.
+  * The energy test alone passes on a stall.
+  * A normal-motion relax reaches 1.2% lower energy, but its audit flags vane
+    contact.
+* **R4.** Matching the lens seed's meshed volumes to target did not improve
+  accuracy. It was measured and reverted, so template 10 bytes are unchanged.
+* **Open.** Pinned-kit rebuild, `bin/` copies, and the real-window templates
+  route for the new Checks rows. The step-4 items remain open.
+
+[Evidence](../fluid/validation/2026-12-05-step-5/README.md).
+
 Material junctions and the lens seed (2026-12-05, plan
 [2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 4,
 branch `claude/wonderful-davinci-e9j1nm` from 9755d47).
