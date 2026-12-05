@@ -84,7 +84,7 @@ schedule and the emitted energy terms**, not the mesh topology:
    3 500-iteration budget (455 s) and reports unconverged (§9).
 10. **A Hessian polish needs an energy guard, and the engine has one.** One
     or two `hessian_seek` steps clear the 2–6 negative directions left by a
-    short gradient run. An inertia test (`eigenprobe 0`) is not enough: the
+    one-step converge on 05, 07 and 11 (not on 04). An inertia test (`eigenprobe 0`) is not enough: the
     quadratic double bubble reports index 0 and its Newton step still
     climbs. `check_increase on` makes `hessian` restore the coordinates of
     any step that raises the energy (`src/hessian.c:339`). R0 and a guarded
@@ -545,9 +545,104 @@ iterations) shows the mesh collapsing while the liquid moves:
 `fluid_meshmaint` runs every 100 iterations but deletes only short
 interior edges whose ends share exactly two neighbours (`common == 2 and
 valence == 2`). It never repairs the collapsing facets, so the mesh
-condition never holds. Every run spends the full 3 500-iteration budget
+condition never holds. At the end of a traced run, 17 facets are below
+1e-6 in area, of three kinds:
+
+- needles with one edge of 2.3e-5 and two of 0.07;
+- caps whose edges nearly add up (0.0025 + 0.02 ≈ 0.0225);
+- one cluster of three edges of 2–6e-5.
+
+The four shortest edges (2.3e-5 to 5.7e-5) are interior, unfixed and off
+every constraint, so they are not protected. In the cluster their ends
+share three neighbours, so the `common == 2` rule skips them, and edge
+deletion cannot fix a cap at all. Every run spends the full 3 500-iteration budget
 and is reported unconverged. The final relative change is 5.7e-6. That is
 also above 1e-7: the step scale ends at 1e-3–1e-4 on the degenerate mesh.
+
+### 10. Prototype: R0 and a guarded polish in the real generator
+
+[`r0-r2-prototype.patch`](validation/mesh-audit/r0-r2-prototype.patch)
+applies cleanly to this branch (46 added lines in seven files). It adds:
+
+- **R0.** A `ModelDocument` setting `everythingQuantities`, written as the
+  header line `everything_quantities`, saved and read in the model JSON,
+  accepted by the source importer and compared in the editor's settings
+  equality. The generator sets it whenever `mesh.order` is not `linear`.
+- **R2/R8.** A study switch `hessian_polish` (JSON key, default off). After
+  the converge it emits `check_increase on; hessian_seek 1; hessian_seek 1;
+  hessian; hessian; check_increase off`, through the registered actions
+  `evolve.check_increase`, `analysis.hessian_seek` and `analysis.hessian`.
+  The generator refuses it for gap-energy contacts with "study
+  hessian_polish is not available with gap-energy contacts (gap_energy has
+  no Hessian)".
+
+Built into the scratch Linux unit target. Each template was regenerated
+with `{"mesh":{"order":"quadratic"},"study":{"refinements":0,
+"convergence_iterations":1,"hessian_polish":true}}` and loaded by the
+engine **without `-q`**:
+
+| Template | Facets | Time | Rel. err | Observables vs reference | Newton steps rejected |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 01 sessile | 1 120 | 1.0 s | +5.0e-7 | wetted area −0.003 % | 0 |
+| 02 pendant | 960 | 1.1 s | +6.2e-7 | wetted area +0.0004 % | 0 |
+| 05 plate bridge | 1 472 | 1.3 s | +1.4e-7 | wetted areas 0.000 % / +0.0001 % | 0 |
+| 06 rod bridge | 832 | 0.7 s | +2.5e-5 | wetted areas −0.009 % / −0.014 % | 0 |
+| 07 sphere bridge | 1 080 | 3.4 s | −4.7e-7 | pressure +2.5e-6 | 0 |
+| 11 bubble in drop | 7 092 | 6.6 s | +7.1e-7 | — | 2 (at the 1e-10 level) |
+| 13 spline tank | 720 | 1.7 s | +7.1e-6 | — | 0 |
+| 12 double bubble | 1 136 | 0.9 s | +3.5e-4 | volumes within 5e-10 | 2 |
+| 04 drop on sphere | 1 120 | 1.8 s | **+1.4 %** | volume +1.9e-5 | 1 |
+
+- **R0 works.** Every quadratic file carries the header line and loads; no
+  ERROR 1038. Linear designs regenerate unchanged (01 with an empty patch
+  differs from the shipped template only in author ids).
+- **The guard works.** On 12 and 04 the unguarded route diverged to 164 and
+  +465 (§6); here the rising Newton steps are rejected and the state stays
+  at the last seek. The double bubble ends at +3.5e-4 in 0.9 s against the
+  default's +5.4e-4 in 52 s.
+- **The guard does not make 04 accurate.** The drop on a sphere needs a few
+  hundred gradient steps before the polish (§6, R4). A one-step converge is
+  not a safe default for every design: R2 still needs the relax step, or an
+  automatic fallback when the seek scale stays below 1.
+- **Unit tests.** The full `evolver-gui-unit` run (offscreen, logic only,
+  not a graphics check) had, at 209 of about 310 suites, failed only the 13
+  `fluidSiEmissionCompatibility` hash checks (UNIT_STATUS). Those designs are linear without `hessian_polish`, so the
+  prototype's code paths do not run for them. The likely cause is the
+  Linux float formatting difference noted in §1. Confirm on the pinned
+  Windows kit before relying on it. A test that loads a quadratic design
+  in the engine, and the keyword coverage files (`authoring/coverage.csv`,
+  where `everything_quantities` is not yet listed), are still to add.
+  Applying the patch also needs `.claude/skills/evolver-mcp-upkeep` (new
+  design-format key).
+
+### 11. Which default results are jammed ([`mesh-jam.cmd`](validation/mesh-audit/mesh-jam.cmd))
+
+`g 100` from the default end, then one `V; u`, then `g 100` again. The
+final step scale is a cheap detector:
+
+| Template | Scale at the default end | ΔE, `g 100` | ΔE, `V; u` | ΔE, `g 100` after |
+| --- | ---: | ---: | ---: | ---: |
+| 01 sessile | 0.11 | −7.0e-6 | −1.2e-6 | −9.0e-6 |
+| 02 pendant | 0.093 | −9.8e-6 | −1.2e-6 | −1.2e-5 |
+| 05 plate bridge | 0.26 | −8.7e-6 | −3.8e-6 | +6.5e-6 |
+| 06 rod bridge | 0.25 | −5.9e-6 | −1.3e-6 | −3.0e-6 |
+| 07 sphere bridge | 0.19 | −4.0e-6 | −1.5e-5 | −8.6e-7 |
+| 12 double bubble | 0.044 | −9.4e-6 | −2.0e-5 | −8.8e-6 |
+| 04 drop on sphere (2000-step cap) | 0.098 | −7.8e-4 | +1.1e-5 | −7.2e-4 |
+| **10 two-layer** | **1.1e-5** | −1.5e-5 (`g 200`) | −5.8e-5 | **−8.3e-3** (`g 200`) |
+| **13 spline tank** | **7.2e-12** | −6.2e-7 | +3.2e-4 | −4.8e-4 |
+
+- Two templates end with a collapsed step scale. In 10 the mesh upkeep
+  unlocks a large real descent (§8). In 13 it unlocks motion further
+  *below* the reference, because the linear energy there is biased low
+  (§5), so 13 needs quadratic, not more gradient steps.
+- Everywhere else `V; u` changes nothing material: those stops are slow
+  physics on a healthy mesh, which is what the Hessian polish fixes. The
+  drop on a sphere is still descending at 7e-4 per 100 steps when the
+  2000-step cap ends it.
+- Results could flag "step scale collapsed" when the final scale is below
+  about 1e-4 of its typical value. It costs nothing and would have flagged
+  both bad cases.
 
 ## Limitations of the Design page and tools
 
@@ -713,7 +808,8 @@ and closed-form wetted areas, and the reported mean angle must be within
 
 Measured route (§6): generate quadratic with `refinements = 0`, run the
 approach and the final `g 40`, skip the long converge, then `hessian_seek ×2;
-hessian ×2`. On rows 01, 02, 05, 06, 07, 11 and 13 this took 0.8–7.3 s for
+hessian ×2` with the Newton steps guarded by `check_increase` (R8).
+Prototyped as the study switch `hessian_polish` (§10). On rows 01, 02, 05, 06, 07, 11 and 13 this took 0.8–7.3 s for
 +1e-7 to +2.5e-5 energy error and wetted areas within 0.014 %. The shipped
 defaults take 2–73 s for +1e-4 to +4.6e-3 and wetted areas off by
 0.2–2 %.
@@ -804,9 +900,17 @@ indicator: the gap between the two is a cheap local error estimate.
 
 ### R8. Guard the Hessian polish, and keep triple junctions linear for now
 
-- Accept a Hessian step only if the energy falls and the volumes stay within
-  tolerance. On a rise, or on `WARNING 1825` (not positive definite), revert
-  to `hessian_seek` and then to the gradient. Report which path finished.
+- Run the bare Newton steps under `check_increase on`. The engine then
+  restores the coordinates of any `hessian` step that would raise the
+  energy (`src/hessian.c:339`, WARNING 1596); measured on 12 and 04, the
+  energy after the rejected step and a `recalc` matches the one before it
+  to all 12 printed digits.
+  Report which steps were rejected.
+- Do not gate on inertia. At the end of a one-step converge, `eigenprobe 0`
+  finds 2 negative directions on 04, 05 and 07 and 6 on 11; one or two
+  `hessian_seek` steps clear them (except on 04). The quadratic double
+  bubble shows index 0 after two seeks, and its Newton step still climbs
+  from 5.72698 to 5.764.
   On linear meshes against concave curved walls the energy test can favour
   a biased state (template 13, §5), so pair it with an observable check.
 - For designs with a triple junction (double bubble, two-layer tank), run
@@ -848,6 +952,13 @@ and the default stops on the way.
 - Stop when the step scale has been exactly 0 for 100 iterations and report
   it as a stall. That alone saves about 1 500 iterations (≈ 150 s) per fill
   point.
+- Tested and rejected: adding `delete edge where not fixed and length <
+  0.02*hh` and `delete facet where not fixed and area < 0.0005*hh^2` to
+  `fluid_meshmaint`. Around iteration 490 it changed the surface's Euler
+  characteristic from 0 to 2, `fluid_topocheck` aborted the relax, and the
+  run ended in 70 s with a volume error of 1.7e-4. Weeding there has to
+  keep the topology: restrict it to valence-2 interior edges, check χ after
+  each pass, and prefer `u` and `V` on the vane seam.
 
 ## Open items for the next session
 
@@ -904,10 +1015,18 @@ and the default stops on the way.
    be cut 10–50× is a wrong Hessian, not an indefinite one. A shared
    interface alone is not the cause: the quadratic bubble in drop (two
    bodies, one shared interface, no triple junction) takes the full Newton
-   step and then moves only at the 1e-10 level. Suspect the second
-   derivatives at the triple-junction edges and their midpoints. Compare the
-   Hessian with finite differences of the gradient on a small quadratic
-   double bubble. The linear Hessian on
+   step and then moves only at the 1e-10 level. Ruled out so far:
+   - `symmetric_content` (removing it gives the same scales, 0.01–0.36);
+   - `hessian_normal` (off gives index about 940 and scale 5e-5, far
+     worse).
+
+   `hessian_diff on` would compare with a difference Hessian but refuses
+   constrained quantities (ERROR 3902). Suspect the second derivatives at
+   the triple-junction edges and their midpoints, where the normal-motion
+   projection is ambiguous. Next: compare the Hessian with finite
+   differences of the gradient outside the engine (dump coordinates, perturb
+   one triple-junction midpoint, `recalc`, read forces), or test a quadratic
+   double bubble whose triple-junction midpoints are fixed. The linear Hessian on
    the same mesh is fine, and pinning rigid motions does not help. Candidates: triple-junction edge midpoints under
    `hessian_normal`, `symmetric_content` with `everything_quantities` on a
    shared facet, the pole fans. Try `hessian_normal off`, a geodesic seed,
@@ -945,6 +1064,12 @@ REGEN_IN=gui/fluid/templates/02-pendant-drop.fe REGEN_OUT=/tmp/q0c1.fe \
   REGEN_PATCH='{"mesh":{"order":"quadratic"},"study":{"refinements":0,"convergence_iterations":1}}' \
   QT_QPA_PLATFORM=offscreen build-gui/gui/bin/evolver-gui-unit regen
 bin/evolver -q -f $A/generated-then-polish.cmd /tmp/q0c1.fe < /dev/null | grep -E '^PST|wetted_area'
+# §10: apply the prototype in a scratch worktree, rebuild the unit target, then regenerate and load without -q
+git apply $A/r0-r2-prototype.patch
+REGEN_IN=gui/fluid/templates/05-plate-bridge.fe REGEN_OUT=/tmp/r2.fe \
+  REGEN_PATCH='{"mesh":{"order":"quadratic"},"study":{"refinements":0,"convergence_iterations":1,"hessian_polish":true}}' \
+  QT_QPA_PLATFORM=offscreen build-gui/gui/bin/evolver-gui-unit regen
+bin/evolver -x -f $A/prototype-solve.cmd /tmp/r2.fe < /dev/null | grep -E '^PROTO|^BODY|wetted_area|1596'
 # §7: append  dump "/tmp/s.dmp";  to a run, then
 python3 $A/angle_est.py /tmp/s.dmp 1:0,0,-1        # wall label : normal out of the liquid
 python3 $A/angle_est.py /tmp/b.dmp 1:S:0,0,1.441875824822052:-1 3:S:0,0,-1.441875824822052:-1   # sphere walls
