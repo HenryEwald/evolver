@@ -4,11 +4,5 @@ Evolver run faster/slower based on how units were non-dimensionalized: E = 10^6 
 Add tools for dimensionalized equations and optimizing around non-dimensionalization
 
 Add ways to visualize acceleration direction (such as gravity)
-Moving the camera spams the terminal
 
 Issues:
-During the ellipse tube tutorial, I can't find the aspect ratio to change, and the porperties tab gets hidden if I click on other stuff
-Switching pages has a delayed and slighlty broken animation
-moving the camera in the evolve gui shouldn't show up in the history or terminal
-the nav cube has the face labels obscurred and should have the axis combined into into
-the mathview dropdown indicator in the ide covers the text, and should be on by default
