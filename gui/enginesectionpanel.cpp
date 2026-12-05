@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "enginesectionpanel.h"
 #include "viewport.h"
 #include <QDoubleSpinBox>
@@ -15,7 +16,9 @@ QPushButton *smallButton(const QString &text,const QString &tip,QWidget *parent)
 {
     auto b=new QPushButton(text,parent);b->setToolTip(tip);b->setAccessibleName(tip);
     b->setAutoDefault(false);b->setFocusPolicy(Qt::NoFocus);
-    b->setMinimumWidth(0);b->setSizePolicy(QSizePolicy::Minimum,QSizePolicy::Fixed);
+    b->setMinimumWidth(0);
+    Theme::setRole(b,"command");
+    b->setSizePolicy(QSizePolicy::Minimum,QSizePolicy::Fixed);
     return b;
 }
 QDoubleSpinBox *spin(double lo,double hi,int decimals,const QString &name,QWidget *parent)
@@ -108,8 +111,9 @@ EngineSectionPanel::EngineSectionPanel(Viewport *parent):QFrame(parent),viewport
     offset=spin(-1e9,1e9,9,"sectionOffset",this);offset->setToolTip("Signed distance of the plane from the origin along the unit normal, in model units");
     offsetSlider=new QSlider(Qt::Horizontal,this);offsetSlider->setRange(0,kOffsetSteps);offsetSlider->setObjectName("sectionOffsetSlider");
     offsetSlider->setAccessibleName("Section position");
-    auto back=smallButton(QString::fromUtf8("\xE2\x97\x80"),"Move the plane against its normal by 2% of the model size",this);back->setObjectName("sectionNudgeBack");
-    auto fwd=smallButton(QString::fromUtf8("\xE2\x96\xB6"),"Move the plane along its normal by 2% of the model size",this);fwd->setObjectName("sectionNudgeForward");
+    auto back=smallButton(QString(),"Move the plane against its normal by 2% of the model size",this);back->setObjectName("sectionNudgeBack");
+    auto fwd=smallButton(QString(),"Move the plane along its normal by 2% of the model size",this);fwd->setObjectName("sectionNudgeForward");
+    Theme::setRole(back,"command","arrow-left");Theme::setRole(fwd,"command","arrow-right");
     auto centre=smallButton("Centre","Put the plane through the model centre",this);centre->setObjectName("sectionCentre");
     grid->addWidget(new QLabel("Position",this),row,0);grid->addWidget(offsetSlider,row,1,1,3);++row;
     auto exact=new QHBoxLayout;exact->addWidget(back);exact->addWidget(offset,1);exact->addWidget(fwd);exact->addWidget(centre);
@@ -142,6 +146,7 @@ EngineSectionPanel::EngineSectionPanel(Viewport *parent):QFrame(parent),viewport
     grid->addWidget(status,row,0,1,4);++row;
     others=new QLabel(this);others->setWordWrap(true);others->setObjectName("sectionOthersNote");
     clearOthers=smallButton("Clear others","Zero the other engine clip planes so only this section cuts",this);clearOthers->setObjectName("sectionClearOthers");
+    Theme::setRole(clearOthers,"caution");
     grid->addWidget(others,row,0,1,3);grid->addWidget(clearOthers,row,3);++row;
     connect(clearOthers,&QPushButton::clicked,this,[this]{viewport->clearForeignSectionPlanes();});
     for(auto slider:{azimuthSlider,elevationSlider,offsetSlider}) {

@@ -13,19 +13,27 @@
 #include <QDockWidget>
 #include <QPointer>
 #include <QToolBar>
+#include <QTimer>
 #include <QToolButton>
+#include <QPushButton>
+#include <QDialogButtonBox>
+#include <QLineEdit>
+#include <QSizePolicy>
+#include <QHBoxLayout>
 #include <cmath>
 
 namespace {
 const Theme::Tokens dark = {
     "#1b1e24", "#22262e", "#2b3039", "#3a404b", "#e6e9ef", "#a3abb8", "#4c9aff", "#ffd21a", "#7fd3ff", "#f5a524", "#f05252",
     "#2a3140", "#11141a", "#2c323d", "#3d4552", "#e5534b", "#57ab5a", "#539bf5", "#5aa7e6", "#e69a5a",
-    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#3ecf8e"
+    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#3ecf8e",
+    "#ff7b72"
 };
 const Theme::Tokens light = {
     "#f3f4f6", "#ffffff", "#e9ecf0", "#c9ced6", "#1b1f24", "#5b6472", "#0a66d8", "#c98a00", "#0b7bc0", "#b26a00", "#c62828",
     "#e8edf4", "#c3ccd8", "#c9d1dc", "#a9b4c3", "#c62828", "#2e7d32", "#1565c0", "#2f7fc4", "#c4702f",
-    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#147d4c"
+    "#b07fe0", "#e5534b", "#39c5bb", "#539bf5", "#e0c341", "#f08a24", "#147d4c",
+    "#b3261e"
 };
 std::optional<Theme::Scheme> overrideScheme;
 }
@@ -52,11 +60,16 @@ namespace {
 class FocusRing : public QObject {
 public:
     using QObject::QObject;
-    QPointer<QToolButton> target;
+    QPointer<QAbstractButton> target;
     bool painting = false;
-    static bool styledElsewhere(const QToolButton *b)
+    // D-253: a role button has no :focus rule of its own (a style sheet border
+    // cannot be 1.5 px, nor wait for keyboard navigation), so it takes this ring
+    // too; a primary button's ring is the text colour, since accent on accent
+    // would not show.
+    static bool styledElsewhere(const QAbstractButton *b)
     {
-        if (b->property("workspaceButton").toBool() || b->property("primaryAction").toBool()) return true;
+        if (!b->property("role").toString().isEmpty()) return false;
+        if (b->property("workspaceButton").toBool()) return true;
         const auto bar = qobject_cast<const QToolBar *>(b->parentWidget());
         return bar && bar->objectName() == QLatin1String("evolveDrawer");
     }
@@ -64,8 +77,8 @@ public:
     {
         if (target) { target->removeEventFilter(this); target->update(); }
         target = nullptr;
-        auto b = qobject_cast<QToolButton *>(now);
-        if (!b || styledElsewhere(b)) return;
+        auto b = qobject_cast<QAbstractButton *>(now);
+        if (!b || (!qobject_cast<QToolButton *>(b) && b->property("role").toString().isEmpty()) || styledElsewhere(b)) return;
         target = b;
         b->installEventFilter(this);
         b->update();
@@ -82,12 +95,186 @@ public:
         painting = false;
         QPainter p(b);
         p.setRenderHint(QPainter::Antialiasing, true);
-        p.setPen(QPen(Theme::tokens(Theme::current()).accent, 1.5));
+        const auto &t = Theme::tokens(Theme::current());
+        const bool filled = b->property("role").toString() == QLatin1String("primary") || b->property("primaryAction").toBool();
+        p.setPen(QPen(filled ? t.text : t.accent, 1.5));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(QRectF(b->rect()).adjusted(1, 1, -1, -1), 3, 3);
         return true;
     }
 };
+}
+
+namespace {
+QColor blend(const QColor &under, const QColor &over, double a)
+{
+    return QColor::fromRgbF(under.redF() * (1 - a) + over.redF() * a, under.greenF() * (1 - a) + over.greenF() * a,
+                            under.blueF() * (1 - a) + over.blueF() * a);
+}
+// D-253: the accent a hover moves to, toward the text colour (lighter in Dark,
+// darker in Light) so the readable ink keeps its contrast.
+// Light's warning token is 3.9:1 on the window; as text it is pulled toward the ink.
+QColor warningInk(Theme::Scheme s, const Theme::Tokens &t) { return s == Theme::Scheme::Light ? blend(t.warning, t.text, 0.25) : t.warning; }
+QColor accentHover(const Theme::Tokens &t) { return blend(t.accent, t.text, 0.17); }
+QColor raisedHover(Theme::Scheme s, const Theme::Tokens &t) { return s == Theme::Scheme::Dark ? t.raised.lighter(120) : t.raised.darker(106); }
+QColor borderHover(Theme::Scheme s, const Theme::Tokens &t) { return s == Theme::Scheme::Dark ? t.border.lighter(128) : t.border.darker(118); }
+
+// D-253 button roles. Every colour is a token or a blend of tokens, so Light
+// follows Dark. Sizes: 28 px tall (26 px contents plus a 1 px border), radius 4,
+// 12 px padding on the text side and 10 px on the icon side.
+QString roleStyleSheet(Theme::Scheme scheme)
+{
+    const auto &t = Theme::tokens(scheme);
+    const QColor sel = Theme::selectedFill(scheme), ink = Theme::readableOn(t.accent),
+                 hover = accentHover(t), hoverInk = Theme::readableOn(hover),
+                 cautionEdge = blend(t.panel, t.cautionText, 0.30), cautionHover = blend(t.panel, t.cautionText, 0.12);
+    auto both = [](const QString &sel) {
+        QStringList out;
+        for (const auto &part : sel.split(',')) {
+            const QString p = part.trimmed();
+            out << "QPushButton" + p << "QToolButton" + p;
+        }
+        return out.join(", ");
+    };
+    QString css;
+    auto rule = [&](const QString &selector, const QString &body) { css += both(selector) + " { " + body + " }"; };
+    const QString base = "border-radius: 4px; min-height: 26px; padding: 0px 12px; outline: none;";
+    // Shared box and spacing; the icon side has 10 px.
+    rule("[role]", base);
+    // Shown: 10 px on the icon side, 12 px on the label side. Qt reserves 4 px
+    // after the icon but draws the label 2 px after it (flush when the icon
+    // trails), and a QToolButton adds 2 px before the icon and 9 after the
+    // label; the values below are those measured offsets taken out. Right-to-left
+    // buttons (trailing icon) mirror QSS padding, so padding-left is their icon side.
+    css += "QPushButton[role][iconSide=\"leading\"] { padding-left: 10px; padding-right: 9px; }"
+           "QPushButton[role][iconSide=\"trailing\"] { padding-left: 10px; padding-right: 8px; }";
+    // The pinned Windows kit places the tool-button content 3 px farther left.
+#ifdef Q_OS_WIN
+    const auto toolPadding = "padding-left: 11px; padding-right: 0px;";
+#else
+    const auto toolPadding = "padding-left: 8px; padding-right: 3px;";
+#endif
+    css += QString("QToolButton[role][iconSide=\"leading\"], QToolButton[role][iconSide=\"trailing\"] { %1 }")
+               .arg(QLatin1String(toolPadding));
+    // A QToolButton's size hint adds 3 px of height over the style sheet box;
+    // role tool buttons keep the 28 px row of push buttons.
+    css += "QToolButton[role] { max-height: 26px; }";
+    rule("[role][iconOnly=\"true\"]", "padding: 0px; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px;");
+    // primary (and the D-244 strip's primaryAction alias)
+    css += QString("QPushButton[role=\"primary\"], QToolButton[role=\"primary\"], QToolButton[primaryAction=\"true\"]"
+                   " { color: %1; background: %2; border: 1px solid %2; font-weight: 600; %3 }")
+               .arg(ink.name(), t.accent.name(), base);
+    css += QString("QPushButton[role=\"primary\"]:hover, QToolButton[role=\"primary\"]:hover, QToolButton[primaryAction=\"true\"]:hover"
+                   " { color: %1; background: %2; border-color: %3; }")
+               .arg(hoverInk.name(), hover.name(), t.text.name());
+    css += QString("QPushButton[role=\"primary\"]:pressed, QToolButton[role=\"primary\"]:pressed, QToolButton[primaryAction=\"true\"]:pressed"
+                   " { background: %1; }").arg(t.accent.name());
+    css += QString("QPushButton[role=\"primary\"]:disabled, QToolButton[role=\"primary\"]:disabled, QToolButton[primaryAction=\"true\"]:disabled"
+                   " { color: %1; background: transparent; border-color: %2; }")
+               .arg(t.mutedText.name(), t.border.name());
+    // The alias keeps the D-244 strip button's size (it sits in the Design
+    // ribbon, a reference surface); only its ink changes, for 4.5:1 on the accent.
+    css += "QToolButton[primaryAction=\"true\"] { min-height: 0px; padding: 3px 10px; }";
+    // command
+    rule("[role=\"command\"]", QString("color: %1; background: %2; border: 1px solid transparent;").arg(t.text.name(), t.raised.name()));
+    rule("[role=\"command\"]:hover", QString("background: %1; border-color: %2;").arg(raisedHover(scheme, t).name(), borderHover(scheme, t).name()));
+    rule("[role=\"command\"]:pressed, [role=\"command\"]:checked", QString("background: %1;").arg(sel.name()));
+    rule("[role=\"command\"]:disabled", QString("color: %1; background: %2;").arg(t.mutedText.name(), t.panel.name()));
+    rule("[role=\"command\"][listRow=\"true\"]", "text-align: left;");
+    // apply: a suffix fused to its field
+    rule("[role=\"apply\"]", QString("color: %1; background: %2; border: 1px solid %3; border-top-left-radius: 0px; border-bottom-left-radius: 0px;"
+                                     " min-height: 0px; padding: 0px 8px;")
+                                 .arg(t.mutedText.name(), t.raised.name(), t.border.name()));
+    rule("[role=\"apply\"][dirty=\"true\"]", QString("color: %1; background: %2; border-color: %3; font-weight: 600; padding-left: 8px; padding-right: 10px;")
+                                               .arg(t.text.name(), sel.name(), t.accent.name()));
+    rule("[role=\"apply\"]:hover", QString("color: %1; border-color: %2;").arg(t.text.name(), borderHover(scheme, t).name()));
+    rule("[role=\"apply\"][dirty=\"true\"]:hover", QString("border-color: %1;").arg(t.accent.name()));
+    rule("[role=\"apply\"]:disabled", QString("color: %1; background: %2; border-color: %3;").arg(t.mutedText.name(), t.panel.name(), t.border.name()));
+    css += QString("QLineEdit[applyField=\"true\"] { background: %1; color: %2; border: 1px solid %3; border-right: none;"
+                   " border-top-left-radius: 4px; border-bottom-left-radius: 4px; border-top-right-radius: 0px; border-bottom-right-radius: 0px;"
+                   " padding: 2px 6px; selection-background-color: %4; }"
+                   "QLineEdit[applyField=\"true\"]:focus { border-color: %4; }"
+                   "QLineEdit[applyField=\"true\"][dirty=\"true\"] { border-color: %4; }"
+                   "QLineEdit[applyField=\"true\"]:disabled { color: %5; }")
+               .arg(t.panel.name(), t.text.name(), t.border.name(), t.accent.name(), t.mutedText.name());
+    // segment: as the designRibbonTabs task tabs
+    rule("[role=\"segment\"]", QString("color: %1; background: transparent; border: none; border-bottom: 2px solid transparent;"
+                                       " border-radius: 0px; min-height: 24px;").arg(t.mutedText.name()));
+    // Tool-button segments (filters, find toggles) sit in dense rows; QToolButton
+    // adds its own 3 px a side, so 6 px shows about the tab padding.
+    css += "QToolButton[role=\"segment\"] { padding: 0px 6px; }";
+    rule("[role=\"segment\"]:hover", QString("color: %1; background: %2;").arg(t.text.name(), t.raised.name()));
+    rule("[role=\"segment\"]:checked", QString("color: %1; font-weight: 600; border-bottom-color: %2;").arg(t.text.name(), t.accent.name()));
+    rule("[role=\"segment\"]:disabled", QString("color: %1;").arg(t.mutedText.name()));
+    // caution: outlined, never filled
+    rule("[role=\"caution\"]", QString("color: %1; background: transparent; border: 1px solid %2;").arg(t.cautionText.name(), cautionEdge.name()));
+    rule("[role=\"caution\"]:hover", QString("background: %1; border-color: %2;").arg(cautionHover.name(), t.cautionText.name()));
+    rule("[role=\"caution\"]:pressed", QString("background: %1;").arg(blend(t.panel, t.cautionText, 0.16).name()));
+    rule("[role=\"caution\"]:disabled", QString("color: %1; border-color: %2;").arg(t.mutedText.name(), t.border.name()));
+    // help: quiet
+    rule("[role=\"help\"]", QString("color: %1; background: transparent; border: 1px solid transparent;").arg(t.mutedText.name()));
+    rule("[role=\"help\"]:hover", QString("color: %1; background: %2;").arg(t.text.name(), t.raised.name()));
+    rule("[role=\"help\"]:checked", QString("color: %1; background: %2;").arg(t.text.name(), sel.name()));
+    // Joined boxes (Load + | Load -): square inner corners and one seam.
+    rule("[role][joined=\"left\"]", QString("border-top-right-radius: 0px; border-bottom-right-radius: 0px; border-right: 1px solid %1;").arg(t.border.name()));
+    rule("[role][joined=\"right\"]", "border-top-left-radius: 0px; border-bottom-left-radius: 0px;");
+    // Compact quiet buttons (Editor breadcrumbs) keep their old size and no menu arrow.
+    rule("[role][compact=\"true\"]", "min-height: 0px; padding: 1px 3px; border: none;");
+    css += "QToolButton[role][compact=\"true\"]::menu-indicator { image: none; width: 0px; }";
+    // Status-bar buttons (camera Commit, Design checks) sit in the bar's chip row.
+    // QStatusBar sizes itself from hidden permanent widgets too, so a full-height
+    // button there would grow the bar in every workspace.
+    css += "QStatusBar QPushButton[role] { min-height: 0px; padding-top: 0px; padding-bottom: 0px; }";
+    // Menu buttons keep a small indicator, not Fusion's bevelled arrow box.
+    css += "QPushButton[role]::menu-indicator { subcontrol-position: right center; subcontrol-origin: padding; left: -2px; }";
+    // Group captions, as the ribbon group labels.
+    css += QString("QLabel[groupCaption=\"true\"] { color: %1; font-size: 10.5px; font-weight: 600; }").arg(t.mutedText.name());
+    // Tones for small status chips (Design checks).
+    rule("[role][tone=\"error\"]", QString("color: %1;").arg(t.cautionText.name()));
+    rule("[role][tone=\"warning\"]", QString("color: %1;").arg(warningInk(scheme, t).name()));
+    css += QString("QLabel[tone=\"error\"] { color: %1; }"
+                   "QLabel[tone=\"warning\"] { color: %2; }"
+                   "QLabel[tone=\"muted\"] { color: %3; }")
+               .arg(t.cautionText.name(), warningInk(scheme, t).name(), t.mutedText.name());
+    // Stability tabs, as designRibbonTabs.
+    css += QString("QTabBar[accentTabs=\"true\"]::tab { color: %1; background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 10px; }"
+                   "QTabBar[accentTabs=\"true\"]::tab:hover { color: %2; background: %3; }"
+                   "QTabBar[accentTabs=\"true\"]::tab:selected { color: %2; font-weight: 600; border-bottom-color: %4; }")
+               .arg(t.mutedText.name(), t.text.name(), t.raised.name(), t.accent.name());
+    return css;
+}
+}
+
+QList<Theme::RolePair> Theme::roleTextPairs(Scheme scheme)
+{
+    const auto &t = tokens(scheme);
+    const QColor sel = selectedFill(scheme), hover = accentHover(t);
+    QList<RolePair> out{
+        {"primary", "idle", readableOn(t.accent), t.accent},
+        {"primary", "hover", readableOn(hover), hover},
+        {"command", "idle", t.text, t.raised},
+        {"command", "hover", t.text, raisedHover(scheme, t)},
+        {"command", "checked", t.text, sel},
+        {"apply", "idle", t.mutedText, t.raised},
+        {"apply", "hover", t.text, t.raised},
+        {"apply", "dirty", t.text, sel},
+        {"segment", "checked", t.text, t.panel},
+        {"segment", "hover", t.text, t.raised},
+        {"caution", "hover", t.cautionText, blend(t.panel, t.cautionText, 0.12)},
+        {"caution", "pressed", t.cautionText, blend(t.panel, t.cautionText, 0.16)},
+        {"help", "hover", t.text, t.raised},
+        {"help", "checked", t.text, sel},
+    };
+    // Transparent states take the ground they sit on: a dock panel or the window.
+    const QList<std::pair<QColor, QString>> grounds{{t.panel, "panel"}, {t.window, "window"}};
+    for (const auto &[ground, where] : grounds) {
+        out << RolePair{"segment", "idle on " + where, t.mutedText, ground}
+            << RolePair{"caution", "idle on " + where, t.cautionText, ground}
+            << RolePair{"help", "idle on " + where, t.mutedText, ground}
+            << RolePair{"tone=warning", "on " + where, warningInk(scheme, t), ground}
+            << RolePair{"groupCaption", "on " + where, t.mutedText, ground};
+    }
+    return out;
 }
 
 void Theme::apply(QApplication &app)
@@ -185,13 +372,9 @@ void Theme::apply(QApplication &app)
         "QLabel[documentState=\"true\"][tone=\"warning\"] { color: %1; border-color: %5; }"
         "QLabel[documentState=\"true\"][tone=\"good\"] { color: %1; border-color: %4; }"
         "QWidget#designDocumentStrip { border-bottom: 1px solid %3; }"
-        "QToolButton[finishSketch=\"true\"] { color: %6; font-weight: 600; }"
-        // D-244 stage 5: Apply and open Evolve is the strip's one filled action.
-        "QToolButton[primaryAction=\"true\"] { color: white; background: %4; border: 1px solid %4; border-radius: 4px; padding: 3px 10px; font-weight: 600; }"
-        "QToolButton[primaryAction=\"true\"]:hover { background: %4; border-color: %1; }"
-        "QToolButton[primaryAction=\"true\"]:focus { border: 2px solid %1; }"
-        "QToolButton[primaryAction=\"true\"]:disabled { color: %2; background: transparent; border-color: %3; }")
+        "QToolButton[finishSketch=\"true\"] { color: %6; font-weight: 600; }")
         .arg(t.text.name(),t.mutedText.name(),t.border.name(),t.accent.name(),t.warning.name(),t.finish.name())+
+        roleStyleSheet(current())+
         // D-252: while a SelectionIndicator travels to a control, that
         // control's resting mark is hidden; at rest these rules never match.
         QString("QWidget#workspaceBar QToolButton[workspaceButton=\"true\"][motionTransit=\"true\"]:checked { background: transparent; }"
@@ -207,7 +390,7 @@ void Theme::apply(QApplication &app)
         }
         const auto name=widget->property("themeIcon").toString();
         if(!name.isEmpty()) {
-            if(auto button=qobject_cast<QAbstractButton *>(widget))button->setIcon(icon(name));
+            if(auto button=qobject_cast<QAbstractButton *>(widget))themed(button,name);
             if(auto label=qobject_cast<QLabel *>(widget))label->setPixmap(icon(name).pixmap(16,16));
             if(auto dock=qobject_cast<QDockWidget *>(widget))dock->setWindowIcon(icon(name));
         }
@@ -283,8 +466,276 @@ void Theme::themed(QAction *action, const QString &name)
     action->setIcon(icon(name));
 }
 
+namespace {
+// The icon of a role button: coloured for the role, with checked (On) pixmaps
+// in the text colour for checkable roles, and 2 px of transparent margin on the
+// label side so the fixed 4 px Qt leaves between icon and text becomes the
+// 6 px D-253 asks for.
+// Pads an icon with transparent columns on the label side. Qt's style-sheet
+// buttons draw the label about 2 px after the icon (0 px with the icon
+// trailing) whatever the style says, so the 6 px gap is carried by the pixmap.
+QIcon padIcon(const QIcon &icon, int pad, bool trailing)
+{
+    QIcon result;
+    for (int size : {16, 20, 24})
+        for (qreal dpr : {1.0, 1.5, 2.0, 3.0})
+            for (auto state : {QIcon::Off, QIcon::On}) {
+                const QPixmap glyph = icon.pixmap(QSize(size, size), dpr, QIcon::Normal, state);
+                QPixmap padded(QSize(size + pad, size) * dpr);
+                padded.fill(Qt::transparent);
+                padded.setDevicePixelRatio(dpr);
+                QPainter p(&padded);
+                p.drawPixmap(QPointF(trailing ? pad : 0, 0), glyph);
+                p.end();
+                result.addPixmap(padded, QIcon::Normal, state);
+            }
+    return result;
+}
+
+// The label-side pad for a role button with an icon and a label, measured on
+// Qt 6 Fusion with the role style sheet: leading icons get 4 (2 drawn + 4 =
+// 6 px), trailing push buttons 5 (Qt draws the label flush), list rows 2
+// (text-align: left keeps Qt's 4 px).
+int labelPad(const QAbstractButton *button)
+{
+    if (button->property("listRow").toBool()) return 2;
+    if (button->property("iconSide").toString() == QLatin1String("trailing")) return qobject_cast<const QPushButton *>(button) ? 5 : 4;
+    return 4;
+}
+
+QIcon roleIcon(const QString &name, const QString &role, bool idleApply, int pad, bool trailing)
+{
+    const auto scheme = Theme::current();
+    const auto &t = Theme::tokens(scheme);
+    QColor normal = t.text, on = t.text;
+    if (role == QLatin1String("primary")) normal = on = Theme::readableOn(t.accent);
+    else if (role == QLatin1String("caution")) normal = on = t.cautionText;
+    else if (role == QLatin1String("segment") || role == QLatin1String("help")) normal = t.mutedText;
+    else if (role == QLatin1String("apply") && idleApply) normal = t.mutedText;
+    const QIcon a = Theme::icon(name, normal), b = Theme::icon(name, on);
+    if (pad <= 0) {
+        if (normal == on) return a;
+        QIcon both;
+        for (int size : {16, 20, 24})
+            for (qreal dpr : {1.0, 1.5, 2.0, 3.0}) {
+                both.addPixmap(a.pixmap(QSize(size, size), dpr), QIcon::Normal, QIcon::Off);
+                both.addPixmap(b.pixmap(QSize(size, size), dpr), QIcon::Normal, QIcon::On);
+            }
+        return both;
+    }
+    QIcon both;
+    for (int size : {16, 20, 24})
+        for (qreal dpr : {1.0, 1.5, 2.0, 3.0}) {
+            both.addPixmap(a.pixmap(QSize(size, size), dpr), QIcon::Normal, QIcon::Off);
+            both.addPixmap(b.pixmap(QSize(size, size), dpr), QIcon::Normal, QIcon::On);
+        }
+    return padIcon(both, pad, trailing);
+}
+
+void repolish(QWidget *w)
+{
+    w->style()->unpolish(w);
+    w->style()->polish(w);
+    w->update();
+}
+
+void refreshRoleIcon(QAbstractButton *button)
+{
+    const QString name = button->property("themeIcon").toString();
+    if (name.isEmpty()) return;
+    const QString role = button->property("role").toString();
+    if (role.isEmpty()) {
+        // The primaryAction alias: the primary ink, Qt's own spacing (reference geometry).
+        button->setIcon(button->property("primaryAction").toBool() ? roleIcon(name, QStringLiteral("primary"), false, 0, false)
+                                                                   : Theme::icon(name));
+        return;
+    }
+    const bool hasText = !button->text().isEmpty();
+    const bool trailing = button->property("iconSide").toString() == QLatin1String("trailing");
+    const int edge = qMax(16, button->iconSize().height()), pad = hasText ? labelPad(button) : 0;
+    button->setIcon(roleIcon(name, role, !button->property("dirty").toBool(), pad, trailing));
+    button->setIconSize(QSize(edge + pad, edge));
+}
+}
+
+namespace {
+// A tool button showing its default action takes the action's icon on every
+// change of the action; the padded copy is put back after Qt has done so.
+void padActionIcon(QToolButton *tool)
+{
+    auto *action = tool->defaultAction();
+    if (!action || action->icon().isNull() || tool->text().isEmpty() || tool->property("role").toString().isEmpty()) return;
+    if (tool->property("iconSide").toString().isEmpty()) {
+        tool->setProperty("iconSide", QStringLiteral("leading"));
+        tool->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        repolish(tool);
+    }
+    const int pad = labelPad(tool);
+    tool->setIcon(padIcon(action->icon(), pad, tool->property("iconSide").toString() == QLatin1String("trailing")));
+    tool->setIconSize(QSize(16 + pad, 16));
+}
+}
+
 void Theme::themed(QAbstractButton *button, const QString &name)
 {
     button->setProperty("themeIcon", name);
-    button->setIcon(icon(name));
+    refreshRoleIcon(button);
+}
+
+void Theme::setRole(QAbstractButton *button, const QString &role, const QString &iconName)
+{
+    if (!button) return;
+    button->setProperty("role", role);
+    auto tool = qobject_cast<QToolButton *>(button);
+    if (!iconName.isEmpty()) {
+        if (button->property("iconSide").toString() != QLatin1String("trailing"))
+            button->setProperty("iconSide", button->text().isEmpty() ? QString() : QStringLiteral("leading"));
+        if (tool && !button->text().isEmpty()) tool->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        if (button->iconSize().height() > 16 || button->iconSize().height() < 16) button->setIconSize(QSize(16, 16));
+    }
+    if (tool && iconName.isEmpty() && tool->toolButtonStyle() == Qt::ToolButtonIconOnly && !tool->text().isEmpty()
+        && tool->icon().isNull())
+        tool->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    const bool iconOnly = !iconName.isEmpty() && button->text().isEmpty();
+    button->setProperty("iconOnly", iconOnly);
+    if (tool) tool->setAutoRaise(false);
+    if (auto push = qobject_cast<QPushButton *>(button)) push->setFlat(false);
+    // Natural width in rows; only list rows stretch.
+    auto policy = button->sizePolicy();
+    if (button->property("listRow").toBool()) policy.setHorizontalPolicy(QSizePolicy::Expanding);
+    else if (role != QLatin1String("apply")) policy.setHorizontalPolicy(QSizePolicy::Maximum);
+    button->setSizePolicy(policy);
+    if (iconOnly && role == QLatin1String("help")) button->setFixedSize(28, 28);
+    if (tool && iconName.isEmpty() && tool->defaultAction()) {
+        // The action's icon may be themed later (Shell sets the chrome icons after the panels).
+        padActionIcon(tool);
+        if (!tool->property("roleActionIcon").toBool()) {
+            tool->setProperty("roleActionIcon", true);
+            QObject::connect(tool->defaultAction(), &QAction::changed, tool,
+                             [tool] { QTimer::singleShot(0, tool, [tool] { padActionIcon(tool); }); });
+        }
+    }
+    if (!iconName.isEmpty()) themed(button, iconName);
+    else if (!button->property("themeIcon").toString().isEmpty()) refreshRoleIcon(button);
+    repolish(button);
+}
+
+void Theme::setListRow(QAbstractButton *button, const QString &iconName)
+{
+    button->setProperty("listRow", true);
+    setRole(button, QStringLiteral("command"), iconName);
+}
+
+void Theme::setTrailingIcon(QAbstractButton *button, const QString &iconName)
+{
+    button->setProperty("iconSide", QStringLiteral("trailing"));
+    button->setLayoutDirection(Qt::RightToLeft);
+    if (auto tool = qobject_cast<QToolButton *>(button)) tool->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    if (button->property("role").toString().isEmpty()) button->setProperty("role", QStringLiteral("command"));
+    setRole(button, button->property("role").toString(), iconName);
+}
+
+void Theme::styleButtonBox(QDialogButtonBox *box)
+{
+    if (!box) return;
+    for (auto button : box->buttons()) {
+        // The platform's stock icons (Linux styles add them, Windows does not)
+        // are not Lucide and are not spaced; a role icon is set by name instead.
+        if (button->property("themeIcon").toString().isEmpty()) button->setIcon(QIcon());
+        switch (box->buttonRole(button)) {
+        case QDialogButtonBox::AcceptRole:
+        case QDialogButtonBox::YesRole:
+        case QDialogButtonBox::ApplyRole:
+            setRole(button, QStringLiteral("primary"));
+            break;
+        case QDialogButtonBox::DestructiveRole:
+            setRole(button, QStringLiteral("caution"));
+            break;
+        case QDialogButtonBox::HelpRole:
+            setRole(button, QStringLiteral("help"));
+            break;
+        default:
+            setRole(button, QStringLiteral("command"));
+        }
+    }
+    // A box with several accept-like buttons keeps one filled: the first in
+    // the platform order (D-253, one primary per dialog).
+    bool seen = false;
+    for (auto button : box->buttons()) {
+        if (button->property("role").toString() != QLatin1String("primary")) continue;
+        if (seen) setRole(button, QStringLiteral("command"));
+        seen = true;
+    }
+}
+
+namespace {
+void markDirty(QLineEdit *field, QAbstractButton *apply)
+{
+    const QVariant published = field->property("published");
+    // With nothing published yet, any typed value is a pending edit.
+    const bool dirty = published.isValid() ? field->text() != published.toString() : !field->text().isEmpty();
+    if (field->property("dirty").toBool() == dirty && apply->property("dirty").isValid()) return;
+    field->setProperty("dirty", dirty);
+    apply->setProperty("dirty", dirty);
+    apply->setText(dirty ? QStringLiteral("Apply") : QString());
+    if (auto tool = qobject_cast<QToolButton *>(apply))
+        tool->setToolButtonStyle(dirty ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
+    apply->setProperty("iconSide", dirty ? QStringLiteral("leading") : QString());
+    refreshRoleIcon(apply);
+    repolish(field);
+    repolish(apply);
+}
+}
+
+void Theme::bindApply(QLineEdit *field, QAbstractButton *apply)
+{
+    if (!field || !apply) return;
+    const QString name = apply->accessibleName().isEmpty()
+        ? (field->accessibleName().isEmpty() ? QStringLiteral("Apply") : "Apply " + field->accessibleName())
+        : apply->accessibleName();
+    apply->setAccessibleName(name);
+    if (apply->toolTip().isEmpty()) apply->setToolTip(name);
+    field->setProperty("applyField", true);
+    apply->setProperty("applyFor", QVariant::fromValue<QObject *>(field));
+    apply->setText(QString());
+    apply->setProperty("role", QStringLiteral("apply"));
+    apply->setProperty("themeIcon", QStringLiteral("check"));
+    auto policy = apply->sizePolicy();
+    policy.setHorizontalPolicy(QSizePolicy::Fixed);
+    policy.setVerticalPolicy(QSizePolicy::Expanding);   // the field's height
+    apply->setSizePolicy(policy);
+    if (auto push = qobject_cast<QPushButton *>(apply)) push->setAutoDefault(false);
+    apply->setIconSize(QSize(16, 16));
+    QObject::connect(field, &QLineEdit::textChanged, apply, [field, apply] { markDirty(field, apply); });
+    apply->setProperty("dirty", QVariant());
+    markDirty(field, apply);
+    repolish(field);
+}
+
+QWidget *Theme::fusedRow(QLineEdit *field, QAbstractButton *apply)
+{
+    auto row = new QWidget;
+    auto layout = new QHBoxLayout(row);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(field, 1);
+    layout->addWidget(apply);
+    bindApply(field, apply);
+    return row;
+}
+
+void Theme::setPublished(QLineEdit *field, const QString &value)
+{
+    field->setProperty("published", value);
+    // textChanged may not fire (the text already equals the value): re-evaluate.
+    for (auto apply : field->parentWidget() ? field->parentWidget()->findChildren<QAbstractButton *>() : QList<QAbstractButton *>())
+        if (apply->property("role").toString() == QLatin1String("apply") && apply->property("applyFor").value<QObject *>() == field)
+            markDirty(field, apply);
+}
+
+void Theme::setCaption(QLabel *label, const QString &text)
+{
+    label->setText(text.toUpper());
+    label->setProperty("groupCaption", true);
+    repolish(label);
 }

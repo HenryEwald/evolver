@@ -16,6 +16,333 @@
 #include <QWindow>
 #include <QtTest/QTest>
 #include <cmath>
+#include <functional>
+#include <QtMath>
+#include <QAction>
+#include <QApplication>
+#include <QTabWidget>
+#include "criticalpanel.h"
+#include "ribbon.h"
+#include "theme.h"
+#include "workspacechrome.h"
+#include "ide/editorworkspace.h"
+#include "tutorial/player.h"
+
+// D-253 button roles: before/after evidence. This block is the same in the
+// pre-change capture build, so it reads only object names that both builds have.
+namespace ButtonRoleEvidence {
+inline bool openLessonPanel(Shell &shell)
+{
+    Tutorial::PresentationScope panel("panel");
+    return shell.openTutorial(":/tutorials/evolve-first-run.json");
+}
+inline QString schemeName(int i) { return i == 1 ? "dark" : "light"; }
+inline QString scaleName(QWidget *w) { return QString::number(w->devicePixelRatioF(), 'g', 3); }
+inline void pump(int ms = 250) { QTest::qWait(ms); }
+// The Theme menu's own actions (themeScheme1 = Dark, themeScheme2 = Light).
+inline bool useScheme(Shell &shell, int i)
+{
+    auto *a = shell.findChild<QAction *>("themeScheme" + QString::number(i));
+    if (a) a->trigger();
+    pump(300);
+    return a != nullptr;
+}
+inline QRect around(QWidget *in, const QList<QWidget *> &parts, int margin)
+{
+    QRect r;
+    for (auto *w : parts)
+        if (w && w->isVisible()) r |= QRect(w->mapTo(in, QPoint(0, 0)), w->size());
+    return r.adjusted(-margin, -margin, margin, margin).intersected(in->rect());
+}
+// Floats a dock at a fixed logical size, so its grab shows the whole panel
+// whatever room the window left it; restore() docks it again.
+struct Floated {
+    QDockWidget *dock = nullptr; bool wasFloating = false;
+    explicit Floated(QDockWidget *d, QSize size) : dock(d)
+    {
+        if (!dock) return;
+        wasFloating = dock->isFloating();
+        dock->setFloating(true); dock->show(); dock->resize(size); dock->raise();
+        pump(400);
+    }
+    ~Floated() { if (dock) { dock->setFloating(wasFloating); pump(150); } }
+};
+// Saves <surface>-<scheme>@<scale>.png for each surface into dir and returns the ribbon grab.
+inline QImage capture(Shell &shell, const QString &dir, int scheme, const std::function<bool()> &ready, QStringList *saved)
+{
+    QDir().mkpath(dir);
+    const QString tag = "-" + schemeName(scheme) + "@" + scaleName(&shell) + ".png";
+    auto save = [&](const QString &name, const QPixmap &p) { if (!p.isNull() && p.save(dir + "/" + name + tag)) *saved << name + tag; };
+    QImage ribbon;
+    // Design: ribbon (reference) and the study card.
+    shell.selectWorkspace(Shell::Workspace::Design); ready(); pump(400);
+    if (shell.ribbon) { auto p = shell.ribbon->grab(); ribbon = p.toImage(); save("design-ribbon", p); }
+    if (shell.designStudyDock) { shell.designStudyDock->show(); shell.designStudyDock->raise(); pump(300); }
+    if (auto *card = shell.findChild<QWidget *>("designStudyCard"); card && card->isVisible()) save("design-study-card", card->grab());
+    // Evolve: the Evolution panel and Stability > Perturb.
+    shell.selectWorkspace(Shell::Workspace::Evolve); ready(); pump(300);
+    if (auto *dock = shell.findChild<QDockWidget *>("evolution")) {
+        shell.workspaceChrome->openPanel(dock); pump(300);
+        save("evolution-panel", dock->grab());
+    }
+    Critical::runAction(shell, "stability.perturb"); pump(300);
+    if (auto *dock = shell.findChild<QDockWidget *>("stabilityDock")) {
+        { Floated f(dock, QSize(520, 640)); save("stability-perturb", dock->grab()); }
+        dock->hide();
+    }
+    // A dialog: the production show_expr action form.
+    if (auto *form = shell.openActionForm("display.show_expr")) {
+        pump(300); save("dialog-show-expr", form->window()->grab()); form->window()->close(); pump(100);
+    }
+    // The tutorial player footer: on the lesson's first page, Start and Close.
+    if (openLessonPanel(shell)) {
+        pump(400);
+        if (auto *dock = shell.findChild<QDockWidget *>("tutorialDock")) {
+            Floated f(dock, QSize(380, 600));
+            QList<QWidget *> parts;
+            for (const char *n : {"tutorialStart", "tutorialResume", "tutorialBack", "tutorialContinue", "tutorialPause", "tutorialExit"}) parts << dock->findChild<QWidget *>(n);
+            const QRect r = around(dock, parts, 6);
+            if (!r.isEmpty()) save("tutorial-footer", dock->grab(r));
+            save("tutorial-player", dock->grab());
+        }
+        shell.tutorial->close();
+    }
+    // The Editor find bar, with Replace shown.
+    shell.selectWorkspace(Shell::Workspace::Editor); ready(); pump(300);
+    if (auto *ws = shell.editorWorkspace) {
+        ws->openFile(QFileInfo("fe/cube.fe").absoluteFilePath()); pump(300);
+        ws->openFind(true); pump(300);
+        if (auto *bar = shell.findChild<QWidget *>("ideFindBar"); bar && bar->isVisible()) save("editor-find-bar", bar->grab());
+    }
+    shell.selectWorkspace(Shell::Workspace::Evolve); ready(); pump(200);
+    return ribbon;
+}
+}
+
+// D-253 checks: (a) role coverage, (b) contrast, (c) one primary per surface,
+// (d) icon and label adjacency, (e) Design ribbon pixel identity.
+namespace ButtonRoleChecks {
+inline bool reference(Shell &shell, QWidget *w)
+{
+    static const QSet<QString> names{"workspaceBar", "evolvePanelRail", "evolveRailSecondary", "evolveDrawer",
+                                     "viewportHud", "ideActivity", "ribbonPage_Editor"};
+    for (QWidget *p = w; p; p = p->parentWidget()) {
+        if (p == shell.ribbon || names.contains(p->objectName()) || p->objectName().startsWith("ribbonGroup_Editor_")) return true;
+    }
+    return false;
+}
+inline QString role(QAbstractButton *b)
+{
+    const QString r = b->property("role").toString();
+    return r.isEmpty() && b->property("primaryAction").toBool() ? QString("primary") : r;
+}
+inline QString describe(QAbstractButton *b)
+{
+    QString text = b->text(); text.replace('&', "");
+    return QString("%1 '%2' (%3)").arg(b->metaObject()->className(), b->objectName().isEmpty() ? QString("<unnamed>") : b->objectName(), text);
+}
+// The surface a primary belongs to: its dock, else its window.
+inline QWidget *surface(QWidget *w)
+{
+    for (QWidget *p = w; p; p = p->parentWidget())
+        if (qobject_cast<QDockWidget *>(p) || p->isWindow()) return p;
+    return w->window();
+}
+struct Measure { bool measured = false; double gap = 0, offset = 0, iconRow = 0; QRect icon, ink; QString why; };
+inline QStringList &measureLog() { static QStringList lines; return lines; }
+// Replaces the button's icon by its own icon box painted solid magenta (in
+// every mode, so a disabled button is measured too), grabs, and finds the
+// icon box and the label's ink box. Role icons are square glyph boxes padded
+// on the label side (Theme::setRole); the box, not the stroke, is the icon's
+// extent, as in the 6 px gap rule.
+inline Measure measure(QAbstractButton *b)
+{
+    Measure m;
+    const QIcon saved = b->icon();
+    const qreal dpr = b->devicePixelRatioF();
+    const QSize logical = b->iconSize();
+    QImage box(logical * dpr, QImage::Format_ARGB32);
+    box.fill(Qt::transparent);
+    const bool trailing = b->layoutDirection() == Qt::RightToLeft;
+    const int pad = qMax(0, logical.width() - logical.height());   // the label-side pad (Theme::setRole)
+    const int from = trailing ? qRound(pad * dpr) : 0;
+    const int to = trailing ? box.width() : box.width() - qRound(pad * dpr);
+    for (int y = 0; y < box.height(); ++y)
+        for (int x = from; x < to; ++x) box.setPixel(x, y, qRgba(255, 0, 255, 255));
+    QPixmap solid = QPixmap::fromImage(box); solid.setDevicePixelRatio(dpr);
+    QIcon probe;
+    for (auto mode : {QIcon::Normal, QIcon::Disabled, QIcon::Active, QIcon::Selected})
+        for (auto state : {QIcon::Off, QIcon::On}) probe.addPixmap(solid, mode, state);
+    const bool blocked = b->blockSignals(true);
+    b->setIcon(probe);
+    const QImage g = b->grab().toImage().convertToFormat(QImage::Format_RGB32);
+    b->setIcon(saved);
+    b->blockSignals(blocked);
+    const int inset = qRound(3 * dpr), w = g.width(), h = g.height();
+    const QColor ground = g.pixelColor(inset, h / 2);
+    QRect icon, ink;
+    for (int y = inset; y < h - inset; ++y)
+        for (int x = inset; x < w - inset; ++x) {
+            const QColor c = g.pixelColor(x, y);
+            if (c.red() > 200 && c.green() < 90 && c.blue() > 200) icon |= QRect(x, y, 1, 1);
+            else if (std::abs(c.red() - ground.red()) + std::abs(c.green() - ground.green()) + std::abs(c.blue() - ground.blue()) > 90
+                     && !(c.red() > 140 && c.blue() > 140 && c.green() < 110)) ink |= QRect(x, y, 1, 1);
+        }
+    if (icon.isEmpty() || ink.isEmpty()) { m.why = icon.isEmpty() ? "icon not found" : "label ink not found"; return m; }
+    m.measured = true;
+    m.icon = icon; m.ink = ink;
+    m.gap = (trailing ? icon.left() - ink.right() - 1 : ink.left() - icon.right() - 1) / dpr;
+    const QRect group = icon | ink;
+    m.offset = (group.left() + group.right() + 1) / 2.0 / dpr - w / 2.0 / dpr;
+    m.iconRow = (icon.top() + icon.bottom() + 1) / 2.0 / dpr - h / 2.0 / dpr;
+    measureLog() << QString("%1 size %2x%3 iconSize %4x%5 dpr %6 icon %7,%8 %9x%10 ink %11,%12 %13x%14 gap %15 offset %16")
+                        .arg(b->objectName()).arg(b->width()).arg(b->height()).arg(logical.width()).arg(logical.height()).arg(dpr)
+                        .arg(icon.x()).arg(icon.y()).arg(icon.width()).arg(icon.height())
+                        .arg(ink.x()).arg(ink.y()).arg(ink.width()).arg(ink.height()).arg(m.gap).arg(m.offset);
+    return m;
+}
+struct Tally { int buttons = 0, roles = 0, measured = 0; };
+// Audits every visible button in every visible window; logs each failure once per sweep.
+inline void audit(Shell &shell, const QString &where, const std::function<void(bool, const QString &)> &check, Tally &tally)
+{
+    QHash<QWidget *, QStringList> primaries;
+    bool roles = true, adjacent = true;
+    // A dialog is a top-level and also a child of the shell: each button once.
+    QList<QAbstractButton *> buttons;
+    QSet<QAbstractButton *> seen;
+    for (QWidget *top : QApplication::topLevelWidgets()) {
+        if (!top->isVisible()) continue;
+        for (auto *b : top->findChildren<QAbstractButton *>())
+            if (!seen.contains(b)) { seen.insert(b); buttons << b; }
+    }
+    {
+        for (auto *b : buttons) {
+            if (!b->isVisible() || b->width() <= 0 || b->objectName().startsWith("qt_") || reference(shell, b)) continue;
+            const QString r = role(b);
+            auto *push = qobject_cast<QPushButton *>(b);
+            if (push) {
+                ++tally.buttons;
+                if (r.isEmpty()) { roles = false; check(false, where + ": (a) role on " + describe(b)); }
+            }
+            if (r.isEmpty()) continue;
+            ++tally.roles;
+            if (r == "primary") primaries[surface(b)] << describe(b);
+            const bool iconOnly = b->property("iconOnly").toBool() || b->text().isEmpty();
+            if (iconOnly || b->icon().isNull() || (push && push->menu()) || b->property("compact").toBool()) continue;
+            const Measure m = measure(b);
+            if (!m.measured) { adjacent = false; check(false, where + ": (d) measurable icon and label on " + describe(b) + ": " + m.why); continue; }
+            ++tally.measured;
+            const bool listRow = b->property("listRow").toBool();
+            const bool ok = m.gap >= 3 && m.gap <= 8 && std::abs(m.iconRow) <= 2 && (listRow || std::abs(m.offset) <= 2);
+            if (!ok) {
+                adjacent = false;
+                check(false, QString("%1: (d) %2 gap %3 px, group offset %4 px, icon row %5 px")
+                                 .arg(where, describe(b)).arg(m.gap, 0, 'f', 1).arg(listRow ? QString("n/a (list row)") : QString::number(m.offset, 'f', 1))
+                                 .arg(m.iconRow, 0, 'f', 1));
+            }
+        }
+    }
+    bool single = true;
+    for (auto it = primaries.cbegin(); it != primaries.cend(); ++it)
+        if (it.value().size() > 1) { single = false; check(false, where + ": (c) one primary on " + it.key()->objectName() + ": " + it.value().join(", ")); }
+    if (roles) check(true, where + ": (a) every visible QPushButton outside the reference surfaces carries a role");
+    if (single) check(true, where + ": (c) at most one primary per surface");
+    if (adjacent) check(true, where + ": (d) icon and label gap 3-8 px, group centred within 2 px");
+}
+inline void run(Shell &shell, const QString &directory, const QImage &ribbonDark, const QImage &ribbonLight,
+                const std::function<bool()> &ready, const std::function<void(bool, const QString &)> &check)
+{
+    // (b) contrast of every enabled role text state.
+    for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {
+        const QString s = scheme == Theme::Scheme::Dark ? "dark" : "light";
+        QStringList low;
+        for (const auto &p : Theme::roleTextPairs(scheme))
+            if (Theme::contrast(p.ink, p.ground) < 4.5)
+                low << QString("%1 %2 %3:1").arg(p.role, p.state).arg(Theme::contrast(p.ink, p.ground), 0, 'f', 2);
+        check(low.isEmpty(), s + ": (b) every role text state >= 4.5:1" + (low.isEmpty() ? QString() : ": " + low.join("; ")));
+    }
+    // (e) Design ribbon against the capture taken with the pre-change build.
+    // Every pixel must match except inside the strip's Apply and open Evolve
+    // button: it is the primaryAction alias whose white-on-accent ink (2.9:1
+    // in Dark) D-253 corrects; its box must keep the same place and size.
+    const QString platform = QGuiApplication::platformName();
+    QRect alias;
+    if (auto *open = shell.ribbon ? shell.ribbon->findChild<QWidget *>("ribbonApplyOpenEvolve") : nullptr; open && !open->isHidden()) {
+        const qreal dpr = shell.ribbon->devicePixelRatioF();
+        const QRect r(open->mapTo(shell.ribbon, QPoint(0, 0)), open->size());
+        alias = QRect(QPoint(qFloor(r.left() * dpr), qFloor(r.top() * dpr)), QPoint(qCeil((r.right() + 1) * dpr) - 1, qCeil((r.bottom() + 1) * dpr) - 1));
+    }
+    for (const auto &[scheme, image] : {std::pair{1, ribbonDark}, std::pair{2, ribbonLight}}) {
+        const QString name = QString("design-ribbon-%1@%2.png").arg(ButtonRoleEvidence::schemeName(scheme), ButtonRoleEvidence::scaleName(&shell));
+        const QString path = QFileInfo("planning/gui/validation/button-roles/baseline/" + platform + "/" + name).absoluteFilePath();
+        QImage before(path);
+        const QImage now = image.convertToFormat(QImage::Format_RGB32);
+        int outside = 0, inside = 0;
+        if (!before.isNull() && before.size() == now.size()) {
+            before = before.convertToFormat(QImage::Format_RGB32);
+            for (int y = 0; y < now.height(); ++y)
+                for (int x = 0; x < now.width(); ++x)
+                    if (before.pixel(x, y) != now.pixel(x, y)) ++(alias.contains(x, y) ? inside : outside);
+        }
+        // The alias box: its 1 px border ring is the accent in both builds.
+        bool sameBox = alias.isEmpty();
+        if (!alias.isEmpty() && !before.isNull() && before.size() == now.size()) {
+            sameBox = true;
+            for (int x = alias.left(); x <= alias.right(); ++x)
+                for (int y : {alias.top(), alias.bottom()}) sameBox &= before.pixel(x, y) == now.pixel(x, y);
+            for (int y = alias.top(); y <= alias.bottom(); ++y)
+                for (int x : {alias.left(), alias.right()}) sameBox &= before.pixel(x, y) == now.pixel(x, y);
+        }
+        check(!before.isNull() && before.size() == now.size() && outside == 0 && sameBox,
+              QString("(e) Design ribbon pixel-identical to the pre-change capture %1 outside the Apply and open Evolve ink (%2)")
+                  .arg(platform + "/" + name,
+                       before.isNull() ? QString("no baseline for this platform and scale")
+                       : before.size() != now.size() ? QString("size %1x%2, was %3x%4").arg(now.width()).arg(now.height()).arg(before.width()).arg(before.height())
+                       : QString("%1 pixels differ outside, %2 inside the alias button; its box %3").arg(outside).arg(inside).arg(sameBox ? "unchanged" : "changed")));
+    }
+    // (a), (c), (d) in every workspace and both schemes, with each Evolve panel opened in turn.
+    Tally tally;
+    for (int scheme : {1, 2}) {
+        ButtonRoleEvidence::useScheme(shell, scheme);
+        const QString s = ButtonRoleEvidence::schemeName(scheme);
+        shell.selectWorkspace(Shell::Workspace::Evolve); ready(); ButtonRoleEvidence::pump(300);
+        for (const QString &name : WorkspaceChrome::primaryPanels() + WorkspaceChrome::secondaryPanels())
+            if (auto *dock = shell.findChild<QDockWidget *>(name)) {
+                shell.workspaceChrome->openPanel(dock); ButtonRoleEvidence::pump(250);
+                audit(shell, s + " Evolve/" + name, check, tally);
+            }
+        Critical::runAction(shell, "stability.perturb"); ButtonRoleEvidence::pump(250);
+        if (auto *tabs = shell.findChild<QTabWidget *>("stabilityTabs"))
+            for (int i = 0; i < tabs->count(); ++i) {
+                tabs->setCurrentIndex(i); ButtonRoleEvidence::pump(150);
+                audit(shell, s + " Evolve/stability/" + tabs->tabText(i), check, tally);
+            }
+        if (auto *dock = shell.findChild<QDockWidget *>("stabilityDock")) dock->hide();
+        if (auto *form = shell.openActionForm("display.show_expr")) {
+            ButtonRoleEvidence::pump(250); audit(shell, s + " dialog show_expr", check, tally); form->window()->close();
+        }
+        if (ButtonRoleEvidence::openLessonPanel(shell)) {
+            ButtonRoleEvidence::pump(300); audit(shell, s + " tutorial player", check, tally);
+            shell.tutorial->close();
+        }
+        shell.selectWorkspace(Shell::Workspace::Editor); ready(); ButtonRoleEvidence::pump(300);
+        if (shell.editorWorkspace) { shell.editorWorkspace->openFind(true); ButtonRoleEvidence::pump(200); }
+        audit(shell, s + " Editor", check, tally);
+        shell.selectWorkspace(Shell::Workspace::Design); ready(); ButtonRoleEvidence::pump(400);
+        for (QDockWidget *dock : {shell.designFluidDock, shell.designMeshDock, shell.designStudyDock, shell.designResultsDock})
+            if (dock) { dock->show(); dock->raise(); ButtonRoleEvidence::pump(250); audit(shell, s + " Design/" + dock->objectName(), check, tally); }
+    }
+    check(tally.buttons > 40 && tally.roles > 40 && tally.measured > 20,
+          QString("role audit covered %1 visible QPushButtons, %2 role buttons, %3 icon-and-label measurements")
+              .arg(tally.buttons).arg(tally.roles).arg(tally.measured));
+    QFile measured(directory + "/button-roles-measurements.txt");
+    if (measured.open(QIODevice::WriteOnly | QIODevice::Text)) measured.write(measureLog().join('\n').toUtf8());
+    QFile summary(directory + "/button-roles-tally.txt");
+    if (summary.open(QIODevice::WriteOnly | QIODevice::Text))
+        summary.write(QString("%1 %2 %3\n").arg(tally.buttons).arg(tally.roles).arg(tally.measured).toUtf8());
+    shell.selectWorkspace(Shell::Workspace::Evolve); ready(); ButtonRoleEvidence::pump(200);
+}
+}
 
 int verifyVisualStyles(Shell &shell, Engine &engine, const QString &directory)
 {
@@ -39,6 +366,18 @@ int verifyVisualStyles(Shell &shell, Engine &engine, const QString &directory)
     log<<"DPR "<<v.devicePixelRatioF()<<'\n';
     log<<"renderer "<<v.renderer<<"\nOpenGL "<<v.version<<'\n';
     check(ready()&&v.hasSnapshot(),"real cube snapshot ready");
+    {   // D-253 button roles: captures, then checks (a)-(e); the dock layout and scheme are put back.
+        QHash<QDockWidget *,bool> docks;for(auto *d:shell.findChildren<QDockWidget *>())docks.insert(d,d->isVisible());
+        const int scheme=shell.property("themeScheme").toInt();
+        QStringList saved;const std::function<bool()> settled=[&]{return ready();};
+        ButtonRoleEvidence::useScheme(shell,1);const QImage ribbonDark=ButtonRoleEvidence::capture(shell,directory+"/button-roles",1,settled,&saved);
+        ButtonRoleEvidence::useScheme(shell,2);const QImage ribbonLight=ButtonRoleEvidence::capture(shell,directory+"/button-roles",2,settled,&saved);
+        check(saved.size()==16,QString("button-role captures saved (%1 of 16): ").arg(saved.size())+saved.join(", "));
+        ButtonRoleChecks::run(shell,directory,ribbonDark,ribbonLight,settled,check);
+        ButtonRoleEvidence::useScheme(shell,scheme);
+        for(auto it=docks.cbegin();it!=docks.cend();++it)if(it.key()->isVisible()!=it.value())it.key()->setVisible(it.value());
+        QTest::qWait(300);check(ready()&&v.hasSnapshot(),"layout and scheme restored after the button-role checks");
+    }
     if(!v.hasSnapshot())return 1;
     // Baseline precedes changes to layout or mesh. Never rewrite the VP1 file.
     QFile baselineSize("planning/viewport/validation/VP1-baseline/probes.json");baselineSize.open(QIODevice::ReadOnly);

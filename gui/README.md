@@ -884,6 +884,25 @@ which is part of the `qtbase` archive. **Licence:** QScintilla is GPL-3.0, so
 work under the GNU General Public License version 3
 (`packaging/windows/NOTICES.txt`, `QScintilla-LICENSE.txt`).
 
+## Button roles (D-253)
+
+Every button outside the reference surfaces gets a role, given only through
+`Theme::setRole(button, role, icon)`. The reference surfaces are the Design
+ribbon, the workspace bar, the Evolve rail and drawer, the viewport HUD, and
+the Editor activity bar and ribbon. The roles are `primary` (at most one per
+dock or window), `command`, `apply`, `segment`, `caution` and `help`. The app
+style sheet built in `Theme::apply` draws them, so do not give a button an
+inline style sheet. For dialogs, use `Theme::styleButtonBox`. For a field with
+an apply suffix, use `Theme::bindApply`/`fusedRow` with `setPublished`. Icons
+are Lucide names from `resources/icons/lucide/`.
+
+The icon and label spacing comes from the padded role pixmap, so set icons
+through `setRole` and not `setIcon`. `--verify-visual-styles` checks role
+coverage, 4.5:1 contrast, one primary per surface, spacing and centring, and
+Design ribbon pixel identity against
+`planning/gui/validation/button-roles/baseline/<platform>/`. Evidence and
+before/after captures are in `planning/gui/validation/button-roles/`.
+
 ## Pinned Windows kit
 
 - Qt **6.8.3**, open-source desktop `win64_mingw`, `qtbase` and `qtsvg` archives.

@@ -1,4 +1,5 @@
 // Guided tutorials, milestone 5: the author catalog view (see catalogview.h).
+#include "theme.h"
 #include "tutorial/catalogview.h"
 #include "tutorial/lesson.h"
 
@@ -71,6 +72,7 @@ CatalogView::CatalogView(QWidget *parent) : QDialog(parent)
     tabs_->addTab(checkers_, "Checkers");
     v->addWidget(tabs_, 1);
     auto buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    Theme::styleButtonBox(buttons);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     v->addWidget(buttons);
     connect(search_, &QLineEdit::textChanged, this, [this](const QString &t) { filter(t); });

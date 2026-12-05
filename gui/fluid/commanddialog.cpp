@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "commanddialog.h"
 #include "commandwiring.h"
 #include "evaluator.h"
@@ -88,6 +89,8 @@ CommandDialog::CommandDialog(QWidget *viewportCentre, Shell *owner, Fluid::Comma
     ok->setObjectName("commandDialogOk");
     auto cancel = new QPushButton("Cancel", this);
     cancel->setObjectName("commandDialogCancel");
+    Theme::setRole(ok, "primary");
+    Theme::setRole(cancel, "command");
     buttons->addWidget(ok);
     buttons->addWidget(cancel);
     layout->addLayout(buttons);
@@ -256,6 +259,10 @@ void CommandDialog::addSelectionRow(const Fluid::CommandField &field)
     clear->setText(QString(QChar(0x00d7)));
     clear->setToolTip("Clear " + field.label);
     clear->setEnabled(!field.value.isEmpty());
+    clear->setText(QString());
+    clear->setAccessibleName("Clear " + field.label);
+    Theme::setRole(box, "command");
+    Theme::setRole(clear, "help", "x");
     line->addWidget(box, 1);
     line->addWidget(clear);
     const QString key = field.key;

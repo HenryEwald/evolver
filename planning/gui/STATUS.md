@@ -1,5 +1,12 @@
 # Integrated GUI implementation status
 
+Button roles (D-253, merged 2026-12-05) use flat, icon-led controls with one
+filled primary per surface and a 1.5 px keyboard focus ring.
+`--verify-visual-styles` checks role coverage, 4.5:1 contrast, primary count,
+icon and label spacing, and Design ribbon pixel identity. The Windows ribbon
+baseline covers 100% and 200%. See the
+[validation evidence and captures](validation/button-roles/README.md).
+
 Interface motion and feedback (2026-12-04, D-252, branch `feat/tutorial-coach`).
 [The motion plan](motion-preview/motion-plan.md), phases 1-5: Preferences >
 Appearance > Interface motion (System default, Full, Reduced, Off); travelling

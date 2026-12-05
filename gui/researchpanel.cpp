@@ -52,7 +52,9 @@ ResearchPanel::ResearchPanel(Shell &s):QWidget(&s),shell(s)
     filter=new QComboBox;filter->setObjectName("researchFilter");filter->addItems({"All","Evolver","MATLAB"});layout->addWidget(filter);
     table=new QTableWidget;table->setObjectName("researchScoreboard");table->setColumnCount(7);table->setHorizontalHeaderLabels({"ID","Target","Tool","Published","Replicated","Gate","Status"});
     table->setSelectionBehavior(QAbstractItemView::SelectRows);table->setSelectionMode(QAbstractItemView::SingleSelection);table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);table->horizontalHeader()->setStretchLastSection(true);table->setMinimumHeight(180);layout->addWidget(table);
-    auto button=[&](QString title,QString name,auto callback){auto b=new QPushButton(title);b->setObjectName(name);layout->addWidget(b);connect(b,&QPushButton::clicked,this,callback);};
+    // D-253: running the selected target is the panel's one filled action.
+    auto button=[&](QString title,QString name,auto callback){auto b=new QPushButton(title);b->setObjectName(name);layout->addWidget(b,0,Qt::AlignLeft);connect(b,&QPushButton::clicked,this,callback);
+        Theme::setRole(b,name=="researchRun"?"primary":"command",name=="researchRun"?"play":name=="researchApprove"?"check":"save");};
     button("Run selected with agent…","researchRun",[this]{runSelected();});
     button("Approve selected review","researchApprove",[this]{approveReview();});
     auto title=new QLabel("Discrepancies — edit status, then save selected row");title->setWordWrap(true);layout->addWidget(title);
@@ -116,7 +118,7 @@ void ResearchPanel::action(const QString &id)
     if(id=="help.connect_agent"){showConnectDialog(shell);return;}
     if(id=="research.figures") {
         if(!project||selectedTarget().isEmpty()){message->setText("Select a research target first.");return;}
-        auto dialog=new QDialog(&shell);dialog->setObjectName("researchFiguresDialog");dialog->setAttribute(Qt::WA_DeleteOnClose);dialog->setWindowTitle("Figures — "+selectedTarget());auto layout=new QVBoxLayout(dialog);layout->addWidget(new FiguresPanel(shell,root,selectedTarget()));auto close=new QDialogButtonBox(QDialogButtonBox::Close);layout->addWidget(close);connect(close,&QDialogButtonBox::rejected,dialog,&QDialog::reject);dialog->resize(1100,760);dialog->open();return;
+        auto dialog=new QDialog(&shell);dialog->setObjectName("researchFiguresDialog");dialog->setAttribute(Qt::WA_DeleteOnClose);dialog->setWindowTitle("Figures — "+selectedTarget());auto layout=new QVBoxLayout(dialog);layout->addWidget(new FiguresPanel(shell,root,selectedTarget()));auto close=new QDialogButtonBox(QDialogButtonBox::Close);Theme::styleButtonBox(close);layout->addWidget(close);connect(close,&QDialogButtonBox::rejected,dialog,&QDialog::reject);dialog->resize(1100,760);dialog->open();return;
     }
     if(id=="research.open"||id=="research.new") {
         const auto chosen=QFileDialog::getExistingDirectory(this,id=="research.new"?"New research project in empty folder":"Open research project",root);if(chosen.isEmpty())return;

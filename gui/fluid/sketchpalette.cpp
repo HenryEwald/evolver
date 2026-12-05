@@ -1,4 +1,5 @@
 #include <QScrollArea>
+#include "theme.h"
 #include "sketchpalette.h"
 #include "valueboxplacement.h"
 #include "../shell.h"
@@ -58,10 +59,9 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
 {
     setObjectName("sketchPalette");
     setMaximumWidth(240);
-    setStyleSheet("QWidget#sketchPalette { background: #1a202c; border: 1px solid #344055; border-radius: 8px; }"
-                  "QToolButton { border: 1px solid #3a465c; border-radius: 4px; padding: 4px; }"
-                  "QToolButton:checked { background: #29436b; color: #e7ebf3; }"
-                  "QLabel, QCheckBox { color: #d5dbe6; }");
+    // D-253: the palette follows the theme (palette roles track Theme::apply);
+    // its buttons take their look from the app's role rules.
+    setStyleSheet("QWidget#sketchPalette { background: palette(base); border: 1px solid palette(mid); border-radius: 8px; }");
     auto outer = new QVBoxLayout(this);
     outer->setSizeConstraint(QLayout::SetNoConstraint);
     outer->setContentsMargins(0,0,0,0);
@@ -74,8 +74,9 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     auto layout = new QVBoxLayout(content);
     layout->setContentsMargins(12, 10, 12, 12);
     layout->setSpacing(6);
-    layout->addWidget(new QLabel("SKETCH PALETTE", this));
-    layout->addWidget(new QLabel("OPTIONS", this));
+    auto caption = [this](const QString &text) { auto label = new QLabel(this); Theme::setCaption(label, text); return label; };
+    layout->addWidget(caption("SKETCH PALETTE"));
+    layout->addWidget(caption("OPTIONS"));
     auto lineTypes = new QHBoxLayout;
     lineTypes->setSpacing(0);
     auto group = new QButtonGroup(this);
@@ -87,6 +88,8 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     construction->setText("Construction");
     for (auto button : {normal, construction}) {
         button->setCheckable(true);
+        Theme::setRole(button, "segment");
+        button->setSizePolicy(QSizePolicy::Expanding, button->sizePolicy().verticalPolicy());
         group->addButton(button);
         lineTypes->addWidget(button, 1);
         connect(button, &QToolButton::clicked, this, [this, button] {
@@ -99,6 +102,7 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     layout->addLayout(lineTypes);
     auto look = new QPushButton("Look at sketch plane", this);
     look->setObjectName("sketchLookAt");
+    Theme::setRole(look, "command", "scan");
     layout->addWidget(look);
     connect(look, &QPushButton::clicked, this, [this] {
         const auto n = shell->viewport->sketchFrame.n;
@@ -139,7 +143,7 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
             shell->viewport->update();
         });
     }
-    layout->addWidget(new QLabel("SNAPS", this));
+    layout->addWidget(caption("SNAPS"));
     auto snapButtons = new QGridLayout;
     struct SnapOption {
         const char *name;
@@ -162,6 +166,8 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
         button->setText(option.label);
         button->setCheckable(true);
         button->setChecked(snaps.*(option.flag));
+        Theme::setRole(button, "segment");
+        button->setSizePolicy(QSizePolicy::Expanding, button->sizePolicy().verticalPolicy());
         snapButtons->addWidget(button, index / 2, index % 2);
         ++index;
         connect(button, &QToolButton::toggled, this, [this, option](bool on) {
@@ -174,7 +180,8 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     layout->addLayout(snapButtons);
     auto finish = new QPushButton("Finish Sketch", this);
     finish->setObjectName("sketchFinishButton");
-    finish->setStyleSheet("background: #1f7a48; color: white; border-radius: 6px; padding: 7px;");
+    Theme::setRole(finish, "primary", "check");
+    finish->setSizePolicy(QSizePolicy::Expanding, finish->sizePolicy().verticalPolicy());
     layout->addWidget(finish);
     connect(finish, &QPushButton::clicked, this, [this] {
         shell->runRibbonAction("design.sketch_finish");
@@ -193,11 +200,13 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     status->setAttribute(Qt::WA_TransparentForMouseEvents);
     driven = new QWidget(viewportCentre);
     driven->setObjectName("sketchDrivenOffer");
-    driven->setStyleSheet("background: #1a202c; color: #e7ebf3;");
+    driven->setAttribute(Qt::WA_StyledBackground, true);
+    driven->setStyleSheet("QWidget#sketchDrivenOffer { background: palette(base); border: 1px solid palette(mid); border-radius: 6px; }");
     auto drivenLayout = new QHBoxLayout(driven);
     drivenLayout->setContentsMargins(6, 6, 6, 6);
     auto makeDriven = new QPushButton("Make driven", driven);
     makeDriven->setObjectName("sketchMakeDriven");
+    Theme::setRole(makeDriven, "primary");
     drivenLayout->addWidget(makeDriven);
     connect(makeDriven, &QPushButton::clicked, this, [this] {
         const int value = inputKinds.indexOf(Fluid::SketchInputKind::Value);
@@ -214,6 +223,7 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     });
     auto cancel = new QPushButton("Cancel", driven);
     cancel->setObjectName("sketchCancelDriven");
+    Theme::setRole(cancel, "command");
     drivenLayout->addWidget(cancel);
     connect(cancel, &QPushButton::clicked, this, [this] {
         if (shell->sketchController)

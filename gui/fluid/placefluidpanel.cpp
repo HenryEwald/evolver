@@ -1,4 +1,5 @@
 // gui/fluid/placefluidpanel.cpp
+#include "theme.h"
 #include "placefluidpanel.h"
 #include "checksmodel.h"
 #include "fluidshape.h"
@@ -73,6 +74,7 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
         card->setIconSize(QSize(24, 24));
         card->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
         card->setCheckable(true);
+        card->setProperty("role", "segment");   // pick-one shape cards (D-253); icon stays the Evolver card icon
         card->setMinimumSize(56, 52);
         card->setChecked(controller.request.shape == c.key);
         cards->addButton(card);
@@ -169,6 +171,8 @@ PlaceFluidPanel::PlaceFluidPanel(QWidget *viewportCentre, Shell *owner, const Fl
     ok = new QPushButton("OK");
     ok->setObjectName("placeOk");
     ok->setDefault(true);
+    Theme::setRole(cancel, "command");
+    Theme::setRole(ok, "primary");
     buttons->addWidget(cancel);
     buttons->addWidget(ok);
     column->addLayout(buttons);
@@ -295,6 +299,7 @@ void PlaceFluidPanel::showChecks(const QVector<Fluid::DesignCheck> &checks, cons
         if (candidate && !check.fix.isEmpty()) {
             auto fix = new QPushButton(check.fixLabel.isEmpty() ? QString("Fix") : check.fixLabel);
             fix->setObjectName("placeFix_" + check.code);
+            Theme::setRole(fix, "command", "check");
             layout->addWidget(fix);
             const auto design = candidate->design;
             const auto feature = candidate->feature;

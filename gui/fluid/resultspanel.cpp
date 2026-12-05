@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "../shell.h"
 #include "criticalfillpanel.h"
 #include "interface.h"
@@ -93,7 +94,7 @@ QWidget *Shell::buildFluidResults() {
         contents->addWidget(reason);
         auto dismiss = new QPushButton("Dismiss");
         dismiss->setObjectName("fluidResultsDismiss");
-        dismiss->setFlat(true);
+        Theme::setRole(dismiss, "help", "x");
         contents->addWidget(dismiss);
         connect(dismiss, &QPushButton::clicked, this, [this] { fluidHistoricalReport.reset(); renderDesignPanels(); });
         layout->addWidget(banner);
@@ -153,17 +154,17 @@ QWidget *Shell::buildFluidResults() {
         const bool unknown=capability.state==Actions::Availability::Unknown;
         const QString unknownReason="Engine capability not yet published";
         const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
-        auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");layout->addWidget(update);update->setEnabled(!historical&&capability.usable()&&matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
-        auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidResultsCsv");layout->addWidget(csv);csv->setEnabled((fluidResults&&fluidResultsSource)||historical);connect(csv,&QPushButton::clicked,this,[this]{
+        auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");Theme::setRole(update,"primary","refresh-cw");layout->addWidget(update,0,Qt::AlignLeft);update->setEnabled(!historical&&capability.usable()&&matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
+        auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidResultsCsv");Theme::setRole(csv,"command","save");layout->addWidget(csv,0,Qt::AlignLeft);csv->setEnabled((fluidResults&&fluidResultsSource)||historical);connect(csv,&QPushButton::clicked,this,[this]{
             const Fluid::ReportSource *source = fluidResults && fluidResultsSource ? &*fluidResultsSource : fluidHistoricalReport ? &fluidHistoricalReport->source : nullptr;
             const QString suggested = source ? source->designName + "-report-" + source->made.toString("yyyyMMdd-HHmm") + ".csv" : QString();
             const auto file=QFileDialog::getSaveFileName(this,"Export fluid results",suggested,"CSV (*.csv)");if(!file.isEmpty())exportFluidResults(file);
         });
         auto walls=new QComboBox;walls->setObjectName("fluidResultsWall");if(generatedStudy){QSet<QString> offsets;for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()&&!offsets.contains(w.offset)){offsets.insert(w.offset);walls->addItem(w.name,w.offset);}}layout->addWidget(walls);walls->setVisible(walls->count()>0);
-        auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");layout->addWidget(vw);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
+        auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");Theme::setRole(vw,"command","move-3d");layout->addWidget(vw,0,Qt::AlignLeft);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
         vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
         connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
-        auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled());stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
+        auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");Theme::setRole(stability,"command","target");layout->addWidget(stability,0,Qt::AlignLeft);stability->setEnabled(update->isEnabled());stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
         const QString reportReason=unknown?unknownReason:Fluid::reportPrerequisite(facts);
         const QString workReason=unknown?unknownReason:Fluid::virtualWorkPrerequisite(facts);
         const QString stabilityReason=unknown?unknownReason:Fluid::stabilityPrerequisite(facts);

@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "sectionpanel.h"
 #include "../shell.h"
 #include "historybar.h"
@@ -36,6 +37,7 @@ SectionPanel::SectionPanel(QWidget *viewportCentre, Shell *owner)
     heading->addWidget(title, 1);
     auto done = new QPushButton("Done", this);
     done->setObjectName("designSectionDone");
+    Theme::setRole(done, "command", "check");
     heading->addWidget(done);
     layout->addLayout(heading);
     auto axisRow = new QHBoxLayout;
@@ -46,6 +48,7 @@ SectionPanel::SectionPanel(QWidget *viewportCentre, Shell *owner)
         auto button = new QPushButton(names[i], this);
         button->setObjectName(QString("designSectionAxis%1").arg(names[i]));
         button->setCheckable(true);
+        Theme::setRole(button, "segment");
         axes->addButton(button, i);
         axisRow->addWidget(button);
     }
@@ -53,6 +56,7 @@ SectionPanel::SectionPanel(QWidget *viewportCentre, Shell *owner)
     flip->setObjectName("designSectionFlip");
     flip->setCheckable(true);
     flip->setToolTip("Discard the other side of the plane");
+    Theme::setRole(flip, "command", "refresh-cw");
     axisRow->addWidget(flip);
     layout->addLayout(axisRow);
     auto offsetRow = new QHBoxLayout;

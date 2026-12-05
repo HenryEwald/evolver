@@ -24,6 +24,7 @@
 // named, while no selection is confirmed at the current revision (D-043,
 // D-044), and is never widened to the whole model. Nothing polls and nothing
 // recalculates: the panel is a view of the last published snapshot (D-008).
+#include "theme.h"
 #include "shell.h"
 #include "responsive.h"
 #include "actions.h"
@@ -228,6 +229,7 @@ void Shell::buildModelPanel()
         button->setToolTip(spec?spec->summary:QString());
         button->setProperty("actionId",actionId);
         button->setProperty("modelScoped",scoped);
+        Theme::setRole(button,"command",spec&&!spec->icon.isEmpty()?spec->icon:"settings-2");
         connect(button,&QPushButton::clicked,this,
                 [this,actionId,origin,valueKey,value,scoped] {
             QMap<QString,QString> values;
@@ -351,6 +353,7 @@ void Shell::buildModelPanel()
             [sendFixed] { sendFixed("model.fix","Fix selection"); });
     connect(unfixButton,&QPushButton::clicked,this,
             [sendFixed] { sendFixed("model.unfix","Unfix selection"); });
+    Theme::setRole(fixButton,"command","pin"); Theme::setRole(unfixButton,"command","x");
     fixedButtons->addWidget(fixButton);
     fixedButtons->addWidget(unfixButton);
     fixedBox->addLayout(fixedButtons);
@@ -487,8 +490,8 @@ void Shell::renderModel()
             };
             connect(apply,&QPushButton::clicked,this,send);
             connect(field,&QLineEdit::returnPressed,this,send);
-            rowLayout->addWidget(field);
-            rowLayout->addWidget(apply);
+            Theme::setPublished(field,published);
+            rowLayout->addWidget(Theme::fusedRow(field,apply));
             rowLayout->addWidget(state);
             QStringList caption;
             if(pending) caption << "*";
@@ -571,8 +574,8 @@ void Shell::renderModel()
                 };
                 connect(apply,&QPushButton::clicked,this,send);
                 connect(field,&QLineEdit::returnPressed,this,send);
-                rowLayout->addWidget(field);
-                rowLayout->addWidget(apply);
+                Theme::setPublished(field,published);
+                rowLayout->addWidget(Theme::fusedRow(field,apply));
                 if(!releaseId.isEmpty()) {
                     auto release=new QPushButton(releaseCaption);
                     release->setObjectName(releaseName);
@@ -581,6 +584,7 @@ void Shell::renderModel()
                             [this,releaseId,reference,releaseCaption] {
                         runModelAction(releaseId,{{"body",reference}},releaseCaption);
                     });
+                    Theme::setRole(release,"command","x");
                     rowLayout->addWidget(release);
                 }
                 rowLayout->addWidget(state);
@@ -769,8 +773,8 @@ void Shell::renderModel()
                 };
                 connect(apply,&QPushButton::clicked,this,send);
                 connect(field,&QLineEdit::returnPressed,this,send);
-                rowLayout->addWidget(field);
-                rowLayout->addWidget(apply);
+                Theme::setPublished(field,published);
+                rowLayout->addWidget(Theme::fusedRow(field,apply));
                 rowLayout->addWidget(state);
                 boundaryParameterForm->addRow(
                     (pending?"* ":"")+selection.reference()+"."+name+":",row);

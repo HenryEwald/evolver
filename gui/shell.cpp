@@ -369,6 +369,7 @@ Shell::Shell()
     cameraLayout->addWidget(new QLabel("Camera not committed",cameraChip));
     auto cameraCommit=new QPushButton("Commit",cameraChip);cameraCommit->setObjectName("cameraCommitButton");
     cameraCommit->setAccessibleName("Commit camera to engine");cameraLayout->addWidget(cameraCommit);
+    Theme::setRole(cameraCommit,"command","check");
     connect(cameraCommit,&QPushButton::clicked,this,[this]{viewport->commitCamera();});
     statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
     buildFeedback();   // D-252: notices, busy line, error banner, console pill

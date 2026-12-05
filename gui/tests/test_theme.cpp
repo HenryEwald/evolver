@@ -47,3 +47,26 @@ UNIT_SUITE(themeSelection)
         u.check(!name.isEmpty() && !Theme::icon(name).isNull(), QString("history icon for role %1").arg(role));
     }
 }
+
+// D-253: every enabled text state of the six button roles, both schemes.
+UNIT_SUITE(themeButtonRoles)
+{
+    for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {
+        const QString s = scheme == Theme::Scheme::Dark ? "dark" : "light";
+        const auto pairs = Theme::roleTextPairs(scheme);
+        u.check(pairs.size() >= 20, s + " role text pairs listed");
+        for (const auto &p : pairs)
+            u.check(Theme::contrast(p.ink, p.ground) >= 4.5,
+                    QString("%1 %2 %3 text %4:1 >= 4.5").arg(s, p.role, p.state).arg(Theme::contrast(p.ink, p.ground), 0, 'f', 2));
+        QStringList roles;
+        for (const auto &p : pairs) roles << p.role;
+        for (const char *role : {"primary", "command", "apply", "segment", "caution", "help"})
+            u.check(roles.contains(role), s + " pairs cover " + role);
+    }
+    u.near(Theme::contrast(Theme::tokens(Theme::Scheme::Dark).cautionText, Theme::tokens(Theme::Scheme::Dark).panel), 6.0, 0.1,
+           "dark cautionText on panel");
+    // The icons the roles use resolve.
+    for (const char *name : {"arrow-left", "arrow-right", "check", "trash-2", "book-open", "circle-help", "replace", "replace-all",
+                             "file-text", "repeat", "mouse-pointer-click"})
+        u.check(QFile::exists(QString(":/icons/lucide/") + name + ".svg"), QString("lucide icon ") + name);
+}

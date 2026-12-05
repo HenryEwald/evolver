@@ -14,6 +14,7 @@
 // Evolver command sent through `Shell::dispatch`, the single dispatcher
 // (D-031), from the shared action registry (D-038); the workspace, the
 // screenshot and the history script are client documents.
+#include "theme.h"
 #include "shell.h"
 #include "workspacechrome.h"
 #include "responsive.h"
@@ -672,7 +673,7 @@ void Shell::buildFilesPanel()
     auto saves=new QGroupBox("What each save writes");
     auto savesForm=new QFormLayout(saves);
 
-    auto sourceButton=new QPushButton("Save source...");
+    auto sourceButton=new QPushButton("Save source..."); Theme::setRole(sourceButton,"command","save");
     sourceButton->setObjectName("filesSaveSource");
     sourceButton->setToolTip("Writes the text in the active editor tab. The "
                              "engine has not seen it until you run the file.");
@@ -698,7 +699,7 @@ void Shell::buildFilesPanel()
     });
     savesForm->addRow("Source",sourceButton);
 
-    auto snapshotButton=new QPushButton("Save snapshot...");
+    auto snapshotButton=new QPushButton("Save snapshot..."); Theme::setRole(snapshotButton,"command","camera");
     snapshotButton->setObjectName("filesSaveSnapshot");
     snapshotButton->setToolTip("The engine's own `dump` of the live surface, "
                                "written by the engine, not by this window.");
@@ -718,7 +719,7 @@ void Shell::buildFilesPanel()
     });
     savesForm->addRow("Runtime snapshot",snapshotButton);
 
-    auto workspaceButton=new QPushButton("Save workspace...");
+    auto workspaceButton=new QPushButton("Save workspace..."); Theme::setRole(workspaceButton,"command","save");
     workspaceButton->setObjectName("filesSaveWorkspace");
     workspaceButton->setToolTip("How this session was set up: engine launch "
                                 "profile, model, camera, documents and history.");
@@ -731,7 +732,7 @@ void Shell::buildFilesPanel()
     });
     savesForm->addRow("Workspace",workspaceButton);
 
-    auto loadWorkspaceButton=new QPushButton("Load workspace...");
+    auto loadWorkspaceButton=new QPushButton("Load workspace..."); Theme::setRole(loadWorkspaceButton,"command","folder-open");
     loadWorkspaceButton->setObjectName("filesLoadWorkspace");
     connect(loadWorkspaceButton,&QPushButton::clicked,this,[this] {
         const auto path=QFileDialog::getOpenFileName(this,"Load workspace",
@@ -768,7 +769,7 @@ void Shell::buildFilesPanel()
     describe();
     exportsForm->addRow(QString(),note);
 
-    auto exportButton=new QPushButton("Export...");
+    auto exportButton=new QPushButton("Export..."); Theme::setRole(exportButton,"command","save");
     exportButton->setObjectName("filesExport");
     connect(exportButton,&QPushButton::clicked,this,[this,format] {
         const auto id=format->currentData().toString();
@@ -782,7 +783,7 @@ void Shell::buildFilesPanel()
     });
     exportsForm->addRow(QString(),exportButton);
 
-    auto shot=new QPushButton("Save viewport screenshot...");
+    auto shot=new QPushButton("Save viewport screenshot..."); Theme::setRole(shot,"command","image");
     shot->setObjectName("filesScreenshot");
     shot->setToolTip("A picture of this window's viewport. Not engine state, "
                      "and not an engine command.");
@@ -797,7 +798,7 @@ void Shell::buildFilesPanel()
 
     auto reproduce=new QGroupBox("Reproduce this session");
     auto reproduceForm=new QFormLayout(reproduce);
-    auto script=new QPushButton("Export history as a script...");
+    auto script=new QPushButton("Export history as a script..."); Theme::setRole(script,"command","terminal");
     script->setObjectName("filesExportScript");
     script->setToolTip("Every command this session sent, as a command file the "
                        "plain CLI runs with -f.");
@@ -815,7 +816,7 @@ void Shell::buildFilesPanel()
     profile->setWordWrap(true);
     profile->setTextInteractionFlags(Qt::TextSelectableByMouse);
     reproduceForm->addRow("Launch profile",profile);
-    auto startup=new QPushButton("Startup options...");
+    auto startup=new QPushButton("Startup options..."); Theme::setRole(startup,"command","settings-2");
     startup->setObjectName("filesStartupOptions");
     startup->setToolTip("Compose the engine's startup options with named controls "
                         "and restart the engine with them");
