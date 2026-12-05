@@ -5787,3 +5787,32 @@ grouped under small uppercase captions. A surface has one filled action, and a
     build, outside the alias button's ink. Baselines are per platform and scale
     in `validation/button-roles/baseline/<platform>/`; a platform without one
     fails.
+
+## D-254 - Evolve toolbar row in button roles (2026-12-05)
+
+Approved by the user on 2026-12-05 from a before/after mockup. The Workflow
+and Workspace toolbars were the last Evolve buttons outside D-253: bare Fusion
+glyphs, no grouping, housekeeping ahead of the model's work, and icons shared
+with other controls (Reset layout's `layout-dashboard` is the Editor's Format;
+Refine's `grid-2x2` is a HUD toggle and Design's mesh preview).
+
+- **One row, work first.** Workflow is inserted before Workspace in the top
+  area; Workspace starts with an expanding spacer, so its actions sit at the
+  right edge. Both toolbars keep their object names, actions, shortcuts and
+  Window-menu entries; an unknown Workspace action is kept at the end.
+- **Roles.** `Theme::setToolbarRole` styles a toolbar's own QToolButton in a
+  D-253 role, labelled or icon-only, and puts the role icon back after each
+  change of the default action. Run is primary; Step and Refine are labelled
+  commands; Stop is an icon command; Force terminate and Restart engine are
+  caution; Open, Save and the Window and Engine groups are quiet help icons.
+  Toolbar separators are the ribbon's 1 px group rule. `refreshRoleIcon` no
+  longer pads the icon of an icon-only tool button whose action has text.
+- **Search actions is a field.** A `help` QPushButton (`actionSearchField`,
+  `listRow` for left alignment) triggers `actionSearchAction` and shows its
+  shortcut in a chip.
+- **Distinct icons.** Reset layout `panels-right-bottom` (the Evolve rail and
+  drawer), Startup options `server-cog`, Refine `ev-mesh`. Both Lucide icons
+  come from the pinned 0.468.0 tarball.
+- **Check.** Not yet run: no Qt kit in the authoring container. Needs
+  `--verify-visual-styles`, `--verify-workspace-visual`, `--verify-layout`
+  and `--verify-design-layout` on the Windows kit.

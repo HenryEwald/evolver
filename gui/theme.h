@@ -8,6 +8,7 @@ class QApplication;
 class QAction;
 class QAbstractButton;
 class QDialogButtonBox;
+class QToolButton;
 class QLabel;
 class QLineEdit;
 class QWidget;
@@ -51,6 +52,11 @@ void setRole(QAbstractButton *, const QString &role, const QString &icon = {});
 void setListRow(QAbstractButton *, const QString &icon = {});
 // The icon after the text (Continue ->), by right-to-left layout direction.
 void setTrailingIcon(QAbstractButton *, const QString &icon);
+// A toolbar button showing its default action, in a D-253 role. Labelled shows
+// the action's text beside the icon; otherwise the button is icon-only and the
+// text stays the tooltip and accessible name. The role icon survives changes
+// of the action.
+void setToolbarRole(QToolButton *, const QString &role, const QString &icon, bool labelled);
 // Accept, Yes, Apply -> primary; Reject, No, Cancel -> command; Destructive -> caution.
 // The platform's button order is kept.
 void styleButtonBox(QDialogButtonBox *);

@@ -1,5 +1,12 @@
 # Integrated GUI implementation status
 
+Evolve toolbar row in button roles (D-254, 2026-12-05, branch
+`claude/festive-carson-6kjn0i`): source change only, not built or verified (no
+Qt kit in the authoring container). Next: build on the Windows kit, run
+`--verify-visual-styles`, `--verify-workspace-visual`, `--verify-layout` and
+`--verify-design-layout`, and copy `evolver-gui.exe` and `evolver-gui-unit.exe`
+to `bin/`.
+
 Button roles (D-253, merged 2026-12-05) use flat, icon-led controls with one
 filled primary per surface and a 1.5 px keyboard focus ring.
 `--verify-visual-styles` checks role coverage, 4.5:1 contrast, primary count,

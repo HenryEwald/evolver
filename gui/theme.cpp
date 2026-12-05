@@ -236,6 +236,14 @@ QString roleStyleSheet(Theme::Scheme scheme)
                    "QLabel[tone=\"warning\"] { color: %2; }"
                    "QLabel[tone=\"muted\"] { color: %3; }")
                .arg(t.cautionText.name(), warningInk(scheme, t).name(), t.mutedText.name());
+    // Evolve's session toolbars: groups split by the ribbon's 1 px group rule,
+    // and Search actions drawn as a field with its shortcut chip.
+    css += QString("QToolBar#workflow::separator, QToolBar#workspace::separator { background: %1; width: 1px; margin: 6px 6px; }"
+                   "QToolBar#workflow QLabel#runCountLabel { color: %2; }"
+                   "QPushButton[role][searchField=\"true\"] { color: %2; background: %3; border: 1px solid %1; text-align: left; min-width: 190px; padding-right: 96px; }"
+                   "QPushButton[role][searchField=\"true\"]:hover { color: %4; background: %3; border-color: %5; }"
+                   "QLabel[shortcutChip=\"true\"] { color: %2; background: %6; border: 1px solid %1; border-radius: 3px; padding: 0px 4px; font-size: 11px; }")
+               .arg(t.border.name(), t.mutedText.name(), t.panel.name(), t.text.name(), borderHover(scheme, t).name(), t.raised.name());
     // Stability tabs, as designRibbonTabs.
     css += QString("QTabBar[accentTabs=\"true\"]::tab { color: %1; background: transparent; border: none; border-bottom: 2px solid transparent; padding: 4px 10px; }"
                    "QTabBar[accentTabs=\"true\"]::tab:hover { color: %2; background: %3; }"
@@ -550,7 +558,10 @@ void refreshRoleIcon(QAbstractButton *button)
                                                                    : Theme::icon(name));
         return;
     }
-    const bool hasText = !button->text().isEmpty();
+    // A toolbar tool button keeps its action's text for menus and accessibility
+    // without painting it; only a painted label takes the label-side padding.
+    const auto tool = qobject_cast<const QToolButton *>(button);
+    const bool hasText = !button->text().isEmpty() && !(tool && tool->toolButtonStyle() == Qt::ToolButtonIconOnly);
     const bool trailing = button->property("iconSide").toString() == QLatin1String("trailing");
     const int edge = qMax(16, button->iconSize().height()), pad = hasText ? labelPad(button) : 0;
     button->setIcon(roleIcon(name, role, !button->property("dirty").toBool(), pad, trailing));
@@ -633,6 +644,28 @@ void Theme::setTrailingIcon(QAbstractButton *button, const QString &iconName)
     if (auto tool = qobject_cast<QToolButton *>(button)) tool->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     if (button->property("role").toString().isEmpty()) button->setProperty("role", QStringLiteral("command"));
     setRole(button, button->property("role").toString(), iconName);
+}
+
+void Theme::setToolbarRole(QToolButton *tool, const QString &role, const QString &iconName, bool labelled)
+{
+    if (!tool) return;
+    tool->setProperty("role", role);
+    tool->setProperty("iconOnly", !labelled);
+    tool->setProperty("iconSide", labelled ? QStringLiteral("leading") : QString());
+    tool->setToolButtonStyle(labelled ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
+    tool->setAutoRaise(false);
+    tool->setIconSize(QSize(16, 16));
+    tool->setProperty("themeIcon", iconName);
+    refreshRoleIcon(tool);
+    // QToolButton copies its default action's icon back on every change of the
+    // action (enabled while the engine is busy, a theme switch); the role icon
+    // is put back after Qt has done so.
+    if (tool->defaultAction() && !tool->property("toolbarRoleHooked").toBool()) {
+        tool->setProperty("toolbarRoleHooked", true);
+        QObject::connect(tool->defaultAction(), &QAction::changed, tool,
+                         [tool] { QTimer::singleShot(0, tool, [tool] { refreshRoleIcon(tool); }); });
+    }
+    repolish(tool);
 }
 
 void Theme::styleButtonBox(QDialogButtonBox *box)

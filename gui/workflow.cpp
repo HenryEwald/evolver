@@ -100,6 +100,9 @@ void Shell::buildWorkflow()
 
     auto bar=addToolBar("Workflow");
     bar->setObjectName("workflow");
+    // The model's work leads the row; the window and engine housekeeping of
+    // the Workspace toolbar follows it, right-aligned (the chrome block in shell.cpp).
+    if(auto workspace=findChild<QToolBar *>("workspace")) insertToolBar(workspace,bar);
     bar->addAction(openAction);
     bar->addAction(saveAction);
     bar->addSeparator();
@@ -120,6 +123,7 @@ void Shell::buildWorkflow()
     runCount->setAccessibleName("Iterations to run");
     runCount->setToolTip("Iteration count used by Run");
     auto countLabel=new QLabel(" Run &count ",bar);
+    countLabel->setObjectName("runCountLabel");
     countLabel->setBuddy(runCount);
     bar->addWidget(countLabel);
     bar->addWidget(runCount);

@@ -1,7 +1,10 @@
 # Native desktop console and fixture workspace
 
-The Workflow and Workspace toolbars use icons; Run retains its label and all
-commands keep their shortcuts and menu paths. The bottom viewport HUD shares
+The Workflow and Workspace toolbars share one row in D-253 button roles
+(D-254): Open and Save, then Step, Run count, Run (the filled action), Stop,
+Force terminate and Refine on the left; Search actions (a field showing
+Ctrl+Shift+A), Focus console, Reset layout, Refresh state, Startup options and
+Restart engine right-aligned. All commands keep their shortcuts and menu paths. The bottom viewport HUD shares
 View-menu actions for Home, Fit, selection framing, standard views, perspective,
 style, lighting, section and display options. Its chevron collapses it; the
 preference is saved locally. Design uses its local camera.
