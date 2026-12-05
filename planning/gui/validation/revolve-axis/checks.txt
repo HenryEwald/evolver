@@ -1,0 +1,33 @@
+Revolve axis selection, Windows, 2026-12-05
+
+Built the GUI, GUI unit runner and MCP server with Qt 6.8.3 and MinGW-w64
+GCC 13.1.0. Built the native 2.70a engine and CLI with TDM-GCC 10.3.0.
+CLI cube smoke passed, with energy decreasing from 6 to 4.90465376266204.
+
+Design Commands passed at 100% (309 checks), 150% (307) and 200% (307).
+The viewport selected the second construction line. Clearing the selection
+disabled the proposal. The Axis dropdown listed profile and construction
+lines and selecting the second construction line restored the highlighted
+preview. These operations left the design document and Undo state intact.
+
+Design Interaction passed 120/120. Sketch Tools passed at 100% and failed
+at 150% and 200% on the first run. The isolated 150% retry passed. The
+remaining 200% curvature-constraint guidance assertion also failed in both
+archived Sketch Tools runs. Design Layout failed on sizing and focus at
+100%, 150% and 200%. Every failing assertion was present in the prior
+package baseline at the corresponding scale. The shrunk window passed.
+
+Focused GUI unit suites passed 293 assertions across commandWiring,
+commandSession, designCommandModel, designCommandHandles and
+designSketchDisplay.
+
+Windows installer SHA-256
+  6c76dcd419e614a5fb040d7b0585fe43bbacb8fca81a4cb0798ca048c8d7d091
+Staged package smoke passed 22/22 with a system-only PATH and no EVOLVERPATH.
+All 203 staged file hashes matched. The existing Windows install was left in
+place. The first staging attempt stopped on a windeployqt stderr warning
+under Windows PowerShell redirection. The retry captured native output
+without converting warnings to PowerShell errors and built the installer.
+
+Changed-file diff and documentation path checks passed. The whole-tree
+diff check found existing trailing whitespace in stuffToAdd.txt:8.

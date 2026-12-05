@@ -48,7 +48,9 @@ Sources that exist but are **not** in `src/CMakeLists.txt`: `oglgraph.c`, `xgrap
 
 ## Running and verifying changes
 
-There is **no test suite for the legacy C engine**. Run the smoke check (`cmake -P scripts/smoke.cmake`), then a scripted session on a sample that exercises the change, and compare printed energies before and after. `q` returns to the datafile prompt, so send it twice:
+Follow the validation scope in `AGENTS.md`. Build and run only what covers the changed behavior and affected regressions. Use a full suite only when the scope of the change warrants it or the task explicitly requires it. For documentation-only changes, review the diff and check any changed links or paths.
+
+For CLI or engine changes, run the smoke check (`cmake -P scripts/smoke.cmake`) and a scripted session on a sample that exercises the change. For numerical changes, compare energies and constraint residuals before and after with identical commands and settings. `q` returns to the datafile prompt, so send it twice:
 
 ```sh
 export EVOLVERPATH=$PWD/fe:$PWD/doc
@@ -58,7 +60,7 @@ bin/evolver -x -f script.cmd fe/mound.fe   # -f: read commands from a file; -x: 
 
 Useful flags: `-x`/`-w` exit on the first error or warning, `-e` echoes input, `-i` keeps datafile ID numbers, `-q` converts everything to named quantities, `-d` turns on parser (yacc) debug output, `-m` turns on memory debugging, `-Z` pauses so you can attach a debugger, `-p n` sets the thread count. Choose sample files that exercise the code you touched. For example, `cube.fe`/`mound.fe` are soap films, `knotty.fe` is knot energies, `twointor.fe` is a torus model, `simplex3.fe` is the simplex model, `quad*.fe` is the quadratic model, and `100grain.fe` is a large, multi-body test.
 
-GUI, bridge and protocol checks (real-window `--verify-*` routes, `regressions.ps1`, protocol tests, numerics) are in `gui/ARCHITECTURE.md`. Never substitute an offscreen/headless Qt platform for a real-graphics check.
+GUI, bridge and protocol checks (real-window `--verify-*` routes, `regressions.ps1`, protocol tests, numerics) are in `gui/ARCHITECTURE.md`. Use `regressions.ps1 -Routes` to run affected GUI routes. Never substitute an offscreen/headless Qt platform for a real-graphics check.
 
 ## Code conventions that matter
 
