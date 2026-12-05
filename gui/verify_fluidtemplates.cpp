@@ -729,8 +729,11 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
     for(const auto &[name,energy,process]:replays)relative(finish(process,name+"-cli","FM7_ENERGY"),energy,1e-12,name+" fresh CLI replay energy equals the GUI engine");
     QMap<QString,double> tankEnergy;for(const auto &[name,process]:tankRuns){tankEnergy[name]=finish(process,name,"FM7_TANK");log<<name<<" converged energy "<<QString::number(tankEnergy[name],'g',17)<<'\n';}
     if(tank&&only.isEmpty()) {
-        relative(tankEnergy.value("tank-ring-1"),tankEnergy.value("tankex-1"),0.005,"template 9 and fe/tankex.fe, same schedule (one refinement), within 0.5 percent");
-        relative(tankEnergy.value("tank-ring-0"),tankEnergy.value("tankex-2"),0.005,"template 9 (no refinement) and fe/tankex.fe (two refinements), matched resolution, within 0.5 percent");
+        // Put both energies in tankex.fe's gauge for the established D-173
+        // comparison. The 45-degree floor disk contributes -pi*cos(pi/4).
+        const double floorCorrection=M_PI/std::sqrt(2.0);
+        relative(tankEnergy.value("tank-ring-1")+floorCorrection,tankEnergy.value("tankex-1"),0.005,"template 9 and fe/tankex.fe, same schedule (one refinement), within 0.5 percent");
+        relative(tankEnergy.value("tank-ring-0")+floorCorrection,tankEnergy.value("tankex-2"),0.005,"template 9 (no refinement) and fe/tankex.fe (two refinements), matched resolution, within 0.5 percent");
     }
     save("engine-stderr.txt",engine->stderrBytes);
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;

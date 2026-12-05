@@ -529,6 +529,16 @@ UNIT_SUITE(fluidCornerWetting) {
         u.check(text.contains("quantity "+wetting+" energy volconst -tension_Water*cos(theta_Water_Tank*pi/180)*(3.14159265358979"),"wetting volconst follows the live parameters");
         u.check(text.contains("procedure fluid_corner_update")&&text.contains("theta_Water_Tank.on_assign_call := fluid_corner_update")&&text.contains("tension_Water.on_assign_call := fluid_corner_update"),"runtime refresh on parameter assignment");
         u.check(text.contains("fluid_report corners 1"),"report marks the corrected format");
+        QStringList parameters;
+        for(const auto &parameter:g.model.parameters) parameters<<parameter.name;
+        QVector<Authoring::EngineSymbol> symbols;
+        for(const auto &quantity:g.model.quantities)
+            symbols.append({quantity.name,"quantity"});
+        const auto diagnostics=g.program.validate(parameters,symbols,"SOAPFILM");
+        QStringList errors;
+        for(const auto &diagnostic:diagnostics)
+            if(diagnostic.severity==Authoring::Diagnostic::Error) errors<<diagnostic.message;
+        u.check(errors.isEmpty(),"Design Solve accepts the loaded corner program: "+errors.join("; "));
     }
     // Dry rim: a drop on the floor away from the side wall closes no seam.
     {

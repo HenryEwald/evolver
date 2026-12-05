@@ -893,7 +893,7 @@ QStringList ProgramDocument::attributeTargets(const QString &ownerKind)
 {
     if(ownerKind=="quantity") return {"target","modulus","tolerance","volconst"};
     if(ownerKind=="method_instance") return {"modulus"};
-    if(ownerKind=="variable") return {"pdelta","pscale"};
+    if(ownerKind=="variable") return {"pdelta","pscale","on_assign_call"};
     return {};
 }
 
@@ -915,9 +915,10 @@ QString ProgramDocument::attributeTargetProblem(const QString &owner,const QStri
                    " (engine error 3379)";
         if(!ordinary) return "'"+op+"' cannot assign a method instance modulus; use := += -= *= /= (engine error 3379)";
     } else if(ownerKind=="variable") {
-        if(a!="pdelta" && a!="pscale" && a!="scale")
-            return "'"+owner+"' is a variable; an assignment sets only its pdelta or pscale, not "+attribute+
-                   " (engine error 3380)";
+        if(a=="on_assign_call")
+            return op==":="?QString():QString("Use := to bind a procedure to a variable (engine error 3380)");
+        if(!attributeTargets(ownerKind).contains(a) && a!="scale")
+            return "'"+owner+"' is a variable; assign pdelta, pscale or on_assign_call (engine error 3380)";
         if(!ordinary) return "'"+op+"' cannot assign a variable's "+a+"; use := += -= *= /= (engine error 3988)";
     } else {
         return "'"+owner+"' is not a quantity, method instance or variable (engine error 2380)";
@@ -929,7 +930,8 @@ QString ProgramDocument::attributeTargetManual(const QString &ownerKind,const QS
 {
     const auto a=attribute.toLower();
     if(ownerKind=="method_instance") return "quants.htm#instance modulus";
-    if(ownerKind=="variable") return a=="pdelta"?"datafile.htm#pdelta":"datafile.htm#pscale";
+    if(ownerKind=="variable" && a!="on_assign_call")
+        return a=="pdelta"?"datafile.htm#pdelta":"datafile.htm#pscale";
     if(QStringList{"target","modulus","tolerance","volconst"}.contains(a)) return "quants.htm#quantity "+a;
     return "commands.htm#assignment";
 }
@@ -2582,7 +2584,22 @@ struct Checker {
                 if(!s.indices.isEmpty())
                     issue(out,"target_indexed","A quantity, method instance or variable attribute takes no index",
                           s.authorId,"variable");
-                expression(s,s.expression,"expression",false);
+                if(s.attribute.compare("on_assign_call",Qt::CaseInsensitive)==0) {
+                    // command.yac uses PROCEDURE_IDENT_TOK. The assignment
+                    // invokes the bound procedure without arguments (evaltree.c).
+                    const auto name=s.expression.trimmed();
+                    const auto *procedure=lookup(name);
+                    const auto *symbol=engineSymbol(name);
+                    if(procedure) {
+                        const auto *definition=current.value(procedure->authorId);
+                        if(procedure->role!="procedure" || !definition || !definition->parameters.isEmpty())
+                            issue(out,"target_callback","On assignment requires a previously declared zero-argument procedure",
+                                  s.authorId,"expression");
+                    } else if(!symbol || symbol->kind!="procedure" || symbol->argumentCount>0) {
+                        issue(out,"target_callback","On assignment requires the name of a zero-argument procedure",
+                              s.authorId,"expression",symbol?Diagnostic::Error:Diagnostic::Warning);
+                    }
+                } else expression(s,s.expression,"expression",false);
                 break;
             }
             if(!s.internal.isEmpty()) {
