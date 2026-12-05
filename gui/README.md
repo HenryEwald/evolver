@@ -65,6 +65,11 @@ Axis and Measure open command dialogs (R5); ASSIGN also holds the Film, Boundary
 curve and Constraint surface roles (R6).
 Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Explore/Evolve
 keeps its toolbars.
+The application icon, a catenoid drawn half as a coarse mesh and half as the
+smooth surface it evolves to, is `resources/app/evolver.svg`; `make-icon.py`
+there regenerates it and `evolver.ico`, which `evolver.rc` compiles into
+`evolver-gui.exe` and the installer uses as its setup icon. The window and
+taskbar take the `resources/app/png/` sizes through `QApplication::setWindowIcon`.
 
 The centre holds only the viewport. The Browser overlays its left edge
 (`fluid/browseroverlay.cpp`) with one rectangular translucent backing around

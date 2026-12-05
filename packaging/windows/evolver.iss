@@ -40,6 +40,7 @@ OutputBaseFilename=SurfaceEvolver-{#AppVersion}-win64-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\..\gui\resources\app\evolver.ico
 UninstallDisplayIcon={app}\evolver-gui.exe
 UninstallDisplayName=Surface Evolver {#AppVersion}
 InfoBeforeFile={#Stage}\licenses\NOTICES.txt
