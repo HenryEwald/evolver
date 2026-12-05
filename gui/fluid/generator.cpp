@@ -1,6 +1,7 @@
 #include "rigidpins.h"
 #include "generator.h"
 #include "junctionchecks.h"
+#include "lensseed.h"
 #include "sweep.h"
 #include "geometry.h"
 #include "mesher.h"
@@ -1821,6 +1822,9 @@ GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options
         GeneratedStudy refused; refused.errors.append("gravity gradient requires a volumetric fluid body"); return refused;
     }
     auto study = generateEffective(design, options);
+    // Plan 2026-12-05 step 4 (R9): seed a stacked two-liquid floor design on
+    // its coaxial Young-Laplace lens; any failed assumption keeps the seed.
+    if(!options.closeWettedFaces&&study.errors.isEmpty()&&study.model.bodies.size()==2)study.lensSeed.why=applyLensSeed(design,study);
     for(const auto &warning:healthWarnings)if(!study.warnings.contains(warning))study.warnings<<warning;
     // Plan 2026-12-05 step 4 (R9): a seed far from the Neumann angles at its
     // material junctions is a long solve, not a wrong one.
@@ -1831,6 +1835,8 @@ GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options
         return !feature.suppressed && !feature.dims.value("seed_mesh").isEmpty();
     }))
         study.provenance += "\n// explicit volume-matched cube/box/ring seed; Sphere is the initial-shape proxy";
+    if(study.lensSeed.applied)
+        study.provenance += "\n// coaxial three-interface Young-Laplace lens seed";
     return study;
 }
 QByteArray emitDatafile(const GeneratedStudy &s) {

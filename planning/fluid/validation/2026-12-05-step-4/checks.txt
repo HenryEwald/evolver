@@ -37,3 +37,60 @@ Builds
     designChecks on 10: Info "Where Water / Light oil / Air meet, the equilibrium
       angles are 161.34° (Water), 50.89° (Light oil), 147.77° (Air);
       S_Light oil = -7.25 mN/m."
+
+4b. Coaxial three-interface Young-Laplace lens seed
+  Unit (complete run, 4b tree, from the repository root)
+    331 suites as run (includes the scratch-only suites regen and zzJunctionProbe),
+    11095 passed, 31 failed. Three failures were fluidSeedJunctionSectors, which
+    measured template 10 itself and now sees the lens seed (167.1239/52.3979/
+    140.4782, imbalance 0.05235, no warning). The test now measures the stacked
+    seed through template 10 with oblique gravity (unchanged seed geometry, lens
+    not applied); rerun: fluidSeedJunctionSectors 12/12, fluidMaterialJunctions
+    42/42, fluidLensSeed 19/19.
+    Corrected: 11098 passed, 28 failed. Failures by suite, unchanged from the
+      step-3 baseline (Linux float format): generatorGradient 14,
+      fluidSiEmissionCompatibility 13, fluidZeroVaneEquivalence 1.
+    New suites: fluidLensSolve 13/13, fluidLensSeed 19/19.
+  solveLens on template 10 (model units), against lens_drop_ref.py
+    E 1.989328010333 (ref 1.98932801033), residual 8.75e-14
+    P_water 2.54610047561, P_oil 1.53653314307
+    floor r 0.783196389554, apex WO 0.301218168068, apex OA 0.631301014568
+    ring r 0.699383172117, z 0.116202762274
+    ring angles 161.339533/50.886830/147.773636 (Neumann 161.3395/50.8868/147.7736)
+  Engine (bin/evolver -p1 -x -f solve2.cmd on the generated file; fluid_solve is
+  the generated schedule, unchanged; seeds regenerated with the 4b driver at
+  study.refinements 1 and 2)
+    lens R1   SEED E 1.9881374047 V1 0.346613641571 V2 0.347151477275 facets 3084
+              GEOM floor_r 0.7831963896 ring_r 0.6993831721 ring_z 0.1162027623
+              SOLVE E 1.9895801834 steps 1 reason 1 V1 = V2 = 0.348265589169
+                P1 2.547067528 P2 1.537871251 facets 12488
+              GEOM floor_r 0.7831482429 ring_r 0.6996391334 ring_z 0.1164074064
+              real 6.7 s
+    lens R2   SEED as R1
+              SOLVE E 1.98938303595 steps 1 reason 1 V1 = V2 = 0.348265589169
+                P1 2.546467139 P2 1.536923042 facets 49952
+              GEOM floor_r 0.7830717827 ring_r 0.6993295738 ring_z 0.1163928473
+              real 29.8 s
+    stacked R2 (same R2 file, stacked-seed coordinates copied in by vertex order)
+              SEED E 2.58231493654 V1 = V2 = 0.347472947963
+              SOLVE E 2.2610974245 steps 136 reason 1 P1 1.92651784 P2 1.391867654
+                facets 49952 scale 6.19e-05
+              GEOM floor_r 0.6219719351 ring_r 0.5147316911 ring_z 0.3002886043
+              real 104.7 s
+    stacked R1 (shipped template 10, measured alone earlier in this session)
+              SOLVE E 2.26083660666 steps 1592 reason 1 P1 1.931218225 P2 1.415619725
+                facets 12488 scale 1.915e-05, real 203 s
+    Errors against E_ref 1.98932801033: lens R1 +2.522e-4, R2 +5.503e-5 (ratio 4.58);
+      audit ladder R1 +1.742e-4, R2 +4.214e-5.
+    The R2 runs and lens R1 ran concurrently on the same container.
+  Byte effect
+    Template 10's generated coordinates and provenance change; the topology,
+    author IDs and schedule do not. No other template's generation path changes
+    (applyLensSeed returns before touching geometry). generatorGradient and
+    fluidSiEmissionCompatibility already fail on Linux for float format, so the
+    template 10 SHA256 and the committed gui/fluid/templates/10-two-layer.fe
+    bytes are left for the pinned Windows kit.
+  Prototype
+    The remap was first prototyped in Python against the shipped R1 file: seed E
+    1.98813740352, solve E 1.98958018348 in 1 step, 6.4 s (same as the C++ seed
+    to 9 digits).

@@ -50,6 +50,10 @@ struct GeneratedStudy {
     QMap<QString,QString> bodyMomentUnavailable;
     QMap<QString,BondLoad> bodyBondLoads; // ordinal -> signed load, frozen before obstacle meshing
     double requestedBaseBond = 0;
+    // Plan 2026-12-05 step 4: the coaxial lens seed replaced the stacked
+    // cylinders (applied), or why it did not; the solved lens in model units.
+    struct LensSeed { bool applied = false; QString why; double energy = NAN, floorR = NAN, ringR = NAN, ringZ = NAN; };
+    LensSeed lensSeed;
     bool prismContacts = false; // a contact on a prism wall (plan 2026-12-05 step 3: no automatic polish)
     QSet<QString> runtimeParameters; // exact declared user parameters, never generated controls
     Authoring::ModelDocument model;

@@ -156,9 +156,14 @@ UNIT_SUITE(fluidSeedJunctionSectors)
     for (const auto &c : designChecks(*layers))
         info |= c.code == "material_junction" && c.severity == DesignCheck::Info && c.message.contains("S_Light oil = -7.25 mN/m");
     u.check(info, "template 10 reports S_oil in its own tension unit");
-    const auto study = generate(*layers);
-    u.check(study.errors.isEmpty(), "template 10 generates");
-    const auto seed = seedJunctionSectors(*layers, study);
+    // Template 10 itself is seeded on its solved lens (fluidLensSeed). The
+    // stacked-cylinder seed the audit measured is what generation keeps when
+    // the lens does not apply; oblique gravity leaves its geometry unchanged.
+    auto stacked = *layers;
+    stacked.gravity.direction = {"1", "0", "-1"};
+    const auto study = generate(stacked);
+    u.check(study.errors.isEmpty() && !study.lensSeed.applied, "template 10 with oblique gravity generates the stacked seed: " + study.lensSeed.why);
+    const auto seed = seedJunctionSectors(stacked, study);
     u.check(seed.available && seed.junctions.size() == 1 && seed.unresolvedEdges == 0, "one measured junction, no unresolved edges");
     if (seed.junctions.size() == 1) {
         const auto &j = seed.junctions[0];

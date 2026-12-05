@@ -160,6 +160,22 @@ Compare the new seed against E = 1.98932801033, volumes, ring and floor
 geometry over two levels. The existing full ladder gives 1.989502184
 then 1.989370169. Track iterations saved to reach comparable accuracy.
 
+**Status (5 December 2026).** Implemented on Linux; see
+[step 4 evidence](validation/2026-12-05-step-4/README.md).
+
+* **Diagnostic.** `material_junction` (Info) and `material_spreading`,
+  `material_marginal` and `material_unresolved` (Warnings), with sweep points.
+  Seed sectors are measured after generation, and a seed more than 15° from
+  Neumann adds a study warning. Every gate item passed, including the audit's
+  92.93°/92.93°/174.13° and 0.405 on the stacked 10 seed.
+* **Lens seed.** Template 10 is seeded on the solved coaxial lens with the
+  same mesh. The solve reaches E 1.98958018 at R1 and 1.98938304 at R2
+  (reference 1.98932801033) in one converge step, 6.7 s and 30 s. The stacked
+  seed stops 13.7% high after 1592 steps (203 s) at R1 and 136 steps (105 s)
+  at R2.
+* **Open.** Template 10 bytes and its SHA256 on the pinned kit, and the
+  real-window routes that show the new Checks rows.
+
 ## 5. Keep geometric warnings and mesh repairs evidence-based (R4, R10, R11)
 
 A Concus–Finn advisory can report the margin θ₁ + θ₂ + 2α − 180° for a

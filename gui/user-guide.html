@@ -1178,6 +1178,18 @@ assigned to the phase the two facets share, and the length-weighted sectors are
 compared with the Neumann angles. A seed more than 15&deg; away adds a study
 warning with the extremes and the normalized force imbalance; such a seed
 solves slowly.</p>
+<p>A stacked two-liquid floor design (two unrotated Liquid Cylinders of equal
+radius, one on a horizontal planar wall and the other on top of it, gravity
+along &minus;z or none, and a strict tension triangle) is seeded on the solved
+coaxial lens instead of the stacked cylinders. Generate solves the
+axisymmetric Young&ndash;Laplace problem for the three interfaces (lower liquid
+and ambient from the floor contact, lower and upper liquid, upper liquid and
+ambient), with both volumes, the floor contact angle and the Neumann balance at
+the triple ring, and maps the same mesh onto it. Every vertex, edge and facet
+is kept, so the generated topology does not change; the provenance comment
+ends with <i>coaxial three-interface Young-Laplace lens seed</i>. When a
+condition does not hold, or the lens has no root that the mesh can follow, the
+stacked seed is kept unchanged.</p>
 
 <a name="regime-map"></a><h2 id="regime-map">Regime maps</h2>
 <p>For MCP clients, <code>regime_map_run</code> returns a job record for the

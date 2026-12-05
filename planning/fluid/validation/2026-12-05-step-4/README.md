@@ -76,3 +76,117 @@ the largest S_i), and as `material_spreading`, `material_marginal` and
 **Not shown by the check.** A nested design (11, bubble in drop) has a declared
 interface but no three-phase line. Its Info row says where the three phases
 would meet; the seed measurement finds no triple edge there.
+
+## 4b. Coaxial three-interface Young–Laplace lens seed
+
+`gui/fluid/lensseed.{h,cpp}` is a separate change on top of 4a.
+
+**Solve.** `solveLens` is the C++ version of
+[`lens_drop_ref.py`](../mesh-audit/lens_drop_ref.py).
+
+* It shoots three axisymmetric meridians by arc length with 2000 RK4 steps
+  each:
+  * water/air (WA) from the floor contact, at tangent angle 180° − θ;
+  * water/oil (WO) from the axis;
+  * oil/air (OA) from the axis.
+* Damped Newton with a forward-difference Jacobian solves 8 unknowns against
+  8 equations: the ring ends meet, the Neumann balance holds at the ring in
+  two components, and both volumes are matched.
+* There are four starting guesses: a zero-gravity cap, the reference
+  script's guess scaled by volume, and two pressure-scaled caps.
+
+**Root checks.** A root is refused, with the reason, when any of these hold:
+
+* a length is not positive;
+* WO or OA is not monotone in r (it overhangs the axis);
+* WA leaves the floor or reaches the axis;
+* OA is not above WO;
+* two curves touch away from the ring.
+
+The ring angles must match Neumann within 1e-6°.
+
+**Map.** `applyLensSeed` moves the existing stacked-cylinder vertices onto the
+solved curves:
+
+| Vertices | Moved onto |
+|---|---|
+| water side | WA, by height fraction |
+| shared disk | WO, by radius |
+| oil side and top | OA, by arc length |
+| floor | stay at z = 0 |
+
+Every vertex, edge and facet keeps its identity, so the topology, author IDs
+and the solve schedule are unchanged.
+
+**Conditions.** The lens seed applies only when all of these hold:
+
+* the design has exactly two unrotated, coaxially stacked Liquid Cylinder
+  bodies of equal radius;
+* there is exactly one planar horizontal report wall, under the lower body at
+  its base;
+* gravity is along −z, or there is none;
+* the junction is a strict tension triangle from 4a;
+* the moved mesh comes no nearer to any other wall face than 2h.
+
+Otherwise the stacked seed is kept byte for byte, and
+`study.lensSeed.why` says why. The provenance comment gains
+`// coaxial three-interface Young-Laplace lens seed` when the lens seed is
+applied. The user guide describes it after the material-junction paragraph.
+
+**Gate.** The reference is E = 1.98932801033. Engine `fluid_solve` used the
+generated schedule unchanged, with `bin/evolver -p1`.
+
+| Seed, level | Facets | Final E | E − ref | Converge steps | Wall time |
+|---|---|---|---|---|---|
+| audit ladder, R1 | 12,488 | 1.989502184 | +1.74e-4 | — | — |
+| audit ladder, R2 | 49,952 | 1.989370169 | +4.21e-5 | — | — |
+| **lens, R1** | 12,488 | 1.98958018340 | +2.52e-4 | 1 | 6.7 s |
+| **lens, R2** | 49,952 | 1.98938303595 | +5.50e-5 | 1 | 29.8 s |
+| stacked (shipped), R1 | 12,488 | 2.26083660666 | +0.2715 | 1592 | 203 s |
+| stacked (shipped), R2 | 49,952 | 2.26109742450 | +0.2718 | 136 | 104.7 s |
+
+* **Convergence.** The lens error falls by a factor of 4.6 from R1 to R2,
+  consistent with O(h²). At each level the lens solve is within
+  8e-5 (R1) and 1.3e-5 (R2) of the audit's full ladder.
+* **Volumes.** Both seeds end at the target 0.348265589169 for each body. The
+  lens seed starts at 0.346614 and 0.347151, which is 0.5% and 0.3% below the
+  target.
+* **R2 pressures.** P1 = 2.546467139 against 2.54610047561 (+1.4e-4 relative).
+  P2 = 1.536923042 against 1.53653314307 (+2.5e-4).
+* **R2 geometry.** The values below are means over the contact and triple
+  vertices:
+
+  | Quantity | R2 lens solve | Reference |
+  |---|---|---|
+  | floor contact radius | 0.78307 | 0.78320 |
+  | ring radius | 0.69933 | 0.69938 |
+  | ring height | 0.11639 | 0.11620 |
+
+  The stacked solve ends at floor radius 0.622 and ring 0.515/0.300, which is
+  not the lens.
+* **Iterations and time saved.** On the shipped stacked seed, the generated
+  schedule stops on its convergence test 13.7% above the reference at both
+  levels: the oil stays a cap and never spreads into a lens.
+  * At R1 the stacked seed spends 1592 converge steps and 203 s.
+  * At R2 it spends 136 steps and 105 s.
+
+  The lens seed reaches comparable accuracy to the audit ladder in 1 step,
+  6.7 s at R1 and 30 s at R2. That saves 1591 steps and about 30× in wall
+  time at R1, and 3.5× at R2. The R2 runs and the lens R1 run shared the
+  machine. The 203 s stacked R1 time was measured on its own.
+* **Seed junction.** The generated lens seed measures 167.12°/52.40°/140.48°
+  (water/oil/air) against Neumann 161.34°/50.89°/147.77°, with imbalance
+  0.052 and no warning. The stacked seed measured 0.405, with a warning.
+* **Fallbacks.** Each of these keeps the stacked seed with the reason named:
+  * a rotated cylinder;
+  * a spreading oil ("no strict tension triangle");
+  * oblique gravity;
+  * unequal radii, which already fail generation.
+
+  Swapping a tension entry's order gives the same lens. Templates 01, 11 and
+  12 are untouched.
+
+**Byte effect.** Template 10's generated vertex coordinates and provenance
+change. Every other template's generated bytes are unchanged. The committed
+template file and the pinned-kit SHA256 for 10 must be refreshed on the
+pinned Windows kit. See checks.txt.

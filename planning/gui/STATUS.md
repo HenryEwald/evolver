@@ -1,5 +1,23 @@
 # Integrated GUI implementation status
 
+Material junctions and the lens seed (2026-12-05, plan
+[2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 4,
+branch `claude/wonderful-davinci-e9j1nm` from 9755d47).
+
+* **Checks.** `material_junction` (Info), `material_spreading`,
+  `material_marginal` and `material_unresolved` (Warnings), including sweep
+  points. Generation measures the seed's triple-edge sectors and warns past
+  15° from the Neumann angles.
+* **Lens seed.** A stacked two-liquid floor design (template 10) is seeded
+  on the solved coaxial Young–Laplace lens with the same mesh. Otherwise it
+  falls back to the stacked seed. The lens solve converges in one step to
+  within 5.5e-5 of the reference at R2, where the stacked seed stalls 13.7%
+  high.
+* **Open.** Pinned-kit rebuild, `bin/` copies, the template 10 byte and
+  SHA256 refresh, and the real-window templates, multiphase and sweep routes.
+
+[Evidence](../fluid/validation/2026-12-05-step-4/README.md).
+
 Guarded high-order statics (2026-12-05, plan
 [2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 3,
 branch `claude/sleepy-mendel-tq3jau`).
