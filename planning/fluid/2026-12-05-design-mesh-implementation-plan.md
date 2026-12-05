@@ -32,9 +32,11 @@ wetting energy does not. Exercise reversed loop order, a dry rim and
 an isolated disk drop. Compare the generated result with an independently
 closed wetted cap. Review affected template bytes on the pinned kit.
 
-**Status (5 December 2026).** Implemented with steps 1 and 2. Linux unit and
-CLI gates pass; native gates and template re-authoring wait for the
-pinned kit. [Evidence](validation/2026-12-05-steps-1-2/README.md)
+**Status (5 December 2026).** Implemented with steps 1 and 2. The initial Linux unit and CLI gates passed. The pinned Windows kit has
+now reproduced the corner-energy delta and solve records, and the Windows
+fixtures and shipped template bytes have been refreshed.
+[Linux evidence](validation/2026-12-05-steps-1-2/README.md) and
+[Windows evidence](../gui/validation/2026-12-05-design-mesh-native/checks.txt).
 
 ## 2. Make Results show how the solve ended (R1, R6, R7)
 
@@ -61,8 +63,8 @@ with ring z = 0.30073; the refined reference run gives 0.11625. Templates
 Check the Results route with older generated files and current files.
 
 **Status (5 December 2026).** Implemented; see the step 1 status above.
-The second-order angle estimator (R7) and a rejected-Newton stop reason
-are left for step 3.
+Step 3 added the rejected-Newton stop reason and validated the second-order
+angle estimator (R7). The second-order estimate still needs Results integration.
 
 ## 3. Enable guarded high-order statics (R0, R2, R5, R8)
 
@@ -110,8 +112,9 @@ evidence; see [step 3 evidence](validation/2026-12-05-step-3/README.md).
   audit table. They are not yet in Results.
 * **Open.**
   * A Lagrange solve stops at ERROR 2199 when the schedule refines.
-  * Native gates and complete-generator bytes need the pinned kit.
-  * The `dump.c` change needs native rebuilds and package hashes.
+  * The Windows high-order CLI and dump/reload probes and complete
+    generator-byte comparison are recorded with the
+    [Windows evidence](../gui/validation/2026-12-05-design-mesh-native/checks.txt).
 
 ## 4. Add material-junction diagnostics and improve the lens seed (R9)
 

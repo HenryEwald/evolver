@@ -18,11 +18,16 @@ branch `claude/sleepy-mendel-tq3jau`).
   unchanged.
 * **R7.** The contact-angle estimators are validated in units but not wired
   into Results.
-* **Verification.** Linux only: the CLI smoke test passes, and gui-unit shows
-  only the 28 known failures.
-* **Pending on the pinned kit.** Native routes, `bin/` copies, template and
-  generator bytes, and engine package hashes (the `dump.c` change).
-* **Open.** A Lagrange solve stops at ERROR 2199 when the schedule refines.
+* **Verification.** The pinned Windows kit reproduced the quadratic 05
+  reference and dump/reload, the 12 Newton rejection and the 17 gap-energy
+  exclusion. The complete-generator comparison matched the frozen baseline
+  outside the audited changes.
+  [Windows evidence](validation/2026-12-05-design-mesh-native/checks.txt).
+* **Open.** Lagrange contact-edge refinement hits ERROR 2199 even at
+  zero requested refinement levels. The Windows scratch probe for 05
+  completed by converting to quadratic for mesh operations and back
+  to Lagrange before final relaxation. The generated schedule still
+  needs a validated conversion policy.
 
 [Evidence](../fluid/validation/2026-12-05-step-3/README.md).
 
@@ -33,9 +38,11 @@ the engine's wetting energy and wetted area via quantity volconst, kept live by
 `fluid_corner_update` on_assign_call hooks. `fluid_solve` publishes
 `gui_converge_*`, and Results shows the solve outcome (limit, slow, collapsed,
 unknown for older files), volume residual, angle spread and junction height.
-Linux only: gui-unit shows only the 28 known baseline failures, and the CLI
-smoke test passes. Native routes, `bin/` copies, template bytes and the 09-13
-Windows hashes wait for the pinned kit.
+The four focused native suites pass. Native CLI runs reproduce the corner
+contributions at 45, 60 and 90 degrees and the slow or limited solve records.
+The 09-13 Windows hashes, SI 09 fixture and 15 shipped templates were
+refreshed after the complete-byte comparison.
+[Windows evidence](validation/2026-12-05-design-mesh-native/checks.txt).
 [Evidence](../fluid/validation/2026-12-05-steps-1-2/README.md).
 
 Interface motion and feedback (2026-12-04, D-252, branch `feat/tutorial-coach`).

@@ -1,0 +1,132 @@
+﻿Windows close-out for fluid mesh plan steps 1-3, 5 December 2026
+Branch claude/sleepy-mendel-tq3jau, pulled head 930e6c0f.
+The raw logs and scratch probes are in build-native-mesh/ and build-gui-mesh/.
+
+Toolchains and CLI
+- TDM-GCC 10.3.0 Release, MinGW Makefiles, EVOLVER_HEADLESS=ON and
+  EVOLVER_BUILD_ENGINE=ON. evolver.exe and evolver-engine.exe built, copied
+  to this worktree's bin/, and matched the build outputs with Git cmp.exe.
+- Qt 6.8.3 win64_mingw, MinGW-w64 GCC 13.1.0 Release, MinGW Makefiles.
+- cmake -P scripts/smoke.cmake passed. Smoke energy 6 -> 4.90465376266204.
+
+Generator comparison before any baseline change
+- Linked a pinned-kit scratch probe with the pre-step-1 generator.cpp and
+  report.cpp from 3752cdc2 and the matching default-design inputs. All 17
+  deterministic pre-change hashes and all 14 normalized SI lengths/hashes
+  matched their frozen fixtures. The current probe used the same fixtures,
+  tests and Qt kit.
+- Compared complete emitDatafile bytes. After legacyemission.h strips its
+  owned script and quantity blocks, fixed test author IDs differ on 09-13.
+  After normalizing the author ID comments, 16/17 templates match exactly.
+  The only remaining generated difference is the 09 body volconst rounding
+  from -1.7300370026006519e-17 to 1.4867064014698872e-17.
+- After the same strip and historical informational-moment exclusions,
+  all SI bytes match except that 09 body constant. The 09 fixture changes
+  from 317764 to 317763 bytes, SHA-256
+  8105201c323dd5a547572edc7186fdb277e97ee34641f8152058eaf966b059ac.
+- The exact stripped hash records change only for 09-13. Regenerated
+  document bytes were compared against the shipped .fe files. Applied the
+  approved delta to the shipped files to preserve their pre-existing mesh
+  and presentation bytes, design JSON, target volume and author identities.
+  The copied 15 template updates strip back byte-for-byte to the prior
+  shipped files after restoring 09's previous body volconst. Templates 14
+  and 15 generate no affected blocks. All 17 shipped .fe files load and publish seed
+  energy with bin/evolver.exe -p1 -x without -q.
+
+Native high-order CLI probes (bin/evolver.exe -p1 -x, no -q)
+- 05 quadratic, zero requested refinement levels, one convergence step,
+  opt-in polish: 1472 facets, E 1.7989208816630045 (+1.40e-7 relative to
+  1.79892062909), pressure 3.0965259231928424 (+1.02e-7 relative to
+  3.0965256072), V = target = 0.30956941259500736. Two accepted Newton
+  moves and guard off after the polish.
+- 12 linear route then manual M 2 and polish: WARNING 1596, rejection
+  state 2, zero accepted Newton steps. Seek, terminal and recalc energy
+  5.725426669845 to 12 decimals, recalc delta 0. Guard off and on were
+  each restored after rejection.
+- 17 with hessian_polish enabled in the design emits no polish procedure.
+  Forcing the 05 block into 17 reproduced ERROR 1604 and guard pending.
+  Calling fluid_hessian_restore cleared both active and guard to 0.
+- 05 Lagrange loads, but even with zero requested refinement levels its
+  contact-edge refinement reproduces ERROR 2199. A scratch schedule that
+  converted to quadratic for mesh operations and back before final
+  relaxation gave E 1.7989206543708107, pressure 3.0965254763385861,
+  V = target = 0.30956941259500736, two accepted Newton moves. This
+  schedule was tested on 05 only.
+
+Native corner and solve numerics
+- Template 09, actual previous and refreshed shipped files, identical
+  seed coordinates. Runtime theta_Water_Tank := value; recalc.
+  45 degrees: E 1.9980895765794058 -> -0.22335189249977594.
+  60 degrees: E 1.6733060511437712 -> 0.10250972434887506.
+  90 degrees: E 0.88920925920171512 in both files.
+  Delta agrees with -pi/sqrt(2), -pi/2 and 0, respectively, at 1e-12.
+  Wetted A0 -1.5681935838841126 -> 1.5733990697056788, delta pi at
+  1e-12. Seed volume 0.41620460515118268 in both files at all angles.
+- Native CLI fluid_solve, regenerated templates:
+  09 at 45 degrees: limit 2000/2000, dE 1.0370475949095237e-6,
+  E -0.57912070471765231, V 0.60000000000000031.
+  10: tolerance 1592/2000 (slow), dE 9.9779166706781552e-8,
+  E 2.2608366066648857, junction count 152 and mean 0.30072806721871392.
+  17 at 30 degrees: limit 2000/2000, dE 0.00010564121710388008,
+  E -3.6836448740150303, V 0.19999999999999962.
+  17 at 75 degrees: tolerance 1328/2000 (slow), dE 9.9288698152122379e-8,
+  E 57.969437655350617, V 0.20000000000000001.
+- Quadratic 05 dump writes EVERYTHING_QUANTITIES. Reload without -q and
+  recalc both give E 1.7989208816630036; before dump 1.7989208816630045.
+
+Focused Qt unit suites (first native build)
+- fluidCornerWetting 35/35, fluidResultsCorners 7/7,
+  fluidSolveRecord 10/10 and fluidSolveOutcome 14/14.
+- highOrderHeader 33/33, fluidPolishDesign 9/9, fluidPolishEmission 17/17,
+  fluidPolishEligibility 40/40, fluidPolishOutcome 12/12 and
+  fluidContactAngleEstimators 34/34.
+
+Real-window Results, first native GUI build
+- --verify-fluid-results, real Windows OpenGL, window placed off desktop.
+  309 passed, 0 failed. The Results gate exercises current and legacy 09
+  models on the same coordinates, 10's slow outcome and model-unit
+  junction height, 17 at 30 degrees (limit), and 17 at 75 degrees (slow).
+  The older 09 shows unknown and the fixed-rim warning. The displayed
+  Results energies agree with the engine records. Raw CSV, state and
+  screenshots are in build-gui-mesh/mesh-results-initial/.
+
+Windows package and executable copies
+- Latest GUI, GUI unit, engine, CLI and MCP exes copied into this
+  worktree's bin/. All five copies match their build outputs with cmp.exe.
+- Inno Setup 6.7.3 staged build-package-mesh-hook/ from the audited build.
+  Installer SHA-256 0b98cae4ce26d2cd925a0509cf15c0d71d561225fba6c64f0648749582b9f2a5.
+  Verified all 203 staged payload files against MANIFEST.sha256.
+  Manifest SHA-256 5fa2b19028cc049c2b3d47946fc1ad7884e858b17b8828666a2fc3f6485c7937.
+  This is a local package build. Clean-machine install/uninstall remains open.
+
+First templates attempt and correction
+- 09 and 13 loaded and generated successfully, but Design Solve was
+  refused by Program validation. Both emit variable.on_assign_call
+  assignments. The Program validator now accepts the engine's := form
+  and checks the callback as a zero-argument procedure. The corner unit
+  suite checks validation in the loaded-model context (38/38 after the fix).
+- The first D-173 comparison used the generated energies with the new
+  floor term against tankex.fe's historical gauge. Adding pi/sqrt(2) to
+  the generated 45-degree comparison restores a common energy gauge.
+  From the first run's CLI energies the relative differences are
+  0.0031710867691782376 (same schedule) and 0.0014120085411047122
+  (matched resolution). The existing threshold remains 0.005.
+- Frozen baseline suites after refresh: generatorGradient 140/140 and
+  fluidSiEmissionCompatibility 64/64. The first full post-refresh unit
+  run had one manualindex timing failure (400 ms, threshold 300 ms).
+  Its isolated retry passed 8/8 while the refreshed hook build was in use.
+
+Final complete Qt unit run
+- 322 suites, 10963 passed, 0 failed, with the callback validation fix.
+- fluidCornerWetting 38/38, fluidResultsCorners 7/7, fluidSolveRecord
+  10/10 and fluidSolveOutcome 14/14.
+
+Native real-window follow-up
+- Final refreshed-template Results check 309/309 on the GUI build before
+  the callback validation fix. The later complete matrix includes the
+  Results route again.
+- Focused physics 170/170, sweep 49/49.
+- Scoped 09 templates replay after callback fix 24/24. Design Solve
+  completes and matches fresh CLI energy -0.57912070471765231 at 1e-12.
+- Scoped 13 templates replay after callback fix 24/24. Design Solve
+  completes and matches fresh CLI energy -0.16987261647378293 at 1e-12.
