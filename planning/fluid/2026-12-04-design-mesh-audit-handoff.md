@@ -155,14 +155,14 @@ added.
 | 06 rod bridge, Bo 1, 60° | 3 328 | 2.2 s | 35 steps | +1.12e-3 | +1.11e-3 | plate wet area −0.44 % (−0.14 % after Hessian); pressure −3.3 % after Hessian (small P, cancellation); angle 61.5° on the plate (target 60) even after Hessian: the facet-normal angle estimator has an O(h) bias |
 | 07 sphere bridge, 0 g, 45° | 4 320 | 9.1 s | 12 steps | +9.5e-4 | +9.5e-4 | pressure +0.26 %, angle 45.6° |
 | 08 solder column, pinned | 12 096 | 4.3 s | 1 step | −6.6e-5 (q-ref) | −6.6e-5; linear Hessian wanders ±1e-6 | seed volume 39 % above target; quadratic polish gives 0.3878361 |
-| 09 tank ring | 3 528 | 128.8 s | **2000-step cap** | — | gap energy; after `k 0`, `hessian_seek` lowers E 0.78 % at Hessian index 20–22, then `hessian` runs away | angle on wall 3 spans 7.2–62.3° (target 45) |
+| 09 tank ring | 3 528 | 128.8 s | **2000-step cap**, jammed (§11) | — | after one `V; u`, `g 100` descends 80× faster; then `k 0` and three guarded seeks lower E 1.0 % more, `hessian` is rejected at index 26, and `k 1`, `g 20` ends 2.0 % below the default (1.64234 → 1.60997) | angle on wall 3 spans 7.2–62.3° (target 45); the floor's wetted area reads **−0.980** (limitation 15) |
 | 10 two-layer (oil lens on a water drop) | 12 488 | 167.8 s | 1592 steps | **+13.6 %** (lens reference, §8) | `hessian_seek` ×4: +10.9 %; Hessian positive definite at the default end | floor contact radius −20.6 %, triple ring at z = 0.30 (reference 0.12), water pressure −24 %; floor angle 64.85° (target 60) |
 | 11 bubble in drop, 0 g | 28 368 | 37.7 s | 148 steps | +1.2e-4 | — | pressures within 0.06 % |
 | 12 double bubble | 4 544 | 51.8 s | 1675 steps | +5.4e-4 | +5.3e-4 linear; **+7.9e-6** after `M 2` and `hessian_seek` ×2 (2 s); bare quadratic `hessian` diverges | pressures +0.12 %, +0.14 %; the error is in the triple-junction discretization, not the schedule |
 | 13 spline tank | 2 880 | 72.9 s | 1387 steps | **−4.6e-3** (energy too *low*) | linear `hessian_seek` moves it further below, to −4.8e-3; quadratic route +7.1e-6 (§6) | wall wetted area −0.22 %, contact length −0.07 %, angle 61.0° (60.9–61.6) |
 | 14 catenoid film | 8 320 | 5.8 s | 1184 steps | −1.2e-4 | — | — |
 | 15 zero-vane tank, one fill | 3 746 | 455 s | relax and polish caps (2000 + 1500), unconverged | — | gap/zero-vane | its relax test cannot pass: facet-area ratio 6.9e7, edge ratio 4 380 (§9) |
-| 16 flattened tube | 2 584 | 89.7 s | **2000-step cap** | — | after `k 0`: E −0.61 % (7.68555 → 7.63843), stable | angle mean 31.4°, 28.8–35.7° (target 30); after the polish the pressure moves −17.31 → −18.94 (9 %) and the mean angle to 30.7° |
+| 16 flattened tube | 2 584 | 89.7 s | **2000-step cap** | — | after `k 0`: E −0.61 % (7.68555 → 7.63843), stable; with one `V; u` and `g 100` first, guarded seeks and `hessian` converge at index 0 to 7.62864 (−0.74 %) | angle mean 31.4°, 28.8–35.7° (target 30) → 30.7°, 27.7–35.5°; pressure −17.31 → −19.08 (10 %); height +2.9 %, wetted area +2.7 % |
 | 17 elliptic tube | 2 192 | 79.3 s | **2000-step cap** | — | after `k 0`: `hessian_seek` lowers E 3 %, then `hessian` runs away (index 2) | angle mean 33.1°, 30.8–37.9° (target 30) |
 
 Reading the table:
@@ -486,6 +486,7 @@ interfaces at least 0.042 apart away from the ring, and no oil overhang.
 | Design default (1 592 steps, 168 s) | 2.26084 (**+13.6 %**) | 0.6222 (−20.6 %) | 0.515, 0.301 | 1.931 / 1.416 | 1.137 / 0.877 / 2.208 |
 | + 3 000 gradient steps (`g 200; V; u` ×15, 326 s more) | 2.18447 (+9.8 %) | 0.6506 | 0.519, 0.267 | 1.983 / 1.356 | 1.093 / 0.913 / 2.223 |
 | + 40 × (`hessian_seek; g 20; u; V`), 169 s more | 2.10116 (+5.6 %) | 0.6858 | 0.550, 0.227 | 2.256 / 1.420 | 1.029 / 1.024 / 2.211 |
+| then + 100 × (`g 50; V; u; hessian_seek`), 895 s more | 2.00337 (+0.71 %) | 0.7514 | 0.643, 0.151 | 2.539 / 1.543 | — |
 
 - **The default answer is a different shape, not a less accurate one.** The
   oil should flow down around the water and flatten it (the ring drops from
@@ -508,7 +509,11 @@ interfaces at least 0.042 apart away from the ring, and no oil overhang.
 - **Getting there is slow even with upkeep.** Both continuations keep
   moving toward the reference (ring dropping, footprint growing,
   E falling), but after 5–8 more minutes they are still 5.6–9.8 % above
-  it. A seed nearer the equilibrium shape would save most of this.
+  it. Continuing the second one with mesh upkeep in every cycle reaches
+  +0.71 % after 15 more minutes, with both pressures within 0.5 % of the
+  reference: the Evolver state does converge to the lens reference, which
+  confirms it (open item 11), but 20 minutes of solve is not a usable
+  default. A seed nearer the equilibrium shape would save most of this.
 - **No energy-only check on the default can catch this**: E, volumes and
   the Hessian inertia all look fine. Only a force residual, a long-run
   energy trend or an independent reference shows it. Of the 17 templates,
@@ -606,7 +611,7 @@ engine **without `-q`**:
   automatic fallback when the seek scale stays below 1.
 - **Unit tests.** The full `evolver-gui-unit` run (offscreen, logic only,
   not a graphics check) had, at 209 of about 310 suites, failed only the 13
-  `fluidSiEmissionCompatibility` hash checks (UNIT_STATUS). Those designs are linear without `hessian_polish`, so the
+  `fluidSiEmissionCompatibility` hash checks finished: 313 suites, 10 719 passed, 28 failed. The 15 failures inspected are all byte baselines that the patch changes by design (`generatorGradient` exact template SHA256 for 01–15, `fluidZeroVaneEquivalence` fixture bytes); the other 13 were not inspected. Those designs are linear without `hessian_polish`, so the
   prototype's code paths do not run for them. The likely cause is the
   Linux float formatting difference noted in §1. Confirm on the pinned
   Windows kit before relying on it. A test that loads a quadratic design
@@ -631,7 +636,15 @@ final step scale is a cheap detector:
 | 04 drop on sphere (2000-step cap) | 0.098 | −7.8e-4 | +1.1e-5 | −7.2e-4 |
 | **10 two-layer** | **1.1e-5** | −1.5e-5 (`g 200`) | −5.8e-5 | **−8.3e-3** (`g 200`) |
 | **13 spline tank** | **7.2e-12** | −6.2e-7 | +3.2e-4 | −4.8e-4 |
+| **09 tank ring** (cap) | 7.7e-4 | −1.0e-4 | −1.9e-5 | **−8.2e-3** (scale 6.3e-3) |
+| 16 flattened tube (cap) | 8.9e-4 | −5.7e-3 | −6.7e-3 | −7.3e-3 |
+| 17 elliptic tube (cap) | 1.7e-4 | −1.0e-2 | −3.4e-3 | −2.4e-2 |
 
+- The gap-energy templates all stop at the 2000-step cap. The tank ring
+  (09) is jammed: one `V; u` raises the scale eightfold and the next 100
+  steps descend 80× faster. The tubes are not jammed, only slow: 16 loses
+  about 0.07 % per 100 steps and is 0.74 % above its Newton minimum, and
+  17 is still moving 0.6 % per 100 steps (see open item 1).
 - Two templates end with a collapsed step scale. In 10 the mesh upkeep
   unlocks a large real descent (§8). In 13 it unlocks motion further
   *below* the reference, because the linear energy there is biased low
@@ -745,6 +758,16 @@ Ranked by effect on results, then on cost.
     about iteration 500 the step scale is exactly 0, yet the loop runs to
     its 2000 and 1500 caps. The audit reports the failure correctly, but
     only after 455 s per fill point.
+15. **Wetted area is wrong when the wet region reaches a wall corner.** The
+    wetting energy and the reported wetted area integrate one contact loop.
+    In the tank ring (09) the liquid wets the floor out to the floor–wall
+    corner, where no surface edge exists, so the corner circle's term is
+    missing: Results print the floor's wetted area as −0.980 (= −π r_c²,
+    r_c = 0.559) instead of π R² − π r_c² ≈ 2.16. The wetting energy has
+    the same missing constant (−σ cos θ π R²), so the shape and the angle
+    are right, but the reported energy and wetted area are not physical.
+    The generator knows the corner and could add the constant, as Evolver's
+    `volconst` does for volumes.
 
 ## Recommendations
 
@@ -966,8 +989,15 @@ and the default stops on the way.
    10, 13, 16 and 17, and quadratic polish for 04, 12 and 13 (§1, §5).
    Gap-energy templates need `k 0`, not `gap_constant := 0`
    ([`gap-off-hessian.cmd`](validation/mesh-audit/gap-off-hessian.cmd)).
-   Still open: why the elliptic tube (17) and the tank ring (09) run away
-   with gap energy off while the flattened tube (16) does not.
+   Probable answers, still to confirm: 09 uses θ = 45° on both walls of a
+   90° corner, exactly the Concus–Finn critical angle (θ < 90° − α wicks;
+   `reference/collicott-guide/ch14-16-stability-critical-wetting.md`), so
+   its corner meniscus has no bounded form. Reruns at 60° and 50°
+   (`jamgap.cmd` with the angles set first) were started, not read. 17's
+   drop keeps elongating along the tube: 7 cycles of `g 200; V; u` lower E
+   −3.684 → −3.878 with no sign of stopping and the scale collapsing to
+   1e-7 inside each cycle. Proposed R11: a Concus–Finn check for every
+   wall pair the liquid touches (θ1 + θ2 ≤ 180° − 2α).
 2. Done after the first handoff: `bridge_gravity_ref.py` gives true
    references for rows 05 and 06. They agree with the converged quadratic
    values to 1e-9 and 3e-6.
@@ -1034,7 +1064,8 @@ and the default stops on the way.
 10. Implement R7 in C++ against `angle_est.py`. The fit is checked on
     planes (01, 06) and spheres (07); the drop on a sphere and the
     revolved and prism walls are not checked yet.
-11. Two-layer (10): confirm the lens reference on Evolver's own mesh. A
+11. Two-layer (10): mostly done (§8, +0.71 % at cycle 100 and still
+    falling). A
     400-cycle `g 50; V; u; hessian_seek` continuation from the §8 state was
     started; finish it, then refine once and check that E approaches
     1.98933 from above. Then build R9's Neumann check.
