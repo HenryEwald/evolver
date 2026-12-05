@@ -1159,6 +1159,25 @@ its tooltip names the first one. Warnings join the study warnings. Checks are
 advisory geometry: the engine decides energies and stability. Contact angles of
 90&deg; or more on a Tube wall are reported as unvalidated
 (<code>theta_unvalidated</code>).</p>
+<p>Material junctions are checked from the fluids and tensions alone, before any
+geometry exists. Each declared interface between two liquids, with the
+ambient, is a candidate three-phase line. For phase <i>i</i> the spreading
+coefficient is S<sub>i</sub> = &sigma;<sub>jk</sub> &minus; &sigma;<sub>ij</sub>
+&minus; &sigma;<sub>ik</sub>. A strict tension triangle reports its equilibrium
+(Neumann) angles through each phase as information
+(<code>material_junction</code>). A positive S<sub>i</sub> warns that phase
+<i>i</i> spreads, so a three-phase line is not in equilibrium
+(<code>material_spreading</code>); S<sub>i</sub> within the declared input
+precision (half a unit in the last digit typed) is the marginal case
+(<code>material_marginal</code>); a missing, nonfinite or nonpositive tension is
+unresolved (<code>material_unresolved</code>). A sweep of a runtime parameter
+that changes a tension is checked at every sweep value. After Generate, the
+seed's triple edges are measured: the three facets around each edge are
+projected into the plane normal to it and sorted by angle, each sector is
+assigned to the phase the two facets share, and the length-weighted sectors are
+compared with the Neumann angles. A seed more than 15&deg; away adds a study
+warning with the extremes and the normalized force imbalance; such a seed
+solves slowly.</p>
 
 <a name="regime-map"></a><h2 id="regime-map">Regime maps</h2>
 <p>For MCP clients, <code>regime_map_run</code> returns a job record for the

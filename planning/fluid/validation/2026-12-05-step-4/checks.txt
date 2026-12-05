@@ -1,0 +1,39 @@
+Plan 2026-12-05 step 4 checks (Linux container, 5 December 2026)
+Branch claude/sleepy-mendel-tq3jau from 9755d47. Raw logs, generated files and
+build trees are outside the repository.
+Not run here: the pinned Windows kit, real-window --verify-* routes, regressions.ps1
+and bin/ copies. The user's Windows machine was not reachable.
+
+Builds
+  CLI and engine: GCC 13, cmake -DEVOLVER_HEADLESS=ON -DEVOLVER_BUILD_ENGINE=ON
+    (bin/evolver, bin/evolver-engine; no src/ change).
+  evolver-gui-unit: Qt 6.4.2 scratch build (Ubuntu 24.04 packages) with the five
+    compatibility edits listed in ../mesh-audit/regen_driver.cpp.
+    QT_QPA_PLATFORM=offscreen, pure logic only. evolver-gui was not built or run.
+
+4a. Material-junction diagnostic
+  Unit (complete run, 4a tree)
+    327 suites, 10924 passed, 32 failed as run from the build directory. Four
+    extra failures were the working directory: fluidCubeSeed, fluidRingSeed and
+    fluidZeroVaneEquivalence look for fe/ from the current directory. Rerun from
+    the repository root: fluidCubeSeed 41/41, fluidRingSeed 13/13,
+    fluidZeroVaneEquivalence 119 passed, 1 failed (historical).
+    Corrected: 327 suites, 11050 passed, 28 failed.
+    Failures by suite, unchanged from the step-3 baseline (Linux float format):
+      generatorGradient 14, fluidSiEmissionCompatibility 13, fluidZeroVaneEquivalence 1.
+    New suites: fluidMaterialJunctions 42/42, fluidSeedJunctionSectors 12/12.
+    First attempt kept: fluidMaterialJunctions crashed (malloc) because the test
+      kept pointers into temporaries; then one check expected "mN/m" from
+      FluidDesign::empty(), which is dimensionless. Both were test errors.
+  Measured (fluidSeedJunctionSectors and a scratch probe suite)
+    10 seed: 38 triple edges, water 92.9328 oil 92.9328 air 174.1343 (every edge
+      the same), imbalance 0.404871; Neumann 161.3395/50.8868/147.7736.
+      Generation warning: "Seed junction Air / Water layer / Oil layer is far from
+      its equilibrium angles: Air 174.13° (174.13–174.13°, Neumann 147.77°), ...;
+      normalized force imbalance 0.405 (largest 0.405) over 38 edges."
+    12 seed: 18 triple edges, air 128.360, large 122.405, small 109.235,
+      imbalance 0.0558863; Neumann 120/120/120; no warning (largest 10.8°).
+    11: Info only (120/120/120), no triple edge.
+    designChecks on 10: Info "Where Water / Light oil / Air meet, the equilibrium
+      angles are 161.34° (Water), 50.89° (Light oil), 147.77° (Air);
+      S_Light oil = -7.25 mN/m."

@@ -1,5 +1,6 @@
 #include "rigidpins.h"
 #include "generator.h"
+#include "junctionchecks.h"
 #include "sweep.h"
 #include "geometry.h"
 #include "mesher.h"
@@ -1821,6 +1822,9 @@ GeneratedStudy generate(const FluidDesign &stored,const GenerateOptions &options
     }
     auto study = generateEffective(design, options);
     for(const auto &warning:healthWarnings)if(!study.warnings.contains(warning))study.warnings<<warning;
+    // Plan 2026-12-05 step 4 (R9): a seed far from the Neumann angles at its
+    // material junctions is a long solve, not a wrong one.
+    for(const auto &warning:seedJunctionWarnings(stored,study))if(!study.warnings.contains(warning))study.warnings<<warning;
     study.accelerationModel=model; study.coefficient=stored.acceleration.coefficient; study.tidal=stored.acceleration.tidal;
     study.provenance = "// evolver-fluid-design " + stored.id + " sha256 " + stored.sha256Hex();
     if (std::any_of(stored.features.cbegin(), stored.features.cend(), [](const Feature &feature) {

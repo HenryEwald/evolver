@@ -3,6 +3,7 @@
 #include "constraintrole.h"
 #include "units.h"
 #include "vecmath.h"
+#include "junctionchecks.h"
 #include "../authoring/generatedauthorids.h"
 #include <QSet>
 #include <algorithm>
@@ -56,6 +57,25 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
     for(const auto &a:d.angles){const auto wall=d.feature(a.wall);if(!wall||wall->suppressed)continue;const auto theta=e.value(a.degrees,nullptr);if(!theta)continue;
         if(*theta<10||*theta>170)add(DesignCheck::Warning,"theta_extreme",thetaExtremeMessage(wall->name),wall->id);
         if(tube(*wall)&&*theta>=90)add(DesignCheck::Info,"theta_unvalidated","Nonwetting liquids in channels are outside the validated range.",wall->id);
+    }
+    // Material junctions (plan 2026-12-05 step 4, R9): bound by fluid identity
+    // and pairwise interface, so they need no geometry.
+    {
+        const QString unit=units.system=="dimensionless"?QString():" "+units.tension;
+        auto featureOf=[&](const Id &fluid){for(const auto &f:d.features)if(!f.suppressed&&body(f)&&f.fluid==fluid)return f.id;return Id();};
+        auto signedValue=[](double v){return (v>0?"+":"")+QString::number(v,'g',6);};
+        auto report=[&](const MaterialJunction &j){
+            const QString at=j.sweepValue.isEmpty()?QString():" at "+d.sweep.variable+" = "+j.sweepValue;
+            const Id feature=featureOf(j.fluid[0]);
+            if(j.kind==MaterialJunction::Unresolved){add(DesignCheck::Warning,"material_unresolved","Junction "+j.label()+at+" is unresolved: "+j.why+".",feature);return;}
+            int extreme=0;for(int i=1;i<3;++i)if(j.spreading[i]>j.spreading[extreme])extreme=i;
+            const QString s="S_"+j.name[extreme]+" = "+signedValue(j.spreading[extreme])+unit;
+            if(j.kind==MaterialJunction::Spreading){add(DesignCheck::Warning,"material_spreading",j.name[extreme]+" spreads between "+j.name[(extreme+1)%3]+" and "+j.name[(extreme+2)%3]+at+" ("+s+"): a three-phase line is not in equilibrium, but the seed assumes one.",feature);return;}
+            if(j.kind==MaterialJunction::Marginal){add(DesignCheck::Warning,"material_marginal","Junction "+j.label()+at+" is at the spreading threshold ("+s+", within the input precision ±"+QString::number(j.precision[0]+j.precision[1]+j.precision[2],'g',3)+unit+").",feature);return;}
+            add(DesignCheck::Info,"material_junction","Where "+j.label()+" meet"+at+", the equilibrium angles are "+QString("%1° (%2), %3° (%4), %5° (%6); ").arg(j.neumann[0],0,'f',2).arg(j.name[0]).arg(j.neumann[1],0,'f',2).arg(j.name[1]).arg(j.neumann[2],0,'f',2).arg(j.name[2])+s+".",feature);
+        };
+        for(const auto &j:materialJunctions(d))report(j);
+        for(const auto &j:sweepJunctions(d))if(j.kind!=MaterialJunction::Triangle)report(j);
     }
     for(const auto &f:d.features)if(!f.suppressed&&f.kind==FeatureKind::FluidShape&&body(f)){
         ++shapes;
