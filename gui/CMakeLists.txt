@@ -65,6 +65,14 @@ target_link_libraries(evolver-gui-unit PRIVATE Qt6::Svg Qt6::Widgets)
 file(GLOB EVOLVER_ICON_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} resources/icons/*/*.svg)
 qt_add_resources(evolver-gui icons PREFIX "/" BASE resources FILES ${EVOLVER_ICON_FILES})
 qt_add_resources(evolver-gui-unit unit-icons PREFIX "/" BASE resources FILES ${EVOLVER_ICON_FILES})
+# The application icon: PNG sizes for the window and taskbar through Qt, and an
+# .ico compiled into the Windows executable (resources/app/make-icon.py).
+qt_add_resources(evolver-gui app-icon PREFIX "/" BASE resources FILES
+  resources/app/png/16.png resources/app/png/24.png resources/app/png/32.png resources/app/png/48.png
+  resources/app/png/64.png resources/app/png/128.png resources/app/png/256.png)
+if(WIN32)
+  target_sources(evolver-gui PRIVATE resources/app/evolver.rc)
+endif()
 target_sources(evolver-gui-unit PRIVATE tests/test_fluiddesign.cpp)
 target_sources(evolver-gui PRIVATE fluid/fluiddesign.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/fluiddesign.cpp
