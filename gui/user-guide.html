@@ -340,8 +340,8 @@ while you are already there; scroll up or select text and it stays put.
 Right-click the console for <b>Scroll to end</b> and <b>Clear console</b>.
 Clearing empties the view only; History and the engine are unchanged.</li>
 <li><b>Camera commits.</b> Releasing a drag sends the new camera as
-<code>view_matrix</code> assignments. The console shows one short line for
-it; History holds the exact command.</li>
+<code>view_matrix</code> assignments. Neither the console nor the History
+list shows them; an exported script still holds the exact command.</li>
 <li><b>File &gt; Open recent.</b> The first nine models are numbered, so a
 digit opens one from the keyboard. A file that has been moved or deleted is
 marked <i>(missing)</i>; choosing it removes it from the list.</li>
@@ -531,7 +531,9 @@ centre when you press on empty space.</p>
 </tbody></table>
 <p>The view cube in the top-right corner turns to any of its 6 faces, 12 edges
 and 8 corners when clicked; drag it to orbit. Its house button goes Home and
-its arrows roll the view 90 degrees. The cube appears only for
+its arrows roll the view 90 degrees; all three sit in a column to the cube's
+left. The X, Y and Z axes run along the cube's edges from its origin corner.
+The cube appears only for
 three-dimensional models. A two-dimensional model shows an X/Y triad instead;
 a higher-dimensional model shows the cube disabled with the reason. View also
 offers Isometric 2 to 4, Set current as Home, Save view, the saved Views and

@@ -325,14 +325,18 @@ void Viewport::paintGL()
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
     if(live) {
         const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());
+        // In 3-D the X/Y/Z triad rides on the view cube's origin corner; it
+        // stands alone only when the cube is hidden or the model is planar.
+        const bool cubeAxes=presentation.showCube && presentation.showTriad && activeScene().spaceDimension==3;
         if(presentation.showCube && activeScene().spaceDimension>=3) {
             const auto layout=ViewCube::layout(rect());
             painter.save();
             if(activeScene().spaceDimension>3)painter.setOpacity(0.4);
-            ViewCube::paint(painter,parts.rotation,layout,tokens,cubeHit(property("cubeHoverPixel").toPoint()));
+            ViewCube::paint(painter,parts.rotation,layout,tokens,cubeHit(property("cubeHoverPixel").toPoint()),cubeAxes);
             painter.restore();setProperty("cubePainted",true);
+            if(cubeAxes)setProperty("triadPainted",true);
         }
-        if(presentation.showTriad && activeScene().spaceDimension<=3) {
+        if(presentation.showTriad && activeScene().spaceDimension<=3 && !cubeAxes) {
             ViewCube::paintTriad(painter,parts.rotation,rect(),tokens,activeScene().spaceDimension==2);
             setProperty("triadPainted",true);setProperty("planarTriad",activeScene().spaceDimension==2);
         }

@@ -49,6 +49,11 @@
 namespace {
 const int recentLimit=8;
 QSettings workflowSettings() { return QSettings("SurfaceEvolver","evolver-gui"); }
+// A viewport camera commit: view_matrix assignments sent from the Camera origin.
+bool isCameraCommit(const QString &command,const QString &origin)
+{
+    return origin=="Camera" && command.startsWith("view_matrix[");
+}
 }
 
 void Shell::buildWorkflow()
@@ -315,13 +320,12 @@ bool Shell::dispatch(const QString &command,const QString &origin)
         return false;
     }
     // A camera commit is up to sixteen view_matrix assignments on every drag
-    // release, which flooded the console while navigating. The console names
-    // it in one line; History and exported scripts keep the exact text (D-031).
-    if(origin=="Camera" && command.startsWith("view_matrix[")) {
-        const int count=int(command.count(":="));
-        transcript->appendPlainText(QString("> [Camera: view_matrix committed, %1 assignment%2; "
-            "exact text in History]\n").arg(count).arg(count==1?"":"s"));
-    } else transcript->appendPlainText("> "+command+"\n");
+    // release, which flooded the console and History while navigating. It is
+    // navigation, not modelling: the console shows nothing and the History
+    // row is hidden. The record stays, so exported scripts keep the exact
+    // text (D-031).
+    if(!isCameraCommit(command,origin))
+        transcript->appendPlainText("> "+command+"\n");
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
@@ -640,6 +644,8 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     // user looking back for a command to replay keeps their place.
     const bool follow=historyAtEnd();
     historyList->addItem(item);
+    // Camera commits are recorded for script export but not listed.
+    item->setHidden(isCameraCommit(command,origin));
     if(follow) historyList->scrollToBottom();
     historyPending=historyList->count()-1;
 }

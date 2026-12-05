@@ -654,6 +654,16 @@ void Shell::buildDesignWorkspace()
         }
         if(designSelection.startsWith("datafile/")&&designSelection!="datafile/geometry") {
             showDatafileOwner(designSelection.mid(9),true);
+        } else if(!designSelection.isEmpty()&&!commandDialog&&sketchEditing.isEmpty()&&propertiesDock&&!propertiesDock->isFloating()&&
+                  !(designFluidDock&&designFluidDock->property("designPanelExposed").toBool()&&
+                    std::any_of(design.fluids.cbegin(),design.fluids.cend(),[this](const auto &f){return f.id==designSelection;}))) {
+            // Choosing an item to edit brings Properties back to the front of
+            // its tab group, so a Mesh or Study tab shown earlier no longer
+            // hides the selected item's fields. A fluid chosen while the Fluid
+            // panel is in front stays there. The ribbon tab stays.
+            QScopedValueRollback<bool> guard(syncingTask,true);
+            if(propertiesDock->isHidden())propertiesDock->show();
+            propertiesDock->raise();
         }
         // Never delete a QTreeWidgetItem while Qt is emitting its change signal.
         QTimer::singleShot(0,this,[this]{renderDesign();});

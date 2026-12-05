@@ -184,8 +184,10 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     // Built-in snippets, then the user's (plan 5.6).
     snippets=loadSnippets(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/snippets");
     // D-242 Task 6; Task 9: a verification route starts Off (no store).
+    // Without a stored choice the math view is on, rendered with raw text at
+    // the caret, which never changes what is typed.
     if(const auto s=mathStore()) {
-        mathKey=mathKeyOf(s->value("ide/math","off").toString());
+        mathKey=mathKeyOf(s->value("ide/math","preview").toString());
         const QString last=mathKeyOf(s->value("ide/math_last","edit").toString());
         if(last!=u"off") mathLast=last;
     } else mathKey=QStringLiteral("off");
@@ -273,6 +275,16 @@ void EditorWorkspace::buildRibbon()
                     connect(a,&QAction::triggered,this,[this,k] { setMathMode(k); });
                 }
                 b->setMenu(mathMenu); b->setPopupMode(QToolButton::InstantPopup); b->setToolTip("Math view");
+                // The menu arrow sits in its own strip on the right, as on the
+                // folded groups below; by default it is painted over "Math".
+                QStyleOptionToolButton option; option.initFrom(b); option.features=QStyleOptionToolButton::HasMenu;
+                const std::unique_ptr<QStyle> metrics(QStyleFactory::create("Fusion"));
+                const int indicator=metrics->pixelMetric(QStyle::PM_MenuButtonIndicator,&option,b);
+                b->setStyleSheet(QString("QToolButton { font-size: 11px; padding: 1px 2px; padding-right: %1px; }"
+                    "QToolButton::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; width: %2px; height: %2px; }")
+                    .arg(indicator+4).arg(indicator));
+                b->ensurePolished();
+                b->setMinimumWidth(QFontMetrics(b->font()).horizontalAdvance(b->text())+indicator+12);
             }
             ribbonButtons.insert(id,b); buttons->addWidget(b);
         }

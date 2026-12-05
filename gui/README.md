@@ -757,7 +757,7 @@ named rather than truncated. `'P' 6` is never sent: a quoted letter means
 Export history as a script to get a command file the plain CLI runs with
 `-f`: the exact commands this session sent, in order, with the model and the
 engine option list in the header. Camera commits are ordinary dispatched
-commands, so they are in it too.
+commands, so they are in it too, although History does not list them.
 
 What `dump` and reload preserve is measured, not assumed: structure,
 counts and settings return identical; coordinates and everything derived from
@@ -853,7 +853,9 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   Preview or Edit; Ctrl+Alt+M turns it off and back on in the last mode,
   Edit by default (`editor.math_toggle`, also `editor.math_preview` and
   `editor.math_edit`). The mode and the last mode are saved as `ide/math`
-  and `ide/math_last` in `QSettings("SurfaceEvolver","evolver-gui")`; a
+  and `ide/math_last` in `QSettings("SurfaceEvolver","evolver-gui")`;
+  with no saved mode the view starts in Preview. The drop-down arrow has its
+  own strip right of the label. A
   `--verify-*` route starts Off and never reads or writes them
   (`--verify-ide-math` uses its own INI file). AltGr+M types its letter.
   Preview typesets the header expressions (`formula:`, `function:`,
@@ -1434,8 +1436,11 @@ changes (eased transitions; a reload cancels one mid-flight without
 committing). Home and saved views travel with the GUI workspace (`.evw`).
 
 The view cube (`viewcube.cpp`) in the top-right corner has 26 targets (6
-faces, 12 edges, 8 corners), a Home button and two roll arrows; dragging on it
-orbits. It is shown only for space dimension 3. A 2D model hides it and draws
+faces, 12 edges, 8 corners), and a column with a Home button and two roll
+arrows to its left; dragging on it orbits. Face names are drawn in the plane of
+their face after every cell, so no cell covers them, and fade out as a face turns
+edge-on. With the triad on, the X/Y/Z axes run along the cube's edges from its
+(-1,-1,-1) corner instead of a separate triad in the lower left. It is shown only for space dimension 3. A 2D model hides it and draws
 an X/Y triad, and standard-view keys are inert there. A model of higher dimension
 shows it disabled with the projection reason; orbit, pan and zoom still work.
 
@@ -2113,9 +2118,9 @@ one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
   text, keeps their place. The right-click menu adds Scroll to end and Clear
   console (view only: History and the engine are untouched).
 - Camera commits: each released drag or navigation key sends the full
-  `view_matrix[i][j] := value` list, but the console shows it as one line
-  (`> [Camera: view_matrix committed, 16 assignments; exact text in History]`).
-  History and exported scripts keep the exact command (D-031).
+  `view_matrix[i][j] := value` list. Moving the camera is navigation, so the
+  console shows nothing and the History list hides the row; the history
+  record and exported scripts keep the exact command (D-031).
 - `help`, `help <topic>`: sent to the engine as before; when it finishes the
   console adds the manual anchor, the entries that mention the topic and
   similar topics. A misspelt single word is answered locally with the nearest
