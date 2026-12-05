@@ -9,6 +9,7 @@
 // available once generation has produced geometry.
 #include "fluiddesign.h"
 #include "generator.h"
+#include "geometry.h"
 #include <QMap>
 namespace Fluid {
 struct MaterialJunction {
@@ -59,4 +60,23 @@ SeedJunctions seedJunctionSectors(const FluidDesign &, const GeneratedStudy &);
 // more than toleranceDegrees (length-weighted mean or any extreme).
 QStringList seedJunctionWarnings(const FluidDesign &, const GeneratedStudy &, double toleranceDegrees = 15);
 constexpr double SeedJunctionToleranceDegrees = 15;
+
+// Concus-Finn corner advisory (plan 2026-12-05 step 5, audit handoff R11).
+// A wetted seam is a straight line where one liquid lies on two planar wall
+// faces that meet; opening is the liquid-side dihedral angle 2 alpha. The
+// margin theta_1 + theta_2 + 2 alpha - 180 is negative when no corner
+// meniscus exists and the liquid can wick along the corner. Curved seams,
+// smooth surfaces, dry corners and phase-wall pairs without a declared angle
+// are not reported; curved seams are not validated yet.
+struct WettedSeam {
+    Id liquid, fluid;                 // liquid feature and its fluid
+    Id wall[2];                       // wall features of the two faces (may be equal)
+    QString wallName[2];
+    double theta[2] = {NAN, NAN};     // degrees
+    double opening = NAN;             // liquid-side 2 alpha, degrees
+    double margin = NAN;              // theta_1 + theta_2 + 2 alpha - 180, degrees
+    double precision = 0;             // declared precision of the two angles
+    Vec3 from, to;                    // the shared seam segment (SI)
+};
+QVector<WettedSeam> wettedSeams(const FluidDesign &, const QVector<Solid> &);
 }

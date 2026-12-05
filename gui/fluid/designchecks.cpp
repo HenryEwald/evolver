@@ -104,6 +104,24 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
         if(std::none_of(d.angles.cbegin(),d.angles.cend(),[&](const ContactAngle &a){return a.wall==wall->id&&a.fluid==f.fluid;}))add(DesignCheck::Info,"theta_unvalidated","Nonwetting liquids in channels are outside the validated range.",wall->id);
     }
     if(shapes>1&&invalid.isEmpty()){QStringList errors;for(const auto &pair:fluidShapeOverlaps(d,&errors))add(DesignCheck::Error,"shapes_overlap","Only one starting shape can solve at a time",pair.first,"suppress_older","Suppress the older shape");}
+    // Concus-Finn corner advisory on straight wetted seams (plan 2026-12-05
+    // step 5): information only, validated on a straight wedge.
+    if(!d.angles.isEmpty()&&std::any_of(d.features.cbegin(),d.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Wall;})
+       &&std::any_of(d.features.cbegin(),d.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Liquid;})){
+        auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
+        QSet<QString> seen;
+        if(errors.isEmpty())for(const auto &s:wettedSeams(d,solids)){
+            const auto *liquid=d.feature(s.liquid);
+            const QString walls=s.wall[0]==s.wall[1]?s.wallName[0]:s.wallName[0]+" and "+s.wallName[1];
+            const QString margin=QString("θ₁ + θ₂ + 2α − 180° = %1° (%2° + %3° + %4° − 180°)").arg(s.margin,0,'f',2).arg(s.theta[0],0,'g',6).arg(s.theta[1],0,'g',6).arg(s.opening,0,'f',2);
+            QString message;
+            if(s.margin< -s.precision)message="Concus-Finn: "+liquid->name+" has no corner meniscus where it wets "+walls+" at a "+QString::number(s.opening,'f',2)+"° corner; "+margin+". The liquid can wick along this corner.";
+            else if(s.margin<=s.precision)message="Concus-Finn: "+liquid->name+" is at the corner-wicking threshold where it wets "+walls+" at a "+QString::number(s.opening,'f',2)+"° corner; "+margin+", within the angle precision ±"+QString::number(s.precision,'g',3)+"°.";
+            else continue;
+            if(seen.contains(message))continue;seen.insert(message);
+            add(DesignCheck::Info,s.margin< -s.precision?"concus_finn":"concus_finn_marginal",message,s.liquid);
+        }
+    }
     if(!exact&&!gravity&&!symmetry)return checks;
     auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
     if(!errors.isEmpty())return checks;

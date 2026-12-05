@@ -1,0 +1,44 @@
+Plan 2026-12-05 step 5 checks (Linux container, 5 December 2026)
+Started at f553acb (claude/wonderful-davinci-e9j1nm); branch claude/youthful-dirac-mqswgt.
+Raw logs, generated files and build trees are outside the repository.
+Not run here: the pinned Windows kit, real-window --verify-* routes, regressions.ps1
+and bin/ copies. The user's Windows machine was not attached.
+
+Builds
+  CLI and engine: GCC 13, cmake -DEVOLVER_HEADLESS=ON -DEVOLVER_BUILD_ENGINE=ON
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 (bin/evolver, bin/evolver-engine; no src/ change).
+  evolver-gui-unit: Qt 6.4.2 (Ubuntu 24.04 packages), Ninja Release, from a scratch
+    copy of the tree with the five compatibility edits of ../mesh-audit/regen_driver.cpp
+    plus the scratch-only regen suite (1 check when REGEN_IN is unset).
+    Run from the scratch tree root with QT_QPA_PLATFORM=offscreen, pure logic only.
+    evolver-gui was not built or run.
+
+Baseline (f553acb, before any step-5 change)
+  329 suites, 11082 passed, 28 failed (11 min 28 s).
+  Failures: generatorGradient 14, fluidSiEmissionCompatibility 13,
+    fluidZeroVaneEquivalence 1 ("finite fixture emits the implementation-baseline
+    bytes f36cea4e..."), all Linux float format, as at step 4.
+
+5a. Concus-Finn advisory (R11)
+  Draft patch applied with git apply, unchanged. New suite gui/tests/test_concusfinn.cpp.
+  fluidConcusFinn: 80 passed, 0 failed (first run: 60/60 before the template list
+    was extended from 7 to all 17 templates).
+  Messages as emitted:
+    concus_finn: "Concus-Finn: Corner has no corner meniscus where it wets Tank at a
+      90.00° corner; θ₁ + θ₂ + 2α − 180° = -30.00° (30° + 30° + 90.00° − 180°). The
+      liquid can wick along this corner."
+    concus_finn_marginal: "Concus-Finn: Corner is at the corner-wicking threshold where
+      it wets Floor and Wall at a 90.00° corner; θ₁ + θ₂ + 2α − 180° = 0.00° (60° + 30°
+      + 90.00° − 180°), within the angle precision ±1°."
+    triangular tube: "... wets Tube at a 60.00° corner; ... = -10.00° (55° + 55° +
+      60.00° − 180°) ..."; measured opening 59.999999999999986.
+  Box tank corner precision 1.0000000010000001 (two integer angles, ±0.5 each, + 1e-9).
+  Templates 01-17: no concus_finn row.
+  Full suite (5a tree): 331 suites, 11163 passed, 28 failed (11 min 53 s; four other
+    processes shared the 4 cores). Minus the scratch-only regen check: 11162 =
+    11082 + 80. The FAIL lines are byte-identical to the baseline (diff empty).
+  Straight wedge rerun (CLI, mkwedge.py 45 θ, evolve.cmd, -p1):
+    90° 60/60: C75 zext 4.13776 E 1.611820957; C80 zext 4.13776 E 1.611821197
+      V 1.5702935 wetA = wetB 3.1031 (the draft table: 4.13776 → 4.13776, E 1.611821).
+    90° 30/30: C75 zext 57.6508 E -4.412340455; C80 zext 60.8661 E -4.534292984,
+      rmax 0.2553, still growing (the draft table: 57.65 → 60.87, wicks).

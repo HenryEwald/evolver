@@ -1178,6 +1178,17 @@ assigned to the phase the two facets share, and the length-weighted sectors are
 compared with the Neumann angles. A seed more than 15&deg; away adds a study
 warning with the extremes and the normalized force imbalance; such a seed
 solves slowly.</p>
+<p>A liquid that lies on two planar wall faces meeting along a straight seam is
+checked against the Concus&ndash;Finn corner condition. With the liquid-side
+opening 2&alpha; of the corner and the two declared contact angles, the margin
+is &theta;<sub>1</sub> + &theta;<sub>2</sub> + 2&alpha; &minus; 180&deg;. A
+negative margin means no corner meniscus exists and the liquid can wick along
+the corner without bound (<code>concus_finn</code>); a margin within the
+angles' declared precision is the threshold case
+(<code>concus_finn_marginal</code>). Both rows are information only. The check
+was validated on straight wedges of 60&deg; and 90&deg;; curved seams, smooth
+walls, dry corners, obstacles and wall faces without a declared angle for that
+liquid are not checked.</p>
 <p>A stacked two-liquid floor design (two unrotated Liquid Cylinders of equal
 radius, one on a horizontal planar wall and the other on top of it, gravity
 along &minus;z or none, and a strict tension triangle) is seeded on the solved

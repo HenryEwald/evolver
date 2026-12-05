@@ -1,4 +1,5 @@
 #include "junctionchecks.h"
+#include "constraintrole.h"
 #include "evaluator.h"
 #include "vecmath.h"
 #include <QRegularExpression>
@@ -323,6 +324,84 @@ QStringList seedJunctionWarnings(const FluidDesign &d, const GeneratedStudy &s, 
             out << QString("Seed junction %1 is far from its equilibrium angles: %2; normalized force imbalance %3 (largest %4) over %5 edges. Expect a long solve.")
                        .arg(j.name[0] + " / " + j.name[1] + " / " + j.name[2], parts.join(", "))
                        .arg(j.imbalance, 0, 'f', 3).arg(j.maxImbalance, 0, 'f', 3).arg(j.edges);
+    }
+    return out;
+}
+
+QVector<WettedSeam> wettedSeams(const FluidDesign &d, const QVector<Solid> &solids)
+{
+    QVector<WettedSeam> out;
+    Evaluator e(d);
+    for (const auto &liquid : solids) {
+        if (liquid.role != Role::Liquid) continue;
+        const auto *feature = d.feature(liquid.feature);
+        if (!feature) continue;
+        double extent = 0;
+        Vec3 centre{0, 0, 0};
+        int count = 0;
+        for (const auto &f : liquid.faces) for (const auto &l : f.loops) for (auto p : l.points) { centre = centre + p; ++count; }
+        if (!count) continue;
+        centre = centre * (1.0 / count);
+        for (const auto &f : liquid.faces) for (const auto &l : f.loops) for (auto p : l.points) extent = std::max(extent, norm(p - centre));
+        const double tolerance = std::max(extent, 1e-12) * 1e-8;
+        // Planar liquid faces lying wholly on one planar wall face.
+        struct Wetted { const Face *face; const Face *wall; Id wallFeature; Vec3 outward; };
+        QVector<Wetted> wetted;
+        for (const auto &f : liquid.faces) {
+            if (f.surface.type != SurfaceType::Plane || f.loops.isEmpty()) continue;
+            for (const auto &wall : solids) {
+                if (wall.role != Role::Wall) continue;
+                for (const auto &w : wall.faces) {
+                    if (w.surface.type != SurfaceType::Plane) continue;
+                    bool on = true;
+                    for (const auto &l : f.loops) for (auto p : l.points) on &= onConstraintFace(p, w, tolerance);
+                    if (!on) continue;
+                    Vec3 n = unit(f.outward);
+                    if (dot(centre - f.loops[0].points.value(0), n) > 0) n = n * -1; // away from the liquid
+                    wetted << Wetted{&f, &w, wall.feature, n};
+                    break;
+                }
+                if (!wetted.isEmpty() && wetted.last().face == &f) break;
+            }
+        }
+        for (int a = 0; a < wetted.size(); ++a)
+            for (int b = a + 1; b < wetted.size(); ++b) {
+                const auto &x = wetted[a], &y = wetted[b];
+                if (x.wall == y.wall) continue;
+                const double c = dot(x.outward, y.outward);
+                if (std::fabs(c) > 1 - 1e-12) continue; // parallel faces: no seam, or a smooth continuation
+                // The two liquid faces must share an edge: two common loop points.
+                QVector<Vec3> shared;
+                for (const auto &l : x.face->loops) for (auto p : l.points) {
+                    bool found = false;
+                    for (const auto &m : y.face->loops) for (auto q : m.points) found |= norm(p - q) <= tolerance;
+                    bool repeated = false;
+                    for (auto s : shared) repeated |= norm(s - p) <= tolerance;
+                    if (found && !repeated) shared << p;
+                }
+                if (shared.size() < 2) continue;
+                WettedSeam s;
+                s.liquid = liquid.feature; s.fluid = feature->fluid;
+                const Id walls[2] = {x.wallFeature, y.wallFeature};
+                bool known = true;
+                for (int k = 0; k < 2; ++k) {
+                    s.wall[k] = walls[k];
+                    const auto *w = d.feature(walls[k]);
+                    s.wallName[k] = w ? w->name : walls[k];
+                    const auto angle = std::find_if(d.angles.cbegin(), d.angles.cend(), [&](const ContactAngle &a) { return a.fluid == feature->fluid && a.wall == walls[k]; });
+                    if (angle == d.angles.cend()) { known = false; break; }
+                    const auto v = e.value(angle->degrees, nullptr);
+                    if (!v || !std::isfinite(*v)) { known = false; break; }
+                    s.theta[k] = *v;
+                    s.precision += declaredPrecision(angle->degrees, *v);
+                }
+                if (!known) continue; // an unidentified phase-wall pair
+                s.opening = 180 - std::acos(std::clamp(c, -1.0, 1.0)) * 180 / M_PI;
+                s.margin = s.theta[0] + s.theta[1] + s.opening - 180;
+                s.precision += 1e-9;
+                s.from = shared[0]; s.to = shared[1];
+                out << s;
+            }
     }
     return out;
 }
