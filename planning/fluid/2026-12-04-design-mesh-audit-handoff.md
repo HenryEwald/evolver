@@ -400,9 +400,10 @@ Reading the table:
   against +1.6e-3 in 112 s by default. The seed starts away from the target
   volume (R4), and the drop has three rotational zero modes about the sphere
   centre.
-- **The quadratic triple junction has an indefinite Hessian.** The double
-  bubble's quadratic Hessian has 1–4 negative directions at every state
-  tried. Bare `hessian` diverges and `hessian_seek` stalls
+- **The quadratic triple junction has a wrong Hessian.** The double
+  bubble's quadratic Hessian shows 1–4 negative directions from the
+  one-step state, and after one seek it is positive definite, yet Newton
+  steps must still be cut 10–50× (open item 9). Bare `hessian` diverges and `hessian_seek` stalls
   ([`seek-only-polish.cmd`](validation/mesh-audit/seek-only-polish.cmd)).
   - **Not the rigid motions.** Pinning all six
     ([`pin-rigid-then-hessian.cmd`](validation/mesh-audit/pin-rigid-then-hessian.cmd)
@@ -627,13 +628,28 @@ Ranked by effect on results, then on cost.
     (triple junction) has negative Hessian directions that pinning the rigid
     motions does not remove. The drop on a sphere diverges unless it is
     relaxed first. In both cases bare `hessian` diverges and `hessian_seek`
-    stalls (§6), so a polish must detect a rising energy or a nonzero index
-    and fall back.
+    stalls (§6). An inertia test does not catch it: after two seeks the
+    quadratic double bubble reports index 0 by `eigenprobe 0` and its next
+    Newton step still raises E from 5.72698 to 5.764 and then 164. The
+    guard has to be on the energy; `check_increase on` provides it (§10).
 12. **The only general-purpose accelerators are restricted.** Hessian
     interleaving and the fixed-scale window are limited to one domed-tank
     gas case and are labelled "not scientifically qualified"
     (`designpanels.cpp:729-732`). The page exposes no Hessian polish for any
     other design, although §6 shows it is the largest single gain.
+13. **The final converge runs no mesh upkeep.** After the last refinement
+    the generator emits `g 40` and the converge loop, with no `V`, `u` or
+    weeding. When a few facets degrade, the step scale collapses and the
+    absolute ΔE test passes on a jammed mesh. In the two-layer template one
+    `V; u` made the next 200 steps 550× more effective (§8). The sessile
+    drop and rod bridge showed no such effect (1–2× either way), so the jam
+    depends on how far the shape still has to move.
+14. **Template-specific loops can make convergence unreachable.** The
+    zero-vane template's `fluid_relax` requires mesh-ratio conditions that
+    its `fluid_meshmaint` cannot restore once facets collapse (§9). From
+    about iteration 500 the step scale is exactly 0, yet the loop runs to
+    its 2000 and 1500 caps. The audit reports the failure correctly, but
+    only after 455 s per fill point.
 
 ## Recommendations
 
@@ -673,6 +689,11 @@ Then, at each level:
 2. Run `hessian_seek` until the energy change is below `tol·|E|`.
 3. Run `hessian` once or twice, and accept a step only if the energy did not
    rise and `hessian` reports no negative eigenvalue (`eigenprobe 0`).
+
+Between the levels and inside the final loop, run `V` and `u` every few
+dozen steps (and weed slivers), so a jammed mesh cannot pass the stop test:
+in the two-layer template one `V; u` made the next 200 steps 550× more
+effective (§8).
 
 Finally:
 
@@ -794,6 +815,40 @@ indicator: the gap between the two is a cheap local error estimate.
 - Relax for a few hundred `g` steps before the first Hessian step when the
   seed starts away from its target volume (drop on a sphere; R4).
 
+### R9. Seed multi-fluid designs near their equilibrium arrangement
+
+The two-layer design stacks two equal cylinders. Its equilibrium is an oil
+lens that has flowed down around a flattened water drop (§8). Gradient
+descent needs thousands of steps with mesh upkeep to cover that distance,
+and the default stops on the way.
+
+- For stacked or nested liquids, check the spreading coefficient
+  S = σ_a − σ_b − σ_ab at each triple line and warn when the seed's
+  interface angles are far from the Neumann angles. Here S = −7.25 mN/m and
+  the seed puts a 90° corner where the equilibrium has 161°/51°/148°.
+- Offer an axisymmetric pre-solve (as in `lens_drop_ref.py`) when every
+  body is coaxial with the gravity axis and a floor. Then build the seed on
+  the solved meridians. `gui/fluid/meniscus.cpp` already shoots
+  zero-gravity meridians (plate bridge and tube sleeve, CC-15) with RK4 and
+  bisection; a gravity, three-interface version would extend it.
+- Name the scenario honestly: the "box tank" in this template never
+  touches the liquid. A Design check could flag wall features that no
+  liquid contacts.
+
+### R10. Make the zero-vane relax loop able to finish
+
+- Separate the energy test from the mesh-quality test, and report which one
+  failed. Today the loop runs to its cap whenever the area ratio exceeds 100,
+  even when the energy change is 0 (§9).
+- Repair collapsing facets in `fluid_meshmaint`: weed edges below a length
+  threshold whatever their neighbour count (`t` with a small length, or
+  `delete` on constraint edges), and run `w` (`areaweed`) for zero-area
+  facets. The current rule deletes only interior edges whose ends share
+  exactly two neighbours.
+- Stop when the step scale has been exactly 0 for 100 iterations and report
+  it as a stall. That alone saves about 1 500 iterations (≈ 150 s) per fill
+  point.
+
 ## Open items for the next session
 
 1. Done after the first handoff: linear Hessian after the default solve for
@@ -822,9 +877,11 @@ indicator: the gap between the two is a cheap local error estimate.
 5. Check the per-step cost of the `pin_*` stability quantities and the prism
    wall fields (templates 16 and 17, `integral_order_1d 8`) the same way as
    §3.
-6. Zero-vane template 15 took 431 s and 4490 iterations for one fill point
-   of the default sweep. Profile it separately; its schedule is governed by
-   D-206, D-207 and D-225.
+6. Done: zero-vane template 15 profiled (§9). Its relax test cannot pass
+   once facets collapse; see R10. Still open: where the collapsing facets
+   sit (vane edge, wall seam or contact line), and whether `t`/`w` in
+   `fluid_meshmaint` keep the area ratio below 100. Its schedule is
+   governed by D-206, D-207 and D-225.
 7. Prototype R0 (header keyword plus a load test) and R2's one-step-converge
    route in `generator.cpp`. Then rerun §6 through the GUI's own engine
    path. The §6 sweep was stopped after Q2 for 01 and 02. Q2 for the other
@@ -838,15 +895,30 @@ indicator: the gap between the two is a cheap local error estimate.
    pre-refinement, equiangulation and weeding; the Hessian moves vertices
    only along the normal. Low priority: 1e-6 is far below practical
    needs.
-9. Find why the quadratic double bubble's Hessian is indefinite (index 2–4)
-   when the linear one on the same mesh is not, and pinning rigid motions
-   does not help. Candidates: triple-junction edge midpoints under
+9. Find why the quadratic double bubble's Hessian disagrees with its
+   energy. New evidence: after one `hessian_seek` the index is 0, but each
+   further seek picks a step scale that halves (0.086, 0.044, 0.022) and the
+   energy falls only linearly (3.8e-4, 1.6e-4, 6.7e-5). On the sessile drop
+   the same seeks pick scale 1.0 and converge quadratically (ΔE 2.6e-4,
+   2.5e-6, about 1e-14). A positive-definite Hessian whose Newton step must
+   be cut 10–50× is a wrong Hessian, not an indefinite one. A shared
+   interface alone is not the cause: the quadratic bubble in drop (two
+   bodies, one shared interface, no triple junction) takes the full Newton
+   step and then moves only at the 1e-10 level. Suspect the second
+   derivatives at the triple-junction edges and their midpoints. Compare the
+   Hessian with finite differences of the gradient on a small quadratic
+   double bubble. The linear Hessian on
+   the same mesh is fine, and pinning rigid motions does not help. Candidates: triple-junction edge midpoints under
    `hessian_normal`, `symmetric_content` with `everything_quantities` on a
    shared facet, the pole fans. Try `hessian_normal off`, a geodesic seed,
    and a hand-made quadratic double bubble.
 10. Implement R7 in C++ against `angle_est.py`. The fit is checked on
     planes (01, 06) and spheres (07); the drop on a sphere and the
     revolved and prism walls are not checked yet.
+11. Two-layer (10): confirm the lens reference on Evolver's own mesh. A
+    400-cycle `g 50; V; u; hessian_seek` continuation from the §8 state was
+    started; finish it, then refine once and check that E approaches
+    1.98933 from above. Then build R9's Neumann check.
 
 ## Reproduce
 
