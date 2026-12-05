@@ -54,8 +54,7 @@ schedule and the emitted energy terms**, not the mesh topology:
 
    Starting from the gradient-relaxed default state, the solder column polishes
    cleanly in quadratic and the drop on a sphere in linear and quadratic. The
-   two-layer tank still diverges and is not at equilibrium after its default
-   solve (§5). The quadratic double bubble stays indefinite even with its
+   two-layer tank is far from equilibrium after its default solve (item 8). The quadratic double bubble stays indefinite even with its
    rigid motions pinned, while linear is fine (§6). `gap_energy` has no
    Hessian, and the generator's `gap_constant := 0` cannot switch it off;
    only the single-letter `k 0` can (§5).
@@ -71,6 +70,25 @@ schedule and the emitted energy terms**, not the mesh topology:
 7. **The reported contact angle is a first-order estimate.** A two-ring
    quadratic fit on the same linear meshes cuts its error from 0.6–1.6° to
    0.02–0.09° on planes and from 0.53° to 0.075° on spheres (§7).
+8. **The worst case is a wrong shape, not a small error.** The two-layer
+   template is an oil lens on a sessile water drop (its box walls never touch
+   the liquid). An axisymmetric reference gives E = 1.98933. The default
+   result is 2.26084 (**+13.6 %**), with a contact radius 20.6 % short and
+   the triple ring at z = 0.30 instead of 0.12. The Hessian there is
+   positive definite and the volumes are exact, so nothing in the result
+   flags it (§8).
+9. **The zero-vane template's relax loop cannot converge.** Its test needs
+   facet-area and edge-length ratios of at most 100 and 10. The mesh
+   collapses to an area ratio of 6.9e7 (some facets reach exactly zero area)
+   and `fluid_meshmaint` never repairs it. Each fill point spends the full
+   3 500-iteration budget (455 s) and reports unconverged (§9).
+10. **A Hessian polish needs an energy guard, and the engine has one.** One
+    or two `hessian_seek` steps clear the 2–6 negative directions left by a
+    short gradient run. An inertia test (`eigenprobe 0`) is not enough: the
+    quadratic double bubble reports index 0 and its Newton step still
+    climbs. `check_increase on` makes `hessian` restore the coordinates of
+    any step that raises the energy (`src/hessian.c:339`). R0 and a guarded
+    polish (R2/R8) were prototyped in the generator (§10).
 
 ## How the comparison was run
 
@@ -138,12 +156,12 @@ added.
 | 07 sphere bridge, 0 g, 45° | 4 320 | 9.1 s | 12 steps | +9.5e-4 | +9.5e-4 | pressure +0.26 %, angle 45.6° |
 | 08 solder column, pinned | 12 096 | 4.3 s | 1 step | −6.6e-5 (q-ref) | −6.6e-5; linear Hessian wanders ±1e-6 | seed volume 39 % above target; quadratic polish gives 0.3878361 |
 | 09 tank ring | 3 528 | 128.8 s | **2000-step cap** | — | gap energy; after `k 0`, `hessian_seek` lowers E 0.78 % at Hessian index 20–22, then `hessian` runs away | angle on wall 3 spans 7.2–62.3° (target 45) |
-| 10 two-layer box tank | 12 488 | 167.8 s | 1592 steps | — | not converged: Hessian index 2 after one `hessian_seek`, bare `hessian` diverges (§5) | wall angle 64.85° (target 60) |
+| 10 two-layer (oil lens on a water drop) | 12 488 | 167.8 s | 1592 steps | **+13.6 %** (lens reference, §8) | `hessian_seek` ×4: +10.9 %; Hessian positive definite at the default end | floor contact radius −20.6 %, triple ring at z = 0.30 (reference 0.12), water pressure −24 %; floor angle 64.85° (target 60) |
 | 11 bubble in drop, 0 g | 28 368 | 37.7 s | 148 steps | +1.2e-4 | — | pressures within 0.06 % |
 | 12 double bubble | 4 544 | 51.8 s | 1675 steps | +5.4e-4 | +5.3e-4 linear; **+7.9e-6** after `M 2` and `hessian_seek` ×2 (2 s); bare quadratic `hessian` diverges | pressures +0.12 %, +0.14 %; the error is in the triple-junction discretization, not the schedule |
 | 13 spline tank | 2 880 | 72.9 s | 1387 steps | **−4.6e-3** (energy too *low*) | linear `hessian_seek` moves it further below, to −4.8e-3; quadratic route +7.1e-6 (§6) | wall wetted area −0.22 %, contact length −0.07 %, angle 61.0° (60.9–61.6) |
 | 14 catenoid film | 8 320 | 5.8 s | 1184 steps | −1.2e-4 | — | — |
-| 15 zero-vane tank, one fill | — | 431 s | 4490 iterations | — | gap/zero-vane | — |
+| 15 zero-vane tank, one fill | 3 746 | 455 s | relax and polish caps (2000 + 1500), unconverged | — | gap/zero-vane | its relax test cannot pass: facet-area ratio 6.9e7, edge ratio 4 380 (§9) |
 | 16 flattened tube | 2 584 | 89.7 s | **2000-step cap** | — | after `k 0`: E −0.61 % (7.68555 → 7.63843), stable | angle mean 31.4°, 28.8–35.7° (target 30); after the polish the pressure moves −17.31 → −18.94 (9 %) and the mean angle to 30.7° |
 | 17 elliptic tube | 2 192 | 79.3 s | **2000-step cap** | — | after `k 0`: `hessian_seek` lowers E 3 %, then `hessian` runs away (index 2) | angle mean 33.1°, 30.8–37.9° (target 30) |
 
@@ -293,7 +311,7 @@ clean them up during the run.
 | --- | --- | --- | --- |
 | 04 drop on sphere | raw-seed quadratic Hessian oscillated 4.33 ↔ 4.53 | seed far from equilibrium, plus three rotational neutral modes | linear Hessian after the gradient solve converged (row 04); use `hessian_seek` only near neutral modes, or pin rotation |
 | 08 solder column | raw-seed quadratic diverged to 1e107 | seed volume 39 % off target; pinned boundary rings | after the default solve, quadratic polish converged (0.387836) |
-| 10 two-layer | raw-seed quadratic diverged to NaN; after the default solve, linear `hessian_seek` still lowered E by 6e-4 relative and body 1's pressure moved 1.93 → 3.98; quadratic `hessian_seek` lowered E a further 1.6 %; bare `hessian` then diverged to 278. A second linear run: the first `hessian_seek` lowered E 2.25982 → 2.25944, the next reported index 2 and raised E to 2.845, bare `hessian` then diverged to 1.5e6 | **the default result is not an equilibrium**, and the Hessian there has two negative directions; two bodies, box-tank corner contacts, CG excluded by D-165 | needs its own study: run a long gradient with `hessian_seek` only, check the corner constraints under `quadratic`, and compare with a 2D layer reference |
+| 10 two-layer | raw-seed quadratic diverged to NaN; after the default solve, linear `hessian_seek` still lowered E by 6e-4 relative and body 1's pressure moved 1.93 → 3.98; quadratic `hessian_seek` lowered E a further 1.6 %; bare `hessian` then diverged to 278. A second linear run: the first `hessian_seek` lowered E 2.25982 → 2.25944, the next reported index 2 and raised E to 2.845, bare `hessian` then diverged to 1.5e6 | **the default result is 13.6 % above equilibrium** (lens reference, §8). The Hessian at the default end is positive definite (`eigenprobe 0`: no negative directions); the index 2 appeared only after `hessian_seek` moved the state. There are no box-tank corner contacts: only the floor touches the liquid | the state needs a large rearrangement (oil flowing down around the water). Use more `hessian_seek` cycles with `u`/`V` between them, or seed the lens nearer the reference shape (§8) |
 | 12 double bubble | raw-seed quadratic diverged; from the default state, quadratic `hessian_seek` reached 5.7250214 (+7.9e-6) but bare `hessian` then rose to 5.8324; generator-level quadratic (§6) reports index 4 → 2 → 1 and the same blow-up | shared interface and triple junction **under quadratic**. Pinning the six rigid motions does not remove the negative directions (index 4 → 3 → 54, §6), and the same coarse mesh in linear has a positive-definite Hessian | use the linear Hessian for designs with triple junctions, or `hessian_seek` only in quadratic; find out why the quadratic triple junction is indefinite (R8) |
 | 09, 16, 17 | `ERROR 1571: Method gap_energy has no Hessian available`; with `gap_constant := 0` first, `ERROR 1604: Cannot do gap energy Hessian` | `gap_energy` (`src/`) lacks a Hessian. **Engine inconsistency:** the assignment `gap_constant := v` (`evalmore.c:654`) only sets `web.spring_constant`; the single-letter `k v` (`SET_GAP_CONSTANT_NODE`, `evalmore.c:450-456`) also sets the gap quantity's modulus and clears `web.convex_flag`, which `hessian.c:1651` tests | `k 0` unblocks Hessian: 16 polishes cleanly (E −0.61 %, pressure 9 %); 17 runs away (index 2) after `hessian_seek` lowered E 3 %, and 09 runs away (index 20–22) after `hessian_seek` lowered E 0.78 %, so gap off may let chords cut the curved walls; restore with `k 1` and a few `g`. Either make the assignment behave like `k` or have the generator emit `k` |
 | 13 spline tank | linear default reached −0.169951 and linear `hessian_seek` −0.1699996; bare `hessian` then climbed to −0.169333. The axisymmetric reference ([`spline_tank_ref.py`](validation/mesh-audit/spline_tank_ref.py)) is **−0.169180662** | the linear energy is **biased low** by 4.6e-3 on this wall, which flares outward and is concave seen from the liquid. Contact-line chords and the content and wall integrals evaluated on them undercount; "lower" is not "better" here, so the Hessian climbing back toward the reference is not a failure. The wall formula's three `?:` pieces are one quadratic polynomial, so the branches are not the cause. Term split at the linear default against the reference: free area −0.0028 (−0.40 %), wall wetting term +0.0021 (wetted area −0.21 %), gravity −0.0001. The free surface stops at the contact-line chords and never covers the circular segments between the chords and the round wall, which accounts for about 0.0017 of the area deficit at 50 contact edges | use quadratic: the generator's own Q0 route gives +7.1e-6, wetted area −0.001 %, contact length 0.000 % in 1.7 s (§6), and the template seed with `M 2` and Hessian gave +1.2e-6 at 2 700 facets (§2's method) |
@@ -435,6 +453,100 @@ for 07, whose walls are spheres (wall normal taken per point).
   fitted angle as a resolution indicator next to the energy, wetted area and
   pressure, and compute it in the GUI from the published geometry snapshot
   rather than in the Evolver command language.
+
+### 8. Two-layer template (10): the default stops 13.6 % above equilibrium
+
+**What the design is.** "Two-layer liquid in a box tank" places two
+cylinders (radius 1.5 mm, height 1 mm each, water below and light oil on top)
+on the floor of an 8 × 8 × 4 mm box. The box walls never touch the liquid,
+so the only contact is the floor. The physics is therefore an **oil lens
+on a sessile water drop**: water 60° on the floor, and a triple ring where
+water–air (72.75 mN/m), oil–air (30) and water–oil (50) meet. The spreading
+coefficient is 72.75 − 30 − 50 = −7.25 mN/m, so the oil forms a lens with
+Neumann angles of 161.34° (water), 50.89° (oil) and 147.77° (air). The
+oil's 60° floor angle is defined but unused.
+
+**Reference.** [`lens_drop_ref.py`](validation/mesh-audit/lens_drop_ref.py)
+shoots the three axisymmetric meridians:
+
+- water–air from the floor contact;
+- water–oil and oil–air from the axis.
+
+It imposes Neumann balance at the ring and both volumes. It uses the
+generated file's scaled units and the same energy convention (checked
+term by term against the engine's quantity values on the default state).
+Residual 1e-15; four of five starting guesses reach the same root, and the
+fifth fails to converge. The profile is valid: no interface crossings,
+interfaces at least 0.042 apart away from the ring, and no oil overhang.
+
+| | Energy | Floor contact radius | Ring r, z | Water / oil pressure at z = 0 | Interface areas wa / wo / oa |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reference | **1.98933** | 0.7832 | 0.699, 0.116 | 2.546 / 1.537 | 0.670 / 1.645 / 2.446 |
+| Design default (1 592 steps, 168 s) | 2.26084 (**+13.6 %**) | 0.6222 (−20.6 %) | 0.515, 0.301 | 1.931 / 1.416 | 1.137 / 0.877 / 2.208 |
+| + 3 000 gradient steps (`g 200; V; u` ×15, 326 s more) | 2.18447 (+9.8 %) | 0.6506 | 0.519, 0.267 | 1.983 / 1.356 | 1.093 / 0.913 / 2.223 |
+| + 40 × (`hessian_seek; g 20; u; V`), 169 s more | 2.10116 (+5.6 %) | 0.6858 | 0.550, 0.227 | 2.256 / 1.420 | 1.029 / 1.024 / 2.211 |
+
+- **The default answer is a different shape, not a less accurate one.** The
+  oil should flow down around the water and flatten it (the ring drops from
+  z = 0.30 to 0.12 and the footprint grows 26 %). The gradient flow does
+  this so slowly that one step changes the energy by less than 1e-7 while
+  the state is still 0.27 above the minimum. The absolute ΔE stop
+  (Limitation 1) fires on a transient.
+- **The Hessian at the default end is positive definite** (`eigenprobe 0`:
+  0 negative of 6 358). So this is a slow descent in a convex region, not a
+  saddle. The "index 2" reported earlier (§5) appeared only after
+  `hessian_seek` steps had moved the state. Each `hessian_seek` lowers E by
+  0.001–0.03, far more than 200 gradient steps (about 0.007), but the
+  multipliers jump (water pressure 1.93 → 3.98 → 1.62 between seeks).
+- **The stop is a jammed mesh, not slow physics.** From the default end,
+  `g 200` alone lowers E by 1.5e-5 at step scale 1e-5. One `V` and one `u`
+  (vertex averaging and equiangulation) lower it by 6e-5, and the next
+  `g 200` then lowers it by **8.3e-3**, 550× more, at scale 7e-5. The
+  generator's final `g 40` and converge loop run no mesh upkeep, so once a
+  few facets lock the step scale the absolute ΔE test passes.
+- **Getting there is slow even with upkeep.** Both continuations keep
+  moving toward the reference (ring dropping, footprint growing,
+  E falling), but after 5–8 more minutes they are still 5.6–9.8 % above
+  it. A seed nearer the equilibrium shape would save most of this.
+- **No energy-only check on the default can catch this**: E, volumes and
+  the Hessian inertia all look fine. Only a force residual, a long-run
+  energy trend or an independent reference shows it. Of the 17 templates,
+  this is the worst, and its error is not discretization.
+
+### 9. Zero-vane template (15): the relax loop cannot pass its own test
+
+Template 15 runs its own procedures (`fluid_prepare(0.8)`,
+`fluid_relax(2000)`, `fluid_polish(1500)`), not the generic converge.
+Stage timings on Linux (one fill):
+
+| Stage | Wall time | Iterations | Converged |
+| --- | ---: | ---: | --- |
+| `fluid_prepare(0.8)` | 90 s | 600 | — |
+| `fluid_relax(2000)` | 224 s | 2 000 (cap) | no |
+| `fluid_polish(1500)` (`normal_motion on`) | 142 s | 1 500 (cap) | no |
+| Total | **455 s** | 4 100 | audit reports unconverged |
+
+`fluid_relax` stops only when *all* of these hold:
+
+- the relative energy change is below 1e-7;
+- the shortest free edge is at least 1/10 of the longest;
+- the smallest facet area is at least 1/100 of the largest.
+
+At the end the audit reports an edge-length ratio of **4 380** and an
+area ratio of **6.9e7**. A traced run (`MAINT`/`RELAX` prints every 100
+iterations) shows the mesh collapsing while the liquid moves:
+
+- the energy falls 6.29 → 5.67 between iterations 300 and 600;
+- the smallest facet area falls 2e-4 → 8e-9;
+- after the next pass it is 7e-13, and then exactly zero (a division in
+  the trace hit ERROR 1258).
+
+`fluid_meshmaint` runs every 100 iterations but deletes only short
+interior edges whose ends share exactly two neighbours (`common == 2 and
+valence == 2`). It never repairs the collapsing facets, so the mesh
+condition never holds. Every run spends the full 3 500-iteration budget
+and is reported unconverged. The final relative change is 5.7e-6. That is
+also above 1e-7: the step scale ends at 1e-3–1e-4 on the degenerate mesh.
 
 ## Limitations of the Design page and tools
 
@@ -751,6 +863,9 @@ python3 $A/yl.py 0.197078008978199 60 1 sessile      # pendant: ... 90 -1 sessil
 python3 $A/bridge_ref.py 1.3107962043836836 1.441875824822052 45 1   # about 7 minutes
 python3 $A/bridge_gravity_ref.py 0.73320044618783098 0.309569412595007 90 90 1   # under 1 s
 python3 $A/spline_tank_ref.py 0.38520341148 60 1                                   # about 1 s
+python3 $A/lens_drop_ref.py 0.34826558916938311 0.34826558916938311 1.931 1.4156 0.6222 0.3757 0.7525 0.33 0.52 0.85   # §8, under 1 min
+bin/evolver -f $A/lens-continuation.cmd gui/fluid/templates/10-two-layer.fe < /dev/null | grep -E '^STEPS|^STAT|^RING|^CYCLE|Eigencounts'
+bin/evolver -f $A/mesh-jam.cmd gui/fluid/templates/01-sessile-drop.fe < /dev/null | grep '^JAM'   # g 100 before and after one V; u
 python3 $A/meshq.py gui/fluid/templates/*.fe
 bin/evolver -f $A/gap-off-hessian.cmd gui/fluid/templates/16-flattened-tube.fe < /dev/null | grep -E '^PST|^BODY|fluid_report wall'
 # §6: build evolver-gui-unit with regen_driver.cpp (see its header), then
