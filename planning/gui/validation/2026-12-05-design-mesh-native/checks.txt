@@ -130,3 +130,37 @@ Native real-window follow-up
   completes and matches fresh CLI energy -0.57912070471765231 at 1e-12.
 - Scoped 13 templates replay after callback fix 24/24. Design Solve
   completes and matches fresh CLI energy -0.16987261647378293 at 1e-12.
+- Focused walls 159/159 and multiphase 71/71 after the callback fix.
+  Fresh CLI replays match the corresponding real engine results.
+- The first complete-matrix attempt passed -Engine bin/evolver-engine.exe.
+  Agent attach and capture derive the project fixture root from the
+  executable's build-directory layout. The incorrect root blocked their
+  Preferences dialogs. Preserved that attempt under mesh-regressions/
+  and restarted with build-native-mesh/bin/evolver-engine.exe (cmp-identical).
+- Corrected-layout pre-fix controls reproduce failures in files and in
+  ide-port-aliases, ide-port-attributes, ide-port-element-flags and
+  ide-port-integrands. Their raw checks are in
+  build-gui-mesh-prehook/control-native/.
+- Final all-template run 332/332 (1492 s), with all 17 production solves
+  and their fresh CLI energy replays. The D-173 comparisons in the common
+  energy gauge pass at 0.0031710867691782376 and 0.0014120085411047122
+  relative error, both within the unchanged 0.005 threshold.
+- Final affected routes passed: fluid-templates 332/332, fluid-physics
+  170/170, fluid-results 309/309, fluid-walls 159/159, fluid-multiphase
+  71/71, and fluid-sweep 49/49.
+
+Full native regressions
+- Command: planning/gui/validation/regressions.ps1 -Build build-gui-mesh
+  -Engine build-native-mesh/bin/evolver-engine.exe -Parallel 4.
+  The corrected run started 108 routes. A second invocation of the same
+  script started 11 of the 36 waiting serial routes while channel-physics
+  continued its fine circular solve.
+- Stopped both runners at the user's requested template completion point.
+  In total, 119 of 144 distinct routes started, 34 had FAIL lines, and
+  the active channel-physics and duplicate fluid-multiphase runs were
+  stopped. The independent affected fluid-multiphase gate passed. The
+  full matrix has no final verdict.
+- First-attempt logs are retained under build-gui-mesh/mesh-regressions-native/
+  and build-gui-mesh/mesh-regressions-serial/. Agent attach, capture and
+  regime map passed on the corrected layout. Five other failures
+  reproduced in the corrected-layout pre-fix controls listed above.

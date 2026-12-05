@@ -21,7 +21,9 @@ branch `claude/sleepy-mendel-tq3jau`).
 * **Verification.** The pinned Windows kit reproduced the quadratic 05
   reference and dump/reload, the 12 Newton rejection and the 17 gap-energy
   exclusion. The complete-generator comparison matched the frozen baseline
-  outside the audited changes.
+  outside the audited changes. All 322 native unit suites and six affected
+  real-window routes passed. The full matrix was stopped after the final
+  template gate as requested, with 119 of 144 routes started.
   [Windows evidence](validation/2026-12-05-design-mesh-native/checks.txt).
 * **Open.** Lagrange contact-edge refinement hits ERROR 2199 even at
   zero requested refinement levels. The Windows scratch probe for 05
