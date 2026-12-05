@@ -1,0 +1,85 @@
+Plan 2026-12-05 step 3 checks (Linux container, 5 December 2026)
+Base be97a44. Commits 3f9a2f9 (R0), 074698c (polish policy), 11e9ea4 (R7).
+Raw logs, dumps, generated files and build trees are outside the repository.
+Part A (native close-out of steps 1-2) was not run: no pinned Windows kit here.
+
+CLI smoke
+  export EVOLVERPATH=$PWD/fe:$PWD/doc; cmake -P scripts/smoke.cmake
+  PASS  "Smoke energy: 6 -> 4.90465376266204", "Evolver smoke check passed"
+
+Dump round trip (bin/evolver rebuilt with the dump.c change; g 10; M 2; g 10; dump; reload)
+  cube.fe  -q     4.8396419721536   -> 4.83964197215362
+  cube.fe  no -q  4.83964197215297  -> 4.83964197215296
+  mound.fe -q     3.84118328455016  -> 3.84118328455015
+  mound.fe no -q  3.84118328455016  -> 3.84118328455016
+  Polished quadratic 05 dump, reloaded without -q:
+    before fix  LOADED 1.801477540526 (header lacked everything_quantities)
+    after fix   LOADED 1.798920881663, RECALC 1.798920881663
+    then g 1 + fluid_hessian_polish(): 1.798920875791 (rel +1.37e-7), polish 1, newton 2
+
+Unit (evolver-gui-unit, Qt 6.4 scratch build with compat edits outside the repo,
+QT_QPA_PLATFORM=offscreen, run from the source root)
+  Baseline at be97a44:  316 suites, 10786 passed, 28 failed
+  After step 3:         325 suites, 10934 passed, 28 failed, including 3 scratch
+                        suites (regen, probeImport, probeAngles; 3 passes, 0 failures)
+                        -> repository: 322 suites, 10931 passed, 28 failed
+  diff of sorted FAIL lines against the baseline: identical
+    generatorGradient 14, fluidSiEmissionCompatibility 13, fluidZeroVaneEquivalence 1
+  New suites (all pass): highOrderHeader 33, fluidPolishDesign 9,
+    fluidPolishEmission 17, fluidPolishEligibility 40, fluidPolishOutcome 12,
+    fluidContactAngleEstimators 34
+
+Gate generation
+  Scratch regen suite (planning/fluid/validation/mesh-audit/regen_driver.cpp), patch
+    {"mesh":{"order":"quadratic"},"study":{"refinements":0,"convergence_iterations":1,"hessian_polish":true}}
+  Engine: bin/evolver -x <file> < gate.cmd   (no -q; check_increase off before fluid_solve)
+
+Gate results (energy E, rel. err against the audit references)
+  template  facets  time    E                  ref               rel        reason polish newton rejected  guard after
+  01 Q0     1120    0.93 s  0.904944805528     0.904944352035    +5.01e-7   2      1      2      0         off
+  02 Q0      960    0.95 s  1.265679292765     1.26567851364     +6.16e-7   2      1      2      0         off
+  05 Q0     1472    1.52 s  1.798920881663     1.79892062909     +1.40e-7   2      1      2      0         off
+     pressure 3.0965259232 vs 3.0965256072 (+1.02e-7); volume 0.309569412595 = target
+     wetted bottom 0.486681600798 vs 0.486681668872 (-1.40e-7)
+     wetted top    0.359019155251 vs 0.359018939793 (+6.00e-7)
+  05 linear 5888   62.73 s  1.799097699527     1.79892062909     +9.84e-5   1      1      2      0         off   (1390 steps, default converge)
+  06 Q0      832    0.94 s  0.411858069064     0.411847669467    +2.53e-5   2      1      2      0         off
+  07 Q0     1080    3.43 s  0.821611458356     0.821611847643    -4.74e-7   2      1      2      0         off   P 0.9612601083 (+2.50e-6)
+  13 Q0      720    1.57 s  -0.169179459087    -0.169180661895   -7.11e-6   2      1      2      0         off
+  11 Q0     7092    6.91 s  5.368286735634     (audit +7.1e-7)              5      2      0      1         off   start 5.368287493367, seek = end
+  04 Q0     1120    1.95 s  4.260499869603     4.2022087558      +1.39e-2   5      2      1      1         off   P 2.7902869744 (-3.5 %); audit unguarded route diverged
+  12 lin    4544   57.47 s  5.728051936513     --                           1      1      2      0         off   (1675 steps)
+  05 Lagrange order 2: loads; schedule refine stops at ERROR 2199 (open item)
+
+12 rejection (rejection-12.cmd, linear 12 file; M 2; polish by hand)
+  LIN  E 5.728051936513 reason 1 polish 1 newton 2 rejected 0
+  WARNING 1825 index 1; WARNING 1596 Hessian move would have raised energy. Restoring coords.
+  REJ  polish 2 newton 0 rejected 1 active 0 guard_now 0
+  REJ  start 5.728051936513 seek 5.725426669855 end 5.725426669855 now 5.725426669855
+  REJ  recalc 5.725426669855 diff 0
+  volumes 0.625000012023 / 0.375000010235 (targets 0.625 / 0.375)
+  with check_increase on before the call: REJ2 polish 2 rejected 1 active 0 guard_now 1
+  12 quadratic with hessian_polish true: no polish emitted (triple junction warning)
+
+17 gap-energy exclusion
+  17 regenerated with hessian_polish true: no fluid_hessian_polish emitted, skip warning
+  Forced polish block on a generated 17 (guard-error.cmd):
+    BEFORE    guard 0
+    ERROR 1604: Cannot do gap energy Hessian, since it would need third derivatives.
+    AFTER_ERR polish 0 active 1 guard_now 1 last_error 1604
+    RESTORED  active 0 guard_now 0          (fluid_hessian_restore())
+  Pending restore cleared by fluid_solve on 05 (guard-recover.cmd):
+    RECOVER   polish 1 active 0 guard_now 0 reason 2
+  Gap experiment (restore previous gap value, relax, measure): not run; gap designs excluded.
+
+R7 contact angles (C++ estimators on the step-3 dumps; identical to angle_est.py to 4 decimals)
+  01 linear plane      320 edges  facet 59.4159 (59.3320-59.5517)  fit 60.0242 (59.9800-60.1578)
+  06 linear plate      128 edges  facet 61.4923                    fit 59.9089
+  06 linear rod end    128 edges  facet 61.6453                    fit 59.9261
+  07 linear spheres    216 edges  facet 45.5257 (45.4582-45.5898)  fit 45.0749 (45.0563-45.1219)
+  07 quadratic spheres 108 edges  facet 45.0722 (44.3028-45.8383)  patch 45.1805 (45.1625-45.1983)
+  Unit caps (45, 60, 90, 120 deg): fit error 0.003-0.04 deg vs facet 2.2-7.1 deg
+
+bin/
+  No Windows executable rebuilt or copied (no pinned kit). Linux bin/evolver (git-ignored)
+  rebuilt with the dump.c change.

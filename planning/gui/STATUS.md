@@ -1,5 +1,31 @@
 # Integrated GUI implementation status
 
+Guarded high-order statics (2026-12-05, plan
+[2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 3,
+branch `claude/sleepy-mendel-tq3jau`).
+
+* **High-order loading.** Quadratic and Lagrange designs emit
+  `everything_quantities` and load without `-q`. `dump` writes the keyword.
+* **Opt-in polish.** `study.hessian_polish` adds `fluid_hessian_polish`:
+  two `hessian_seek` steps and at most two Newton steps under
+  `check_increase`.
+* **Guard.** The user's guard is restored on return. After an error it is
+  restored at the next solve.
+* **Rejection.** A rejected step is reported as solve outcome "rejected",
+  `gui_converge_reason` 5, and appears in MCP catalog 1.35.0.
+* **Exclusions.** Gap-energy, prism, zero-vane and film designs, and
+  quadratic triple junctions, are excluded with a warning. Defaults are
+  unchanged.
+* **R7.** The contact-angle estimators are validated in units but not wired
+  into Results.
+* **Verification.** Linux only: the CLI smoke test passes, and gui-unit shows
+  only the 28 known failures.
+* **Pending on the pinned kit.** Native routes, `bin/` copies, template and
+  generator bytes, and engine package hashes (the `dump.c` change).
+* **Open.** A Lagrange solve stops at ERROR 2199 when the schedule refines.
+
+[Evidence](../fluid/validation/2026-12-05-step-3/README.md).
+
 Fluid corner wetting and solve outcome (2026-12-05, plan
 [2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) steps 1-2,
 branch `claude/sleepy-mendel-tq3jau`). Fully wetted fixed corner seams now enter

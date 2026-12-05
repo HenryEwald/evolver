@@ -90,6 +90,29 @@ The original prototype passed 10,760 checks, and the updated patch
 passed 10,765 with the same fixture export enabled. All 28 historical
 Linux failures also occur without the patch.
 
+**Status (5 December 2026).** Implemented on Linux, with only partial
+evidence; see [step 3 evidence](validation/2026-12-05-step-3/README.md).
+
+* **R0.** The `everything_quantities` header covers the authoring round
+  trip and `dump.c`. Quadratic and Lagrange designs load without `-q`.
+* **Polish.** The guarded Hessian polish is opt-in through
+  `study.hessian_polish`. It skips gap-energy, prism, zero-vane and film
+  designs, and triple junctions at quadratic order.
+* **Rejections.** A rejected Newton step is reported as
+  `gui_converge_reason` 5 in Results and in MCP 1.35.0. The engine's guard
+  restores the coordinates.
+* **Gate results.**
+  * 05 Q0 gives +1.40e-7 energy, +1.02e-7 pressure and a volume residual
+    of 0.
+  * 12 is rejected and restored at the seek energy.
+  * 17 is excluded, and the guard is restored after a forced ERROR 1604.
+* **R7.** The second-order angle estimators match `angle_est.py` and the
+  audit table. They are not yet in Results.
+* **Open.**
+  * A Lagrange solve stops at ERROR 2199 when the schedule refines.
+  * Native gates and complete-generator bytes need the pinned kit.
+  * The `dump.c` change needs native rebuilds and package hashes.
+
 ## 4. Add material-junction diagnostics and improve the lens seed (R9)
 
 Use `gui/fluid/designchecks.cpp` and its `DesignCheck` records for material
