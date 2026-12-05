@@ -746,6 +746,15 @@ loop, and the largest relative volume residual. A tolerance stop is not an
 equilibrium certificate. Older datafiles show the outcome as unknown.
 Multiphase reports add the triple-junction height, and each wall shows its
 contact-angle spread beside the mean.</p>
+<p><strong>Hessian polish</strong> (Study tab, off by default) adds two
+line-searched Hessian steps and up to two Newton steps after the final
+loop. A Newton step that would raise the energy is rejected, the state
+before it is kept, and the Solve outcome reads "Newton step rejected". Your
+own check_increase setting is restored afterwards. Choose quadratic order
+with few refinements for the most benefit. Designs with gap-energy or prism
+walls, Zero (vane) and film studies, and triple junctions at quadratic or
+Lagrange order skip the polish with a warning; keep those models linear to
+polish a triple junction. Quadratic and Lagrange designs load as written.</p>
 <p>A newer revision of the same
 applied model clears its current report. Export CSV writes every table row
 with its unit. Contact-vertex and

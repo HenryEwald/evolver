@@ -133,6 +133,17 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
     result["solve"]=QJsonObject{{"outcome",outcome.kind},{"text",outcome.text},{"reason",p.solve.recorded?QJsonValue(p.solve.reason):QJsonValue(QJsonValue::Null)},
         {"iterations",n(p.solve.iterations)},{"limit",n(p.solve.limit)},{"tolerance",n(p.solve.tolerance)},{"change",n(p.solve.change)},{"window",p.solve.window},
         {"start_energy",n(p.solve.start)},{"end_energy",n(p.solve.energy)},{"scale_start",n(p.solve.scale0)},{"scale_end",n(p.solve.scale)}};
+    // Plan 2026-12-05 step 3 (catalog 1.35): the opt-in Hessian polish; null
+    // when the datafile has none. reason 5 is a rejected Newton step.
+    if(p.solve.recorded&&p.solve.polishState>=0) {
+        static const QMap<int,QString> states{{-1,"not_run"},{0,"incomplete"},{1,"accepted"},{2,"rejected"},{4,"nonfinite"}};
+        auto solve=result["solve"].toObject();
+        solve["polish"]=QJsonObject{{"state",states.value(p.solve.polishState,"unknown")},{"newton_accepted",p.solve.polishNewton},{"newton_rejected",p.solve.polishRejected},
+            {"start_energy",n(p.solve.polishStart)},{"seek_energy",n(p.solve.polishSeek)},{"end_energy",n(p.solve.polishEnergy)},{"guard_pending",p.solve.guardPending}};
+        result["solve"]=solve;
+    } else {
+        auto solve=result["solve"].toObject();solve["polish"]=QJsonValue(QJsonValue::Null);result["solve"]=solve;
+    }
     result["volume_residual"]=n(p.volumeResidual);
     if(dimensionless) {
         for(const auto &key:{"bodies","walls"}) { auto t=result.value(key).toObject(); auto units=t.value("units").toObject(); for(const auto &column:units.keys()) if(!column.startsWith("angle_")) units[column]="1"; t["units"]=units; result[key]=t; }
@@ -190,7 +201,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
             s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
                 {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})},
-                {"solve",prop("object","How the generated solve ended (model units): outcome tolerance, slow, collapsed, limit, limit_collapsed, stopped, incomplete, nonfinite, not_run or unknown")},{"volume_residual",real}},
+                {"solve",prop("object","How the generated solve ended (model units): outcome tolerance, slow, collapsed, limit, limit_collapsed, rejected (reason 5: a guarded Newton step of the opt-in Hessian polish was rejected), stopped, incomplete, nonfinite, not_run or unknown; polish is null or state not_run, incomplete, accepted, rejected or nonfinite with Newton step counts and energies")},{"volume_residual",real}},
                 {"bodies","walls","body_count","wall_count","tables_in_file","energy","energy_constant","bond","units","warnings","provenance"});
         }
         if(name=="design_solve") s.outputSchema=jobSchema();

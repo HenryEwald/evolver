@@ -82,6 +82,9 @@ QJsonObject FluidDesign::toJson() const {
     if(study.fixedScaleWindow) {
         auto settings=out["study"].toObject();settings["fixed_scale_window"]=true;out["study"]=settings;
     }
+    if(study.hessianPolish) {
+        auto settings=out["study"].toObject();settings["hessian_polish"]=true;out["study"]=settings;
+    }
     // D-186/D-188: defaults add no keys to existing documents or design blocks.
     QJsonObject unitsJson = out["units"].toObject();
     if (units.system != "si")
@@ -294,6 +297,10 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     }
     if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave))
         return fail("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");
+    if(s.contains("hessian_polish")) {
+        if(!s["hessian_polish"].isBool())return fail("study hessian_polish must be a boolean");
+        d.study.hessianPolish=s["hessian_polish"].toBool();
+    }
     if (o.contains("sweep") && !o["sweep"].isObject())
         return fail("Malformed sweep: expected an object");
     const auto sweepJson = o["sweep"].toObject();

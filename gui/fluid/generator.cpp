@@ -1162,6 +1162,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         auto stop=block(Statement::Kind::Break,{});valid.elseBody.append(stop);loop.body.append(valid);command.body.append(loop);
     } else command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit",QString::number(d.study.convergenceIterations)}}));
     out.gapConstant=gapConstant?*gapConstant:0;
+    out.prismContacts=std::any_of(contacts.cbegin(),contacts.cend(),[](const Contact &c){return bool(c.prism);});
     if(gapConstant&&*gapConstant!=0) {
         Authoring::Statement reset;reset.authorId=Authoring::newAuthorId();reset.kind=Authoring::Statement::Kind::Assignment;
         reset.internal="gap_constant";reset.expression=num(*gapConstant);command.body.append(reset);
@@ -1288,6 +1289,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         auto s=generateOne(one,options,&out.scales,&cache,"_"+QString::number(bi+1),true,&d,&evaluated);out.errors+=s.errors;out.warnings+=s.warnings;if(!s.errors.isEmpty())return out;
         if(s.bodyBondLoads.contains("1")){out.bodyBondLoads[QString::number(bi+1)]=s.bodyBondLoads.value("1");out.requestedBaseBond=s.requestedBaseBond;}
         out.runtimeParameters.unite(s.runtimeParameters);
+        out.prismContacts|=s.prismContacts;
         supported[bi]=!s.wallConstraintName.isEmpty()||!s.model.boundaries.isEmpty()||!s.containers.isEmpty();
         if(bi==0)out.model.settings=s.model.settings;
         if(s.model.settings.physicalSettings.contains("gap_constant")) {
@@ -1524,6 +1526,120 @@ static void recordSolveOutcome(GeneratedStudy &s,const FluidDesign &d)
         return;
     }
 }
+// Plan 2026-12-05 step 3 (R2, R5, R8): the opt-in second-order polish.
+// Eligibility: one or more smooth bodies without gap energy, prism walls or,
+// above linear order, a triple junction (an edge shared by three facets);
+// the quadratic triple junction rejects full Newton steps (handoff section
+// 6, open item 9), so those models polish in linear only. Zero-vane and film
+// studies never reach this pass. Returns an empty string when eligible.
+static QString polishExclusion(const GeneratedStudy &s,const FluidDesign &d)
+{
+    if(s.gapConstant!=0||s.model.settings.physicalSettings.contains("gap_constant"))
+        return "gap-energy contacts (gap_energy has no Hessian; the polish never switches gap energy off)";
+    if(s.prismContacts)return "prism walls (not yet validated for the polish)";
+    if(d.mesh.order!="linear") {
+        QHash<Authoring::AuthorId,int> uses;
+        for(const auto &f:s.model.facets)for(const auto &e:f.boundary)++uses[e.target];
+        for(auto it=uses.cbegin();it!=uses.cend();++it)if(it.value()>=3)
+            return "a triple junction at "+d.mesh.order+" order (keep the model linear to polish it)";
+    }
+    return {};
+}
+// The polish runs after the solve record's loop: two Newton steps along a
+// line search (hessian_seek 1), then at most two bare Newton steps under
+// check_increase, which restores the coordinates, energy, pressures and
+// quantities of a step that would raise the energy (src/hessian.c,
+// WARNING 1596, which also sets last_error). The first rejection ends the
+// polish: the same state would give the same step. The user's own
+// check_increase state is saved in gui_polish_guard and restored by
+// fluid_hessian_restore at the end; gui_polish_active stays 1 when an error
+// or Stop ends the polish early, and the next fluid_solve or fluid_hessian_polish
+// restores the saved state before anything else. gui_polish_state: -1 not
+// run, 0 started without an end (error or Stop), 1 every Newton step
+// accepted, 2 a Newton step rejected and the previous state restored,
+// 4 the energy left the finite range (not restorable). A rejection or a
+// nonfinite energy sets gui_converge_reason to 5 or 4.
+static void appendHessianPolish(GeneratedStudy &s,const FluidDesign &d)
+{
+    using Statement=Authoring::Statement;
+    if(!d.study.hessianPolish)return;
+    const auto why=polishExclusion(s,d);
+    if(!why.isEmpty()){s.warnings.append("Hessian polish skipped for "+why+"; the solve is unchanged");return;}
+    const QStringList names{"gui_polish_state","gui_polish_guard","gui_polish_active","gui_polish_start","gui_polish_seek","gui_polish_newton","gui_polish_rejected","gui_polish_energy","fluid_hessian_polish","fluid_hessian_restore"};
+    auto named=[&](const QString &n){return [&](const auto &p){return p.name.compare(n,Qt::CaseInsensitive)==0;};};
+    for(const auto &n:names)if(s.program.variableNamed(n)||std::any_of(s.model.parameters.cbegin(),s.model.parameters.cend(),named(n))||std::any_of(d.parameters.cbegin(),d.parameters.cend(),named(n))) {
+        s.errors.append("generated Hessian polish collides with symbol: "+n);return;
+    }
+    const QString text=
+        "gui_polish_state := -1\ngui_polish_guard := 0\ngui_polish_active := 0\ngui_polish_start := 0\n"
+        "gui_polish_seek := 0\ngui_polish_newton := 0\ngui_polish_rejected := 0\ngui_polish_energy := 0\n"
+        "procedure fluid_hessian_restore () {\n"
+        " if gui_polish_active == 1 then {\n"
+        "  if gui_polish_guard == 1 then check_increase on else check_increase off;\n"
+        "  gui_polish_active := 0\n"
+        " }\n"
+        "}\n"
+        "procedure fluid_hessian_polish () {\n"
+        " fluid_hessian_restore();\n"
+        " gui_polish_state := 0; gui_polish_newton := 0; gui_polish_rejected := 0;\n"
+        " gui_polish_guard := 0 + check_increase; gui_polish_active := 1;\n"
+        " gui_polish_start := total_energy;\n"
+        " check_increase on;\n"
+        " hessian_seek 1;\n"
+        " hessian_seek 1;\n"
+        " gui_polish_seek := total_energy;\n"
+        " last_error := 0;\n"
+        " hessian;\n"
+        " if last_error == 1596 then gui_polish_rejected := 1 else gui_polish_newton := 1;\n"
+        " if gui_polish_rejected == 0 and abs(total_energy) < 1e300 then {\n"
+        "  last_error := 0;\n"
+        "  hessian;\n"
+        "  if last_error == 1596 then gui_polish_rejected := 1 else gui_polish_newton := 2\n"
+        " };\n"
+        " fluid_hessian_restore();\n"
+        " gui_polish_energy := total_energy;\n"
+        " gui_polish_state := abs(total_energy) < 1e300 ? (gui_polish_rejected > 0 ? 2 : 1) : 4\n"
+        "}\n";
+    auto imported=Authoring::importProgramText(text.toUtf8());
+    if(!imported.valid||!imported.opaque.isEmpty()) {
+        s.errors.append("Hessian polish could not be imported as typed Program blocks");
+        for(const auto &diagnostic:imported.diagnostics)s.errors.append(diagnostic.message);
+        return;
+    }
+    s.program.variables+=imported.program.variables;
+    // Before fluid_solve: its body reads these globals and calls these
+    // procedures, and the engine parses the command when it is defined.
+    int solveAt=-1;
+    for(int i=0;i<s.program.statements.size()&&solveAt<0;++i) {
+        const auto &statement=s.program.statements[i];
+        const auto variable=statement.kind==Statement::Kind::Command?s.program.variable(statement.variable):nullptr;
+        if(variable&&variable->name=="fluid_solve")solveAt=i;
+    }
+    if(solveAt<0){s.errors.append("Hessian polish found no fluid_solve command");return;}
+    s.program.statements=s.program.statements.mid(0,solveAt)+imported.program.statements+s.program.statements.mid(solveAt);
+    auto call=[&](const QString &name){
+        Statement c;c.authorId=Authoring::newAuthorId();c.kind=Statement::Kind::Call;c.variable=s.program.variableNamed(name)->authorId;return c;
+    };
+    auto assignment=[&](const QString &name,const QString &expression){
+        Statement a;a.authorId=Authoring::newAuthorId();a.kind=Statement::Kind::Assignment;a.variable=s.program.variableNamed(name)->authorId;a.expression=expression;return a;
+    };
+    for(auto &command:s.program.statements) {
+        if(command.kind!=Statement::Kind::Command)continue;
+        const auto solve=s.program.variable(command.variable);
+        if(!solve||solve->name!="fluid_solve")continue;
+        // Before anything else: an earlier polish ended by an error or Stop.
+        command.body.prepend(call("fluid_hessian_restore"));
+        int at=command.body.size();
+        if(!command.body.isEmpty()&&command.body.last().kind==Statement::Kind::Assignment&&s.program.variable(command.body.last().variable)&&
+           s.program.variable(command.body.last().variable)->name=="gui_converge_energy")at=command.body.size()-1;
+        QVector<Statement> polish{call("fluid_hessian_polish")};
+        if(s.program.variableNamed("gui_converge_reason"))
+            polish.append(assignment("gui_converge_reason","gui_polish_state == 2 ? 5 : (gui_polish_state == 4 ? 4 : gui_converge_reason)"));
+        command.body=command.body.mid(0,at)+polish+command.body.mid(at);
+        return;
+    }
+    s.errors.append("Hessian polish found no fluid_solve command");
+}
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
     if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave)) {
         GeneratedStudy refused;refused.errors.append("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");return refused;
@@ -1559,6 +1675,7 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
         }
         auto study = generateZeroVanes(d, options);
         study.warnings += experimentalWallWarnings(d);
+        if(d.study.hessianPolish)study.warnings.append("Hessian polish skipped for Zero (vane) studies (not yet validated for the polish); the solve is unchanged");
         return study;
     }
     const auto unresolved = appliesToErrors(d) + seedMeshErrors(d);
@@ -1580,6 +1697,7 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
     if (films) {
         auto filmStudy = generateFilms(d);
         filmStudy.warnings += experimental;
+        if(d.study.hessianPolish)filmStudy.warnings.append("Hessian polish skipped for film studies (not yet validated for the polish); the solve is unchanged");
         return filmStudy;
     }
     if (std::any_of(d.features.cbegin(), d.features.cend(), [](const Feature &f) {
@@ -1637,6 +1755,7 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
         else for(const auto &diagnostic:imported.diagnostics)s.errors.append("fluid report import: "+diagnostic.message);
         appendCornerUpdate(s);
         recordSolveOutcome(s,d);
+        appendHessianPolish(s,d);
     }
     return s;
 }

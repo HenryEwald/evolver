@@ -50,7 +50,7 @@ struct Acceleration {
     bool isDefault() const;
 };
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
-struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; int convergenceIterations = 2000; bool conjugateGradient = false; bool hessianInterleave = false; bool fixedScaleWindow = false; };
+struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; int convergenceIterations = 2000; bool conjugateGradient = false; bool hessianInterleave = false; bool fixedScaleWindow = false; bool hessianPolish = false; };
 struct SweepSettings {
     Id body;
     QString variable = "fill";

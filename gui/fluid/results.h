@@ -23,9 +23,17 @@ struct PhysicalResults {
     // read from the engine's published gui_converge_* variables. Model units.
     struct Solve {
         bool recorded = false;          // false: the datafile records no outcome
-        int reason = -1;                // see generator.cpp: -1 none, 0 incomplete, 1 tolerance, 2 limit, 3 Stop, 4 nonfinite
+        int reason = -1;                // see generator.cpp: -1 none, 0 incomplete, 1 tolerance, 2 limit, 3 Stop, 4 nonfinite, 5 Newton step rejected (step 3)
         double iterations=NAN, limit=NAN, tolerance=NAN, change=NAN, start=NAN, scale0=NAN, scale=NAN, energy=NAN, current=NAN;
         bool window = false;
+        // Plan 2026-12-05 step 3: the opt-in Hessian polish (gui_polish_*).
+        // polishState -2: the datafile has no polish; otherwise as generated:
+        // -1 not run, 0 started without an end, 1 accepted, 2 a Newton step
+        // rejected, 4 nonfinite. guardPending: an interrupted polish left the
+        // user's check_increase state unrestored (gui_polish_active).
+        int polishState = -2, polishNewton = 0, polishRejected = 0;
+        double polishStart=NAN, polishSeek=NAN, polishEnergy=NAN;
+        bool guardPending = false;
     } solve;
     double volumeResidual = NAN;      // max |V - target| / |target| over bodies with a target
     int junctionCount = -1; double junctionMean=NAN, junctionMin=NAN, junctionMax=NAN; // SI height along -g

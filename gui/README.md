@@ -1805,7 +1805,21 @@ wetted fixed seam carry the seam's signed area in the `wetted_area_*` and
 `wetting_*` quantity `volconst`; `fluid_corner_update`, attached with
 `on_assign_call` to the tension and angle parameters, refreshes the wetting
 constant on any assignment, and `fluid_report` prints `fluid_report corners
-N` so Results can tell such files from older ones (plan 2026-12-05 step 1). MCP `set_study` exposes the same optional
+N` so Results can tell such files from older ones (plan 2026-12-05 step 1).
+Quadratic and Lagrange designs also write the `everything_quantities`
+header line (R0), so they load without `-q`. Study's **Hessian polish**
+checkbox (`study.hessian_polish`, default off and omitted when false) adds
+`fluid_hessian_polish` after the final loop: two `hessian_seek 1` steps, then at most
+two `hessian` steps under `check_increase`. A rejected Newton step (engine
+WARNING 1596, which restores the previous coordinates) ends the polish and
+sets `gui_converge_reason` 5; `gui_polish_state` is -1 not run, 0 started
+without an end, 1 accepted, 2 rejected, 4 nonfinite, and Results shows a
+*rejected* outcome and Hessian polish rows. The user's `check_increase`
+state is saved in `gui_polish_guard` and restored; after an error or Stop
+(`gui_polish_active` 1) the next `fluid_solve` or `fluid_hessian_polish` restores it
+first, or run `fluid_hessian_restore`. Gap-energy, prism, Zero (vane) and film
+studies, and triple junctions above linear order, skip it with a warning
+(plan 2026-12-05 step 3). MCP `set_study` exposes the same optional
 `convergence_iterations` field; the default adds no document JSON key.
 
 Study's **Conjugate-gradient approach** checkbox and MCP `set_study`'s boolean `conjugate_gradient` field control the same optional setting.

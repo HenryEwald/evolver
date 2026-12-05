@@ -73,6 +73,23 @@ and `results_get` `solve` give the generated loop's stop reason, iterations,
 limit, last energy change, tolerance and step scales; a tolerance stop is not
 an equilibrium certificate, and older files report `unknown`.
 
+## High-order statics and the Hessian polish
+
+Quadratic and Lagrange designs emit the `everything_quantities` header line,
+because symmetric body content needs named quantities at those orders; the
+file then loads without `-q`. The optional `study.hessian_polish` (default
+off) appends `fluid_hessian_polish` to `fluid_solve`: two `hessian_seek 1` steps, then
+at most two `hessian` steps under `check_increase`. A Newton step that would
+raise the energy is rejected by the engine, which restores the previous
+coordinates, pressures and quantities; the polish then stops, sets
+`gui_converge_reason` 5 and `gui_polish_state` 2, and `results_get`
+`solve.outcome` reads `rejected`. The user's `check_increase` setting is saved
+in `gui_polish_guard` and restored; if an error or Stop ends the polish,
+`gui_polish_active` stays 1 and the next `fluid_solve` or `fluid_hessian_polish`
+restores it first. Gap-energy, prism, Zero (vane) and film studies, and
+triple junctions above linear order, skip the polish with a generation
+warning. A rejected or accepted polish is not an equilibrium certificate.
+
 ## Channels
 
 Tube walls (`design_edit` `tube_wall`, from a closed circle, ellipse or

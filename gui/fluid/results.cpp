@@ -85,6 +85,13 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
         v.iterations=read("gui_converge_iterations");v.limit=read("gui_converge_limit");v.tolerance=read("gui_converge_tolerance");
         v.change=read("gui_converge_change");v.start=read("gui_converge_start");v.scale0=read("gui_converge_scale0");v.scale=read("gui_converge_scale");
         v.energy=read("gui_converge_energy");v.window=read("gui_converge_window")==1;v.current=number(state["total_energy"]);
+        if(published.contains("gui_polish_state")) {
+            const double polish=read("gui_polish_state");v.polishState=std::isfinite(polish)?int(polish):0;
+            v.polishNewton=int(std::isfinite(read("gui_polish_newton"))?read("gui_polish_newton"):0);
+            v.polishRejected=int(std::isfinite(read("gui_polish_rejected"))?read("gui_polish_rejected"):0);
+            v.polishStart=read("gui_polish_start");v.polishSeek=read("gui_polish_seek");v.polishEnergy=read("gui_polish_energy");
+            v.guardPending=read("gui_polish_active")==1;
+        }
     }
     for(const auto &o:state["bodies"].toArray()) {
         const auto body=o.toObject();const double volume=number(body["volume"]),target=number(body["target_volume"]);
@@ -102,7 +109,45 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
     return out;
 }
+static SolveOutcome loopOutcome(const PhysicalResults::Solve &v);
+// Plan 2026-12-05 step 3: the polish after the loop. A rejected Newton step
+// (reason 5) keeps the loop's own classification beside it.
 SolveOutcome solveOutcome(const PhysicalResults::Solve &v)
+{
+    auto g=[](double x){return QString::number(x,'g',6);};
+    const bool polished=v.recorded&&v.polishState>=0;
+    auto loopOf=[&](PhysicalResults::Solve loop) {
+        loop.reason=std::isfinite(loop.change)&&std::isfinite(loop.tolerance)&&loop.change<=loop.tolerance?1:2;
+        return loopOutcome(loop);
+    };
+    const QString seeks=std::isfinite(v.polishStart)&&std::isfinite(v.polishSeek)?" (energy "+g(v.polishStart)+" to "+g(v.polishSeek)+")":QString();
+    const QString guard="The polish did not finish, so it could not restore your check_increase setting; the next fluid_solve or fluid_hessian_polish restores it (or run fluid_hessian_restore).";
+    if(v.recorded&&v.reason==5) {
+        auto o=loopOf(v);
+        o.kind="rejected";
+        o.text="Newton step rejected: after two line-searched Hessian steps"+seeks+" and "+QString::number(v.polishNewton)+
+               " accepted Newton step"+(v.polishNewton==1?"":"s")+", a Newton step would have raised the energy; the state before it was restored (energy "+
+               g(v.polishEnergy)+"). Final loop: "+o.text;
+        o.warnings.prepend("A guarded Newton step was rejected: the polish kept the last validated state, which is not certified as an equilibrium.");
+        return o;
+    }
+    if(polished&&(v.reason==1||v.reason==2)) {
+        auto o=loopOutcome(v);
+        if(v.polishState==0) {
+            o.kind="incomplete";o.text="incomplete: the Hessian polish started after the final loop but its end was not recorded (stopped or failed); final loop: "+o.text;
+            o.warnings.prepend("The Hessian polish did not finish; Results describe an intermediate state.");
+            if(v.guardPending)o.warnings.append(guard);
+        } else if(v.polishState==1) {
+            o.text+="; then two line-searched Hessian steps"+seeks+" and "+QString::number(v.polishNewton)+" accepted Newton step"+(v.polishNewton==1?"":"s")+" (energy "+g(v.polishEnergy)+")";
+        }
+        return o;
+    }
+    auto o=loopOutcome(v);
+    if(polished&&v.reason==4&&v.polishState==4)o.text+=" (during the Hessian polish; the coordinates could not be restored)";
+    if(v.guardPending&&!o.warnings.contains(guard))o.warnings.append(guard);
+    return o;
+}
+static SolveOutcome loopOutcome(const PhysicalResults::Solve &v)
 {
     SolveOutcome o;
     auto g=[](double x){return QString::number(x,'g',6);};
@@ -196,6 +241,15 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
             add(v.window?"Solve energy span (last 10 steps)":"Solve last energy change",v.change,"1 (model)");add("Solve energy tolerance",v.tolerance,"1 (model)");
             add("Solve energy at loop start",v.start,"1 (model)");add("Solve energy at end",v.energy,"1 (model)");
             add("Solve step scale at loop start",v.scale0,"1");add("Solve step scale at end",v.scale,"1");
+        }
+        if(v.recorded&&v.polishState>=0) {
+            static const QMap<int,QString> states{{-1,"not run"},{0,"started, end not recorded"},{1,"all Newton steps accepted"},{2,"Newton step rejected; earlier state restored"},{4,"energy nonfinite"}};
+            rows.append({"Hessian polish",states.value(v.polishState,"unknown state "+QString::number(v.polishState)),""});
+            if(v.polishState>0) {
+                add("Hessian polish energy at start",v.polishStart,"1 (model)");add("Hessian polish energy after line-searched steps",v.polishSeek,"1 (model)");
+                add("Hessian polish Newton steps accepted",v.polishNewton,"1");add("Hessian polish Newton steps rejected",v.polishRejected,"1");
+                add("Hessian polish energy at end",v.polishEnergy,"1 (model)");
+            }
         }
     }
     add("Volume residual (max relative)",r.volumeResidual,"1");
