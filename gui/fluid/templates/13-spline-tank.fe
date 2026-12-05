@@ -76,9 +76,9 @@ method_instance contact_length_Wate_3d690a1c9d_instance method edge_length modul
 
 quantity gravity_Water energy method gravity_Water_instance  // @author 8db273da-bf89-43a7-a0a2-135da2508a51
 quantity tension_update_Water energy method tension_update_Water_instance  // @author 43a6740f-3ab9-4b72-b655-cb05a1a1515a
-quantity wetting_Water_Floor_1 energy method wetting_Water_Floor_1_instance  // @author dd97ca53-6567-4e5e-a03a-abef5abb5db1
+quantity wetting_Water_Floor_1 energy volconst -tension_Water*cos(theta_Water_Floor*pi/180)*(0.42084606612055037) method wetting_Water_Floor_1_instance  // @author dd97ca53-6567-4e5e-a03a-abef5abb5db1
 quantity gravity_wall_Water_Floor_1 energy method gravity_wall_Water_Floor_1_instance  // @author 8949f4b1-0b7d-4755-89b6-2c212d0d3bb3
-quantity wetted_area_Water_Floor_1 info_only method wetted_area_Water_Floor_1_instance  // @author 8252ffb2-aeeb-4925-a51f-1df6cd13c3af
+quantity wetted_area_Water_Floor_1 info_only volconst 0.42084606612055037 method wetted_area_Water_Floor_1_instance  // @author 8252ffb2-aeeb-4925-a51f-1df6cd13c3af
 quantity contact_length_Water_Floor_1 info_only method contact_length_Water_Floor_1_instance  // @author 6ef24951-d9bc-4ed0-8e4d-3106b1c79a8a
 quantity pressure_height_Water_Floor_1 info_only method pressure_height_Water_Floor_1_instance  // @author ba45705e-77d5-4bfb-9ee4-030fee020b60
 quantity wetting_Water_Spline_wall_0 energy method wetting_Water_Spline_wall_0_instance  // @author 56a3b7c9-d9ac-4db8-a9d7-430fbe758076
@@ -2186,7 +2186,18 @@ fluid_solve := {  // @author 1e07a874-15cf-4005-be3a-9cea7fb8adef
   go 20;  // @author 2385834c-f6e1-46cb-918a-5374013b404c
   'r';  // @author 6c54b789-92ba-46f1-9ce1-96d0f875fab2
   go 40;  // @author 13f6be7d-0668-4fd8-8c7f-c72deb4dc636
+  gui_converge_reason := 0;  // @author e8129a03-2c91-58cb-9f73-9e971af9f7ea
+  gui_converge_scale0 := scale;  // @author 27aa761d-a7e9-59f3-961f-c5ff238f4329
+  gui_converge_start := total_energy;  // @author ff01cbf6-9744-5b4b-98bd-a24f6d3cfb91
   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author f9d5cd4f-8c7c-433d-888d-944a8a29a9d1
+  gui_converge_iterations := gui_converge_steps;  // @author 4478333c-8708-57ea-bf4e-f6989f7adc70
+  gui_converge_limit := 2000;  // @author 2c142ff5-c929-5551-9fef-1c697dd2b780
+  gui_converge_tolerance := (1e-7);  // @author cb4c8b39-73cd-5b21-804f-2fe1639c8c2d
+  gui_converge_change := abs(gui_converge_previous - total_energy);  // @author d64ed7c9-d0de-5754-81f9-95dbd66b6dc1
+  gui_converge_scale := scale;  // @author fec90b5a-cc64-5183-9a0e-690ccba34d33
+  gui_converge_window := 0;  // @author ba25537e-2dac-5971-beaa-af7c07f64d0a
+  gui_converge_reason := breakflag != 0 ? 3 : (abs(total_energy) >= 1e300 ? 4 : (abs(gui_converge_previous - total_energy) <= (1e-7) ? 1 : 2));  // @author 83c1d937-ca1a-565f-ac14-277a1d45b806
+  gui_converge_energy := total_energy;  // @author 70bbcf1f-b574-5a11-b028-52094b0e5bdd
 }  // @author 1e07a874-15cf-4005-be3a-9cea7fb8adef
 
 procedure fluid_report ( ) {  // @author 3ad4d230-4b2b-4d4a-a14a-e2962ec251de
@@ -2282,7 +2293,36 @@ procedure fluid_report ( ) {  // @author 3ad4d230-4b2b-4d4a-a14a-e2962ec251de
     };  // @author 9e198d51-ee1a-4434-b894-1591dd255b66
   };  // @author e798192a-34f2-430b-87bf-b4a390c5d697
   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author 32b38c54-9ad8-4132-b21a-87b3a7e63545
+  printf "fluid_report corners 1\n";  // @author 43ede9dd-0ff7-5e39-b480-358c1f2ed062
 }  // @author 3ad4d230-4b2b-4d4a-a14a-e2962ec251de
+
+procedure fluid_corner_update ( ) {  // @author 39567948-07cc-505c-9b86-8e646996143f
+  wetting_Water_Floor_1.volconst := -tension_Water*cos(theta_Water_Floor*pi/180)*(0.42084606612055037);  // @author 4b4efae3-c0d7-5002-b78c-cad70b5384ed
+}  // @author 39567948-07cc-505c-9b86-8e646996143f
+
+tension_Water.on_assign_call := fluid_corner_update  // @author 5ad2acf4-7eb2-5f2a-b1f1-7df2245b04e8
+
+theta_Water_Floor.on_assign_call := fluid_corner_update  // @author 4b17911f-88e6-5c77-9b15-1fb70e46d781
+
+gui_converge_reason := -1  // @author 6cadee43-08b7-5a43-820b-54620b22f205
+
+gui_converge_iterations := 0  // @author 82ea1249-f035-5ec7-9fb5-ebba32fd8977
+
+gui_converge_limit := 0  // @author 5a894b5d-83cc-5bb9-8eee-d19b89300d8b
+
+gui_converge_tolerance := 0  // @author 7ca06d91-a3ef-5c94-803f-b4c025dfa21a
+
+gui_converge_change := 0  // @author 9fb984a3-09c0-5180-b134-5bb9000fb182
+
+gui_converge_start := 0  // @author 8d0d0393-bfa2-5678-b506-fcc3164664cc
+
+gui_converge_scale0 := 0  // @author 60a39335-aff0-531b-8dde-c9eb90c7f12e
+
+gui_converge_scale := 0  // @author ab5e9189-86fc-59ed-8804-ac1f42357992
+
+gui_converge_energy := 0  // @author a3149a35-987c-5dfa-aa16-f36c1f72a12f
+
+gui_converge_window := 0  // @author 3b43726a-2b1c-5d06-ad82-521ccf8f6c0f
 
 // <<< design read
 /* evolver-design 1

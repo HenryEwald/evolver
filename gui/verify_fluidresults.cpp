@@ -9,6 +9,8 @@
 #include "fluid/oracles.h"
 #include "fluid/vecmath.h"
 #include "fluid/tankvolume.h"
+#include "fluid/templates.h"
+#include "tests/legacyemission.h"
 #include "fluid/sweep.h"
 #include "tests/fluidfixture.h"
 #include "verify_sync.h"
@@ -444,6 +446,85 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         relative(marker.captured(1).toDouble(),physical.energy,1e-12,"P13 fresh CLI dimensionless energy replay");
         check(!QRegularExpression("(?:ERROR\\s+[0-9]+|WARNING\\s+[0-9]+|syntax error|not defined)",QRegularExpression::CaseInsensitiveOption)
             .match(QString::fromUtf8(bytes+errors)).hasMatch(),"P13 CLI has no numbered warnings or errors");
+    }
+    auto displayedOutcome=[&](const QString &prefix) {
+        const auto table=shell.findChild<QTableWidget *>("fluidResultsTable");
+        for(int row=0;table&&row<table->rowCount();++row)
+            if(table->item(row,0)->text()=="Solve outcome")
+                return table->item(row,1)->data(Qt::UserRole).toString().startsWith(prefix);
+        return false;
+    };
+    auto displayedSlow=[&] {
+        const auto status=shell.findChild<QLabel *>("fluidResultsStatus");
+        return status&&status->text().contains("small per-step change after a long descent");
+    };
+    auto resultTemplate=[&](int index,const QString &name) {
+        QString error;
+        const auto design=loadTemplate(templateLibrary().at(index).resource,&error);
+        check(design.has_value(),name+" template opens "+error);
+        return design;
+    };
+    if(const auto ring=resultTemplate(8,"tank-ring")) {
+        if(load(*ring,"tank-ring",false)) {
+            const QString legacy=out.filePath("tank-ring-legacy.fe");
+            const auto original=read("tank-ring.generated.fe");
+            const auto older=withoutSolveRecordAndCorners(original);
+            check(!original.isEmpty()&&original!=older&&save("tank-ring-legacy.fe",older),
+                "legacy ring fixture without the corner and solve blocks");
+            auto samples=[&](const QString &prefix) {
+                QVector<double> energies;
+                for(int degrees:{45,60,90}) {
+                    const auto name=prefix+"-"+QString::number(degrees);
+                    check(shell.dispatch(QString("theta_Water_Tank := %1; recalc").arg(degrees),"corner gate")&&settle(),
+                        name+" engine angle edit");
+                    const auto result=report(name);
+                    const double energy=engine->stateValues["total_energy"].toString().toDouble();
+                    energies.append(energy);
+                    relative(result.energy,energy*result.sigma0*result.L0*result.L0,1e-12,name+" Results engine energy");
+                    if(prefix=="legacy"&&degrees==45) {
+                        check(solveOutcome(result.solve).kind=="unknown"&&displayedOutcome("unknown"),
+                            "legacy ring outcome is displayed as unknown");
+                        const auto status=shell.findChild<QLabel *>("fluidResultsStatus");
+                        check(status&&status->text().contains("its wetted area excludes the fixed rim"),
+                            "legacy ring displays the fixed-rim warning");
+                    }
+                }
+                return energies;
+            };
+            const auto current=samples("corner");
+            check(shell.openModel(legacy,"legacy corner gate")&&settle()&&shell.loadedDesignHash==ring->sha256Hex(),
+                "legacy ring loads against the same Design");
+            const auto old=samples("legacy");
+            relative(current[0]-old[0],-M_PI/std::sqrt(2.),1e-12,"45 degree corner energy in engine");
+            relative(current[1]-old[1],-M_PI/2,1e-12,"60 degree corner energy in engine");
+            check(std::abs(current[2]-old[2])<=1e-12,"90 degree corner energy is zero");
+        }
+    }
+    if(const auto layers=resultTemplate(9,"two-layer")) {
+        if(load(*layers,"two-layer")) {
+            const auto result=report("two-layer");
+            check(solveOutcome(result.solve).kind=="slow"&&displayedSlow()&&result.solve.limit==2000,
+                "two-layer slow solve outcome");
+            relative(result.solve.energy,2.26083660666,1e-4,"two-layer recorded energy");
+            relative(result.junctionMean/result.L0,0.300728067218,1e-3,"two-layer junction height in model units");
+        }
+    }
+    if(const auto tube=resultTemplate(16,"elliptic-tube")) {
+        if(load(*tube,"elliptic-tube")) {
+            const auto result=report("elliptic-tube");
+            check(solveOutcome(result.solve).kind=="limit"&&displayedOutcome("iteration limit")
+                &&result.solve.iterations==2000&&result.solve.limit==2000,
+                "30 degree tube iteration limit");
+            relative(result.solve.energy,-3.683644874024,1e-4,"30 degree tube recorded energy");
+        }
+        if(load(*tube,"elliptic-tube-75-seed",false)) {
+            check(shell.dispatch("th := 75; recalc","tube outcome gate")&&settle(),"75 degree tube engine angle edit");
+            check(shell.dispatch("fluid_solve","tube outcome gate")&&settle(),"75 degree tube solve completes");
+            const auto result=report("elliptic-tube-75");
+            check(solveOutcome(result.solve).kind=="slow"&&displayedSlow()&&result.solve.limit==2000,
+                "75 degree tube slow solve outcome");
+            relative(result.solve.energy,57.969437655315,1e-4,"75 degree tube recorded energy");
+        }
     }
     save("console.txt",shell.transcript->toPlainText().toUtf8());save("events.jsonl",engine->records.join("\n").toUtf8());save("engine-stdout.txt",engine->stdoutBytes);save("engine-stderr.txt",engine->stderrBytes);shell.viewport->grabFramebuffer().save(out.filePath("results.png"));log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

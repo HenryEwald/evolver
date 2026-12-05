@@ -3467,11 +3467,22 @@ fluid_solve := {  // @author be82a112-fe9f-43bf-8ff9-71496063adfc
   go 20;  // @author e2e03c36-8651-42c8-8b69-e186f4d7069a
   'r';  // @author 1d16f2bb-596c-4889-a649-b120f4d66bb5
   go 40;  // @author 057ec802-1484-4e9a-a8ad-45caa22c394e
+  gui_converge_reason := 0;  // @author 39147e90-296a-5636-9f1e-7c10832d1210
+  gui_converge_scale0 := scale;  // @author 083d6c7f-46a8-5a3a-b0fb-47a0c1c2f2b7
+  gui_converge_start := total_energy;  // @author 01606941-c8b8-5647-9ebb-b9f7762086e7
   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author a446f245-3241-4cf7-996d-c6984f3e47ca
+  gui_converge_iterations := gui_converge_steps;  // @author e5601622-a614-5ab3-abbd-e42230826ef8
+  gui_converge_limit := 2000;  // @author 46242c7a-9655-5e1e-9503-a0d62519d281
+  gui_converge_tolerance := (1e-7);  // @author 07ea0059-d503-57b6-b3d5-d2023da2a018
+  gui_converge_change := abs(gui_converge_previous - total_energy);  // @author 95216bcb-5aa6-5aa2-95f6-457071940ec0
+  gui_converge_scale := scale;  // @author 8f4c39f6-3462-5565-962d-1cc4a8e67e2e
+  gui_converge_window := 0;  // @author 724dcf50-adc8-5db8-9006-19e8116e9d3c
+  gui_converge_reason := breakflag != 0 ? 3 : (abs(total_energy) >= 1e300 ? 4 : (abs(gui_converge_previous - total_energy) <= (1e-7) ? 1 : 2));  // @author 1e5555aa-55c3-57e0-8ad2-131a464a54ab
+  gui_converge_energy := total_energy;  // @author b4a5c7cd-ab48-5c3f-998f-5b4024401d8c
 }  // @author be82a112-fe9f-43bf-8ff9-71496063adfc
 
 procedure fluid_report ( ) {  // @author 25f3a008-26d1-4947-b5ed-af887d5cab36
-  local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 51c3dcaa-05eb-44e7-9103-c1b20488bae5
+  local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine, jn, jsum, jmin, jmax;  // @author 51c3dcaa-05eb-44e7-9103-c1b20488bae5
   hmax := -1e300;  // @author b501cd09-1508-44a8-abd7-a93f745eda54
   hmin := 1e300;  // @author dc60e124-50aa-42c5-96e7-511db6311aff
   foreach body[1].facet ff do {  // @author f93adc71-c3d5-407f-96de-c05db3343f34
@@ -3500,7 +3511,47 @@ procedure fluid_report ( ) {  // @author 25f3a008-26d1-4947-b5ed-af887d5cab36
     };  // @author e31fe648-9afc-4694-8a7b-b76f82ea4d76
   };  // @author 2b225d1e-7360-4cec-bd72-7ec2c1af9304
   printf "fluid_report body 2 height %.17g\n", hmax-hmin;  // @author e60c1206-1bf9-489d-a2e2-905096a9700a
+  jn := 0;  // @author 23ed5559-b625-51bc-9a1d-dad9bbfe194e
+  jsum := 0;  // @author 7026c4f8-bf19-56d9-85df-33276d01d84b
+  jmin := 1e300;  // @author aa00c35d-fc85-5ed8-9d40-a653939577fb
+  jmax := -1e300;  // @author 30721b73-4578-538a-920f-d4beb4fc85e2
+  foreach edge ee where valence == 3 do {  // @author 9144f623-7783-5c07-b3bd-8e317389b794
+    foreach ee.vertex vv do {  // @author 4ba01e44-365e-5954-9ae2-592635e9addc
+      ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author 3a3107a8-27e0-5336-a88f-c490ad4df4d9
+      jn += 1;  // @author 3aceb0de-ae1f-5eb0-b116-59cc3353fd04
+      jsum += ht;  // @author de7d11cd-d113-5ab1-8e50-da1788763cd7
+      if ht < jmin then {  // @author b3515ae9-cd23-59dc-8533-efe4682709f8
+        jmin := ht;  // @author 45f97006-1b1d-55e9-b119-63cf9f376561
+      };  // @author b3515ae9-cd23-59dc-8533-efe4682709f8
+      if ht > jmax then {  // @author bb684299-1c13-59f1-a900-135d83e49d55
+        jmax := ht;  // @author f23fcca4-d174-5912-bff2-8ebc1c88a073
+      };  // @author bb684299-1c13-59f1-a900-135d83e49d55
+    };  // @author 4ba01e44-365e-5954-9ae2-592635e9addc
+  };  // @author 9144f623-7783-5c07-b3bd-8e317389b794
+  if jn > 0 then {  // @author 3758488c-cd7c-5259-a11c-57a9e33ce8e4
+    printf "fluid_report junction count %d mean %.17g min %.17g max %.17g\n", jn, jsum/jn, jmin, jmax;  // @author 440002aa-2658-5c53-bbe3-2966ad79a5d7
+  };  // @author 3758488c-cd7c-5259-a11c-57a9e33ce8e4
 }  // @author 25f3a008-26d1-4947-b5ed-af887d5cab36
+
+gui_converge_reason := -1  // @author d1f75b2f-866d-57a1-833e-3f0aa16328bb
+
+gui_converge_iterations := 0  // @author f2cdca4a-659a-5677-b75c-39916793189d
+
+gui_converge_limit := 0  // @author 6bfd1f20-40eb-5d30-87da-53511274f0d2
+
+gui_converge_tolerance := 0  // @author ac343e7b-1d30-5d7c-8ebe-5e7e6e807516
+
+gui_converge_change := 0  // @author 3eb2cce6-e30a-52e1-9070-b21d6646f6b5
+
+gui_converge_start := 0  // @author 00614d53-7060-5942-9dff-a26f0cce2b07
+
+gui_converge_scale0 := 0  // @author c52106a0-4ffe-58fc-a114-f6834030b4c3
+
+gui_converge_scale := 0  // @author ab3275a2-875c-5be1-bf17-aed29442cacb
+
+gui_converge_energy := 0  // @author cb8ef03e-cfda-534a-94eb-89614aab2843
+
+gui_converge_window := 0  // @author a4438a1d-c239-5cf7-865b-a32ccff76c72
 
 // <<< design read
 /* evolver-design 1
