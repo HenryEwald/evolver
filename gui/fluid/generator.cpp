@@ -140,6 +140,28 @@ static QVector<QString> variablePlaneField(Density density,const PlaneFrame &f,c
     const QStringList vars{"x","y","z","gx","gy","gz",offset};
     return {(field*f.ev.x).text(vars),(field*f.ev.y).text(vars),(field*f.ev.z).text(vars)};
 }
+// Centre of the circle through a and b that two wall surfaces share: a
+// cylinder or cone cut perpendicular to its axis, or a sphere cut by a plane.
+// Empty when the seam is not such a circle (plane-plane seams are straight).
+static std::optional<Vec3> circularSeamCentre(Vec3 a,Vec3 b,const Surface &s1,const Surface &s2,double tolerance)
+{
+    auto check=[&](Vec3 centre)->std::optional<Vec3>{
+        const double ra=norm(a-centre),rb=norm(b-centre);
+        if(ra>tolerance&&std::fabs(ra-rb)<=tolerance)return centre;
+        return std::nullopt;
+    };
+    for(const auto *s:{&s1,&s2}) {
+        if(s->type!=SurfaceType::Cylinder&&s->type!=SurfaceType::Cone)continue;
+        const auto axis=unit(s->axis);const double ha=dot(a-s->point,axis),hb=dot(b-s->point,axis);
+        if(std::fabs(ha-hb)<=tolerance)if(auto centre=check(s->point+axis*ha))return centre;
+    }
+    for(const auto &[sphere,plane]:{std::pair{&s1,&s2},std::pair{&s2,&s1}}) {
+        if(sphere->type!=SurfaceType::Sphere||plane->type!=SurfaceType::Plane)continue;
+        const auto n=unit(plane->axis);
+        if(auto centre=check(sphere->point+n*dot(a-sphere->point,n)))return centre;
+    }
+    return std::nullopt;
+}
 static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &options,const Scales *common=nullptr,InterfaceMeshCache *cache=nullptr,const QString &suffix={},bool nested=false,
                                   const FluidDesign *complete=nullptr,const QVector<Solid> *allSolids=nullptr) {
     GeneratedStudy out;out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();
@@ -586,23 +608,51 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         return revolutionField(Density::GravityGradient,c.revolution,g,runtime,c.offset,c.offsetDirection,ggField);
     };
     double volconst=0;
-    if(!options.closeWettedFaces)for(const auto &c:contacts) {
+    // Plan 2026-12-05 step 1: the wetted face of a contact is closed by its
+    // moving contact loop plus any fully wetted fixed seam it shares with
+    // another wetted face (a tank rim). The seam's signed wetting-field
+    // integral is the area the edge integrals cannot see. Resolved seams go
+    // into the quantities' volconst; a seam with a moving end or an offset
+    // wall stays unresolved and keeps the older reference-only constant.
+    QMap<int,double> cornerWet;QSet<int> cornerUnresolved;
+    auto onFreeFace=[&](Vec3 p){
+        for(int fi=0;fi<liquid->faces.size();++fi)if(std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.face==fi;}))
+            for(const auto &freeLoop:liquid->faces[fi].loops)for(auto q:freeLoop.points)if(norm(p-q)<=tolerance)return true;
+        return false;
+    };
+    if(!options.closeWettedFaces)for(int ci=0;ci<contacts.size();++ci) {
+        const auto &c=contacts[ci];
         if(c.prism)continue; // CC-4 fields need no reference-face constants.
         const auto &face=liquid->faces[c.face];
         const auto content = c.content;
         const auto wet = c.wet;
         const auto grav = c.gravity;
         double theta=90;for(const auto &p:out.model.parameters)if(p.name==c.theta)theta=p.value.toDouble();
+        // A plane face's loops come from its solid (a revolved sketch runs
+        // them the other way round from a tank fill). The wetting field's
+        // circulation over the whole oriented boundary is the face's positive
+        // area, so a negative total means every seam runs backwards.
+        double planeSign=1;
+        if(!c.curved) {
+            double total=0;
+            for(const auto &loop:face.loops)for(int j=0;j<loop.points.size();++j)
+                total+=lineIntegral(c.wet,loop.points[j]*(1/out.scales.L0),loop.points[(j+1)%loop.points.size()]*(1/out.scales.L0));
+            if(total<0)planeSign=-1;
+        }
         for(int li=0;li<face.loops.size();++li){const auto &loop=face.loops[li];
             Vec3 centre{};for(auto p:loop.points)centre=centre+p;centre=centre*(1.0/loop.points.size());
             for(int j=0;j<loop.points.size();++j){const auto a=loop.points[j],b=loop.points[(j+1)%loop.points.size()];
                 bool corner=false;
                 bool userCorner=false;
+                bool moving=false;
+                std::optional<Vec3> seamCentre;
                 for(const auto &other:contacts)if(other.face!=c.face) {
                     const auto &neighbour=liquid->faces[other.face];
                     if(onFaceSurface(a,neighbour,tolerance)&&onFaceSurface(b,neighbour,tolerance)) {
                         corner=true;
                         userCorner|=c.user||other.user;
+                        moving|=!other.offset.isEmpty();
+                        if(!seamCentre)seamCentre=circularSeamCentre(a,b,c.wallFace.surface,other.wallFace.surface,tolerance);
                     }
                 }
                 if(!corner)continue;
@@ -612,12 +662,15 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                         out.errors.append(message);
                     continue;
                 }
-                const bool arc=loop.curveKind.value(j)==1;
-                const auto ca=centre*(1/out.scales.L0),aa=a*(1/out.scales.L0),bb=b*(1/out.scales.L0);
+                // The seam is the exact intersection of the two walls. A
+                // circular one is integrated as its arc even where the seed
+                // loop samples it as chords (a revolved sketch in a tank).
+                const bool arc=seamCentre||loop.curveKind.value(j)==1;
+                const auto ca=(seamCentre?*seamCentre:centre)*(1/out.scales.L0),aa=a*(1/out.scales.L0),bb=b*(1/out.scales.L0);
                 const auto u=aa-ca,v=bb-ca,n=unit(cross(u,v));const double angle=std::atan2(norm(cross(u,v)),dot(u,v));
                 // The cylinder chart's outward boundary is +phi at the
                 // bottom and -phi at the top. Plane loops already carry it.
-                const double sign=c.curved?(li==0?1:-1)*(face.outwardAway?1:-1):1;
+                const double sign=c.curved?(li==0?1:-1)*(face.outwardAway?1:-1):planeSign;
                 auto integral=[&](const FieldText &f){
                     static const double x[]={0.09501250983763744,0.2816035507792589,0.4580167776572274,0.6178762444026438,0.755404408355003,0.8656312023878318,0.9445750230732326,0.9894009349916499};
                     static const double w[]={0.1894506104550685,0.1826034150449236,0.1691565193950025,0.1495959888165767,0.1246289712555339,0.09515851168249278,0.06225352393864789,0.02715245941175409};
@@ -633,7 +686,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     const double fixed=integral(gradientWall(c,false));
                     out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
                 }
-                out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
+                moving|=!c.offset.isEmpty()||!c.boundaries.isEmpty()||onFreeFace(a)||onFreeFace(b);
+                const double wetted=integral(wet);
+                if(moving){cornerUnresolved.insert(ci);out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*wetted;}
+                else cornerWet[ci]+=wetted;
                 out.energyConstant+=integral(grav)*initialBond;
             }
         }
@@ -835,6 +891,15 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             c.instances.append(instance("ggrad_wall_"+suffix,"edge_vector_integral",ggBondName,{field.c[0],field.c[1],field.c[2]}));
         }
         c.instances.append(instance("wetted_area_" + suffix, "edge_vector_integral", "1", wetText, "info_only"));
+        const int ci=int(&c-contacts.data());
+        const double cornerArea=cornerWet.value(ci,0);
+        // A seam the wall's gauge integrates to zero (the cylinder rim at
+        // its reference plane) changes nothing and keeps the file bytes.
+        const bool cornered=c.boundaries.isEmpty()&&std::fabs(cornerArea)>1e-12;
+        if(cornered)for(auto &q:out.model.quantities) {
+            if(q.name=="wetting_"+suffix)q.volconst="-"+tension+"*cos("+c.theta+"*pi/180)*("+num(cornerArea)+")";
+            if(q.name=="wetted_area_"+suffix)q.volconst=num(cornerArea);
+        }
         c.instances.append(instance("contact_length_" + suffix, "edge_length", "1", {}, "info_only"));
         if(!c.curved)c.instances.append(instance("pressure_height_"+suffix,"edge_vector_integral","1",variablePlaneField(Density::Wetting,c.frame,c.offset.isEmpty()?"0":c.offset,c.offsetDirection,true),"info_only"));
         GeneratedStudy::Wall w;
@@ -846,6 +911,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         w.offset=c.offset;w.offsetDirection=c.offsetDirection;
         w.bond=bondName;if(!c.curved)w.heightMoment="pressure_height_"+suffix;
         w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
+        if(cornered){w.wetting="wetting_"+suffix;w.cornerArea=cornerArea;}
+        w.cornerUnresolved=cornerUnresolved.contains(ci);
         if(!c.curved)w.normal={num(-c.frame.n.x),num(-c.frame.n.y),num(-c.frame.n.z)};
         else if(c.prism) {
             // prismNormalText is the liquid outward normal; reports use inward.
@@ -1369,6 +1436,90 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     return out;
 }
+// Plan 2026-12-05 step 1: quantity volconst is read once at load
+// (src/lexinit2.c read_const), so the corner wetting constant
+// -sigma*cos(theta)*A is refreshed by on_assign_call whenever the tension or
+// angle parameter is assigned (src/evaltree.c SET_GLOBAL_NODE): GUI edits,
+// sweeps and console commands alike. dump writes the hook and the current
+// volconst (src/dump.c), so a dump reloads with the same energy.
+static void appendCornerUpdate(GeneratedStudy &s)
+{
+    QString body;QStringList parameters;
+    for(const auto &w:s.reportWalls) {
+        if(w.wetting.isEmpty()||w.cornerArea==0)continue;
+        body+=" "+w.wetting+".volconst := -"+w.tension+"*cos("+w.theta+"*pi/180)*("+QString::number(w.cornerArea,'g',17)+");\n";
+        double tension=NAN,theta=NAN;
+        for(const auto &p:s.model.parameters){if(p.name==w.tension)tension=p.value.toDouble();if(p.name==w.theta)theta=p.value.toDouble();}
+        s.cornerWettingConstant+=-tension*std::cos(theta*M_PI/180)*w.cornerArea;
+        for(const auto &name:{w.tension,w.theta})if(!parameters.contains(name))parameters<<name;
+    }
+    if(body.isEmpty())return;
+    for(const auto &name:parameters)
+        if(s.program.variableNamed(name)||!std::any_of(s.model.parameters.cbegin(),s.model.parameters.cend(),[&](const auto &p){return p.name==name;})) {
+            s.errors.append("corner wetting update needs a plain parameter: "+name);
+            return;
+        }
+    QString text="procedure fluid_corner_update () {\n"+body+"}\n";
+    for(const auto &name:parameters)text+=name+".on_assign_call := fluid_corner_update\n";
+    const auto imported=Authoring::importProgramText(text.toUtf8());
+    if(!imported.valid||!imported.opaque.isEmpty()) {
+        s.errors.append("corner wetting update could not be imported as typed Program blocks");
+        for(const auto &diagnostic:imported.diagnostics)s.errors.append(diagnostic.message);
+        return;
+    }
+    s.program.variables+=imported.program.variables;
+    s.program.statements+=imported.program.statements;
+}
+// Plan 2026-12-05 step 2 (R6): record how the generated solve's final loop
+// ends, in the engine, so Results reads it from published variables. Reason
+// -1: no solve yet; 0: started, end not recorded (interrupted inside the
+// loop); 1: energy change within tolerance; 2: iteration limit; 3: Stop;
+// 4: the energy left the finite range. The step scale at loop entry is the
+// reference for a collapsed step; the loop's start energy shows a slow stall.
+// Inserted after every schedule rewrite, around the existing loop, so the
+// loop itself and every earlier operation are unchanged.
+static void recordSolveOutcome(GeneratedStudy &s,const FluidDesign &d)
+{
+    using Statement=Authoring::Statement;
+    for(auto &command:s.program.statements) {
+        if(command.kind!=Statement::Kind::Command)continue;
+        const auto solve=std::find_if(s.program.variables.cbegin(),s.program.variables.cend(),[&](const auto &v){return v.authorId==command.variable;});
+        if(solve==s.program.variables.cend()||solve->name!="fluid_solve")continue;
+        int at=-1;bool window=false;
+        for(int i=0;i<command.body.size();++i) {
+            const auto &op=command.body[i];
+            if(op.actionId=="evolve.converge"){at=i;break;}
+            if(op.kind==Statement::Kind::While&&op.condition.contains("fluid_window_steps <")&&op.condition.contains("fluid_relax_converged == 0")){at=i;window=true;break;}
+        }
+        if(at<0)return;
+        QMap<QString,Authoring::AuthorId> variables;
+        QVector<Statement> declarations;
+        auto assign=[&](const QString &n,const QString &expression) {
+            Statement a;a.authorId=Authoring::newAuthorId();a.kind=Statement::Kind::Assignment;a.variable=variables.value(n);a.expression=expression;return a;
+        };
+        for(const QString n:{"gui_converge_reason","gui_converge_iterations","gui_converge_limit","gui_converge_tolerance","gui_converge_change","gui_converge_start","gui_converge_scale0","gui_converge_scale","gui_converge_energy","gui_converge_window"}) {
+            if(s.program.variableNamed(n)){s.errors.append("generated solve record collides with Program symbol: "+n);return;}
+            Authoring::ProgramVariable v;v.authorId=Authoring::newAuthorId();v.name=n;s.program.variables.append(v);variables[n]=v.authorId;
+            declarations.append(assign(n,n=="gui_converge_reason"?"-1":"0"));
+        }
+        const QString limit=QString::number(d.study.convergenceIterations),tolerance="("+d.study.tolerance+")";
+        const QVector<Statement> before{assign("gui_converge_reason","0"),assign("gui_converge_scale0","scale"),assign("gui_converge_start","total_energy")};
+        const QVector<Statement> after{
+            assign("gui_converge_iterations",window?"fluid_window_steps":"gui_converge_steps"),
+            assign("gui_converge_limit",limit),assign("gui_converge_tolerance",tolerance),
+            assign("gui_converge_change",window?"fluid_window_span":"abs(gui_converge_previous - total_energy)"),
+            assign("gui_converge_scale","scale"),assign("gui_converge_window",window?"1":"0"),
+            assign("gui_converge_reason",window?
+                "fluid_relax_converged == 1 ? 1 : (breakflag != 0 ? 3 : (abs(total_energy) >= 1e300 ? 4 : (fluid_window_steps >= "+limit+" ? 2 : 0)))":
+                "breakflag != 0 ? 3 : (abs(total_energy) >= 1e300 ? 4 : (abs(gui_converge_previous - total_energy) <= "+tolerance+" ? 1 : 2))")};
+        command.body=command.body.mid(0,at)+before+command.body.mid(at,1)+after+command.body.mid(at+1);
+        // The energy the solve handed over; Results compares it with the
+        // current energy to tell whether the model moved afterwards.
+        command.body.append(assign("gui_converge_energy","total_energy"));
+        s.program.statements+=declarations;
+        return;
+    }
+}
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
     if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave)) {
         GeneratedStudy refused;refused.errors.append("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");return refused;
@@ -1480,6 +1631,8 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
             s.program.statements+=imported.program.statements;
         }
         else for(const auto &diagnostic:imported.diagnostics)s.errors.append("fluid report import: "+diagnostic.message);
+        appendCornerUpdate(s);
+        recordSolveOutcome(s,d);
     }
     return s;
 }

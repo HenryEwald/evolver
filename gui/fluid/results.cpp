@@ -27,7 +27,12 @@ bool inside(Vec3 p,const Face &face) {
 }
 PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,const ReportResult &report) {
     PhysicalResults out;const double L=s.scales.L0,S=s.scales.sigma0;out.sigma0=S;out.L0=L;out.reportLength=s.reportLength;out.reportLabel=s.reportLabel;
-    out.energy=number(state["total_energy"])*S*L*L;out.energyConstant=s.energyConstant*S*L*L;out.warnings=report.errors;
+    // Plan 2026-12-05 step 1: current files carry resolved corner wetting in
+    // the engine energy. A report from an older file of the same design has
+    // no "fluid_report corners" line; its engine energy lacks the term, so the
+    // reference constant keeps it, as before.
+    const bool legacyCorners=report.corners<0&&!report.bodies.isEmpty()&&s.cornerWettingConstant!=0;
+    out.energy=number(state["total_energy"])*S*L*L;out.energyConstant=(s.energyConstant+(legacyCorners?s.cornerWettingConstant:0))*S*L*L;out.warnings=report.errors;
     out.obstacleCrossings = report.obstacleCrossings;
     out.obstacleDeepest = report.obstacleDeepest * L;
     if (out.obstacleCrossings > 0)
@@ -62,11 +67,85 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
             const auto warning="the contact line has run off "+w.name;if(!contained&&!out.warnings.contains(warning))out.warnings.append(warning);
         }
         if(report.guards.value(w.label)>0){const auto warning="the free surface is held by "+w.name+" without wetting it";if(!out.warnings.contains(warning))out.warnings.append(warning);}
+        if(w.cornerUnresolved) {
+            const auto warning=w.name+": a partially wetted or moving corner seam is unresolved; its wetted area and wetting energy are excluded";
+            if(!out.warnings.contains(warning))out.warnings.append(warning);
+        }
+        if(legacyCorners&&!w.wetting.isEmpty()&&w.cornerArea!=0)
+            out.warnings.append(w.name+": this datafile predates the corner correction; its wetted area excludes the fixed rim ("+QString::number(w.cornerArea*L*L,'g',7)+" in SI area); Apply the design to regenerate");
         out.walls.append(p);
+    }
+    // Plan 2026-12-05 step 2: published solve diagnostics and residuals.
+    QMap<QString,QString> published;
+    for(auto p:state["parameters"].toArray()){auto o=p.toObject();published[o["name"].toString()]=o["value"].toString();}
+    if(published.contains("gui_converge_reason")) {
+        auto &v=out.solve;v.recorded=true;
+        auto read=[&](const QString &n){bool ok=false;const double x=published.value(n).toDouble(&ok);return ok&&std::isfinite(x)?x:NAN;};
+        const double reason=read("gui_converge_reason");v.reason=std::isfinite(reason)?int(reason):0;
+        v.iterations=read("gui_converge_iterations");v.limit=read("gui_converge_limit");v.tolerance=read("gui_converge_tolerance");
+        v.change=read("gui_converge_change");v.start=read("gui_converge_start");v.scale0=read("gui_converge_scale0");v.scale=read("gui_converge_scale");
+        v.energy=read("gui_converge_energy");v.window=read("gui_converge_window")==1;v.current=number(state["total_energy"]);
+    }
+    for(const auto &o:state["bodies"].toArray()) {
+        const auto body=o.toObject();const double volume=number(body["volume"]),target=number(body["target_volume"]);
+        if(body["fixed_volume"].toBool(true)&&std::isfinite(volume)&&std::isfinite(target)&&target!=0) {
+            const double residual=std::fabs(volume-target)/std::fabs(target);
+            if(!(residual<=out.volumeResidual))out.volumeResidual=std::isnan(out.volumeResidual)?residual:std::max(out.volumeResidual,residual);
+        }
+    }
+    if(report.junctionCount>0){out.junctionCount=report.junctionCount;out.junctionMean=report.junctionMean*L;out.junctionMin=report.junctionMin*L;out.junctionMax=report.junctionMax*L;}
+    {
+        const auto outcome=solveOutcome(out.solve);
+        for(const auto &w:outcome.warnings)if(!out.warnings.contains(w))out.warnings.append(w);
     }
     addPhysicalCentroids(out,s,state,report);
     if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
     return out;
+}
+SolveOutcome solveOutcome(const PhysicalResults::Solve &v)
+{
+    SolveOutcome o;
+    auto g=[](double x){return QString::number(x,'g',6);};
+    if(!v.recorded){o.kind="unknown";o.text="unknown: this datafile does not record how its solve ended (generated before solve diagnostics); Apply the design to regenerate";return o;}
+    const QString steps=std::isfinite(v.iterations)&&std::isfinite(v.limit)?QString::number(v.iterations,'f',0)+" of "+QString::number(v.limit,'f',0)+" steps":QString("an unknown number of steps");
+    const QString criterion=v.window?"energy span over the last 10 steps":"energy change of the last step";
+    // A step scale far below its value at loop entry means the iteration
+    // stopped moving (audit 2026-12-04 §11: zero-vane and drop-on-sphere).
+    const bool collapsed=std::isfinite(v.scale)&&std::isfinite(v.scale0)&&v.scale0>0&&v.scale<=1e-4*v.scale0;
+    const double descent=std::isfinite(v.start)&&std::isfinite(v.energy)?v.start-v.energy:NAN;
+    switch(v.reason) {
+    case -1: o.kind="not_run";o.text="not run: no generated solve has finished in this session";return o;
+    case 0: o.kind="incomplete";o.text="incomplete: the solve started but its end was not recorded (stopped or failed inside the loop)";o.warnings<<"The solve did not finish; Results describe an intermediate state.";return o;
+    case 3: o.kind="stopped";o.text="stopped by the user after "+steps;o.warnings<<"The solve was stopped before its convergence test passed.";return o;
+    case 4: o.kind="nonfinite";o.text="energy left the finite range after "+steps;o.warnings<<"The energy became nonfinite; the result is invalid.";return o;
+    case 2:
+        o.kind=collapsed?"limit_collapsed":"limit";
+        o.text="iteration limit: "+steps+"; "+criterion+" "+g(v.change)+" still above tolerance "+g(v.tolerance)+(collapsed?"; step scale collapsed to "+g(v.scale)+" from "+g(v.scale0):QString());
+        o.warnings<<"The solve hit its "+QString::number(v.limit,'f',0)+"-step limit without meeting its tolerance; the result is not converged.";
+        if(collapsed)o.warnings<<"The step scale collapsed ("+g(v.scale)+" from "+g(v.scale0)+"): the mesh stopped moving; this is a mesh or step failure, not evidence about the physics.";
+        break;
+    case 1: {
+        o.text=criterion+" "+g(v.change)+" within tolerance "+g(v.tolerance)+" after "+steps;
+        const bool slow=(std::isfinite(v.limit)&&std::isfinite(v.iterations)&&v.iterations>=0.5*v.limit)||
+                        (std::isfinite(descent)&&std::isfinite(v.iterations)&&v.iterations>0&&std::isfinite(v.tolerance)&&descent/v.iterations>10*v.tolerance);
+        if(collapsed) {
+            o.kind="collapsed";o.text+="; step scale collapsed to "+g(v.scale)+" from "+g(v.scale0);
+            o.warnings<<"The tolerance was met because the step scale collapsed ("+g(v.scale)+" from "+g(v.scale0)+"), not because the energy is stationary.";
+        } else if(slow) {
+            o.kind="slow";o.text+="; the loop lowered the energy by "+g(descent)+" first";
+            o.warnings<<"The solve stopped on a small per-step change after a long descent ("+steps+", energy fell "+g(descent)+"); a stall test, not an equilibrium certificate.";
+        } else {
+            o.kind="tolerance";o.text+=" (a stated per-step tolerance, not an equilibrium certificate)";
+        }
+        break;
+    }
+    default: o.kind="unknown";o.text="unknown solve record "+QString::number(v.reason);return o;
+    }
+    if(std::isfinite(v.energy)&&std::isfinite(v.current)&&std::fabs(v.current-v.energy)>1e-12*std::max(1.0,std::fabs(v.energy))) {
+        o.text+="; the model changed after this solve";
+        o.warnings<<"The model changed after the generated solve; its stop record describes the earlier state.";
+    }
+    return o;
 }
 QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     const auto u = effectiveUnits(stored);
@@ -100,6 +179,7 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     }
     for(const auto &w:r.walls){converted(w.name+" wetted area",w.wettedArea,Quantity::Area,u.length);rows.last().unit+="^2";converted(w.name+" contact length",w.contactLength,Quantity::Length,u.length);
         add(w.name+" angle input",w.inputAngle,"deg");add(w.name+" angle mean",w.angleMean,"deg");add(w.name+" angle min",w.angleMin,"deg");add(w.name+" angle max",w.angleMax,"deg");
+        if(std::isfinite(w.angleMean))add(w.name+" angle spread",w.angleMax-w.angleMin,"deg");
         if(w.planar)converted(w.name+" normal force",w.normalForce,Quantity::Force,u.force);
     }
     for(auto i=r.virtualForces.cbegin();i!=r.virtualForces.cend();++i)converted(i.key()+" virtual work force",i.value(),Quantity::Force,u.force);
@@ -108,6 +188,21 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     const QString energyUnit = u.system == "dimensionless" ? "1" : "uJ";
     converted("Energy",r.energy,Quantity::Energy,energyUnit);converted("Fixed-face energy constant",r.energyConstant,Quantity::Energy,energyUnit);
     rows.append({"Capillary number","not applicable (static equilibrium)","1"});
+    {
+        const auto &v=r.solve;const auto outcome=solveOutcome(v);
+        rows.append({"Solve outcome",outcome.text,""});
+        if(v.recorded&&v.reason>0) {
+            add("Solve iterations",v.iterations,"1");add("Solve iteration limit",v.limit,"1");
+            add(v.window?"Solve energy span (last 10 steps)":"Solve last energy change",v.change,"1 (model)");add("Solve energy tolerance",v.tolerance,"1 (model)");
+            add("Solve energy at loop start",v.start,"1 (model)");add("Solve energy at end",v.energy,"1 (model)");
+            add("Solve step scale at loop start",v.scale0,"1");add("Solve step scale at end",v.scale,"1");
+        }
+    }
+    add("Volume residual (max relative)",r.volumeResidual,"1");
+    if(r.junctionCount>0) {
+        add("Triple junction vertex visits",r.junctionCount,"1");
+        converted("Triple junction height mean",r.junctionMean,Quantity::Length,u.length);converted("Triple junction height min",r.junctionMin,Quantity::Length,u.length);converted("Triple junction height max",r.junctionMax,Quantity::Length,u.length);
+    }
     if(!r.stability.isEmpty())rows.append({"Stability",r.stability,"1"});
     if(std::isfinite(r.reportLength)&&r.reportLength>0) {
         const double Lref=r.reportLength;

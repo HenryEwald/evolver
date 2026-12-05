@@ -1,3 +1,4 @@
+#include "legacyemission.h"
 #include "unit.h"
 #include "fluid/evaluator.h"
 #include "fluid/commandhandles.h"
@@ -419,7 +420,7 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
         ++compared;
         const auto study = generate(*design);
         u.check(study.errors.isEmpty(), "SI fixture generates " + entry.title + ": " + study.errors.join(';'));
-        const auto actual = normalized(emitDatafile(beforeCentroids(u, study)));
+        const auto actual = withoutSolveRecordAndCorners(normalized(emitDatafile(beforeCentroids(u, study))));
         const auto stem = QFileInfo(entry.resource).baseName();
         const auto actualHash = QCryptographicHash::hash(actual, QCryptographicHash::Sha256).toHex();
         bool matches = false;

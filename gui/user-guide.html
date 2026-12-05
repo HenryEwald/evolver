@@ -731,7 +731,22 @@ report with published pressure, volumes, wetted areas and contact lengths in
 display units. Planar signed forces act out of the liquid into the wall; a pulling bridge
 force is negative. Under gravity, pressure-area includes the reported
 hydrostatic area moment (D-168).
-Energy and fixed-face constants are separate. A newer revision of the same
+Energy and fixed-face constants are separate. Where a wetted wall face is
+closed by a fully wetted fixed seam (a tank rim), the seam's area is part of
+the engine's wetted area and wetting energy; it follows angle and tension
+changes. A datafile generated before this correction says so in the
+warnings, and Apply regenerates it. A partially wetted or moving seam is
+reported as unresolved.</p>
+<p><strong>Solve outcome</strong> says how the generated solve's last loop
+ended: energy change within the stated tolerance, a slow stall after a long
+descent, a collapsed step scale, the iteration limit, Stop, or a nonfinite
+energy. The rows beside it give the iterations and limit, the last energy
+change and tolerance, the energy and step scale at the start and end of the
+loop, and the largest relative volume residual. A tolerance stop is not an
+equilibrium certificate. Older datafiles show the outcome as unknown.
+Multiphase reports add the triple-junction height, and each wall shows its
+contact-angle spread beside the mean.</p>
+<p>A newer revision of the same
 applied model clears its current report. Export CSV writes every table row
 with its unit. Contact-vertex and
 guard readings warn when a contact line runs off the drawn wall, or a free

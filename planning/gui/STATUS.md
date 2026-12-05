@@ -1,5 +1,17 @@
 # Integrated GUI implementation status
 
+Fluid corner wetting and solve outcome (2026-12-05, plan
+[2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) steps 1-2,
+branch `claude/sleepy-mendel-tq3jau`). Fully wetted fixed corner seams now enter
+the engine's wetting energy and wetted area via quantity volconst, kept live by
+`fluid_corner_update` on_assign_call hooks. `fluid_solve` publishes
+`gui_converge_*`, and Results shows the solve outcome (limit, slow, collapsed,
+unknown for older files), volume residual, angle spread and junction height.
+Linux only: gui-unit shows only the 28 known baseline failures, and the CLI
+smoke test passes. Native routes, `bin/` copies, template bytes and the 09-13
+Windows hashes wait for the pinned kit.
+[Evidence](../fluid/validation/2026-12-05-steps-1-2/README.md).
+
 Interface motion and feedback (2026-12-04, D-252, branch `feat/tutorial-coach`).
 [The motion plan](motion-preview/motion-plan.md), phases 1-5: Preferences >
 Appearance > Interface motion (System default, Full, Reduced, Off); travelling

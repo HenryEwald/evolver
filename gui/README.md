@@ -1792,7 +1792,20 @@ an unused non-ambient fluid. The Study tab edits refinements, iterations per
 stage, maximum convergence iterations and the convergence tolerance of the
 generated schedule. The final convergence loop defaults to 2,000 iterations;
 its separate limit accepts 1 through 1,000,000. Reaching the limit does not
-certify convergence. MCP `set_study` exposes the same optional
+certify convergence. Generated solves record how that loop ended in the
+engine globals `gui_converge_reason` (-1 not run, 0 incomplete, 1 within
+tolerance, 2 iteration limit, 3 Stop, 4 nonfinite energy),
+`gui_converge_iterations`, `_limit`, `_tolerance`, `_change`, `_start`,
+`_energy`, `_scale0`, `_scale` and `_window`. Results reads them from the
+published state and classifies a tolerance stop as slow (at least half the
+limit, or a mean descent over ten times the tolerance) or collapsed (final
+step scale at most 1e-4 of its value at loop entry); older datafiles show
+an unknown outcome (plan 2026-12-05 step 2). Wetted faces closed by a fully
+wetted fixed seam carry the seam's signed area in the `wetted_area_*` and
+`wetting_*` quantity `volconst`; `fluid_corner_update`, attached with
+`on_assign_call` to the tension and angle parameters, refreshes the wetting
+constant on any assignment, and `fluid_report` prints `fluid_report corners
+N` so Results can tell such files from older ones (plan 2026-12-05 step 1). MCP `set_study` exposes the same optional
 `convergence_iterations` field; the default adds no document JSON key.
 
 Study's **Conjugate-gradient approach** checkbox and MCP `set_study`'s boolean `conjugate_gradient` field control the same optional setting.

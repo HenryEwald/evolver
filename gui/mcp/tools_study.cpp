@@ -127,6 +127,13 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
         {"walls",table({"name","wetted_area","contact_length","angle_mean","angle_min","angle_max","normal_force"},{{"name","1"},{"wetted_area","m^2"},{"contact_length","m"},{"angle_mean","deg"},{"angle_min","deg"},{"angle_max","deg"},{"normal_force","N"}},walls)},
         {"body_count",bodyCount},{"wall_count",wallCount},{"tables_in_file",bodyCount+wallCount>200},{"energy",n(p.energy)},{"energy_constant",n(p.energyConstant)},
         {"bond",bond},{"units",QJsonObject{{"energy","J"},{"energy_constant","J"},{"bond","1"}}},{"warnings",QJsonArray::fromStringList(p.warnings)}};
+    // Plan 2026-12-05 step 2 (catalog 1.34): how the generated solve ended, in
+    // model units; "unknown" for datafiles generated before the record.
+    const auto outcome=Fluid::solveOutcome(p.solve);
+    result["solve"]=QJsonObject{{"outcome",outcome.kind},{"text",outcome.text},{"reason",p.solve.recorded?QJsonValue(p.solve.reason):QJsonValue(QJsonValue::Null)},
+        {"iterations",n(p.solve.iterations)},{"limit",n(p.solve.limit)},{"tolerance",n(p.solve.tolerance)},{"change",n(p.solve.change)},{"window",p.solve.window},
+        {"start_energy",n(p.solve.start)},{"end_energy",n(p.solve.energy)},{"scale_start",n(p.solve.scale0)},{"scale_end",n(p.solve.scale)}};
+    result["volume_residual"]=n(p.volumeResidual);
     if(dimensionless) {
         for(const auto &key:{"bodies","walls"}) { auto t=result.value(key).toObject(); auto units=t.value("units").toObject(); for(const auto &column:units.keys()) if(!column.startsWith("angle_")) units[column]="1"; t["units"]=units; result[key]=t; }
         result["units"]=QJsonObject{{"energy","1"},{"energy_constant","1"},{"bond","1"}};
@@ -182,7 +189,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         else {
             const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
             s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
-                {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})}},
+                {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})},
+                {"solve",prop("object","How the generated solve ended (model units): outcome tolerance, slow, collapsed, limit, limit_collapsed, stopped, incomplete, nonfinite, not_run or unknown")},{"volume_residual",real}},
                 {"bodies","walls","body_count","wall_count","tables_in_file","energy","energy_constant","bond","units","warnings","provenance"});
         }
         if(name=="design_solve") s.outputSchema=jobSchema();

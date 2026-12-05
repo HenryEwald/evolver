@@ -32,6 +32,10 @@ wetting energy does not. Exercise reversed loop order, a dry rim and
 an isolated disk drop. Compare the generated result with an independently
 closed wetted cap. Review affected template bytes on the pinned kit.
 
+**Status (5 December 2026).** Implemented with steps 1 and 2. Linux unit and
+CLI gates pass; native gates and template re-authoring wait for the
+pinned kit. [Evidence](validation/2026-12-05-steps-1-2/README.md)
+
 ## 2. Make Results show how the solve ended (R1, R6, R7)
 
 Trace the generated convergence loop through `gui/fluid/results.cpp` and
@@ -55,6 +59,10 @@ with ring z = 0.30073; the refined reference run gives 0.11625. Templates
 09 and 17 hit the limit even though their later behavior differs. The
 75° tube can have a zero step at a nearly stationary contact span.
 Check the Results route with older generated files and current files.
+
+**Status (5 December 2026).** Implemented; see the step 1 status above.
+The second-order angle estimator (R7) and a rejected-Newton stop reason
+are left for step 3.
 
 ## 3. Enable guarded high-order statics (R0, R2, R5, R8)
 

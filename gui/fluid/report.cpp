@@ -4,7 +4,8 @@
 #include <cmath>
 namespace Fluid {
 QString reportProcedureText(const GeneratedStudy &s) {
-    QString text="procedure fluid_report () {\n local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;\n";
+    const bool junctions=s.bodyNames.size()>1;
+    QString text="procedure fluid_report () {\n local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine"+QString(junctions?", jn, jsum, jmin, jmax":"")+";\n";
     for(const auto &w:s.reportWalls) {
         const auto k=w.label,b=w.body;
         QString selector = "on_constraint " + k;
@@ -49,6 +50,16 @@ QString reportProcedureText(const GeneratedStudy &s) {
         }
     if (!s.obstacles.isEmpty())
         text += " fluid_obstacle_check();\n";
+    // Plan 2026-12-05 additions come last, after every earlier report line.
+    // Plan 2026-12-05 step 2: where three interfaces meet (valence-3 edges),
+    // the junction height along -g is the multiphase position observable.
+    if(junctions)
+        text+=" jn := 0; jsum := 0; jmin := 1e300; jmax := -1e300;\n foreach edge ee where valence == 3 do foreach ee.vertex vv do {\n  ht := -(gx*vv.x + gy*vv.y + gz*vv.z); jn += 1; jsum += ht; if ht < jmin then jmin := ht; if ht > jmax then jmax := ht;\n };\n"
+              " if jn > 0 then printf \"fluid_report junction count %d mean %.17g min %.17g max %.17g\\n\", jn, jsum/jn, jmin, jmax;\n";
+    // Plan 2026-12-05 step 1: marks a file whose corner seams are in the
+    // quantities' volconst; older files lack the line (Results compatibility).
+    int corners=0;for(const auto &w:s.reportWalls)corners+=!w.wetting.isEmpty()&&w.cornerArea!=0;
+    if(corners>0)text+=" printf \"fluid_report corners "+QString::number(corners)+"\\n\";\n";
     return text+"}\n";
 }
 QString contactFoldCommand(const GeneratedStudy &s) {
@@ -124,6 +135,12 @@ ReportResult parseReport(const QString &text) {
                 out.obstacleCrossings = count;
                 out.obstacleDeepest = deepest;
             }
+        } else if(t.size()==10&&t[1]=="junction"&&t[2]=="count"&&t[4]=="mean"&&t[6]=="min"&&t[8]=="max") {
+            bool integer=false;const int n=t[3].toInt(&integer);const double mean=value(5),low=value(7),high=value(9);
+            ok&=integer&&n>0&&low<=mean&&mean<=high&&out.junctionCount<0;
+            if(ok){out.junctionCount=n;out.junctionMean=mean;out.junctionMin=low;out.junctionMax=high;}
+        } else if(t.size()==3&&t[1]=="corners") {
+            bool integer=false;const int n=t[2].toInt(&integer);ok&=integer&&n>0&&out.corners<0;if(ok)out.corners=n;
         } else if(t.size()==4&&t[1]=="quantity"&&QRegularExpression("^[A-Za-z_][A-Za-z_0-9]*$").match(t[2]).hasMatch()) {
             const auto v=value(3);if(ok)out.quantities[t[2]]=v;
         } else ok=false;

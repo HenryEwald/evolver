@@ -1,3 +1,4 @@
+#include "legacyemission.h"
 #include "unit.h"
 #include "fluid/evaluator.h"
 #include "fluid/freebody.h"
@@ -774,7 +775,7 @@ UNIT_SUITE(fluidZeroVaneEquivalence)
         const auto s=generate(finite);const auto bytes=emitDatafile(s);
         emitFile("finite-baseline.fe",bytes);
         u.check(s.errors.isEmpty()&&!s.seam.enabled&&!bytes.isEmpty(),"finite obstacle stays on the finite path: "+s.errors.join("; "));
-        const auto normalized=sha(withoutAuthorIds(bytes,finite));
+        const auto normalized=sha(withoutSolveRecordAndCorners(withoutAuthorIds(bytes,finite)));
         u.check(normalized==finiteBaselineSha,"finite fixture emits the implementation-baseline bytes "+normalized);
         const auto again=emitDatafile(generate(finite));
         u.check(again==bytes,"finite emission repeats exact bytes including generated AuthorIds");

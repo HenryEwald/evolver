@@ -1,3 +1,4 @@
+#include "legacyemission.h"
 #include "unit.h"
 #include "sidesignfixture.h"
 #include "fluid/generator.h"
@@ -10,6 +11,8 @@ UNIT_SUITE(generatorGradient)
 {
     using namespace Fluid;
     // The three signed-wall fixtures group negative coefficients for the 2.70a lexer.
+    // Hashes cover the emitted bytes without the plan 2026-12-05 solve record and
+    // corner blocks (legacyemission.h); fluidSolveRecord and fluidCornerWetting test those.
     const QMap<QString,QByteArray> baseline{
         {":/fluid/templates/01-sessile-drop.fe","d7dda06b05aeb30db0722113f00fbb7c41a10b5e6d315bd113f7a50f78ec6c18"},
         {":/fluid/templates/02-pendant-drop.fe","a5e7fedb06112f2f6891a31b2b107a3318036bc266769c0065b3f4e65fc109ec"},
@@ -36,7 +39,7 @@ UNIT_SUITE(generatorGradient)
         QByteArray first;
         for(int round=0;round<2;++round) {
             Authoring::ScopedTestAuthorIds ids; const auto g=generate(*parsed.design);
-            const auto bytes=emitDatafile(g); if(round==0) first=bytes;
+            const auto bytes=withoutSolveRecordAndCorners(emitDatafile(g)); if(round==0) first=bytes;
             else u.check(bytes==first,"unchanged generator exact bytes under fixed ID input");
         }
         u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact template SHA256: "+info.resource+" "+QString::fromLatin1(QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()));

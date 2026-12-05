@@ -26,7 +26,12 @@ struct GeneratedStudy {
     };
     SeamInfo seam;
     struct BondLoad { QString parameter; double ratio = 0, requested = 0; };
-    struct Wall { QString label, guard, body, name, area, length, tension, theta, offset, heightMoment, bond; QStringList boundaries; Face face; Vec3 offsetDirection; QVector<QString> normal; bool planar=true; };
+    // cornerArea: signed area (model units) of the fully wetted fixed seams that
+    // close this wall's wetted face, carried by the area and wetting quantities'
+    // volconst (plan 2026-12-05 step 1); 0 when the face has no such seam.
+    // cornerUnresolved: a seam is partially wetted or moves, so the closing arc
+    // is unknown and the reported area and wetting energy exclude it.
+    struct Wall { QString label, guard, body, name, area, length, tension, theta, offset, heightMoment, bond, wetting; QStringList boundaries; Face face; Vec3 offsetDirection; QVector<QString> normal; bool planar=true; double cornerArea=0; bool cornerUnresolved=false; };
     QVector<Wall> reportWalls;
     // Model coordinates, unique by emitted formula, retaining first feature order.
     QVector<PlateObstacle> obstacles;
@@ -52,6 +57,12 @@ struct GeneratedStudy {
     QMap<QString,double> gravityConstants; // unscaled fixed-disk integrals by Bond parameter
     QMap<QString,double> gradientConstants; // unscaled fixed-plane integrals by gradient Bond parameter
     double energyConstant = 0;          // dimensionless; Results adds it
+    // Dimensionless wetting energy of resolved corner seams at the generated
+    // angles. Current files carry it in quantity volconst (refreshed by
+    // fluid_corner_update on parameter assignment); a file generated before
+    // that lacks it, so Results adds it back when the report has no
+    // "fluid_report corners" line.
+    double cornerWettingConstant = 0;
     QString accelerationModel,coefficient,tidal;
     double omega=0;
     QMap<QString,QStringList> pinQuantities; // body ordinal -> info_only stability pins (CC-9)

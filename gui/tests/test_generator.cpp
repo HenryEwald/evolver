@@ -11,6 +11,16 @@
 #include <QJsonDocument>
 using namespace Fluid;
 // Optional before/after byte evidence for the existing template datafiles.
+// Plan 2026-12-05 step 2: the solve record wraps the final loop; schedule
+// structure tests compare the operations without it.
+static QVector<Authoring::Statement> scheduleWithoutSolveRecord(const Fluid::GeneratedStudy &s,int index=0)
+{
+    QSet<Authoring::AuthorId> record;
+    for(const auto &v:s.program.variables)if(v.name.startsWith("gui_converge_"))record.insert(v.authorId);
+    auto body=s.program.statements.value(index).body;
+    body.removeIf([&](const Authoring::Statement &op){return op.kind==Authoring::Statement::Kind::Assignment&&record.contains(op.variable);});
+    return body;
+}
 UNIT_SUITE(generatorTemplateBytes) {
     const auto directory=qEnvironmentVariable("CC_TEMPLATE_EMIT_DIR");
     if(directory.isEmpty())return;
@@ -62,7 +72,7 @@ UNIT_SUITE(studyHessianInterleave) {
         d.study.hessianInterleave=true;const auto h1=generate(d);
         u.check(plain.errors.isEmpty()&&h1.errors.isEmpty(),"spherical gas/tank generates with and without H1: "+h1.errors.join("; "));
         if(!plain.errors.isEmpty()||!h1.errors.isEmpty())continue;
-        const auto &before=plain.program.statements[0].body,&after=h1.program.statements[0].body;
+        const auto before=scheduleWithoutSolveRecord(plain),after=scheduleWithoutSolveRecord(h1);
         u.check(after.size()==before.size()+22,"H1 adds exactly two plain-gradient resets and twenty approach operations");
         if(after.size()!=before.size()+22)continue;
         u.check(after[0].actionId=="evolve.conjugate_gradient"&&after[0].arguments.value("state")=="off","H1 resets inherited conjugate gradients before all approach operations");
@@ -111,7 +121,7 @@ UNIT_SUITE(studyHessianInterleave) {
 UNIT_SUITE(studyConjugateGradient) {
     auto checkSchedule=[&](const GeneratedStudy &s,const QString &context) {
         u.check(s.errors.isEmpty(),context+": "+s.errors.join("; "));if(!s.errors.isEmpty())return;
-        const auto &body=s.program.statements[0].body;
+        const auto body=scheduleWithoutSolveRecord(s);
         u.check(body.size()>=4,context+" schedule has approach and certification");if(body.size()<4)return;
         u.check(body.first().actionId=="evolve.conjugate_gradient"&&body.first().arguments.value("state")=="on",context+" enables conjugate gradients first");
         u.check(body[body.size()-3].actionId=="evolve.conjugate_gradient"&&body[body.size()-3].arguments.value("state")=="off"&&body[body.size()-2].actionId=="evolve.go"&&body[body.size()-2].arguments.value("count")=="40",context+" final40 steps are plain gradient");
@@ -248,7 +258,14 @@ UNIT_SUITE(fluidContainers) {
     int floorEdges=0,sideEdges=0;for(const auto &e:s.model.edges)for(const auto &id:e.properties.constraints){const auto c=s.model.constraint(id);if(c&&!c->nonnegative&&!c->nonpositive){floorEdges+=c->sourceLabel==floor;sideEdges+=c->sourceLabel==side;}}
     u.check(floorEdges==0&&sideEdges>0,"fully wetted floor, one side contact loop");
     u.near(s.model.bodies[0].volconst.toDouble(),0,1e-12,"floor corner content independently zero at z=0");
-    u.near(s.energyConstant,-0.5*M_PI/std::pow(s.scales.L0,2),1e-12,"floor wetting constant");
+    // Plan 2026-12-05 step 1: the fully wetted floor's rim now closes the
+    // floor face in the engine (volconst), not in the reference constant.
+    u.near(s.energyConstant,0,1e-12,"floor wetting no longer in the reference constant");
+    u.near(s.cornerWettingConstant,-0.5*M_PI/std::pow(s.scales.L0,2),1e-12,"floor wetting constant carried by the engine");
+    {
+        const auto floorWall=std::find_if(s.reportWalls.cbegin(),s.reportWalls.cend(),[](const auto &w){return w.cornerArea!=0;});
+        u.check(floorWall!=s.reportWalls.cend()&&std::fabs(floorWall->cornerArea-M_PI/std::pow(s.scales.L0,2))<=1e-12*M_PI/std::pow(s.scales.L0,2),"cylinder fill floor rim closes +pi R^2 (fill loop order)");
+    }
     d.features[0].origin.z="2";d.features[1].origin.z="2";const auto shifted=generate(d);
     u.check(shifted.errors.isEmpty(),"translated tank generates");
     if(shifted.errors.isEmpty())u.near(shifted.model.bodies[0].volconst.toDouble(),0,1e-12,"translated corner: floor -2pi/3 plus side +2pi/3 cancel");
@@ -357,7 +374,7 @@ UNIT_SUITE(generatorPrism) {
     u.near(study.energyConstant,0,0,"no prism reference energy constant");
     u.near(study.model.bodies[0].volconst.toDouble(),0,0,"no prism reference volume constant");
     u.check(text.contains("gap_constant 1")&&text.contains("gap_constant := 1"),"header and explicit reporting reset");
-    const auto &solve=study.program.statements[0].body;
+    const auto solve=scheduleWithoutSolveRecord(study);
     u.check(solve.size()>2&&solve[solve.size()-2].internal=="gap_constant"&&solve.last().actionId=="evolve.go"&&solve.last().arguments.value("count")=="5","solve ends in reset then g5");
     d.features[0].dims["gap_constant"]="0";const auto zero=generate(d);const auto zeroText=emitDatafile(zero);
     u.check(zero.errors.isEmpty()&&!zeroText.contains("gap_constant")&&!zero.model.constraints[0].convex,"gap zero omits convex, header and reset");
@@ -377,12 +394,12 @@ UNIT_SUITE(generatorPrism) {
     multiple.features[0].dims["gap_constant"]="0";const auto combined=generate(multiple);
     u.check(combined.errors.isEmpty()&&combined.model.bodies.size()==2&&combined.model.settings.physicalSettings.value("gap_constant")=="3","later prism body supplies merged gap setting: "+combined.errors.join("; "));
     if(combined.errors.isEmpty()) {
-        const auto &ops=combined.program.statements[0].body;
+        const auto ops=scheduleWithoutSolveRecord(combined);
         u.check(ops.first().internal=="gap_constant"&&ops.first().expression=="3"&&ops[ops.size()-2].expression=="1"&&ops.last().arguments.value("count")=="5","merged solve restores both gap values");
     }
     multiple.study.conjugateGradient=true;const auto accelerated=generate(multiple);bool plain=false;
-    if(accelerated.errors.isEmpty())for(const auto &statement:accelerated.program.statements)for(int i=2;i<statement.body.size();++i)if(statement.body[i].actionId=="evolve.converge")
-        plain=statement.body[i-2].actionId=="evolve.conjugate_gradient"&&statement.body[i-2].arguments.value("state")=="off"&&statement.body[i-1].actionId=="evolve.go"&&statement.body[i-1].arguments.value("count")=="40";
+    if(accelerated.errors.isEmpty())for(int k=0;k<accelerated.program.statements.size();++k){const auto body=scheduleWithoutSolveRecord(accelerated,k);for(int i=2;i<body.size();++i)if(body[i].actionId=="evolve.converge")
+        plain=body[i-2].actionId=="evolve.conjugate_gradient"&&body[i-2].arguments.value("state")=="off"&&body[i-1].actionId=="evolve.go"&&body[i-1].arguments.value("count")=="40";}
     u.check(accelerated.errors.isEmpty()&&plain,"merged prism CG turns off before plain forty-step/convergence certificate, despite gap tail");
     const auto directory=qEnvironmentVariable("CC_PRISM_EMIT_DIR");
     if(!directory.isEmpty()) {
@@ -490,4 +507,71 @@ UNIT_SUITE(fluidShapeVolumes){
     Face big;big.surface.type=SurfaceType::Plane;big.outward={0,0,1};Loop outer;outer.points={{-2,-2,0},{2,-2,0},{2,2,0},{-2,2,0}};outer.curveKind={0,0,0,0};big.loops={outer};a.faces={big};
     auto b=a;b.feature=joined.features[2].id;b.faces[0].outward={0,0,-1};b.faces[0].loops[0].points={{-1,-1,0},{-1,1,0},{1,1,0},{1,-1,0}};
     QVector<Solid> solids{a,b};joinLiquids(joined,solids);u.check(solids.size()==2,"FluidShape never joins another liquid");
+}
+
+// Plan 2026-12-05 step 1: corner seams close the wetted face in the engine.
+UNIT_SUITE(fluidCornerWetting) {
+    QString why;auto ring=loadTemplate(":/fluid/templates/09-tank-ring.fe",&why);
+    u.check(ring.has_value(),"tank ring template loads "+why);if(!ring)return;
+    auto withAngle=[&](const QString &degrees){auto d=*ring;for(auto &p:d.parameters)if(p.name=="theta")p.expression=degrees;return d;};
+    for(const auto &[degrees,cosine]:{std::pair<QString,double>{"45",std::cos(M_PI/4)},{"60",0.5},{"90",0.0}}) {
+        const auto g=generate(withAngle(degrees));
+        u.check(g.errors.isEmpty(),"ring generates at "+degrees+": "+g.errors.join("; "));if(!g.errors.isEmpty())continue;
+        int cornered=0;double area=0;QString wetting;
+        for(const auto &w:g.reportWalls)if(w.cornerArea!=0){++cornered;area=w.cornerArea;wetting=w.wetting;u.check(!w.cornerUnresolved,"tank rim resolved");}
+        // Tank radius is the model length unit in this template.
+        u.check(cornered==1,"one cornered wall (the cylinder gauge vanishes on its rim)");
+        u.near(area,M_PI,1e-12*M_PI,"end cap rim is +pi R^2 from a revolved (reversed) loop at "+degrees);
+        u.near(g.cornerWettingConstant,-cosine*M_PI,1e-12,"corner wetting -sigma cos(theta) A at "+degrees);
+        u.near(g.energyConstant,0,1e-15,"no reference wetting constant remains at "+degrees);
+        const auto text=QString::fromUtf8(emitDatafile(g));
+        u.check(text.contains("quantity wetted_area_Water_Tank_0 info_only volconst 3.14159265358979"),"area quantity volconst");
+        u.check(text.contains("quantity "+wetting+" energy volconst -tension_Water*cos(theta_Water_Tank*pi/180)*(3.14159265358979"),"wetting volconst follows the live parameters");
+        u.check(text.contains("procedure fluid_corner_update")&&text.contains("theta_Water_Tank.on_assign_call := fluid_corner_update")&&text.contains("tension_Water.on_assign_call := fluid_corner_update"),"runtime refresh on parameter assignment");
+        u.check(text.contains("fluid_report corners 1"),"report marks the corrected format");
+    }
+    // Dry rim: a drop on the floor away from the side wall closes no seam.
+    {
+        auto dry=*ring;for(auto &f:dry.features)if(f.kind==FeatureKind::Revolve){f.kind=FeatureKind::Cylinder;f.dims={{"radius","0.4*tank_radius"},{"height","0.2*tank_radius"}};f.rotationAxis={"1","0","0"};f.rotationDegrees="-90";}
+        const auto g=generate(dry);
+        if(g.errors.isEmpty()) {
+            u.check(std::none_of(g.reportWalls.cbegin(),g.reportWalls.cend(),[](const auto &w){return w.cornerArea!=0||w.cornerUnresolved;}),"dry rim contributes nothing");
+            u.check(g.cornerWettingConstant==0&&!QString::fromUtf8(emitDatafile(g)).contains("fluid_corner_update"),"dry rim emits no corner update");
+        } else u.check(false,"dry-rim drop generates: "+g.errors.join("; "));
+    }
+    // Isolated disk drop: the moving line bounds the whole wetted disk.
+    {
+        const auto g=generate(sessileDesign(60,false));
+        u.check(g.errors.isEmpty()&&g.cornerWettingConstant==0&&std::none_of(g.reportWalls.cbegin(),g.reportWalls.cend(),[](const auto &w){return w.cornerArea!=0;}),"isolated drop has zero offset");
+        u.check(!QString::fromUtf8(emitDatafile(g)).contains("volconst -tension"),"isolated drop emits no wetting volconst");
+    }
+}
+// Plan 2026-12-05 step 2: the generated solve records how its loop ended.
+UNIT_SUITE(fluidSolveRecord) {
+    auto d=sessileDesign(60,false);d.study.tolerance="2e-7";d.study.convergenceIterations=1234;
+    const auto text=QString::fromUtf8(emitDatafile(generate(d)));
+    u.check(text.contains("gui_converge_reason := -1")&&text.contains("gui_converge_window := 0"),"diagnostic globals declared at load");
+    const int loop=text.indexOf("while (gui_converge_steps < 1234"),before=text.indexOf("gui_converge_scale0 := scale"),after=text.indexOf("gui_converge_iterations := gui_converge_steps");
+    u.check(loop>0&&before>0&&before<loop&&after>loop,"entry scale before and record after the final loop");
+    u.check(text.contains("gui_converge_limit := 1234")&&text.contains("gui_converge_tolerance := (2e-7)"),"limit and tolerance recorded");
+    u.check(text.contains("gui_converge_reason := breakflag != 0 ? 3 : (abs(total_energy) >= 1e300 ? 4 : (abs(gui_converge_previous - total_energy) <= (2e-7) ? 1 : 2))"),"explicit stop reason");
+    u.check(text.indexOf("gui_converge_energy := total_energy")>text.indexOf("gui_converge_reason := breakflag"),"handover energy recorded last");
+    // F1's eligible fixture: one spherical gas body in a spherical DomedTank.
+    auto window=siDesignFixture();window.gravity.enabled=false;window.units.length="m";window.mesh.targetLength="0.4";
+    {
+        Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.role=Role::Wall;tank.kind=FeatureKind::DomedTank;
+        tank.dims={{"radius","1"},{"length","0"},{"low_aspect","1"},{"high_aspect","1"},{"wall","0"}};
+        Feature gas;gas.id=Authoring::newAuthorId();gas.name="Gas";gas.role=Role::Gas;gas.kind=FeatureKind::Sphere;gas.fluid=window.fluids[1].id;gas.dims={{"radius","0.7"}};
+        window.features={tank,gas};window.angles={{gas.fluid,tank.id,"0"}};window.study.fixedScaleWindow=true;
+    }
+    const auto windowStudy=generate(window);u.check(windowStudy.errors.isEmpty(),"window schedule generates: "+windowStudy.errors.join("; "));
+    const auto windowText=QString::fromUtf8(emitDatafile(windowStudy));
+    u.check(windowText.contains("gui_converge_iterations := fluid_window_steps")&&windowText.contains("gui_converge_change := fluid_window_span")&&windowText.contains("gui_converge_window := 1")&&windowText.contains("fluid_relax_converged == 1 ? 1"),"fixed-scale window records its own criterion");
+    QString why;auto layers=loadTemplate(":/fluid/templates/10-two-layer.fe",&why);
+    u.check(layers.has_value(),"two-layer template loads "+why);
+    if(layers) {
+        const auto layered=QString::fromUtf8(emitDatafile(generate(*layers)));
+        u.check(layered.contains("fluid_report junction count %d mean")&&layered.contains("local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine, jn, jsum, jmin, jmax"),"multiphase report prints the triple junction height");
+    }
+    u.check(!text.contains("fluid_report junction"),"single body has no junction line");
 }

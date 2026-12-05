@@ -19,7 +19,20 @@ struct PhysicalResults {
     QString reportLabel;
     QMap<QString,double> virtualForces;QStringList warnings;QString stability;
     QString interfaceShape;   // Task 39: the advisory classifier class of the starting-shape body
+    // Plan 2026-12-05 step 2 (R6): how the generated solve's final loop ended,
+    // read from the engine's published gui_converge_* variables. Model units.
+    struct Solve {
+        bool recorded = false;          // false: the datafile records no outcome
+        int reason = -1;                // see generator.cpp: -1 none, 0 incomplete, 1 tolerance, 2 limit, 3 Stop, 4 nonfinite
+        double iterations=NAN, limit=NAN, tolerance=NAN, change=NAN, start=NAN, scale0=NAN, scale=NAN, energy=NAN, current=NAN;
+        bool window = false;
+    } solve;
+    double volumeResidual = NAN;      // max |V - target| / |target| over bodies with a target
+    int junctionCount = -1; double junctionMean=NAN, junctionMin=NAN, junctionMax=NAN; // SI height along -g
 };
+// The stop classification shown in Results (plan 2026-12-05 step 2).
+struct SolveOutcome { QString kind, text; QStringList warnings; };
+SolveOutcome solveOutcome(const PhysicalResults::Solve &);
 struct ResultRow { QString quantity,value,unit; };
 // D-211 / VA-01: where a report came from. Conversions use these units, not
 // the units of whatever design is open now.

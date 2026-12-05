@@ -16,6 +16,9 @@ struct ReportResult {
     QMap<QString,double> quantities;
     QMap<QString,double> bodyVolumes; // explicit current engine content reads, keyed by ordinal
     QMap<QString,double> freeAreas; // body free areas keyed by ordinal
+    int junctionCount = -1; // valence-3 edge vertex visits; -1 without a junction line
+    double junctionMean = std::numeric_limits<double>::quiet_NaN(), junctionMin = std::numeric_limits<double>::quiet_NaN(), junctionMax = std::numeric_limits<double>::quiet_NaN();
+    int corners = -1; // resolved corner walls carried in volconst; -1 when the report predates them
     int obstacleCrossings = -1; // absent until explicitly checked by the engine
     double obstacleDeepest = std::numeric_limits<double>::quiet_NaN();
 };

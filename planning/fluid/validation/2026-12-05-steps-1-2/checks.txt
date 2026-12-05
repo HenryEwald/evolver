@@ -1,0 +1,48 @@
+Plan 2026-12-05 steps 1-2 checks (Linux container, 5 December 2026)
+Base 3752cdc2. Raw logs and build trees are outside the repository.
+
+CLI smoke
+  export EVOLVERPATH=$PWD/fe:$PWD/doc; cmake -P scripts/smoke.cmake
+  PASS  "Smoke energy: 6 -> 4.90465376266204", "Evolver smoke check passed"
+
+Unit (evolver-gui-unit, Qt 6.4 scratch build with compat edits outside the repo, run from the source root)
+  Baseline at 3752cdc:  312 suites, 10718 passed, 28 failed
+  After the change:     316 repo suites (+ 3 scratch probe suites), 10788 passed, 28 failed
+  The 28 failures are the same known float-format emission failures as the baseline:
+    generatorGradient exact template SHA256 x14, fluidSiEmissionCompatibility x13,
+    fluidZeroVaneEquivalence finite fixture bytes x1.
+  The printed hash changes only for generatorGradient 09-13 and the SI 09 ring (README).
+  After the last edit (zero-vane strip) fluidZeroVaneEquivalence prints the
+  pre-change hash f36cea4e...; that suite was rerun alone (119 passed, 1 failed).
+  New suites:
+    fluidCornerWetting   35 passed
+    fluidResultsCorners   7 passed
+    fluidSolveRecord     10 passed
+    fluidSolveOutcome    14 passed
+  Updated suites: fluidContainers 14, generatorPrism 28, studyConjugateGradient 19,
+    studyHessianInterleave 35, fluidResults 7 (all pass).
+
+Emission comparison against a pre-change build (same toolchain)
+  generatorTemplateBytes (author IDs normalized) after legacyemission.h strip:
+    identical for all 17 templates except 09 (body volconst -1.73e-17 -> 1.49e-17)
+  Raw test-ID emission: identical for 01-08 and 14-17.
+
+CLI solves (bin/evolver, regenerated templates, fluid_solve, then the DIAG printf)
+  09 45 deg : reason 2 limit, 2000/2000, change 1.045e-6, E -0.579096094944, scale 0.103122 -> 7.71e-4
+  10        : reason 1 tol,   1592/2000, change 9.978e-8, E 2.26083660666 (start 2.268953224),
+              junction count 152 mean 0.300728067218 min 0.292938 max 0.307786,
+              V1 = V2 = target 0.348265589169383            -> Results "slow"
+  17 30 deg : reason 2 limit, 2000/2000, change 1.056e-4, E -3.683644874024, V 0.2
+  17 75 deg : reason 1 tol,   1328/2000, change 9.929e-8, E 57.969437655315, mean angle 74.28
+              (72.76-75.24), closure 3.141592653590      -> Results "slow"
+
+Template 09 corner gate (identical seed coordinates)
+  A0 -1.568193583884 -> 1.573399069706, V 0.416204605151 unchanged
+  dE 45 deg -2.221441469079 (= -pi/sqrt2); 60 deg -pi/2; 90 deg 0; tension 2 -2pi/sqrt2
+  runtime theta/tension edits via on_assign_call; dump/reload E -0.0398053886815219 vs ...5259
+  closure A0 - (pi + shoelace) = -2.9e-15 (seed); 1e-12 after solve (A0 2.161448559566)
+
+Not run (no pinned Windows kit in this container)
+  native builds (TDM-GCC 10.3 engine/CLI; Qt 6.8.3 + MinGW 13.1.0 GUI), real-window --verify-* routes,
+  regressions.ps1, bin/ copies of Windows executables, template re-authoring.
+bin/: no Windows executable rebuilt or copied. Linux bin/evolver (headless CLI used above) is git-ignored.
