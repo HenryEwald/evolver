@@ -103,3 +103,77 @@ UNIT_SUITE(fluidContactAngleEstimators)
     const auto none = estimateContactAngles(dry, down, {0, 0, 0.05});
     u.check(!none.facet && !none.fit && !none.patch, "no contact line, no estimate");
 }
+
+// Plan 2026-12-05 R7 in Results: the explicit listing after fluid_report()
+// reproduces the estimator on the same mesh, and Results takes fit on linear
+// meshes and patch on quadratic ones, on plane and sphere walls only.
+#include "fluid/report.h"
+#include "fluid/results.h"
+namespace {
+// The engine's listing of a cap mesh: 1-based ids, body 1, wall 1 (z = 0).
+QString listing(const Fluid::AngleMesh &m)
+{
+    QString t;auto g=[](double v){return QString::number(v,'g',17);};
+    for(int i=0;i<m.vertices.size();++i)t+=QString("fluid_angle v %1 %2 %3 %4\n").arg(i+1).arg(g(m.vertices[i].x),g(m.vertices[i].y),g(m.vertices[i].z));
+    for(int e=0;e<m.edges.size();++e)t+=QString("fluid_angle e %1 %2 %3 %4\n").arg(e+1).arg(m.edges[e][0]+1).arg(m.edges[e][1]+1).arg(m.midpoints.isEmpty()?0:m.midpoints[e]+1);
+    for(const auto &f:m.facets)t+=QString("fluid_angle f 1 %1 %2 %3\n").arg(f[0]).arg(f[1]).arg(f[2]);
+    for(int e=0;e<m.edges.size();++e)if(m.edgeOnWall[e])t+=QString("fluid_angle w 1 1 %1 0 0 1\n").arg(e+1);
+    for(int v=0;v<m.vertices.size();++v)if(m.vertexOnWall[v])t+=QString("fluid_angle n 1 1 %1 0 0 1\n").arg(v+1);
+    return t+"fluid_angle end\n";
+}
+Fluid::GeneratedStudy planeStudy(Fluid::SurfaceType type=Fluid::SurfaceType::Plane)
+{
+    Fluid::GeneratedStudy s;Fluid::GeneratedStudy::Wall w;w.label="1";w.body="1";w.name="Plate";w.normal={"0","0","1"};w.planar=type==Fluid::SurfaceType::Plane;
+    w.face.surface.type=type;s.reportWalls.append(w);s.bodyNames["1"]="Drop";return s;
+}
+}
+UNIT_SUITE(fluidContactAngleResults)
+{
+    using namespace Fluid;
+    const auto study=planeStudy();
+    for(const bool quadratic:{false,true}) {
+        const auto m=cap(60,8,48,quadratic);
+        AnglePoint centroid;for(const auto &p:m.vertices){centroid.x+=p.x;centroid.y+=p.y;centroid.z+=p.z;}
+        centroid={centroid.x/m.vertices.size(),centroid.y/m.vertices.size(),centroid.z/m.vertices.size()};
+        const auto direct=estimateContactAngles(m,[](const AnglePoint &){return AnglePoint{0,0,1};},centroid);
+        QString why;const auto parsed=parseContactAngles(listing(m),study,&why);
+        const QString kind=quadratic?"quadratic":"linear";
+        u.check(parsed.size()==1&&why.isEmpty(),kind+" listing parses "+why);
+        if(parsed.size()!=1)continue;
+        const auto &e=parsed[0].estimates;
+        u.check(parsed[0].missingNormals==0,kind+": a normal for every queried point");
+        u.check(e.facet&&direct.facet&&e.facet->mean==direct.facet->mean&&e.facet->count==direct.facet->count,kind+": facet estimate identical to the direct one");
+        const auto &second=quadratic?e.patch:e.fit;const auto &reference=quadratic?direct.patch:direct.fit;
+        // The listing renumbers vertices, so the fit's two-ring sums run in another order: 1e-12, not bits.
+        auto near=[](double a,double b){return std::fabs(a-b)<=1e-12*std::fabs(b);};
+        u.check(second&&reference&&second->count==reference->count&&near(second->mean,reference->mean)&&near(second->min,reference->min)&&near(second->max,reference->max),
+                kind+QString(": second-order estimate matches the direct one at 1e-12 (%1, %2)").arg(second?second->mean:NAN,0,'g',17).arg(reference?reference->mean:NAN,0,'g',17));
+        PhysicalResults r;r.walls.append(PhysicalResults::Wall{});r.walls[0].name="Plate";
+        addContactAngles(r,study,parsed,kind);
+        const auto &a=r.walls[0].secondOrder;
+        u.check(a.method==(quadratic?"patch":"fit")&&a.unavailable.isEmpty()&&second&&a.mean==second->mean,kind+": Results takes "+(quadratic?"patch":"fit"));
+        u.check(e.facet&&std::fabs(a.mean-60)<0.25*std::fabs(e.facet->mean-60),QString("%1: second-order mean %2 within a quarter of the facet error (facet %3)").arg(kind).arg(a.mean).arg(e.facet?e.facet->mean:NAN));
+        const auto rows=resultRows(r,{});
+        u.check(std::any_of(rows.cbegin(),rows.cend(),[&](const ResultRow &x){return x.quantity=="Plate angle second-order ("+a.method+") spread"&&x.unit=="deg";}),kind+": second-order rows with spread");
+    }
+    const auto m=cap(60,4,16,false);const auto parsed=parseContactAngles(listing(m),study,nullptr);
+    auto unavailable=[&](const GeneratedStudy &s,const QVector<ContactAngleResult> &angles,const QString &model,const QString &error={}) {
+        PhysicalResults r;r.walls.append(PhysicalResults::Wall{});r.walls[0].name="Plate";addContactAngles(r,s,angles,model,error);return r.walls[0].secondOrder;};
+    u.check(unavailable(study,parsed,"lagrange").unavailable.contains("Lagrange")&&unavailable(study,parsed,"lagrange").method.isEmpty(),"Lagrange model: unavailable");
+    u.check(unavailable(planeStudy(SurfaceType::Cylinder),parsed,"linear").unavailable.contains("not validated for cylinder"),"cylinder wall: not validated");
+    u.check(unavailable(planeStudy(SurfaceType::Sphere),parsed,"linear").method=="fit","sphere wall: available");
+    u.check(unavailable(study,parsed,QString()).unavailable.contains("model type"),"no published model type: unavailable");
+    QString why;auto text=listing(m);
+    u.check(parseContactAngles(text.left(text.lastIndexOf("fluid_angle end")),study,&why).isEmpty()&&why.contains("incomplete"),"listing without its end is refused");
+    u.check(parseContactAngles(text+"fluid_angle v 1 2 3\n",study,&why).isEmpty()&&why.contains("after its end"),"text after the end is refused");
+    u.check(parseContactAngles(text.replace("fluid_angle w 1 1 ","fluid_angle w 1 1 x"),study,&why).isEmpty()&&why.contains("Malformed"),"malformed line refused");
+    u.check(unavailable(study,{},"linear","Contact-angle listing is incomplete").unavailable=="Contact-angle listing is incomplete","listing error reported");
+    // The command: midpoints only when quadratic, one wall block per report wall, boundary walls by on_boundary.
+    auto s2=study;s2.reportWalls[0].boundaries={"2","3"};
+    const auto linear=contactAngleCommand(study,false),quad=contactAngleCommand(study,true),boundary=contactAngleCommand(s2,true);
+    u.check(!linear.contains("midv")&&quad.contains("fluid_ae.midv")&&linear.contains("where on_constraint 1 do printf \"fluid_angle w 1 1 ")&&linear.endsWith("printf \"fluid_angle end\\n\"; }"),"listing command shape");
+    u.check(boundary.contains("where on_boundary 2 or on_boundary 3 do printf \"fluid_angle n 1 1 "),"boundary wall selector");
+    u.check(!linear.contains('\n'),"one line, so the report block keeps it inside the redirection");
+    // The report parser ignores the listing.
+    u.check(parseReport("fluid_report body 1 height 0.5\n"+listing(m)).errors.isEmpty(),"parseReport ignores fluid_angle lines");
+}

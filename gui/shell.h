@@ -330,6 +330,7 @@ public:
     std::optional<Fluid::ReportSource> fluidResultsBaseSource;
     QString fluidResultsInterfaceBody;
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
+    bool fluidGuardPendingShown = false;   // plan 2026-12-05 step 3: Restore check_increase shown
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
     QString fluidResultsSession;

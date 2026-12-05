@@ -3,6 +3,7 @@
 // Engine behaviour (05 quadratic reference, 12 rejection, 17 exclusion) is
 // the CLI gate in planning/fluid/validation/2026-12-05-step-3.
 #include "unit.h"
+#include "actions.h"
 #include "fluid/generator.h"
 #include "fluid/results.h"
 #include "fluid/templates.h"
@@ -169,4 +170,52 @@ UNIT_SUITE(fluidPolishOutcome)
     u.check(row("Solve outcome").startsWith("Newton step rejected"),"Solve outcome row: "+row("Solve outcome"));
     u.check(row("Hessian polish").contains("rejected")&&row("Hessian polish Newton steps rejected")=="1","polish rows");
     u.check(std::any_of(r.warnings.cbegin(),r.warnings.cend(),[](const QString &w){return w.contains("guarded Newton step was rejected");}),"rejection warning merged");
+}
+// Plan 2026-12-05 step 3: Restore check_increase reads the published
+// gui_polish_active without a report, and runs the generated procedure.
+UNIT_SUITE(fluidPolishGuardRestore)
+{
+    using namespace Fluid;
+    auto state=[](const QString &active){QJsonArray p;p.append(QJsonObject{{"name","gui_converge_reason"},{"value","2"}});
+        if(!active.isNull())p.append(QJsonObject{{"name","gui_polish_active"},{"value",active}});return QJsonObject{{"parameters",p}};};
+    u.check(polishGuardPending(state("1")),"active 1 is pending");
+    u.check(!polishGuardPending(state("0")),"active 0 is not pending");
+    u.check(!polishGuardPending(state(QString())),"no polish variables, not pending");
+    u.check(!polishGuardPending(state("nan"))&&!polishGuardPending(QJsonObject{}),"malformed or empty state is not pending");
+    const auto *spec=Actions::find("fluid.hessian_restore");
+    u.check(spec&&spec->commandTemplate=="fluid_hessian_restore()"&&spec->capability=="model_loaded"&&spec->coverageRow=="fluid.study_solve","restore action registered");
+    // The procedure it names is emitted with the polish.
+    auto d=templ(u,"05-plate-bridge.fe");d.mesh.order="quadratic";d.study.refinements=0;d.study.hessianPolish=true;
+    u.check(text(generate(d)).contains("procedure fluid_hessian_restore ( )"),"generated restore procedure");
+    PhysicalResults::Solve v;v.recorded=true;v.reason=3;v.polishState=0;v.guardPending=true;
+    u.check(solveOutcome(v).warnings.contains(QString(polishGuardWarning)),"Results names Restore check_increase");
+}
+// Plan 2026-12-05 step 3: a Lagrange fluid_solve converts to quadratic for its
+// mesh operations and back before the final relaxation.
+UNIT_SUITE(fluidLagrangeMeshPolicy)
+{
+    using namespace Fluid;
+    auto solveBody=[](const QString &t){const int at=t.indexOf("fluid_solve := {");return at<0?QString():t.mid(at,t.indexOf("\n}",at)-at);};
+    auto lines=[](const QString &body){QStringList out;for(auto l:body.split('\n'))out.append(l.remove(QRegularExpression(" *// @author.*$")).trimmed());return out;};
+    for(const int refinements:{0,1}) for(const bool polish:{false,true}) {
+        auto d=templ(u,"05-plate-bridge.fe");d.mesh.order="lagrange";d.study.refinements=refinements;d.study.convergenceIterations=1;d.study.hessianPolish=polish;
+        const auto study=generate(d);const QString tag=QString("refinements %1, polish %2").arg(refinements).arg(polish);
+        u.check(study.errors.isEmpty(),tag+": generates "+study.errors.join("; "));
+        const auto l=lines(solveBody(text(study)));
+        const int quadratic=l.indexOf("quadratic;"),lagrange=l.indexOf("lagrange 2;"),go40=l.indexOf("go 40;");
+        int firstMesh=-1,lastMesh=-1;
+        for(int i=0;i<l.size();++i)if(QRegularExpression("^(refine|'u'|'V'|'r'|weed|areaweed)").match(l[i]).hasMatch()){if(firstMesh<0)firstMesh=i;lastMesh=i;}
+        u.check(quadratic>0&&l.count("quadratic;")==1&&l.count("lagrange 2;")==1,tag+": one conversion each way");
+        u.check(firstMesh>0&&quadratic<firstMesh&&lastMesh<lagrange&&lagrange<go40,tag+": quadratic before the first mesh operation, lagrange 2 after the last and before go 40");
+        const int restore=l.indexOf("fluid_hessian_restore();"),call=l.indexOf("fluid_hessian_polish();");
+        if(polish)u.check(restore>=0&&restore<quadratic&&call>go40,tag+": polish restore first and polish after the loop, at Lagrange order");
+        else u.check(restore<0&&call<0,tag+": no polish");
+        u.check(text(study).contains("\neverything_quantities\n")&&text(study).contains("\nlagrange_order 2\n"),tag+": Lagrange header unchanged");
+    }
+    // Linear and quadratic solves are unchanged by the policy.
+    for(const QString order:{"linear","quadratic"}) {
+        auto d=templ(u,"05-plate-bridge.fe");d.mesh.order=order;d.study.refinements=1;
+        const auto l=lines(solveBody(text(generate(d))));
+        u.check(!l.contains("quadratic;")&&!l.contains("lagrange 2;"),order+": no conversion");
+    }
 }

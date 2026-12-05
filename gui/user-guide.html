@@ -754,7 +754,18 @@ own check_increase setting is restored afterwards. Choose quadratic order
 with few refinements for the most benefit. Designs with gap-energy or prism
 walls, Zero (vane) and film studies, and triple junctions at quadratic or
 Lagrange order skip the polish with a warning; keep those models linear to
-polish a triple junction. Quadratic and Lagrange designs load as written.</p>
+polish a triple junction. Quadratic and Lagrange designs load as written.
+A Lagrange solve switches to the quadratic model for refining and mesh
+cleanup and back to Lagrange order before the final relaxation, because
+the engine cannot refine a Lagrange mesh. If an error or Stop interrupts
+the polish, Results shows <strong>Restore check_increase</strong>, which
+puts your setting back.</p>
+<p>Each plane or sphere wall also shows a <strong>second-order contact
+angle</strong> with its min, max and spread: a quadratic fit around each
+contact vertex on linear meshes, the curved facet's tangent on quadratic
+ones. It is closer to the true angle than the facet-normal angle mean, which
+has an error of the order of the mesh size. Other wall types and Lagrange
+meshes show why it is unavailable.</p>
 <p>A newer revision of the same
 applied model clears its current report. Export CSV writes every table row
 with its unit. Contact-vertex and

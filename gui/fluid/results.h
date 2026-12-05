@@ -9,7 +9,11 @@ struct PhysicalResults {
     struct Body { QString name; double volume=NAN,target=NAN,pressure=NAN,height=NAN,freeArea=NAN; Vec3 centroid{NAN,NAN,NAN}; };
     struct Complement { QString container; double volume=NAN; Vec3 centroid{NAN,NAN,NAN}; Id containerId; QString phase="Liquid"; };
     struct ObstacleEstimate { double halfThickness=NAN, volume=NAN; };
-    struct Wall { QString name; double wettedArea=NAN,contactLength=NAN,angleMean=NAN,angleMin=NAN,angleMax=NAN,normalForce=NAN,inputAngle=NAN; bool planar=true; };
+    // Plan 2026-12-05 R7: the second-order contact angle (fit on linear meshes,
+    // patch on quadratic ones) from the explicit listing after the report;
+    // method is empty and unavailable says why when there is none.
+    struct SecondOrderAngle { QString method, unavailable; int count=0; double mean=NAN,min=NAN,max=NAN; };
+    struct Wall { QString name; double wettedArea=NAN,contactLength=NAN,angleMean=NAN,angleMin=NAN,angleMax=NAN,normalForce=NAN,inputAngle=NAN; bool planar=true; SecondOrderAngle secondOrder; };
     QVector<Body> bodies; QVector<Wall> walls; QMap<QString,double> bond;
     QVector<Complement> complements;
     QVector<ObstacleEstimate> obstacleEstimates;
@@ -41,6 +45,11 @@ struct PhysicalResults {
 // The stop classification shown in Results (plan 2026-12-05 step 2).
 struct SolveOutcome { QString kind, text; QStringList warnings; };
 SolveOutcome solveOutcome(const PhysicalResults::Solve &);
+// Plan 2026-12-05 step 3: an interrupted Hessian polish left the user's
+// check_increase unrestored (published gui_polish_active is 1). Read from the
+// engine's published parameters, so it needs no report.
+bool polishGuardPending(const QJsonObject &state);
+extern const char *const polishGuardWarning;
 struct ResultRow { QString quantity,value,unit; };
 // D-211 / VA-01: where a report came from. Conversions use these units, not
 // the units of whatever design is open now.
@@ -59,6 +68,10 @@ QByteArray toCsv(const PhysicalResults &, const ReportSource &);
 QString displayValue(const QString &exact, int significant = 7);
 
 PhysicalResults toPhysical(const GeneratedStudy &,const QJsonObject &,const ReportResult &);
+// Plan 2026-12-05 R7: fills each wall's secondOrder from parseContactAngles.
+// modelType is the published model_type. Only plane and sphere walls, where
+// the estimators were validated against the audit, get a value.
+void addContactAngles(PhysicalResults &,const GeneratedStudy &,const QVector<ContactAngleResult> &,const QString &modelType,const QString &listingError={});
 QVector<ResultRow> resultRows(const PhysicalResults &,const Units &);
 QByteArray toCsv(const PhysicalResults &,const Units &);
 QString virtualWorkCommand(const QString &parameter);

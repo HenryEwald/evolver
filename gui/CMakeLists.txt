@@ -169,6 +169,7 @@ target_sources(evolver-gui PRIVATE verify_modeltree.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_report.cpp)
 target_sources(evolver-gui PRIVATE fluid/report.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/report.cpp)
+target_sources(evolver-gui PRIVATE fluid/contactangle.cpp)   # plan 2026-12-05 R7: Results second-order angles
 target_sources(evolver-gui-unit PRIVATE fluid/contactangle.cpp tests/test_contactangle.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_results.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/results.cpp)
@@ -440,7 +441,7 @@ list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/templates.cpp fluid/designscene.c
   fluid/freebodyintegration.cpp fluid/bodymoments.cpp fluid/obstacleunion.cpp
   fluid/obstacleprojection.cpp fluid/seedmesh.cpp fluid/obstacleprofiles.cpp fluid/filmgen.cpp
   fluid/vaneset.cpp fluid/vaneprofiles.cpp fluid/zerovanegen.cpp fluid/seamseed.cpp fluid/seamprogram.cpp fluid/seedvariants.cpp)
-list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/oracles.cpp fluid/report.cpp fluid/sweep.cpp fluid/sweepload.cpp
+list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/oracles.cpp fluid/report.cpp fluid/contactangle.cpp fluid/sweep.cpp fluid/sweepload.cpp
   fluid/sweepprocedure.cpp fluid/sweepintegration.cpp authoring/sourceimport.cpp authoring/validation.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesigntools.cpp)
 target_sources(evolver-gui-unit PRIVATE engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c tests/test_mcppool.cpp)

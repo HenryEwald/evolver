@@ -109,6 +109,30 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
     return out;
 }
+const char *const polishGuardWarning="The polish did not finish, so it could not restore your check_increase setting; the next fluid_solve or fluid_hessian_polish restores it (or use Restore check_increase, which runs fluid_hessian_restore).";
+bool polishGuardPending(const QJsonObject &state) {
+    for(const auto &p:state["parameters"].toArray()){const auto o=p.toObject();
+        if(o["name"].toString()=="gui_polish_active"){bool ok=false;const double v=o["value"].toString().toDouble(&ok);return ok&&v==1;}}
+    return false;
+}
+void addContactAngles(PhysicalResults &r,const GeneratedStudy &s,const QVector<ContactAngleResult> &angles,const QString &modelType,const QString &listingError)
+{
+    static const QMap<SurfaceType,QString> names{{SurfaceType::Cylinder,"cylinder"},{SurfaceType::Cone,"cone"},{SurfaceType::Torus,"torus"},{SurfaceType::Freeform,"freeform"},{SurfaceType::Revolved,"revolved"},{SurfaceType::Prism,"prism"}};
+    for(int i=0;i<r.walls.size()&&i<s.reportWalls.size();++i) {
+        const auto &w=s.reportWalls[i];auto &a=r.walls[i].secondOrder;a={};
+        const auto type=w.face.surface.type;
+        if(type!=SurfaceType::Plane&&type!=SurfaceType::Sphere){a.unavailable="not validated for "+names.value(type,"this")+" walls (plane and sphere only)";continue;}
+        if(modelType=="lagrange"){a.unavailable="no estimator for the Lagrange model";continue;}
+        if(modelType!="linear"&&modelType!="quadratic"){a.unavailable="model type not published";continue;}
+        if(!listingError.isEmpty()){a.unavailable=listingError;continue;}
+        const auto it=std::find_if(angles.cbegin(),angles.cend(),[&](const ContactAngleResult &x){return x.wall==w.label&&x.body==w.body;});
+        if(it==angles.cend()){a.unavailable="no contact-angle listing";continue;}
+        if(it->missingNormals>0){a.unavailable="the listing lacks a wall normal";continue;}
+        const auto &summary=modelType=="quadratic"?it->estimates.patch:it->estimates.fit;
+        if(!summary||summary->count==0||!std::isfinite(summary->mean)){a.unavailable="no contact edges with a free facet";continue;}
+        a.method=modelType=="quadratic"?"patch":"fit";a.count=summary->count;a.mean=summary->mean;a.min=summary->min;a.max=summary->max;
+    }
+}
 static SolveOutcome loopOutcome(const PhysicalResults::Solve &v);
 // Plan 2026-12-05 step 3: the polish after the loop. A rejected Newton step
 // (reason 5) keeps the loop's own classification beside it.
@@ -121,7 +145,7 @@ SolveOutcome solveOutcome(const PhysicalResults::Solve &v)
         return loopOutcome(loop);
     };
     const QString seeks=std::isfinite(v.polishStart)&&std::isfinite(v.polishSeek)?" (energy "+g(v.polishStart)+" to "+g(v.polishSeek)+")":QString();
-    const QString guard="The polish did not finish, so it could not restore your check_increase setting; the next fluid_solve or fluid_hessian_polish restores it (or run fluid_hessian_restore).";
+    const QString guard=polishGuardWarning;
     if(v.recorded&&v.reason==5) {
         auto o=loopOf(v);
         o.kind="rejected";
@@ -225,6 +249,9 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
     for(const auto &w:r.walls){converted(w.name+" wetted area",w.wettedArea,Quantity::Area,u.length);rows.last().unit+="^2";converted(w.name+" contact length",w.contactLength,Quantity::Length,u.length);
         add(w.name+" angle input",w.inputAngle,"deg");add(w.name+" angle mean",w.angleMean,"deg");add(w.name+" angle min",w.angleMin,"deg");add(w.name+" angle max",w.angleMax,"deg");
         if(std::isfinite(w.angleMean))add(w.name+" angle spread",w.angleMax-w.angleMin,"deg");
+        if(!w.secondOrder.method.isEmpty()){const auto label=w.name+" angle second-order ("+w.secondOrder.method+")";
+            add(label+" mean",w.secondOrder.mean,"deg");add(label+" min",w.secondOrder.min,"deg");add(label+" max",w.secondOrder.max,"deg");add(label+" spread",w.secondOrder.max-w.secondOrder.min,"deg");}
+        else if(!w.secondOrder.unavailable.isEmpty())rows.append({w.name+" angle second-order","unavailable: "+w.secondOrder.unavailable,""});
         if(w.planar)converted(w.name+" normal force",w.normalForce,Quantity::Force,u.force);
     }
     for(auto i=r.virtualForces.cbegin();i!=r.virtualForces.cend();++i)converted(i.key()+" virtual work force",i.value(),Quantity::Force,u.force);

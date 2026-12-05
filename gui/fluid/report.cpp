@@ -1,6 +1,8 @@
 #include "report.h"
 #include <QRegularExpression>
 #include <QSet>
+#include <QHash>
+#include <cstring>
 #include <cmath>
 namespace Fluid {
 QString reportProcedureText(const GeneratedStudy &s) {
@@ -148,6 +150,96 @@ ReportResult parseReport(const QString &text) {
     }
     for(auto &w:out.walls) { const auto key="wall/"+w.wall+"/"+w.body; if(folds.contains(key)) w.foldLength=folds.take(key); w.wallFacets=facetCounts.value(key,-1); }
     for(auto it=folds.cbegin();it!=folds.cend();++it) out.errors.append("Report fold line without its wall line: "+it.key());
+    return out;
+}
+namespace {
+QString wallSelector(const GeneratedStudy::Wall &w)
+{
+    if(w.boundaries.isEmpty())return "on_constraint "+w.label;
+    QStringList choices;for(const auto &boundary:w.boundaries)choices.append("on_boundary "+boundary);
+    return choices.join(" or ");
+}
+// The report's wall normal with x, y, z replaced by the given point.
+QStringList normalAt(const GeneratedStudy::Wall &w,const QString &point)
+{
+    auto normal=w.normal;
+    if(!w.planar)for(auto &component:normal)for(const auto &axis:QStringList{"x","y","z"})
+        component.replace(QRegularExpression("\\b"+axis+"\\b"),point.arg(axis));
+    return normal;
+}
+}
+QString contactAngleCommand(const GeneratedStudy &s,bool quadratic)
+{
+    QString text="{ foreach vertex fluid_av do printf \"fluid_angle v %d %.17g %.17g %.17g\\n\", fluid_av.id, fluid_av.x, fluid_av.y, fluid_av.z; ";
+    text+=QString("foreach edge fluid_ae do printf \"fluid_angle e %d %d %d %d\\n\", fluid_ae.id, fluid_ae.vertex[1].id, fluid_ae.vertex[2].id, ")+(quadratic?"fluid_ae.midv; ":"0; ");
+    QSet<QString> bodies;for(const auto &w:s.reportWalls)bodies.insert(w.body);
+    QStringList ordered(bodies.cbegin(),bodies.cend());std::sort(ordered.begin(),ordered.end());
+    for(const auto &b:ordered)
+        text+="foreach facet fluid_af where fluid_af.frontbody == "+b+" or fluid_af.backbody == "+b+" do printf \"fluid_angle f "+b+" %d %d %d\\n\", fluid_af.edge[1].oid, fluid_af.edge[2].oid, fluid_af.edge[3].oid; ";
+    for(const auto &w:s.reportWalls) {
+        const auto selector=wallSelector(w);
+        const auto edge=normalAt(w,"((fluid_ae.vertex[1].%1+fluid_ae.vertex[2].%1)/2)"),vertex=normalAt(w,"fluid_av.%1");
+        text+="foreach edge fluid_ae where "+selector+" do printf \"fluid_angle w "+w.label+" "+w.body+" %d %.17g %.17g %.17g\\n\", fluid_ae.id, "+edge.value(0)+", "+edge.value(1)+", "+edge.value(2)+"; ";
+        text+="foreach vertex fluid_av where "+selector+" do printf \"fluid_angle n "+w.label+" "+w.body+" %d %.17g %.17g %.17g\\n\", fluid_av.id, "+vertex.value(0)+", "+vertex.value(1)+", "+vertex.value(2)+"; ";
+    }
+    return text+"printf \"fluid_angle end\\n\"; }";
+}
+QVector<ContactAngleResult> parseContactAngles(const QString &text,const GeneratedStudy &s,QString *why)
+{
+    const auto fail=[why](const QString &w){if(why)*why=w;return QVector<ContactAngleResult>{};};
+    QHash<qint64,AnglePoint> vertices;QHash<qint64,std::array<qint64,3>> edges;QMap<QString,QVector<std::array<qint64,3>>> facets;
+    struct WallData { QVector<std::pair<qint64,AnglePoint>> edges, vertices; };
+    QMap<QPair<QString,QString>,WallData> walls;bool ended=false,quadratic=false;
+    for(const auto &raw:text.split('\n')) {
+        const auto line=raw.trimmed();if(!line.startsWith("fluid_angle "))continue;
+        if(ended)return fail("Contact-angle listing has lines after its end");
+        const auto t=line.split(' ',Qt::SkipEmptyParts);bool ok=true;
+        auto integer=[&](int i){bool good=false;const auto v=t.value(i).toLongLong(&good);ok=ok&&good;return v;};
+        auto real=[&](int i){bool good=false;const auto v=t.value(i).toDouble(&good);ok=ok&&good&&std::isfinite(v);return v;};
+        if(t.size()==2&&t[1]=="end")ended=true;
+        else if(t.size()==6&&t[1]=="v")vertices.insert(integer(2),{real(3),real(4),real(5)});
+        else if(t.size()==6&&t[1]=="e"){const auto id=integer(2);edges.insert(id,{integer(3),integer(4),integer(5)});quadratic=quadratic||t[5]!="0";}
+        else if(t.size()==6&&t[1]=="f")facets[t[2]].append({integer(3),integer(4),integer(5)});
+        else if(t.size()==8&&(t[1]=="w"||t[1]=="n")){
+            const auto id=integer(4);const AnglePoint n{real(5),real(6),real(7)};
+            auto &d=walls[{t[2],t[3]}];(t[1]=="w"?d.edges:d.vertices).append({id,n});
+        } else ok=false;
+        if(!ok)return fail("Malformed contact-angle listing: "+line);
+    }
+    if(!ended)return fail("Contact-angle listing is incomplete");
+    auto key=[](const AnglePoint &p){QByteArray k(3*sizeof(double),Qt::Uninitialized);std::memcpy(k.data(),&p.x,8);std::memcpy(k.data()+8,&p.y,8);std::memcpy(k.data()+16,&p.z,8);return k;};
+    QVector<ContactAngleResult> out;
+    for(const auto &w:s.reportWalls) {
+        ContactAngleResult r;r.wall=w.label;r.body=w.body;
+        const auto data=walls.value({w.label,w.body});const auto loops=facets.value(w.body);
+        if(loops.isEmpty()||data.edges.isEmpty()){out.append(r);continue;}
+        AngleMesh mesh;QHash<qint64,int> vIndex,eIndex;bool missing=false;
+        auto vertex=[&](qint64 id){auto it=vIndex.find(id);if(it!=vIndex.end())return it.value();
+            const auto p=vertices.constFind(id);if(p==vertices.cend()){missing=true;return -1;}
+            const int i=int(mesh.vertices.size());mesh.vertices.append(p.value());mesh.vertexOnWall.append(false);vIndex.insert(id,i);return i;};
+        auto edge=[&](qint64 id){auto it=eIndex.find(id);if(it!=eIndex.end())return it.value();
+            const auto e=edges.constFind(id);if(e==edges.cend()){missing=true;return -1;}
+            const int i=int(mesh.edges.size());mesh.edges.append({vertex(e.value()[0]),vertex(e.value()[1])});mesh.edgeOnWall.append(false);
+            if(quadratic)mesh.midpoints.append(e.value()[2]>0?vertex(e.value()[2]):-1);
+            eIndex.insert(id,i);return i;};
+        for(const auto &loop:loops){std::array<int,3> f{};
+            for(int k=0;k<3;++k){const int i=edge(std::llabs(loop[k]));f[k]=loop[k]>0?i+1:-(i+1);}
+            mesh.facets.append(f);}
+        if(missing)return fail("Contact-angle listing refers to a missing vertex or edge");
+        QHash<QByteArray,AnglePoint> normals;
+        for(const auto &[id,n]:data.edges){const auto it=eIndex.constFind(id);if(it==eIndex.cend())continue;mesh.edgeOnWall[it.value()]=true;
+            const auto &e=mesh.edges[it.value()];const auto &a=mesh.vertices[e[0]],&b=mesh.vertices[e[1]];
+            normals.insert(key({0.5*(a.x+b.x),0.5*(a.y+b.y),0.5*(a.z+b.z)}),n);}
+        for(const auto &[id,n]:data.vertices){const auto it=vIndex.constFind(id);if(it==vIndex.cend())continue;mesh.vertexOnWall[it.value()]=true;normals.insert(key(mesh.vertices[it.value()]),n);}
+        // The audit's interior point: the centroid of the listed body's vertices.
+        AnglePoint interior;for(const auto &p:mesh.vertices){interior.x+=p.x;interior.y+=p.y;interior.z+=p.z;}
+        const double count=double(mesh.vertices.size());interior={interior.x/count,interior.y/count,interior.z/count};
+        int misses=0;
+        r.estimates=estimateContactAngles(mesh,[&](const AnglePoint &p){const auto it=normals.constFind(key(p));
+            if(it==normals.cend()){++misses;return AnglePoint{NAN,NAN,NAN};}
+            const auto n=it.value();const double l=std::sqrt(n.x*n.x+n.y*n.y+n.z*n.z);return AnglePoint{n.x/l,n.y/l,n.z/l};},interior);
+        r.missingNormals=misses;out.append(r);
+    }
     return out;
 }
 }

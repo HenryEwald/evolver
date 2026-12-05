@@ -1817,9 +1817,19 @@ without an end, 1 accepted, 2 rejected, 4 nonfinite, and Results shows a
 *rejected* outcome and Hessian polish rows. The user's `check_increase`
 state is saved in `gui_polish_guard` and restored; after an error or Stop
 (`gui_polish_active` 1) the next `fluid_solve` or `fluid_hessian_polish` restores it
-first, or run `fluid_hessian_restore`. Gap-energy, prism, Zero (vane) and film
-studies, and triple junctions above linear order, skip it with a warning
-(plan 2026-12-05 step 3). MCP `set_study` exposes the same optional
+first, or run `fluid_hessian_restore`; Results shows **Restore check_increase**
+(`fluid.hessian_restore`, explicit and recorded in History) whenever the
+published `gui_polish_active` is 1, with or without a report. Gap-energy,
+prism, Zero (vane) and film studies, and triple junctions above linear order,
+skip it with a warning (plan 2026-12-05 step 3). A Lagrange `fluid_solve`
+converts to `quadratic` before its first mesh operation and back with
+`lagrange 2` after its last, since the engine refuses refinement (ERROR 2199)
+and vertex averaging in the Lagrange model. **Update report** also lists the
+contact mesh (`contactAngleCommand`, after `fluid_report()` in the same
+redirected block) and adds each plane or sphere wall's second-order contact
+angle: the two-ring quadratic fit on linear meshes, the six-node patch tangent
+on quadratic ones, with its spread; other wall types and the Lagrange model
+say why it is unavailable. MCP `set_study` exposes the same optional
 `convergence_iterations` field; the default adds no document JSON key.
 
 Study's **Conjugate-gradient approach** checkbox and MCP `set_study`'s boolean `conjugate_gradient` field control the same optional setting.

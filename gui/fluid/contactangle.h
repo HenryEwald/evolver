@@ -2,7 +2,8 @@
 // Plan 2026-12-05 R7: second-order contact-angle estimators, ported from the
 // audit script planning/fluid/validation/mesh-audit/angle_est.py and checked
 // against it on the audit's plane and sphere walls (validation/2026-12-05-step-3).
-// Pure geometry on a triangulated surface; not yet wired into Results.
+// Pure geometry on a triangulated surface. Results reads it through the
+// explicit listing in report.h (contactAngleCommand, parseContactAngles).
 //   facet  the flat facet beside each contact edge (what fluid_report reads; O(h));
 //   fit    linear meshes: least-squares quadratic fit of the free surface over
 //          the two-ring of each contact vertex, through the vertex (O(h^2));

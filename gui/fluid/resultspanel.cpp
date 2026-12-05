@@ -164,6 +164,21 @@ QWidget *Shell::buildFluidResults() {
         vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
         connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
         auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled());stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
+        // Plan 2026-12-05 step 3: an error or Stop inside the generated
+        // Hessian polish leaves the user's check_increase changed. The
+        // published gui_polish_active says so without a report; the restore
+        // is the generated procedure, run explicitly through History.
+        if(!historical&&engine&&Fluid::polishGuardPending(engine->stateValues)) {
+            const auto *spec=Actions::find("fluid.hessian_restore");
+            const auto restoreCapability=Actions::availability(*spec,publishedValues(),haveEngineState());
+            if(!fluidResults) {
+                auto pending=new QLabel(Fluid::polishGuardWarning);pending->setObjectName("fluidResultsGuardPending");pending->setWordWrap(true);layout->addWidget(pending);
+            }
+            auto restore=new QPushButton("Restore check_increase");restore->setObjectName("fluidResultsRestoreGuard");layout->addWidget(restore);
+            restore->setEnabled(restoreCapability.usable()&&matched&&engine->ready&&!engine->busy()&&engine->inputContext().isEmpty()&&fluidResultsPending.isEmpty());
+            restore->setToolTip(!restoreCapability.usable()?restoreCapability.explanation:!matched?"Apply this design before restoring":"Explicit fluid_hessian_restore() through History");
+            connect(restore,&QPushButton::clicked,this,[this,spec]{dispatch(spec->commandTemplate,"Fluid Results");});
+        }
         const QString reportReason=unknown?unknownReason:Fluid::reportPrerequisite(facts);
         const QString workReason=unknown?unknownReason:Fluid::virtualWorkPrerequisite(facts);
         const QString stabilityReason=unknown?unknownReason:Fluid::stabilityPrerequisite(facts);
@@ -188,7 +203,13 @@ QWidget *Shell::buildFluidResults() {
     return tabs;
 }
 bool Shell::updateFluidReport() {
-    return submitFluidResults(Actions::find("fluid.report")->commandTemplate,"report");
+    // Plan 2026-12-05 R7: the second-order angle listing rides in the same
+    // explicit, redirected report block; generated datafiles are unchanged.
+    QString command=Actions::find("fluid.report")->commandTemplate;
+    const auto model=publishedValues().value("model_type").toString();
+    if(generatedStudy&&!generatedStudy->reportWalls.isEmpty()&&(model=="linear"||model=="quadratic"))
+        command+="; "+Fluid::contactAngleCommand(*generatedStudy,model=="quadratic");
+    return submitFluidResults(command,"report");
 }
 bool Shell::runFluidResultsAction(const QString &id,const QString &offset) {
     if(id=="fluid.stability") {
@@ -255,6 +276,10 @@ void Shell::finishFluidResults(const QString &outcome) {
             const auto report=Fluid::parseReport(text);
             if(report.errors.isEmpty()&&report.bodies.size()==generatedStudy->bodyNames.size()) {
                 fluidResults=Fluid::toPhysical(*generatedStudy,engine->stateValues,report);fluidResultsStatus="Explicit report";
+                if(fluidResultsOperation=="report") {
+                    QString why;const auto angles=Fluid::parseContactAngles(text,*generatedStudy,&why);
+                    Fluid::addContactAngles(*fluidResults,*generatedStudy,angles,publishedValues().value("model_type").toString(),angles.isEmpty()?why:QString());
+                }
                 fluidResultsSource=Fluid::ReportSource{design.id, design.name, design.sha256Hex(), design.units, QDateTime::currentDateTime(), engine->session, engine->stateGeneration, engine->stateRevision};
                 fluidHistoricalReport.reset();
                 if(fluidResultsOperation=="virtual_work") {
@@ -278,6 +303,9 @@ void Shell::finishFluidResults(const QString &outcome) {
     }
 }
 void Shell::retireFluidResults() {
+    // Plan 2026-12-05 step 3: show or withdraw Restore check_increase as the
+    // published gui_polish_active changes, with or without a report.
+    if(const bool pending=engine&&Fluid::polishGuardPending(engine->stateValues);pending!=fluidGuardPendingShown){fluidGuardPendingShown=pending;renderDesignPanels();}
     if(fluidSweepActive&&(!engine||engine->session!=fluidSweepSession||engine->stateGeneration!=fluidSweepGeneration||design.sha256Hex()!=fluidSweepHash))finishFluidSweep("model changed");
     if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignPanels();}
 }

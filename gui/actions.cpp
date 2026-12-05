@@ -2564,6 +2564,11 @@ QList<ActionSpec> build()
     list.last().coverageRow="fluid.study_solve";
     list<<make("fluid.sweep","Run fluid sweep","Scripts","Run the configured generated sweep on an applied design.","fluid sweep fill continuation","commands.htm","procedure definition","model_loaded","","fluid_sweep()");
     list.last().coverageRow="fluid.study_solve";
+    // Plan 2026-12-05 step 3: an error or Stop inside the generated Hessian
+    // polish longjmps past its own restore, leaving gui_polish_active 1 and
+    // the user's check_increase changed. The generated procedure restores it.
+    list<<make("fluid.hessian_restore","Restore check_increase after polish","Scripts","Restore the check_increase setting that an interrupted generated Hessian polish saved.","fluid hessian polish guard check_increase restore","commands.htm","procedure definition","model_loaded","","fluid_hessian_restore()");
+    list.last().coverageRow="fluid.study_solve";
     list<<make("fluid.report","Update fluid report","Analysis","Explicit generated contact angle and height report.","fluid results angles","commands.htm","procedure definition","model_loaded","","fluid_report()");
     list.last().coverageRow="fluid.results";
     list<<make("fluid.virtual_work","Fluid virtual work...","Analysis","Moves the wall by +/-h, recalculates and restores; vertices are re-projected.","fluid force virtual work","commands.htm","recalc","model_loaded","",

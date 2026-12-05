@@ -1640,6 +1640,34 @@ static void appendHessianPolish(GeneratedStudy &s,const FluidDesign &d)
     }
     s.errors.append("Hessian polish found no fluid_solve command");
 }
+// Plan 2026-12-05 step 3: the engine refuses mesh operations in the Lagrange
+// model (trirevis.c 2199 refine, veravg.c 1379 vertex averaging; equiangulate
+// skips it). The Lagrange order-2 nodes are the quadratic model's vertices and
+// edge midpoints, and the two conversions keep every coordinate (model.c
+// lagrange_to_quad, quad_to_lagrange). So fluid_solve converts to quadratic
+// before its first mesh operation and back to the design's Lagrange order
+// after its last one: the final relaxation, the convergence loop, the outcome
+// record and the polish run at Lagrange order. A solve without mesh
+// operations is unchanged.
+static void applyLagrangeMeshPolicy(GeneratedStudy &s,const FluidDesign &d)
+{
+    if(d.mesh.order!="lagrange")return;
+    using Statement=Authoring::Statement;
+    static const QSet<QString> meshOperations{"mesh.refine_selected","mesh.refine","mesh.equiangulate","mesh.average","mesh.weed","mesh.areaweed"};
+    auto action=[](const QString &id,const QMap<QString,QString> &args={}){Statement a;a.authorId=Authoring::newAuthorId();a.kind=Statement::Kind::Action;a.actionId=id;a.arguments=args;return a;};
+    for(auto &command:s.program.statements) {
+        if(command.kind!=Statement::Kind::Command)continue;
+        const auto solve=s.program.variable(command.variable);
+        if(!solve||solve->name!="fluid_solve")continue;
+        int first=-1,last=-1;
+        for(int i=0;i<command.body.size();++i)if(command.body[i].kind==Statement::Kind::Action&&meshOperations.contains(command.body[i].actionId)){if(first<0)first=i;last=i;}
+        if(first<0)return;
+        const int order=s.model.settings.lagrangeOrder>0?s.model.settings.lagrangeOrder:2;
+        command.body.insert(last+1,action("model.lagrange",{{"order",QString::number(order)}}));
+        command.body.insert(first,action("model.quadratic"));
+        return;
+    }
+}
 static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptions &options) {
     if(d.study.fixedScaleWindow&&(d.study.conjugateGradient||d.study.hessianInterleave)) {
         GeneratedStudy refused;refused.errors.append("study fixed_scale_window cannot be combined with conjugate_gradient or hessian_interleave");return refused;
@@ -1755,6 +1783,7 @@ static GeneratedStudy generateEffective(const FluidDesign &d,const GenerateOptio
         else for(const auto &diagnostic:imported.diagnostics)s.errors.append("fluid report import: "+diagnostic.message);
         appendCornerUpdate(s);
         recordSolveOutcome(s,d);
+        applyLagrangeMeshPolicy(s,d);
         appendHessianPolish(s,d);
     }
     return s;

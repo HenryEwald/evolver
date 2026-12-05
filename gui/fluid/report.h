@@ -1,5 +1,6 @@
 #pragma once
 #include "generator.h"
+#include "contactangle.h"
 #include <limits>
 namespace Fluid {
 QString reportProcedureText(const GeneratedStudy &);
@@ -36,4 +37,17 @@ bool contactFolded(const ReportResult &);
 // A command block printing one "fluid_report fold wall K body B length L facets N" line per
 // report wall; existence_find appends its output to the report file.
 QString contactFoldCommand(const GeneratedStudy &);
+// Plan 2026-12-05 R7: second-order contact angles in Results. An explicit
+// listing sent after fluid_report() in the same redirected block, like
+// contactFoldCommand, so generated datafiles stay unchanged. The engine prints
+// the vertices, the edges (with the midpoint vertex when quadratic), each
+// body's facets as oriented edge loops, and, per report wall, its contact
+// edges and vertices with the wall normal the report itself uses, evaluated by
+// the engine at the chord midpoint or the vertex. Lines start "fluid_angle ",
+// which parseReport ignores. quadratic follows the published model_type; the
+// estimators have no Lagrange form, so there is no Lagrange listing.
+QString contactAngleCommand(const GeneratedStudy &, bool quadratic);
+struct ContactAngleResult { QString wall, body; AngleEstimates estimates; int missingNormals = 0; };
+// Empty with *why set when the listing is absent, incomplete or malformed.
+QVector<ContactAngleResult> parseContactAngles(const QString &text, const GeneratedStudy &, QString *why);
 }

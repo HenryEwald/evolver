@@ -119,12 +119,14 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
     auto n=[full](double value) { return std::isfinite(value)?compactNumber(QString::number(value,'g',17),full):QJsonValue(QJsonValue::Null); };
     QVector<QJsonArray> bodies,walls; QJsonObject bond;
     for(const auto &b:p.bodies) bodies.append({b.name,n(b.volume),n(b.target),n(b.pressure),n(b.height),n(b.freeArea),n(b.centroid.x),n(b.centroid.y),n(b.centroid.z)});
-    for(const auto &w:p.walls) walls.append({w.name,n(w.wettedArea),n(w.contactLength),n(w.angleMean),n(w.angleMin),n(w.angleMax),n(w.normalForce)});
+    for(const auto &w:p.walls) walls.append({w.name,n(w.wettedArea),n(w.contactLength),n(w.angleMean),n(w.angleMin),n(w.angleMax),n(w.normalForce),
+        w.secondOrder.method.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(w.secondOrder.method),n(w.secondOrder.mean),n(w.secondOrder.min),n(w.secondOrder.max),
+        w.secondOrder.unavailable.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(w.secondOrder.unavailable)});
     for(auto it=p.bond.begin();it!=p.bond.end();++it) bond[it.key()]=n(it.value());
     const int bodyCount=bodies.size(),wallCount=walls.size();
     if(bodyCount+wallCount>200) { bodies.clear(); walls.clear(); }
     QJsonObject result{{"bodies",table({"name","volume","target","pressure","height","free_area","centroid_x","centroid_y","centroid_z"},{{"name","1"},{"volume","m^3"},{"target","m^3"},{"pressure","Pa"},{"height","m"},{"free_area","m^2"},{"centroid_x","m"},{"centroid_y","m"},{"centroid_z","m"}},bodies)},
-        {"walls",table({"name","wetted_area","contact_length","angle_mean","angle_min","angle_max","normal_force"},{{"name","1"},{"wetted_area","m^2"},{"contact_length","m"},{"angle_mean","deg"},{"angle_min","deg"},{"angle_max","deg"},{"normal_force","N"}},walls)},
+        {"walls",table({"name","wetted_area","contact_length","angle_mean","angle_min","angle_max","normal_force","angle2_method","angle2_mean","angle2_min","angle2_max","angle2_unavailable"},{{"name","1"},{"wetted_area","m^2"},{"contact_length","m"},{"angle_mean","deg"},{"angle_min","deg"},{"angle_max","deg"},{"normal_force","N"},{"angle2_method","1"},{"angle2_mean","deg"},{"angle2_min","deg"},{"angle2_max","deg"},{"angle2_unavailable","1"}},walls)},
         {"body_count",bodyCount},{"wall_count",wallCount},{"tables_in_file",bodyCount+wallCount>200},{"energy",n(p.energy)},{"energy_constant",n(p.energyConstant)},
         {"bond",bond},{"units",QJsonObject{{"energy","J"},{"energy_constant","J"},{"bond","1"}}},{"warnings",QJsonArray::fromStringList(p.warnings)}};
     // Plan 2026-12-05 step 2 (catalog 1.34): how the generated solve ended, in
@@ -318,10 +320,18 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                 if(w->engineBuild().isEmpty()) { reply(failure("Engine build provenance unavailable")); return; }
                 const auto source=applied->value(id); const QString path=uniquePath(sessions,"report.txt");
                 if(!store(sessions,path,{},false,&why) || !sessions.policy.canRead(path,&why)) { reply(fileFailure(why)); return; }
-                const auto command="{ "+Actions::find("fluid.report")->commandTemplate+"; } >>> "+Actions::quoteString(path);
                 const bool full=a.value("precision")==QJsonValue("full");
                 QPointer<SessionManager> owner(&sessions);
-                runWorkspaceCommand(sessions,id,command,ctx,[&sessions,owner,w,source,path,full,reply,id,ctx](const ToolResult &run) mutable {
+                // Plan 2026-12-05 R7 (catalog 1.36): the second-order angle listing
+                // follows the report in the same block, for the published model type.
+                w->queryState([&sessions,owner,w,source,path,full,reply,id,ctx](QJsonObject published,QString stateError) mutable {
+                if(!owner) return;
+                if(!stateError.isEmpty()) { reply(failure(stateError)); return; }
+                const QString model=published.value("model_type").toString();
+                QString command="{ "+Actions::find("fluid.report")->commandTemplate;
+                if(!source.study.reportWalls.isEmpty()&&(model=="linear"||model=="quadratic")) command+="; "+Fluid::contactAngleCommand(source.study,model=="quadratic");
+                command+="; } >>> "+Actions::quoteString(path);
+                runWorkspaceCommand(sessions,id,command,ctx,[&sessions,owner,w,source,path,full,reply,id,ctx,model](const ToolResult &run) mutable {
                     if(!owner) return;
                     const auto originalReply=reply;
                     reply=[originalReply,run](ToolResult result) { if(run.structured.value("usage_recorded")==QJsonValue(false)) result.structured["usage_recorded"]=false; originalReply(result); };
@@ -330,13 +340,16 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     if(!w || w->generation()!=source.generation) { reply(failure("Model changed during report")); return; }
                     QString why; QFile file(path);
                     if(!sessions.policy.canRead(path,&why) || !file.open(QIODevice::ReadOnly) || file.size()>16*1024*1024) { reply(failure("Cannot read bounded report file: "+why)); return; }
-                    const auto report=Fluid::parseReport(QString::fromUtf8(file.readAll()));
+                    const auto reportText=QString::fromUtf8(file.readAll());
+                    const auto report=Fluid::parseReport(reportText);
+                    QString angleError; const auto angles=Fluid::parseContactAngles(reportText,source.study,&angleError);
                     if(!report.errors.isEmpty() || report.bodies.size()!=source.study.bodyNames.size()) { reply(failure("Incomplete generated report: "+report.errors.join("; "))); return; }
-                    w->queryNumericalState([&sessions,owner,w,source,report,full,path,reply,id,ctx](QJsonObject state,QString error) {
+                    w->queryNumericalState([&sessions,owner,w,source,report,full,path,reply,id,ctx,angles,angleError,model](QJsonObject state,QString error) {
                         if(!owner) return;
                         if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
                         if(!error.isEmpty() || !w || w->generation()!=source.generation) { reply(failure(error.isEmpty()?"Model changed during report":error)); return; }
                         auto p=Fluid::toPhysical(source.study,state,report); p.warnings.append(source.study.warnings); p.warnings.removeDuplicates();
+                        Fluid::addContactAngles(p,source.study,angles,model,angles.isEmpty()?angleError:QString());
                         if(state.value("detail_truncated").toBool()) p.warnings.append("Published state detail was truncated; unavailable values are null.");
                         auto result=physical(p,full,source.design.units.system=="dimensionless");
                         const auto moments=bodyMomentTable(source.study,state,true,source.design.units.system=="dimensionless");
@@ -370,7 +383,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         auto compact=meta; compact.remove("state"); compact.remove("moments"); result["provenance"]=compact;
                         reply({result,"Generated fluid report",QJsonArray{link(csv,"text/csv"),link(sidecar,"application/json"),link(path,"text/plain")},false});
                     });
-                },20,"results_get"); return;
+                },20,"results_get");
+                }); return;
             }
             if(!generated->contains(id) || !generated->value(id).design.sameDocument(*d)) {
                 (*generated)[id]={*d,toolStudy(*d,ctx),-1,{},{}};
