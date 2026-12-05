@@ -1,0 +1,150 @@
+# Design mesh and Results implementation plan
+
+5 December 2026. Start on `claude/sleepy-mendel-tq3jau`. The audit contains
+the measurements, reproduction commands and numerical references. Each
+step below can ship separately. The first implementation session should
+finish steps 1 and 2 before changing solver defaults. [Audit handoff](2026-12-04-design-mesh-audit-handoff.md)
+
+## 1. Correct corner wetted area and energy
+
+Start in the contact loop of `gui/fluid/generator.cpp` that emits
+`wetting_` and `wetted_area_`. Reconstruct the oriented boundary of the
+wetted face from the liquid, the contact loops and the shared fixed seam.
+For a fully wetted circular cap rim, add its signed disk area to the
+engine's area quantity and −σ cos θ times that area to the wetting
+energy quantity. Use model units after scaling. A dry rim contributes
+zero. Count a shared rim once per wetted face and liquid. Carry the
+orientation through holes. Where a seam is partially wetted or moves,
+mark the correction unresolved until the actual boundary arc is known.
+Do not infer a whole disk from a wall pair merely touching.
+
+Keep the correction in the generated model so command-line energies,
+reports, Results and sweeps agree. Use the quantity `volconst` field for
+constant offsets. Verify load, parameter edits, sweep and dump/reload
+behavior. If the engine evaluates a coefficient only at load, arrange
+runtime weighting of the area contribution before exposing the correction
+for adjustable tensions and angles.
+
+**Gate.** On the 09 seed, A changes from −1.568193583884 to
+1.573399069706, ΔE is −π/√2 and ΔV is zero to 1e−10. At 60°, check
+ΔE = −π/2 on identical coordinates. At 90°, area still changes and
+wetting energy does not. Exercise reversed loop order, a dry rim and
+an isolated disk drop. Compare the generated result with an independently
+closed wetted cap. Review affected template bytes on the pinned kit.
+
+## 2. Make Results show how the solve ended (R1, R6, R7)
+
+Trace the generated convergence loop through `gui/fluid/results.cpp` and
+`resultspanel.cpp`. Expose the engine's iteration count, cap, stop reason,
+volume residual and available mesh/step diagnostics. Record an explicit
+stop reason in generated output when the count alone is ambiguous. Old
+datafiles lacking diagnostics should show that the outcome is unknown.
+Preserve the engine as numerical authority and route model changes
+through the shared dispatcher.
+
+Use matched observations over a window: energy, contact radius or wetted
+area, height or junction position, plus constraint residuals. Distinguish
+a capped run, a collapsed step, a rejected Newton move and convergence
+at a stated mesh tolerance. Separate warnings about mesh quality from
+physical nonexistence. For angles, validate the second-order estimator
+against the audit's plane and sphere fits before extending it to other
+wall types. Show angle spread beside the mean.
+
+**Gate.** Template 10 default must expose the slow stop at E = 2.26084
+with ring z = 0.30073; the refined reference run gives 0.11625. Templates
+09 and 17 hit the limit even though their later behavior differs. The
+75° tube can have a zero step at a nearly stationary contact span.
+Check the Results route with older generated files and current files.
+
+## 3. Enable guarded high-order statics (R0, R2, R5, R8)
+
+Review and apply the [prototype patch](validation/mesh-audit/r0-r2-prototype.patch)
+in an implementation worktree. Split the header/import change from the
+solver policy. Cover quadratic and Lagrange order, authoring round-trip,
+keyword coverage, and actual engine loading without `-q`. For eligible
+smooth models expose the polish as opt-in. Use two line-searched steps
+and guarded Newton moves. Preserve the user's previous guard state,
+including on errors. Report rejection and restore the best validated
+coordinates. Verify design serialization with the flag absent and set.
+
+Keep triple-junction models linear in the automatic route. Fixing only
+the junction endpoints made the quadratic Newton step work on 12, but
+pinning alters the problem. For gap energy, `k 0` changes engine state
+where assigning `gap_constant := 0` does not. Restore the previous gap
+value, relax and measure with the original energy before accepting any
+experimental result. Keep zero-vane and prism designs outside the
+automatic polish until individually validated.
+
+**Gate.** Load high-order 05 and compare pressure, volume and energy with
+the audit's reference. Exercise a 12 rejection and a 17 gap-energy
+exclusion. Compare complete generator bytes on the pinned Windows kit.
+The original prototype passed 10,760 checks, and the updated patch
+passed 10,765 with the same fixture export enabled. All 28 historical
+Linux failures also occur without the patch.
+
+## 4. Add material-junction diagnostics and improve the lens seed (R9)
+
+Use `gui/fluid/designchecks.cpp` and its `DesignCheck` records for material
+and topology diagnostics. Bind by phase identity and pairwise interface,
+including ambient. For each phase i, compute Sᵢ = σⱼₖ − σᵢⱼ − σᵢₖ in
+common units. Report complete spreading for positive Sᵢ and a marginal
+case near zero within declared input precision. For a strict tension
+triangle compute the three through-phase Neumann angles (handoff R9).
+Report missing, nonfinite or nonpositive tensions as unresolved. Repeat
+the check for sweep values that alter a tension.
+
+Measure seed angles only where generated oriented geometry is available.
+Project the three incident facet rays into the edge-normal plane and
+sort by azimuth. Assign the intervening sector to the common phase.
+Length-weight summaries, preserve reflex sectors and report extremes.
+Flag mismatch against the chosen angular tolerance and report normalized
+force imbalance. Keep the material check usable before geometry exists.
+Add a coaxial three-interface Young–Laplace seed as a separate change
+after the diagnostic works. Fall back to the existing seed when geometric
+assumptions or root checks fail.
+
+**Gate.** Equal tensions give 120° per phase. Test a triangle just inside,
+at and beyond degeneracy. Template 10 has S_oil = −7.25 mN/m, with target
+water/oil/air angles 161.34°/50.89°/147.77° and seed sectors
+92.93°/92.93°/174.13°. Permuting IDs must preserve the phase labels.
+Compare the new seed against E = 1.98932801033, volumes, ring and floor
+geometry over two levels. The existing full ladder gives 1.989502184
+then 1.989370169. Track iterations saved to reach comparable accuracy.
+
+## 5. Keep geometric warnings and mesh repairs evidence-based (R4, R10, R11)
+
+A Concus–Finn advisory can report the margin θ₁ + θ₂ + 2α − 180° for a
+known wetted seam with liquid-side opening 2α. Distinguish below-threshold
+and marginal cases. Validate the warning on a straight wedge before enabling
+it for curved seams. The 09 finite ring stalled at 45°, 50° and 60° with
+Bo = 1; at Bo = 0 the 45° wall angles were 45.045–45.104°. Keep the warning
+informational. Template 17 has a smooth wall and a finite 30° drop of
+span about 1.961. Exclude smooth surfaces, dry corners and unidentified
+phase-wall pairs from this check.
+
+For mesh repairs, first identify the collapsing elements on 15 and
+measure area/edge ratios, Euler characteristic, volume and contact
+membership before and after each operation. The earlier unrestricted
+weed changed topology. Test topology-preserving maintenance independently
+before changing the zero-vane schedule. For accuracy-driven seeding,
+match target volume first, then compare observables at two levels.
+
+## 6. Reduce step cost after physics gates pass (R3)
+
+Specialize emitted gravity and tension methods for genuinely fixed
+parameters. Keep runtime and swept parameters live. Test the zero,
+axis-aligned and general-vector cases separately. On identical meshes
+compare energy components, body pressures and volume residuals before
+timing per-step cost. Keep a general-form reference for each specialization.
+
+## Validation and delivery
+
+Follow root and directory AGENTS.md, CLAUDE.md, GUI_PLAN.md and the current
+GUI planning decisions. For changed Design-format keys, actions or MCP
+behavior, follow the repository's Evolver MCP upkeep guidance. Run unit
+logic plus the affected native real-window verification routes (templates,
+physics, Results, walls, multiphase or sweeps as applicable). Run CLI
+smoke and the affected datafiles. Use the pinned Windows toolchains for
+native deliverables and verify each copy to bin/ with cmp. Keep raw logs
+and build trees outside commits. Record commands, exact pass/fail counts,
+energy errors and residuals. Push only the named branch, without a PR.

@@ -90,6 +90,8 @@ schedule and the emitted energy terms**, not the mesh topology:
     any step that raises the energy (`src/hessian.c:339`). R0 and a guarded
     polish (R2/R8) were prototyped in the generator (§10).
 
+Implementation sequence and acceptance gates: [Design mesh implementation plan](2026-12-05-design-mesh-implementation-plan.md).
+
 ## How the comparison was run
 
 - **Build.** Linux headless CLI (`cmake -DEVOLVER_HEADLESS=ON`, GCC 13,
@@ -400,7 +402,7 @@ Reading the table:
   against +1.6e-3 in 112 s by default. The seed starts away from the target
   volume (R4), and the drop has three rotational zero modes about the sphere
   centre.
-- **The quadratic triple junction has a wrong Hessian.** The double
+- **The quadratic triple junction rejects full Newton steps.** The double
   bubble's quadratic Hessian shows 1–4 negative directions from the
   one-step state, and after one seek it is positive definite, yet Newton
   steps must still be cut 10–50× (open item 9). Bare `hessian` diverges and `hessian_seek` stalls
@@ -620,7 +622,7 @@ engine **without `-q`**:
   The failures predate the prototype. All shipped templates are linear
   with polish off. Keep their pinned-kit baselines. The updated patch
   checks the newly emitted quadratic header and the exact opt-in solve
-  commands on template 05. The Linux and Windows unit executables are
+  commands on template 05. With the added checks the matched Windows run passed 10,765/10,765 in 312 suites. The original Linux prototype alone ran 312 suites, 10,718 passed and 28 failed (the historical run included the scratch regeneration driver). The Linux and Windows unit executables are
   scratch logic builds. Neither was copied to `bin/`.
   Applying the patch also needs `.claude/skills/evolver-mcp-upkeep` (new
   design-format key).
@@ -751,6 +753,17 @@ Newton direction and its near-null modes still need testing.
 Run `python3 $A/junction_hessian_fd.py bin/evolver /path/to/12.dmp`
 using the shared pre-pinning dump above.
 
+The full constrained Newton direction gives a second diagnostic. Reload
+the unpinned state, repeat `g 1; hessian_seek; hessian_seek`, then use
+`hessian_menu` items 1, 2, 3 once. Restore with 7 before each move
+(4) along that same direction. With signed scales ±0.002 and scale zero,
+centered differences give slope −6.08241e−5 and curvature +6.42804e−5.
+The local parabola predicts scale 0.9462 (also 0.9462 at ±0.005).
+The measured energy goes from 5.724999068 at zero to 5.724995469 at
+0.1, then 5.725672758 at one. A full step exceeds the interval where
+the local quadratic model predicts energy well. A cut step by itself
+cannot establish an incorrect Hessian entry.
+
 ### 14. Finite wall drop on the elliptic tube
 
 Template 17 supports a bounded partial-wetting drop at 30° in the
@@ -781,12 +794,64 @@ from 2 to 3 gives spans 1.961743 → 1.960963 at 30° and
 1.118313 → 1.115624 at 75°. The degree-three energies are −4.34713615
 and 57.96013072. Both fits have positive minimum Hessian eigenvalues
 in their coefficient basis (0.001956 and 0.004104). Increasing quadrature
-from 32 to 48 points per coordinate changes each span by less than 2e−7.
-This establishes a finite local minimum within the trial family. Global
-minimality and stability to arbitrary symmetry-breaking variations remain open.
+from 32 to 48 points per coordinate changes each span by less than 3e−7.
+This establishes a finite local minimum within the trial family. A whole-drop calculation also tests 12 symmetry-breaking modes in the
+footprint and free surface. The smallest curvatures were +0.39658 at
+30° and +0.78415 at 75°, with odd gradient norms below 6e−15.
+Global minimality and perturbations outside the tested space remain open.
 
 Reproduce with `python3 $A/elliptic_drop_ritz.py 30 3 48`, then change
 30 to 75. The template has σ = 72.75, Bo = 0 and V = 0.2.
+
+### 15. Two-layer continuation and refinement from above
+
+The independent shooting calculation gives E = 1.98932801033 with
+residual 1.89e−15. Start from the shipped 10 default and immediately
+repeat `g 50; V; u; hessian_seek`. This omits the 40 preliminary
+seek-first cycles in §8, so the two cycle-100 readings differ.
+Refine once after cycle 500 and repeat the same maintenance cycle.
+
+| State | Facets | E | Relative error | Floor r | Triple r | Triple z |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Default | 12,488 | 2.260836607 | +13.65% | 0.622200 | 0.514634 | 0.300728 |
+| Cycle 100 | 12,488 | 2.032817942 | +2.186% | 0.724349 | 0.602110 | 0.176888 |
+| Cycle 300 | 12,488 | 1.989532160 | +0.01026% | 0.783352 | 0.699620 | 0.116443 |
+| Cycle 500 | 12,488 | 1.989502184 | +0.00876% | 0.783356 | 0.699690 | 0.116365 |
+| Refined, cycle 100 | 49,952 | 1.989370169 | +0.00212% | 0.783233 | 0.699455 | 0.116247 |
+
+The signed energy error fell by a factor of 4.13 on refinement. Both
+final volumes were 0.348265589169 (target 0.34826558916938311) and
+the pressures were 2.54607125 and 1.53666927. Energy still drifted
+1.44e−6 over coarse cycles 480–500. Treat this as convergence at the
+mesh-error scale. The run recorded 471 indefinite-Hessian warnings
+(indices 1–2), so these energy and geometry checks do not certify inertia.
+
+As an independent ladder, use `g 20; u; V; g 20` on the unrefined
+generated seed. After 220 cycles E = 1.990136381 (3,084 facets).
+One refinement and 60 cycles gave 1.989509804 (12,336 facets).
+Both starting schedules approach the same reference from above.
+
+Reproduce the main ladder by keeping the procedure definitions and
+initial `fluid_solve` line in `lens-continuation.cmd`. Replace the
+remainder starting at its first `eigenprobe 0` with:
+
+```evolver
+for (kk:=1; kk<=500; kk+=1) {g 50; V; u; hessian_seek; cen(); ring()};
+r;
+for (kk:=1; kk<=100; kk+=1) {g 50; V; u; hessian_seek; cen(); ring()};
+q
+q
+```
+
+The initial 38 triple edges also give a fixture for R9. For each edge,
+project the three opposite facet vertices into the plane normal to the
+edge, relative to its first endpoint. Sort the three rays by azimuth.
+The phase common to a pair of consecutive interfaces owns the included
+sector. This preserves reflex angles. The seed's length-weighted
+water/oil/air sectors were 92.93°/92.93°/174.13°. At cycle 200 of the
+independent seed ladder they were 161.85°/50.41°/147.74°. The normalized
+mean tension imbalance fell from 0.405 to 0.0031 (norm of the vector sum
+of tension-weighted unit rays divided by the sum of tensions).
 
 ## Limitations of the Design page and tools
 
@@ -1180,8 +1245,7 @@ each), and 1:1:2 on both sides of the spreading threshold.
    further seek picks a step scale that halves (0.086, 0.044, 0.022) and the
    energy falls only linearly (3.8e-4, 1.6e-4, 6.7e-5). On the sessile drop
    the same seeks pick scale 1.0 and converge quadratically (ΔE 2.6e-4,
-   2.5e-6, about 1e-14). A positive-definite Hessian whose Newton step must
-   be cut 10–50× is a wrong Hessian, not an indefinite one. A shared
+   2.5e-6, about 1e-14). The short seeks motivated the derivative and finite-step checks in §13. A shared
    interface alone is not the cause: the quadratic bubble in drop (two
    bodies, one shared interface, no triple junction) takes the full Newton
    step and then moves only at the 1e-10 level. Ruled out so far:
@@ -1199,11 +1263,9 @@ each), and 1:1:2 on both sides of the spreading threshold.
 10. Implement R7 in C++ against `angle_est.py`. The fit is checked on
     planes (01, 06) and spheres (07); the drop on a sphere and the
     revolved and prism walls are not checked yet.
-11. Two-layer (10): mostly done (§8, +0.71 % at cycle 100 and still
-    falling). A
-    400-cycle `g 50; V; u; hessian_seek` continuation from the §8 state was
-    started; finish it, then refine once and check that E approaches
-    1.98933 from above. Then build R9's Neumann check.
+11. Closed for the energy and shape refinement check (§15). R9 has a
+    phase-sector diagnostic and fixtures in the implementation plan.
+
 
 ## Reproduce
 
