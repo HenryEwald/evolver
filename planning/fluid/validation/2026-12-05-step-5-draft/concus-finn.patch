@@ -1,0 +1,158 @@
+diff --git a/gui/fluid/junctionchecks.h b/gui/fluid/junctionchecks.h
+index dc31c87..f4742fd 100644
+--- a/gui/fluid/junctionchecks.h
++++ b/gui/fluid/junctionchecks.h
+@@ -9,6 +9,7 @@
+ // available once generation has produced geometry.
+ #include "fluiddesign.h"
+ #include "generator.h"
++#include "geometry.h"
+ #include <QMap>
+ namespace Fluid {
+ struct MaterialJunction {
+@@ -59,4 +60,23 @@ SeedJunctions seedJunctionSectors(const FluidDesign &, const GeneratedStudy &);
+ // more than toleranceDegrees (length-weighted mean or any extreme).
+ QStringList seedJunctionWarnings(const FluidDesign &, const GeneratedStudy &, double toleranceDegrees = 15);
+ constexpr double SeedJunctionToleranceDegrees = 15;
++
++// Concus-Finn corner advisory (plan 2026-12-05 step 5, audit handoff R11).
++// A wetted seam is a straight line where one liquid lies on two planar wall
++// faces that meet; opening is the liquid-side dihedral angle 2 alpha. The
++// margin theta_1 + theta_2 + 2 alpha - 180 is negative when no corner
++// meniscus exists and the liquid can wick along the corner. Curved seams,
++// smooth surfaces, dry corners and phase-wall pairs without a declared angle
++// are not reported; curved seams are not validated yet.
++struct WettedSeam {
++    Id liquid, fluid;                 // liquid feature and its fluid
++    Id wall[2];                       // wall features of the two faces (may be equal)
++    QString wallName[2];
++    double theta[2] = {NAN, NAN};     // degrees
++    double opening = NAN;             // liquid-side 2 alpha, degrees
++    double margin = NAN;              // theta_1 + theta_2 + 2 alpha - 180, degrees
++    double precision = 0;             // declared precision of the two angles
++    Vec3 from, to;                    // the shared seam segment (SI)
++};
++QVector<WettedSeam> wettedSeams(const FluidDesign &, const QVector<Solid> &);
+ }
+diff --git a/gui/fluid/junctionchecks.cpp b/gui/fluid/junctionchecks.cpp
+index bbf13ee..647d0eb 100644
+--- a/gui/fluid/junctionchecks.cpp
++++ b/gui/fluid/junctionchecks.cpp
+@@ -1,4 +1,5 @@
+ #include "junctionchecks.h"
++#include "constraintrole.h"
+ #include "evaluator.h"
+ #include "vecmath.h"
+ #include <QRegularExpression>
+@@ -326,4 +327,82 @@ QStringList seedJunctionWarnings(const FluidDesign &d, const GeneratedStudy &s,
+     }
+     return out;
+ }
++
++QVector<WettedSeam> wettedSeams(const FluidDesign &d, const QVector<Solid> &solids)
++{
++    QVector<WettedSeam> out;
++    Evaluator e(d);
++    for (const auto &liquid : solids) {
++        if (liquid.role != Role::Liquid) continue;
++        const auto *feature = d.feature(liquid.feature);
++        if (!feature) continue;
++        double extent = 0;
++        Vec3 centre{0, 0, 0};
++        int count = 0;
++        for (const auto &f : liquid.faces) for (const auto &l : f.loops) for (auto p : l.points) { centre = centre + p; ++count; }
++        if (!count) continue;
++        centre = centre * (1.0 / count);
++        for (const auto &f : liquid.faces) for (const auto &l : f.loops) for (auto p : l.points) extent = std::max(extent, norm(p - centre));
++        const double tolerance = std::max(extent, 1e-12) * 1e-8;
++        // Planar liquid faces lying wholly on one planar wall face.
++        struct Wetted { const Face *face; const Face *wall; Id wallFeature; Vec3 outward; };
++        QVector<Wetted> wetted;
++        for (const auto &f : liquid.faces) {
++            if (f.surface.type != SurfaceType::Plane || f.loops.isEmpty()) continue;
++            for (const auto &wall : solids) {
++                if (wall.role != Role::Wall) continue;
++                for (const auto &w : wall.faces) {
++                    if (w.surface.type != SurfaceType::Plane) continue;
++                    bool on = true;
++                    for (const auto &l : f.loops) for (auto p : l.points) on &= onConstraintFace(p, w, tolerance);
++                    if (!on) continue;
++                    Vec3 n = unit(f.outward);
++                    if (dot(centre - f.loops[0].points.value(0), n) > 0) n = n * -1; // away from the liquid
++                    wetted << Wetted{&f, &w, wall.feature, n};
++                    break;
++                }
++                if (!wetted.isEmpty() && wetted.last().face == &f) break;
++            }
++        }
++        for (int a = 0; a < wetted.size(); ++a)
++            for (int b = a + 1; b < wetted.size(); ++b) {
++                const auto &x = wetted[a], &y = wetted[b];
++                if (x.wall == y.wall) continue;
++                const double c = dot(x.outward, y.outward);
++                if (std::fabs(c) > 1 - 1e-12) continue; // parallel faces: no seam, or a smooth continuation
++                // The two liquid faces must share an edge: two common loop points.
++                QVector<Vec3> shared;
++                for (const auto &l : x.face->loops) for (auto p : l.points) {
++                    bool found = false;
++                    for (const auto &m : y.face->loops) for (auto q : m.points) found |= norm(p - q) <= tolerance;
++                    bool repeated = false;
++                    for (auto s : shared) repeated |= norm(s - p) <= tolerance;
++                    if (found && !repeated) shared << p;
++                }
++                if (shared.size() < 2) continue;
++                WettedSeam s;
++                s.liquid = liquid.feature; s.fluid = feature->fluid;
++                const Id walls[2] = {x.wallFeature, y.wallFeature};
++                bool known = true;
++                for (int k = 0; k < 2; ++k) {
++                    s.wall[k] = walls[k];
++                    const auto *w = d.feature(walls[k]);
++                    s.wallName[k] = w ? w->name : walls[k];
++                    const auto angle = std::find_if(d.angles.cbegin(), d.angles.cend(), [&](const ContactAngle &a) { return a.fluid == feature->fluid && a.wall == walls[k]; });
++                    if (angle == d.angles.cend()) { known = false; break; }
++                    const auto v = e.value(angle->degrees, nullptr);
++                    if (!v || !std::isfinite(*v)) { known = false; break; }
++                    s.theta[k] = *v;
++                    s.precision += declaredPrecision(angle->degrees, *v);
++                }
++                if (!known) continue; // an unidentified phase-wall pair
++                s.opening = 180 - std::acos(std::clamp(c, -1.0, 1.0)) * 180 / M_PI;
++                s.margin = s.theta[0] + s.theta[1] + s.opening - 180;
++                s.precision += 1e-9;
++                s.from = shared[0]; s.to = shared[1];
++                out << s;
++            }
++    }
++    return out;
++}
+ }
+diff --git a/gui/fluid/designchecks.cpp b/gui/fluid/designchecks.cpp
+index 3aec540..cc42658 100644
+--- a/gui/fluid/designchecks.cpp
++++ b/gui/fluid/designchecks.cpp
+@@ -104,6 +104,24 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
+         if(std::none_of(d.angles.cbegin(),d.angles.cend(),[&](const ContactAngle &a){return a.wall==wall->id&&a.fluid==f.fluid;}))add(DesignCheck::Info,"theta_unvalidated","Nonwetting liquids in channels are outside the validated range.",wall->id);
+     }
+     if(shapes>1&&invalid.isEmpty()){QStringList errors;for(const auto &pair:fluidShapeOverlaps(d,&errors))add(DesignCheck::Error,"shapes_overlap","Only one starting shape can solve at a time",pair.first,"suppress_older","Suppress the older shape");}
++    // Concus-Finn corner advisory on straight wetted seams (plan 2026-12-05
++    // step 5): information only, validated on a straight wedge.
++    if(!d.angles.isEmpty()&&std::any_of(d.features.cbegin(),d.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Wall;})
++       &&std::any_of(d.features.cbegin(),d.features.cend(),[](const Feature &f){return !f.suppressed&&f.role==Role::Liquid;})){
++        auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
++        QSet<QString> seen;
++        if(errors.isEmpty())for(const auto &s:wettedSeams(d,solids)){
++            const auto *liquid=d.feature(s.liquid);
++            const QString walls=s.wall[0]==s.wall[1]?s.wallName[0]:s.wallName[0]+" and "+s.wallName[1];
++            const QString margin=QString("θ₁ + θ₂ + 2α − 180° = %1° (%2° + %3° + %4° − 180°)").arg(s.margin,0,'f',2).arg(s.theta[0],0,'g',6).arg(s.theta[1],0,'g',6).arg(s.opening,0,'f',2);
++            QString message;
++            if(s.margin< -s.precision)message="Concus-Finn: "+liquid->name+" has no corner meniscus where it wets "+walls+" at a "+QString::number(s.opening,'f',2)+"° corner; "+margin+". The liquid can wick along this corner.";
++            else if(s.margin<=s.precision)message="Concus-Finn: "+liquid->name+" is at the corner-wicking threshold where it wets "+walls+" at a "+QString::number(s.opening,'f',2)+"° corner; "+margin+", within the angle precision ±"+QString::number(s.precision,'g',3)+"°.";
++            else continue;
++            if(seen.contains(message))continue;seen.insert(message);
++            add(DesignCheck::Info,s.margin< -s.precision?"concus_finn":"concus_finn_marginal",message,s.liquid);
++        }
++    }
+     if(!exact&&!gravity&&!symmetry)return checks;
+     auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
+     if(!errors.isEmpty())return checks;
