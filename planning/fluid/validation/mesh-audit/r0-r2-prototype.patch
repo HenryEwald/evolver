@@ -158,3 +158,33 @@ index ac4071e..0ad5bdc 100644
              // 21p: the default method names.
              {"length_method_name",{"length_method_name"}},{"area_method_name",{"area_method_name"}},
              {"volume_method_name",{"volume_method_name"}},
+diff --git a/gui/tests/test_generatorgradient.cpp b/gui/tests/test_generatorgradient.cpp
+index 6a91e0d8..2bccdece 100644
+--- a/gui/tests/test_generatorgradient.cpp
++++ b/gui/tests/test_generatorgradient.cpp
+@@ -41,6 +41,25 @@ UNIT_SUITE(generatorGradient)
+         }
+         u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact template SHA256: "+info.resource+" "+QString::fromLatin1(QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()));
+     }
++    // Pin the bytes introduced by the opt-in quadratic polish independently
++    // of platform-specific floating-point text in the mesh.
++    QFile plate(":/fluid/templates/05-plate-bridge.fe");
++    u.check(plate.open(QIODevice::ReadOnly),"polish fixture opens");
++    auto design=readDesignFile(plate.readAll()).design;
++    u.check(design.has_value(),"polish fixture parses");
++    if(design) {
++        design->mesh.order="quadratic";
++        design->study.hessianPolish=true;
++        const auto study=generate(*design);
++        u.check(study.errors.isEmpty(),"quadratic polish generates");
++        QByteArray commands;
++        for(const auto &line:emitDatafile(study).split('\n'))
++            commands+=line.split('/').first().trimmed()+'\n';
++        u.check(commands.contains("\nsymmetric_content\neverything_quantities\n"),
++                "quadratic header emits named quantities");
++        u.check(commands.contains("\ncheck_increase on;\nhessian_seek 1;\nhessian_seek 1;\nhessian;\nhessian;\ncheck_increase off;\n"),
++                "polish emits two bounded seeks and two guarded Newton steps");
++    }
+     // Seed card: fluid shapes split wall chords after each equiangulate, refine and weed.
+     for(const auto &info:templateLibrary()) {
+         QFile file(info.resource); if(!file.open(QIODevice::ReadOnly)) continue; const auto parsed=readDesignFile(file.readAll()); if(!parsed.design) continue;

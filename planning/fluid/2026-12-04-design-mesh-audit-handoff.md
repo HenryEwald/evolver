@@ -609,14 +609,19 @@ engine **without `-q`**:
   hundred gradient steps before the polish (§6, R4). A one-step converge is
   not a safe default for every design: R2 still needs the relax step, or an
   automatic fallback when the seek scale stays below 1.
-- **Unit tests.** The full `evolver-gui-unit` run (offscreen, logic only,
-  not a graphics check) had, at 209 of about 310 suites, failed only the 13
-  `fluidSiEmissionCompatibility` hash checks finished: 313 suites, 10 719 passed, 28 failed. The 15 failures inspected are all byte baselines that the patch changes by design (`generatorGradient` exact template SHA256 for 01–15, `fluidZeroVaneEquivalence` fixture bytes); the other 13 were not inspected. Those designs are linear without `hessian_polish`, so the
-  prototype's code paths do not run for them. The likely cause is the
-  Linux float formatting difference noted in §1. Confirm on the pinned
-  Windows kit before relying on it. A test that loads a quadratic design
-  in the engine, and the keyword coverage files (`authoring/coverage.csv`,
-  where `everything_quantities` is not yet listed), are still to add.
+- **Unit tests.** The original prototype passed all 10,760 checks in
+  312 suites on Windows with the pinned Qt 6.8.3 / MinGW-w64 GCC 13.1 kit.
+  On Linux Qt 6.4.2, a matched unpatched control reproduced all 28
+  historical failing hashes byte for byte: 13 `fluidSiEmissionCompatibility`
+  cases (01–03 and 05–14), 14 `generatorGradient` cases (01–03 and
+  05–15), and the finite `fluidZeroVaneEquivalence` fixture. The latter's
+  Linux normalized hash is
+  `f36cea4e04c8f3e8ea190f4a11c50c6d7ad4c88c02f614b73689bf6f2849a916`.
+  The failures predate the prototype. All shipped templates are linear
+  with polish off. Keep their pinned-kit baselines. The updated patch
+  checks the newly emitted quadratic header and the exact opt-in solve
+  commands on template 05. The Linux and Windows unit executables are
+  scratch logic builds. Neither was copied to `bin/`.
   Applying the patch also needs `.claude/skills/evolver-mcp-upkeep` (new
   design-format key).
 
@@ -656,6 +661,132 @@ final step scale is a cheap detector:
 - Results could flag "step scale collapsed" when the final scale is below
   about 1e-4 of its typical value. It costs nothing and would have flagged
   both bad cases.
+
+### 12. Tank ring angle sweep and corner-energy correction
+
+On the same Linux 2.70a CLI, set both tank angles before `fluid_solve`.
+Run `mesh-jam.cmd` up to its first `q`,
+then `check_increase on; k 0`, three seeks, `eigenprobe 0`, two Newton
+steps, and `k 1; g 20; fluid_report()`. Energies below use the shipped
+reference for wetted area. Both Newton steps were rejected in every run.
+
+| Equal wall angles | Default E (2,000 steps each) | E after final relaxation | Negative modes after seeks | Final wall 3 angles |
+| ---: | ---: | ---: | ---: | ---: |
+| 45° | 1.642341 | 1.613529 | 19 | 7.09–76.12° |
+| 50° | 1.774730 | 1.729224 | 28 | 1.62–152.93° |
+| 60° | 2.029458 | 1.967039 | 52 | 21.24–94.93° |
+
+The supercritical controls still stall. This experiment does not support
+attributing the stall to the equal-angle threshold. The end cap is the
+vertical plane y = 0 and its circular rim has finite length. The usual
+unbounded straight wedge is a local geometric comparison. Equality is
+the marginal case. Keep proposed R11 advisory pending independent
+validation. For a future warning, evaluate the liquid-side interior
+opening 2α and both angles through the same liquid on the same wetted
+seam. Distinguish a negative margin θ₁ + θ₂ + 2α − 180° from equality
+within the input tolerance.
+
+Holding the angle fixed and varying transverse gravity gave a stronger
+control. At Bo = 0 the 45° ring had index zero, accepted both Newton
+moves, retained volume 0.600000 and gave wall angles 45.045–45.104°.
+The side contact's axial coordinate y ranged only from 0.462800 to
+0.462886. At 60° the zero-g ring also accepted both moves and gave
+59.588–59.754° (index 2 before the moves). At Bo = 0.25 both angles
+rejected Newton twice. The side-wall ranges widened to 23.35–49.23°
+and 46.72–66.81°, respectively. Transverse gravity changes the ring
+around its circumference. A zero-gravity 45° ring is a direct control
+against diagnosing this finite rim from the contact angle alone.
+
+**Limitation 15.** In `gui/fluid/generator.cpp` the contact loop uses
+`wetText` for both `wetting_` (line 830) and `wetted_area_` (837).
+Close the oriented boundary of each wetted face before emitting these
+quantities. For this annular cap the omitted outer rim contributes
++A₀ = πR². A disk bounded entirely by the moving line gets zero offset.
+Sum signed contributions once per face and liquid, counting holes with
+opposite orientation. Apply only to known fully wetted fixed seams.
+Partial seams require integration between their moving endpoints.
+
+Tested on the 09 seed with R = 1. Set
+`wetted_area_Water_Tank_0.volconst := pi` and
+`wetting_Water_Tank_0.volconst := -tension_Water*cos(theta_Water_Tank*pi/180)*pi`,
+then `recalc`. Area changed from −1.568193583884 to 1.573399069706,
+total E from 1.998089576579 to −0.223351892500, and volume stayed
+0.416204605151. At the previously reported −0.980 the corrected area
+is 2.162. Use the engine quantity offsets for both solve and report.
+Refresh the energy offset when a sweep changes angle or tension.
+
+### 13. Quadratic double bubble junction controls
+
+Run `fluid_solve; hessian_seek; hessian_seek; M 2; g 2` on 12 with
+`-q`, then dump once. Reload that dump separately for every row.
+Use `foreach edge ee where valence==3`. Fix `vertex[ee.midv]` for
+midpoints, or `foreach ee.vertex vv where vv.id != ee.midv do fix vv`
+for endpoints. Iterating all three quadratic edge vertices fixes both.
+After pinning, run `g 1` to initialize pressures, enable
+`check_increase`, take two seeks, probe zero and take one Newton step.
+
+| Fixed vertices | Seek scales | Newton result | Final E |
+| --- | --- | --- | ---: |
+| None | 0.575785, 0.145937 | rejected | 5.72499906768 |
+| 36 midpoints | 0.783346, 0.454650 | rejected | 5.72498112114 |
+| 36 endpoints | 1.00510, 1.01590 | accepted | 5.72497920111 |
+| All 72 | 1.00005, 1.00012 | accepted | 5.72498632712 |
+
+Every probe returned index zero. Both final volume residuals were below
+6e−12. Fixing endpoints alone removes the failure on this state while
+leaving the quadratic midpoints mobile. This narrows open item 9 to
+directions involving endpoint motion or its coupling to other degrees of
+freedom. Pinning alters the variational problem. Retain R8 for production.
+
+An independent Cartesian check fixes all but one endpoint and its
+adjacent midpoint. Freeze the two pressures after one gradient step,
+turn normal projection off, and dump the 6 × 6 Hessian of the resulting
+energy E − p₁V₁ − p₂V₂. Central mixed energy differences on the same
+coordinates test both diagonal blocks and their coupling. At step 3e−6,
+maximum absolute differences divided by the largest entry of each block
+were 6.55e−6 (endpoint), 4.51e−6 (midpoint) and 2.17e−5 (coupling).
+At 3e−5 they were 6.81e−4, 4.37e−4 and 4.57e−4. This single-edge check
+supports the assembled Cartesian derivatives. The constrained, projected
+Newton direction and its near-null modes still need testing.
+Run `python3 $A/junction_hessian_fd.py bin/evolver /path/to/12.dmp`
+using the shared pre-pinning dump above.
+
+### 14. Finite wall drop on the elliptic tube
+
+Template 17 supports a bounded partial-wetting drop at 30° in the
+numerical tests. The first seven cycles sampled an elongating transient.
+Use `th := 30; recalc; fluid_solve`, then repeat `g 200; V; u` 100
+times. Repeat independently at 75°. Measure the contact-line span as
+`max(vertex where on_constraint 1,z)-min(vertex where on_constraint 1,z)`.
+Quantities below are immediately after mesh maintenance.
+
+| Angle | Cycle | E | Contact span |
+| ---: | ---: | ---: | ---: |
+| 30° | 0 | −3.683645 | 1.647004 |
+| | 7 | −3.878460 | 1.691708 |
+| | 50 | −4.322638 | 1.959809 |
+| | 100 | −4.326800 | 1.960522 |
+| 75° | 0 | 57.969438 | 1.112784 |
+| | 7 | 57.969647 | 1.114732 |
+| | 50 | 57.962777 | 1.115093 |
+| | 100 | 57.964213 | 1.115134 |
+
+At cycle 100 the volume residuals relative to the target 0.2 were
+−3.00e−6 and +1.27e−5 in absolute volume units. The 75° final step
+scale was zero. For an independent check, minimize the continuum free
+area minus cos θ times the actual elliptic wall area at exactly fixed
+volume. The Ritz surface uses two reflection planes and a free contact
+footprint around one end of the ellipse. Increasing polynomial degree
+from 2 to 3 gives spans 1.961743 → 1.960963 at 30° and
+1.118313 → 1.115624 at 75°. The degree-three energies are −4.34713615
+and 57.96013072. Both fits have positive minimum Hessian eigenvalues
+in their coefficient basis (0.001956 and 0.004104). Increasing quadrature
+from 32 to 48 points per coordinate changes each span by less than 2e−7.
+This establishes a finite local minimum within the trial family. Global
+minimality and stability to arbitrary symmetry-breaking variations remain open.
+
+Reproduce with `python3 $A/elliptic_drop_ritz.py 30 3 48`, then change
+30 to 75. The template has σ = 72.75, Bo = 0 and V = 0.2.
 
 ## Limitations of the Design page and tools
 
@@ -962,6 +1093,20 @@ and the default stops on the way.
   touches the liquid. A Design check could flag wall features that no
   liquid contacts.
 
+**Design check specification.** At a valence-three material junction,
+identify the three distinct phases and their pairwise tensions in common
+units. Require finite positive values. For each phase i compute
+Sᵢ = σⱼₖ − σᵢⱼ − σᵢₖ. Positive Sᵢ favors a film of i between j and k.
+Zero within tension uncertainty is the degenerate limit. In either case
+flag the assumed three-interface seed. For a strict triangle compute
+the angle through i as acos[(σⱼₖ² − σᵢⱼ² − σᵢₖ²)/(2σᵢⱼσᵢₖ)].
+Compare against the oriented seed sectors in a plane perpendicular to
+each junction tangent, weighted by segment length. Show sector ranges,
+angle residuals and the phase labels. Report a zero-length edge or
+missing tension as indeterminate. Re-evaluate for tension sweeps.
+Fixtures should include the 10 tensions above, equal tensions (120°
+each), and 1:1:2 on both sides of the spreading threshold.
+
 ### R10. Make the zero-vane relax loop able to finish
 
 - Separate the energy test from the mesh-quality test, and report which one
@@ -989,15 +1134,9 @@ and the default stops on the way.
    10, 13, 16 and 17, and quadratic polish for 04, 12 and 13 (§1, §5).
    Gap-energy templates need `k 0`, not `gap_constant := 0`
    ([`gap-off-hessian.cmd`](validation/mesh-audit/gap-off-hessian.cmd)).
-   Probable answers, still to confirm: 09 uses θ = 45° on both walls of a
-   90° corner, exactly the Concus–Finn critical angle (θ < 90° − α wicks;
-   `reference/collicott-guide/ch14-16-stability-critical-wetting.md`), so
-   its corner meniscus has no bounded form. Reruns at 60° and 50°
-   (`jamgap.cmd` with the angles set first) were started, not read. 17's
-   drop keeps elongating along the tube: 7 cycles of `g 200; V; u` lower E
-   −3.684 → −3.878 with no sign of stopping and the scale collapsing to
-   1e-7 inside each cycle. Proposed R11: a Concus–Finn check for every
-   wall pair the liquid touches (θ1 + θ2 ≤ 180° − 2α).
+   The equal-angle tests are complete (§12). At both 50° and 60° the
+   solve capped and both Newton steps were rejected. R11 remains an
+   advisory candidate. The 17 axial-span follow-up is in §14.
 2. Done after the first handoff: `bridge_gravity_ref.py` gives true
    references for rows 05 and 06. They agree with the converged quadratic
    values to 1e-9 and 3e-6.
@@ -1053,14 +1192,10 @@ and the default stops on the way.
    `hessian_diff on` would compare with a difference Hessian but refuses
    constrained quantities (ERROR 3902). Suspect the second derivatives at
    the triple-junction edges and their midpoints, where the normal-motion
-   projection is ambiguous. Next: compare the Hessian with finite
-   differences of the gradient outside the engine (dump coordinates, perturb
-   one triple-junction midpoint, `recalc`, read forces), or test a quadratic
-   double bubble whose triple-junction midpoints are fixed. The linear Hessian on
-   the same mesh is fine, and pinning rigid motions does not help. Candidates: triple-junction edge midpoints under
-   `hessian_normal`, `symmetric_content` with `everything_quantities` on a
-   shared facet, the pole fans. Try `hessian_normal off`, a geodesic seed,
-   and a hand-made quadratic double bubble.
+   projection is ambiguous. The four controlled pinning runs in §13 isolate the
+   failure to directions involving junction endpoint motion. The
+   midpoint-only test still fails. A constrained finite-difference
+   comparison at a mobile endpoint remains open.
 10. Implement R7 in C++ against `angle_est.py`. The fit is checked on
     planes (01, 06) and spheres (07); the drop on a sphere and the
     revolved and prism walls are not checked yet.
