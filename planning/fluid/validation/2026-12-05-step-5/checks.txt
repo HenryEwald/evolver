@@ -42,3 +42,75 @@ Baseline (f553acb, before any step-5 change)
       V 1.5702935 wetA = wetB 3.1031 (the draft table: 4.13776 → 4.13776, E 1.611821).
     90° 30/30: C75 zext 57.6508 E -4.412340455; C80 zext 60.8661 E -4.534292984,
       rmax 0.2553, still growing (the draft table: 57.65 → 60.87, wicks).
+
+5b. Template 15 (R10), CLI only (bin/evolver -p1), no source change
+  r10/zv-trace.cmd: the draft trace with mstat's divisions guarded (ratio -1 when the
+    minimum is 0). zv_collapse.dmp is written at iteration 0, right after
+    fluid_prepare(0.8) (the area minimum is already below 1e-8).
+    Ran the full 2000-iteration relax without the draft's "Division by zero in mstat":
+    it 0   chi 0 V 1.17279875233 E 5.70712503773 amin 1.605e-09 aratio 2.116e6 lratio 4.638e3
+    it 1800 (after maintenance) E 5.69626468879 aratio 1.112e8 lratio 7.802e5 facets 3858
+    it 2000 E 5.69511304026 amin 0 lratio 1.174e9 scale 0; converged 0, change 0; 7 min 42 s.
+  Wall membership: print sum(vertex,on_constraint 1) = 1947 = vertex_count (global
+    constraint); sum(vertex,hit_constraint 1) = 37.
+  sheet.cmd (hit_constraint, 200 iterations, u every 20):
+    it 0   wall sheet 43 facets, min area 1.449e-03; free 3851 facets, min 1.605e-09
+    it 50  wall sheet 201 facets, min 1.449e-03; free min 3.060e-10
+    it 150 free min 2.065e-14, scale 1.395e-06
+    it 200 free min 0, scale 0 (energy 5.705209919 frozen from it 150)
+  small2.cmd (facets below 1e-4 of the largest area):
+    it 0:   35 facets, rho 0.1881-0.1944, z -0.0018-0.0059, 0 with a wall-hit vertex,
+            5 touching a vane line, min area 1.605e-09
+    it 150: 63 facets, rho 0.1862-0.2179, z -0.0025-0.0058, 0 wall, 10 vane, min 2.065e-14
+    facet 3: edges 2.585e-3/8.697e-3/1.128e-2, area 3.171e-07, constraints zv_lock_1 zv_lock_2
+      on the facet, its edges and its vertices.
+    ring.cmd: 105 vertices with |z| < 0.01, 67 of them at rho < 0.25; min rho 0.0863.
+  ops.sh: r10/ops-table.txt (columns: operation, after 0 / 1 / 100 iterations, chi, V, E,
+    area and edge ratios, vane-1/vane-2 vertices, facets, small facets off/on a vane).
+    V, vertex_average and raw_vertex_average move nothing (V and E identical to 12 digits).
+    u switches 3 edges, then 0, 0.
+  xsolve.tmpl (instrumented fluid_relax; the same logic as seamprogram.cpp):
+    default (xsolve0, STALLSTOP 0): prepare 137 s, E 5.70712503773
+      relax  it 2000 converged 0 E 5.69511304026 change 0 energy test 1 mesh test 0
+             zero-scale blocks 17, longest run 40 iterations; 472 s
+      polish it 1500 converged 0 E 5.63929591378 change 5.666e-06 energy test 0 mesh test 0
+             area ratio 6.915e7, facets 3746, chi 0; total 711.6 s
+      FLUID_SEAM_AUDIT,W4 ring,0,0,0,4380.4099987,69152531.9812,1.1743220898e-08,1500,0,
+        5.66568998342e-06,0,0,0,4,1.31397e-05,2,3746,5.6139116789
+    stall stop (xsolve1, STALLSTOP 1): identical to the default to 12 digits; the stop
+      never fired.
+    first energy pass (xsolve2): relax it 160 E 5.70469459424 aratio 7.166e12;
+      polish it 940 E 5.64219301936 aratio 1.516e10.
+    normal motion throughout (xsolve3, cap 6000, no separate polish):
+      it 500 5.64262889467, 1000 5.63039903305, 2000 5.61667230415, 3000 5.59976646316,
+      4000 5.5761481482, 5000 5.57446226524, 6000 5.57399905257 (change 5.1e-09)
+      converged 0, chi 0, V error 3.08e-11, 956 s
+      FLUID_SEAM_AUDIT,W4 ring,0,0,1,1159690.07986,19903024305.3,3.0813516664e-11,6000,0,
+        5.12489249453e-09,0,0,18,4,4.83011e-06,3,3440,5.60948901516
+      (degenerate 1, fluid_audit_wall 18: free vertices in a vane window plane).
+  No generated schedule or template byte changed.
+
+5c. Volume-matched lens seed (R4), measured and reverted
+  r4-volume-match.patch on the 5a tree; template 10 regenerated with the scratch regen
+  driver at study.refinements 1 and 2; lens-solve.cmd; bin/evolver -p1 -x.
+  fluidLensSeed with the patch: 17 passed, 2 failed (floor radius 0.784413475786 and
+  ring height against the unmatched solve), as expected for a moved seed.
+  shipped lens  SEED E 1.9881374047 V1 0.346613641571 V2 0.347151477275 (target 0.348265589169)
+                floor_r 0.7831963896 ring_r 0.6993831721 ring_z 0.1162027623
+    R1 SOLVE E 1.9895801834 steps 1 reason 1 P1 2.547067528 P2 1.537871251 facets 12488
+       floor_r 0.7831482429 ring_r 0.6996391334 ring_z 0.1164074064, 9.3 s
+    R2 SOLVE E 1.98938303595 steps 1 reason 1 P1 2.546467139 P2 1.536923042 facets 49952
+       floor_r 0.7830717827 ring_r 0.6993295738 ring_z 0.1163928473, 42.6 s
+    (both equal to the step-4 records)
+  matched lens  SEED E 1.99406345566 V1 0.348265589181 V2 0.348265589169
+                floor_r 0.7844134758 ring_r 0.7003042909 ring_z 0.1165591969
+    R1 SOLVE E 1.98957948905 steps 1 reason 1 P1 2.544526699 P2 1.537305986 facets 12488
+       floor_r 0.7835162050 ring_r 0.6996136808 ring_z 0.1166270136, 8.2 s
+    R2 SOLVE E 1.98938359046 steps 1 reason 1 P1 2.544230203 P2 1.536547542 facets 49952
+       floor_r 0.7834221579 ring_r 0.6993007265 ring_z 0.1166170063, 39.1 s
+  Against E_ref 1.98932801033: shipped +2.5217e-4 / +5.5026e-5; matched +2.5148e-4 / +5.5580e-5.
+  Times shared the machine with the template-15 runs.
+  The patch was reverted (git checkout gui/fluid/lensseed.cpp gui/fluid/generator.h).
+
+Final application tree = the 5a tree (5b and 5c change no application source), so the
+5a full-suite run above is the step-5 unit result.

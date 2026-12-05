@@ -1,0 +1,42 @@
+// Instrumented copy of the generated fluid_relax (seamprogram.cpp) for plan
+// 2026-12-05 step 5 (R10). STALLSTOP 1 adds the zero-scale stop.
+xstall := STALLSTOP; fluid_relax_stalled := 0;
+procedure xrelax ( integer maxit ) {
+  local it, olde, lastmaint, zrun, zmax, zblocks, energyok, meshok;
+  it := 0; lastmaint := -1000; fluid_relax_converged := 0; fluid_relax_stalled := 0;
+  zrun := 0; zmax := 0; zblocks := 0; energyok := 0; meshok := 0;
+  do {
+    if it-lastmaint >= 100 and (min(facet,area) <= 1e-12 or
+       max(edge where not fixed,length) > 10*min(edge where not fixed,length) or
+       max(facet,area) > 100*min(facet,area)) then {
+      fluid_meshmaint(); lastmaint := it;
+      if fluid_topo_failed then { break; };
+    };
+    olde := total_energy;
+    g 10; it += 10;
+    if breakflag != 0 then { break; };
+    if scale == 0 then { zrun += 10; zblocks += 1; if zrun > zmax then { zmax := zrun }; } else { zrun := 0 };
+    if it imod 20 == 0 then { u; };
+    fluid_relax_change := abs(total_energy-olde)/(1+abs(total_energy));
+    energyok := fluid_relax_change < 1e-7;
+    meshok := min(facet,area) > 1e-12 and max(edge where not fixed,length) <= 10*min(edge where not fixed,length) and max(facet,area) <= 100*min(facet,area);
+    if energyok and it-lastmaint >= 30 and meshok then { fluid_relax_converged := 1; break; };
+    if xstall and zrun >= 100 then { fluid_relax_stalled := 1; break; };
+  } while it < maxit;
+  fluid_relax_iterations := it;
+  printf "XRELAX normal %d it %d converged %d stalled %d E %.12g change %.3e energyok %d meshok %d zeroblocks %d longestzero %d aratio %.3e facets %d chi %d\n",
+    normal_motion, it, fluid_relax_converged, fluid_relax_stalled, total_energy, fluid_relax_change, energyok, meshok, zblocks, zmax,
+    (min(facet,area) > 0 ? max(facet,area)/maximum(min(facet,area),1e-300) : -1), facet_count, fluid_topo_chi;
+}
+t0 := clock;
+fluid_prepare(0.8);
+printf "XPREP E %.12g V %.12g t %.1f\n", total_energy, body[1].volume, clock-t0;
+xrelax(2000);
+printf "XT relax %.1f\n", clock-t0;
+if not fluid_relax_converged then { normal_motion on; xrelax(1500); normal_motion off; };
+printf "XT polish %.1f\n", clock-t0;
+fluid_sectorcheck();
+fluid_audit_print();
+printf "XEND E %.12g V %.12g target %.12g verr %.3e t %.1f\n", total_energy, body[1].volume, body[1].target, abs(body[1].volume-body[1].target)/body[1].target, clock-t0;
+q
+q

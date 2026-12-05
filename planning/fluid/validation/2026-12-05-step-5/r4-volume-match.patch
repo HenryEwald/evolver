@@ -1,0 +1,113 @@
+diff --git a/gui/fluid/generator.h b/gui/fluid/generator.h
+index c21345c..30e7633 100644
+--- a/gui/fluid/generator.h
++++ b/gui/fluid/generator.h
+@@ -52,7 +52,10 @@ struct GeneratedStudy {
+     double requestedBaseBond = 0;
+     // Plan 2026-12-05 step 4: the coaxial lens seed replaced the stacked
+     // cylinders (applied), or why it did not; the solved lens in model units.
+-    struct LensSeed { bool applied = false; QString why; double energy = NAN, floorR = NAN, ringR = NAN, ringZ = NAN; };
++    // Step 5 (R4): the meshed seed volumes after matching, the factors the
++    // lens volumes were scaled by to reach them, and the re-solves it took.
++    struct LensSeed { bool applied = false; QString why; double energy = NAN, floorR = NAN, ringR = NAN, ringZ = NAN;
++                      double meshedVolume[2] = {NAN, NAN}, volumeScale[2] = {1, 1}; int matchPasses = 0; };
+     LensSeed lensSeed;
+     bool prismContacts = false; // a contact on a prism wall (plan 2026-12-05 step 3: no automatic polish)
+     QSet<QString> runtimeParameters; // exact declared user parameters, never generated controls
+diff --git a/gui/fluid/lensseed.cpp b/gui/fluid/lensseed.cpp
+index 6995911..60cc54c 100644
+--- a/gui/fluid/lensseed.cpp
++++ b/gui/fluid/lensseed.cpp
+@@ -7,6 +7,7 @@
+ #include "vecmath.h"
+ #include <algorithm>
+ #include <array>
++#include <QHash>
+ namespace Fluid {
+ namespace {
+ constexpr int Steps = 2000;          // RK4 steps per meridian
+@@ -288,19 +289,71 @@ QString applyLensSeed(const FluidDesign &d, GeneratedStudy &study)
+     // Map every seed vertex by its place on the stacked cylinders.
+     const double cx = o1.x / L0, cy = o1.y / L0, eps = 1e-9 * R;
+     QVector<QVector<QString>> moved;
+-    for (const auto &v : study.model.vertices) {
+-        const double x = v.coordinates.value(0).toDouble() - cx, y = v.coordinates.value(1).toDouble() - cy, z = v.coordinates.value(2).toDouble() - z0;
+-        const double r = std::hypot(x, y);
+-        double nr, nz;
+-        if (std::fabs(r - R) <= eps && z >= -eps && z <= h1 + eps) { const double s = std::clamp(z / h1, 0.0, 1.0) * lens.wa.length; nr = lens.wa.rAt(s); nz = std::fabs(z) <= eps ? 0 : lens.wa.zAt(s); }
+-        else if (std::fabs(z - h1) <= eps && r <= R + eps) { const double s = std::clamp(r / R, 0.0, 1.0) * lens.wo.length; nr = lens.wo.rAt(s); nz = lens.wo.zAt(s); }
+-        else if (std::fabs(r - R) <= eps && z > h1 && z <= h1 + h2 + eps) { const double s = (1 - (z - h1) / (h2 + R)) * lens.oa.length; nr = lens.oa.rAt(s); nz = lens.oa.zAt(s); }
+-        else if (std::fabs(z - h1 - h2) <= eps && r <= R + eps) { const double s = std::clamp(r / (h2 + R), 0.0, 1.0) * lens.oa.length; nr = lens.oa.rAt(s); nz = lens.oa.zAt(s); }
+-        else return "a seed vertex is off the stacked cylinders";
+-        const double c = r > 0 ? x / r : 1, sn = r > 0 ? y / r : 0;
+-        const Vec3 q{cx + nr * c, cy + nr * sn, z0 + nz};
+-        if (!std::isfinite(q.x + q.y + q.z)) return "nonfinite mapped vertex";
+-        moved << QVector<QString>{QString::number(q.x, 'g', 17), QString::number(q.y, 'g', 17), QString::number(q.z, 'g', 17)};
++    auto map = [&](const LensSolution &lens) -> QString {
++        moved.clear();
++        for (const auto &v : study.model.vertices) {
++            const double x = v.coordinates.value(0).toDouble() - cx, y = v.coordinates.value(1).toDouble() - cy, z = v.coordinates.value(2).toDouble() - z0;
++            const double r = std::hypot(x, y);
++            double nr, nz;
++            if (std::fabs(r - R) <= eps && z >= -eps && z <= h1 + eps) { const double s = std::clamp(z / h1, 0.0, 1.0) * lens.wa.length; nr = lens.wa.rAt(s); nz = std::fabs(z) <= eps ? 0 : lens.wa.zAt(s); }
++            else if (std::fabs(z - h1) <= eps && r <= R + eps) { const double s = std::clamp(r / R, 0.0, 1.0) * lens.wo.length; nr = lens.wo.rAt(s); nz = lens.wo.zAt(s); }
++            else if (std::fabs(r - R) <= eps && z > h1 && z <= h1 + h2 + eps) { const double s = (1 - (z - h1) / (h2 + R)) * lens.oa.length; nr = lens.oa.rAt(s); nz = lens.oa.zAt(s); }
++            else if (std::fabs(z - h1 - h2) <= eps && r <= R + eps) { const double s = std::clamp(r / (h2 + R), 0.0, 1.0) * lens.oa.length; nr = lens.oa.rAt(s); nz = lens.oa.zAt(s); }
++            else return "a seed vertex is off the stacked cylinders";
++            const double c = r > 0 ? x / r : 1, sn = r > 0 ? y / r : 0;
++            const Vec3 q{cx + nr * c, cy + nr * sn, z0 + nz};
++            if (!std::isfinite(q.x + q.y + q.z)) return "nonfinite mapped vertex";
++            moved << QVector<QString>{QString::number(q.x, 'g', 17), QString::number(q.y, 'g', 17), QString::number(q.z, 'g', 17)};
++        }
++        return {};
++    };
++    if (const auto why = map(lens); !why.isEmpty()) return why;
++    // Plan 2026-12-05 step 5 (audit handoff R4): the faceted seed holds less
++    // than the smooth lens. Re-solve with the volumes scaled by the deficit
++    // until the meshed volumes match the targets, so the solve starts at its
++    // target volume. The floor is the plane z = z0 and carries no facets, so
++    // the divergence form about a point on it closes both bodies.
++    auto meshed = [&]() {
++        QHash<Authoring::AuthorId, int> index;
++        for (int k = 0; k < study.model.vertices.size(); ++k) index.insert(study.model.vertices[k].authorId, k);
++        QHash<Authoring::AuthorId, const Authoring::Edge *> edges;
++        for (const auto &edge : study.model.edges) edges.insert(edge.authorId, &edge);
++        QHash<Authoring::AuthorId, const Authoring::Facet *> facets;
++        for (const auto &facet : study.model.facets) facets.insert(facet.authorId, &facet);
++        auto point = [&](const Authoring::AuthorId &id) {
++            const auto &m = moved[index.value(id)];
++            return Vec3{m[0].toDouble() - cx, m[1].toDouble() - cy, m[2].toDouble() - z0};
++        };
++        std::array<double, 2> volume{0, 0};
++        for (int b = 0; b < 2; ++b)
++            for (const auto &ref : study.model.bodies[b].boundary) {
++                const auto *facet = facets.value(ref.target);
++                if (!facet) return std::array<double, 2>{NAN, NAN};
++                QVector<Vec3> loop;
++                for (const auto &e : facet->boundary) {
++                    const auto *edge = edges.value(e.target);
++                    if (!edge) return std::array<double, 2>{NAN, NAN};
++                    loop << point(e.reversed ? edge->head : edge->tail);
++                }
++                double v = 0;
++                for (int k = 1; k + 1 < loop.size(); ++k) v += dot(loop[0], cross(loop[k], loop[k + 1])) / 6;
++                volume[b] += ref.reversed ? -v : v;
++            }
++        return volume;
++    };
++    const double target[2] = {p.vLower, p.vUpper};
++    LensProblem matched = p;
++    for (int pass = 0; pass < 4; ++pass) {
++        const auto v = meshed();
++        study.lensSeed.meshedVolume[0] = v[0]; study.lensSeed.meshedVolume[1] = v[1];
++        if (!(v[0] > 0 && v[1] > 0)) return "meshed lens volume";
++        if (std::fabs(v[0] - target[0]) <= 1e-9 * target[0] && std::fabs(v[1] - target[1]) <= 1e-9 * target[1]) break;
++        matched.vLower *= target[0] / v[0]; matched.vUpper *= target[1] / v[1];
++        const auto again = solveLens(matched);
++        if (!again.ok) return "volume-matched lens: " + again.why;
++        if (const auto why = map(again); !why.isEmpty()) return why;
++        study.lensSeed.volumeScale[0] = matched.vLower / p.vLower; study.lensSeed.volumeScale[1] = matched.vUpper / p.vUpper;
++        study.lensSeed.matchPasses = pass + 1;
+     }
+     // The lens is wider than the seed: keep it clear of every other wall face.
+     QStringList errors;

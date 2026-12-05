@@ -1,11 +1,15 @@
 // Plan 2026-12-05 step 5 (R10): traced relax on template 15.
 mlabel := 0; tit := 0;
 procedure mstat ( ) {
-  local chi;
+  local chi, amin, amax, lmin, lmax, ar, lr;
   chi := sum(vertex where not fixed,valence > 0)-sum(edge,not fixed)+facet_count;
+  amin := min(facet,area); amax := max(facet,area);
+  lmin := min(edge where not fixed,length); lmax := max(edge where not fixed,length);
+  ar := -1; lr := -1;
+  if amin > 0 then { ar := amax/amin };
+  if lmin > 0 then { lr := lmax/lmin };
   printf "MSTAT %d it %d chi %d V %.12g E %.12g amin %.3e amax %.3e lmin %.3e lmax %.3e aratio %.3e lratio %.3e wall %d vane1 %d vane2 %d facets %d scale %.3e\n",
-    mlabel, tit, chi, body[1].volume, total_energy, min(facet,area), max(facet,area), min(edge where not fixed,length), max(edge where not fixed,length),
-    max(facet,area)/min(facet,area), max(edge where not fixed,length)/min(edge where not fixed,length),
+    mlabel, tit, chi, body[1].volume, total_energy, amin, amax, lmin, lmax, ar, lr,
     sum(vertex, on_constraint 1), sum(vertex, on_constraint zv_plane_1), sum(vertex, on_constraint zv_plane_2), facet_count, scale;
 }
 procedure smallf ( ) {
