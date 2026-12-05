@@ -443,6 +443,11 @@ struct ModelSettings {
     // 21l: `symmetric_content`: body volumes use the symmetric form of the
     // divergence integrand (doc/datafile.htm#symmetric_content).
     bool symmetricContent=false;
+    // `everything_quantities`: every energy, volume and content becomes a
+    // named quantity at load, like the -q option (src/lexinit.c sets
+    // option_q).  Quadratic symmetric content needs it (ERROR 1038,
+    // src/filmq.c).
+    bool everythingQuantities=false;
     // 21n: `constraint_tolerance` (a vertex satisfies a level-set constraint
     // within it; engine default 1e-12) and `scale_limit` (the upper bound of
     // the iteration's scale factor; engine default 1): constant expressions,

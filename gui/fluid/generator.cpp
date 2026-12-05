@@ -795,6 +795,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         return out;
     out.model.settings.order=d.mesh.order;if(d.mesh.order=="lagrange")out.model.settings.lagrangeOrder=2;
     out.model.settings.symmetricContent=true;out.model.settings.gravityConstant="0";
+    // Plan 2026-12-05 step 3 (R0): quadratic and Lagrange symmetric content
+    // needs named quantities at load (ERROR 1038, src/filmq.c); the header
+    // switch does what -q does, so the offered orders load as written.
+    out.model.settings.everythingQuantities=d.mesh.order!="linear";
     out.model.settings.metricView.interpBdryParam = std::any_of(contacts.cbegin(), contacts.cend(), [](const Contact &c) {
         return !c.boundaries.isEmpty();
     });

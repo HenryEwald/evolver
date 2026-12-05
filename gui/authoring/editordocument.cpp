@@ -1395,7 +1395,7 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
             value.viewTransformColors==old.viewTransformColors &&
             value.surfaceDimension==old.surfaceDimension && value.keepMacros==old.keepMacros &&
             value.keepOriginals==old.keepOriginals && value.loadLibraries==old.loadLibraries &&
-            value.symmetricContent==old.symmetricContent &&
+            value.symmetricContent==old.symmetricContent && value.everythingQuantities==old.everythingQuantities &&
             value.constraintTolerance==old.constraintTolerance && value.scaleLimit==old.scaleLimit &&
             value.gravityConstant==old.gravityConstant && value.legacyEnergies==old.legacyEnergies &&
             value.physicalSettings==old.physicalSettings && value.mobilityTensor==old.mobilityTensor &&

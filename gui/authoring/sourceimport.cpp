@@ -547,7 +547,7 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"conducting_knot_energy","data.legacy_energies"},
         {"metric","data.metric"},{"klein_metric","data.metric"},{"conformal_metric","data.metric"},
         {"view_transforms","data.symmetry"},{"view_transform_generators","data.symmetry"},
-        {"swap_colors","data.symmetry"},{"symmetric_content","data.element_qualifiers"},
+        {"swap_colors","data.symmetry"},{"symmetric_content","data.element_qualifiers"},{"everything_quantities","data.element_qualifiers"},
         {"area_fixed","data.element_qualifiers"},
         {"spring_constant","data.physical_settings"},{"gap_constant","data.physical_settings"},
         {"temperature","data.physical_settings"},{"merit_factor","data.physical_settings"},
@@ -1824,6 +1824,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             // is refused by the reader (DATAFILE ERROR 2101, measured).
             if(first=="symmetric_content" && fields.size()==1) {
                 settings.symmetricContent=true; settingLink(0,"symmetric_content"); continue;
+            }
+            // EVERYTHING_QUANTITIES_ (src/lexinit.c): sets option_q.
+            if(first=="everything_quantities" && fields.size()==1) {
+                settings.everythingQuantities=true; settingLink(0,"everything_quantities"); continue;
             }
             // 21p: LENGTH_METHOD_NAME_, AREA_METHOD_NAME_, VOLUME_METHOD_NAME_
             // (src/lexinit.c): one quoted name, else DATAFILE ERROR 2485 /
@@ -3978,7 +3982,7 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             {"display_periods",{"display_periods"}},{"keep_macros",{"keep_macros"}},
             {"view_transform_kind",{"view_transforms","view_transform_generators"}},
             {"keep_originals",{"keep_originals"}},{"load_library",{"load_library"}},
-            {"symmetric_content",{"symmetric_content"}},
+            {"symmetric_content",{"symmetric_content"}},{"everything_quantities",{"everything_quantities"}},
             // 21p: the default method names.
             {"length_method_name",{"length_method_name"}},{"area_method_name",{"area_method_name"}},
             {"volume_method_name",{"volume_method_name"}},

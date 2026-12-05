@@ -2309,6 +2309,7 @@ Emission ModelDocument::emitCanonical() const
             {settings.loadLibraries[i],"load_library:"+QString::number(i)},{"\"",{}}});
     // 21l: the symmetric content switch, its own header line.
     if(settings.symmetricContent) appendLine(result,authorId,"setting","symmetric_content");
+    if(settings.everythingQuantities) appendLine(result,authorId,"setting","everything_quantities");
     // 21p: the default method names, each a quoted name on its own line; the
     // reader resolves them when the whole datafile is read.
     for(const auto &[keyword,value]: std::initializer_list<std::pair<QString,QString>>{
@@ -3003,6 +3004,7 @@ QJsonObject ModelDocument::toJson() const
     if(settings.keepMacros) settingsObject.insert("keep_macros",true);
     if(settings.keepOriginals) settingsObject.insert("keep_originals",true);
     if(settings.symmetricContent) settingsObject.insert("symmetric_content",true);
+    if(settings.everythingQuantities) settingsObject.insert("everything_quantities",true);
     // 21n, additive: optional fields; format_version stays 1.
     if(!settings.constraintTolerance.isEmpty()) settingsObject.insert("constraint_tolerance",settings.constraintTolerance);
     if(!settings.scaleLimit.isEmpty()) settingsObject.insert("scale_limit",settings.scaleLimit);
@@ -3128,6 +3130,7 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     document.settings.keepMacros=settings.value("keep_macros").toBool();
     document.settings.keepOriginals=settings.value("keep_originals").toBool();
     document.settings.symmetricContent=settings.value("symmetric_content").toBool();
+    document.settings.everythingQuantities=settings.value("everything_quantities").toBool();
     document.settings.constraintTolerance=settings.value("constraint_tolerance").toString();
     document.settings.scaleLimit=settings.value("scale_limit").toString();
     document.settings.gravityConstant=settings.value("gravity_constant").toString();

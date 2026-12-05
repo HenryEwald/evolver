@@ -707,6 +707,11 @@ void top_dump(FILE *fd  /* destination file */)
      { sprintf(msg,"CONSTRAINT_TOLERANCE: %2.15g\n\n",(DOUBLE)web.tolerance); outstring(msg); }
   if ( web.symmetric_content )
      { sprintf(msg,"SYMMETRIC_CONTENT\n\n"); outstring(msg); }
+  /* A quadratic or Lagrange model with named quantities must be converted
+     while it loads (ERROR 1038 for symmetric content): convert_to_quantities
+     in the read section comes too late for the dump to reload. */
+  if ( everything_quantities_flag && (web.modeltype != LINEAR) )
+     { sprintf(msg,"EVERYTHING_QUANTITIES\n\n"); outstring(msg); }
 
 /* Too many problems for too little use
   if ( loc_ordinal(web.zoom_v) >= 0 ) 
