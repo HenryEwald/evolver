@@ -231,6 +231,30 @@ axis-aligned and general-vector cases separately. On identical meshes
 compare energy components, body pressures and volume residuals before
 timing per-step cost. Keep a general-form reference for each specialization.
 
+**Status (5 December 2026).** Implemented on Linux as D-255; see
+[step 6 evidence](validation/2026-12-05-step-6/README.md).
+
+* **Fixed designs** have no sweep, push, obstacle, gradient or both
+  acceleration model, runtime parameter or variable wall offset. They emit:
+  * numeric gravity components (one for an axis-aligned field, the factored
+    `c*(lin)^2` for a general vector);
+  * no gravity at zero Bond, and no wall correction that is identically zero;
+  * no `tension_update_`/`update_tension_`.
+* **General form** is unchanged for every other design. Zero vane (14, 15)
+  and the runtime-`th` templates (16, 17) keep it. Templates 01-13 change
+  bytes.
+* **Equivalence.** An independent script specialization of the shipped
+  templates matched first. The generator pairs (spec against a runtime-parameter
+  general reference, on identical meshes) are bit-identical for every axis and
+  zero case, including the solved states. Tilted cases agree at the seed to
+  ≤2.4e-15. After optimizing steps they agree within the general form's own
+  one-ulp spread, and fixed-scale steps give identical energies.
+* **Cost.** `g 20` on the solved mesh is 1.3-2.7× faster along an axis (median
+  about 1.8×), 5.7-8.1× at zero Bond, and 1.1-1.3× for a general vector.
+* **Open.** Pinned-kit refresh of the template 01-13 bytes, SHA256 pins and
+  SI fixtures. The real-window routes. Specializing the boundary-representation
+  wall integrands and `pressure_height`, and the runtime-`th` templates.
+
 ## Validation and delivery
 
 Follow root and directory AGENTS.md, CLAUDE.md, GUI_PLAN.md and the current

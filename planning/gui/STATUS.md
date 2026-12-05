@@ -1,5 +1,29 @@
 # Integrated GUI implementation status
 
+Fixed-field energy specialization (2026-12-05, plan
+[2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 6,
+D-255, branch `claude/loving-goldberg-42vj92` from 53ce6b3).
+
+* **Generator.** Designs whose gravity and tension cannot change at run time
+  are *fixed*: no sweep, push, obstacle, gradient or both acceleration model,
+  runtime parameter or variable wall offset. They emit numeric gravity
+  components, drop zero-Bond gravity and identically zero wall corrections,
+  and omit the tension update energies. Quantity names and declared
+  parameters are unchanged.
+* **Equivalence.** Bit-identical to the general form on identical meshes for
+  every axis and zero case. Tilted gravity agrees within the general form's
+  one-ulp spread. A `g 20` step is 1.3-2.7× faster along an axis and
+  5.7-8.1× at zero Bond.
+* **Tests.** New `fluidFixedFields` (93 checks). `--verify-fluid-core`'s
+  runtime-edit fixture declares a runtime parameter, so it stays general.
+  Unit suite: 332 suites, 11258 passed, 30 failed. The failures are the
+  Linux-format baseline plus the expected template 04 SHA and SI pins.
+* **Open.** Pinned-kit refresh of the template 01-13 bytes, SHA256 pins and
+  SI fixtures. The real-window routes and `bin/` copies. The step-4 and
+  step-5 items remain open.
+
+[Evidence](../fluid/validation/2026-12-05-step-6/README.md).
+
 Geometric warnings and evidence-based repairs (2026-12-05, plan
 [2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 5,
 branch `claude/youthful-dirac-mqswgt` from f553acb).

@@ -209,8 +209,12 @@ UNIT_SUITE(fluidMultiphase) {
     int shared=0;bool reversed=true,tension=true;
     if(s.model.bodies.size()==2)for(auto x:s.model.bodies[0].boundary)for(auto y:s.model.bodies[1].boundary)if(x.target==y.target){++shared;reversed&=x.reversed!=y.reversed;for(const auto &f:s.model.facets)if(f.authorId==x.target)tension&=f.properties.density=="tension_Water_Oil";}
     u.check(shared>0&&reversed&&tension,"one shared interface with opposite body orientation and pair tension");
-    bool twin=false;for(const auto &i:s.model.methodInstances)twin|=i.name.contains("negated")&&i.method=="facet_vector_integral";
-    u.check(twin,"opposite body gravity uses a negated twin");
+    // D-255: zero gravity emits no gravity energy unless a runtime parameter keeps the general form.
+    bool none=true;for(const auto &i:s.model.methodInstances)none&=!i.name.startsWith("gravity_");
+    u.check(none,"fixed zero gravity emits no gravity energy");
+    auto live=d;live.parameters.append({Authoring::newAuthorId(),"live_k","1",true});const auto ls=generate(live);
+    bool twin=false;for(const auto &i:ls.model.methodInstances)twin|=i.name.contains("negated")&&i.method=="facet_vector_integral";
+    u.check(ls.errors.isEmpty()&&twin,"opposite body gravity uses a negated twin");
     a.kind=b.kind=FeatureKind::Sphere;a.dims={{"radius","1"}};b.dims={{"radius","0.3"}};b.origin={};d.features={a,b};d.mesh.targetLength="0.1";s=generate(d);
     u.check(s.errors.isEmpty()&&s.model.bodies.size()==2,"nested spheres: "+s.errors.join("; "));
     if(s.model.bodies.size()==2){int count=0;for(auto x:s.model.bodies[0].boundary)for(auto y:s.model.bodies[1].boundary)if(x.target==y.target&&x.reversed!=y.reversed)++count;u.check(count==s.model.bodies[1].boundary.size(),"whole inner sphere bounds both bodies");
@@ -284,8 +288,11 @@ UNIT_SUITE(fluidGenerator) {
     QMap<Id,Authoring::Edge> es;for(const auto &e:s.model.edges)es[e.authorId]=e;
     bool bottom=false;for(const auto &f:s.model.facets){bool all=true;for(const auto &r:f.boundary){auto e=es[r.target];all&=std::fabs(zs[e.tail])<1e-12&&std::fabs(zs[e.head])<1e-12;}bottom|=all;}
     u.check(!bottom,"wetted facets omitted");bool contact=false,instances=true;
-    for(const auto &e:s.model.edges)if(!s.model.constraints.isEmpty()&&e.properties.constraints.contains(s.model.constraints[0].authorId)){contact=true;instances&=e.properties.quantities.size()==5;}
-    u.check(contact&&instances,"contact edges carry wetting, gravity, area, length and pressure-height instances");
+    for(const auto &e:s.model.edges)if(!s.model.constraints.isEmpty()&&e.properties.constraints.contains(s.model.constraints[0].authorId)){contact=true;instances&=e.properties.quantities.size()==4;}
+    u.check(contact&&instances,"contact edges carry wetting, area, length and pressure-height instances (the floor's gravity correction is exactly zero, D-255)");
+    {auto live=d;live.parameters.append({Authoring::newAuthorId(),"live_k","1",true});const auto ls=generate(live);bool liveContact=false,liveInstances=true;
+     for(const auto &e:ls.model.edges)if(!ls.model.constraints.isEmpty()&&e.properties.constraints.contains(ls.model.constraints[0].authorId)){liveContact=true;liveInstances&=e.properties.quantities.size()==5;}
+     u.check(ls.errors.isEmpty()&&liveContact&&liveInstances,"general form: contact edges carry wetting, gravity, area, length and pressure-height instances");}
     if(!s.model.bodies.isEmpty())u.near(s.model.bodies[0].targetVolume->toDouble(),1e-9/std::pow(s.scales.L0,3),1e-12,"target volume scaled");
     s=generate(d,{true});bool wet=false;for(const auto &f:s.model.facets)wet|=f.properties.density=="-tension_Water*cos(theta_Water_Plate*pi/180)";
     u.check(wet,"closed variant has wet facets");bool namedWet=false;for(const auto &i:s.model.methodInstances)namedWet|=i.name.startsWith("wetting_");u.check(!namedWet,"closed variant has no wetting instance");
@@ -360,12 +367,17 @@ UNIT_SUITE(generatorPrism) {
         QMap<Id,int> uses;for(const auto &f:study.model.facets)for(const auto &edge:f.boundary)++uses[edge.target];
         int contactEdges=0,freeVertices=0;bool integrals=true;
         for(const auto &edge:study.model.edges)if(edge.properties.constraints.contains(contact.authorId)) {
-            ++contactEdges;integrals&=edge.properties.quantities.size()==4&&uses[edge.authorId]==1;
+            ++contactEdges;integrals&=edge.properties.quantities.size()==3&&uses[edge.authorId]==1;
         }
         for(const auto &v:study.model.vertices)if(!v.properties.constraints.contains(contact.authorId)) {
             ++freeVertices;integrals&=v.properties.constraints.contains(guard.authorId);
         }
-        u.check(contactEdges>=48&&freeVertices>0&&integrals,QString("both rims carry four wall instances and free vertices are guarded (%1 edges, %2 free vertices, integrals %3)").arg(contactEdges).arg(freeVertices).arg(integrals));
+        u.check(contactEdges>=48&&freeVertices>0&&integrals,QString("both rims carry three wall instances (fixed zero Bond, D-255) and free vertices are guarded (%1 edges, %2 free vertices, integrals %3)").arg(contactEdges).arg(freeVertices).arg(integrals));
+        u.check(!text.contains("gravity_wall"),"fixed zero-Bond prism emits no gravity_wall");
+        auto live=d;live.parameters.append({Authoring::newAuthorId(),"prism_live","1",true});
+        const auto general=generate(live);int generalEdges=0;bool generalFour=general.errors.isEmpty()&&general.model.constraints.size()==2;
+        if(generalFour)for(const auto &edge:general.model.edges)if(edge.properties.constraints.contains(general.model.constraints[0].authorId)){++generalEdges;generalFour&=edge.properties.quantities.size()==4;}
+        u.check(generalFour&&generalEdges>=48,QString("general prism keeps four wall instances with gravity_wall (%1 edges)").arg(generalEdges));
     }
     bool wetting=false;for(const auto &i:study.model.methodInstances)if(i.name.startsWith("wetting_"))wetting=i.vectorIntegrand.join(" ").contains("cos(theta_");
     u.check(wetting,"wetting uses contact angle");

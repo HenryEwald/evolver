@@ -5712,3 +5712,47 @@ renumbered because D-251 is the overlay coach) and its mockup
   except in Off.
 - **Unchanged.** Protocol v1, ActionSpec, the History record, action IDs and
   `Shell::dispatch`, which is never delayed by a transition. No new dependency.
+
+## D-255 - Fixed gravity and tension emit specialized energies (2026-12-05)
+
+Plan 2026-12-05 step 6 (audit handoff R3). Numbered D-255 because `main`
+already holds D-253 and D-254. The audit (§3) measured the D-144 general form
+at about 3× the per-step cost of a fixed-direction integrand, and 5.7× when a
+zero-Bond design still evaluates its zero gravity terms. Every shipped template
+except the zero vane pays that cost without using it.
+
+- **Fixed.** A design's gravity direction, Bond and tension are fixed when it
+  has no sweep or push, no obstacle (no load ramp), no gradient or both
+  acceleration model, no runtime design parameter and no variable wall offset
+  (`fixedFieldDesign` in `gui/fluid/generator.cpp`, on the complete design).
+  The zero-vane generator is separate and keeps its runtime controls.
+- **Specialized.** In a fixed design the `gravity_` facet integral has
+  numeric direction components (an axis-aligned field gives one component),
+  `gravity_wall_` uses the numeric-direction wall field, and the Bond stays a
+  live factor. A zero Bond emits no `gravity_` or `gravity_wall_` energy, and a
+  wall correction that is identically zero is not emitted. `tension_update_`
+  and the interface `update_tension_` energies are omitted.
+- **General.** Every other design keeps D-144 unchanged: unit moduli,
+  symbolic gx/gy/gz and the tension update, so runtime edits match a
+  regenerated model.
+- **Runtime edits.** A fixed design still declares gx, gy, gz, `bond_*` and
+  `tension_*`, because reports and Results read them. Assigning gx, gy, gz or
+  a tension at the prompt no longer changes the energy of a fixed design, and
+  assigning a Bond does not restore gravity that was omitted at zero Bond.
+  Declaring any runtime design parameter keeps the general form; the
+  `--verify-fluid-core` runtime-edit fixture now does so.
+- **Equivalence.** On identical meshes the specialized forms give the same
+  energy components, pressures and volumes as the general form: bit for bit
+  on templates 01-13, 16 and 17, and to rounding for a general (tilted)
+  direction, where the factored integrand `c*(gx*x+gy*y+gz*z)^2` changes the
+  last bits and ill-conditioned line searches amplify them no more than a
+  one-ulp change of gx does (step-6 evidence,
+  `planning/fluid/validation/2026-12-05-step-6/`). Quantity names are
+  unchanged, so Results, reports, `results_get`, sweeps, critical fill and
+  regime maps read the same names, with absent zero terms read as 0.
+- **Unchanged.** Protocol v1, the design format, actions and the engine.
+  Template bytes change for templates 01-13; 14 and 15 (zero vane) and 16
+  and 17 (runtime parameter `th`) keep the general form and their bytes.
+  The SHA256 pins and SI fixtures are refreshed on the pinned kit. The
+  boundary-representation wall integrands and the information-only
+  `pressure_height` stay in the general form for now.

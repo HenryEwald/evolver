@@ -164,6 +164,27 @@ static std::optional<Vec3> circularSeamCentre(Vec3 a,Vec3 b,const Surface &s1,co
     }
     return std::nullopt;
 }
+// Plan 2026-12-05 step 6 (R3, D-255). Gravity direction, Bond and tension
+// are fixed when nothing generated for the design changes them at run time:
+// no sweep or push, no obstacle load ramp, no gravity-gradient model, no
+// runtime design parameter and no variable wall offset. Fixed designs get
+// specialized energy integrands; every other design keeps the D-144 general
+// form, whose engine parameters stay live.
+static bool fixedFieldDesign(const FluidDesign &d)
+{
+    if(d.acceleration.model=="gradient"||d.acceleration.model=="both")return false;
+    if(!d.sweep.body.isEmpty()||!d.sweep.pushes.isEmpty())return false;
+    for(const auto &p:d.parameters)if(p.runtime)return false;
+    for(const auto &f:d.features)if(!f.suppressed&&(f.role==Role::Obstacle||!f.variableOffset.isEmpty()))return false;
+    return true;
+}
+// Wraps each component in the Bond parameter; an exact zero stays "0".
+static QVector<QString> bondComponents(const QString &bond,const QVector<QString> &components)
+{
+    QVector<QString> out;
+    for(const auto &c:components)out.append(c=="0"?c:"("+bond+")*("+c+")");
+    return out;
+}
 static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &options,const Scales *common=nullptr,InterfaceMeshCache *cache=nullptr,const QString &suffix={},bool nested=false,
                                   const FluidDesign *complete=nullptr,const QVector<Solid> *allSolids=nullptr) {
     GeneratedStudy out;out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();
@@ -819,8 +840,25 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         out.model.methodInstances.append(i);
         Authoring::Quantity q;q.authorId=Authoring::newAuthorId();q.name=n;q.role=role;Authoring::QuantityMethod qm;qm.inlineInstance=false;qm.reference=i.authorId;q.methods={qm};out.model.quantities.append(q);return i.authorId;
     };
-    const QString gx="(gx*x+gy*y+gz*z)^2/2";
-    const Id grav=instance("gravity_"+fluidName,"facet_vector_integral",bondName,{"-"+gx+"*gx","-"+gx+"*gy","-"+gx+"*gz"});
+    // R3: a fixed field has numeric direction components and a zero Bond
+    // drops gravity; the general form keeps gx, gy and gz live (D-144).
+    const bool fixedFields=fixedFieldDesign(loadDesign);
+    const bool noGravity=fixedFields&&initialBond==0;
+    Id grav;
+    if(!fixedFields) {
+        const QString gx="(gx*x+gy*y+gz*z)^2/2";
+        grav=instance("gravity_"+fluidName,"facet_vector_integral",bondName,{"-"+gx+"*gx","-"+gx+"*gy","-"+gx+"*gz"});
+    } else if(!noGravity) {
+        // Along an axis the component is a single monomial; otherwise keep the
+        // factored form, which costs fewer operations than its expansion.
+        const auto x=Poly::var(3,0),y=Poly::var(3,1),z=Poly::var(3,2);
+        const auto height=x*g.x+y*g.y+z*g.z;
+        const bool axis=(g.x!=0)+(g.y!=0)+(g.z!=0)==1;
+        QVector<QString> components;
+        for(double gi:{g.x,g.y,g.z})components.append(gi==0?QString("0"):axis?(height*height*(-0.5*gi)).text({"x","y","z"}):
+                                                       "("+num(-0.5*gi)+")*("+height.text({"x","y","z"})+")^2");
+        grav=instance("gravity_"+fluidName,"facet_vector_integral","1",bondComponents(bondName,components));
+    }
     Id grad;
     if(gradient) {
         const QString S="(gg_ax*(x-gg_cx)+gg_ay*(y-gg_cy)+gg_az*(z-gg_cz))";
@@ -860,8 +898,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     // D-144: implicit facet density is also a load-time scalar. Preserve
     // its nominal value 1 and add the runtime change through a named energy.
-    const Id tensionUpdate=instance("tension_update_"+fluidName,"facet_scalar_integral","1",{});
-    out.model.methodInstances.last().scalarIntegrand=tension+"-("+num(sigma/out.scales.sigma0)+")";
+    // R3: with a fixed tension the update is identically zero.
+    Id tensionUpdate;
+    if(!fixedFields) {
+        tensionUpdate=instance("tension_update_"+fluidName,"facet_scalar_integral","1",{});
+        out.model.methodInstances.last().scalarIntegrand=tension+"-("+num(sigma/out.scales.sigma0)+")";
+    }
     // CC-9: axial translation of an infinite prism is always neutral, so its
     // moment stays fixed. The flat and turn candidates wait for the probe.
     QVector<Id> pinFacets,pinEdges;QStringList fixedPins;
@@ -888,9 +930,15 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         if(!c.offset.isEmpty()){if(c.curved){const auto field=revolutionField(Density::Wetting,c.revolution,g,false,c.offset,c.offsetDirection);wetText={field.c[0],field.c[1],field.c[2]};}else wetText=variablePlaneField(Density::Wetting,c.frame,c.offset,c.offsetDirection);}
         QVector<QString> correction;
         if(c.curved){const auto w=c.offset.isEmpty()?c.runtimeGravity:revolutionField(Density::Gravity,c.revolution,g,true,c.offset,c.offsetDirection);correction={w.c[0],w.c[1],w.c[2]};}else correction=c.offset.isEmpty()?gravityField(c.frame):variablePlaneField(Density::Gravity,c.frame,c.offset,c.offsetDirection);
+        // R3: a fixed field uses the numeric-direction wall field; an
+        // identically zero correction, or a zero Bond, emits no instance.
+        if(fixedFields)correction={c.gravity.c[0],c.gravity.c[1],c.gravity.c[2]};
+        const bool wallGravity=!fixedFields||(!noGravity&&std::any_of(correction.cbegin(),correction.cend(),[](const QString &t){return t!="0";}));
         if (c.boundaries.isEmpty()) {
-            c.instances = {instance("wetting_" + suffix, "edge_vector_integral", "-" + tension + "*cos(" + c.theta + "*pi/180)", wetText),
-                instance("gravity_wall_" + suffix, "edge_vector_integral", bondName, correction)};
+            c.instances = {instance("wetting_" + suffix, "edge_vector_integral", "-" + tension + "*cos(" + c.theta + "*pi/180)", wetText)};
+            if(wallGravity)
+                c.instances.append(fixedFields?instance("gravity_wall_" + suffix, "edge_vector_integral", "1", bondComponents(bondName, correction))
+                                              :instance("gravity_wall_" + suffix, "edge_vector_integral", bondName, correction));
         }
         if(gradient && c.boundaries.isEmpty()) {
             const auto field=gradientWall(c,true);
@@ -982,7 +1030,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     using Key=QPair<int,int>;QMap<Key,int> edges;QMap<Key,QVector<int>> adjacent;
     for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];const auto key=qMakePair(qMin(a,b),qMax(a,b));adjacent[key].append(t.face);}
     for(const auto &t:mesh.triangles) {
-        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.quantities+=pinFacets;f.properties.density=tension;
+        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);for(const auto &id:{grav,tensionUpdate})if(!id.isEmpty())f.properties.quantities.append(id);f.properties.quantities+=pinFacets;f.properties.density=tension;
         if(!grad.isEmpty()) f.properties.quantities.append(referenceGradient.value(t.face,grad));
         if(referenceDisks.contains(t.face)) {
             // A fan triangle maps to its circular sector by y -> lambda*y,
@@ -1275,8 +1323,10 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         const QString n=identifier("tension_"+name(d.fluid(fa)->name)+"_"+name(d.fluid(fb)->name));
         if(!(tension>0)){const auto error="positive interface tension required between "+d.feature(fluids[a].feature)->name+" and "+d.feature(fluids[b].feature)->name;if(!out.errors.contains(error))out.errors.append(error);return n;}
         bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==n;if(!exists){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=num(tension/sigma);out.model.parameters.append(p);}return n;};
+    const bool fixedFields=fixedFieldDesign(d);
     auto setInterface=[&](Authoring::Facet &f,int a,int b){const auto tension=interfaceTension(a,b);f.properties.density=tension;
         f.properties.quantities.removeIf([&](const Id &id){for(const auto &i:out.model.methodInstances)if(i.authorId==id)return i.name.startsWith("tension_update_");return false;});
+        if(fixedFields)return;   // R3: a fixed interface tension needs no update energy
         const QString instanceName=methodName("update_"+tension,"_instance");Id id;for(const auto &i:out.model.methodInstances)if(i.name==instanceName)id=i.authorId;
         if(id.isEmpty()){Authoring::MethodInstance i;i.authorId=Authoring::newAuthorId();i.name=instanceName;i.method="facet_scalar_integral";i.scalarIntegrand=tension+"-("+num(value(out.model.parameters[0].value))+ ")";
             for(const auto &p:out.model.parameters)if(p.name==tension)i.scalarIntegrand=tension+"-("+p.value+")";
@@ -1411,7 +1461,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int inner=0;inner<fluids.size();++inner)if(parent[inner]>=0){const int outer=parent[inner];auto &body=out.model.bodies[outer];if(body.targetVolume)body.targetVolume=num(body.targetVolume->toDouble()-fluids[inner].volume/std::pow(out.scales.L0,3));
         neighbours[inner].insert(outer);neighbours[outer].insert(inner);
         body.volconst=num(body.volconst.toDouble()-out.model.bodies[inner].volconst.toDouble());
-        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);if(!bodyGradient[outer].isEmpty())f.properties.quantities.append(r.reversed?twin(bodyGradient[outer]):bodyGradient[outer]);setInterface(f,outer,inner);}}
+        for(auto r:originalBodies[inner].boundary){r.reversed=!r.reversed;body.boundary.append(r);for(auto &f:out.model.facets)if(f.authorId==r.target){if(!bodyGravity[outer].isEmpty())f.properties.quantities.append(r.reversed?twin(bodyGravity[outer]):bodyGravity[outer]);if(!bodyGradient[outer].isEmpty())f.properties.quantities.append(r.reversed?twin(bodyGradient[outer]):bodyGradient[outer]);setInterface(f,outer,inner);}}
     }
     out.program=programs[0];
     if(prismOrders)out.model.settings.integralOrder1D=QString::number(integralOrder1D);

@@ -1373,6 +1373,18 @@ Bond uses the saved gravity magnitude.</p>
 <p>With obstacles or a configured sweep, the generated model starts at zero
 load; Solve ramps to the requested Bond number. A bubble without that load
 program declares its signed Bond directly in the datafile.</p>
+<p><strong>Fixed gravity and tension.</strong> When nothing changes gravity or
+tension during a run (no sweep or push, no obstacle, no gravity-gradient model,
+no runtime parameter and no variable wall offset), the generated model writes
+the gravity direction as numbers. It leaves out gravity energy when the Bond
+number is zero, wall gravity corrections that are exactly zero, and the tension
+update energies. The energies are unchanged. A step is up to about twice as fast for
+gravity along an axis, six to eight times as fast without gravity, and slightly
+faster for a tilted direction. The datafile still declares <code>gx</code>, <code>gy</code>,
+<code>gz</code> and the tension and Bond parameters for reports, but assigning
+a direction or a tension at the Evolver prompt no longer changes the energy.
+Declare a runtime parameter to keep the general form, in which those
+assignments take effect.</p>
 <p>Dimensionless design documents use pure numbers for lengths, tensions and
 densities. Their tension scale is 1 and their positive length scale defaults
 to 1. A direct Bond number sets each body's signed gravity strength relative

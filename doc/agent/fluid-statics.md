@@ -24,6 +24,19 @@ gradient reference is `3 * delta_rho * omega^2 * length^3 / (4 * sigma)`;
 uniform-equivalent Bond at that distance is four times that reference. A Bond
 number alone does not specify an entire nonuniform field.
 
+## Fixed and general energy forms (D-255)
+
+A design with no sweep or push, obstacle, gradient or both acceleration model,
+runtime parameter or variable wall offset is generated with fixed gravity and
+tension: numeric gravity direction components, no gravity energy at zero Bond,
+no identically zero wall gravity correction and no tension update energies.
+Quantity names are unchanged; an omitted term reads as 0. Energies match the
+general form on identical meshes. A step is about 1.3-2.7× faster for an
+axis-aligned field, 5.7-8× when a zero Bond drops the gravity terms, and about
+1.1-1.3× for a general direction. Runtime
+assignments of gx, gy, gz or a tension take effect only in the general form, so
+declare a runtime parameter when a study changes them at the prompt.
+
 ## Acceleration and D-01
 
 `set_acceleration` selects off, uniform, gradient or both. Gradient disables
