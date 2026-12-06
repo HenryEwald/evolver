@@ -1579,6 +1579,30 @@ try:
     p.shutdown()
     print('PASS automatic topology owner flags, independent length, refinement and inert queries')
 
+    # D-257: engine preconditions published for the Hessian family.
+    p=Peer()
+    so=p.values()['second_order']
+    assert so['pressures_valid'] is False,so
+    assert so['finite_difference_allowed'] is False,so
+    assert so['special_normal_vector_set'] is False,so
+    assert p.submit('hessian')['payload']['outcome']!='ok'
+    caps=p.values()['capabilities']
+    assert caps['reorder_storage'] is False and 'vertex_order_key' in caps['reorder_storage_reason'],caps
+    assert p.submit('g 1')['payload']['outcome']=='ok'
+    assert p.values()['second_order']['pressures_valid'] is True
+    assert p.values()['second_order']['finite_difference_allowed'] is False
+    assert p.submit('hessian')['payload']['outcome']=='ok'
+    for kind in ('vertex','edge','facet','body'):
+        assert p.submit('define %s attribute %s_order_key real'%(kind,kind))['payload']['outcome']=='ok'
+    caps=p.values()['capabilities']
+    assert caps['reorder_storage'] is False and 'facetedge_order_key' in caps['reorder_storage_reason'],caps
+    assert p.submit('define facetedge attribute facetedge_order_key real')['payload']['outcome']=='ok'
+    assert p.values()['capabilities']['reorder_storage'] is True
+    assert 'reorder_storage_reason' not in p.values()['capabilities']
+    assert p.submit('reorder_storage')['payload']['outcome']=='ok'
+    p.shutdown()
+    print('PASS D-257 Hessian, hessian_diff, special normal and reorder_storage preconditions')
+
     p=Peer();p.c.close();assert p.p.wait(timeout=5)==3;p.close()
     print('PASS disconnect releases waiting owner and invalidates session')
 except Exception:

@@ -5844,3 +5844,20 @@ Refine's `grid-2x2` is a HUD toggle and Design's mesh preview).
 - A failed Apply reports the failing step. Study uses generator repair
   hints and the disposable engine's source diagnostics. Save and Apply show
   the destination and the reason when a file write fails.
+
+## D-257 - Engine preconditions for the Hessian family are published (2026-12-06)
+
+- The UI sweep found 24 actions enabled on a freshly loaded `fe/cube.fe`
+  that the engine then refused: the Hessian family (ERROR 1606, pressures
+  not set before the first iteration), hessian_special_normal on (3835),
+  hessian_diff (3902) and reorder_storage (2188).
+- The engine publishes its own tests as optional additive fields:
+  `second_order.pressures_valid`, `.finite_difference_allowed`,
+  `.special_normal_vector_set`, and the capability `reorder_storage` with a
+  reason. Each field copies the condition from the engine source; the GUI
+  does not reimplement it.
+- `Actions::availability` disables the affected actions with a reason that
+  names the next step. A field that an older engine does not publish leaves
+  the action enabled, as before.
+- The user approved this protocol addition on 2026-12-06. No physics,
+  tolerance or required protocol field changes.

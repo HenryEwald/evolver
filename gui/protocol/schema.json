@@ -1019,7 +1019,10 @@
                     "slant_cutoff": { "type": "string" },
                     "metric_convert": { "type": "boolean", "$comment": "21at: metric_convert_flag (metric_conversion)" },
                     "move_constraints": { "type": "boolean", "$comment": "21at: hessian_menu M, hess_move_con_flag" },
-                    "last_eigenvalue": { "type": "string", "$comment": "21at: the last_eigenvalue internal variable" }
+                    "last_eigenvalue": { "type": "string", "$comment": "21at: the last_eigenvalue internal variable" },
+                    "pressures_valid": { "type": "boolean", "$comment": "D-257: hessian_legal test (no fixed volume or quantity, or pressures set, or ambient pressure); false means ERROR 1606" },
+                    "finite_difference_allowed": { "type": "boolean", "$comment": "D-257: hessian_diff toggle test; false means ERROR 3902" },
+                    "special_normal_vector_set": { "type": "boolean", "$comment": "D-257: hessian_special_normal_vector is set; false means turning hessian_special_normal on is ERROR 3835" }
                   },
                   "additionalProperties": true
                 },
@@ -1538,6 +1541,8 @@
                     "hessian": { "type": "boolean" },
                     "histograms": { "type": "boolean" },
                     "diagnostics": { "type": "boolean" },
+                    "reorder_storage": { "type": "boolean", "$comment": "D-257: every element type with elements has its *_order_key extra attribute (storage.c, ERROR 2188)" },
+                    "reorder_storage_reason": { "type": "string" },
                     "body_volumes": {
                       "type": "boolean"
                     },

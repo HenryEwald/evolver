@@ -1148,6 +1148,25 @@ only prompts in its plan. An unexpected prompt abandons the plan and leaves
 that prompt to the user. Publication evaluates nothing and allocates no
 Hessian. No required field, message, limit or frame changes.
 
+### Engine preconditions for Hessian and storage commands (D-257, additive v1)
+
+Optional `values.second_order` gains three booleans. Each is the exact test
+the engine makes before it refuses:
+- `pressures_valid`: `count_fixed_vol()` is zero, or `pressure_set_flag` or
+  `web.pressure_flag` is set (`hessian_legal`, ERROR 1606). It is false on a
+  fresh load of a model with fixed volumes until a regular iteration.
+- `finite_difference_allowed`: `web.pressure_flag` is set or
+  `count_fixed_vol()` is zero (the hessian_diff toggle, ERROR 3902).
+- `special_normal_vector_set`: `hessian_special_normal_vector` has an
+  expression (the hessian_special_normal toggle, ERROR 3835).
+
+Optional capability `reorder_storage` is true when every element type that
+has elements also has its `*_order_key` extra attribute (`reorder_storage`,
+`storage.c`, ERROR 2188); `reorder_storage_reason` names the first missing
+attribute. `count_fixed_vol()` only counts bodies and quantities; publication
+evaluates nothing. Absent fields mean unknown. No required field, message,
+limit or frame changes.
+
 ### Flow model settings (21au, additive v1)
 
 Optional `values.flow_settings` is published only with a model loaded. It

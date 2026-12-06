@@ -283,6 +283,37 @@ void bridge_system(const char *command_line)
   outstring(result);
 }
 
+/* UI sweep (D-257): reorder_storage (storage.c) sorts every element type that
+   has elements by its *_order_key extra attribute and refuses with ERROR 2188
+   when one is missing.  The same names and the same case-insensitive match
+   are tested here; only the extra-attribute table is read. */
+static void add_reorder_storage_capability(cJSON *caps,int loaded)
+{
+  static const char *keys[NUMELEMENTS]={"vertex_order_key","edge_order_key",
+    "facet_order_key","body_order_key","facetedge_order_key"};
+  char reason[200];
+  int i,k,ok=loaded;
+  reason[0]=0;
+  if(!loaded) strcpy(reason,"No model is loaded.");
+  for(i=0;ok && i<NUMELEMENTS;i++) {
+    struct extra *ex;
+    int found=0;
+    if(web.skel[i].count==0) continue;
+    for(k=0,ex=EXTRAS(i);k<web.skel[i].extra_count;k++,ex++)
+      if(stricmp((char*)keys[i],ex->name)==0) { found=1; break; }
+    if(!found) {
+      ok=0;
+      sprintf(reason,"reorder_storage needs a %s extra attribute holding the "
+        "sort key (storage.c, ERROR 2188); define it in the datafile or with "
+        "define %s attribute %s real.",keys[i],
+        i==VERTEX?"vertex":i==EDGE?"edge":i==FACET?"facet":i==BODY?"body":
+        "facetedge",keys[i]);
+    }
+  }
+  cJSON_AddBoolToObject(caps,"reorder_storage",ok?1:0);
+  if(!ok) cJSON_AddStringToObject(caps,"reorder_storage_reason",reason);
+}
+
 /* 21at: second-order flows and build-only solver flags.  sobolev() and
    dirichlet() (hessian2.c) refuse fixed constraints with 2082/2081, but they
    test fixed_constraint_flag, which fixvol.c only sets while iterating; the
@@ -452,6 +483,7 @@ static void add_capabilities(cJSON *values,int loaded)
   add_metric_flow_capabilities(caps,loaded);
   cJSON_AddBoolToObject(caps,"histograms",loaded?1:0);
   cJSON_AddBoolToObject(caps,"diagnostics",loaded?1:0);
+  add_reorder_storage_capability(caps,loaded);
   cJSON_AddBoolToObject(caps,"body_volumes",loaded && web.bodycount>0);
   /* Phase 15. A constraint or boundary can only be inspected or assigned when
      the loaded model declares one, and a runtime parameter edit needs a
@@ -1522,6 +1554,20 @@ static void add_second_order(cJSON *values,int loaded)
   cJSON_AddBoolToObject(s,"metric_convert",metric_convert_flag?1:0);
   cJSON_AddBoolToObject(s,"move_constraints",hess_move_con_flag?1:0);
   add_real(s,"last_eigenvalue",last_eigenvalue);
+  /* UI sweep (D-257): the preconditions the engine itself tests before it
+     refuses.  pressures_valid is hessian_legal()'s test (hessian.c, ERROR
+     1606); finite_difference_allowed is the hessian_diff toggle's test
+     (evalmore.c, ERROR 3902); special_normal_vector_set is the
+     hessian_special_normal toggle's test (evalmore.c, ERROR 3835).
+     count_fixed_vol() (utility.c) only counts; nothing is evaluated. */
+  { int fixed=count_fixed_vol();
+    cJSON_AddBoolToObject(s,"pressures_valid",
+        (!fixed || pressure_set_flag || web.pressure_flag)?1:0);
+    cJSON_AddBoolToObject(s,"finite_difference_allowed",
+        (web.pressure_flag || !fixed)?1:0);
+  }
+  cJSON_AddBoolToObject(s,"special_normal_vector_set",
+      hessian_special_normal_expr[0].start!=NULL?1:0);
 }
 /* Display settings (phase 17, D-055).  Every field is read straight from the
    global the graphics pipeline itself branches on: `graphgen.c` for clipping,

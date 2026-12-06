@@ -15,10 +15,10 @@ grouped by root cause, not by control. "Fix" is the commit that fixed it.
 | 7 | `debug.breakpoint`, `debug.exprint` | cube | ERROR on `breakpoint pp 1` / `exprint pp` | Form accepted a procedure name the model does not define | 202fbf1e | fixed |
 | 8 | `mesh.pop_modes` | cube | ERROR 2804 Can pop_tri_to_edge only facets | Default mode/elements mismatch; no pairing check | 202fbf1e | fixed |
 | 9 | `display.slice_view` on, `display.slice_coeff` | cube | ERROR 1900 on every later redraw | slice_view on with zero normal; slice_coeff default 0 zeroed the default normal | 202fbf1e | fixed |
-| 10 | `analysis.hessian`, `hessian_seek`, `eigenprobe`, `ritz`, `saddle*`, `lanczos*`, every `hessian_menu.*` (21 rows) | cube (fresh load) | ERROR 1606 Pressures invalid. Do regular iteration before Hessian | The engine publishes no "pressures valid" fact; the GUI cannot gate without a new optional state field | - | open: needs an additive protocol field (asking before changing the protocol) |
-| 11 | `hessian.special_normal` on | cube | ERROR 3835 hessian_special_normal_vector not set | Vector setting is not published | - | open: same as 10 |
-| 12 | `hessian.finite_difference` on | cube | ERROR 3902 Hessian_diff not implemented for constrained quants | Gate needs the engine's constrained-quantity condition | - | open: same as 10 |
-| 13 | `diag.reorder_storage` | cube | ERROR 2188 vertex_order_key attribute not defined | Needs all five `*_order_key` extra attributes; attribute names are not published | - | open: same as 10 |
+| 10 | `analysis.hessian`, `hessian_seek`, `eigenprobe`, `ritz`, `saddle*`, `lanczos*`, every `hessian_menu.*` (21 rows) | cube (fresh load) | ERROR 1606 Pressures invalid. Do regular iteration before Hessian | The engine publishes no "pressures valid" fact; the GUI cannot gate without a new optional state field | D-257 | fixed: engine publishes the precondition; action disabled with a reason |
+| 11 | `hessian.special_normal` on | cube | ERROR 3835 hessian_special_normal_vector not set | Vector setting is not published | D-257 | fixed: engine publishes the precondition; action disabled with a reason |
+| 12 | `hessian.finite_difference` on | cube | ERROR 3902 Hessian_diff not implemented for constrained quants | Gate needs the engine's constrained-quantity condition | D-257 | fixed: engine publishes the precondition; action disabled with a reason |
+| 13 | `diag.reorder_storage` | cube | ERROR 2188 vertex_order_key attribute not defined | Needs all five `*_order_key` extra attributes; attribute names are not published | D-257 | fixed: engine publishes the precondition; action disabled with a reason |
 | 14 | `model.new_facet` | cube | ERROR 2013 edge loop inconsistent for default `1,2,3` | Form cannot check edge endpoints without an element query | - | open: engine message is clear; low impact |
 | 15 | First-run crash at `flow.deturck` | cube | GUI access violation | Harness: form walk held a deleted top-level window | eb7a9ad2 | fixed (harness) |
 | 16 | `display.open` (show) | cube | 20 s busy then Stop | Harness: a pending Graphics prompt counted as busy | eb7a9ad2 | fixed (harness, false positive) |
@@ -45,7 +45,7 @@ tree with the fixes stashed:
 | 21 | Design edits made before the Design workspace exists (action, agent, tutorial) | - | edits and Undo silently replaced by the loaded datafile | `buildDesignWorkspace` marked the Undo stack clean, so the shared-datafile sync saw no unsaved work (critical-fill: 10 failures) | 73327b9e | fixed |
 | 22 | Routes ide-preview (11 checks), agent (1) | - | path mismatches | Runner started from a `c:` shell; Qt spells the drive `C:` | 5989b025 | fixed (runner) |
 | 23 | critical-fill remaining 5 | - | typed value committed; Copy as JSON; probe table | The route needs the Windows foreground (a QLineEdit commits on window deactivation) and the clipboard; unchanged by any fix here | - | open: environment, needs an attended run |
-| 24 | Monkey seeds 1-4 (819 steps) | - | only Hessian-before-iteration errors | Same class as row 10 | - | open (row 10) |
+| 24 | Monkey seeds 1-4 (819 steps) | - | only Hessian-before-iteration errors | Same class as row 10 | D-257 | fixed (row 10) |
 
 ## Sweep counts
 

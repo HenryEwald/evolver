@@ -2931,6 +2931,44 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
         if(!reason.isEmpty()) status.explanation=reason+" (capability \""+action.capability+"\")";
         return status;
     }
+    // UI sweep (D-257): the engine's own preconditions for the Hessian family,
+    // published in second_order and capabilities. A field an older engine
+    // does not publish leaves the rule unapplied.
+    {
+        const auto so=values.value("second_order").toObject();
+        static const QStringList hessianRuns={"analysis.hessian","analysis.hessian_seek",
+            "analysis.eigenprobe","analysis.ritz","analysis.saddle","analysis.saddle_limit",
+            "analysis.lanczos","analysis.lanczos_count","fluid.stability"};
+        if((hessianRuns.contains(action.id) || action.id.startsWith("hessian_menu.")) &&
+           so.contains("pressures_valid") && !so.value("pressures_valid").toBool()) {
+            status.state=Availability::Disabled;
+            status.explanation="Run a regular iteration first (Evolve > Step): the model has volume or "
+                "fixed-quantity constraints whose pressures are not set yet (hessian.c, ERROR 1606).";
+            return status;
+        }
+        if(action.id=="hessian.special_normal" && !so.value("special_normal").toBool() &&
+           so.contains("special_normal_vector_set") && !so.value("special_normal_vector_set").toBool()) {
+            status.state=Availability::Disabled;
+            status.explanation="The datafile declares no HESSIAN_SPECIAL_NORMAL_VECTOR, and the engine "
+                "refuses to turn hessian_special_normal on without it (ERROR 3835).";
+            return status;
+        }
+        if(action.id=="hessian.finite_difference" && so.contains("finite_difference_allowed") &&
+           !so.value("finite_difference_allowed").toBool()) {
+            status.state=Availability::Disabled;
+            status.explanation="Hessian by differences is not implemented for models with volume or "
+                "fixed-quantity constraints (evalmore.c, ERROR 3902).";
+            return status;
+        }
+        if(action.id=="diag.reorder_storage" && capabilities.contains("reorder_storage") &&
+           !capabilities.value("reorder_storage").toBool()) {
+            status.state=Availability::Disabled;
+            status.explanation=capabilities.value("reorder_storage_reason").toString();
+            if(status.explanation.isEmpty())
+                status.explanation="reorder_storage needs the *_order_key extra attributes (ERROR 2188).";
+            return status;
+        }
+    }
     // 21ax: alice() integrates over triangular soap-film facets.
     if(action.id=="debug.alice" && values.value("representation").toString()!="soapfilm") {
         status.state=Availability::Disabled;
