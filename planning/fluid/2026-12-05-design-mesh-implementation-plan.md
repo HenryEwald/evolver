@@ -223,6 +223,41 @@ and R4 work is measured only, with no change; see
   leaves the geometry seed-dependent, so observable-based stopping (R2/R6)
   comes before the rest of R4.
 
+**Final status (5 December 2026, pinned Windows kit).** R11 is closed. R10
+and R4 are decided, with these items deferred; see the
+[Windows finalization evidence](../gui/validation/2026-12-06-design-mesh-final/README.md)
+and its [R10 gates](../gui/validation/2026-12-06-design-mesh-final/r10-gates.txt).
+
+* **R10 hand reference.** This is the D-205 model at fill 0.8 and Bo 0.3,
+  with the template's schedule, the V25c shake and a 6000-step normal-motion
+  relax.
+  * The ring seed W4 (the template's seed) has no valid state at this fill.
+    Two window crossings collapse at every stage (E 5.510, 5.445 and 5.437),
+    and the energy keeps falling toward the two-window state.
+  * W2 is valid at every stage, with E 5.42023, 5.41984 and 5.41985, and
+    liquid z −0.030. That matches the accepted D-205 row (5.42001, −0.0289)
+    to 0.004%.
+  * So the template's 5.639 and 5.574 are both states of a collapsing ring,
+    and neither is an equilibrium. The template already reports this: its
+    seam audit fails with 2 or 3 collapsed windows.
+* **Sliver ring source.** It forms in gomesh's `fluid_relax(600)`. After
+  the three refinements the area ratio is 27. After the relax it is 5.1e5,
+  with 19 slivers, all at the waist. The seed and `fluid_setfill` are not
+  the cause: the seed gas volume already equals the fill-0.8 target.
+* **Decision.** The zero-vane schedule and stopping test are unchanged
+  (rule 2 of the gates), and template 15's bytes are unchanged.
+* **Deferred: the seed.** Seeding W2 at high fill is a seed-policy change
+  for the D-207 seed map, so it needs its own gates over the fill range. The
+  zero-vane templates and sweeps also start from the ring at low fill.
+* **Deferred: effective averaging.** Putting the global wall constraint in
+  the edge maps, or projected raw averaging, would change template 15's
+  bytes without making the ring state valid. It should follow the seed
+  change.
+* **R4 deferred.** Seed volume matching gave no benefit until stopping is
+  observable-based (5c). That rule changes solver policy for every template,
+  so it needs its own gates on 01-13 at two mesh levels. It is out of scope
+  for this close-out, and the current one-step test stays.
+
 ## 6. Reduce step cost after physics gates pass (R3)
 
 Specialize emitted gravity and tension methods for genuinely fixed
@@ -254,6 +289,16 @@ timing per-step cost. Keep a general-form reference for each specialization.
 * **Open.** Pinned-kit refresh of the template 01-13 bytes, SHA256 pins and
   SI fixtures. The real-window routes. Specializing the boundary-representation
   wall integrands and `pressure_height`, and the runtime-`th` templates.
+
+**Final status (5 December 2026, pinned Windows kit).** Closed; see the
+[Windows finalization evidence](../gui/validation/2026-12-06-design-mesh-final/README.md).
+Main took D-255 and D-256 for other work, so this decision is D-257. Windows
+reproduces the step-6 pairs. Templates 01-13 are refreshed from the real
+generator, and the only changes are D-257's blocks (plus the lens seed in 10).
+On the same mesh, `fluid_solve` gives bit-identical results to the general
+form. The pins and the SI cohort are refreshed. Still deferred, and not
+needed for correctness: specializing the boundary-representation wall
+integrands, `pressure_height` and the runtime-`th` templates (16, 17).
 
 ## Validation and delivery
 
