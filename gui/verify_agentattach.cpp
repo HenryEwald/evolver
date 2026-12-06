@@ -23,6 +23,7 @@
 #include <QJsonDocument>
 #include <QImage>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -57,10 +58,15 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     check(QGuiApplication::platformName()=="windows"&&shell.viewport->isValid()&&!shell.viewport->renderer.toLower().contains("software"),"native hardware OpenGL");log<<"renderer "<<shell.viewport->renderer<<" DPR "<<shell.devicePixelRatioF()<<'\n';
     check(wait([&]{return engine.ready&&!engine.busy();}),"real user engine ready");
     const auto project=QDir(directory).absoluteFilePath("project"),local=QDir(directory).absoluteFilePath("local");QDir().mkpath(project);QDir().mkpath(local);
-    const auto source=QDir(QFileInfo(engine.executablePath()).absolutePath()).absoluteFilePath("../..");const auto research=QDir(source).filePath("research/veal-2026");
+    // The repository root holds research/veal-2026. It was taken as the engine's
+    // folder ../.., which is right for build-*/bin/ but points outside the
+    // repository for bin/evolver-engine.exe (the runner default); Preferences
+    // then refused the missing folder in a modal warning and the route hung.
+    const auto source=[&]{for(const QString &start:{QFileInfo(engine.executablePath()).absolutePath(),QDir::currentPath()}){QDir d(start);do{if(QFileInfo(d.filePath("research/veal-2026")).isDir())return d.absolutePath();}while(d.cdUp());}return QDir::currentPath();}();
+    const auto research=QDir(source).filePath("research/veal-2026");
     shell.setProperty("automationDiscoveryDirectory",local+"/SurfaceEvolver/agents");
-    QTimer preferences;preferences.setInterval(20);QObject::connect(&preferences,&QTimer::timeout,&shell,[&]{if(auto dialog=shell.findChild<QDialog *>("automationPreferences")){dialog->findChild<QCheckBox *>("automationAllowAttach")->setChecked(true);dialog->findChild<QPlainTextEdit *>("automationProjectFolders")->setPlainText(project+"\n"+research);dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();preferences.stop();}});preferences.start();shell.showAutomationPreferences();preferences.stop();
-    check(shell.automation&&shell.automation->listening(),"production Preferences enable isolated private listener");if(!shell.automation)return 1;
+    QString preferencesRefusal;QTimer preferences;preferences.setInterval(20);QObject::connect(&preferences,&QTimer::timeout,&shell,[&]{if(auto box=qobject_cast<QMessageBox *>(QApplication::activeModalWidget())){preferencesRefusal=box->text();box->reject();if(auto dialog=shell.findChild<QDialog *>("automationPreferences"))dialog->reject();preferences.stop();return;}if(auto dialog=shell.findChild<QDialog *>("automationPreferences")){dialog->findChild<QCheckBox *>("automationAllowAttach")->setChecked(true);dialog->findChild<QPlainTextEdit *>("automationProjectFolders")->setPlainText(project+"\n"+research);dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();}});preferences.start();shell.showAutomationPreferences();preferences.stop();
+    check(shell.automation&&shell.automation->listening(),"production Preferences enable isolated private listener"+(preferencesRefusal.isEmpty()?QString():": refused: "+preferencesRefusal));if(!shell.automation)return 1;
     auto env=QProcessEnvironment::systemEnvironment();env.insert("LOCALAPPDATA",local);
     QString choice="agentConsentDeny";QProcess *consenting=nullptr;bool labelled=true;int dialogs=0;QTimer consent;consent.setInterval(20);
     QObject::connect(&consent,&QTimer::timeout,&shell,[&]{auto dialog=shell.findChild<QDialog *>("agentConsent");if(!dialog||!dialog->isVisible())return;++dialogs;labelled&=consenting&&dialog->findChild<QLabel *>("agentConsentPid")->text()==QString::number(consenting->processId())&&dialog->findChild<QLabel *>("agentConsentClient")->text().startsWith("attach-route")&&dialog->x()<0;dialog->findChild<QPushButton *>(choice)->click();});consent.start();
