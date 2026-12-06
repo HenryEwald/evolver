@@ -220,7 +220,7 @@ public:
     QString cubePath;
     QString templateResource,templateTitle;
     int designBase=0;
-    int restarts=0,reloads=0;
+    int restarts=0,reloads=0,knownFailures=0;
     QJsonValue cubeCounts;
     int dispatchedSinceFresh=0;
 
@@ -933,10 +933,24 @@ public:
             const auto o=exercise(c);
             report(c,o);
             failure=failureSignature(o,c);
+            // EVOLVER_UI_SWEEP_KNOWN: failures of an already-triaged open
+            // class (bugs.md) stay FAIL rows above, but the walk goes on from
+            // a fresh engine so one known item does not end the exploration.
+            const QRegularExpression known(qEnvironmentVariable("EVOLVER_UI_SWEEP_KNOWN"));
+            if(!failure.isEmpty() && !known.pattern().isEmpty() && known.match(failure).hasMatch()) {
+                seq<<"#\tknown failure, continuing: "<<failure<<'\n';
+                ++knownFailures;
+                failure.clear();
+                restartEngine(false);
+            }
             if(!alive() && failure.isEmpty()) restartEngine(false);
         }
-        log<<"MEASURED monkey seed "<<seed<<" steps "<<done.size()<<'\n';
-        if(failure.isEmpty()) { row("PASS","monkey:seed-"+QString::number(seed),QString::number(done.size())+" steps without a failure"); return 0; }
+        log<<"MEASURED monkey seed "<<seed<<" steps "<<done.size()<<" known failures passed "<<knownFailures<<'\n';
+        if(failure.isEmpty()) {
+            row(knownFailures?"FAIL":"PASS","monkey:seed-"+QString::number(seed),QString::number(done.size())+" steps; "+
+                (knownFailures?QString::number(knownFailures)+" known open failures, no new failure":QString("no failure")));
+            return knownFailures?1:0;
+        }
         // Minimise: drop one step at a time (never the failing last one)
         // while the same failure still reproduces from a fresh start.
         QList<Step> minimal=done;
