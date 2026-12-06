@@ -135,7 +135,7 @@ int verifyQuantityTools(Shell &shell,Engine &active,const QString &executable,co
           third.stateValues.value("everything_quantities").toBool(),
           "published everything_quantities: 0 in the loaded cube, 1 in the -q engine");
     auto form=open("analysis.quantity_report",{});
-    run(form,"Q","Q old-style cube");
+    run(form,"'Q'","Q old-style cube");
     form=open("model.convert_to_quantities",{});
     check(current(form)=="Current: everything_quantities 0 (old-style energies)","convert: current mode shown ("+current(form)+")");
     const auto converted=run(form,"convert_to_quantities","convert_to_quantities");
@@ -156,7 +156,7 @@ int verifyQuantityTools(Shell &shell,Engine &active,const QString &executable,co
     // The control's conversion against -q and the everything_quantities keyword.
     check(both("show_all_quantities on"),"internal quantities shown in both engines (Q is the listing; list quantities is ERROR 1899)");
     form=open("analysis.quantity_report",{});
-    const auto all=run(form,"Q","Q converted cube");
+    const auto all=run(form,"'Q'","Q converted cube");
     check(all.contains("default_area") && all.contains("body_1_vol_meth"),"converted Q lists default_area and body_1_vol_meth");
     const auto controlQ=redirected("Q","q-converted");
     check(typed(third,"show_all_quantities on"),"-q engine shows internal quantities");
@@ -248,7 +248,7 @@ int verifyQuantityTools(Shell &shell,Engine &active,const QString &executable,co
     const auto checkPath=out.filePath("cube-consistency.txt");
     check(typed(active,"print check_count >>> "+Actions::quoteString(checkPath)) && read(checkPath).trimmed()=="0","zero consistency count");
     form=open("analysis.quantity_report",{});
-    run(form,"Q","Q evolved");
+    run(form,"'Q'","Q evolved");
     redirected("Q","q-evolved");
     shell.grab().save(out.filePath("window.png"));
 

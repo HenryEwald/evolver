@@ -1028,7 +1028,7 @@ QList<ActionSpec> build()
     list << make("analysis.quantity_report","Report quantities (Q)","Analysis",
         "Print the current value of every named quantity and attached method "
         "instance. Internal quantities appear only with show_all_quantities on.",
-        "Q quantities report method instances values","single.htm","Q","model_loaded","Q","Q");
+        "Q quantities report method instances values","single.htm","Q","model_loaded","Q","'Q'");
     list.last().letterTemplate="Q";
     list.last().coverageRow="analysis.quantities";
     list << make("analysis.list_quantity","List quantity declaration...","Analysis",
