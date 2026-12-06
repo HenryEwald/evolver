@@ -1,0 +1,21 @@
+D-259 Task 3: DXF reader to sketch
+Platform: Linux cloud session, scratch harness (system Qt 6.4.2, GCC 13).
+Linux-only; Windows checks pending (Phase W1).
+
+PASS dxfReaderBracket          13 passed  (OUTLINE layer: 5 lines, 2 arcs, 1 circle; layers listed; mm;
+                                           TEXT counted not fatal; 7 coincident joins; arcs on circle,
+                                           sweeps pi/2 and pi; sketch JSON round trip)
+PASS dxfReaderPolylineBulges    8 passed  (closed LWPOLYLINE with bulges: centres (74,52) and (30,190),
+                                           radii 14 and 30; shared corner points)
+PASS dxfReaderCurvesAndUnits   12 passed  (fit-point and control-point SPLINE, partial ELLIPSE as spline,
+                                           full ELLIPSE; $INSUNITS inch to mm 25.4; R12 POLYLINE/VERTEX/SEQEND;
+                                           unitless warning)
+PASS dxfReaderErrors            7 passed  (malformed pair stream names its line; missing value; bad ARC
+                                           names its entity line; nothing importable; unknown layer; target
+                                           units; cancel)
+
+First run: 3 suites had failures from test tolerances (bulge and full-ellipse 2 pi
+compared at 1e-9 while the fixture writes 9 significant digits; an ARC error
+expected on line 6 while the reader names the entity's group-0 line 5). The reader
+now treats |t1 - t0 - 2 pi| < 1e-6 as a full ellipse; tests compare bulge arcs at 1e-6.
+bin/: not updated (no Windows build in this session).

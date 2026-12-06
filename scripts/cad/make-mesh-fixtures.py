@@ -14,6 +14,14 @@ Shapes
   open-box        20 mm cube without its top face
   nonmanifold     two 10 mm cubes sharing one edge
 
+DXF (Task 3)
+  bracket.dxf     the Section mockup outline (mm): 5 LINE, 2 ARC and a CIRCLE
+                  on layer OUTLINE; the same outline as one closed LWPOLYLINE
+                  with bulges on layer POLY; a fit-point SPLINE, a control-point
+                  SPLINE, a full and a partial ELLIPSE on layer CURVES; a TEXT
+                  on layer NOTES (not imported)
+  units-inch.dxf  $INSUNITS 1 (inch): a 1 x 2 in POLYLINE rectangle (R12
+                  VERTEX/SEQEND form) and a CIRCLE of radius 0.5 in
 """
 import math
 import os
@@ -199,6 +207,55 @@ def write_ply(m, path, name, form):
             f.write(struct.pack(e + "B3i", 3, *t))
 
 
+def dxf(path, insunits, entities):
+    rows = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1015", "9", "$INSUNITS", "70", str(insunits),
+            "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"]
+    for kind, layer, codes in entities:
+        rows += ["0", kind, "8", layer]
+        for code, value in codes:
+            rows += [str(code), value if isinstance(value, str) else fmt(value)]
+    rows += ["0", "ENDSEC", "0", "EOF"]
+    with open(path, "w", newline="\r\n") as f:          # DXF files usually use CRLF
+        f.write("\n".join(rows) + "\n")
+
+
+def bracket(path):
+    outline = [(0, 0), (284, 0), (284, 38), (74, 38), (60, 52), (60, 190), (0, 190)]
+    e = []
+    for a, b in [((0, 0), (284, 0)), ((284, 0), (284, 38)), ((284, 38), (74, 38)), ((60, 52), (60, 190)), ((0, 190), (0, 0))]:
+        e.append(("LINE", "OUTLINE", [(10, a[0]), (20, a[1]), (30, 0), (11, b[0]), (21, b[1]), (31, 0)]))
+    # fillet R14 about (74, 52), counterclockwise from 180 to 270 degrees
+    e.append(("ARC", "OUTLINE", [(10, 74), (20, 52), (30, 0), (40, 14), (50, 180), (51, 270)]))
+    # top R30 about (30, 190), counterclockwise from 0 to 180 degrees
+    e.append(("ARC", "OUTLINE", [(10, 30), (20, 190), (30, 0), (40, 30), (50, 0), (51, 180)]))
+    e.append(("CIRCLE", "OUTLINE", [(10, 30), (20, 166), (30, 0), (40, 10)]))
+    bulges = {3: -math.tan(math.pi / 8), 5: 1.0}
+    codes = [(90, len(outline)), (70, 1)]
+    for k, (x, y) in enumerate(outline):
+        codes += [(10, x), (20, y)]
+        if k in bulges:
+            codes.append((42, bulges[k]))
+    e.append(("LWPOLYLINE", "POLY", codes))
+    e.append(("SPLINE", "CURVES", [(70, 8), (71, 3), (74, 4), (11, 300), (21, 0), (31, 0), (11, 320), (21, 20), (31, 0),
+                                   (11, 340), (21, 10), (31, 0), (11, 360), (21, 30), (31, 0)]))
+    # clamped cubic B-spline by control points: 4 points, 8 knots
+    e.append(("SPLINE", "CURVES", [(70, 8), (71, 3), (72, 8), (73, 4)] + [(40, k) for k in (0, 0, 0, 0, 1, 1, 1, 1)]
+              + [(10, 300), (20, 100), (30, 0), (10, 310), (20, 140), (30, 0), (10, 350), (20, 140), (30, 0), (10, 360), (20, 100), (30, 0)]))
+    e.append(("ELLIPSE", "CURVES", [(10, 400), (20, 50), (30, 0), (11, 30), (21, 0), (31, 0), (40, 0.5), (41, 0), (42, 2 * math.pi)]))
+    e.append(("ELLIPSE", "CURVES", [(10, 400), (20, 150), (30, 0), (11, 30), (21, 0), (31, 0), (40, 0.5), (41, 0), (42, math.pi / 2)]))
+    e.append(("TEXT", "NOTES", [(10, 0), (20, -20), (30, 0), (40, 5), (1, "vane bracket")]))
+    dxf(path, 4, e)
+
+
+def units_inch(path):
+    e = [("POLYLINE", "0", [(66, 1), (70, 1)])]
+    for x, y in [(0, 0), (1, 0), (1, 2), (0, 2)]:
+        e.append(("VERTEX", "0", [(10, x), (20, y), (30, 0)]))
+    e.append(("SEQEND", "0", []))
+    e.append(("CIRCLE", "0", [(10, 0.5), (20, 1), (30, 0), (40, 0.5)]))
+    dxf(path, 1, e)
+
+
 def main():
     out = os.path.normpath(sys.argv[1] if len(sys.argv) > 1 else OUT)
     os.makedirs(out, exist_ok=True)
@@ -213,6 +270,9 @@ def main():
         write_obj(m, os.path.join(out, name + ".obj"), name)
         write_ply(m, os.path.join(out, name + ".ply"), name, ply)
         print("%-14s %6d vertices %6d triangles" % (name, len(m.v), len(m.t)))
+    bracket(os.path.join(out, "bracket.dxf"))
+    units_inch(os.path.join(out, "units-inch.dxf"))
+    print("bracket.dxf, units-inch.dxf")
 
 
 if __name__ == "__main__":

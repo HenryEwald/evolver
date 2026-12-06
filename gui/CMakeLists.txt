@@ -200,6 +200,7 @@ file(GLOB EVOLVER_OLD_TEMPLATES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/
 qt_add_resources(evolver-gui-unit old-templates-unit PREFIX "/" BASE tests/data FILES ${EVOLVER_OLD_TEMPLATES})
 # D-259: CAD import readers, healing and fixtures (scripts/cad/make-mesh-fixtures.py).
 target_sources(evolver-gui-unit PRIVATE cad/trimesh.cpp cad/meshreaders.cpp tests/test_meshreaders.cpp)
+target_sources(evolver-gui-unit PRIVATE cad/dxfreader.cpp tests/test_dxfreader.cpp)
 file(GLOB EVOLVER_CAD_FIXTURES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/cad/*.stl tests/data/cad/*.obj tests/data/cad/*.ply tests/data/cad/*.dxf)
 qt_add_resources(evolver-gui-unit cad-fixtures-unit PREFIX "/" BASE tests/data FILES ${EVOLVER_CAD_FIXTURES})
 
