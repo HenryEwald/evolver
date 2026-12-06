@@ -70,6 +70,7 @@ function Start-Route($route){
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
         'design-start' { @('--engine',$engine,'--directory','.','--verify-design-start',$dir) }
         'control-ledger' { @('--engine',$engine,'--directory','.','--verify-control-ledger',$dir) }
+        'ui-sweep' { @('--engine',$engine,'--directory','.','--verify-ui-sweep',$dir) }
         'shell'    { @('--verify',$dir) }
         default    { @('--engine',$engine,'--model','fe/cube.fe','--directory','.',"--verify-$route",$dir) }
     }

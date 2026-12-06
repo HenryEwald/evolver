@@ -121,6 +121,7 @@ int verifyLayout(Shell &,Engine &,const QString &,const QString &);
 int verifyPackage(Shell &,Engine &,const QString &,const QString &);
 int verifyQaInventory(Shell &,Engine &,const QString &,const QString &);
 int verifyQaExplore(Shell &,Engine &,const QString &,const QString &);
+int verifyUiSweep(Shell &,Engine &,const QString &,quint64,int);
 int verifyQaForms(Shell &,Engine &,const QString &,const QString &);
 int verifyQaPairwise(Shell &,Engine &,const QString &,const QString &);
 int verifyTopologySettings(Shell &,Engine &,const QString &,const QString &);
@@ -167,7 +168,7 @@ int main(int argc, char **argv)
         app.setWindowIcon(icon);
     }
     // This route exercises persistent controls in a private settings store.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-ui-sweep" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -281,6 +282,7 @@ int main(int argc, char **argv)
         QString verifyLayoutDir;
         QString verifyPackageDir;
         QString verifyQaInventoryDir,verifyQaExploreDir,verifyQaFormsDir,verifyQaPairwiseDir;
+        QString verifyUiSweepDir; quint64 uiSweepSeed=0; int uiSweepSteps=0;
         bool directoryGiven=false;
         QString verifyTopologySettingsDir;
         QString verifyTopologyTogglesDir;
@@ -452,6 +454,9 @@ int main(int argc, char **argv)
             else if(option=="--verify-package") verifyPackageDir=QFileInfo(value).absoluteFilePath();
             else if(option=="--verify-qa-inventory") verifyQaInventoryDir=value;
             else if(option=="--verify-qa-explore") verifyQaExploreDir=value;
+            else if(option=="--verify-ui-sweep") verifyUiSweepDir=value;
+            else if(option=="--monkey") uiSweepSeed=value.toULongLong();
+            else if(option=="--steps") uiSweepSteps=value.toInt();
             else if(option=="--verify-qa-forms") verifyQaFormsDir=value;
             else if(option=="--verify-qa-pairwise") verifyQaPairwiseDir=value;
             else if(option=="--verify-topology-settings") verifyTopologySettingsDir=value;
@@ -825,6 +830,9 @@ int main(int argc, char **argv)
         });
         if(!verifyQaInventoryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyQaInventoryDir,executable] {
             app.exit(verifyQaInventory(shell,*shell.engine,executable,verifyQaInventoryDir));
+        });
+        if(!verifyUiSweepDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyUiSweepDir,uiSweepSeed,uiSweepSteps] {
+            app.exit(verifyUiSweep(shell,*shell.engine,verifyUiSweepDir,uiSweepSeed,uiSweepSteps));
         });
         if(!verifyQaExploreDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyQaExploreDir,executable] {
             app.exit(verifyQaExplore(shell,*shell.engine,executable,verifyQaExploreDir));
