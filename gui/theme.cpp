@@ -156,6 +156,13 @@ QString roleStyleSheet(Theme::Scheme scheme)
 #endif
     css += QString("QToolButton[role][iconSide=\"leading\"], QToolButton[role][iconSide=\"trailing\"] { %1 }")
                .arg(QLatin1String(toolPadding));
+#ifdef Q_OS_WIN
+    // A QToolBar's own tool buttons (D-254 setToolbarRole) are not shifted on
+    // that kit: the compensation put their icon and label 3 px right of
+    // centre (visual-styles check d). They move back 2 px, not 3, so the
+    // icon stays on whole device pixels at 150% (3 px would be 4.5).
+    css += "QToolButton[toolbarRole=\"true\"][role][iconSide=\"leading\"] { padding-left: 9px; padding-right: 2px; }";
+#endif
     // A QToolButton's size hint adds 3 px of height over the style sheet box;
     // role tool buttons keep the 28 px row of push buttons.
     css += "QToolButton[role] { max-height: 26px; }";
@@ -508,6 +515,9 @@ int labelPad(const QAbstractButton *button)
 {
     if (button->property("listRow").toBool()) return 2;
     if (button->property("iconSide").toString() == QLatin1String("trailing")) return qobject_cast<const QPushButton *>(button) ? 5 : 4;
+    // A QToolBar's tool button adds Qt's own spacing after the icon: with 4
+    // the Run and Refine labels sat 8.7 px from the icon (limit 3-8).
+    if (button->property("toolbarRole").toBool()) return 3;
     return 4;
 }
 
@@ -650,6 +660,7 @@ void Theme::setToolbarRole(QToolButton *tool, const QString &role, const QString
 {
     if (!tool) return;
     tool->setProperty("role", role);
+    tool->setProperty("toolbarRole", true);
     tool->setProperty("iconOnly", !labelled);
     tool->setProperty("iconSide", labelled ? QStringLiteral("leading") : QString());
     tool->setToolButtonStyle(labelled ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
