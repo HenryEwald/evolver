@@ -5901,3 +5901,36 @@ mockup `mockup.html`, the cards in `tasks.md` and the prompts in
   `tools.csv` and guides together. Protocol v1 is unchanged.
 
 Not yet built (Tasks 1-25).
+
+## D-259 - CAD import into Design: reference bodies, face conversion and design booleans (2026-12-06)
+
+Approved by the user on 2026-12-06 with the recommended option for each
+open question: `planning/gui/cad-import/plan.md`, its mockup `mockup.html`,
+the cards in `tasks.md` and the prompts in `prompts.md`.
+
+- **Reference bodies.** Insert > Import CAD reads STL, OBJ, PLY and DXF
+  with built-in readers and STEP and IGES through the optional
+  `evolver-cadimport` helper (OCCT 7.8.1, own process, never linked into
+  the GUI). The part is a display-only `references` record: never
+  evaluated, checked, generated or applied. The source is linked by path
+  and SHA-256; tessellation and recognised faces are cached in a CBOR
+  `.evref` file beside the design.
+- **Exact walls only.** Faces are fitted to plane, cylinder, cone, sphere
+  or torus and converted to a new `Patch` feature that uses the existing
+  `Surface` types, so converted walls write the same constraints as
+  hand-made ones. Freeform faces are ignored, fitted by hand or converted
+  through a section; a level-set fit is a later research item.
+- **Design tools added.** Section to sketch with curve fitting, Project
+  imported edges, plane and axis from a face, Extrude and Revolve
+  Operation (New, Join, Cut, Intersect) with Up to face, Up to next and
+  Two sides extents, hole rim roles (Seal, Pinned edge, Bore as wall),
+  Convert body (Revolve or Extrude Tube wall from an extracted profile),
+  Deviation check, Combine, Split, Pattern and Mirror, Shell and offset,
+  Re-import with per-value review.
+- **Format and protocol.** Design format version 1 with additive keys
+  written only when non-default. Protocol v1 and the engine are unchanged.
+- **Gates.** G-CAD1 (converted walls match template walls), G-CAD2
+  (pinned meniscus over a circular hole matches the spherical-cap volume),
+  G-CAD3 (vessel converted to one Revolve wall within 0.1 % volume).
+
+Not yet built (Tasks 1-30).

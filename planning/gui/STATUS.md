@@ -1,5 +1,12 @@
 # Integrated GUI implementation status
 
+CAD import into Design planned (D-259, 2026-12-06). Import STL, OBJ, PLY,
+DXF and (optional OCCT helper) STEP and IGES as reference bodies, fit faces
+to exact surfaces and convert them to walls, sections to sketches, Extrude
+and Revolve Cut with hole rim roles, whole-body conversion and re-import.
+Plan, mockup and 30 task cards in [cad-import/](cad-import/plan.md). Not
+built; next is Task 1.
+
 Live agent assist planned (D-258, 2026-12-06). Chat in the Agent dock, agent highlights and callouts, consent-gated interface control with an in-window ghost pointer, Editor and tutorial help, long control help on 0.8 s hover or F1, a fix ledger for broken tools, and refreshed MCP instructions. Plan, mockup and 25 task cards in [agent-assist/](agent-assist/plan.md); ledger in [fix-ledger.md](fix-ledger.md). Not built; next is Task 1.
 
 Revolve offers Global X, Global Y, and Global Z through the design origin
