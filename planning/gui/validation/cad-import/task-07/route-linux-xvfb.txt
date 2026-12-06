@@ -1,0 +1,77 @@
+PASS real engine ready
+platform xcb renderer llvmpipe (LLVM 20.1.2, 256 bits)
+FAIL real window exposed off desktop
+PASS real graphics context
+PASS workspace switch exists
+PASS Design workspace
+PASS scratch folder
+PASS design saved in the scratch folder:  /home/user/evolver/fe/cube.refs
+PASS cylinder-ascii.stl reads: 
+cylinder-ascii.stl report: 256 triangles, 130 vertices | Closed surface (watertight) | 1 body | 3 faces recognised: 2 planes, 1 cylinder
+PASS cylinder-ascii.stl report says closed surface
+PASS cylinder-ascii.stl units guess mm
+PASS cylinder-ascii.stl report lists the recognised faces
+PASS whole-window capture import-dialog-window at scale 1
+PASS Import dialog capture at scale 1
+PASS cylinder-ascii.stl OK enabled
+PASS cylinder-ascii.stl import is one Undo step: Import cylinder-ascii.stl
+PASS cylinder-ascii.stl cache written
+PASS cylinder-ascii.stl draws metal reference triangles
+PASS cylinder-ascii.stl cache carries 3 recognised faces
+PASS vessel-binary.stl reads: 
+vessel-binary.stl report: 2736 triangles, 1370 vertices | Closed surface (watertight) | 1 body | 4 faces recognised: 1 plane, 1 cylinder, 1 sphere, 1 torus
+PASS vessel-binary.stl report says closed surface
+PASS vessel-binary.stl units guess mm
+PASS vessel-binary.stl report lists the recognised faces
+PASS vessel-binary.stl OK enabled
+PASS vessel-binary.stl import is one Undo step: Import vessel-binary.stl
+PASS vessel-binary.stl cache written
+PASS vessel-binary.stl draws metal reference triangles
+PASS vessel-binary.stl cache carries 4 recognised faces
+PASS cylinder.obj reads: 
+cylinder.obj report: 256 triangles, 130 vertices | Closed surface (watertight) | 1 body | 3 faces recognised: 2 planes, 1 cylinder
+PASS cylinder.obj report says closed surface
+PASS cylinder.obj units guess mm
+PASS cylinder.obj report lists the recognised faces
+PASS cylinder.obj OK enabled
+PASS cylinder.obj import is one Undo step: Import cylinder.obj
+PASS cylinder.obj cache written
+PASS cylinder.obj draws metal reference triangles
+PASS cylinder.obj cache carries 3 recognised faces
+PASS cylinder.ply reads: 
+cylinder.ply report: 256 triangles, 130 vertices | Closed surface (watertight) | 1 body | 3 faces recognised: 2 planes, 1 cylinder
+PASS cylinder.ply report says closed surface
+PASS cylinder.ply units guess mm
+PASS cylinder.ply report lists the recognised faces
+PASS cylinder.ply OK enabled
+PASS cylinder.ply import is one Undo step: Import cylinder.ply
+PASS cylinder.ply cache written
+PASS cylinder.ply draws metal reference triangles
+PASS cylinder.ply cache carries 3 recognised faces
+PASS open-box-ascii.stl reads: 
+open-box-ascii.stl report: 10 triangles, 8 vertices | Not closed | 4 open edges | 1 body | 5 faces recognised: 5 planes
+PASS open-box-ascii.stl report says open edges
+PASS open-box-ascii.stl units guess mm
+PASS open-box-ascii.stl report lists the recognised faces
+PASS open-box-ascii.stl OK enabled
+PASS open-box-ascii.stl import is one Undo step: Import open-box-ascii.stl
+PASS open-box-ascii.stl cache written
+PASS open-box-ascii.stl draws metal reference triangles
+PASS open-box-ascii.stl cache carries 5 recognised faces
+rows: cylinder-ascii.stl italic | vessel-binary.stl italic | cylinder.obj italic | cylinder.ply italic | open-box-ascii.stl italic
+PASS Browser lists every reference in italics
+PASS the start card is hidden once the design has a reference
+PASS whole-window capture references at scale 1
+PASS Undo removes the last reference
+PASS Redo restores the design byte for byte
+PASS Save: 
+PASS the .refs folder exists beside the design
+PASS reopen: 
+PASS every cache found after reopen: 5
+PASS corrupt file fails: corrupt.stl, line 4: expected 'vertex x y z' with three finite numbers
+PASS OK disabled after a failed read
+PASS failed Import dialog capture at scale 1
+PASS a failed import leaves the design unchanged
+PASS no engine command from CAD import
+FAIL CAD import at QT_SCALE_FACTOR 2
+RESULT FAIL

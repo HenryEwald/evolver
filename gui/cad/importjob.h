@@ -13,10 +13,14 @@ namespace Cad {
 class ImportJob : public QObject {
     Q_OBJECT
 public:
-    struct Request { QString path; QString units; QString up; double accuracy = 0.05; bool heal = true; };
+    // recognise: split the mesh into faces after the SI conversion (recognise.h).
+    struct Request { QString path; QString units; QString up; double accuracy = 0.05; bool heal = true; bool recognise = true; };
     explicit ImportJob(QObject *parent = nullptr);
     ~ImportJob() override;
     void start(const Request &);
+    // Recognises the faces of an SI mesh on the worker; finished carries
+    // the same data with faces (D-259 Task 7: the dialog's units step).
+    void recogniseFaces(const RefData &);
     void cancel();
     bool running() const;
 signals:
@@ -24,6 +28,8 @@ signals:
     void finished(Cad::RefData);
     void failed(QString why);
 private:
+    using Body = std::function<std::optional<RefData>(const std::function<bool()> &, const std::function<void(int, const QString &)> &, QString *)>;
+    void run(const Body &);
     QThread *worker = nullptr;
     std::shared_ptr<std::atomic_bool> stop;
     int generation = 0;

@@ -19,7 +19,7 @@ public:
     // designLengthSI: metres per design length unit (for the placement origin).
     ImportDialog(const QString &path, double designLengthSI, QWidget *parent = nullptr);
     ~ImportDialog() override;
-    bool ready() const { return loaded.has_value(); }
+    bool ready() const { return loaded.has_value() && faces.has_value(); }   // read and faces recognised
     QString failure() const { return why; }
     RefData data() const;                     // SI, with the chosen units
     Fluid::ReferenceBody body() const;        // name, source, up and origin; id and cache are the caller's
@@ -31,13 +31,19 @@ public:
     // on a lab bench: tiny boxes are metres, the rest millimetres.
     static QString guessUnits(const MeshReport &fileUnits);
     static QStringList checkLines(const MeshReport &);
+    // "4 faces recognised: 1 plane, 1 cylinder, ..." for the file check.
+    static QString facesLine(const QVector<RefFace> &);
     std::function<void()> settled;            // called once the read finishes or fails (routes)
 private:
     void refresh();
+    void startFaces();
     QString path;
     double designLengthSI = 1e-3;
-    ImportJob job;
+    ImportJob job, faceJob;
     std::optional<RefData> loaded;            // file units, unscaled
+    std::optional<QVector<RefFace>> faces;    // SI, recognised with facesUnits
+    QString facesUnits;
+    bool settledOnce = false;
     QString why;
     QComboBox *unitsBox = nullptr, *upBox = nullptr, *placeBox = nullptr;
     QCheckBox *healBox = nullptr;

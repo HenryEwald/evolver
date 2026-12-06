@@ -1,0 +1,28 @@
+D-259 Task 7: segmentation and recognised faces
+Platform: Linux cloud session, scratch harness (system Qt 6.4.2, GCC 13, -Wall -Wextra -Wpedantic clean).
+Linux-only; Windows checks pending (Phase W1, W2).
+
+PASS recogniseVessel      16 passed  (vessel fixture in SI: four faces, lid plane z = 160 mm with
+                                      one 72-point loop counter-clockwise from outside, shell
+                                      cylinder R 60 on the z axis with two loops and round-off
+                                      residual, knuckle torus R 48 r 12 at z = 0 with two loops,
+                                      dish sphere R 120 on the axis with one loop; every triangle
+                                      in one face; fingerprints repeat)
+PASS recogniseSelection    9 passed  (tangent chain shell -> knuckle -> dish, not the lid; same
+                                      type; coplanar; wetted side of a single skin is every face)
+PASS recogniseNoisyCube    6 passed  (0.005 mm noise: six planes of 400 mm^2, one loop each;
+                                      same type, coplanar, tangent chain; thick-walled box:
+                                      wetted side is the six inner faces)
+PASS recogniseImportJob    7 passed  (importMesh carries 2 planes + 1 cylinder; scaleFaces;
+                                      recognise off; empty mesh; progress false cancels)
+PASS refCacheImportJob    10 passed, refCacheRoundTrip 13 passed (rerun with recognition on)
+Full suite: 337 suites, 11192 passed, 28 failed: the same 28 Linux-only byte-pin failures as the baseline.
+Timing: recogniseVessel suite 0.6 s (two recognitions of 2736 triangles).
+
+Import dialog: the read stays in file units; faces are then recognised in SI with the
+chosen units on a worker (ImportJob::recogniseFaces), redone on a units change; OK waits
+for them and the file check lists "N faces recognised: ...".
+--verify-cad-import under Xvfb (route-linux-xvfb.txt): 67 PASS at scale 1 and at
+QT_SCALE_FACTOR 2; the only FAIL lines are the Windows-only real-window gate and the
+scale-2 child that fails only that gate. Each cache carries its recognised faces.
+bin/: not updated (no Windows build in this session).

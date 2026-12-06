@@ -212,6 +212,9 @@ target_sources(evolver-gui PRIVATE cad/trimesh.cpp cad/meshreaders.cpp cad/dxfre
 qt_add_resources(evolver-gui cad-fixtures-gui PREFIX "/" BASE tests/data FILES ${EVOLVER_CAD_FIXTURES})
 # D-259 Task 6: primitive fitting.
 target_sources(evolver-gui-unit PRIVATE cad/fit.cpp tests/test_cadfit.cpp)
+# D-259 Task 7: segmentation and recognised faces (ImportJob carries the faces).
+target_sources(evolver-gui-unit PRIVATE cad/recognise.cpp tests/test_recognise.cpp)
+target_sources(evolver-gui PRIVATE cad/fit.cpp cad/recognise.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

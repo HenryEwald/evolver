@@ -153,6 +153,7 @@ int verifyCadImport(Shell &shell, Engine &engine, const QString &directory)
         log << f.file << " report: " << text.join(" | ") << '\n';
         check(text.join(' ').contains(f.closed ? "Closed surface" : "open edges"), f.file + " report says " + (f.closed ? "closed surface" : "open edges"));
         check(dialog->units() == f.units, f.file + " units guess " + dialog->units());
+        check(text.join(' ').contains("faces recognised"), f.file + " report lists the recognised faces");
         if (imported == 0) {
             capture("import-dialog-window");
             check(dialog->grab().save(out.filePath("import-dialog.png")), "Import dialog capture at scale " + scale);
@@ -170,6 +171,8 @@ int verifyCadImport(Shell &shell, Engine &engine, const QString &directory)
             const auto r = shell.design.references.last();
             check(QFileInfo::exists(Cad::resolveCache(shell, r)), f.file + " cache written");
             check(referenceTriangles(r.id) > 0, f.file + " draws metal reference triangles");
+            const auto *data = Cad::referenceData(shell, r);
+            check(data && !data->faces.isEmpty(), f.file + " cache carries " + QString::number(data ? data->faces.size() : 0) + " recognised faces");
             ++imported;
         }
     }

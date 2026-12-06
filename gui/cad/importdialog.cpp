@@ -1,5 +1,6 @@
 #include "importdialog.h"
 #include "meshreaders.h"
+#include "recognise.h"
 #include "refplacement.h"
 #include "../fluid/vecmath.h"
 #include "../theme.h"
@@ -16,6 +17,7 @@
 #include <QPainterPath>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
@@ -194,18 +196,41 @@ ImportDialog::ImportDialog(const QString &file, double lengthSI, QWidget *parent
     right->addWidget(buttons);
     layout->addLayout(right, 1);
     connect(upBox, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
-    connect(unitsBox, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
+    connect(unitsBox, &QComboBox::currentIndexChanged, this, [this] {
+        refresh();
+        startFaces();
+    });
     connect(&job, &ImportJob::progress, this, [this](int percent, const QString &stage) {
         progressBar->setValue(percent);
         status->setText(stage + "...");
     });
     connect(&job, &ImportJob::finished, this, [this](const RefData &d) {
         loaded = d;
-        unitsBox->setCurrentIndex(unitsBox->findData(guessUnits(d.report)));
-        status->setText("Units guessed from the size (" + unitsBox->currentText() + "); check them before importing.");
+        {
+            const QSignalBlocker quiet(unitsBox);
+            unitsBox->setCurrentIndex(unitsBox->findData(guessUnits(d.report)));
+        }
         refresh();
-        if (settled)
-            settled();
+        startFaces();
+    });
+    // Faces are recognised in SI with the chosen units, off the GUI thread;
+    // a units change starts again and OK waits for the current units' faces.
+    connect(&faceJob, &ImportJob::progress, this, [this](int percent, const QString &stage) {
+        progressBar->setValue(percent);
+        status->setText(stage + "...");
+    });
+    connect(&faceJob, &ImportJob::finished, this, [this](const RefData &d) {
+        if (facesUnits != units())
+            return;
+        faces = d.faces;
+        status->setText("Units guessed from the size (" + unitsBox->itemText(unitsBox->findData(guessUnits(loaded->report)))
+                        + "); check them before importing.");
+        refresh();
+        if (!settledOnce) {
+            settledOnce = true;
+            if (settled)
+                settled();
+        }
     });
     connect(&job, &ImportJob::failed, this, [this](const QString &reason) {
         why = reason;
@@ -214,7 +239,10 @@ ImportDialog::ImportDialog(const QString &file, double lengthSI, QWidget *parent
         if (settled)
             settled();
     });
-    connect(this, &QDialog::rejected, this, [this] { job.cancel(); });
+    connect(this, &QDialog::rejected, this, [this] {
+        job.cancel();
+        faceJob.cancel();
+    });
     if (isCadFile(file)) {
         why = "STEP and IGES need the CAD import component (evolver-cadimport), which is not installed.";
         status->setText(why);
@@ -225,24 +253,55 @@ ImportDialog::ImportDialog(const QString &file, double lengthSI, QWidget *parent
         progressBar->hide();
     } else {
         // Read in file units ("m" keeps the numbers); OK converts with the chosen units.
-        job.start({file, "m", "+z", 0.05, healBox->isChecked()});
+        job.start({file, "m", "+z", 0.05, healBox->isChecked(), false});
     }
     resize(720, 440);
 }
 
 ImportDialog::~ImportDialog() = default;
 
+void ImportDialog::startFaces()
+{
+    if (!loaded)
+        return;
+    faces.reset();
+    facesUnits = units();
+    RefData si = data();
+    si.faces.clear();
+    faceJob.recogniseFaces(si);
+    refresh();
+}
+
+QString ImportDialog::facesLine(const QVector<RefFace> &faces)
+{
+    if (faces.isEmpty())
+        return "No faces recognised";
+    const QPair<Fluid::SurfaceType, const char *> names[] = {
+        {Fluid::SurfaceType::Plane, "plane"}, {Fluid::SurfaceType::Cylinder, "cylinder"}, {Fluid::SurfaceType::Cone, "cone"},
+        {Fluid::SurfaceType::Sphere, "sphere"}, {Fluid::SurfaceType::Torus, "torus"}, {Fluid::SurfaceType::Freeform, "freeform"}};
+    QStringList parts;
+    for (const auto &[type, name] : names) {
+        int n = 0;
+        for (const auto &f : faces)
+            n += f.surface.type == type;
+        if (n)
+            parts << QString("%1 %2").arg(n).arg(n == 1 ? QString(name) : QString(name) + (type == Fluid::SurfaceType::Torus ? "es" : "s"));
+    }
+    return QString("%1 faces recognised: %2").arg(faces.size()).arg(parts.join(", "));
+}
+
 void ImportDialog::refresh()
 {
-    const bool ok = loaded.has_value();
+    const bool ok = loaded.has_value() && faces.has_value();
     buttons->button(QDialogButtonBox::Ok)->setEnabled(ok);
     progressBar->setVisible(!ok && why.isEmpty());
-    if (!ok)
+    if (!loaded)
         return;
     preview->setMesh(&loaded->mesh, upBox->currentData().toString());
     checks->clear();
     for (const auto &line : checkLines(loaded->report))
         checks->addItem(line);
+    checks->addItem(faces ? facesLine(*faces) : QStringLiteral("Recognising faces..."));
     bodies->setText(loaded->report.components == 1 ? QStringLiteral("1 body") : QString("%1 bodies").arg(loaded->report.components));
     const auto &r = loaded->report;
     sizeLabel->setText(QString("Size %1 x %2 x %3 %4")
@@ -261,6 +320,8 @@ RefData ImportDialog::data() const
     d.report.boxMin = d.report.boxMin * m;
     d.report.boxMax = d.report.boxMax * m;
     d.units = units();
+    if (faces && facesUnits == d.units)
+        d.faces = *faces;
     return d;
 }
 

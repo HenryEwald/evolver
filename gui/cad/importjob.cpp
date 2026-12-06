@@ -1,4 +1,5 @@
 #include "importjob.h"
+#include "recognise.h"
 #include "meshreaders.h"
 #include "../fluid/vecmath.h"
 #include <QCryptographicHash>
@@ -64,6 +65,17 @@ std::optional<RefData> importMesh(const ImportJob::Request &request, const std::
     d.mesh = std::move(*mesh);
     if (cancelled && cancelled())
         return fail("Cancelled");
+    if (request.recognise) {
+        if (report)
+            report(65, "Recognising faces");
+        d.faces = recognise(d.mesh, {}, [&](int percent) {
+            if (report)
+                report(65 + percent / 5, "Recognising faces");
+            return !(cancelled && cancelled());
+        });
+        if (cancelled && cancelled())
+            return fail("Cancelled");
+    }
     if (report)
         report(85, "Hashing");
     d.sha256 = fileSha256(request.path, cancelled);
@@ -96,6 +108,31 @@ void ImportJob::cancel()
 
 void ImportJob::start(const Request &request)
 {
+    run([request](const std::function<bool()> &cancelled, const std::function<void(int, const QString &)> &report, QString *why) {
+        return importMesh(request, cancelled, report, why);
+    });
+}
+
+void ImportJob::recogniseFaces(const RefData &data)
+{
+    auto shared = std::make_shared<RefData>(data);
+    run([shared](const std::function<bool()> &cancelled, const std::function<void(int, const QString &)> &report, QString *why) -> std::optional<RefData> {
+        RefData d = *shared;
+        report(0, "Recognising faces");
+        d.faces = recognise(d.mesh, {}, [&](int percent) {
+            report(percent, "Recognising faces");
+            return !cancelled();
+        });
+        if (cancelled()) {
+            *why = "Cancelled";
+            return std::nullopt;
+        }
+        return d;
+    });
+}
+
+void ImportJob::run(const Body &body)
+{
     cancel();
     if (worker) {
         worker->wait();
@@ -116,13 +153,13 @@ void ImportJob::start(const Request &request)
                 call(self.data());
         }, Qt::QueuedConnection);
     };
-    worker = QThread::create([request, flag, post] {
+    worker = QThread::create([body, flag, post] {
         QString why;
         const auto cancelled = [flag] { return flag->load(); };
         const auto report = [post](int percent, const QString &stage) {
             post([percent, stage](ImportJob *job) { emit job->progress(percent, stage); });
         };
-        auto data = importMesh(request, cancelled, report, &why);
+        auto data = body(cancelled, report, &why);
         if (flag->load())
             return;
         if (data) {
