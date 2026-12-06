@@ -46,6 +46,16 @@ tree with the fixes stashed:
 | 22 | Routes ide-preview (11 checks), agent (1) | - | path mismatches | Runner started from a `c:` shell; Qt spells the drive `C:` | 5989b025 | fixed (runner) |
 | 23 | critical-fill remaining 5 | - | typed value committed; Copy as JSON; probe table | The route needs the Windows foreground (a QLineEdit commits on window deactivation) and the clipboard; unchanged by any fix here | - | open: environment, needs an attended run |
 | 24 | Monkey seeds 1-4 (819 steps) | - | only Hessian-before-iteration errors | Same class as row 10 | D-257 | fixed (row 10) |
+| 25 | Stability Show mode, Perturb, Load side (`critical-point`, 5) | cat.fe | "the mode was not computed" | 2.70a made `__velocity` read-only (ERROR 3017); the panel copies the Hessian eigenvector from `__force` and runs `move` | 1e4d7d97 | fixed (engine keeps 2.30c behaviour; `move` also prints its real step) |
+| 26 | `acceleration-ui` Apply (7) | - | applied design hash empty; Apply wrote `fe/cube.fe` | A design saved to its own file before the Design workspace existed was replaced by the startup datafile's pending shared sync | e391eab0 | fixed |
+| 27 | `output-settings` break_after_warning (2) | - | "stdin, line 68" vs 67 | The shell's own `autodisplay on` is one more engine input line; the route did not mirror it | f88a7c01 | fixed (route) |
+| 28 | `agent-attach`, `mcp-*` hang | - | hang after "real user engine ready" | Route took the repository as engine ../..; with bin/ that is outside it, and Preferences refused the folder in an unanswered modal | 82c30e0b | fixed (route) |
+| 29 | Runner | - | a hung route stalls the batch | No per-route limit | 41add56b | fixed: `-TimeoutMinutes` (default 30) |
+| 30 | `usability` Reset layout shortcut | - | toolbar action without a shortcut | D-254 moved Reset layout onto the toolbar | 1b88950f | fixed (Ctrl+Alt+L) |
+| 31 | `visual-styles` Step/Run/Refine (90) | - | group offset 3 px, gap 8.7 px | Windows tool-button padding compensation does not apply inside a QToolBar | 8b94766e | fixed; 2 rows left: no 150% ribbon baseline |
+| 32 | `sketch` circle gap at scale 2 | - | 19.000017 > 19 | float noise at the band edge | 1a6d02bb | fixed (0.01 px tolerance) |
+| 33 | `layout`, `usability` reset (4) | - | Checkpoints panel open at start | Shared recovery.json left unclean by another GUI process; layout read the user's settings | 8f0915dd | fixed: per-route checkpoint store and settings |
+| 34 | `ide-port-*` (24 routes) | - | catalog and CLI differences | 2.70a reconciliation lived on unmerged branch ide-operational-c1 | merge-ide-c1 | merged in a worktree, under test |
 
 ## Sweep counts
 
@@ -53,6 +63,7 @@ tree with the fixes stashed:
 |---|---|---|---|---|
 | Baseline (before fixes) | 2113 | 75 | 27 | 792 s |
 | After rows 1-18 | 2173 | 25 | 27 | 541 s |
+| After D-257 and rows 25-33 | 2203 | 1 | - | 583 s |
 
 The 25 remaining after rows 1-18 are rows 10-14 (23 rows, open) and row 19
-(2 rows, fixed afterwards).
+(2 rows, fixed afterwards). The one left after D-257 is row 14 (`model.new_facet`).
