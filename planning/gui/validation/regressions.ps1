@@ -29,12 +29,19 @@
 # it then passes. That happens when another window holds the foreground (for
 # example while you type elsewhere during the run). -Retry 0 disables it.
 #
+# A route still running after -TimeoutMinutes (default 30) is killed with its
+# engine processes and reported as FAIL "timeout", so one hung route cannot
+# stall the batch. -TimeoutMinutes 0 waits without limit (channel-physics
+# takes hours).
+#
 # Usage (PowerShell, repository root):
 #   planning/gui/validation/regressions.ps1 [-Build build-21-gui] [-Parallel 4]
 #       [-Engine build-native/bin/evolver-engine.exe]
 #       [-Routes a,b] [-Out dir] [-Summary planning/gui/validation/21j-native/regressions.txt]
+#       [-TimeoutMinutes 30]
 param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
-      [int]$Parallel=4,[string]$Summary,[int]$Retry=1,[string]$Engine='bin/evolver-engine.exe')
+      [int]$Parallel=4,[string]$Summary,[int]$Retry=1,[string]$Engine='bin/evolver-engine.exe',
+      [int]$TimeoutMinutes=30)
 $here=Split-Path -Parent $MyInvocation.MyCommand.Path
 # Qt spells a Windows drive letter in upper case (QFileInfo::absoluteFilePath),
 # and routes compare their own paths with the GUI's. A shell started in
@@ -89,7 +96,20 @@ function Start-Route($route){
     [pscustomobject]@{ Route=$route; Dir=$dir; Clock=$clock; Process=$process }
 }
 
+function Test-Overdue($job){
+    $TimeoutMinutes -gt 0 -and $job.Clock.Elapsed.TotalMinutes -ge $TimeoutMinutes
+}
+
 function Get-Result($job){
+    $timedOut=$false
+    if($TimeoutMinutes -gt 0){
+        $left=[Math]::Max(0,[int]([TimeSpan]::FromMinutes($TimeoutMinutes)-$job.Clock.Elapsed).TotalMilliseconds)
+        if(-not $job.Process.WaitForExit($left)){
+            # The GUI's engine is its child process: kill the whole tree.
+            & taskkill.exe /PID $job.Process.Id /T /F 2>$null | Out-Null
+            $timedOut=$true
+        }
+    }
     $job.Process.WaitForExit()
     $secs=[int]$job.Clock.Elapsed.TotalSeconds
     $file="$($job.Dir)/checks.txt"
@@ -98,9 +118,10 @@ function Get-Result($job){
     $fails=@($lines | Where-Object { $_ -like 'FAIL *' })
     $expected=if($known[$job.Route]){ @(Get-Content $known[$job.Route] | Where-Object { $_ -like 'FAIL *' }) }else{ @() }
     $unexpected=@($fails | Where-Object { $expected -notcontains $_ })
-    $status=if(-not $lines){'FAIL'}elseif($unexpected.Count){'FAIL'}
+    $status=if($timedOut -or -not $lines){'FAIL'}elseif($unexpected.Count){'FAIL'}
             elseif($fails.Count){'KNOWN'}elseif($job.Process.ExitCode -ne 0){'FAIL'}else{'PASS'}
-    $note=if(-not $lines){'no checks.txt'}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}
+    $note=if($timedOut){"timeout after $TimeoutMinutes min, killed"}
+          elseif(-not $lines){'no checks.txt'}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}
           elseif($status -eq 'FAIL'){"exit $($job.Process.ExitCode)"}else{''}
     $exit=if($null -eq $job.Process.ExitCode){'null'}else{[string]$job.Process.ExitCode}
     $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s exit=$exit $note".TrimEnd()
@@ -115,7 +136,7 @@ $Routes | Where-Object { $serial -notcontains $_ } | ForEach-Object { $queue.Enq
 $running=@()
 while($queue.Count -or $running.Count){
     while($queue.Count -and $running.Count -lt [Math]::Max(1,$Parallel)){ $running+=Start-Route $queue.Dequeue() }
-    $done=@($running | Where-Object { $_.Process.HasExited })
+    $done=@($running | Where-Object { $_.Process.HasExited -or (Test-Overdue $_) })
     if(-not $done){ Start-Sleep -Milliseconds 200; continue }
     foreach($job in $done){ $results[$job.Route]=Get-Result $job }
     $running=@($running | Where-Object { $done -notcontains $_ })
