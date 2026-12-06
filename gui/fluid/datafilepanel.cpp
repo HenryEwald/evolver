@@ -1,4 +1,5 @@
 // gui/fluid/datafilepanel.cpp
+#include "theme.h"
 #include "datafilepanel.h"
 #include "../theme.h"
 #include <QAction>
@@ -229,6 +230,9 @@ DatafilePanel::DatafilePanel(QWidget *parent)
     row->addWidget(saveButton);
     auto unlinkButton = new QPushButton("Unlink design");
     unlinkButton->setObjectName("datafileUnlink");
+    Theme::setRole(compareButton, "command", "copy");
+    Theme::setRole(saveButton, "command", "save");
+    Theme::setRole(unlinkButton, "caution", "scissors");
     row->addWidget(unlinkButton);
     layout->addWidget(header);
     auto edit = new DatafileEditor(this);

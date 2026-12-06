@@ -22,13 +22,14 @@ struct CommandContext {
     int profileIndex = 0;       // index into profiles(), or into openChains() when profileOpen
     bool profileOpen = false;
     int axisEntity = -1;        // Revolve about a construction line of the sketch
-    Id axisRef;                 // Revolve about a design construction axis
+    Id axisRef;                 // Revolve about a global or named construction axis
     QVector<PickedFace> faces;  // PlaceOnFace: moving face, then target face
     Id edited;                  // an existing feature, plane or axis to replace in place; keeps its id and position
     Id newId;                   // optional id for a created record, so a preview and its commit agree
 };
 // The command's display name, the dialog title.
 QString commandLabel(CommandKind);
+Id revolveAxisRef(const FluidDesign &, const QString &choice);
 // The fields a dialog shows, valued from the edited record when there is one and defaults otherwise.
 QVector<CommandField> commandFields(CommandKind, const FluidDesign &, const CommandContext &);
 // The design after the command, or nothing with the reason in `why`. `values` keys are the field keys;

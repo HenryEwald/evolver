@@ -34,6 +34,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
+#include <QLineF>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSettings>
@@ -219,7 +220,7 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
         QTest::qWait(300);
         return true;
     };
-    check(setParameter("AR", "1.5") && setParameter("th", "40"), "the learner sets AR 1.5 and th 40 in Properties");
+    check(setParameter("AR", "3/2") && setParameter("th", "20 + 20"), "the learner enters equivalent expressions for AR and th in Properties");
     rest();
     QTest::mouseClick(primary, Qt::LeftButton);
     QTest::qWait(100);
@@ -270,10 +271,28 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
         QTest::keyClicks(ed, text);
         QTest::qWait(80);
     };
-    type(3, "0.5");
-    type(2, "aa*bb");
+    // Move the caret away before each click. The far side of the displayed
+    // blank extends over ordinary source text.
+    const QStringList angleInputs = {"40", "4e1", "40.0"};
+    for (int i = 0; i < angleInputs.size(); ++i) {
+        view->select(0);
+        if (i > 0) QTest::keyClick(ed, Qt::Key_Backspace);
+        QTest::keyClick(ed, Qt::Key_Home);
+        const QRect slot = view->rect(0);
+        if (!check(!slot.isEmpty(), "the empty contact-angle slot is visible")) return 1;
+        const int x = i == 0 ? slot.left() + 1 : i == 1 ? slot.center().x() : slot.right() - 1;
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, QPoint(x, slot.center().y()));
+        QTest::keyClicks(ed, angleInputs[i]);
+        QTest::qWait(80);
+        if (!check(view->answer(0) == angleInputs[i], "clicking inside the slot records " + angleInputs[i])) return 1;
+    }
+    view->select(1);
     if (box) pick("0");
-    type(0, "40");   // last, so the step's target, blank:th, is in view
+    type(2, "(bb * aa)");
+    type(3, "1/2");
+    rest();
+    check(view->rect(0).isEmpty() && primary->text() == "Check answer" && primary->isEnabled(),
+          "Check answer remains available at the last blank, with the contact angle scrolled away");
     note("answers: " + view->answers().join(" | ") + "; primary " + primary->text());
     QTest::mouseClick(primary, Qt::LeftButton);
     QTest::qWait(300);
@@ -281,10 +300,15 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
     check(!player->exercisePassed() && player->checkResult().contains("curved wall"),
           "gap_constant 0 is explained: " + player->checkResult());
     if (box) pick("1");
+    type(0, "41.0");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    const bool wrongAngle = wait([&] { return !player->checkRunning() && player->checkResult().contains("th = 41"); }, 30000);
+    check(wrongAngle && !player->exercisePassed(), "the engine rejects a valid expression with the wrong angle: " + player->checkResult());
+    type(0, "40.0");
     QTest::mouseClick(primary, Qt::LeftButton);
     QTest::qWait(100);
     const bool exercisePassed = wait([&] { return !player->checkRunning() && player->exercisePassed() && !player->checkResult().startsWith("Checking"); }, 120000);
-    check(exercisePassed, "the right answers pass, judged by the disposable engine: " + player->checkResult());
+    check(exercisePassed, "equivalent expressions pass in the disposable engine: " + player->checkResult());
     Verify::captureWindow(&shell, out, "step06-blanks");
     check(next(6), "Next completes the exercise (exercise.passed)");
 
@@ -388,7 +412,7 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
     rest();
     check(coach->capturing(), "the hotspot quiz captures viewport clicks");
     const auto &scene = shell.viewport->snapshot();
-    QPoint surface, contact;
+    QPoint surface, contact, besideContact;
     double area = 0;
     for (const auto &fc : scene.facets) {
         QPointF p[3];
@@ -404,27 +428,36 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
         const qint32 rim = EvolverDisplay::constraintEdge | EvolverDisplay::singleEdge | EvolverDisplay::boundaryEdge;
         if (!(type & rim) || (type & EvolverDisplay::fixedEdge)) return;
         ++contactEdges;
-        if (!contact.isNull()) return;
-        const double mid[3] = {(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2};
-        QPointF p;
-        if (!shell.viewport->projectPoint(mid, &p)) return;
-        const QPoint w = shell.viewport->mapTo(&shell, p.toPoint());
-        if (shell.tutorialRegionAt("evolve.viewport", w) == "contact-line") contact = w;
+        if (!besideContact.isNull()) return;
+        QPointF start, end;
+        if (!shell.viewport->projectPoint(a, &start) || !shell.viewport->projectPoint(b, &end)) return;
+        const QLineF edge(start, end);
+        if (qFuzzyIsNull(edge.length())) return;
+        const QPointF normal = edge.normalVector().unitVector().p2() - start;
+        const QPointF mid = edge.center();
+        const auto regionAt = [&](const QPointF &pixel) {
+            return shell.tutorialRegionAt("evolve.viewport", shell.viewport->mapTo(&shell, pixel.toPoint()));
+        };
+        if (regionAt(mid) == "contact-line" && regionAt(mid + 4 * normal) == "contact-line"
+            && regionAt(mid - 4 * normal) == "contact-line") {
+            contact = shell.viewport->mapTo(&shell, mid.toPoint());
+            besideContact = shell.viewport->mapTo(&shell, (mid + 4 * normal).toPoint());
+        }
     };
     for (const auto &e : scene.edges) tryEdge(e.point[0], e.point[1], e.type);
     for (const auto &f : scene.facets)
         for (int i = 0; i < 3; ++i) tryEdge(f.point[i], f.point[(i + 1) % 3], f.edgeType[i]);
     note(QString("%1 published contact-line segments (constraint or rim edges); free surface at %2,%3; contact line at %4,%5")
              .arg(contactEdges).arg(surface.x()).arg(surface.y()).arg(contact.x()).arg(contact.y()));
-    check(!surface.isNull() && !contact.isNull(), "a free-surface point and a contact-line point are found on the published mesh");
+    check(!surface.isNull() && !contact.isNull(), "the hotspot recognizes the free surface, the contact line and points on both sides of the line");
     QTest::mouseClick(coach, Qt::LeftButton, {}, coach->mapFrom(&shell, surface));
     QTest::qWait(100);
     check(player->lastRegion() == "free-surface" && card->feedbackState() == Tutorial::Card::Feedback::TryAgain
               && card->feedbackText().contains("free surface"),
           "a free-surface click: Try again with its explanation: " + card->feedbackText());
-    QTest::mouseClick(coach, Qt::LeftButton, {}, coach->mapFrom(&shell, contact));
+    QTest::mouseClick(coach, Qt::LeftButton, {}, coach->mapFrom(&shell, besideContact));
     QTest::qWait(100);
-    check(player->lastRegion() == "contact-line" && player->quizPassed(), "a contact-line click passes");
+    check(player->lastRegion() == "contact-line" && player->quizPassed(), "a click four pixels beside the contact line passes");
     Verify::captureWindow(&shell, out, "step11-hotspot");
     check(next(11), "Next completes the hotspot quiz");
 

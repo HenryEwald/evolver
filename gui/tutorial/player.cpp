@@ -1,4 +1,5 @@
 // Guided tutorials: native player, dock and overlay (see player.h).
+#include "theme.h"
 #include "tutorial/player.h"
 #include "tutorial/placement.h"
 #include "tutorial/coach.h"
@@ -132,6 +133,10 @@ void Player::build()
     startButton_->setObjectName("tutorialStart");
     resumeButton_ = new QPushButton("Resume");
     resumeButton_->setObjectName("tutorialResume");
+    // D-253 roles. Start, Continue, Check answer and Record prediction are
+    // primary; render() keeps only one of them filled at a time.
+    Theme::setRole(startButton_, "primary", "play");
+    Theme::setRole(resumeButton_, "command", "rotate-ccw");
     startRow->addWidget(startButton_);
     startRow->addWidget(resumeButton_);
     startRow->addStretch();
@@ -153,6 +158,8 @@ void Player::build()
     previewButton_->setObjectName("tutorialPreviewStart");
     validateButton_ = new QPushButton("Validate again");
     validateButton_->setObjectName("tutorialValidate");
+    Theme::setRole(previewButton_, "command", "eye");
+    Theme::setRole(validateButton_, "command", "check");
     authorRow->addWidget(previewButton_);
     authorRow->addWidget(validateButton_);
     authorRow->addStretch();
@@ -169,6 +176,7 @@ void Player::build()
     v->addWidget(contextLabel_);
     contextButton_ = new QPushButton;
     contextButton_->setObjectName("tutorialContextButton");
+    Theme::setRole(contextButton_, "command", "target");
     v->addWidget(contextButton_, 0, Qt::AlignLeft);
     notes_ = new QListWidget;
     notes_->setObjectName("tutorialNotes");
@@ -203,6 +211,8 @@ void Player::build()
     predictRecord_->setObjectName("tutorialPredictRecord");
     predictRetry_ = new QPushButton("Predict again");
     predictRetry_->setObjectName("tutorialPredictRetry");
+    Theme::setRole(predictRecord_, "primary", "check");
+    Theme::setRole(predictRetry_, "command", "rotate-ccw");
     predictRow->addWidget(predictRecord_);
     predictRow->addWidget(predictRetry_);
     predictRow->addStretch();
@@ -231,11 +241,14 @@ void Player::build()
     nextBlankButton_ = new QPushButton("Next blank");
     nextBlankButton_->setObjectName("tutorialNextBlank");
     nextBlankButton_->setToolTip("Selects the next blank in the practice copy (F8; Shift+F8 goes back)");
+    Theme::setRole(checkButton_, "primary", "check");
+    Theme::setRole(nextBlankButton_, "command", "arrow-right");
     exRow->addWidget(checkButton_);
     exRow->addWidget(nextBlankButton_);
     problemButton_ = new QPushButton("Show the problem");
     problemButton_->setObjectName("tutorialShowProblem");
     problemButton_->setToolTip("Selects the Problems entry for the fault and goes to its line");
+    Theme::setRole(problemButton_, "help", "triangle-alert");
     exRow->addWidget(problemButton_);
     exRow->addStretch();
     ev->addLayout(exRow);
@@ -243,6 +256,7 @@ void Player::build()
     ev->addWidget(checkLabel_);
     restoreButton_ = new QPushButton("Restore the exercise in a fresh copy");
     restoreButton_->setObjectName("tutorialRestore");
+    Theme::setRole(restoreButton_, "caution", "rotate-ccw");
     ev->addWidget(restoreButton_, 0, Qt::AlignLeft);
     v->addWidget(exerciseBox_);
     // Format version 2: a quiz in the Lesson panel (the card has its own view).
@@ -290,6 +304,9 @@ void Player::build()
     // Milestone 5: the manual stage between the hints and the solution.
     manualButton_ = new QPushButton("Manual");
     manualButton_->setObjectName("tutorialManual");
+    Theme::setRole(hintButton_, "help", "circle-help");
+    Theme::setRole(manualButton_, "help", "book-open");
+    Theme::setRole(solutionButton_, "help", "eye");
     helpRow->addWidget(manualButton_);
     helpRow->addWidget(solutionButton_);
     helpRow->addStretch();
@@ -304,16 +321,18 @@ void Player::build()
     pauseButton_->setObjectName("tutorialPause");
     exitButton_ = new QPushButton("Exit");
     exitButton_->setObjectName("tutorialExit");
+    // D-253 footer: Back and Continue at the left, then Pause and Exit.
+    Theme::setRole(backButton_, "command", "arrow-left");
+    Theme::setRole(continueButton_, "primary");
+    Theme::setTrailingIcon(continueButton_, "arrow-right");
+    Theme::setRole(pauseButton_, "command", "square");
+    Theme::setRole(exitButton_, "caution", "x");
     nav->addWidget(backButton_);
     nav->addWidget(continueButton_);
     nav->addStretch();
+    nav->addWidget(pauseButton_);
+    nav->addWidget(exitButton_);
     v->addLayout(nav);
-    // Pause and Exit on their own row: the dock stays narrow beside the viewport.
-    auto session = new QHBoxLayout;
-    session->addWidget(pauseButton_);
-    session->addWidget(exitButton_);
-    session->addStretch();
-    v->addLayout(session);
     // The outline comes last: the instruction is what the learner reads first.
     outline_ = new QListWidget;
     outline_->setObjectName("tutorialOutline");
@@ -1096,11 +1115,13 @@ QString Player::practiceDocument() const
     return checkedPath_;
 }
 
-QWidget *Player::resolveParameterised(const QString &targetId) const
+QWidget *Player::resolveParameterised(const QString &targetId, bool includeScrolled) const
 {
     const QString key = targetParameter(targetId);
     auto *w = host_.window;
-    auto shown = [&](QWidget *c) { return c && c->isVisible() && c->window() == w && !c->visibleRegion().isEmpty(); };
+    auto shown = [&](QWidget *c) {
+        return c && c->isVisible() && c->window() == w && (includeScrolled || !c->visibleRegion().isEmpty());
+    };
     if (targetId.startsWith(QLatin1String("design.parameter:"))) {
         // The Properties field of the selected design parameter (designpanel.cpp).
         for (auto *c : w->findChildren<QWidget *>("designParameter_" + key))
@@ -1159,6 +1180,13 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
         }
     }
     return nullptr;
+}
+
+bool Player::needsTargetReveal(const QString &targetId) const
+{
+    // A blank can scroll away while the learner fills another slot in the
+    // same document. Keep Check answer available in that document.
+    return !targetId.isEmpty() && (blankTarget(targetId).isEmpty() || !resolve(targetId));
 }
 
 QRect Player::targetRect(const QString &targetId) const
@@ -1251,6 +1279,13 @@ void Player::revealTarget()
                     else { d->show(); d->raise(); }
                     break;
                 }
+        // The dock can rebuild its rows when raised. Scroll the current row
+        // into view after that update, if the learner is still on this target.
+        QTimer::singleShot(0, this, [this, t, token = session_.token()] {
+            if (token != session_.token() || t != viewedTarget()) return;
+            if (auto *c = resolveParameterised(t, true)) scrollIntoView(c);
+            refresh();
+        });
         return;
     }
     const auto *info = findTarget(viewedTarget());
@@ -1377,7 +1412,7 @@ void Player::refresh()
         if (c && !c->workspace.isEmpty() && host_.workspace && host_.workspace() != c->workspace) next = Context::Workspace;
         else if (c && c->requiresModel && host_.modelPresent && !host_.modelPresent()) next = Context::Model;
         else if (c && c->exercise.present() && (!exercise_ || !exercise_->alive())) next = Context::Document;
-        else if (c && !c->target.isEmpty() && primary.isNull()) next = Context::Target;
+        else if (c && primary.isNull() && needsTargetReveal(viewedTarget())) next = Context::Target;
         if (next != before) render();
     }
 }
@@ -1494,7 +1529,7 @@ void Player::render()
                                        ? QString("The practice copy for this exercise is not open in the Editor.")
                                        : exerciseProblem_);
             contextButton_->setText("Open a fresh practice copy");
-        } else if (const QString t = viewedTarget(); !t.isEmpty() && targetRect(t).isNull()) {
+        } else if (const QString t = viewedTarget(); needsTargetReveal(t) && targetRect(t).isNull()) {
             context_ = Context::Target;
             const auto *info = findTarget(t);
             contextLabel_->setText(!featureTarget(t).isEmpty()
@@ -1601,6 +1636,12 @@ void Player::render()
     pauseButton_->setText(state == Session::State::Paused ? "Resume" : "Pause");
     exitButton_->setVisible(!finished);
     exitButton_->setText(running ? "Exit" : "Close");
+    // One filled action at a time (D-253): once Continue shows, Check answer
+    // steps back to a command.
+    const QString checkRole = !continueButton_->isHidden() && exerciseStep ? "command" : "primary";
+    if (checkButton_->property("role").toString() != checkRole) Theme::setRole(checkButton_, checkRole, "check");
+    const QString pauseIcon = state == Session::State::Paused ? "play" : "square";
+    if (pauseButton_->property("themeIcon").toString() != pauseIcon) Theme::themed(pauseButton_, pauseIcon);
     // An action step says what completes it.
     if (current && c->complete != "continue") {
         const auto *e = findEvent(c->complete);

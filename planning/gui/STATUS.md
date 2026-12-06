@@ -2,7 +2,7 @@
 
 Fixed-field energy specialization (2026-12-05, plan
 [2026-12-05](../fluid/2026-12-05-design-mesh-implementation-plan.md) step 6,
-D-255, branch `claude/loving-goldberg-42vj92` from 53ce6b3).
+D-257, branch `claude/loving-goldberg-42vj92` from 53ce6b3).
 
 * **Generator.** Designs whose gravity and tension cannot change at run time
   are *fixed*: no sweep, push, obstacle, gradient or both acceleration model,
@@ -121,6 +121,40 @@ The 09-13 Windows hashes, SI 09 fixture and 15 shipped templates were
 refreshed after the complete-byte comparison.
 [Windows evidence](validation/2026-12-05-design-mesh-native/checks.txt).
 [Evidence](../fluid/validation/2026-12-05-steps-1-2/README.md).
+
+Revolve offers Global X, Global Y, and Global Z through the design origin
+in the Axis dropdown and Properties. The selected axis must lie in the sketch
+plane. [Windows validation](validation/revolve-global-axes/checks.txt).
+
+The Revolve Axis dropdown lists lines from the source sketch and named
+construction axes. Pick in view still accepts a sketch line from the viewport.
+[Windows validation](validation/revolve-axis/checks.txt).
+
+Design Apply and Save diagnostics (D-256, 2026-12-05). Design can apply the
+first model at the startup file-name prompt. Apply explains engine state
+and generation or validation failures, and Save reports the destination and
+file error. [Windows validation](validation/design-apply-diagnostics/checks.txt).
+
+Tutorial acceptance (D-255, 2026-12-05). Empty Editor slots place the caret
+anywhere inside their outline, and Check answer stays available while the
+highlighted blank is out of view. Problem 5 checks equivalent expressions in
+Design and Editor and resumes the previous bundled lesson's saved progress.
+Show target scrolls to Inspector rows, and nearby interior mesh edges no
+longer hide the contact-line hotspot. [Windows validation](validation/tutorial-acceptance/checks.txt).
+
+Evolve toolbar row in button roles (D-254, 2026-12-05, branch
+`claude/festive-carson-6kjn0i`): source change only, not built or verified (no
+Qt kit in the authoring container). Next: build on the Windows kit, run
+`--verify-visual-styles`, `--verify-workspace-visual`, `--verify-layout` and
+`--verify-design-layout`, and copy `evolver-gui.exe` and `evolver-gui-unit.exe`
+to `bin/`.
+
+Button roles (D-253, merged 2026-12-05) use flat, icon-led controls with one
+filled primary per surface and a 1.5 px keyboard focus ring.
+`--verify-visual-styles` checks role coverage, 4.5:1 contrast, primary count,
+icon and label spacing, and Design ribbon pixel identity. The Windows ribbon
+baseline covers 100% and 200%. See the
+[validation evidence and captures](validation/button-roles/README.md).
 
 Interface motion and feedback (2026-12-04, D-252, branch `feat/tutorial-coach`).
 [The motion plan](motion-preview/motion-plan.md), phases 1-5: Preferences >

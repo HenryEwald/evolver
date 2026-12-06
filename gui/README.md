@@ -1,7 +1,10 @@
 # Native desktop console and fixture workspace
 
-The Workflow and Workspace toolbars use icons; Run retains its label and all
-commands keep their shortcuts and menu paths. The bottom viewport HUD shares
+The Workflow and Workspace toolbars share one row in D-253 button roles
+(D-254): Open and Save, then Step, Run count, Run (the filled action), Stop,
+Force terminate and Refine on the left; Search actions (a field showing
+Ctrl+Shift+A), Focus console, Reset layout, Refresh state, Startup options and
+Restart engine right-aligned. All commands keep their shortcuts and menu paths. The bottom viewport HUD shares
 View-menu actions for Home, Fit, selection framing, standard views, perspective,
 style, lighting, section and display options. Its chevron collapses it; the
 preference is saved locally. Design uses its local camera.
@@ -65,6 +68,19 @@ Axis and Measure open command dialogs (R5); ASSIGN also holds the Film, Boundary
 curve and Constraint surface roles (R6).
 Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Explore/Evolve
 keeps its toolbars.
+
+Design Apply accepts the engine's startup file-name prompt and its idle
+command prompt (D-256). Apply checks availability before validating and
+again before saving and sending the load. Study displays generation issues
+with repair hints and validation diagnostics with datafile line numbers.
+Save errors identify the destination and the failing file operation.
+The application icon, a catenoid drawn half as a coarse mesh and half as the
+smooth surface it evolves to, is `resources/app/evolver.svg`; `make-icon.py`
+there regenerates it and `evolver.ico`, which `evolver.rc` compiles into
+`evolver-gui.exe` and the installer uses as its setup icon. The window and
+taskbar take the `resources/app/png/` sizes through `QApplication::setWindowIcon`.
+The catenoid fills most of the badge so the mesh and smooth halves are easier
+to see at taskbar sizes.
 
 The centre holds only the viewport. The Browser overlays its left edge
 (`fluid/browseroverlay.cpp`) with one rectangular translucent backing around
@@ -757,7 +773,7 @@ named rather than truncated. `'P' 6` is never sent: a quoted letter means
 Export history as a script to get a command file the plain CLI runs with
 `-f`: the exact commands this session sent, in order, with the model and the
 engine option list in the header. Camera commits are ordinary dispatched
-commands, so they are in it too.
+commands, so they are in it too, although History does not list them.
 
 What `dump` and reload preserve is measured, not assumed: structure,
 counts and settings return identical; coordinates and everything derived from
@@ -853,7 +869,9 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   Preview or Edit; Ctrl+Alt+M turns it off and back on in the last mode,
   Edit by default (`editor.math_toggle`, also `editor.math_preview` and
   `editor.math_edit`). The mode and the last mode are saved as `ide/math`
-  and `ide/math_last` in `QSettings("SurfaceEvolver","evolver-gui")`; a
+  and `ide/math_last` in `QSettings("SurfaceEvolver","evolver-gui")`;
+  with no saved mode the view starts in Preview. The drop-down arrow has its
+  own strip right of the label. A
   `--verify-*` route starts Off and never reads or writes them
   (`--verify-ide-math` uses its own INI file). AltGr+M types its letter.
   Preview typesets the header expressions (`formula:`, `function:`,
@@ -881,6 +899,25 @@ which is part of the `qtbase` archive. **Licence:** QScintilla is GPL-3.0, so
 `evolver-gui.exe`, which links it statically, is distributed as a combined
 work under the GNU General Public License version 3
 (`packaging/windows/NOTICES.txt`, `QScintilla-LICENSE.txt`).
+
+## Button roles (D-253)
+
+Every button outside the reference surfaces gets a role, given only through
+`Theme::setRole(button, role, icon)`. The reference surfaces are the Design
+ribbon, the workspace bar, the Evolve rail and drawer, the viewport HUD, and
+the Editor activity bar and ribbon. The roles are `primary` (at most one per
+dock or window), `command`, `apply`, `segment`, `caution` and `help`. The app
+style sheet built in `Theme::apply` draws them, so do not give a button an
+inline style sheet. For dialogs, use `Theme::styleButtonBox`. For a field with
+an apply suffix, use `Theme::bindApply`/`fusedRow` with `setPublished`. Icons
+are Lucide names from `resources/icons/lucide/`.
+
+The icon and label spacing comes from the padded role pixmap, so set icons
+through `setRole` and not `setIcon`. `--verify-visual-styles` checks role
+coverage, 4.5:1 contrast, one primary per surface, spacing and centring, and
+Design ribbon pixel identity against
+`planning/gui/validation/button-roles/baseline/<platform>/`. Evidence and
+before/after captures are in `planning/gui/validation/button-roles/`.
 
 ## Pinned Windows kit
 
@@ -1434,8 +1471,11 @@ changes (eased transitions; a reload cancels one mid-flight without
 committing). Home and saved views travel with the GUI workspace (`.evw`).
 
 The view cube (`viewcube.cpp`) in the top-right corner has 26 targets (6
-faces, 12 edges, 8 corners), a Home button and two roll arrows; dragging on it
-orbits. It is shown only for space dimension 3. A 2D model hides it and draws
+faces, 12 edges, 8 corners), and a column with a Home button and two roll
+arrows to its left; dragging on it orbits. Face names are drawn in the plane of
+their face after every cell, so no cell covers them, and fade out as a face turns
+edge-on. With the triad on, the X/Y/Z axes run along the cube's edges from its
+(-1,-1,-1) corner instead of a separate triad in the lower left. It is shown only for space dimension 3. A 2D model hides it and draws
 an X/Y triad, and standard-view keys are inert there. A model of higher dimension
 shows it disabled with the projection reason; orbit, pan and zoom still work.
 
@@ -1624,9 +1664,12 @@ status appear in Properties. Select a constraint in the list to delete it.
 Finish sketch, select a closed profile, then Create > Extrude or Revolve.
 Accepting a feature keeps the preview camera, including the first feature.
 Extrude has a distance expression and a symmetric option. Revolve has an axis
-line and an angle in (0,360], with planar end caps for partial angles. Click its
-Axis selection box and pick a source-sketch line in the viewport; the line is
-highlighted and the box can be cleared. Properties describes lines by geometry.
+line and an angle in (0,360], with planar end caps for partial angles. Choose a
+global X, Y, or Z axis, a source-sketch line, or a named construction axis
+from the Axis dropdown. A global axis passes through the design origin and
+must lie in the sketch plane. Use
+Pick in view to click a source-sketch line in the viewport. The selected sketch
+line is highlighted. Properties describes lines by geometry.
 With Move or Rotate open, gizmo drags update the dialog fields and preview;
 OK commits once, Cancel discards them. Extrude, Revolve and primitive dialogs
 provide their own dimension arrows; drag an arrowhead to update the field and preview.
@@ -2150,9 +2193,9 @@ one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
   text, keeps their place. The right-click menu adds Scroll to end and Clear
   console (view only: History and the engine are untouched).
 - Camera commits: each released drag or navigation key sends the full
-  `view_matrix[i][j] := value` list, but the console shows it as one line
-  (`> [Camera: view_matrix committed, 16 assignments; exact text in History]`).
-  History and exported scripts keep the exact command (D-031).
+  `view_matrix[i][j] := value` list. Moving the camera is navigation, so the
+  console shows nothing and the History list hides the row; the history
+  record and exported scripts keep the exact command (D-031).
 - `help`, `help <topic>`: sent to the engine as before; when it finishes the
   console adds the manual anchor, the entries that mention the topic and
   similar topics. A misspelt single word is answered locally with the nearest
@@ -2372,13 +2415,14 @@ template in the real Editor. The pure logic is `tutorial/exercise.cpp`
 engine checkers), tested by `tests/test_tutorialexercise.cpp`.
 `tutorial/exerciseview.cpp` attaches the blanks to one `FeEditor`: it follows
 every Scintilla change, draws a filled blank with indicator 26 and an empty one
-on a transparent layer over the viewport, and binds F8 and Shift+F8 to the next
-and previous blank. It edits no text, so typing, paste and Undo are the
-Editor's own.
+on a transparent layer over the viewport. Clicking an empty text slot puts the
+caret at its insertion point. F8 and Shift+F8 select the next and previous
+blank. Typing, paste and Undo use the Editor's normal behavior.
 
-- Check answer reports lost, empty and invalid blanks first, then wrong ones,
-  earliest in the document first. An exercise with `engine` checks then loads
-  the learner's current text in an `Authoring::DisposableValidation`, the
+- Check answer stays available when the highlighted blank scrolls out of view
+  in the active practice copy. It reports lost, empty and invalid blanks first,
+  then wrong ones, earliest in the document first. An exercise with `engine`
+  checks loads the learner's text in an `Authoring::DisposableValidation`, the
   process the Editor's preview uses, in the practice copy's folder. It compares
   a published state value, such as `bodies[1].target_volume`, with the target
   and tolerance. The live session, its model and History are never touched.
@@ -2442,7 +2486,9 @@ switches to the dock.
   choice blanks, try steps with criteria and checkpoints, card hints and scrim
   policies; version 1 lessons and progress records keep working. New targets
   `design.parameter:NAME`, `evolve.inspector:KEY`, `editor.line:N` and
-  `evolve.consoleInput`; hotspot regions from `Shell::tutorialRegionAt`.
+  `evolve.consoleInput`. Show target scrolls Inspector rows into view.
+  Hotspot regions come from `Shell::tutorialRegionAt`, which checks within
+  six logical pixels of a contact line or wall edge.
 - Try checks read `Host::publishedState` and `Host::designValue`
   (`tutorial/designvalue.cpp`) and send nothing; Retry reopens a checkpoint copy
   through `Shell::openModel`; Show me types into the console input without
@@ -2452,8 +2498,10 @@ switches to the dock.
   tutorial routes pin the Lesson panel for their run.
 - The Problem 5 lesson (milestone 9): `tutorials/p5-elliptic/lesson.json` with
   `fixtures/p5-enddrop-seed.fe` (the submitted end-drop datafile without its
-  team line) and `fixtures/p5-enddrop-exercise.fe` (four blanks). Its try step
-  compares E* with the CLI replay in
+  team line) and `fixtures/p5-enddrop-exercise.fe` (four blanks). The exercise
+  grades the contact angle, length scale and target V* from the values the
+  engine reads, so equivalent expressions pass. Its try step compares E* with
+  the CLI replay in
   `planning/gui/validation/tutorial-coach/p5-reference.txt`. Gate:
   `--verify-tutorial-p5 <directory>` (serial; about 70 s, one real
   `fluid_solve`), also with `QT_SCALE_FACTOR=2`.

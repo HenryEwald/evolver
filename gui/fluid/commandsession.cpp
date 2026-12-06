@@ -155,10 +155,7 @@ void CommandSession::setValue(const QString &key, const QString &value)
     }
     typed[key] = value;
     if (commandKind == CommandKind::Revolve && key == "axis_source") {
-        commandContext.axisRef.clear();
-        for (const auto &axis : opened.axes)
-            if (axis.name == value)
-                commandContext.axisRef = axis.id;
+        commandContext.axisRef = revolveAxisRef(opened, value);
         if (!commandContext.axisRef.isEmpty())
             commandContext.axisEntity = -1;
         if (commandContext.axisRef.isEmpty() && commandContext.axisEntity < 0)

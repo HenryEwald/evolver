@@ -73,8 +73,12 @@ cmake -P scripts/smoke.cmake
 
 ## Validation and completion
 
-- For executable changes, build and run the smoke check, then exercise a sample
-  relevant to the changed behavior. There is no comprehensive automated suite.
+- Run only the builds and checks needed to validate the changed behavior and
+  affected regressions. Use a full suite only when the scope of the change
+  warrants it or the task explicitly requires it.
+- For CLI or engine changes, build the affected targets, run the CLI smoke
+  check, and exercise a sample that covers the change. There is no comprehensive
+  automated suite.
 - The smoke check loads `fe/cube.fe`, evolves, refines, and evolves again. It checks
   successful completion and decreasing positive energy; it is not a numerical
   regression baseline. For numerical changes, compare identical commands and
@@ -82,12 +86,15 @@ cmake -P scripts/smoke.cmake
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.
-- For GUI, protocol or bridge changes, follow `gui/AGENTS.md`: build both native
-  targets, run the feature's real-window `--verify-*` route and the affected
-  regression routes, and record compact evidence (`checks.txt`, summaries)
-  under `planning/gui/validation/`; raw route output stays untracked. A
-  bridge change must also leave the CLI smoke check and its output unchanged.
-- Documentation-only changes need link/path and diff checks, not a rebuild.
+- For GUI, protocol or bridge changes, follow `gui/AGENTS.md`. Build the
+  targets needed for the selected checks. When GUI behavior changes, run its
+  real-window `--verify-*` route and the affected regression routes. Use
+  `regressions.ps1 -Routes` to select those routes. Record compact evidence
+  (`checks.txt`, summaries) under `planning/gui/validation/` and keep raw
+  route output untracked. For bridge changes, also verify that the CLI smoke
+  check still passes with unchanged output.
+- For documentation-only changes, review the diff and check any changed links
+  or paths.
 - Run `git diff --check`; report what changed, checks actually run, and any missing
   tools or failed checks. Do not describe blocked validation as passing.
 

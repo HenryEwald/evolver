@@ -231,7 +231,7 @@ axis-aligned and general-vector cases separately. On identical meshes
 compare energy components, body pressures and volume residuals before
 timing per-step cost. Keep a general-form reference for each specialization.
 
-**Status (5 December 2026).** Implemented on Linux as D-255; see
+**Status (5 December 2026).** Implemented on Linux as D-257; see
 [step 6 evidence](validation/2026-12-05-step-6/README.md).
 
 * **Fixed designs** have no sweep, push, obstacle, gradient or both

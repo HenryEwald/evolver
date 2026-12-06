@@ -23,6 +23,8 @@ QVector<QVector<ProfileSegment>> openChains(const Sketch &,QStringList *errors);
 bool openProfileRole(Role);
 QPointF profilePoint(const ProfileSegment &,double t);
 std::optional<PlaneFrame> sketchPlaneFrame(const FluidDesign &,const Sketch &,QString *error);
+const QVector<ConstructionAxis> &globalRevolveAxes();
+const ConstructionAxis *revolveAxis(const FluidDesign &, const Id &);
 double profileSweep(const ProfileSegment &);
 QPointF profileDerivative(const ProfileSegment &, double t);   // d/dt of profilePoint
 double segmentLength(const ProfileSegment &);

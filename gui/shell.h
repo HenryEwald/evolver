@@ -295,6 +295,7 @@ public:
     // handoffId: the Apply and open Evolve request this Apply serves (0: the
     // Study Apply). False when nothing was started; studyStatus says why.
     bool previewDesignStudy(bool apply=false,quint64 handoffId=0);
+    QString designApplyBlocker() const;
     bool solveDesignStudy();
     bool detachDesignStudy();
     void refreshDesignGhosts();
@@ -334,7 +335,7 @@ public:
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
     QString fluidResultsSession;
-    bool applyValidatedSource(const QString &path,const QByteArray &source);
+    bool applyValidatedSource(const QString &path,const QByteArray &source,QString *why=nullptr);
     // D-238 Task 30: whole-program Runs without the Program dock (Design Solve).
     std::unique_ptr<ProgramRunner> programRunner;
     // ---- V13: author/run integration --------------------------------------

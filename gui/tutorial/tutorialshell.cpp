@@ -319,8 +319,10 @@ QString Shell::tutorialRegionAt(const QString &target, const QPoint &windowPos)
     const auto &scene = viewport->snapshot();
     const QPointF at(pixel);
     constexpr double tolerance = 6;
-    double nearest = tolerance + 1;
-    qint32 nearestType = 0;
+    double nearest = tolerance + 1, nearestRegion = tolerance + 1;
+    qint32 regionType = 0;
+    constexpr qint32 regionEdges = EvolverDisplay::constraintEdge | EvolverDisplay::fixedEdge
+                                  | EvolverDisplay::singleEdge | EvolverDisplay::boundaryEdge;
     auto segment = [&](const double a[3], const double b[3], qint32 type) {
         QPointF pa, pb;
         if (!viewport->projectPoint(a, &pa) || !viewport->projectPoint(b, &pb)) return;
@@ -328,15 +330,18 @@ QString Shell::tutorialRegionAt(const QString &target, const QPoint &windowPos)
         const double len2 = QPointF::dotProduct(d, d);
         const double t = len2 > 0 ? qBound(0.0, QPointF::dotProduct(at - pa, d) / len2, 1.0) : 0.0;
         const double dist = QLineF(at, pa + t * d).length();
-        if (dist < nearest) { nearest = dist; nearestType = type; }
+        nearest = qMin(nearest, dist);
+        // Interior mesh edges have no hotspot region. They must not block
+        // a nearby contact line when the learner clicks beside the rim.
+        if ((type & regionEdges) && dist < nearestRegion) { nearestRegion = dist; regionType = type; }
     };
     for (const auto &e : scene.edges) segment(e.point[0], e.point[1], e.type);
     for (const auto &f : scene.facets)
         for (int i = 0; i < 3; ++i) segment(f.point[i], f.point[(i + 1) % 3], f.edgeType[i]);
-    if (nearest <= tolerance) {
-        if (nearestType & EvolverDisplay::constraintEdge) return "contact-line";
-        if (nearestType & EvolverDisplay::fixedEdge) return "wall";
-        if (nearestType & (EvolverDisplay::singleEdge | EvolverDisplay::boundaryEdge)) return "contact-line";
+    if (nearestRegion <= tolerance) {
+        if (regionType & EvolverDisplay::constraintEdge) return "contact-line";
+        if (regionType & EvolverDisplay::fixedEdge) return "wall";
+        return "contact-line";
     }
     // A constraint surface in front of the picked facet is the wall.
     const auto pick = viewport->pickAt(pixel);

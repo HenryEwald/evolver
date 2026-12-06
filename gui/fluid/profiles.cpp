@@ -391,12 +391,32 @@ static Loop patchBoundary(const Face &face)
     boundary.sampled = true;
     return boundary;
 }
-// R5: a construction axis as a line in sketch coordinates (origin, direction),
+const QVector<ConstructionAxis> &globalRevolveAxes()
+{
+    static const QVector<ConstructionAxis> axes{
+        {"global:x", "Global X", {}, {"1", "0", "0"}},
+        {"global:y", "Global Y", {}, {"0", "1", "0"}},
+        {"global:z", "Global Z", {}, {"0", "0", "1"}}
+    };
+    return axes;
+}
+
+const ConstructionAxis *revolveAxis(const FluidDesign &d, const Id &id)
+{
+    for (const auto &axis : globalRevolveAxes())
+        if (axis.id == id)
+            return &axis;
+    for (const auto &axis : d.axes)
+        if (axis.id == id)
+            return &axis;
+    return nullptr;
+}
+
+// R5: a referenced axis as a line in sketch coordinates (origin, direction),
 // in sketch units. The axis must lie in the sketch plane to 1e-9.
 static std::optional<QPair<QPointF,QPointF>> axisInSketch(const FluidDesign &d,const Evaluator &e,const Id &id,const PlaneFrame &basis,double unitLength,QString *why)
 {
-    const ConstructionAxis *axis=nullptr;
-    for(const auto &candidate:d.axes)if(candidate.id==id)axis=&candidate;
+    const auto *axis=revolveAxis(d,id);
     if(!axis){*why="revolve construction axis is missing";return {};}
     QString problem;
     const auto px=e.length(axis->point.x,&problem);
@@ -413,7 +433,7 @@ static std::optional<QPair<QPointF,QPointF>> axisInSketch(const FluidDesign &d,c
     const Vec3 offset=point-basis.origin;
     const double off=dot(offset,basis.n)/unitLength;
     const double scale=qMax(1.0,norm(offset)/unitLength);
-    if(std::fabs(off)>1e-9*scale||std::fabs(dot(along,basis.n))>1e-9){*why="revolve construction axis must lie in the sketch plane";return {};}
+    if(std::fabs(off)>1e-9*scale||std::fabs(dot(along,basis.n))>1e-9){*why=axis->name+" axis must lie in the sketch plane";return {};}
     const QPointF origin2(dot(offset,basis.eu)/unitLength,dot(offset,basis.ev)/unitLength);
     const QPointF direction2(dot(along,basis.eu),dot(along,basis.ev));
     return QPair<QPointF,QPointF>(origin2,direction2);

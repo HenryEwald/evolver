@@ -1,4 +1,5 @@
 // D-197: samples come from the engine; this panel controls their appearance.
+#include "theme.h"
 #include "constraintview.h"
 #include "actions.h"
 #include "engine.h"
@@ -133,7 +134,7 @@ public:
             bounds[i]->hide();form->labelForField(bounds[i])->hide();
         }
         connect(automatic,&QCheckBox::toggled,this,[this,form](bool on){for(auto field:bounds){field->setEnabled(!on);field->setVisible(!on);form->labelForField(field)->setVisible(!on);}});
-        refresh=new QPushButton("Refresh surfaces");refresh->setObjectName("constraintRefresh");layout->addWidget(refresh);
+        refresh=new QPushButton("Refresh surfaces");refresh->setObjectName("constraintRefresh");layout->addWidget(refresh,0,Qt::AlignLeft);Theme::setRole(refresh,"command","refresh-cw");
         auto appearance=new QFormLayout;layout->addLayout(appearance);
         fill=new QCheckBox("Translucent surfaces");fill->setObjectName("constraintFill");fill->setChecked(true);appearance->addRow(fill);
         outlines=new QCheckBox("Surface outlines");outlines->setObjectName("constraintOutline");outlines->setChecked(true);appearance->addRow(outlines);
@@ -141,7 +142,7 @@ public:
         box=new QCheckBox("Sampling box");box->setObjectName("constraintBox");appearance->addRow(box);
         opacity=new QSpinBox;opacity->setObjectName("constraintOpacity");opacity->setRange(0,100);opacity->setSuffix(" %");opacity->setValue(18);appearance->addRow("Opacity",opacity);
         contacts=new QCheckBox("Highlight constraint contacts");contacts->setObjectName("constraintContacts");appearance->addRow(contacts);
-        auto fit=new QPushButton("Fit surface and constraints");fit->setObjectName("constraintFit");layout->addWidget(fit);
+        auto fit=new QPushButton("Fit surface and constraints");fit->setObjectName("constraintFit");layout->addWidget(fit,0,Qt::AlignLeft);Theme::setRole(fit,"command","maximize");
         note=new QLabel("Open a model to preview its constraints.");note->setObjectName("constraintNote");note->setWordWrap(true);layout->addWidget(note);
         connect(enabled,&QCheckBox::toggled,this,[this]{sample(false);});
         connect(refresh,&QPushButton::clicked,this,[this]{sample(true);});

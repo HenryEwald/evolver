@@ -14,6 +14,6 @@ struct Hit { HitKind kind = HitKind::None; double direction[3] = {0,0,0}; };
 struct Layout { QRectF cube, home, rollLeft, rollRight; double pixelsPerUnit; };
 Layout layout(const QRectF &widget);
 Hit hitTest(const double rotation[3][3], const Layout &, const QPointF &pixel);
-void paint(QPainter &, const double rotation[3][3], const Layout &, const Theme::Tokens &, const Hit &hover);
+void paint(QPainter &, const double rotation[3][3], const Layout &, const Theme::Tokens &, const Hit &hover, bool axes = false);
 void paintTriad(QPainter &, const double rotation[3][3], const QRectF &widget, const Theme::Tokens &, bool planar);
 }

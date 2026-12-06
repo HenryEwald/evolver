@@ -1,4 +1,5 @@
 // gui/fluid/savereview.cpp
+#include "theme.h"
 #include "savereview.h"
 #include "../theme.h"
 #include <QCheckBox>
@@ -91,7 +92,6 @@ SaveReviewDialog::SaveReviewDialog(QWidget *parent, const QString &fileName, boo
     setObjectName("saveReview");
     setWindowTitle("Review before saving");
     setMinimumWidth(520);
-    const QColor onAccent = Theme::contrast(t.accent, Qt::white) >= 3 ? QColor(Qt::white) : QColor(Qt::black);
     setStyleSheet(QString(
         "QDialog#saveReview{background:%1;}"
         "QLabel{color:%2;}"
@@ -99,12 +99,9 @@ SaveReviewDialog::SaveReviewDialog(QWidget *parent, const QString &fileName, boo
         "QFrame#saveIssue{background:%4;border:1px solid %5;border-radius:8px;}"
         "QFrame#saveIssue[error=\"true\"]{border-left:4px solid %6;}"
         "QFrame#saveIssue[error=\"false\"]{border-left:4px solid %7;}"
-        "QScrollArea,QScrollArea>QWidget>QWidget{background:transparent;border:none;}"
-        "QPushButton{padding:6px 16px;border-radius:6px;}"
-        "QPushButton#saveReviewSave{background:%8;color:%9;border:1px solid %8;font-weight:bold;}"
-        "QPushButton#saveReviewSave:hover{background:%10;}")
+        "QScrollArea,QScrollArea>QWidget>QWidget{background:transparent;border:none;}")
         .arg(t.window.name(), t.text.name(), t.mutedText.name(), t.raised.name(), t.border.name(),
-             t.error.name(), t.warning.name(), t.accent.name(), onAccent.name(), t.accent.lighter(115).name()));
+             t.error.name(), t.warning.name()));
 
     auto layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 18, 20, 16);
@@ -195,8 +192,10 @@ SaveReviewDialog::SaveReviewDialog(QWidget *parent, const QString &fileName, boo
     cancel->setObjectName("saveReviewCancel");
     auto save = new QPushButton(errors ? "Save design only" : "Save", this);
     save->setObjectName("saveReviewSave");
-    save->setIcon(Theme::icon("save", onAccent));
     save->setDefault(true);
+    // D-253 roles from the app style sheet: Save is the one filled action.
+    Theme::setRole(cancel, "command");
+    Theme::setRole(save, "primary", "save");
     footer->addWidget(cancel);
     footer->addWidget(save);
     layout->addLayout(footer);

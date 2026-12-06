@@ -164,7 +164,7 @@ static std::optional<Vec3> circularSeamCentre(Vec3 a,Vec3 b,const Surface &s1,co
     }
     return std::nullopt;
 }
-// Plan 2026-12-05 step 6 (R3, D-255). Gravity direction, Bond and tension
+// Plan 2026-12-05 step 6 (R3, D-257). Gravity direction, Bond and tension
 // are fixed when nothing generated for the design changes them at run time:
 // no sweep or push, no obstacle load ramp, no gravity-gradient model, no
 // runtime design parameter and no variable wall offset. Fixed designs get

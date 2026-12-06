@@ -243,6 +243,7 @@ Shell::Shell()
         window->addAction(panel->toggleViewAction());
     window->addSeparator();
     auto resetAction = window->addAction("&Reset layout",this,&Shell::resetLayout);
+    resetAction->setObjectName("resetLayoutAction");
     // QA-022: in the Editor the console lives in the Editor's Console tab and
     // the dock is empty, so the console commands bring that tab forward.
     auto focusConsole = [this] {
@@ -264,6 +265,7 @@ Shell::Shell()
         });
     });
     auto focusAction = window->addAction("Focus &console",QKeySequence("Ctrl+L"),this,focusConsole);
+    focusAction->setObjectName("focusConsoleAction");
     // D-244: the Evolve drawer's selectors and collapse controls.
     workspaceChrome->addToMenu(window);
     auto tools = addToolBar("Workspace");
@@ -369,6 +371,7 @@ Shell::Shell()
     cameraLayout->addWidget(new QLabel("Camera not committed",cameraChip));
     auto cameraCommit=new QPushButton("Commit",cameraChip);cameraCommit->setObjectName("cameraCommitButton");
     cameraCommit->setAccessibleName("Commit camera to engine");cameraLayout->addWidget(cameraCommit);
+    Theme::setRole(cameraCommit,"command","check");
     connect(cameraCommit,&QPushButton::clicked,this,[this]{viewport->commitCamera();});
     statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
     buildFeedback();   // D-252: notices, busy line, error banner, console pill
@@ -1140,17 +1143,26 @@ void Shell::attachEngine(Engine *controller)
         appearance->setToolTip("Interface motion: Full, Reduced or Off");
         connect(appearance,&QAction::triggered,this,[this] { editAppearance(this); });
         // VP5: preserve every operation and use the same actions in menus.
-        const QHash<QString,QString> chromeIcons={
-            {"openModelAction","folder-open"},{"saveSnapshotAction","save"},
-            {"stepAction","step-forward"},{"runAction","play"},{"stopAction","square"},
-            {"forceTerminateAction","octagon-x"},{"refineAction","grid-2x2"},
-            {"actionSearchAction","search"},{"refreshStateAction","refresh-cw"},
-            {"restartEngineAction","power"},{"startupOptionsAction","sliders-horizontal"}};
+        // D-253 roles for Evolve's two session toolbars: the model's work on
+        // the left (Workflow), window and engine housekeeping right-aligned
+        // (Workspace). Each operation keeps its own icon; none is shared with
+        // another control in the row.
+        struct ChromeStyle { QString icon, role; bool labelled; };
+        const QHash<QString,ChromeStyle> chrome={
+            {"openModelAction",{"folder-open","help",false}},{"saveSnapshotAction",{"save","help",false}},
+            {"stepAction",{"step-forward","command",true}},{"runAction",{"play","primary",true}},
+            {"stopAction",{"square","command",false}},{"forceTerminateAction",{"octagon-x","caution",false}},
+            {"refineAction",{"ev-mesh","command",true}},
+            {"actionSearchAction",{"search","help",false}},
+            {"focusConsoleAction",{"terminal","help",false}},{"resetLayoutAction",{"panels-right-bottom","help",false}},
+            {"refreshStateAction",{"refresh-cw","help",false}},{"startupOptionsAction",{"server-cog","help",false}},
+            {"restartEngineAction",{"power","caution",false}}};
         auto windowMenu=menuBar()->actions();
         QMenu *windowPath=nullptr;
         for(auto a:windowMenu)if(a->menu() && a->text().remove('&')=="Window")windowPath=a->menu();
         for(auto bar:findChildren<QToolBar *>()) {
             if(bar==workspaceChrome->strip()) continue;   // D-244: labelled selectors
+            const bool session=bar->objectName()=="workflow" || bar->objectName()=="workspace";
             bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
             if(auto overflow=bar->findChild<QToolButton *>("qt_toolbar_ext_button")) {
                 overflow->setAccessibleName("More toolbar actions");overflow->setToolTip("More toolbar actions");
@@ -1158,20 +1170,68 @@ void Shell::attachEngine(Engine *controller)
             for(auto a:bar->actions()) {
                 auto button=qobject_cast<QToolButton *>(bar->widgetForAction(a));
                 if(!button || a->isSeparator())continue;
-                QString icon=chromeIcons.value(a->objectName());
-                if(icon.isEmpty() && a->text()=="Reset layout")icon="layout-dashboard";
-                if(icon.isEmpty() && a->text()=="Focus console")icon="terminal";
-                if(icon.isEmpty())icon="settings-2";
-                Theme::themed(a,icon);
+                const ChromeStyle style=chrome.value(a->objectName(),{"settings-2","help",false});
+                Theme::themed(a,style.icon);
                 auto title=a->text().remove('&');
                 a->setToolTip(title+(a->shortcut().isEmpty()?" (Window menu)":" ("+a->shortcut().toString()+")"));
                 button->setAccessibleName(title);
-                if(a->objectName()=="runAction")button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+                if(session) Theme::setToolbarRole(button,style.role,style.icon,style.labelled);
                 // The Window menu already has its own Reset layout and Focus
                 // console items; list each operation there once only.
                 bool listed=false;
                 if(windowPath)for(auto item:windowPath->actions())listed|=item->text().remove('&')==title;
                 if(windowPath && !listed)windowPath->addAction(a);
+            }
+        }
+        if(auto tools=findChild<QToolBar *>("workspace")) {
+            // Rebuilt in its final order: a stretch (the last toolbar of a row
+            // takes the row's spare width), Search actions as a field, then the
+            // Window and Engine groups. An action this list does not name is
+            // kept, at the end.
+            const QList<QAction *> before=tools->actions();
+            const QStringList order={"","focusConsoleAction","resetLayoutAction","",
+                                     "refreshStateAction","startupOptionsAction","restartEngineAction"};
+            QList<QAction *> rest;
+            for(auto a:before)if(!a->isSeparator() && (a->objectName().isEmpty() || (!order.contains(a->objectName()) && a->objectName()!="actionSearchAction")))rest<<a;
+            for(auto a:before)tools->removeAction(a);
+            auto spacer=new QWidget(tools);
+            spacer->setObjectName("workspaceToolbarSpacer");
+            spacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
+            tools->addWidget(spacer);
+            if(auto search=findChild<QAction *>("actionSearchAction")) {
+                auto field=new QPushButton(search->text(),tools);
+                field->setObjectName("actionSearchField");
+                field->setProperty("searchField",true);
+                // Left-aligned like a list row (D-253 measures its icon gap,
+                // not its centring), at its own width rather than stretched.
+                field->setProperty("listRow",true);
+                field->setAccessibleName(search->text());
+                field->setToolTip(search->toolTip());
+                Theme::setRole(field,"help","search");
+                field->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+                auto chip=new QLabel(search->shortcut().toString(QKeySequence::NativeText),field);
+                chip->setObjectName("actionSearchShortcut");
+                chip->setProperty("shortcutChip",true);
+                chip->setAttribute(Qt::WA_TransparentForMouseEvents);
+                auto row=new QHBoxLayout(field);
+                row->setContentsMargins(0,0,5,0);
+                row->addStretch(1);
+                row->addWidget(chip,0,Qt::AlignVCenter);
+                connect(field,&QPushButton::clicked,search,&QAction::trigger);
+                connect(search,&QAction::changed,field,[field,search] { field->setEnabled(search->isEnabled()); });
+                tools->addWidget(field);
+            }
+            for(const auto &name:order) {
+                if(name.isEmpty()) { tools->addSeparator(); continue; }
+                for(auto a:before)if(a->objectName()==name)tools->addAction(a);
+            }
+            for(auto a:rest)tools->addAction(a);
+            for(auto a:tools->actions()) {
+                auto button=qobject_cast<QToolButton *>(tools->widgetForAction(a));
+                if(!button || a->isSeparator())continue;
+                button->setAccessibleName(a->text().remove('&'));
+                const ChromeStyle style=chrome.value(a->objectName(),{"settings-2","help",false});
+                Theme::setToolbarRole(button,style.role,style.icon,style.labelled);
             }
         }
         // Capture the complete default workspace, after every panel and

@@ -200,23 +200,34 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
             log << "overlay viewport colours " << colours << '\n';
             check(colours > 20, "crossfade overlay holds the drawn GL viewport (no blank frame)");
         }
-        qint64 pillMs = -1, fadeMs = -1, last = 0, longest = 0;
+        // The fade starts after the first frame over the new page (that
+        // frame's paint is the switch's own cost); from then on it must run
+        // its whole duration without a stalled frame swallowing it.
+        qint64 pillMs = -1, fadeMs = -1, fadeStart = -1, last = 0, longest = 0, longestFading = 0;
         int ticks = 0;
         while ((pillMs < 0 || fadeMs < 0) && gesture.elapsed() < standard + 3000) {
             if (pillMs < 0 && !pill->moving()) pillMs = gesture.elapsed();
+            if (fadeStart < 0 && (overlay.isNull() || overlay->property("crossfadeStarted").toBool())) fadeStart = gesture.elapsed();
             if (fadeMs < 0 && (overlay.isNull() || !overlay->isVisible())) fadeMs = gesture.elapsed();
             QTest::qWait(2);
             const qint64 now = gesture.elapsed();
             longest = qMax(longest, now - last);
+            if (fadeStart >= 0 && fadeMs < 0) longestFading = qMax(longestFading, now - last);
             last = now;
             ++ticks;
         }
-        timing << "workspace transition: " << ticks << " event-loop passes, longest " << longest << " ms\n";
+        const qint64 fadeRun = fadeMs >= 0 && fadeStart >= 0 ? fadeMs - fadeStart : -1;
+        timing << "workspace transition: " << ticks << " event-loop passes, longest " << longest << " ms, longest while fading "
+               << longestFading << " ms\n";
         timing << "workspace pill " << pillMs << " ms (budget " << standard + 100 << ")\n"
-               << "workspace crossfade " << fadeMs << " ms (budget " << standard + 100 << ")\n";
+               << "workspace crossfade started " << fadeStart << " ms, ended " << fadeMs << " ms, ran " << fadeRun
+               << " ms (budget " << standard + 100 << ")\n";
         check(pillMs >= 0 && pillMs <= standard + 100 && pill->isHidden() && WorkspaceEvidence::current(shell) == 1,
               QString("workspace pill rests within %1 ms (%2 ms)").arg(standard + 100).arg(pillMs));
-        check(fadeMs >= 0 && fadeMs <= standard + 100, QString("workspace crossfade ends within %1 ms (%2 ms)").arg(standard + 100).arg(fadeMs));
+        check(fadeStart >= 0 && fadeStart <= 400, QString("workspace crossfade starts after the first frame, within 400 ms (%1 ms)").arg(fadeStart));
+        check(fadeRun >= standard - 20 && fadeRun <= standard + 100,
+              QString("workspace crossfade runs its full %1 ms once started (%2 ms)").arg(standard).arg(fadeRun));
+        check(longestFading <= 60, QString("no frame stalls the running crossfade over 60 ms (%1 ms)").arg(longestFading));
         check(!evolveButton->property("motionTransit").toBool() && !editorButton->property("motionTransit").toBool(),
               "no button keeps the transit property at rest");
     }

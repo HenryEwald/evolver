@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "../shell.h"
 #include "constraintrole.h"
 #include "wallrepresentation.h"
@@ -87,7 +88,7 @@ static void addVaneDerivedConstraints(QFormLayout *form, const Fluid::FluidDesig
     list->setContentsMargins(0, 0, 0, 0);
     list->setSpacing(8);
     rows->addWidget(constraints);
-    auto copy = new QPushButton("Copy details");
+    auto copy = new QPushButton("Copy details"); Theme::setRole(copy, "command", "copy");
     copy->setObjectName("designVaneCopyDerived");
     copy->setFlat(true);
     copy->setEnabled(false);
@@ -566,7 +567,7 @@ void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
     };
     const auto saved = count >= 2 ? Fluid::savedSeed(gas, count) : Fluid::SavedSeed{};
     const auto variants = count >= 2 ? Fluid::savedVariants(gas, count) : Fluid::SavedVariants{};
-    auto reset = new QPushButton("Reset presets");
+    auto reset = new QPushButton("Reset presets"); Theme::setRole(reset, "caution", "rotate-ccw");
     reset->setObjectName("designSeedResetPresets");
     reset->setFixedHeight(28);
     reset->setToolTip("Remove the saved starting shape and sweep variants; the presets for the current copy count apply.");
@@ -596,7 +597,7 @@ void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
     preset->setCurrentText(saved.state ? Fluid::seedPresetName(*saved.state, count) : QString("Custom"));
     column->addWidget(preset);
     column->addWidget(summary);
-    auto revert = new QPushButton("Revert");
+    auto revert = new QPushButton("Revert"); Theme::setRole(revert, "caution", "rotate-ccw");
     revert->setObjectName("designSeedRevert");
     revert->setFixedHeight(28);
     revert->hide();
@@ -681,10 +682,10 @@ void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
         }
     });
     auto buttons = new QHBoxLayout;
-    auto add = new QPushButton("Save current");
+    auto add = new QPushButton("Save current"); Theme::setRole(add, "command", "save");
     add->setObjectName("designSeedAddVariant");
     add->setFixedSize(104, 28);
-    auto remove = new QPushButton("Remove");
+    auto remove = new QPushButton("Remove"); Theme::setRole(remove, "caution", "trash-2");
     remove->setObjectName("designSeedRemoveVariant");
     remove->setFixedSize(104, 28);
     buttons->addWidget(add);
@@ -698,10 +699,10 @@ void Shell::addGasStartingShape(QFormLayout *form, const Fluid::Feature &gas)
     auto nameInput = new QLineEdit(Fluid::nextVariantName(list));
     nameInput->setObjectName("designSeedVariantName");
     nameInput->setMinimumSize(160, 28);
-    auto saveName = new QPushButton("Save");
+    auto saveName = new QPushButton("Save"); Theme::setRole(saveName, "primary", "save");
     saveName->setObjectName("designSeedVariantSave");
     saveName->setFixedHeight(28);
-    auto cancelName = new QPushButton("Cancel");
+    auto cancelName = new QPushButton("Cancel"); Theme::setRole(cancelName, "command", "");
     cancelName->setObjectName("designSeedVariantCancel");
     cancelName->setFixedHeight(28);
     nameRow->addWidget(nameInput, 1);

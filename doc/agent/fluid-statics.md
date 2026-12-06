@@ -24,7 +24,7 @@ gradient reference is `3 * delta_rho * omega^2 * length^3 / (4 * sigma)`;
 uniform-equivalent Bond at that distance is four times that reference. A Bond
 number alone does not specify an entire nonuniform field.
 
-## Fixed and general energy forms (D-255)
+## Fixed and general energy forms (D-257)
 
 A design with no sweep or push, obstacle, gradient or both acceleration model,
 runtime parameter or variable wall offset is generated with fixed gravity and

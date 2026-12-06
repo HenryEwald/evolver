@@ -1,6 +1,8 @@
 // Editor workspace Task 24 (D-238): see problemspanel.h. A row reads
 // "✖  mound.fe:46:10  message  💡 fix  source" as in the mockup.
+#include "theme.h"
 #include "ide/problemspanel.h"
+#include "responsive.h"
 #include "ide/festylerpalette.h"
 #include "ide/popupstyle.h"
 
@@ -26,17 +28,23 @@ ProblemsPanel::ProblemsPanel(QWidget *parent) : QWidget(parent)
     setObjectName("ideProblems");
     auto l=new QVBoxLayout(this); l->setContentsMargins(0,0,0,0); l->setSpacing(0);
     // The mockup's filter row: severities, then sources.
-    auto bar=new QHBoxLayout; bar->setContentsMargins(10,2,10,2); bar->setSpacing(4);
-    bar->addStretch();
+    // D-253: the two groups wrap as units in a flow row, so the segment
+    // buttons do not set the Editor's minimum width.
+    auto bar=new FlowLayout(nullptr,12); bar->setContentsMargins(10,2,10,2);
+    QHBoxLayout *group=nullptr;
     auto add=[&](const QString &label,const QString &name) {
+        if(!label.isEmpty()) {
+            auto box=new QWidget; group=new QHBoxLayout(box); group->setContentsMargins(0,0,0,0); group->setSpacing(4);
+            bar->addWidget(box);
+        }
         auto b=new QToolButton; b->setObjectName("ideProblemsFilter_"+name); b->setText(name);
-        b->setCheckable(true); b->setChecked(true); b->setAutoRaise(true);
+        b->setCheckable(true); b->setChecked(true);
+        Theme::setRole(b,"segment");
         connect(b,&QToolButton::toggled,this,[this] { refresh(); });
-        if(!label.isEmpty()) { auto t=new QLabel(label); t->setEnabled(false); bar->addWidget(t); }
-        bar->addWidget(b); toggles.insert(name,b);
+        if(!label.isEmpty()) { auto t=new QLabel(label); t->setEnabled(false); group->addWidget(t); }
+        group->addWidget(b); toggles.insert(name,b);
     };
     add("Filter:","errors"); add({},"warnings"); add({},"info");
-    bar->addSpacing(12);
     add("Source:","local"); add({},"engine");
     l->addLayout(bar);
     view=new QTreeWidget; view->setObjectName("ideProblemsTree"); view->setColumnCount(5);

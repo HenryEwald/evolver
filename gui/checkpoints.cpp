@@ -23,6 +23,7 @@
 //
 // A manifest whose dump is missing, the wrong size, the wrong hash, or not an
 // engine dump at all is rejected and named; it is never partially applied.
+#include "theme.h"
 #include "shell.h"
 #include "workspacechrome.h"
 #include "responsive.h"
@@ -758,7 +759,7 @@ void Shell::buildCheckpointsPanel()
     recoveryText->setObjectName("checkpointRecoveryText");
     recoveryText->setWordWrap(true);
     recoveryLayout->addWidget(recoveryText);
-    auto restoreNewest=new QPushButton("Restore the newest valid checkpoint");
+    auto restoreNewest=new QPushButton("Restore the newest valid checkpoint"); Theme::setRole(restoreNewest,"command","rotate-ccw");
     restoreNewest->setObjectName("checkpointRecoverRestore");
     restoreNewest->setToolTip("Loads that checkpoint's dump through the engine's "
                               "ordinary load route, then reports the difference.");
@@ -774,7 +775,7 @@ void Shell::buildCheckpointsPanel()
         if(beginRestore(newest,&problem)) { recoveryPending=false; renderCheckpoints(); }
     });
     recoveryLayout->addWidget(restoreNewest);
-    auto reloadModel=new QPushButton("Reload the recorded model only");
+    auto reloadModel=new QPushButton("Reload the recorded model only"); Theme::setRole(reloadModel,"command","refresh-cw");
     reloadModel->setObjectName("checkpointRecoverModel");
     reloadModel->setToolTip("Starts again from the datafile that session began "
                             "from. Nothing it evolved is restored.");
@@ -793,7 +794,7 @@ void Shell::buildCheckpointsPanel()
         if(openModel(model)) { recoveryPending=false; renderCheckpoints(); }
     });
     recoveryLayout->addWidget(reloadModel);
-    auto dismiss=new QPushButton("Continue without recovering");
+    auto dismiss=new QPushButton("Continue without recovering"); Theme::setRole(dismiss,"command","arrow-right");
     dismiss->setObjectName("checkpointRecoverDismiss");
     connect(dismiss,&QPushButton::clicked,this,[this] {
         recoveryPending=false;
@@ -811,7 +812,7 @@ void Shell::buildCheckpointsPanel()
     label->setObjectName("checkpointLabel");
     label->setPlaceholderText("A name for this state, e.g. \"after the first refine\"");
     createForm->addRow("Label",label);
-    auto createButton=new QPushButton("Create checkpoint");
+    auto createButton=new QPushButton("Create checkpoint"); Theme::setRole(createButton,"primary","save");
     createButton->setObjectName("checkpointCreate");
     createButton->setToolTip("Runs the engine's own `dump`, then records what that "
                              "dump was taken from. Only at a ready boundary with a "
@@ -829,7 +830,7 @@ void Shell::buildCheckpointsPanel()
     list->setObjectName("checkpointList");
     list->setAlternatingRowColors(true);
     savedLayout->addWidget(list);
-    auto restoreButton=new QPushButton("Restore selected");
+    auto restoreButton=new QPushButton("Restore selected"); Theme::setRole(restoreButton,"caution","rotate-ccw");
     restoreButton->setObjectName("checkpointRestore");
     restoreButton->setToolTip("Replaces the live surface with the checkpoint's "
                               "dump. This is not an Undo and reverses nothing "
@@ -841,7 +842,7 @@ void Shell::buildCheckpointsPanel()
         beginRestore(item->data(Qt::UserRole).toString(),&problem);
     });
     savedLayout->addWidget(restoreButton);
-    auto deleteButton=new QPushButton("Delete selected");
+    auto deleteButton=new QPushButton("Delete selected"); Theme::setRole(deleteButton,"caution","trash-2");
     deleteButton->setObjectName("checkpointDelete");
     // Deleting a checkpoint destroys a file the user asked to keep, so it is
     // confirmed at the point of use rather than silently done.

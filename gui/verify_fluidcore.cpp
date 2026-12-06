@@ -57,7 +57,7 @@ int verifyFluidCore(Shell &shell,Engine &active,const QString &directory) {
     auto compare=[&](double a,double b,double tolerance,const QString &what){const double relative=std::fabs(a-b)/qMax(qMax(std::fabs(a),std::fabs(b)),1e-30);log<<what<<" a "<<QString::number(a,'g',17)<<" b "<<QString::number(b,'g',17)<<" relative "<<QString::number(relative,'g',17)<<" tolerance "<<QString::number(tolerance,'g',17)<<'\n';check(std::isfinite(relative)&&relative<=tolerance,what);};
     for(int direction=0;direction<2;++direction)for(double theta:{30,90,140}) {
         auto d=sessileDesign(theta);d.features[0].origin.z="0.37";d.features[1].origin.z="0.37";
-        // D-255: a runtime design parameter keeps the D-144 general form, whose
+        // D-257: a runtime design parameter keeps the D-144 general form, whose
         // gx/gy/gz, tension and Bond edits below must stay live.
         d.parameters.append({Authoring::newAuthorId(),"fm1_live","1",true});
         if(direction)d.gravity.direction={"0.3","0.2","-0.93"};

@@ -32,6 +32,7 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QTabWidget>
+#include <QTabBar>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QJsonDocument>
@@ -216,6 +217,7 @@ public:
         settings->addWidget(new QLabel("Stalled after")); settings->addWidget(flat); settings->addWidget(new QLabel("flat steps"));
         settings->addStretch(1);
         auto clear = new QPushButton("Clear"); clear->setObjectName("convergenceClear"); settings->addWidget(clear);
+        Theme::setRole(clear, "caution", "trash-2");
         auto hint = note("Reads the relax steps the engine already prints. The relative energy change comes from every relax; "
                          "the normal residual (|velocity · normal|, scaled by its first value) appears where the run prints it: "
                          "regime-map existence relaxes print it every 10 steps.");
@@ -355,6 +357,7 @@ public:
         setObjectName("stabilityPanel");
         auto layout = new QVBoxLayout(this);
         tabs = new QTabWidget; tabs->setObjectName("stabilityTabs"); layout->addWidget(tabs);
+        tabs->tabBar()->setProperty("accentTabs", true);   // D-253: as designRibbonTabs
         tabs->addTab(classifyTab(), "Classify");
         tabs->addTab(modesTab(), "Modes");
         tabs->addTab(perturbTab(), "Perturb");
@@ -387,6 +390,8 @@ public:
         classify = new QPushButton("Classify point"); classify->setObjectName("stabilityClassify"); buttons->addWidget(classify);
         putBack = new QPushButton("Put surface back"); putBack->setObjectName("stabilityPutBack");
         putBack->setToolTip("The last check stopped before it restored the surface; this puts back the copy it saved"); buttons->addWidget(putBack);
+        Theme::setRole(classify, "primary", "play");
+        Theme::setRole(putBack, "caution", "rotate-ccw");
         buttons->addStretch(1);
         ready = note("", "stabilityReady"); muted(ready); layout->addWidget(ready);
         classifyStatus = note("", "stabilityClassifyStatus"); layout->addWidget(classifyStatus);
@@ -415,6 +420,8 @@ public:
         auto buttons = new QHBoxLayout; layout->addLayout(buttons);
         showMode = new QPushButton("Show mode"); showMode->setObjectName("stabilityShowMode"); buttons->addWidget(showMode);
         restore = new QPushButton("Restore surface"); restore->setObjectName("stabilityRestore"); buttons->addWidget(restore);
+        Theme::setRole(showMode, "command", "eye");
+        Theme::setRole(restore, "caution", "rotate-ccw");
         buttons->addStretch(1);
         modeStatus = note("", "stabilityModeStatus"); layout->addWidget(modeStatus);
         layout->addStretch(1);
@@ -442,9 +449,16 @@ public:
         form->addRow("Stop below", perturbTolerance); form->addRow("At most", maxSteps); form->addRow(classifySides);
         auto buttons = new QHBoxLayout; layout->addLayout(buttons);
         perturbRun = new QPushButton("Perturb and relax"); perturbRun->setObjectName("stabilityPerturbRun"); buttons->addWidget(perturbRun);
-        loadPlus = new QPushButton("Load +"); loadPlus->setObjectName("stabilityLoadPlus"); buttons->addWidget(loadPlus);
-        loadMinus = new QPushButton("Load −"); loadMinus->setObjectName("stabilityLoadMinus"); buttons->addWidget(loadMinus);
+        Theme::setRole(perturbRun, "primary", "play");
+        // D-253: the two loads are one joined box of commands.
+        auto loads = new QWidget; auto loadBox = new QHBoxLayout(loads); loadBox->setContentsMargins(0, 0, 0, 0); loadBox->setSpacing(0);
+        loadPlus = new QPushButton("Load +"); loadPlus->setObjectName("stabilityLoadPlus"); loadBox->addWidget(loadPlus);
+        loadMinus = new QPushButton("Load −"); loadMinus->setObjectName("stabilityLoadMinus"); loadBox->addWidget(loadMinus);
+        loadPlus->setProperty("joined", "left"); loadMinus->setProperty("joined", "right");
+        Theme::setRole(loadPlus, "command"); Theme::setRole(loadMinus, "command");
+        buttons->addWidget(loads);
         perturbRestore = new QPushButton("Restore"); perturbRestore->setObjectName("stabilityPerturbRestore"); buttons->addWidget(perturbRestore);
+        Theme::setRole(perturbRestore, "caution", "rotate-ccw");
         buttons->addStretch(1);
         perturbNote = note("", "stabilityPerturbNote"); muted(perturbNote); layout->addWidget(perturbNote);
         perturbStatus = note("", "stabilityPerturbStatus"); layout->addWidget(perturbStatus);
@@ -469,6 +483,7 @@ public:
         lambdaTheta = new QComboBox; lambdaTheta->setObjectName("stabilityLambdaTheta"); top->addWidget(lambdaTheta);
         lambdaFamily = new QComboBox; lambdaFamily->setObjectName("stabilityLambdaFamily"); top->addWidget(lambdaFamily);
         lambdaClear = new QPushButton("Clear samples"); lambdaClear->setObjectName("stabilityLambdaClear"); top->addWidget(lambdaClear);
+        Theme::setRole(lambdaClear, "caution", "trash-2");
         lambdaStatus = note("", "stabilityLambdaStatus"); layout->addWidget(lambdaStatus);
         lambdaPlot = new LinePlot; lambdaPlot->setObjectName("stabilityLambdaPlot"); lambdaPlot->setMinimumHeight(220); lambdaPlot->setZeroLine(true);
         layout->addWidget(lambdaPlot, 2);

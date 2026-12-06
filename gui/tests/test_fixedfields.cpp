@@ -1,4 +1,4 @@
-// Plan 2026-12-05 step 6 (audit handoff R3, D-255): fixed gravity and tension
+// Plan 2026-12-05 step 6 (audit handoff R3, D-257): fixed gravity and tension
 // emit specialized energy integrands; sweeps, pushes, load ramps, gradient
 // models and runtime parameters keep the general D-144 form. The CLI
 // comparisons on identical meshes are in

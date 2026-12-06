@@ -5713,10 +5713,142 @@ renumbered because D-251 is the overlay coach) and its mockup
 - **Unchanged.** Protocol v1, ActionSpec, the History record, action IDs and
   `Shell::dispatch`, which is never delayed by a transition. No new dependency.
 
-## D-255 - Fixed gravity and tension emit specialized energies (2026-12-05)
+## D-253 - Button roles (2026-12-04)
 
-Plan 2026-12-05 step 6 (audit handoff R3). Numbered D-255 because `main`
-already holds D-253 and D-254. The audit (§3) measured the D-144 general form
+Approved by the user on 2026-12-04: every button outside the Design ribbon
+takes the ribbon's visual language. Buttons are flat until touched, led by an
+icon, and tinted with the selected fill when on, never bevelled. They are
+grouped under small uppercase captions. A surface has one filled action, and a
+1.5 px accent ring shows after keyboard use.
+
+- **Reference surfaces stay as they were.** These are the Design ribbon tool
+  buttons and task tabs (`ribbon.cpp`), the workspace bar, the Evolve panel rail
+  and the Console/History drawer, the viewport HUD, and the Editor's activity
+  bar and ribbon. The one exception is the strip's Apply and open Evolve
+  button, the `primaryAction` alias. Its white-on-accent ink was 2.9:1 in Dark;
+  it now uses the primary ink (`readableOn(accent)`) at the same size.
+- **Six roles, set only through a dynamic property.** `Theme::setRole(button,
+  role, icon)` sets `role` = `primary`, `command`, `apply`, `segment`,
+  `caution` or `help`, and the app style sheet built in `Theme::apply` draws
+  them. No widget class or objectName changes, because the verify routes find
+  buttons by class. Inline button style sheets that fought the roles were
+  removed; chips use a `tone` property. `primaryAction` stays as an alias of
+  `primary`. `styleButtonBox` maps Accept, Yes and Apply to primary,
+  Destructive to caution and Help to help, and anything else to command, and
+  keeps only the first primary. It drops the platform's stock icons, which are
+  not Lucide and are not spaced.
+- **Apply is a suffix.** `bindApply`/`fusedRow` fuse an apply button to its
+  field. It shows a check icon when idle and reads "Apply" while the field
+  differs from the engine's published value (`setPublished`).
+- **Contrast.** `cautionText` (#ff7b72 Dark, #b3261e Light) is new, because
+  `error` is only 4.3:1 as text on the Dark panel. The Light warning tone is
+  drawn 25% toward the text colour (Light `warning` is 3.9:1 on the window).
+  The pressed caution tint is 16%, not 20%. `Theme::roleTextPairs` lists every
+  enabled text state; a unit suite and the visual-styles route hold each to
+  4.5:1 with `Theme::contrast`. Disabled states are exempt.
+- **Spacing is carried by the icon pixmap.** Qt's style-sheet buttons have no
+  icon-spacing property. They reserve 4 px after the icon but draw the label
+  about 2 px after it, or flush when the icon trails, and right-to-left buttons
+  mirror QSS padding. Role icons are therefore padded on the label side: 4 px
+  for a leading icon, 5 px for a trailing push button, 2 px for a left-aligned
+  list row. The QSS padding takes out the measured offsets, so the result shows
+  10 px on the icon side, 6 px to the label and 12 px on the label side.
+  Trailing icons (Continue, Next) use `setLayoutDirection(Qt::RightToLeft)`. A
+  tool button showing its default action gets the padded icon back after each
+  change of the action.
+- **Panels keep their widths.** Icon-led buttons are about 26 px wider than
+  Fusion's bare ones, which made Evolve panels scroll sideways at 300 px
+  (VF-24). `Responsive::fitCaption` now wraps role-button captions using the
+  real overhead (size hint less text) instead of Fusion's button margin.
+  Evolution's commands keep their published value as a form row, so `tame` can
+  stack the value under the command, and the Manual button sits on its own line
+  as the old link did. Mesh thresholds use the apply suffix. The Analysis
+  operations grid has two columns. The Files and Editor Inspector button rows
+  wrap, and so do the Editor's Problems filter groups and Search scope
+  segments, so they do not set the Editor's minimum width (QA-008).
+  Tool-button segments use 6 px padding, because QToolButton adds its own 3 px
+  a side, and role tool buttons are capped at the 28 px row height. Role
+  buttons in the status bar (camera Commit, Design checks) drop the minimum
+  height and vertical padding. QStatusBar sizes itself from hidden permanent
+  widgets too, so a full-height button there grew the bar in every workspace.
+- **The focus ring is painted, not QSS.** QSS border widths are integers, and
+  `:focus` cannot tell keyboard focus from mouse focus. `FocusRing` paints the
+  1.5 px ring for role buttons after keyboard navigation: accent, or the text
+  colour on primary.
+- **Check.** `--verify-visual-styles` asserts in both schemes, in Evolve (each
+  rail panel and every Stability tab), the show_expr dialog, the tutorial
+  player, Editor (with the find bar) and each Design dock:
+  - (a) every visible QPushButton outside the reference surfaces has a role;
+  - (b) contrast;
+  - (c) at most one primary per dock or window;
+  - (d) icon and label 3-8 px apart (icon box to label ink) and centred within
+    2 px;
+  - (e) the Design ribbon pixel-identical to a capture from the pre-change
+    build, outside the alias button's ink. Baselines are per platform and scale
+    in `validation/button-roles/baseline/<platform>/`; a platform without one
+    fails.
+
+## D-254 - Evolve toolbar row in button roles (2026-12-05)
+
+Approved by the user on 2026-12-05 from a before/after mockup. The Workflow
+and Workspace toolbars were the last Evolve buttons outside D-253: bare Fusion
+glyphs, no grouping, housekeeping ahead of the model's work, and icons shared
+with other controls (Reset layout's `layout-dashboard` is the Editor's Format;
+Refine's `grid-2x2` is a HUD toggle and Design's mesh preview).
+
+- **One row, work first.** Workflow is inserted before Workspace in the top
+  area; Workspace starts with an expanding spacer, so its actions sit at the
+  right edge. Both toolbars keep their object names, actions, shortcuts and
+  Window-menu entries; an unknown Workspace action is kept at the end.
+- **Roles.** `Theme::setToolbarRole` styles a toolbar's own QToolButton in a
+  D-253 role, labelled or icon-only, and puts the role icon back after each
+  change of the default action. Run is primary; Step and Refine are labelled
+  commands; Stop is an icon command; Force terminate and Restart engine are
+  caution; Open, Save and the Window and Engine groups are quiet help icons.
+  Toolbar separators are the ribbon's 1 px group rule. `refreshRoleIcon` no
+  longer pads the icon of an icon-only tool button whose action has text.
+- **Search actions is a field.** A `help` QPushButton (`actionSearchField`,
+  `listRow` for left alignment) triggers `actionSearchAction` and shows its
+  shortcut in a chip.
+- **Distinct icons.** Reset layout `panels-right-bottom` (the Evolve rail and
+  drawer), Startup options `server-cog`, Refine `ev-mesh`. Both Lucide icons
+  come from the pinned 0.468.0 tarball.
+- **Check.** Not yet run: no Qt kit in the authoring container. Needs
+  `--verify-visual-styles`, `--verify-workspace-visual`, `--verify-layout`
+  and `--verify-design-layout` on the Windows kit.
+
+## D-255 - Tutorial checks follow values and visible targets (2026-12-05)
+
+- A click anywhere inside a dashed Editor text slot places the caret at the
+  slot's insertion point. Check answer remains available while the practice
+  copy is in front and the step's highlighted blank is out of view (D-247).
+- A numeric Design criterion may read `design:parameterValues.NAME` through
+  the same evaluator as the Design workspace. `design:parameters.NAME` still
+  reads the expression as typed for text criteria. The Problem 5 setup uses
+  numeric criteria because the Design workspace accepts equivalent expressions.
+- The Problem 5 Editor exercise checks the contact angle, length scale and
+  target V* in the disposable engine. The document and its tracked slots stay
+  compatible with saved progress from the previous bundled version.
+- Show target scrolls the Inspector row into view (D-251). A viewport hotspot
+  uses the nearest edge with a defined region within six logical pixels, so a
+  closer interior mesh edge cannot hide a contact line.
+
+## D-256 - Design Apply uses the startup file prompt (2026-12-05)
+
+- Design Apply and Apply and open Evolve accept the file-name prompt as
+  well as an idle live engine. Both load through `openModel` and record the
+  submission in History (D-244).
+- Check engine availability before validation and again before writing the
+  datafile. A busy engine or a prompt requiring another kind of answer
+  requires a new click after the current operation finishes.
+- A failed Apply reports the failing step. Study uses generator repair
+  hints and the disposable engine's source diagnostics. Save and Apply show
+  the destination and the reason when a file write fails.
+
+## D-257 - Fixed gravity and tension emit specialized energies (2026-12-05)
+
+Plan 2026-12-05 step 6 (audit handoff R3). Numbered D-257 because `main`
+already holds D-253 to D-256. The audit (§3) measured the D-144 general form
 at about 3× the per-step cost of a fixed-direction integrand, and 5.7× when a
 zero-Bond design still evaluates its zero gravity terms. Every shipped template
 except the zero vane pays that cost without using it.

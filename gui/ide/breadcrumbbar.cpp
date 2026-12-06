@@ -1,4 +1,5 @@
 // Editor workspace (D-238): see breadcrumbbar.h.
+#include "theme.h"
 #include "ide/breadcrumbbar.h"
 #include "ide/popupstyle.h"
 
@@ -35,7 +36,8 @@ void BreadcrumbBar::setPath(const QStringList &files,int file,const QVector<Crum
         auto b=new QToolButton; b->setText(text); b->setAutoRaise(true);
         b->setObjectName("ideCrumb"); b->setPopupMode(QToolButton::InstantPopup);
         QFont f=b->font(); f.setPointSizeF(qMax(7.5,f.pointSizeF()-0.5)); f.setBold(last); b->setFont(f);
-        b->setStyleSheet("QToolButton { padding: 1px 3px; border: none; } QToolButton::menu-indicator { image: none; width: 0; }");
+        b->setProperty("compact",true);   // D-253: a quiet, compact help button; the app sheet hides the menu arrow
+        Theme::setRole(b,"help");
         auto menu=new QMenu(b);
         QObject::connect(menu,&QMenu::aboutToShow,b,[this,menu,fill] { menu->setStyleSheet(menuStyleSheet(dark)); menu->clear(); fill(menu); });
         b->setMenu(menu);

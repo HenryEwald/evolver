@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QLabel>
 #include <QTextStream>
+#include <QToolButton>
 #include <QWindow>
 #include <QtTest/QTest>
 
@@ -53,6 +54,29 @@ int verifyDesignStart(Shell &shell, Engine &engine, const QString &directory)
     log << "scale " << qEnvironmentVariable("QT_SCALE_FACTOR", "1") << '\n';
     QTest::qWait(300);
     check(Verify::captureWindow(&shell, out, "start"), "full window capture start");
+
+    QFile cube(QDir(engine.workingDirectory()).filePath("fe/cube.fe"));
+    check(cube.open(QIODevice::ReadOnly), "cube datafile available for startup Apply");
+    shell.design.userText=cube.readAll();
+    const auto path=out.filePath("startup-apply.fe");
+    QString why;
+    check(!shell.saveDesign(out.absolutePath(),&why) && why.contains("path is a folder")
+          && why.contains("Save As") && shell.designPath.isEmpty(),
+          "Save explains a folder destination and keeps the design unsaved");
+    check(!shell.saveDesign(out.filePath("missing-folder/startup-apply.fe"),&why)
+          && why.contains("folder does not exist") && shell.designPath.isEmpty(),
+          "Save explains a missing parent directory");
+    check(shell.saveDesign(path,&why), "Design saved at the engine's file-name prompt");
+    auto apply=shell.findChild<QToolButton *>("ribbonApplyOpenEvolve");
+    check(apply && apply->isEnabled(), "Apply and open Evolve is available before the first model");
+    if(apply) QTest::mouseClick(apply,Qt::LeftButton);
+    const bool resolved=wait([&] { return !shell.handoff.pending(); },90000);
+    check(resolved && shell.workspace()==Shell::Workspace::Evolve && engine.ready
+          && engine.stateValues.value("model_present").toBool() && shell.loadedModelPath==path,
+          "Apply loads the first model and opens Evolve ("+shell.handoffMessage+")");
+    check(shell.historyRecords.size()==1 && shell.historyRecords[0].command==path,
+          "startup Apply sends exactly one file-name reply through History");
+
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
     return passed ? 0 : 1;
 }

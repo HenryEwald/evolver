@@ -111,10 +111,7 @@ QVector<CommandHandle> commandHandles(CommandKind kind, const FluidDesign &desig
         }
         Vec3 axisPoint, axisDirection;
         if (!feature->axisRef.isEmpty() && feature->axisEntity < 0) {
-            const ConstructionAxis *construction = nullptr;
-            for (const auto &candidate : design.axes)
-                if (candidate.id == feature->axisRef)
-                    construction = &candidate;
+            const auto *construction = revolveAxis(design, feature->axisRef);
             if (!construction)
                 return handles;
             axisPoint = {evaluator.length(construction->point.x, nullptr).value_or(0),

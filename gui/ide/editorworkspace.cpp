@@ -30,6 +30,7 @@
 #include "authoring/programdocument.h"
 #include "authoring/validation.h"
 #include "actions.h"
+#include "responsive.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -184,8 +185,10 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     // Built-in snippets, then the user's (plan 5.6).
     snippets=loadSnippets(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/snippets");
     // D-242 Task 6; Task 9: a verification route starts Off (no store).
+    // Without a stored choice the math view is on, rendered with raw text at
+    // the caret, which never changes what is typed.
     if(const auto s=mathStore()) {
-        mathKey=mathKeyOf(s->value("ide/math","off").toString());
+        mathKey=mathKeyOf(s->value("ide/math","preview").toString());
         const QString last=mathKeyOf(s->value("ide/math_last","edit").toString());
         if(last!=u"off") mathLast=last;
     } else mathKey=QStringLiteral("off");
@@ -273,6 +276,16 @@ void EditorWorkspace::buildRibbon()
                     connect(a,&QAction::triggered,this,[this,k] { setMathMode(k); });
                 }
                 b->setMenu(mathMenu); b->setPopupMode(QToolButton::InstantPopup); b->setToolTip("Math view");
+                // The menu arrow sits in its own strip on the right, as on the
+                // folded groups below; by default it is painted over "Math".
+                QStyleOptionToolButton option; option.initFrom(b); option.features=QStyleOptionToolButton::HasMenu;
+                const std::unique_ptr<QStyle> metrics(QStyleFactory::create("Fusion"));
+                const int indicator=metrics->pixelMetric(QStyle::PM_MenuButtonIndicator,&option,b);
+                b->setStyleSheet(QString("QToolButton { font-size: 11px; padding: 1px 2px; padding-right: %1px; }"
+                    "QToolButton::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; width: %2px; height: %2px; }")
+                    .arg(indicator+4).arg(indicator));
+                b->ensurePolished();
+                b->setMinimumWidth(QFontMetrics(b->font()).horizontalAdvance(b->text())+indicator+12);
             }
             ribbonButtons.insert(id,b); buttons->addWidget(b);
         }
@@ -382,7 +395,7 @@ QWidget *EditorWorkspace::buildCentre()
     liveRelation=new ElidedLabel; liveRelation->setObjectName("ideLiveRelation"); liveRelation->setProperty("mutedText",true);
     tl->addWidget(liveRelation,0);
     openLiveButton=new QToolButton; openLiveButton->setObjectName("ideOpenLiveSource"); openLiveButton->setText("Open live source");
-    openLiveButton->setAccessibleName("Open live source"); openLiveButton->setAutoRaise(true); openLiveButton->hide();
+    openLiveButton->setAccessibleName("Open live source"); Theme::setRole(openLiveButton,"command","file-text"); openLiveButton->hide();
     openLiveButton->setToolTip("Open the live model's source file, or show it if it is already open");
     connect(openLiveButton,&QToolButton::clicked,this,[this] {
         QString why;
@@ -390,7 +403,7 @@ QWidget *EditorWorkspace::buildCentre()
     });
     tl->addWidget(openLiveButton);
     applyOpenButton=new QToolButton; applyOpenButton->setObjectName("ideApplyOpenEvolve"); applyOpenButton->setText("Apply and open Evolve");
-    applyOpenButton->setAccessibleName("Apply and open Evolve"); applyOpenButton->setProperty("primaryAction",true); applyOpenButton->hide();
+    applyOpenButton->setAccessibleName("Apply and open Evolve"); Theme::setRole(applyOpenButton,"primary","play"); applyOpenButton->hide();
     connect(applyOpenButton,&QToolButton::clicked,this,[this] {
         QString why;
         if(applyAndOpen && !applyAndOpen(&why) && !why.isEmpty() && statusMessage) statusMessage("Apply and open Evolve: "+why);
@@ -451,6 +464,7 @@ QWidget *EditorWorkspace::buildCentre()
                          std::make_tuple("ideDebugWhereami","Where am I","debug.whereami")}) {
           auto button=new QToolButton; button->setObjectName(std::get<0>(b)); button->setText(std::get<1>(b));
           const QString id=std::get<2>(b);
+          Theme::setRole(button,"command");
           connect(button,&QToolButton::clicked,this,[this,id] { if(runActionId) runActionId(id); });
           row->addWidget(button);
       }
@@ -508,10 +522,12 @@ QWidget *EditorWorkspace::buildRight()
         inspectorText->setAlignment(Qt::AlignLeft|Qt::AlignTop); inspectorText->setContentsMargins(10,6,10,6);
         inspectorText->setTextInteractionFlags(Qt::TextSelectableByMouse);
         l->addWidget(inspectorText);
-        auto row=new QHBoxLayout; row->setContentsMargins(10,4,10,4);
+        // A wrapping row (D-253): the icon-led buttons do not widen the side panel.
+        auto row=new FlowLayout(nullptr,6); row->setContentsMargins(10,4,10,4);
         reverseButton=new QToolButton; reverseButton->setObjectName("ideInspectorReverse"); reverseButton->setText("Reverse orientation");
         exploreButton=new QToolButton; exploreButton->setObjectName("ideInspectorExplore"); exploreButton->setText("Select in Explore");
-        row->addWidget(reverseButton); row->addWidget(exploreButton); row->addStretch();
+        Theme::setRole(reverseButton,"command","repeat"); Theme::setRole(exploreButton,"command","mouse-pointer-click");
+        row->addWidget(reverseButton); row->addWidget(exploreButton);
         l->addLayout(row);
         auto note=new QLabel("Changes made here are edits of the text. They land in the editor's Undo stack, like typing.");
         note->setWordWrap(true); note->setEnabled(false); note->setContentsMargins(10,4,10,6);

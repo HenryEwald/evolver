@@ -58,7 +58,8 @@ void DisposableValidation::launch(const QString &engineExecutable,
     QSaveFile file(outcome.candidatePath);
     if(!file.open(QIODevice::WriteOnly) || file.write(emission.source)!=emission.source.size() ||
             !file.commit()) {
-        finish(false,"Could not write the private validation datafile");
+        finish(false,QString("Could not write the temporary validation datafile. %1 Check available disk space and write access to your temporary folder.")
+            .arg(file.errorString()));
         return;
     }
 
@@ -113,6 +114,10 @@ void DisposableValidation::poll()
         outcome.stdoutBytes=engine->stdoutBytes;
         outcome.stderrBytes=engine->stderrBytes;
         finish(true);
+    } else if(!acceptedPending && engine->haveState && engine->inputContext()=="file_name") {
+        outcome.stdoutBytes=engine->stdoutBytes;
+        outcome.stderrBytes=engine->stderrBytes;
+        finish(false,"The validation engine returned to the file-name prompt without opening the candidate.");
     } else if(engine->failed || engine->finished) {
         outcome.stdoutBytes=engine->stdoutBytes;
         outcome.stderrBytes=engine->stderrBytes;
@@ -123,8 +128,10 @@ void DisposableValidation::poll()
     } else if(ticks>=3000) {
         outcome.stdoutBytes=engine->stdoutBytes;
         outcome.stderrBytes=engine->stderrBytes;
+        const auto prompt=engine->inputContext();
         engine.reset();
-        finish(false,"Disposable engine validation timed out after 60 seconds");
+        finish(false,prompt.isEmpty()?"Disposable engine validation timed out after 60 seconds":
+            QString("Validation timed out after 60 seconds while waiting for input (%1). Check the datafile's read commands for interactive prompts.").arg(prompt));
     }
 }
 

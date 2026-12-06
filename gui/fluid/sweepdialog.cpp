@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "../shell.h"
 #include "evaluator.h"
 #include "seedvariants.h"
@@ -122,6 +123,7 @@ void Shell::showSweepDialog()
     auto error=new QLabel;error->setObjectName("designSweepError");error->setWordWrap(true);layout->addWidget(error);
     for(auto edit:{from,to,step,bond,tolerance})connect(edit,&QLineEdit::textChanged,error,&QLabel::clear);
     auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);layout->addWidget(buttons);
+    Theme::styleButtonBox(buttons);
     for(auto button:buttons->buttons())button->setFixedHeight(32);
     connect(buttons,&QDialogButtonBox::rejected,dialog,&QDialog::reject);
     connect(buttons,&QDialogButtonBox::accepted,this,[=]{

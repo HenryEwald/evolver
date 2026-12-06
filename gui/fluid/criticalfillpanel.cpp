@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "criticalfillpanel.h"
 #include "../shell.h"
 #include "../engine.h"
@@ -114,7 +115,7 @@ QWidget *criticalFillPanel(Shell &s)
     text("Contact tolerance [model length; empty = auto]","contact_tolerance",c->spec.contains("contact_tolerance")?QString::number(c->spec.value("contact_tolerance").toDouble()):QString());text("Convergence schedule","schedule",c->spec.value("schedule").toString());
     auto convergence=new QCheckBox("Require schedule convergence");convergence->setObjectName("criticalConvergence");convergence->setChecked(c->spec.value("require_convergence").toBool());form->addRow(convergence);QObject::connect(convergence,&QCheckBox::toggled,panel,[c](bool on){c->spec["require_convergence"]=on;});
     auto controls=new QWidget;auto row=new FlowLayout(controls);row->setContentsMargins(0,0,0,0);layout->insertWidget(0,controls);
-    auto run=new QPushButton("Run"),stop=new QPushButton("Stop"),copy=new QPushButton("Copy as JSON"),open=new QPushButton("Open folder");run->setObjectName("criticalRun");stop->setObjectName("criticalStop");copy->setObjectName("criticalCopy");open->setObjectName("criticalOpen");for(auto b:{run,stop,copy,open})row->addWidget(b);
+    auto run=new QPushButton("Run"),stop=new QPushButton("Stop"),copy=new QPushButton("Copy as JSON"),open=new QPushButton("Open folder");run->setObjectName("criticalRun");stop->setObjectName("criticalStop");copy->setObjectName("criticalCopy");open->setObjectName("criticalOpen");Theme::setRole(run,"command","play");Theme::setRole(stop,"caution","square");Theme::setRole(copy,"command","copy");Theme::setRole(open,"command","folder-open");for(auto b:{run,stop,copy,open})row->addWidget(b);
     QObject::connect(run,&QPushButton::clicked,panel,[c]{c->run();});QObject::connect(stop,&QPushButton::clicked,panel,[c]{c->cancelPreparation=true;c->jobs.cancel(c->job);});
     QObject::connect(copy,&QPushButton::clicked,panel,[c]{auto a=c->spec;a["design"]=c->shell.design.toJson();QApplication::clipboard()->setText(QJsonDocument(a).toJson());});QObject::connect(open,&QPushButton::clicked,panel,[c]{QDesktopServices::openUrl(QUrl::fromLocalFile(c->folder.isEmpty()?c->sessions.project:c->folder));});
     auto status=new QLabel;status->setObjectName("criticalStatus");status->setTextFormat(Qt::PlainText);status->setWordWrap(true);layout->insertWidget(1,status);
@@ -132,7 +133,7 @@ QWidget *criticalFillResults(Shell &s)
     auto c=search(s);auto widget=new QWidget;auto layout=new QVBoxLayout(widget);
     auto topology=new QGroupBox("Topology");topology->setObjectName("criticalTopologyCard");auto tl=new QVBoxLayout(topology);auto label=new QLabel;label->setObjectName("criticalTopologyValues");label->setTextFormat(Qt::PlainText);label->setWordWrap(true);tl->addWidget(label);layout->addWidget(topology);
     auto moments=new QGroupBox("Volume moments");moments->setObjectName("criticalMomentsCard");auto ml=new QVBoxLayout(moments);auto values=new QLabel;values->setObjectName("criticalMomentsValues");values->setTextFormat(Qt::PlainText);values->setWordWrap(true);ml->addWidget(values);layout->addWidget(moments);
-    auto attachButton=new QPushButton("Attach to target evidence");attachButton->setObjectName("criticalAttach");layout->addWidget(attachButton);QObject::connect(attachButton,&QPushButton::clicked,widget,[c]{attach(*c);});
+    auto attachButton=new QPushButton("Attach to target evidence");attachButton->setObjectName("criticalAttach");Theme::setRole(attachButton,"command","pin");layout->addWidget(attachButton,0,Qt::AlignLeft);QObject::connect(attachButton,&QPushButton::clicked,widget,[c]{attach(*c);});
     auto timer=new QTimer(widget);auto update=[c,label,values,attachButton]{c->refresh();const auto probes=c->result.value("probes").toArray();QJsonObject p;for(auto v:probes)if(v.toObject()["run_id"]==c->selected)p=v.toObject();if(p.isEmpty()&&!probes.isEmpty())p=probes.last().toObject();
         label->setText("Advisory voxel connectivity; convergence is separate.\nRun: "+p["run_id"].toString()+"\nEvent: "+(p["event"].isBool()?(p["event"].toBool()?"yes":"no"):"unknown")+"; regions: "+QString::number(p["regions"].toArray().size())+"; voxel size: "+p["voxel_size"].toString()+" [model length]"+(c->hash==c->shell.design.sha256Hex()?QString():"\nHistorical design"));
         QStringList lines{"Engine body volumes [model length^3] and first volume moments [model length^4]."};const auto id=p["run_id"].toString();QString why;const auto path=QDir(c->sessions.project).filePath("runs/"+id+"/results.json");QFile file(path);

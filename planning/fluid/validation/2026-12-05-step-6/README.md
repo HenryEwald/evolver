@@ -3,7 +3,7 @@
 Step 6 (R3) of the
 [design mesh implementation plan](../../2026-12-05-design-mesh-implementation-plan.md):
 specialized gravity and tension energies for designs whose fields are fixed
-(D-255 in `planning/gui/DECISIONS.md`). Developed from 53ce6b3
+(D-257 in `planning/gui/DECISIONS.md`). Developed from 53ce6b3
 (`claude/youthful-dirac-mqswgt`) on `claude/loving-goldberg-42vj92`, on Linux
 in a cloud container. The GUI unit binary was a Qt 6.4.2 scratch build of
 `evolver-gui-unit` with the five compatibility edits of
@@ -27,7 +27,7 @@ They can when the design has any of:
 
 Otherwise the design is *fixed* and:
 
-| Energy | General (D-144) | Fixed (D-255) |
+| Energy | General (D-144) | Fixed (D-257) |
 |---|---|---|
 | `gravity_<fluid>` facet_vector_integral | modulus `bond`, components `-(gx*x+gy*y+gz*z)^2/2*g_i` | modulus 1, `(bond)*(c_i)`. Axis-aligned: one expanded component. General vector: `(c_i)*(lin)^2` with numeric c_i and lin. Zero Bond: not emitted |
 | `gravity_wall_<fluid>_<wall>` edge_vector_integral | modulus `bond`, symbolic `runtimeGravity` field | modulus 1, `(bond)*(…)` of the numeric `c.gravity` field. Not emitted at zero Bond or when the field is identically 0 (g·n = 0, e.g. +x gravity on a z plate) |
@@ -39,7 +39,7 @@ separate and unchanged. Template 14 (catenoid film) has no gravity or tension-up
 energy. Templates 15 (zero vane) and 16 and 17
 (runtime parameter `th`) stay general. Templates 01-13 change bytes.
 
-Left general for now, and noted in D-255: the boundary-representation inline
+Left general for now, and noted in D-257: the boundary-representation inline
 wall integrands, and the information-only `pressure_height_*` quantities.
 
 ## 6a. Independent reference first (script specialization)

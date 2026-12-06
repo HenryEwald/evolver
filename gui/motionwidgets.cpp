@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QStyle>
+#include <QTimer>
 #include <QVariantAnimation>
 #include <QWindow>
 
@@ -148,6 +149,18 @@ class CrossfadeOverlay : public QLabel {
 public:
     using QLabel::QLabel;
     double opacity = 1;
+    // Starts the fade. It runs once, after the first frame that shows the
+    // overlay over the new content: that frame carries the new page's first
+    // paint, which can block for 100 ms. A fade clocked from before it lost
+    // half its frames to that stall and appeared to jump.
+    std::function<void()> begin;
+    void startFade()
+    {
+        if (!begin) return;
+        const auto run = std::move(begin);
+        begin = nullptr;
+        run();
+    }
 protected:
     void paintEvent(QPaintEvent *event) override
     {
@@ -155,6 +168,7 @@ protected:
         p.setOpacity(opacity);
         p.drawPixmap(event->rect(), pixmap(), QRectF(QPointF(event->rect().topLeft()) * pixmap().devicePixelRatio(),
                                                      QSizeF(event->rect().size()) * pixmap().devicePixelRatio()));
+        if (begin) QMetaObject::invokeMethod(this, [this] { startFade(); }, Qt::QueuedConnection);
     }
 };
 } // namespace
@@ -196,14 +210,21 @@ QWidget *Motion::crossfade(QWidget *area, const std::function<void()> &swap, Tok
     overlay->raise();
     QPointer<CrossfadeOverlay> label(overlay);
     const QPoint travel = mode() == Mode::Full ? slideBy : QPoint();
-    animate(overlay, "crossfade", 0.0, 1.0, ms, out(),
-        [label, origin, travel](const QVariant &v) {
-            if (!label) return;
-            const double t = v.toDouble();
-            label->opacity = 1 - t;
-            if (!travel.isNull()) label->move(origin + QPoint(int(travel.x() * t), int(travel.y() * t)));
-            label->update();
-        },
-        [label] { if (label) { label->hide(); label->deleteLater(); } });
+    overlay->begin = [label, origin, travel, ms] {
+        if (!label) return;
+        label->setProperty("crossfadeStarted", true);
+        animate(label, "crossfade", 0.0, 1.0, ms, out(),
+            [label, origin, travel](const QVariant &v) {
+                if (!label) return;
+                const double t = v.toDouble();
+                label->opacity = 1 - t;
+                if (!travel.isNull()) label->move(origin + QPoint(int(travel.x() * t), int(travel.y() * t)));
+                label->update();
+            },
+            [label] { if (label) { label->hide(); label->deleteLater(); } });
+    };
+    overlay->update();
+    // A window that never paints (covered or off screen) still ends the fade.
+    QTimer::singleShot(500, overlay, [label] { if (label) label->startFade(); });
     return overlay;
 }

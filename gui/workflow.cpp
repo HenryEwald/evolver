@@ -49,6 +49,11 @@
 namespace {
 const int recentLimit=8;
 QSettings workflowSettings() { return QSettings("SurfaceEvolver","evolver-gui"); }
+// A viewport camera commit: view_matrix assignments sent from the Camera origin.
+bool isCameraCommit(const QString &command,const QString &origin)
+{
+    return origin=="Camera" && command.startsWith("view_matrix[");
+}
 }
 
 void Shell::buildWorkflow()
@@ -95,6 +100,9 @@ void Shell::buildWorkflow()
 
     auto bar=addToolBar("Workflow");
     bar->setObjectName("workflow");
+    // The model's work leads the row; the window and engine housekeeping of
+    // the Workspace toolbar follows it, right-aligned (the chrome block in shell.cpp).
+    if(auto workspace=findChild<QToolBar *>("workspace")) insertToolBar(workspace,bar);
     bar->addAction(openAction);
     bar->addAction(saveAction);
     bar->addSeparator();
@@ -115,6 +123,7 @@ void Shell::buildWorkflow()
     runCount->setAccessibleName("Iterations to run");
     runCount->setToolTip("Iteration count used by Run");
     auto countLabel=new QLabel(" Run &count ",bar);
+    countLabel->setObjectName("runCountLabel");
     countLabel->setBuddy(runCount);
     bar->addWidget(countLabel);
     bar->addWidget(runCount);
@@ -315,13 +324,12 @@ bool Shell::dispatch(const QString &command,const QString &origin)
         return false;
     }
     // A camera commit is up to sixteen view_matrix assignments on every drag
-    // release, which flooded the console while navigating. The console names
-    // it in one line; History and exported scripts keep the exact text (D-031).
-    if(origin=="Camera" && command.startsWith("view_matrix[")) {
-        const int count=int(command.count(":="));
-        transcript->appendPlainText(QString("> [Camera: view_matrix committed, %1 assignment%2; "
-            "exact text in History]\n").arg(count).arg(count==1?"":"s"));
-    } else transcript->appendPlainText("> "+command+"\n");
+    // release, which flooded the console and History while navigating. It is
+    // navigation, not modelling: the console shows nothing and the History
+    // row is hidden. The record stays, so exported scripts keep the exact
+    // text (D-031).
+    if(!isCameraCommit(command,origin))
+        transcript->appendPlainText("> "+command+"\n");
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
@@ -640,6 +648,8 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     // user looking back for a command to replay keeps their place.
     const bool follow=historyAtEnd();
     historyList->addItem(item);
+    // Camera commits are recorded for script export but not listed.
+    item->setHidden(isCameraCommit(command,origin));
     if(follow) historyList->scrollToBottom();
     historyPending=historyList->count()-1;
 }
@@ -720,12 +730,27 @@ void Shell::rebuildRecent()
 
 // Moved from author.cpp by D-238 Task 33: the Design hand-off's load of a
 // validated datafile and the 21e engine file checks.
-bool Shell::applyValidatedSource(const QString &path,const QByteArray &source)
+bool Shell::applyValidatedSource(const QString &path,const QByteArray &source,QString *why)
 {
-    if(seedSweepRunning())return false;
+    const auto refuse=[&](const QString &reason) {
+        if(why) *why=reason;
+        return false;
+    };
+    const auto blocker=designApplyBlocker();
+    if(!blocker.isEmpty())return refuse(blocker);
     QFile file(path);
-    if(!file.open(QIODevice::ReadOnly)||file.readAll()!=source)return false;
-    return openModel(path);
+    if(!file.open(QIODevice::ReadOnly))
+        return refuse(QString("Could not reread \"%1\". %2 Check read permissions or save a copy in another folder.")
+            .arg(QDir::toNativeSeparators(path),file.errorString()));
+    const auto saved=file.readAll();
+    if(file.error()!=QFileDevice::NoError)
+        return refuse(QString("Could not read the complete datafile \"%1\". %2 Try Save As in another folder.")
+            .arg(QDir::toNativeSeparators(path),file.errorString()));
+    if(saved!=source)
+        return refuse("The saved datafile differs from the version that passed validation. Try Apply again or use Save As to save a separate copy.");
+    file.close();
+    if(openModel(path))return true;
+    return refuse("The load could not be sent to the engine. See the Evolve Console for details. If the path was rejected, use Save As with a shorter, simpler file name.");
 }
 
 Authoring::FileResolution Shell::engineFileResolution(const QString &spelling,const QString &kind) const

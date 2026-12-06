@@ -1,16 +1,24 @@
 #pragma once
 #include <QColor>
 #include <QIcon>
+#include <QList>
+#include <QString>
 #include <optional>
 class QApplication;
 class QAction;
 class QAbstractButton;
+class QDialogButtonBox;
+class QToolButton;
+class QLabel;
+class QLineEdit;
+class QWidget;
 namespace Theme {
 enum class Scheme { Dark, Light };
 struct Tokens {
     QColor window, panel, raised, border, text, mutedText, accent, selection, hover, warning, error,
            viewportTop, viewportBottom, gridMinor, gridMajor, axisX, axisY, axisZ, frontTint, backTint,
-           edgeBare, edgeFixed, edgeConstraint, edgeBoundary, edgeSingle, edgeTriple, finish;
+           edgeBare, edgeFixed, edgeConstraint, edgeBoundary, edgeSingle, edgeTriple, finish,
+           cautionText;   // D-253: destructive text; `error` is only 4.3:1 as text on a Dark panel
 };
 const Tokens &tokens(Scheme);
 Scheme current();                         // follows QStyleHints::colorScheme() unless overridden
@@ -27,4 +35,42 @@ QColor readableOn(const QColor &background);  // the token text colour with the 
 void themed(QAction *, const QString &name);
 void themed(QAbstractButton *, const QString &name);
 
+// D-253 button roles. Every button outside the reference surfaces (the Design
+// ribbon, the workspace bar, the Evolve rail and drawer, the viewport HUD and
+// the Editor's activity bar and ribbon) carries one of:
+//   primary  - the one filled action of a panel, dialog or player step
+//   command  - an ordinary action, flat until touched (listRow=true: full-width, left-aligned)
+//   apply    - a suffix fused to the field before it (see bindApply)
+//   segment  - one of a set of checkable choices, accent underline when on
+//   caution  - destructive or discarding; outlined, never filled
+//   help     - manual, hint and explanation links, quiet
+// Styling is the app style sheet only: no class or objectName changes.
+// `icon` is a Lucide or Evolver icon name, recoloured for the role and placed
+// 6 px from the label.
+void setRole(QAbstractButton *, const QString &role, const QString &icon = {});
+// A command row in a list of actions: stretches, text left-aligned.
+void setListRow(QAbstractButton *, const QString &icon = {});
+// The icon after the text (Continue ->), by right-to-left layout direction.
+void setTrailingIcon(QAbstractButton *, const QString &icon);
+// A toolbar button showing its default action, in a D-253 role. Labelled shows
+// the action's text beside the icon; otherwise the button is icon-only and the
+// text stays the tooltip and accessible name. The role icon survives changes
+// of the action.
+void setToolbarRole(QToolButton *, const QString &role, const QString &icon, bool labelled);
+// Accept, Yes, Apply -> primary; Reject, No, Cancel -> command; Destructive -> caution.
+// The platform's button order is kept.
+void styleButtonBox(QDialogButtonBox *);
+// An apply suffix fused to `field`. Both carry dirty=true while the field's text
+// differs from its "published" property (set it with setPublished). Idle it is a
+// check icon only; dirty it reads "Apply".
+void bindApply(QLineEdit *field, QAbstractButton *apply);
+void setPublished(QLineEdit *field, const QString &value);
+// The field and its apply suffix side by side with no gap, bound by bindApply.
+QWidget *fusedRow(QLineEdit *field, QAbstractButton *apply);
+// A small uppercase caption over a group of buttons, as the ribbon group labels.
+void setCaption(QLabel *, const QString &text);
+// Every enabled text state the role rules draw (role, state, ink, ground), so
+// a check can hold each to 4.5:1 with contrast(). Disabled states are exempt.
+struct RolePair { QString role, state; QColor ink, ground; };
+QList<RolePair> roleTextPairs(Scheme);
 }

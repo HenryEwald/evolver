@@ -40,6 +40,8 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QTextStream>
 #include <QToolButton>
@@ -490,11 +492,32 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
 
     // ---- Task 10: targets with a parameter, and a hotspot quiz ---------------------
     check(player->targetRect("evolve.consoleInput").isValid(), "evolve.consoleInput resolves to " + rect(player->targetRect("evolve.consoleInput")));
-    if (!shell.inspectorDock->isVisible()) { shell.inspectorDock->show(); shell.inspectorDock->raise(); }
-    QTest::qWait(300);
-    check(player->targetRect("evolve.inspector:Total energy").isValid() && player->targetRect("evolve.inspector:stateFacets").isValid(),
-          "evolve.inspector:Total energy (a caption) and :stateFacets (a row name) resolve: "
-              + rect(player->targetRect("evolve.inspector:Total energy")));
+    const QString rowLesson = out.filePath("inspector-rows.json");
+    {
+        QFile f(rowLesson);
+        if (f.open(QIODevice::WriteOnly)) f.write(R"({"format_version":2,"id":"verify-inspector-rows","title":"Inspector rows",
+          "modules":["energy","facets"],"library":{
+            "energy":{"kind":"read","workspace":"Evolve","target":"evolve.inspector:Total energy","title":"Energy","text":"Find the total energy."},
+            "facets":{"kind":"read","workspace":"Evolve","target":"evolve.inspector:stateFacets","title":"Facets","text":"Find the facet count."}
+          }})");
+    }
+    check(shell.openTutorial(rowLesson, &why), "an Inspector-row lesson opens: " + why);
+    QTest::mouseClick(primary, Qt::LeftButton);
+    auto inspectorRow = [&](const QString &target, const QString &name) {
+        auto *field = shell.inspectorDock->findChild<QWidget *>(name);
+        for (auto *p = field; p; p = p->parentWidget())
+            if (auto *area = qobject_cast<QScrollArea *>(p)) {
+                area->verticalScrollBar()->setValue(area->verticalScrollBar()->maximum());
+                break;
+            }
+        rest();
+        if (primary->text() == "Show target") QTest::mouseClick(primary, Qt::LeftButton);
+        return wait([&] { return player->targetRect(target).isValid(); }, 3000);
+    };
+    check(inspectorRow("evolve.inspector:Total energy", "stateEnergy"), "Show target reveals the Inspector row named by caption");
+    QTest::mouseClick(primary, Qt::LeftButton);
+    check(inspectorRow("evolve.inspector:stateFacets", "stateFacets"), "Show target reveals the Inspector row named by object name");
+    player->close();
     // editor.line:N: the practice document of editor-first-datafile's exercise.
     {
         QList<Tutorial::Diagnostic> dd;

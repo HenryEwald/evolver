@@ -1,6 +1,8 @@
 #include "viewcube.h"
 #include <cmath>
 #include <algorithm>
+#include <QFontMetricsF>
+#include <QTransform>
 
 // VD-3: view x points toward the viewer, y right, z up.
 ViewCube::Basis ViewCube::basisFrom(const double d[3])
@@ -33,10 +35,13 @@ QVector<std::array<double,3>> ViewCube::targets()
 ViewCube::Layout ViewCube::layout(const QRectF &w)
 {
     Layout l; l.cube=QRectF(w.right()-112,w.top()+16,96,96);
-    l.pixelsPerUnit=96/(2*std::sqrt(3.0))*0.95;
-    l.home=QRectF(l.cube.left(),w.top()+16,20,20);
-    l.rollLeft=QRectF(l.cube.right()-20,w.top()+16,20,20);
-    l.rollRight=QRectF(l.cube.right()-20,w.top()+40,20,20);
+    // 0.8: room inside the 96 px box for the X/Y/Z axes on the origin corner.
+    l.pixelsPerUnit=96/(2*std::sqrt(3.0))*0.8;
+    // Home and the two rolls stand in a column left of the cube box, out of
+    // reach of the axes drawn on the cube origin corner.
+    l.home=QRectF(l.cube.left()-24,w.top()+16,20,20);
+    l.rollLeft=QRectF(l.cube.left()-24,w.top()+40,20,20);
+    l.rollRight=QRectF(l.cube.left()-24,w.top()+64,20,20);
     return l;
 }
 namespace {
@@ -76,15 +81,73 @@ ViewCube::Hit ViewCube::hitTest(const double r[3][3],const Layout &l,const QPoin
     for(const auto &c:cells(r,l))if(c.polygon.containsPoint(p,Qt::OddEvenFill))hit=c.hit;
     return hit;
 }
-void ViewCube::paint(QPainter &p,const double r[3][3],const Layout &l,const Theme::Tokens &t,const Hit &hover)
+namespace {
+// Pixel offset of a world vector under the cube's orthographic projection.
+QPointF projected(const double r[3][3],const ViewCube::Layout &l,const double v[3])
 {
-    p.save();p.setRenderHint(QPainter::Antialiasing);
-    const QFont buttonsFont=p.font();QFont faceFont=buttonsFont;faceFont.setPixelSize(9);p.setFont(faceFont);
-    const char *names[3][2]={{"BACK","FRONT"},{"LEFT","RIGHT"},{"BOTTOM","TOP"}};
+    double y=0,z=0;for(int j=0;j<3;++j){y+=r[1][j]*v[j];z+=r[2][j]*v[j];}
+    return QPointF(y,-z)*l.pixelsPerUnit;
+}
+// Visibility of the face with outward normal sign*e_axis: its normal's view x.
+double facing(const double r[3][3],int axis,int sign) { return sign*r[0][axis]; }
+// The X/Y/Z axes run along the three cube edges from the (-1,-1,-1) corner
+// and past it, so the cube and the triad read as one gadget.  An axis whose
+// edge has no visible adjacent face lies behind the cube and is drawn first.
+void paintCubeAxes(QPainter &p,const double r[3][3],const ViewCube::Layout &l,const Theme::Tokens &t,bool front)
+{
+    const QColor colors[]={t.axisX,t.axisY,t.axisZ};
+    const double corner[3]={-1,-1,-1};
+    const QPointF origin=l.cube.center()+projected(r,l,corner);
+    QFont font=p.font();font.setPixelSize(11);font.setBold(true);p.setFont(font);
+    for(int k=0;k<3;++k) {
+        const int a=(k+1)%3,b=(k+2)%3;
+        const bool visible=facing(r,a,-1)>1e-9||facing(r,b,-1)>1e-9;
+        if(visible!=front)continue;
+        double tip[3]={-1,-1,-1};tip[k]=1.5;
+        const QPointF end=l.cube.center()+projected(r,l,tip);
+        p.setPen(QPen(colors[k],2.2,Qt::SolidLine,Qt::RoundCap));p.drawLine(origin,end);
+        // The label sits just beyond the tip, along the axis's screen direction.
+        QPointF dir=end-origin;const double n=std::hypot(dir.x(),dir.y());
+        if(n<6)continue;   // seen end-on: no line, and its letter would sit on the corner
+        dir/=n;
+        p.drawText(QRectF(end+dir*7-QPointF(7,7),QSizeF(14,14)),Qt::AlignCenter,QString(QChar('X'+k)));
+    }
+}
+}
+void ViewCube::paint(QPainter &p,const double r[3][3],const Layout &l,const Theme::Tokens &t,const Hit &hover,bool axes)
+{
+    p.save();p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::TextAntialiasing);
+    const QFont buttonsFont=p.font();
+    if(axes)paintCubeAxes(p,r,l,t,false);
     for(const auto &c:cells(r,l)) {
         p.setPen(t.border);p.setBrush(same(c.hit,hover)?t.hover:t.raised);p.drawPolygon(c.polygon);
-        if(std::fabs(c.hit.direction[c.axis])>0.99) {p.setPen(t.text);p.drawText(QRectF(c.centre-QPointF(24,8),QSizeF(48,16)),Qt::AlignCenter,names[c.axis][c.sign>0]);}
     }
+    // Face names are drawn after every cell, in the plane of their face, so
+    // no neighbouring cell paints over them.  A face seen nearly edge-on gets
+    // no name: its text would be a sliver.
+    const char *names[3][2]={{"BACK","FRONT"},{"LEFT","RIGHT"},{"BOTTOM","TOP"}};
+    QFont faceFont=buttonsFont;faceFont.setPixelSize(23);faceFont.setBold(true);
+    faceFont.setLetterSpacing(QFont::PercentageSpacing,96);
+    const QFontMetricsF metrics(faceFont);
+    p.setFont(faceFont);
+    for(int k=0;k<3;++k) for(int s : {-1,1}) {
+        const double f=facing(r,k,s);
+        if(f<0.28)continue;
+        double normal[3]={0,0,0};normal[k]=s;
+        const auto basis=basisFrom(normal);
+        // Local text units: the face spans -48..48 in both directions.
+        const QPointF right=projected(r,l,basis.right)/48, down=-projected(r,l,basis.up)/48;
+        const QPointF centre=l.cube.center()+projected(r,l,normal);
+        const QString name=names[k][s>0];
+        const double scale=std::min(1.0,86.0/std::max(1.0,metrics.horizontalAdvance(name)));
+        p.save();
+        p.setTransform(QTransform(right.x()*scale,right.y()*scale,down.x()*scale,down.y()*scale,centre.x(),centre.y()),true);
+        QColor ink=t.text;ink.setAlphaF(std::min(1.0,(f-0.28)/0.3));
+        p.setPen(ink);
+        p.drawText(QRectF(-60,-16,120,32),Qt::AlignCenter,name);
+        p.restore();
+    }
+    if(axes)paintCubeAxes(p,r,l,t,true);
     p.setFont(buttonsFont);p.setPen(t.text);p.drawText(l.home,Qt::AlignCenter,"⌂");p.drawText(l.rollLeft,Qt::AlignCenter,"↶");p.drawText(l.rollRight,Qt::AlignCenter,"↷");p.restore();
 }
 void ViewCube::paintTriad(QPainter &p,const double r[3][3],const QRectF &w,const Theme::Tokens &t,bool planar)

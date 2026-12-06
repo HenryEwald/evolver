@@ -217,12 +217,15 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
     {
         const auto camera=shell.viewport->camera.commands();
         const auto records=shell.historyRecords.size();
+        const auto before=transcript().count("view_matrix");
         check(!camera.isEmpty() && shell.dispatch(camera,"Camera") && settled(),"a camera commit is sent");
-        check(transcript().contains("> [Camera: view_matrix committed, "+QString::number(camera.count(":="))+
-                                    " assignments; exact text in History]") &&
-              !transcript().contains("> "+camera),"the console names a camera commit in one line");
+        check(transcript().count("view_matrix")==before,
+              "a camera commit adds nothing to the console");
         check(shell.historyRecords.size()==records+1 && shell.historyRecords.last().command==camera,
-              "History keeps the exact camera command");
+              "the script record keeps the exact camera command");
+        auto *list=shell.historyList;
+        check(list && list->count()>0 && list->item(list->count()-1)->isHidden(),
+              "the camera commit is not listed in History");
     }
 
     {

@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "../tutorial/player.h"
 #include "ide/feeditor.h"
 #include "ide/editorworkspace.h"
@@ -452,19 +453,32 @@ void Shell::renderDesign()
             });
             auto axis = new QComboBox;
             axis->setObjectName("designRevolveAxis");
+            for (const auto &global : Fluid::globalRevolveAxes())
+                axis->addItem(global.name, global.id);
+            for (const auto &named : design.axes)
+                axis->addItem(named.name, named.id);
             for (const auto &sketch : design.sketches)
                 if (sketch.id == f->sketch)
                     for (const auto &entity : sketch.entities)
                         if (entity.kind == Fluid::EntityKind::Line)
                             axis->addItem(Fluid::sketchLineDescription(sketch, entity.id), entity.id);
-            axis->setCurrentIndex(axis->findData(f->axisEntity));
+            const QVariant current = f->axisEntity >= 0 ? QVariant(f->axisEntity) : QVariant(f->axisRef);
+            axis->setCurrentIndex(axis->findData(current));
             form->addRow("Axis", axis);
-            connect(axis, &QComboBox::activated, this, [this, axis, selected](int i) {
+            connect(axis, &QComboBox::activated, this, [this, axis, selected, current](int i) {
                 auto after = design;
                 for (auto &x : after.features)
                     if (x.id == selected) {
-                        x.axisEntity = axis->itemData(i).toInt();
-                        x.axisRef.clear();
+                        const auto choice = axis->itemData(i);
+                        const bool isLine = choice.typeId() == QMetaType::Int;
+                        x.axisEntity = isLine ? choice.toInt() : -1;
+                        x.axisRef = isLine ? Fluid::Id() : choice.toString();
+                        QStringList errors;
+                        if (!Fluid::sketchSolid(after, x, Fluid::Evaluator(after), &errors)) {
+                            axis->setCurrentIndex(axis->findData(current));
+                            notify(errors.join('\n'));
+                            return;
+                        }
                     }
                 applyDesignEdit(after, "Revolve axis");
             });
@@ -679,7 +693,7 @@ bool Shell::runDesignAction(const QString &id)
             return generateDesignStudy();
         }
         if(operation=="preview"){previewDesignStudy();return true;}
-        if(operation=="apply"){previewDesignStudy(true);return true;}
+        if(operation=="apply")return previewDesignStudy(true);
         if(operation=="solve")return solveDesignStudy();
         if(operation=="sweep"){showSweepDialog();return true;}
         if(operation=="run_sweep")return runFluidSweep();
@@ -768,7 +782,7 @@ bool Shell::runDesignAction(const QString &id)
         auto layout=new QHBoxLayout(&dialog);auto list=new QListWidget;list->setObjectName("designTemplateList");list->setIconSize(QSize(64,64));list->setMinimumWidth(320);
         auto side=new QVBoxLayout;auto preview=new QLabel;preview->setObjectName("designTemplateThumbnail");preview->setFixedSize(256,256);
         auto description=new QLabel;description->setObjectName("designTemplateDescription");description->setWordWrap(true);description->setMaximumWidth(256);
-        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);Theme::styleButtonBox(buttons);
         layout->addWidget(list);side->addWidget(preview);side->addWidget(description);side->addStretch();side->addWidget(buttons);layout->addLayout(side);
         const auto library=Fluid::templateLibrary();const auto tokens=Theme::tokens(Theme::current());QVector<QImage> pictures;
         for(const auto &t:library){QString why;const auto d=Fluid::loadTemplate(t.resource,&why);pictures<<(d?Fluid::designThumbnail(*d,tokens,QSize(256,256)):QImage());
@@ -802,7 +816,7 @@ bool Shell::runDesignAction(const QString &id)
         if(path.isEmpty())return false;
         if(operation!="open"&&!reviewDesignSave(path)){notify("Save cancelled");return false;}
         QString why;const bool ok=operation=="open"?openDesignFile(path,&why):saveDesign(path,&why);
-        if(!ok)notify(why);
+        if(!ok&&!why.isEmpty())notify(why,8000);
         return ok;
     }
     auto after=design;
@@ -859,20 +873,43 @@ QByteArray Shell::designFileBytes(QStringList *problems) const
     return Fluid::composeDatafile(design,generated,problems);
 }
 
+namespace {
+bool writeDesignBytes(const QString &path,const QByteArray &bytes,QString *why)
+{
+    const QFileInfo target(path);
+    const auto fail=[&](const QString &reason,const QString &help) {
+        if(why) *why=QString("Could not save \"%1\". %2 %3")
+            .arg(QDir::toNativeSeparators(target.absoluteFilePath()),reason,help);
+        return false;
+    };
+    if(target.isDir())
+        return fail("This path is a folder.","Choose a different file name with Save As.");
+    if(!target.dir().exists())
+        return fail("The destination folder does not exist.","Create it or choose an existing folder with Save As.");
+    QSaveFile file(path);
+    if(!file.open(QIODevice::WriteOnly))
+        return fail(file.errorString(),"Check the file name and write permissions, or use Save As in a writable folder.");
+    if(file.write(bytes)!=bytes.size())
+        return fail(file.errorString(),"Check available disk space, or use Save As in another folder.");
+    if(!file.commit())
+        return fail(file.errorString(),"Close any application using the file and check write permissions, or choose a new name with Save As.");
+    return true;
+}
+}
+
 bool Shell::saveDesign(const QString &path,QString *why)
 {
     const bool asDatafile=QFileInfo(path).suffix().toLower()=="fe";
     const auto existing=fileKind(path);
     const bool allowed=asDatafile?(existing==FileKind::Datafile||existing==FileKind::DatafileWithDesign):existing==FileKind::FluidDesign;
-    if(QFileInfo::exists(path)&&!allowed) {
-        if(why)*why=QFileInfo(path).fileName()+" is "+fileKindName(existing)+". Nothing was written.";
+    if(QFileInfo(path).isFile()&&!allowed) {
+        if(why)*why=QString("Could not save \"%1\". The existing file is %2. Use Save As with a new %3 file name.")
+            .arg(QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath()),fileKindName(existing),asDatafile?".fe":".evfd");
         return false;
     }
     QStringList problems;
     const auto bytes=asDatafile?designFileBytes(&problems):design.serialize();
-    if(!problems.isEmpty())notify("Saved with problems: "+problems.join("; "));
-    QSaveFile file(path);
-    if(!file.open(QIODevice::WriteOnly)||file.write(bytes)!=bytes.size()||!file.commit()){if(why)*why=file.errorString();return false;}
+    if(!writeDesignBytes(path,bytes,why))return false;
     designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();
     // A refused Generate leaves only the design block: Explore / Evolve would
     // load an empty model, so the reason stays on screen.
@@ -880,6 +917,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
     if(noModel)studyStatus="Saved the design only; no model was generated:\n"+problems.join("\n");
     renderDesign();renderFiles();
     if(noModel){renderDesignPanels();notify("Saved the design only; no model was generated: "+problems.join("; "));}
+    else if(!problems.isEmpty())notify("Saved with problems: "+problems.join("; "));
     return true;
 }
 bool Shell::reviewDesignSave(const QString &path)
@@ -976,41 +1014,62 @@ bool Shell::generateDesignStudy()
     renderDesignPanels();return ok;
 }
 
+QString Shell::designApplyBlocker() const
+{
+    if(!engine || engine->failed || engine->finished)
+        return "The engine is stopped. Restart it, then click Apply again.";
+    if(seedSweepRunning() || fluidSweepActive)
+        return "A sweep is running. Wait for it to finish or stop it before clicking Apply again.";
+    if(engine->stopPending())
+        return "The engine is stopping the current command. Wait for it to finish, then click Apply again.";
+    const auto prompt=engine->inputContext();
+    // D-244 uses openModel for both load commands and file-name replies.
+    if(prompt=="file_name") return {};
+    if(!prompt.isEmpty())
+        return QString("Evolve is waiting for input (%1). Open Evolve and answer or exit the prompt in the Console, then click Apply again.").arg(prompt);
+    if(!engine->haveState && !engine->ready)
+        return "The engine is starting. Wait for Engine ready, then click Apply again.";
+    if(!engine->ready || engine->busy() || agentDraining)
+        return "The engine is busy. Wait for the current command to finish, or stop it in Evolve, then click Apply again.";
+    return {};
+}
+
 bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
 {
-    if(apply&&seedSweepRunning()) {
-        studyStatus="Stop the seed sweep before Apply.";renderDesignPanels();return false;
-    }
-    if(!engine)
-        return false;
-    if(studyValidation) {
-        if(handoffId)
-            studyStatus="A validation is already running; wait for it, then Apply again.";
-        return false;
-    }
-    if(apply&&designPath.isEmpty()) {
-        studyStatus="Save the design before Apply.";
+    const auto refuse=[&](const QString &reason) {
+        studyStatus=reason;
         renderDesignPanels();
+        if(apply&&!handoffId)notify(studyStatus,8000);
         return false;
+    };
+    if(studyValidation)
+        return refuse("A validation is already running. Wait for it to finish, then try again.");
+    if(apply) {
+        if(designPath.isEmpty())
+            return refuse("Use Save or Save As to name the design before applying it.");
+        const auto blocker=designApplyBlocker();
+        if(!blocker.isEmpty())return refuse(blocker);
     }
-    if(design.features.isEmpty()&&design.sketches.isEmpty()&&design.userText.isEmpty()) {
-        studyStatus="Nothing to validate yet";
-        renderDesignPanels();
-        return false;
-    }
+    if(!engine)return refuse("Start the engine before running Preview.");
+    if(design.features.isEmpty()&&design.sketches.isEmpty()&&design.userText.isEmpty())
+        return refuse("This design is empty. Add geometry, open a datafile, or start from a template.");
     QStringList problems;
     const auto source=designFileBytes(&problems);
     if(!problems.isEmpty()) {
-        studyStatus=problems.join("\n");
-        renderDesignPanels();
-        return false;
+        QStringList details;
+        for(const auto &issue:Fluid::saveIssues(problems,{}))
+            details << (issue.hint.isEmpty()?issue.detail:issue.detail+" "+issue.hint);
+        return refuse("The design could not generate a datafile. Fix these issues and try again.\n"+details.join("\n"));
     }
     const auto hash=design.sha256Hex().toUtf8();
     const auto path=designPath;
+    const QPointer<Engine> activeEngine=engine;
+    const int loadBefore=modelLoadRecord;
     auto validation=new Authoring::DisposableValidation(this);
     studyValidation=validation;
-    validation->completed=[this,validation,apply,source,hash,path,handoffId](const Authoring::ValidationResult &result){
+    validation->completed=[this,validation,apply,source,hash,path,handoffId,activeEngine,loadBefore](const Authoring::ValidationResult &result){
         studyValidation=nullptr;
+        bool submitted=false;
         // D-244 stage 5: a request that ended while this validated (Stop, a
         // restart, another model opened) loads nothing. Resolve it against
         // the engine first, so another model opened meanwhile supersedes it
@@ -1022,10 +1081,28 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
                 resolveHandoff(handoff.fail(handoffId,studyStatus));
         };
         if(!current)studyStatus="Apply and open Evolve ended before validation finished; nothing was loaded.";
-        else if(!result.accepted)studyStatus="Preview rejected: "+result.failure;
+        else if(!result.accepted) {
+            QStringList errors;
+            for(const auto &diagnostic:result.engineDiagnostics) {
+                if(diagnostic.severity!="error")continue;
+                QString location;
+                if(diagnostic.line>0) {
+                    const auto file=QFileInfo(diagnostic.sourceFile).fileName();
+                    location=file.isEmpty()||file=="candidate.fe"?
+                        QString("Generated datafile line %1. ").arg(diagnostic.line):
+                        QString("%1, line %2. ").arg(file).arg(diagnostic.line);
+                }
+                errors << location+diagnostic.message.trimmed();
+            }
+            studyStatus=QString(apply?"Validation failed before loading. %1":"Preview failed. %1").arg(result.failure);
+            if(!errors.isEmpty())
+                studyStatus+="\n"+errors.join("\n")+"\nCheck the reported source. Use Study > Detach to inspect the generated datafile in Editor.";
+        }
         else if(!apply)studyStatus="Preview accepted. Active simulation unchanged.";
+        else if(!activeEngine || engine!=activeEngine.data() || modelLoadRecord!=loadBefore)
+            studyStatus="The engine session or live model changed during validation. Click Apply again to load into the current session.";
         else if(design.sha256Hex().toUtf8()!=hash||designPath!=path||designFileBytes(nullptr)!=source)
-            studyStatus="Design changed during validation; Preview and Apply again.";
+            studyStatus="The design changed during validation. Click Apply again to check and load the current design.";
         else {
             bool inward=false;
             for(const auto &v:result.state.value("bodies").toArray()) {
@@ -1034,36 +1111,32 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
             }
             const bool asDatafile=QFileInfo(path).suffix().toLower()=="fe";
             const auto target=asDatafile?path:QFileInfo(path).dir().filePath(QFileInfo(path).completeBaseName()+".generated.fe");
-            if(inward)studyStatus="Apply refused: generated facets face inward.";
-            else if(QFileInfo::exists(target)&&fileKind(target)!=FileKind::Datafile&&fileKind(target)!=FileKind::DatafileWithDesign)studyStatus="Apply refused: generated path contains another file kind.";
-            else if(!engine->ready||engine->busy()||!engine->inputContext().isEmpty())studyStatus="Apply waits for a ready engine boundary.";
+            const auto blocker=designApplyBlocker();
+            const auto existing=fileKind(target);
+            if(inward)studyStatus="A body has a measured volume with the opposite sign from its target. Check shell orientation and body face directions, then try again.";
+            else if(!asDatafile&&QFileInfo(target).isFile()&&existing!=FileKind::Datafile&&existing!=FileKind::DatafileWithDesign)
+                studyStatus=QString("The generated datafile path \"%1\" contains %2. Use Save As with a different design name to generate a new datafile.")
+                    .arg(QDir::toNativeSeparators(target),fileKindName(existing));
+            else if(!blocker.isEmpty())studyStatus=blocker;
             else {
                 QString why;
-                bool written=false;
-                if(asDatafile) {
-                    written=saveDesign(target,&why);
-                } else {
-                    QSaveFile file(target);
-                    written=file.open(QIODevice::WriteOnly)&&file.write(source)==source.size()&&file.commit();
-                    if(!written)
-                        why=file.errorString();
-                }
-                if(written&&applyValidatedSource(target,source)) {
+                const bool written=asDatafile?saveDesign(target,&why):writeDesignBytes(target,source,&why);
+                if(written&&applyValidatedSource(target,source,&why)) {
+                    submitted=true;
                     loadedDesignPath=path;
                     loadedDesignHash=QString::fromUtf8(hash);
                     studyStatus="Applied design document. Solve runs the Program document.";
                     if(handoffId)
                         handoff.loadSent(handoffId,QCryptographicHash::hash(source,QCryptographicHash::Sha256).toHex(),modelLoadRecord);
                 } else {
-                    studyStatus="Apply could not write or load the datafile.";
-                    if(!why.isEmpty())
-                        studyStatus+=" "+why;
+                    studyStatus=written?"The datafile was saved. "+why:why;
                 }
             }
         }
         if(current&&handoffId&&handoff.pending()&&handoff.current().id==handoffId&&
            handoff.currentPhase()==Handoff::Phase::Validating)
             refused();
+        if(apply&&!handoffId&&!submitted)notify(studyStatus,8000);
         validation->deleteLater();
         renderDesignPanels();
         observeHandoff();

@@ -1,6 +1,7 @@
 // Editor workspace Task 20 (D-238): see findbar.h. Matches come from the same
 // searchText the project search uses, with every scope on; indicator 21
 // highlights them.
+#include "theme.h"
 #include "ide/findbar.h"
 #include "ide/feeditor.h"
 #include "ide/popupstyle.h"
@@ -21,6 +22,7 @@ QToolButton *toggle(const QString &text,const QString &tip,const QString &name)
 {
     auto b=new QToolButton; b->setText(text); b->setToolTip(tip); b->setCheckable(true); b->setFocusPolicy(Qt::NoFocus); b->setCursor(Qt::PointingHandCursor);
     b->setObjectName(name);
+    Theme::setRole(b,"segment");
     return b;
 }
 // UTF-16 offsets of `text` to UTF-8 byte positions, for sorted offsets.
@@ -46,9 +48,11 @@ FindBar::FindBar(QWidget *parent) : QWidget(parent)
     selectionButton=toggle("in selection","Find in the selected lines only","ideFindSelection");
     highlightButton=toggle("highlight","Highlight every match","ideFindHighlight"); highlightButton->setChecked(true);
     count=new QLabel; count->setObjectName("ideFindCount"); count->setMinimumWidth(80);
-    auto prev=new QToolButton; prev->setText(QString::fromUtf8("↑")); prev->setToolTip("Previous match (Shift+F3)"); prev->setObjectName("ideFindPrevious");
-    auto nextButton=new QToolButton; nextButton->setText(QString::fromUtf8("↓")); nextButton->setToolTip("Next match (F3)"); nextButton->setObjectName("ideFindNext");
-    auto closeButton=new QToolButton; closeButton->setText(QString::fromUtf8("✕")); closeButton->setToolTip("Close (Esc)"); closeButton->setObjectName("ideFindClose");
+    // D-253: Lucide icons, not glyphs; quiet help buttons with accessible names.
+    auto prev=new QToolButton; prev->setToolTip("Previous match (Shift+F3)"); prev->setAccessibleName("Previous match"); prev->setObjectName("ideFindPrevious");
+    auto nextButton=new QToolButton; nextButton->setToolTip("Next match (F3)"); nextButton->setAccessibleName("Next match"); nextButton->setObjectName("ideFindNext");
+    auto closeButton=new QToolButton; closeButton->setToolTip("Close (Esc)"); closeButton->setAccessibleName("Close find"); closeButton->setObjectName("ideFindClose");
+    Theme::setRole(prev,"help","chevron-up"); Theme::setRole(nextButton,"help","chevron-down"); Theme::setRole(closeButton,"help","x");
     top->addWidget(findText,1);
     for(auto *w:{caseButton,wordButton,regexButton,selectionButton,highlightButton}) top->addWidget(w);
     top->addWidget(count); top->addWidget(prev); top->addWidget(nextButton); top->addWidget(closeButton);
@@ -56,6 +60,7 @@ FindBar::FindBar(QWidget *parent) : QWidget(parent)
     replaceText=new QLineEdit; replaceText->setObjectName("ideReplaceText"); replaceText->setPlaceholderText("Replace");
     auto one=new QToolButton; one->setText("Replace"); one->setObjectName("ideReplaceOne"); 
     auto every=new QToolButton; every->setText("Replace all"); every->setObjectName("ideReplaceAll"); 
+    Theme::setRole(one,"command","replace"); Theme::setRole(every,"command","replace-all");
     bottom->addWidget(replaceText,1); bottom->addWidget(one); bottom->addWidget(every); bottom->addStretch();
     rows->addLayout(top); rows->addWidget(replaceRow);
     connect(findText,&QLineEdit::textChanged,this,[this] { refresh(); select(0); });
@@ -82,13 +87,11 @@ SearchOptions FindBar::options() const
 void FindBar::applyTheme(bool dark)
 {
     const PopupPalette p=popupPalette(dark);
-    // The arrows and the close button are plain glyphs, not chips.
-    setStyleSheet(fieldStyleSheet("ideFindBar",dark)+
+    // D-253: the buttons take the app's role rules; only the fields and the bar are local.
+    setStyleSheet(fieldStyleSheet("ideFindBar",dark,false)+
                   QString("#ideFindBar { border-bottom: 1px solid %1; }"
-                          "#ideFindBar #ideFindPrevious, #ideFindBar #ideFindNext, #ideFindBar #ideFindClose { border: none; background: transparent; font-size: 13px; color: %2; padding: 1px 4px; }"
-                          "#ideFindBar #ideFindPrevious:hover, #ideFindBar #ideFindNext:hover, #ideFindBar #ideFindClose:hover { color: %3; }"
                           "#ideFindBar #ideFindCount { color: %2; font-size: 12px; }")
-                      .arg(p.line.name(),p.dim.name(),p.white.name()));
+                      .arg(p.line.name(),p.dim.name()));
 }
 
 void FindBar::setOptions(const SearchOptions &o,bool inSelection,bool highlightAll)

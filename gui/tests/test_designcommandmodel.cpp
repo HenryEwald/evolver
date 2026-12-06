@@ -340,6 +340,26 @@ UNIT_SUITE(designCommandModel) {
         ref.axisRef = axis.id;
         const auto about = applyCommand(withAxis, CommandKind::Revolve, {}, ref, &why);
         u.check(about && about->features[0].axisRef == axis.id && about->features[0].axisEntity < 0, QString("revolve about a construction axis (%1)").arg(why));
+        for (const auto &choice : {QString("Global X"), QString("Global Y"), QString("Global Z")}) {
+            auto globalDesign = withAxis;
+            globalDesign.axes.clear();
+            if (choice == "Global Z")
+                globalDesign.sketches[0].plane = SketchPlane::XZ;
+            auto context = ref;
+            context.axisRef.clear();
+            CommandSession session(CommandKind::Revolve, globalDesign, context);
+            session.setValue("axis_source", choice);
+            const auto proposed = session.proposed(&why);
+            const auto saved = proposed ? FluidDesign::fromJson(proposed->toJson(), &why) : std::nullopt;
+            u.check(saved && saved->axes.isEmpty() && saved->features[0].axisRef == session.context().axisRef,
+                    choice + " builds and saves without a construction-axis record (" + why + ")");
+            if (saved) {
+                QStringList errors;
+                const auto solids = evaluate(*saved, &errors);
+                u.check(errors.isEmpty() && solids.size() == 1 && solids[0].volume > 0,
+                        choice + " evaluates after reload");
+            }
+        }
         const auto edited = applyCommand(*extruded, CommandKind::Extrude, { { "distance", "5" } }, [&] { CommandContext e; e.edited = extruded->features[0].id; return e; }(), &why);
         u.check(edited && edited->features.size() == 1 && edited->features[0].distance == "5" && edited->features[0].sketch == firstSketch, "extrude edit keeps its sketch");
     }

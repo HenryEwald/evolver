@@ -1,14 +1,21 @@
 // Guided tutorials: Design document values for try-it criteria (see designvalue.h).
 #include "tutorial/designvalue.h"
+#include "fluid/evaluator.h"
 
 namespace Tutorial {
 
 std::optional<QString> designValue(const Fluid::FluidDesign &design, const QString &path)
 {
-    if (path.startsWith(QLatin1String("parameters."))) {
-        const QString name = path.mid(11);
-        for (const auto &p : design.parameters)
-            if (p.name == name) return p.expression.trimmed();
+    const bool numeric = path.startsWith(QLatin1String("parameterValues."));
+    if (numeric || path.startsWith(QLatin1String("parameters."))) {
+        const QString name = path.section('.', 1);
+        for (const auto &p : design.parameters) {
+            if (p.name != name) continue;
+            if (!numeric) return p.expression.trimmed();
+            const auto value = Fluid::Evaluator(design).value(p.name, nullptr);
+            if (value) return QString::number(*value, 'g', 17);
+            break;
+        }
         return std::nullopt;
     }
     if (path == "activeShape") {

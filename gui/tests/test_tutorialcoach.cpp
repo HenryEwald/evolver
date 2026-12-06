@@ -653,6 +653,11 @@ UNIT_SUITE(tutorialDesignValues)
     ar.equals = 1.5;
     ar.tolerance = 1e-12;
     u.check(evaluate(ar, source, {}).state == CriterionResult::Pass, "a design: criterion passes on the edited document");
+    for (auto &p : edited.parameters)
+        if (p.name == "AR") p.expression = "3/2";
+    ar.value = "design:parameterValues.AR";
+    u.check(designValue(edited, "parameters.AR") == QString("3/2"), "text comparisons can still read the typed expression");
+    u.check(evaluate(ar, source, {}).state == CriterionResult::Pass, "a numeric Design criterion accepts an equivalent expression");
 }
 
 // ---- Try help in the session (Task 14) ----------------------------------------
@@ -682,4 +687,21 @@ UNIT_SUITE(tutorialTryHelp)
     u.check(back.help(0).shown && back.help(0).retries == 1, "the progress record keeps Show me and the retry");
     u.check(s.event("try.passed", s.token()) && s.continueStep() && s.state() == Session::State::Finished, "try.passed completes the step");
     u.check(recapLines(s).value(0).contains("Solve — with help, after one retry"), "the recap marks the retried try: " + recapLines(s).value(0));
+}
+
+UNIT_SUITE(tutorialProblem5Resume)
+{
+    QList<Diagnostic> diagnostics;
+    const auto lesson = load(":/tutorials/p5-elliptic/lesson.json", &diagnostics);
+    const int exercise = lesson.indexOf("editor.blanks");
+    u.check(lesson.valid() && exercise >= 0, "the bundled Problem 5 exercise loads");
+    if (!lesson.valid() || exercise < 0) return;
+    QJsonObject record{{"lesson", lesson.id}, {"step", "editor.blanks"},
+                       {"content_version", "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549"}};
+    u.check(Session::resumeIndex(lesson, record) == exercise, "prior Windows progress resumes in the same practice exercise");
+    record.insert("content_version", "ade553838d557f43178fccc019d57c6a6824569b7d0f7536f6dd1995498f427f");
+    u.check(Session::resumeIndex(lesson, record) == exercise, "prior LF progress resumes in the same practice exercise");
+    auto other = lesson;
+    other.contentVersion = "changed";
+    u.check(Session::resumeIndex(other, record) == -1, "a different revision does not inherit this compatibility");
 }

@@ -41,7 +41,8 @@ and its numerical results.</p>
 <ol>
 <li>Install the Windows x64 package and open <strong>Surface Evolver</strong>
 from the Start menu. The packaged samples and manual resolve automatically.
-The default working folder is <code>Documents\Surface Evolver</code>.</li>
+Look for the blue and purple catenoid on the Windows taskbar. The default
+working folder is <code>Documents\Surface Evolver</code>.</li>
 <li>Use <strong>File &gt; Open model</strong> (<kbd>Ctrl+O</kbd>) to open
 <code>cube.fe</code> from the sample folder. Wait for the engine to be ready.
 The cube starts at energy 6.</li>
@@ -340,8 +341,8 @@ while you are already there; scroll up or select text and it stays put.
 Right-click the console for <b>Scroll to end</b> and <b>Clear console</b>.
 Clearing empties the view only; History and the engine are unchanged.</li>
 <li><b>Camera commits.</b> Releasing a drag sends the new camera as
-<code>view_matrix</code> assignments. The console shows one short line for
-it; History holds the exact command.</li>
+<code>view_matrix</code> assignments. Neither the console nor the History
+list shows them; an exported script still holds the exact command.</li>
 <li><b>File &gt; Open recent.</b> The first nine models are numbered, so a
 digit opens one from the keyboard. A file that has been moved or deleted is
 marked <i>(missing)</i>; choosing it removes it from the list.</li>
@@ -445,6 +446,20 @@ the engine holds another file, the strip offers <strong>Open
 design...</strong> and <strong>New design</strong>, and <strong>Open its
 design</strong> when that file carries a design. STUDY &gt; Apply is still
 there for staying in Design.</p>
+<p>Apply can load the first model when the engine is asking for a datafile.
+If the engine is busy, wait for the running command to finish or stop it in
+Evolve, then click Apply again. If it is asking for other input, answer or
+exit that prompt in the Evolve Console first. When validation fails, open
+<strong>Study</strong> for details and fix the reported design settings.
+Use <strong>Study &gt; Detach</strong> to inspect generated datafile lines in
+Editor. Apply again after making corrections.</p>
+<p>If Save reports a missing folder, choose an existing folder with
+<strong>Save As</strong>. For a file in use, close the other application or
+save under a new name. Save errors include the destination and the reason
+reported by the operating system. You can save an unfinished design even
+when it cannot generate a model. The save review lists the problems to fix
+before applying it. Applying an <code>.evfd</code> writes a sibling
+<code>.generated.fe</code>, so the design's folder must be writable.</p>
 <p>The world-origin axes show arrowheads and +X, +Y and +Z labels at their
 positive ends as you orbit and zoom. Create Sketch offers blue XY, green XZ
 and orange YZ translucent planes with labels. Hover highlights a plane; click
@@ -531,7 +546,9 @@ centre when you press on empty space.</p>
 </tbody></table>
 <p>The view cube in the top-right corner turns to any of its 6 faces, 12 edges
 and 8 corners when clicked; drag it to orbit. Its house button goes Home and
-its arrows roll the view 90 degrees. The cube appears only for
+its arrows roll the view 90 degrees; all three sit in a column to the cube's
+left. The X, Y and Z axes run along the cube's edges from its origin corner.
+The cube appears only for
 three-dimensional models. A two-dimensional model shows an X/Y triad instead;
 a higher-dimensional model shows the cube disabled with the reason. View also
 offers Isometric 2 to 4, Set current as Home, Save view, the saved Views and
@@ -560,11 +577,23 @@ mesh display</a>, <a href="#section-plane">Section plane</a> and
 <p>The bottom viewport HUD shares View-menu actions for Home, Fit, selection
 framing, standard views, perspective, style, lighting, section and display
 options. Its chevron collapses it. Design uses a local camera.
-Toolbar commands keep their shortcuts and menu paths. Preferences &gt; Theme
+The Evolve toolbar row puts the model's work on the left (Open, Save, Step,
+Run count, <strong>Run</strong>, Stop, Force terminate, Refine) and window and
+engine housekeeping on the right (Search actions, Focus console, Reset layout,
+Refresh state, Startup options, Restart engine). Toolbar commands keep their
+shortcuts and menu paths. Preferences &gt; Theme
 offers System, Dark and Light. Dock captions provide Float and Close buttons;
 short tabs retain full-title tooltips. Status chips display engine state,
 published energy, volume residual, counts and camera commit state. A progress
 indicator shows engine execution.</p>
+<p>Buttons follow the Design ribbon's look. They stay flat until you point at
+them, start with an icon, and are tinted while on. Each panel or dialog has at
+most one filled button, its main action, such as Run to convergence or Send
+command. Buttons that undo or discard work, such as Restore, are outlined in red.
+A setting's Apply button is joined to its field and reads <em>Apply</em> while
+the field differs from the value the engine has. Manual and help links are
+quiet text with a book icon. After you move with <kbd>Tab</kbd>, the focused
+button shows a thin accent ring.</p>
 <h2 id="visual-styles">Visual styles and mesh display</h2>
 <p>In Display, Local presentation changes this window only. Studio provides a
 key light, fill light and gradient; Legacy preserves the classic picture.
@@ -838,9 +867,12 @@ to update the preview and its numeric field. Primitives have matching arrows for
 width, depth, height, radius, thickness and tank wall thickness. These handles also
 work when editing an existing feature. A symmetric extrusion arrow edits half of
 the total distance; the field shows the total. Looking straight down an extrusion
-still leaves a screen arrow you can drag. In Revolve, click the Axis selection box and pick any source-sketch
-line in the viewport. The chosen line is highlighted; use the box's clear button
-to choose again. Named construction axes remain available in the Construction axis choice.</p>
+still leaves a screen arrow you can drag. In Revolve, choose Global X, Global Y,
+Global Z, a source-sketch line, or a named construction axis from the Axis
+dropdown. Global axes pass through the design origin. The chosen axis must lie
+in the sketch plane. To choose by clicking the
+sketch, use Pick in view and click a line in the viewport. The selected sketch
+line is highlighted.</p>
 <h2 id="fluid-history">History bar and Section</h2>
 <p>A 40 pixel strip at the bottom of the Design viewport lists the sketches and
 features in document order. Click an item to open its command dialog in edit mode.
@@ -1767,9 +1799,13 @@ retried, with a line by workspace. There are no timers or penalties.</p>
 ring and Back goes one stop back. A quiz asks a question in the card: choose one
 or more answers, type a number, fill in the slots of a formula, or click a part
 of the model in the view (the click only answers the quiz; nothing is selected).
-A wrong answer says why; Correct explains the answer, and Next goes on. Some
+A wrong answer says why; Correct explains the answer, and Next goes on. Show
+target scrolls an Inspector row into view. Some
 exercise blanks offer a drop-down of answers in the Editor; choosing one writes
 it into your copy, and the Editor's Undo takes it back.</p>
+<p>Click anywhere inside an empty dashed text blank in the Editor and type your
+answer. F8 and Shift+F8 move between blanks. Check answer works while the
+highlighted blank is out of view.</p>
 <p>A try-it step gives a goal and lists what will be measured. Do the work with
 the ordinary controls, then choose Check my result: the card shows each measured
 value, read from what the engine has published and from your Design document,
@@ -1780,7 +1816,9 @@ for a console step, types the command into the console input for you to send.</p
 <p>Problem 5: an end drop in an elliptic tube puts these together in about 25
 minutes. In Design you set up the AR 1.5, 40&deg; tube and detach its datafile;
 in the Editor you complete the full Problem 5 datafile (contact angle, gap
-energy, length scale and target V*); in Evolve you run <code>fluid_solve</code>
+energy, length scale and target V*). The Editor check accepts equivalent
+expressions for the contact angle, length scale and target V*. In Evolve you
+run <code>fluid_solve</code>
 (one to five minutes) and <code>report</code>, and Check my result compares V*
 and E* = E/(a&middot;b) with the Problem 5 value, 0.29354. If a check fails,
 Retry from seed reopens the starting datafile. The lesson ends with the length

@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "commanddialog.h"
 #include "commandwiring.h"
 #include "evaluator.h"
@@ -88,6 +89,8 @@ CommandDialog::CommandDialog(QWidget *viewportCentre, Shell *owner, Fluid::Comma
     ok->setObjectName("commandDialogOk");
     auto cancel = new QPushButton("Cancel", this);
     cancel->setObjectName("commandDialogCancel");
+    Theme::setRole(ok, "primary");
+    Theme::setRole(cancel, "command");
     buttons->addWidget(ok);
     buttons->addWidget(cancel);
     layout->addLayout(buttons);
@@ -152,15 +155,50 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
     if (field.type == Fluid::CommandField::Choice) {
         auto box = new QComboBox(this);
         box->setObjectName(name);
-        box->addItems(field.choices);
-        box->setCurrentIndex(field.choices.indexOf(field.value));
+        const bool axisSource = field.key == "axis_source";
+        if (axisSource) {
+            const auto &context = state.context();
+            box->setPlaceholderText("Choose an axis");
+            box->addItems(field.choices.mid(1));   // The model's first choice denotes a sketch line.
+            int selected = context.axisRef.isEmpty() ? -1 : box->findText(field.value);
+            for (const auto &sketch : state.before().sketches) {
+                if (sketch.id != context.sketch)
+                    continue;
+                int line = 0;
+                for (const auto &entity : sketch.entities) {
+                    if (entity.kind != Fluid::EntityKind::Line)
+                        continue;
+                    const QString type = entity.construction ? "Construction line" : "Sketch line";
+                    box->addItem(QString("%1 %2").arg(type).arg(++line), entity.id);
+                    box->setItemData(box->count() - 1, Fluid::sketchLineDescription(sketch, entity.id), Qt::ToolTipRole);
+                    if (context.axisRef.isEmpty() && entity.id == context.axisEntity)
+                        selected = box->count() - 1;
+                }
+                break;
+            }
+            box->setCurrentIndex(selected);
+        } else {
+            box->addItems(field.choices);
+            box->setCurrentIndex(field.choices.indexOf(field.value));
+        }
         if (field.key == "extent")
             box->setMinimumSize(160, 28);
-        connect(box, &QComboBox::activated, this, [this, box, field](int) {
-            state.setValue(field.key, box->currentText());
+        connect(box, &QComboBox::activated, this, [this, box, field, axisSource](int index) {
+            const auto line = box->itemData(index);
+            if (axisSource && line.isValid()) {
+                const auto &context = state.context();
+                const auto picked = Fluid::routePick(state.kind(), "axis", state.before(), context,
+                                                     {context.sketch, line.toInt()}, nullptr);
+                if (!picked)
+                    return;
+                state.setContext(*picked);
+                selecting.clear();
+            } else {
+                state.setValue(field.key, box->currentText());
+            }
             // The Extent relabels the value row, and Role limits the Extent choices.
             const bool extent = field.key == "extent" || field.key == "result" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
-            if (field.key == "axis_source" || extent) {
+            if (axisSource || extent) {
                 const QString key = field.key;
                 QMetaObject::invokeMethod(this, [this, key] {
                     buildRows();
@@ -256,6 +294,10 @@ void CommandDialog::addSelectionRow(const Fluid::CommandField &field)
     clear->setText(QString(QChar(0x00d7)));
     clear->setToolTip("Clear " + field.label);
     clear->setEnabled(!field.value.isEmpty());
+    clear->setText(QString());
+    clear->setAccessibleName("Clear " + field.label);
+    Theme::setRole(box, "command");
+    Theme::setRole(clear, "help", "x");
     line->addWidget(box, 1);
     line->addWidget(clear);
     const QString key = field.key;
