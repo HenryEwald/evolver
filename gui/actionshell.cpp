@@ -176,6 +176,51 @@ static QJsonObject publishedQuantity(const QJsonObject &published,const QString 
 // can add others, so an unpublished instance name is left to the engine.
 QString Shell::quantityToolProblem(const ActionSpec &action,const QMap<QString,QString> &values) const
 {
+    // UI sweep: a procedure-name field is checked against the procedure and
+    // function names the engine publishes in `symbols` (bridge.c
+    // add_symbols), so the form refuses "pp" in a model that has no pp
+    // instead of sending a command the engine rejects.
+    if((action.id=="debug.breakpoint" || action.id=="debug.exprint") && haveEngineState()) {
+        const auto published=publishedValues();
+        if(!published.contains("symbols")) return QString();
+        const auto name=values.value("procedure").trimmed();
+        if(published.value("extra_symbol_names").toString().split(' ',Qt::SkipEmptyParts).contains(name)) return QString();
+        QStringList known;
+        for(const auto &item : published.value("symbols").toArray()) {
+            const auto s=item.toObject();
+            const auto kind=s.value("kind").toString();
+            if(kind=="procedure" || kind=="function") known << s.value("name").toString();
+        }
+        if(known.contains(name)) return QString();
+        return known.isEmpty()?QString("This model defines no procedures or functions."):
+            QString("There is no procedure or function %1 in this model (it has %2).")
+                .arg(name,known.mid(0,6).join(", ")+(known.size()>6?", ...":""));
+    }
+    // UI sweep: graphgen.c refuses slice_view with every normal component of
+    // slice_coeff zero (ERROR 1900), and the GUI asks for a display after each
+    // command, so turning it on first made every later command fail.
+    if(action.id=="display.slice_view" && values.value("state")=="on" && haveEngineState()) {
+        const auto display=publishedValues().value("display").toObject();
+        if(!display.contains("slice_coeff")) return QString();
+        const auto coeff=display.value("slice_coeff").toArray();
+        bool normal=false;
+        for(int i=0;i+1<coeff.size();++i) normal|=coeff[i].toString().toDouble()!=0.0;
+        if(!normal)
+            return "Set the slice plane first (View > Set a slice-plane coefficient): "
+                   "the engine refuses slice_view while every slice_coeff normal component is 0.";
+        return QString();
+    }
+    // UI sweep: pop_tri_to_edge and pop_quad_to_quad act on facets and
+    // pop_edge_to_tri on edges (doc/commands.htm); the engine refuses any
+    // other element type (ERROR 2804).
+    if(action.id=="mesh.pop_modes") {
+        const auto mode=values.value("mode");
+        const QString needed=mode=="pop_edge_to_tri"?"edge":"facet";
+        const auto selector=values.value("selector").trimmed().toLower();
+        if(!selector.startsWith(needed))
+            return QString("%1 acts on %2s; the elements must be %2s, for example %2[1].").arg(mode,needed);
+        return QString();
+    }
     if((action.id!="analysis.list_quantity" && action.id!="analysis.on_quantity" &&
         action.id!="analysis.total") || !haveEngineState())
         return QString();

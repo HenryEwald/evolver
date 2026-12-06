@@ -1780,7 +1780,7 @@ QList<ActionSpec> build()
          selectorParam("selector","Elements",
                        "The generator the pop runs over, for example "
                        "`facet[1]` or `edge[3]`. The Mesh panel fills this "
-                       "from the selection.","edges")});
+                       "from the selection.","facets")});
 
     list << make("mesh.torus_duplicate","Duplicate torus cell","Mesh",
         "Double one chosen period of the torus cell and duplicate its surface. "
@@ -2203,7 +2203,7 @@ QList<ActionSpec> build()
         "slice_coeff[{index}] := {value}",
         {countParam("index","Coefficient","1..space dimension for a normal "
                     "component, one past it for the plane constant.","1",1,9),
-         numberParam("value","Value","A number or Evolver expression.","0")});
+         numberParam("value","Value","A number or Evolver expression.","1")});
 
     list << make("display.torus_mode","Periodic display mode...","View",
         "Choose how the engine draws a periodic model's fundamental cell.",
