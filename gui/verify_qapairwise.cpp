@@ -22,6 +22,7 @@
 // Environment: QA_PAIRWISE_FAMILIES ("file,view") and QA_PAIRWISE_CASES
 // ("PW-file-001,...") restrict the cases; QA_PAIRWISE_LIMIT caps the count.
 #include "verify_workspacecommon.h"
+#include "verify_input.h"
 #include "actions.h"
 #include "engine.h"
 #include "presentation.h"
@@ -339,7 +340,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                     while(QApplication::activePopupWidget()) { QTest::keyClick(QApplication::activePopupWidget(),Qt::Key_Escape); QTest::qWait(20); }
                     return false;
                 }
-                if(item->menu()) { QTest::mouseMove(menu,r.center()); QTest::mouseClick(menu,Qt::LeftButton,{},r.center()); }
+                if(item->menu()) { VerifyInput::mouseMove(menu,r.center()); QTest::mouseClick(menu,Qt::LeftButton,{},r.center()); }
                 else QTest::mouseClick(menu,Qt::LeftButton,{},r.center());
             }
             if(item->menu()) {
@@ -403,7 +404,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         if(auto area=qobject_cast<QAbstractScrollArea *>(w)) w=area->viewport();
         if(at.isNull()) at=w->rect().center();
         closeMenus=true;
-        QTest::mouseMove(w,at);
+        VerifyInput::mouseMove(w,at);
         // The viewport opens its menu on the right-button release (navigation
         // controller); other widgets take the context-menu event a real right
         // click produces. Send the event only when the release showed nothing.

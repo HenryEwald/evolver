@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "verify_input.h"
 #include "engine.h"
 #include "viewport.h"
 #include "selection.h"
@@ -258,7 +259,7 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
     check(load("fe/simplex3.fe"),"4D simplex3 loads");QTest::qWait(100);v.grabFramebuffer().save(directory+"/projected.png");
     check(v.snapshot().spaceDimension>3&&v.property("cubePainted").toBool(),"4D cube painted disabled");
     Camera before4D=v.camera;allHistory=shell.historyRecords.size();const QPoint cubeCentre=ViewCube::layout(v.rect()).cube.center().toPoint();
-    QTest::mouseMove(&v,cubeCentre);QTest::mouseClick(&v,Qt::LeftButton,Qt::NoModifier,cubeCentre);
+    VerifyInput::mouseMove(&v,cubeCentre);QTest::mouseClick(&v,Qt::LeftButton,Qt::NoModifier,cubeCentre);
     check(difference(before4D,v.camera)==0&&shell.historyRecords.size()==allHistory&&v.toolTip()=="The engine projects this model; orientation views are unavailable","4D cube inert with engine projection tooltip");
     QTest::keyClick(&v,Qt::Key_7);
     check(difference(before4D,v.camera)==0&&shell.statusBar()->currentMessage().contains("three-dimensional"),"4D standard-view key inert with status reason");

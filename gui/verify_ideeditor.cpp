@@ -2,6 +2,7 @@
 // through the production workspace selector and editor. Checkpoint A
 // captures (dark and light) are written beside checks.txt.
 #include "verify_workspacecommon.h"
+#include "verify_input.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
@@ -258,7 +259,7 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     };
     ed->setFirstVisibleLine(10);
     QTest::mousePress(ed->viewport(),Qt::LeftButton,Qt::AltModifier,pointOf(19,4));
-    QTest::mouseMove(ed->viewport(),pointOf(22,8)); QTest::qWait(30);
+    VerifyInput::mouseMove(ed->viewport(),pointOf(22,8)); QTest::qWait(30);
     QTest::mouseRelease(ed->viewport(),Qt::LeftButton,Qt::AltModifier,pointOf(22,8));
     check(ed->SendScintilla(SB::SCI_SELECTIONISRECTANGLE)!=0,"Alt+drag makes a column selection");
     ed->setCursorPosition(0,0);
