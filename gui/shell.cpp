@@ -244,6 +244,9 @@ Shell::Shell()
     window->addSeparator();
     auto resetAction = window->addAction("&Reset layout",this,&Shell::resetLayout);
     resetAction->setObjectName("resetLayoutAction");
+    // D-254 put Reset layout on the toolbar; every toolbar operation has a
+    // keyboard shortcut (usability route, keyboard-only check).
+    resetAction->setShortcut(QKeySequence(Qt::CTRL|Qt::ALT|Qt::Key_L));
     // QA-022: in the Editor the console lives in the Editor's Console tab and
     // the dock is empty, so the console commands bring that tab forward.
     auto focusConsole = [this] {
