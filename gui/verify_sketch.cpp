@@ -613,7 +613,10 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
             const double rightGap = rect.left() - projectedCentre.x() - radius;
             const double aboveGap = projectedCentre.y() - radius - rect.bottom() - 1;
             log << "natural circle logical gaps right " << rightGap << " above " << aboveGap << " scale " << qEnvironmentVariable("QT_SCALE_FACTOR", "1") << '\n';
-            check(!rect.contains(edge) && rightGap >= 17 && rightGap <= 19 && aboveGap >= 17 && aboveGap <= 19 && shell.viewport->rect().contains(rect), "natural circle radius target clear with 18 logical pixel gaps");
+            // 18 +/- 1 logical px; the projection carries float noise (19.000017
+            // measured at QT_SCALE_FACTOR 2), so the bounds allow 0.01 px.
+            const auto inBand = [](double gap) { return gap >= 17 - 0.01 && gap <= 19 + 0.01; };
+            check(!rect.contains(edge) && inBand(rightGap) && inBand(aboveGap) && shell.viewport->rect().contains(rect), "natural circle radius target clear with 18 logical pixel gaps");
         }
         QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, shell.viewport->mapTo(&shell, edge));
         ++clicks;
