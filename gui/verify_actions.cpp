@@ -249,7 +249,9 @@ int verifyActions(Shell &shell, Engine &engine, const QString &directory)
           "a path in a folder that is not there is refused, with the reason");
     dumpForm->setValue("path", dumped);
     check(preview(dumpForm) == "Command to send:  dump \"" +
-              QDir::fromNativeSeparators(dumped) + "\"",
+              // QFileInfo upper-cases a Windows drive letter; the route
+              // directory keeps the launcher's spelling (often "c:").
+              QDir::fromNativeSeparators(QFileInfo(dumped).absoluteFilePath()) + "\"",
           "the file form previews the path as an Evolver string literal");
     log << "file preview: " << preview(dumpForm) << '\n';
     runButton(dumpForm)->click();
