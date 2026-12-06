@@ -16,6 +16,7 @@
 #include <QScrollArea>
 #include <QTextStream>
 #include <QRegularExpression>
+#include <QPlainTextEdit>
 #include <QUrl>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -59,6 +60,11 @@ int verifyOutputSettings(Shell &shell,Engine &active,const QString &executable,c
     shell.analysisDock->show(); shell.analysisDock->raise(); QTest::qWait(100);
     QStringList script,segments;
     auto both=[&](const QString &text) { script<<text; return typed(active,text) && typed(second,text); };
+    // The shell asks its own engine for a display once a model exists
+    // (Shell::requestDisplay sends "autodisplay on"). That is one more line
+    // of engine input, so error messages there cite a later "stdin, line N".
+    // The independent engine and the CLI replay get the same line.
+    if(shell.transcript->toPlainText().contains("> autodisplay on")) { script<<"autodisplay on"; check(typed(second,"autodisplay on"),"independent engine gets the shell's display request"); }
     auto output=[&](Engine &e) { return e.stateValues.value("output_settings").toObject(); };
     auto manualReachable=[&](const QString &id) {
         const auto *spec=Actions::find(id);
