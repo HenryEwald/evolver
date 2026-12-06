@@ -1,126 +1,119 @@
-# Next session: finish the UI-sweep bug fixes
+# Next session: verify and land the ide-operational-c1 merge
 
 Paste this into a new Claude Code session at the repository root.
 
 ---
 
-Continue the GUI bug hunt that the 2026-12-06 session started with the
-`--verify-ui-sweep` route. Read first: `CLAUDE.md`, `gui/AGENTS.md`,
-`gui/ARCHITECTURE.md`, `planning/gui/validation/ui-sweep/bugs.md` (the
-triage table) and `PROGRESS.md` in the same folder, and your memory notes on
-no-desktop-interference and Windows shell gotchas.
+Continue the GUI bug hunt from the 2026-12-06 sessions. Read first:
+`CLAUDE.md`, `gui/AGENTS.md`, `planning/gui/validation/ui-sweep/bugs.md`
+(rows 25-34 are this session's work), and your memory notes on
+no-desktop-interference, Windows shell gotchas and the engine 2.70 merge.
 
-## What is already done (do not redo)
+## State at handoff
 
-The route `gui/verify_uisweep.cpp` exercises every registry action, menu
-item, viewport context entry and main-window widget in three states (no
-model, `fe/cube.fe`, a fluid template in Design). It also has a seeded
-monkey mode, `--monkey SEED --steps N`. The sweep went from 75 FAIL to 23
-FAIL. Fixed and committed, one commit per root cause:
+**main** (this tree) holds these commits since 92c3876d, each tested:
 
 | Commit | Fix |
 |---|---|
-| 1a37b347 | Report quantities sends `'Q'`, not bare `Q` |
-| 4a1b9f27, 64f4cfe6 | Disabled controls carry a reason tooltip |
-| 1f0fc54a | Help row names the Evolve / Editor / Design workspaces |
-| 14e87e08 | fluid.*, transform_expr and colormap gated on published state |
-| 202fbf1e | Forms check procedure names, pop mode vs element, slice plane; valid defaults |
-| 73327b9e | Design edits made before the workspace is built are no longer marked saved and lost |
-| 43e19b93 | Routes hover through `VerifyInput::mouseMove` (no real cursor movement) |
-| 5989b025, 24ccd285 | Runner and actions route handle the `c:` vs `C:` drive spelling |
-| eb7a9ad2, 18c7d3ef | Harness fixes, triage aids, monkey continues past known failures |
+| 63f99aed | D-257: engine publishes Hessian/storage preconditions; GUI gates 24 actions (user-approved protocol addition) |
+| 1e4d7d97 | Engine: `__velocity` writable again (2.70a made it read-only, broke Stability Show mode/Perturb); `move` prints its real step |
+| e391eab0 | Saving a design to its own file cancels a stale live-datafile sync (Apply had written over fe/cube.fe, bytes identical) |
+| f88a7c01 | output-settings route mirrors the shell's `autodisplay on` |
+| 82c30e0b | agent-attach/mcp-* routes find the repo root; a Preferences refusal no longer hangs |
+| 41add56b | regressions.ps1 `-TimeoutMinutes` (default 30, 0 = none), kills the route and its engine |
+| 1b88950f | Reset layout shortcut Ctrl+Alt+L |
+| 8b94766e | Toolbar Step/Run/Refine centred on the Windows kit (visual-styles: 92 failures to 2) |
+| 1a6d02bb | sketch circle-gap tolerance 0.01 px |
+| 8f0915dd | Each --verify-* run keeps its own checkpoint store; --verify-layout uses private settings |
+| 5ea8591b | bugs.md rows 25-34 |
 
-`bin/evolver-gui.exe` and `bin/evolver-gui-unit.exe` hold this build
-(verified with `cmp`). `bin/evolver-gui.exe.old` is the previous GUI,
-renamed because it was open. Delete it once that window is closed.
+Results on main: `--verify-ui-sweep` 2203 PASS / 1 FAIL (row 14,
+`model.new_facet`, low impact); gui-unit passes; real-engine protocol 59/59;
+smoke passes. Routes now passing: critical-point, acceleration-ui,
+output-settings, selection, layout, usability, checkpoints, agent-attach,
+mcp-capture, the 17 design/fluid/tutorial routes. Still failing on main:
+critical-fill 5 (needs the Windows foreground, run attended), visual-styles 2
+(no 150% Design ribbon baseline; this machine is DPR 1.5), ide-math 1
+(Editor ribbon label at 1280x800), and every ide-port-* failure (below).
 
-## Tasks, in order
+`bin/` now holds: evolver-engine.exe and evolver.exe from
+`build-native-270` (the tree bin matches; not `build-native`, which is
+2.30c), evolver-gui.exe and evolver-gui-unit.exe from `build-gui-main`, all
+verified with cmp. `bin/evolver-gui.exe.old` was deleted. Caveat: that GUI
+build also compiled another session's uncommitted Editor edits (see below).
+`evolver-mcp` (`.mcp.json` runs it from `build-mcp-s2b9`) was not rebuilt and
+does not have the D-257 availability rules.
 
-### 1. Engine state for the Hessian family (bugs.md rows 10-13). ASK THE USER FIRST.
+**Another session was editing this tree** during the session: uncommitted
+changes to `gui/ide/editorworkspace.cpp/.h`, `gui/ideshell.cpp`,
+`gui/verify_idenavigation.cpp`, `planning/gui/DECISIONS.md` (a D-258 agent
+assist entry), `planning/gui/STATUS.md`, plus untracked
+`planning/gui/agent-assist/` and `planning/gui/fix-ledger.md`. They are not
+mine. Do not commit, revert or stash them; ask the user who owns them.
 
-21 sweep rows: `analysis.hessian`, `hessian_seek`, `eigenprobe`, `ritz`,
-`saddle`, `saddle_limit`, `lanczos`, `lanczos_count` and every
-`hessian_menu.*` are enabled on a freshly loaded `fe/cube.fe`. The engine
-then refuses with ERROR 1606 "Pressures invalid. Do regular iteration before
-Hessian". Related rows: `hessian.special_normal` on (ERROR 3835, the vector
-is not set), `hessian.finite_difference` (ERROR 3902,
-`!web.pressure_flag && count_fixed_vol()`, `src/evalmore.c`) and
-`diag.reorder_storage` (ERROR 2188, needs all five `*_order_key` extra
-attributes, `src/storage.c`).
+## Task 1: finish the ide-operational-c1 merge (user chose to merge)
 
-The GUI cannot gate these from today's published state. The likely fix is
-a set of optional, additive state fields from `src/bridge.c`: pressures
-valid, `hessian_special_normal_expr` set, the fixed-volume or pressure
-condition, and extra attribute names. `Actions::availability` would then
-read them, following the existing published-state rules there (the
-`fluid.*` rule from 14e87e08 is the pattern). This is a protocol addition:
-the user asked to be asked before any protocol, registry-schema or physics
-tolerance change. Get approval. Then follow the additive-field procedure in
-`gui/AGENTS.md`: `planning/gui/protocol.md`, `protocol/schema.json`, a
-decision entry, the protocol tests, and an engine rebuild in
-`build-native` copied to `bin/evolver-engine.exe`.
+The ide-port-* failures (24 routes, about 50 checks: lexer/grammar catalogs,
+2.70a differences) are fixed on branch `ide-operational-c1` (27 commits,
+including aa8eb86e "Reconcile the Editor with Evolver 2.70a"). The merge is
+done and committed on branch **`merge-ide-c1`** (commit 3317c880) in the
+worktree **`C:\Users\Henry\Documents\Research\evolver-merge-c1`**, not on main.
+It was done there because main's working tree has the other session's edits
+in the same Editor files.
 
-`model.new_facet` (row 14): the default `1,2,3` is not a closed edge loop
-on the cube. The engine message is clear. Fix it only if a cheap default
-from the published state exists.
+Resolution choices (see the merge commit message): the branch's
+`submitEditorSource` Editor pipeline and per-execution history; main's D-250
+shared datafile (a .fe Apply is noted at send time with share on), D-244
+handoff, D-252 notices and error banner, tutorial hooks, camera-commit
+hiding, `caretElement()` with no argument, and both protocol tests.
 
-### 2. Pre-existing failing regression routes (not caused by this work)
+Verified so far: engine and GUI build in the worktree (`build-native-270`,
+`build-gui` there); real-engine protocol 60/60. The full regression batch was
+stopped for travel after 12 routes; only `model` failed (2 checks, not yet
+read: `build-gui/regressions/model/checks.txt` in the worktree).
 
-The 2026-12-06 batch (139 routes; `qa-*`, bridge, shell and workflow
-excluded) left 36 routes with failures. A sample of 9 (acceleration-ui,
-critical-point, output-settings, selection, ide-port-strings,
-ide-port-targets, ide-math, ide-port-element-ops, usability) fails
-identically on the pre-session build, so they predate the sweep fixes.
-Raw evidence is in `build-gui-main/batch/<route>/checks.txt` (untracked,
-may be gone). Triage by root cause, not by route:
+Next steps:
+1. In the worktree, read the `model` failures and compare with main's build
+   (`C:\Users\Henry\Documents\Research\evolver\build-gui-main`) before calling them merge bugs.
+2. Run gui-unit there: `ctest --test-dir build-gui -R gui-unit --output-on-failure`.
+3. Run the batch there (PowerShell, from the worktree root):
+   `planning/gui/validation/regressions.ps1 -Build build-gui -Engine build-native-270/bin/evolver-engine.exe -Routes <list> -TimeoutMinutes 20`
+   with every route in `regression-routes.txt` except qa-*, bridge, shell,
+   workflow and channel-physics. Focus on ide-*, ide-port-*, design/fluid,
+   workspace-navigation, tutorial-*, critical-*, ui-sweep.
+4. Fix merge regressions on `merge-ide-c1`, one commit per cause.
+5. To land it: main must be clean of the other session's edits first (ask
+   the user). Then `git merge --ff-only merge-ide-c1` on main (main has not
+   moved past 5ea8591b unless someone committed since; if it has, merge
+   main into merge-ide-c1 first). Rebuild `build-gui-main`, copy to `bin/`,
+   cmp, and remove the worktree (`git worktree remove ../evolver-merge-c1`).
 
-- **ide-port-\* (24 routes, 1-6 failures each).** These are catalog and
-  CLI-comparison checks against `src/datafile.lex` and `src/command.yac`.
-  Examples: internal variables 114 lexer rows vs 104 catalog rows;
-  `double_axial_point` missing; torus display spellings;
-  `MATRIX_MULTIPLY_` undeclared. They almost certainly reflect the engine
-  2.70 merge (branch `engine-2.70`, see the memory note) changing the
-  lexer and grammar. Decide per catalog: update the GUI catalog to 2.70,
-  or record a reviewed difference. Do not weaken a check to pass it.
-- **visual-styles 202/294.** 90 "(d) QToolButton gap/offset" rows for
-  Step/Run/Refine in every Evolve panel, plus 2 "no baseline for this
-  platform and scale" (this machine runs at DPR 1.5). Check whether D-254
-  (Evolve toolbar row) is the cause; STATUS says it was never built or
-  verified on Windows.
-- **ide-port-chrome** layout "zero elided tabs" at scales 1, 1.5 and 2;
-  **ide-editor** "fits a 911x512 window"; **usability** (4); **navigation**
-  (1, passes alone: load flake).
-- **acceleration-ui** (7), **critical-point** (5), **output-settings** (2),
-  **selection** (1), **ide-math** (1): read the failing lines and fix
-  real bugs.
-- **critical-fill** (5 left after 73327b9e): the typed-value check needs
-  the window to hold the Windows foreground (QLineEdit commits on
-  deactivation; traced with a focus spy). Copy as JSON uses the clipboard.
-  Rerun attended before treating these as bugs.
-- **agent-attach and mcp-capture** hang after "real user engine ready" (in
-  the Automation Preferences / consent step), also on the pre-session
-  build. Add a timeout so they fail instead of hanging, then find the
-  cause.
-- **channel-physics** passed 3256 checks with no failure but ran over
-  4.75 h, which blocks the batch. Find out why it is so slow, or split it.
+## Task 2: remaining items
 
-### 3. Runner robustness
+- ide-math "every Editor ribbon label fits at 1280x800": check after the
+  merge lands, since both the branch and the other session change the Editor.
+- visual-styles (e): baselines exist only for scale 1 and 2
+  (`planning/gui/validation/button-roles/baseline/windows/`). Ask the user
+  whether to add a 150% baseline from a pre-change build or run that check
+  at QT_SCALE_FACTOR 1/2 only. Do not generate a baseline from the current build.
+- critical-fill 5: run attended (window must hold the Windows foreground).
+- channel-physics runs 4.75 h (3256 checks). Find why, or split it; run it
+  with `-TimeoutMinutes 0`.
+- Product issue found, not fixed: `recovery.json` in
+  `%LOCALAPPDATA%\evolver-gui\checkpoints` is shared by every GUI process, so
+  two open windows, or one killed, make the next start show crash recovery.
+  Routes are isolated now (8f0915dd); the product fix (per-session records
+  or a liveness check) needs the user's go-ahead.
+- Row 14 `model.new_facet` default `1,2,3`: fix only if a cheap default
+  from published state exists.
+- Rebuild `evolver-mcp` (it compiles actions.cpp) if the user wants D-257
+  gating there.
 
-`regressions.ps1` has no per-route timeout. Add one (fail and kill after N
-minutes, configurable), so a hung route cannot stall the batch.
+## Rules that bit
 
-## Rules that bit last time
-
-- Never move the cursor or steal focus. Use `VerifyInput::mouseMove`
-  (`gui/verify_input.h`) for moves with no button held. Do not run `qa-*`
-  routes or bridge, shell or workflow without the user's approval.
-- Launch the runner from an upper-case `C:` path (the runner now fixes
-  this itself) and patch CRLF sources with Python scripts written by the
-  Write tool, not heredocs.
-- Commit after each root-cause fix. Rerun `--verify-ui-sweep` (triage
-  subsets: `EVOLVER_UI_SWEEP_ONLY`, `EVOLVER_UI_SWEEP_STATES`) and the
-  affected routes. Compare against `build-base/gui/bin/evolver-gui.exe`
-  (the pre-session GUI) before you call a failure new.
-- Copy every rebuilt executable to `bin/`, verify with `cmp`, and say
-  which files changed. `evolver-mcp` also compiles `actions.cpp`; `.mcp.json`
-  runs it from `build-mcp-s2b9`, which was not rebuilt.
+- Never move the cursor or steal focus; no qa-*, bridge, shell or workflow
+  routes without approval.
+- Patch CRLF files with Python scripts written by the Write tool; heredocs
+  drop backslashes.
+- Do not rebuild a GUI tree while a batch is running from it.
+- Copy every rebuilt executable to `bin/`, cmp it, and name the files.
