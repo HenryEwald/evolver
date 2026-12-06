@@ -1535,6 +1535,22 @@ solve finished. Read <code>evolver://guide/research</code> and
 fixed tolerances, coefficient variants and the MATLAB handoff. Review gates and
 <a href="#research-figures">trace overlays</a> require your approval.</p>
 
+<a name="importing-cad"></a><h2 id="importing-cad">Importing CAD</h2>
+<p>DESIGN &gt; INSERT &gt; Import CAD (also File &gt; Import CAD, Ctrl+I, or
+dropping a file on the Design view) reads an STL, OBJ or PLY part. STEP and
+IGES need the optional CAD import component. The Import dialog reads the file
+off the interface thread, shows a preview and a file check (triangles, closed
+or open surface, open and non-manifold edges, reoriented triangles, bodies),
+and asks for the file's units, its up axis and where to place it. Units are
+guessed from the size; check them before importing.</p>
+<p>The part arrives as a <em>reference body</em>: it is listed in italics under
+References in the Browser, drawn in metal grey, and is never generated, checked
+or applied. Its check box shows or hides it and its context menu removes it;
+import, show, hide and remove are Design Undo steps. The design links the
+source file by path and SHA-256 and keeps the read part in a cache,
+<code>&lt;design&gt;.refs/&lt;id&gt;.evref</code>, beside the saved design, so the
+design never needs the source file to save, apply or run.</p>
+
 <a name="acceleration"></a><h2 id="acceleration">Acceleration field</h2>
 <p>FLUID &gt; Acceleration controls Off, Uniform, Orbital gravity gradient and
 Uniform + gradient. Uniform settings retain magnitude or Bond and settling

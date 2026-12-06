@@ -6,7 +6,7 @@ namespace {
 const QList<QPair<QString, QStringList>> &order()
 {
     static const QList<QPair<QString, QStringList>> tabs = {
-        {"DESIGN", {"CREATE", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}},
+        {"DESIGN", {"CREATE", "INSERT", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}},   // D-259: INSERT (CAD import)
         {"FLUID", {"PLACE", "MATERIALS", "ASSIGN", "CONTACT", "LOADS"}},
         {"MESH", {"SIZING", "PREVIEW"}},
         {"STUDY", {"GENERATE", "RUN", "CHECK", "MAP", "MONITOR", "EXPORT"}},

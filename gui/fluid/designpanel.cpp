@@ -14,6 +14,7 @@
 #include "commandwiring.h"
 #include "historybar.h"
 #include "../shell.h"
+#include "../cad/cadshell.h"
 #include "designcommands.h"
 #include "constraintrole.h"
 #include "datafiledoc.h"
@@ -348,6 +349,7 @@ void Shell::renderDesign()
             }
         }
     }
+    Cad::addBrowserRows(*this, tree);   // D-259: References, after Features (group 3 stays Features)
     if(!design.userText.isEmpty()) {
         auto group=new QTreeWidgetItem(tree,{"Datafile"});
         group->setFlags(group->flags()&~Qt::ItemIsDragEnabled);
@@ -666,6 +668,7 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
             for(auto &triangle:scene.meshTriangles)if(shown.feature(triangle.feature))triangle.rgba[3]=0.35f;
         }
     }
+    Cad::appendReferenceScene(*this, scene, shown);   // D-259: display only
     appendDatafileScene(scene);
     return scene;
 }
@@ -676,6 +679,8 @@ bool Shell::runDesignAction(const QString &id)
         return runRibbonAction(id);
     if (id == "design.show_datafile")
         return showDatafileDock();
+    if (id == "design.import_cad")
+        return Cad::runImportAction(*this);
     if(id.startsWith("design.sketch_")) {
         if(!browser)buildDesignWorkspace();
         selectWorkspace(Workspace::Design);
@@ -910,6 +915,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
     QStringList problems;
     const auto bytes=asDatafile?designFileBytes(&problems):design.serialize();
     if(!writeDesignBytes(path,bytes,why))return false;
+    Cad::saveReferenceCaches(*this,path);   // D-259: <design>.refs beside the saved design
     designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();
     // The Design document now has its own file. A shared-datafile sync still
     // pending from an earlier load (queued while the Design workspace did not

@@ -1,0 +1,42 @@
+#pragma once
+// D-259 (CAD import): the Design workspace side of reference bodies: the
+// Import CAD action and drop target, the cache beside the design, the
+// Browser rows (italic, Show/Hide, Remove) and the reference display.
+// Every document change goes through Shell::applyDesignEdit (one Undo step).
+#include "../fluid/designscene.h"
+#include <QPoint>
+class Shell;
+class QTreeWidget;
+class QTreeWidgetItem;
+class QWidget;
+namespace Cad {
+class ImportDialog;
+struct RefData;
+// Design > Insert > Import CAD: a file dialog, then the Import dialog.
+bool runImportAction(Shell &);
+// The Import dialog for one file, non-modal; OK commits "Import <file>".
+// Routes drive this directly. Null when the shell refuses (no design).
+ImportDialog *openImportDialog(Shell &, const QString &path);
+// Adds the reference to the design in one Undo step and writes its cache.
+bool commitImport(Shell &, const RefData &, const Fluid::ReferenceBody &, QString *why);
+// The folder caches live in: <design>.refs beside a saved design, a
+// per-design temporary folder before the first save.
+QString cacheFolder(const Shell &);
+// The cache file of a reference, or "" when none is found.
+QString resolveCache(const Shell &, const Fluid::ReferenceBody &);
+// The loaded cache of a reference (kept in memory by cache path).
+const RefData *referenceData(const Shell &, const Fluid::ReferenceBody &);
+// Copies every reference cache into <newPath>.refs after Save or Save As.
+void saveReferenceCaches(Shell &, const QString &newPath);
+// Browser rows under "References" (only when the design has references).
+void addBrowserRows(Shell &, QTreeWidget *);
+// Browser check box and context menu; true when the item was a reference.
+bool referenceItemChanged(Shell &, QTreeWidgetItem *);
+bool referenceContextMenu(Shell &, QTreeWidget *, QTreeWidgetItem *, const QPoint &);
+// Appends the visible references as metal-shaded display triangles
+// (feature = reference id, face -3); never part of evaluate().
+void appendReferenceScene(Shell &, Fluid::DesignScene &, const Fluid::FluidDesign &shown);
+// Accepts dropped STL, OBJ, PLY (and STEP and IGES) files on the viewport.
+void installDropTarget(Shell &, QWidget *viewport);
+constexpr int ReferenceFace = -3;
+}

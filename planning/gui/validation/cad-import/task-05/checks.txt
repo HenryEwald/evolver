@@ -1,0 +1,30 @@
+D-259 Task 5: Import dialog, reference display and Insert group
+Platform: Linux cloud session, scratch harness (system Qt 6.4.2, GCC 13, Xvfb, llvmpipe).
+Linux-only; the real-window route and Windows checks are pending (Phase W1, W2).
+
+Unit suites (evolver-gui-unit):
+PASS refPlacementTurnsUp    11 passed  (each up axis maps to +z by a proper rotation; lengths kept)
+PASS refPlacementEvaluates   7 passed  (scale, degrees, design-unit origin to SI; place() order;
+                                        negative scale and a bad rotation are refused by field)
+PASS refExcludedFromModel   52 passed  (every generating template with a shown and a hidden
+                                        reference: Generate errors, emitted model (provenance IDs
+                                        masked) and Checks identical to the design without them)
+PASS ribbonModel            91 passed  (DESIGN groups now CREATE, INSERT, MODIFY, ...)
+Full suite: 330 suites, 11106 passed, 28 failed: the same 28 Linux-only byte-pin failures as the 652b2875 baseline
+(fluidSiEmissionCompatibility, generatorGradient, fluidZeroVaneEquivalence); see below.
+
+evolver-gui (full target) compiles and links in the harness (Qt 6.4 shims for
+announce.cpp and main.cpp in the harness only; no repository change).
+
+--verify-cad-import under Xvfb (route-linux-xvfb.txt): 57 PASS at scale 1 and 57 PASS at
+QT_SCALE_FACTOR 2. The two FAIL lines are the Windows-only gate "real window exposed off
+desktop" (platform xcb, not windows) and the scale-2 child, which fails only that gate.
+Covered: the design saved into a scratch folder first (caches never land beside fe/cube.fe), five fixtures (ASCII and binary STL, OBJ, PLY, open box) read off the GUI thread,
+report text, units guess, OK commits one Undo step "Import <file>", cache written, metal
+reference triangles drawn, italic Browser rows, start card hidden, Undo and Redo byte for
+byte, Save then reopen with every cache found in <design>.refs, a corrupt STL names its
+line, OK stays disabled and the design and Undo index are unchanged, no engine command.
+
+Fixed during the route: hide the start card when the design has references
+(designworkspace.cpp); captures of the Import dialog itself (a separate window).
+bin/: not updated (no Windows build in this session).

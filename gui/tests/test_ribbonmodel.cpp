@@ -34,7 +34,7 @@ UNIT_SUITE(ribbonModel)
     QStringList designGroups;
     for (const RibbonGroup &group : tabs[0].groups)
         designGroups << group.name;
-    u.check(designGroups == QStringList({"CREATE", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}), "DESIGN groups in order");
+    u.check(designGroups == QStringList({"CREATE", "INSERT", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}), "DESIGN groups in order");
     u.check(tabs[0].groups[0].actionIds.value(0) == "design.sketch_new", "Create sketch leads CREATE");
     u.check(tabs[6].contextual && !tabs[5].contextual && !tabs[0].contextual, "only SKETCH is contextual");
     QStringList researchGroups;for(const auto &group:tabs[5].groups)researchGroups<<group.name;

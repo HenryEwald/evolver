@@ -2560,6 +2560,11 @@ QList<ActionSpec> build()
         list.last().coverageRow = extraIds[i]=="gravity" ? "design.acceleration" : surfaceRole ? "design.roles" : "design.workspace";
         if(extraIds[i]=="gravity") { list.last().manualFile="../gui/user-guide.html";list.last().manualAnchor="acceleration";list.last().summary="Configure uniform and orbital gravity-gradient acceleration."; }
     }
+    // D-259: CAD import into Design (gui/cad/).
+    list << make("design.import_cad", "Import CAD...", "Design",
+                 "Bring an STL, OBJ or PLY part (STEP and IGES with the CAD import component) into the design as a display-only reference body; no engine command.",
+                 "cad import stl obj ply step iges mesh reference part", "../gui/user-guide.html", "importing-cad", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_import";
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
     list<<make("fluid.sweep","Run fluid sweep","Scripts","Run the configured generated sweep on an applied design.","fluid sweep fill continuation","commands.htm","procedure definition","model_loaded","","fluid_sweep()");
@@ -2607,6 +2612,7 @@ QList<ActionSpec> build()
         {"design.create_4", "DESIGN", "CREATE", 6, "ev-plate", false},
         {"design.create_7", "DESIGN", "CREATE", 7, "ev-tank", false},
         {"design.create_domed_tank", "DESIGN", "CREATE", 8, "ev-tank-domed", false},
+        {"design.import_cad", "DESIGN", "INSERT", 0, "ev-import", true},   // D-259
         {"design.move", "DESIGN", "MODIFY", 0, "ev-move", false},
         {"design.rotate", "DESIGN", "MODIFY", 1, "ev-rotate", false},
         {"design.place", "DESIGN", "MODIFY", 2, "ev-place", false},

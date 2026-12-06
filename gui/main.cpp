@@ -278,6 +278,7 @@ int main(int argc, char **argv)
         QString verifyFluidSweepDir;
         QString verifyFluidVanesDir,verifyVaneProfilesDir;
         QString verifyDesignCommandsDir;
+        QString verifyCadImportDir;
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
         QString verifyMotionDir,verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir,verifyTutorialCoachDir,verifyTutorialP5Dir;
@@ -334,6 +335,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-sketch") verifySketchDir=value;
             else if (option == "--verify-sketch-tools") verifySketchToolsDir = value;
             else if (option == "--verify-design-commands") verifyDesignCommandsDir = value;
+            else if (option == "--verify-cad-import") verifyCadImportDir = value;
             else if (option == "--verify-design-interaction") verifyDesignInteractionDir = value;
             else if (option == "--verify-design-save-follow") verifyDesignSaveFollowDir = value;
             else if (option == "--verify-control-ledger") verifyControlLedgerDir = value;
@@ -553,6 +555,9 @@ int main(int argc, char **argv)
         });
         if (!verifyDesignCommandsDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignCommandsDir] {
             app.exit(verifyDesignCommands(shell, *engine, verifyDesignCommandsDir));
+        });
+        if (!verifyCadImportDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyCadImportDir] {
+            app.exit(verifyCadImport(shell, *engine, verifyCadImportDir));
         });
         if (!verifyDesignInteractionDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignInteractionDir] {
             app.exit(verifyDesignInteraction(shell, *engine, verifyDesignInteractionDir));

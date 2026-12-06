@@ -205,6 +205,11 @@ qt6_wrap_cpp(EVOLVER_CAD_MOC cad/importjob.h)
 target_sources(evolver-gui-unit PRIVATE cad/refcache.cpp cad/importjob.cpp ${EVOLVER_CAD_MOC} tests/test_refcache.cpp)
 file(GLOB EVOLVER_CAD_FIXTURES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/cad/*.stl tests/data/cad/*.obj tests/data/cad/*.ply tests/data/cad/*.dxf)
 qt_add_resources(evolver-gui-unit cad-fixtures-unit PREFIX "/" BASE tests/data FILES ${EVOLVER_CAD_FIXTURES})
+# D-259 Task 5: Import dialog, reference bodies in the Design workspace, route.
+target_sources(evolver-gui-unit PRIVATE cad/refplacement.cpp tests/test_refplacement.cpp)
+target_sources(evolver-gui PRIVATE cad/trimesh.cpp cad/meshreaders.cpp cad/dxfreader.cpp cad/refcache.cpp
+  cad/importjob.cpp ${EVOLVER_CAD_MOC} cad/refplacement.cpp cad/importdialog.cpp cad/cadshell.cpp verify_cadimport.cpp)
+qt_add_resources(evolver-gui cad-fixtures-gui PREFIX "/" BASE tests/data FILES ${EVOLVER_CAD_FIXTURES})
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

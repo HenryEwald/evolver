@@ -2,6 +2,7 @@
 #include "placefluid.h"
 #include "placefluidpanel.h"
 #include "../shell.h"
+#include "../cad/cadshell.h"
 #include "../workspacechrome.h"
 #include "../criticalpanel.h"
 #include "../actions.h"
@@ -674,6 +675,7 @@ void Shell::buildDesignWorkspace()
         QTimer::singleShot(0,this,[this]{renderDesign();});
     });
     connect(tree,&QTreeWidget::itemChanged,this,[this](QTreeWidgetItem *item) {
+        if(Cad::referenceItemChanged(*this,item))return;   // D-259: Show/Hide is a Design edit
         const auto id=item->data(0,Qt::UserRole).toString();
         if(id=="datafile/geometry") {
             designDatafileGeometry=item->checkState(0)==Qt::Checked;
@@ -696,6 +698,7 @@ void Shell::buildDesignWorkspace()
     connect(tree,&QTreeWidget::customContextMenuRequested,this,[this,tree](QPoint pos) {
         auto item=tree->itemAt(pos);
         if(!item) return;
+        if(Cad::referenceContextMenu(*this,tree,item,pos))return;   // D-259
         const auto id=item->data(0,Qt::UserRole).toString();
         auto f=design.feature(id);
         if(!f) return;
@@ -774,6 +777,15 @@ void Shell::buildDesignWorkspace()
                 runDesignAction("design." + id);
             });
         }
+    if (file) {
+        // D-259: File > Import CAD (Ctrl+I), the same action as DESIGN > INSERT.
+        auto a = file->addAction("Import CAD...");
+        a->setObjectName("designFile_import_cad");
+        a->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
+        Theme::themed(a, "ev-import");
+        connect(a, &QAction::triggered, this, [this] { runDesignAction("design.import_cad"); });
+    }
+    Cad::installDropTarget(*this, viewport);
     setPropertiesCollapsed(QSettings().value("design/propertiesCollapsed", false).toBool());
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
     viewport->designPickFacesOnly = [this] {
@@ -887,7 +899,7 @@ void Shell::layoutDesignOverlays()
     auto status=findChild<QLabel *>("sketchStatusChip");
     if(designStartCard) {
         auto chooser=viewportCentre->findChild<QWidget *>("sketchPlaneChooser");
-        designStartCard->setVisible(!designStartCard->dismissed()&&!designFacts().hasContent&&sketchEditing.isEmpty()&&
+        designStartCard->setVisible(!designStartCard->dismissed()&&!designFacts().hasContent&&design.references.isEmpty()&&sketchEditing.isEmpty()&&
             !(chooser&&chooser->isVisible())&&!(commandDialog&&commandDialog->isVisible()));
         if(designStartCard->isVisible())designStartCard->raise();
     }
