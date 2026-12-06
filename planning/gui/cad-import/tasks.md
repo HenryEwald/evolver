@@ -581,3 +581,74 @@ this plan plus `--verify-design-commands`, `--verify-design-workspace`,
 `planning/gui/validation/cad-import/checks.txt`; update
 `planning/gui/STATUS.md`; copy all changed executables to `bin/` with
 `cmp`.
+
+## Phase W: Windows verification (added 2026-12-06)
+
+The cards above were first built in a Linux cloud session with no Windows
+kit (user direction, 2026-12-06). There each card was compiled and its
+pure-logic unit suites run against the system Qt 6.4.2 (and OCCT 7.6.3 for
+the helper) through a scratch harness that relaxes only the Qt version
+check; nothing ran in a real Windows window, no engine gate ran on the
+pinned engine build, and nothing was copied to `bin/`. Each card's commit
+lists its pending Windows checks under "Windows pending". Phase W closes
+them. Run it on the user's Windows machine, in order, one commit per task.
+
+Linux baseline: 28 gui-unit checks fail on Linux at the plan commit
+(652b2875) before any card, all byte-exact emission or template SHA-256 pins
+(`fluidSiEmissionCompatibility`, `generatorGradient`,
+`fluidZeroVaneEquivalence` and related). They are platform number-formatting
+differences, not card regressions; on Windows the same checks must pass.
+
+### Task W1: Pinned-kit build and full unit suite
+
+Tier A. Build `evolver-gui`, `evolver-gui-unit` and `evolver-mcp` with the
+pinned kit (`gui/README.md` "Pinned Windows kit"), build log to a file, no
+new warnings in `gui/cad/` or the D-259 changes of `gui/fluid/`. Fix any
+Qt 6.4 to 6.8 or GCC 13 to MinGW 13.1 difference found (the Linux pass used
+system GCC). Run `ctest --test-dir <gui build> -R gui-unit
+--output-on-failure`: every suite passes, including the 28 Linux-only
+failures above and every D-259 suite (`designReferences*`, mesh readers,
+DXF, cache, fit, recognise, patch geometry, sections, curve fit, booleans,
+body conversion). Record counts in
+`planning/gui/validation/cad-import/w1/checks.txt`.
+
+### Task W2: Real-window routes
+
+Tier A. Run every D-259 route with real windows off the desktop
+(`-qwindowgeometry 1600x960+-4000+-4000`, never `-platform offscreen`):
+`--verify-cad-import`, `--verify-cad-convert`, `--verify-cad-section`,
+`--verify-design-booleans`, `--verify-cad-body`, `--verify-design-modify`,
+`--verify-cad-reimport`, then `regressions.ps1 -Routes` for
+`--verify-design-commands`, `--verify-design-workspace` and
+`--verify-fluid-templates`. Review the 100% and 200% captures against the
+mockup. Fix route or UI faults in a commit per route; anything outside
+D-259 goes to the fix ledger.
+
+### Task W3: OCCT 7.8.1 and the helper
+
+Tier B. Task 11's recipe with the pinned MinGW 13.1 kit. Build
+`evolver-cadimport` with `EVOLVER_WITH_OCCT=ON`; run the helper tests and
+`--make-fixtures`, and confirm the committed STEP and IGES fixtures match
+(the Linux pass generated them with OCCT 7.6.3; regenerate and commit if
+7.8.1 writes different bytes, and recheck their readings). If OCCT does not
+build, record the exact error and leave STEP and IGES disabled.
+
+### Task W4: Physics gates on the engine
+
+Tier A. Run G-CAD1 (STL and STEP halves), G-CAD2 and G-CAD3 (plan 6)
+against the TDM-GCC 10.3 engine and a fresh CLI replay at 1e-12 relative
+energy. Fix tolerances at the first run. Evidence in
+`planning/gui/validation/cad-import/g-cad1/`, `g-cad2/`, `g-cad3/`.
+
+### Task W5: Packaging and bin/
+
+Tier C. Task 13 on Windows: optional component, package hashes,
+`--verify-package` with and without it. Copy every changed executable
+(`evolver-gui.exe`, `evolver-gui-unit.exe`, `evolver-mcp.exe`,
+`evolver-cadimport.exe`, OCCT DLLs) to `bin/` and verify each with `cmp`.
+
+### Task W6: Close out
+
+Tier C. Rerun the Task 30 matrix on the final build, update
+`planning/gui/validation/cad-import/checks.txt` and `planning/gui/STATUS.md`,
+and mark each card's Windows pending list closed.

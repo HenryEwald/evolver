@@ -263,7 +263,16 @@ file ──► reader ───────────────────�
 | C7 | Combine, Split, Pattern and Mirror, Shell and offset | 24-27 | unit tests; `--verify-design-modify` |
 | C8 | Re-import and links | 28 | `--verify-cad-reimport` |
 | C9 | MCP tools, guides, user guide, validation, STATUS | 29-30 | MCP tests; affected routes; `bin/` current |
+| W | Windows verification of work built on Linux: pinned-kit builds, unit suites, real-window routes, OCCT 7.8.1 helper, engine gates, `bin/` | W1-W6 | every gate of C1-C9 on the pinned kit |
 | C10 | Later: level-set fit for freeform faces; 3MF | — | separate plan |
+
+Cards run on Linux first (2026-12-06, user direction): each card is
+implemented, compiled and unit-tested there against the system Qt 6.4 and
+OCCT 7.6 in a scratch harness, and committed with its Windows checks
+listed as pending. Phase W then runs everything the Linux pass could not:
+the pinned Qt 6.8.3 / MinGW 13.1 build, real-window routes, the OCCT 7.8.1
+helper, engine runs for the physics gates and the `bin/` copies. A card is
+done only when its Phase W row passes.
 
 Checkpoints for user approval: after Task 10 (import a mesh and get a
 working wall end to end), after Task 20 (ports cut through a wall and
