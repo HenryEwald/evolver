@@ -1,5 +1,9 @@
 # Integrated GUI implementation status
 
+Revolve offers Global X, Global Y, and Global Z through the design origin
+in the Axis dropdown and Properties. The selected axis must lie in the sketch
+plane. [Windows validation](validation/revolve-global-axes/checks.txt).
+
 The Revolve Axis dropdown lists lines from the source sketch and named
 construction axes. Pick in view still accepts a sketch line from the viewport.
 [Windows validation](validation/revolve-axis/checks.txt).

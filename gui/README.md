@@ -1665,7 +1665,9 @@ Finish sketch, select a closed profile, then Create > Extrude or Revolve.
 Accepting a feature keeps the preview camera, including the first feature.
 Extrude has a distance expression and a symmetric option. Revolve has an axis
 line and an angle in (0,360], with planar end caps for partial angles. Choose a
-source-sketch line or named construction axis from the Axis dropdown. Use
+global X, Y, or Z axis, a source-sketch line, or a named construction axis
+from the Axis dropdown. A global axis passes through the design origin and
+must lie in the sketch plane. Use
 Pick in view to click a source-sketch line in the viewport. The selected sketch
 line is highlighted. Properties describes lines by geometry.
 With Move or Rotate open, gizmo drags update the dialog fields and preview;

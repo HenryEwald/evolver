@@ -383,6 +383,26 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
             check(proposal && proposal->features.last().axisEntity == 5 && v.designAxisHighlights.size() == 1,
                   "the Axis dropdown restores a valid preview about the second construction line");
             previewPure(b, "Revolve axis dropdown");
+            auto chooseAxis = [&](const QString &label) {
+                auto combo = shell.commandDialog->findChild<QComboBox *>("commandField_axis_source");
+                const int index = combo ? combo->findText(label) : -1;
+                check(index >= 0, label + " appears in the Axis dropdown");
+                if (index < 0)
+                    return;
+                QTest::keyClick(combo, Qt::Key_Home);
+                for (int i = 0; i < index; ++i)
+                    QTest::keyClick(combo, Qt::Key_Down);
+                QTest::qWait(100);
+            };
+            chooseAxis("Global X");
+            check(shell.commandDialog->session().proposed(nullptr).has_value(), "Global X previews on an XY sketch");
+            chooseAxis("Global Y");
+            check(shell.commandDialog->session().proposed(nullptr).has_value(), "Global Y previews on an XY sketch");
+            chooseAxis("Global Z");
+            QString why;
+            check(!shell.commandDialog->session().proposed(&why) && why.contains("Global Z axis must lie in the sketch plane"),
+                  "Global Z explains why it cannot revolve this XY sketch");
+            check(unchanged(b), "global axis selections leave document and Undo unchanged");
             dialogButton("commandDialogCancel");
             restored(b, "Revolve axis Cancel");
         }

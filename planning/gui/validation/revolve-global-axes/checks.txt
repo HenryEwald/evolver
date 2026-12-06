@@ -1,0 +1,24 @@
+Global Revolve axes, Windows, 2026-12-05
+
+Built the GUI and unit runner with Qt 6.8.3 and MinGW-w64 GCC 13.1.0.
+Built the native 2.70a engine and CLI with TDM-GCC 10.3.0. CLI cube smoke
+passed, with energy decreasing from 6 to 4.90465376266204.
+
+Design Commands passed at 100% (316 checks), 150% (314), and 200% (314).
+The real dropdown previewed Global X and Global Y on an XY sketch and
+explained why Global Z was unavailable for that sketch. Preview selections
+left the design and Undo state intact. Design Interaction passed 120/120.
+
+Focused GUI suites passed 299 assertions across commandWiring, commandSession,
+designCommandModel, designCommandHandles, and designSketchDisplay. Global X,
+Y, and Z produced positive-volume solids on compatible sketches after a
+save and reload. No design construction-axis record was needed.
+
+Copied the verified GUI to bin/evolver-gui.exe. SHA-256
+  33d2a41f38d065983b2febf6fd5eb5e935ffad17a7cb9844a9e1917d6ed2c01e
+
+Built the MCP server and Windows 2.70a installer. Installer SHA-256
+  5566cab48997fc9631416f8277576f9115b6f2852c9654066d7cc6b89f5ac0f1
+All 203 staged manifest hashes matched. Staged package smoke passed 22/22
+with a system-only PATH and no EVOLVERPATH. The existing Windows installation
+was left in place. Source diff and validation link checks passed.

@@ -160,9 +160,9 @@ UNIT_SUITE(commandWiring) {
         bool listed = false;
         for (const auto &f : commandFields(CommandKind::Revolve, d, *r)) {
             if (f.key == "axis_source")
-                listed = f.type == CommandField::Choice && f.choices == QStringList({ "Sketch line", "Spin" }) && f.value == "Sketch line";
+                listed = f.type == CommandField::Choice && f.choices == QStringList({ "Sketch line", "Global X", "Global Y", "Global Z", "Spin" }) && f.value == "Sketch line";
         }
-        u.check(listed, "Revolve lists the sketch line and each construction axis");
+        u.check(listed, "Revolve lists the sketch line, global axes, and named construction axis");
         auto byLine = applyCommand(d, CommandKind::Revolve, {}, *r, &why);
         u.check(byLine && byLine->features.last().axisEntity == 4 && byLine->features.last().axisRef.isEmpty(), "Sketch line maps to the construction line");
         auto byAxis = applyCommand(d, CommandKind::Revolve, { { "axis_source", "Spin" } }, *r, &why);

@@ -453,19 +453,32 @@ void Shell::renderDesign()
             });
             auto axis = new QComboBox;
             axis->setObjectName("designRevolveAxis");
+            for (const auto &global : Fluid::globalRevolveAxes())
+                axis->addItem(global.name, global.id);
+            for (const auto &named : design.axes)
+                axis->addItem(named.name, named.id);
             for (const auto &sketch : design.sketches)
                 if (sketch.id == f->sketch)
                     for (const auto &entity : sketch.entities)
                         if (entity.kind == Fluid::EntityKind::Line)
                             axis->addItem(Fluid::sketchLineDescription(sketch, entity.id), entity.id);
-            axis->setCurrentIndex(axis->findData(f->axisEntity));
+            const QVariant current = f->axisEntity >= 0 ? QVariant(f->axisEntity) : QVariant(f->axisRef);
+            axis->setCurrentIndex(axis->findData(current));
             form->addRow("Axis", axis);
-            connect(axis, &QComboBox::activated, this, [this, axis, selected](int i) {
+            connect(axis, &QComboBox::activated, this, [this, axis, selected, current](int i) {
                 auto after = design;
                 for (auto &x : after.features)
                     if (x.id == selected) {
-                        x.axisEntity = axis->itemData(i).toInt();
-                        x.axisRef.clear();
+                        const auto choice = axis->itemData(i);
+                        const bool isLine = choice.typeId() == QMetaType::Int;
+                        x.axisEntity = isLine ? choice.toInt() : -1;
+                        x.axisRef = isLine ? Fluid::Id() : choice.toString();
+                        QStringList errors;
+                        if (!Fluid::sketchSolid(after, x, Fluid::Evaluator(after), &errors)) {
+                            axis->setCurrentIndex(axis->findData(current));
+                            notify(errors.join('\n'));
+                            return;
+                        }
                     }
                 applyDesignEdit(after, "Revolve axis");
             });

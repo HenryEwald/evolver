@@ -14,6 +14,16 @@ struct DimSpec {
     QString key, label, value;
 };
 const QString sketchLineChoice = "Sketch line";
+QString globalAxisLabel(const FluidDesign &d, const ConstructionAxis &axis)
+{
+    QString label = axis.name;
+    QStringList names;
+    for (const auto &named : d.axes)
+        names.append(named.name);
+    while (names.contains(label))
+        label += " (built-in)";
+    return label;
+}
 QString kindLabel(CommandKind kind)
 {
     switch (kind) {
@@ -191,6 +201,18 @@ QString commandLabel(CommandKind kind)
     return kindLabel(kind);
 }
 
+Id revolveAxisRef(const FluidDesign &d, const QString &choice)
+{
+    for (const auto &axis : globalRevolveAxes())
+        if (globalAxisLabel(d, axis) == choice)
+            return axis.id;
+    Id ref;
+    for (const auto &axis : d.axes)
+        if (axis.name == choice)
+            ref = axis.id;
+    return ref;
+}
+
 QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, const CommandContext &c)
 {
     QVector<Field> out;
@@ -235,17 +257,25 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
             const int axisEntity = pickedAxis || !e ? c.axisEntity : e->axisEntity;
             const Id ref = pickedAxis || !e ? c.axisRef : e->axisRef;
             const bool refAxis = axisEntity < 0 && !ref.isEmpty();
-            const auto *axis = byId(d.axes, ref);
-            // The sketch's construction line, or any construction axis of the design by name.
+            const auto *axis = revolveAxis(d, ref);
             QStringList axisChoices = { sketchLineChoice };
+            QString axisLabel;
+            for (const auto &global : globalRevolveAxes()) {
+                const QString label = globalAxisLabel(d, global);
+                axisChoices.append(label);
+                if (refAxis && axis == &global)
+                    axisLabel = label;
+            }
             for (const auto &a : d.axes) {
                 axisChoices.append(a.name);
+                if (refAxis && axis == &a)
+                    axisLabel = a.name;
             }
-            QString axisLabel = refAxis && axis ? axis->name : QString();
+            const QString choice = axisLabel.isEmpty() ? sketchLineChoice : axisLabel;
             const auto *source = byId(d.sketches, sketch);
             if (!refAxis && source)
                 axisLabel = sketchLineDescription(*source, axisEntity).section(", ", 1);
-            out.append(field("axis_source", "Axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
+            out.append(field("axis_source", "Axis", choice, Field::Choice, axisChoices));
             out.append(field("axis", "Pick in view", axisLabel, Field::Selection));
             const QStringList representations = wallRepresentationKeys();
             const QStringList choices = wallRepresentationLabels(isSplineSketch(d, sketch));
@@ -420,14 +450,7 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         if (representation.isEmpty())
             return refuse(why, "Unknown wall representation");
         f.wallSurface = representation;
-        // The Axis choice: a construction axis by name, or the sketch's construction line.
-        const QString choice = v.get("axis_source");
-        f.axisRef = Id();
-        for (const auto &a : d.axes) {
-            if (a.name == choice) {
-                f.axisRef = a.id;
-            }
-        }
+        f.axisRef = revolveAxisRef(d, v.get("axis_source"));
         if (!f.axisRef.isEmpty()) {
             f.axisEntity = -1;
         } else {
@@ -547,7 +570,7 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         if (f.axisEntity < 0 && f.axisRef.isEmpty()) {
             return refuse(why, "Choose a revolve axis");
         }
-        if (f.axisEntity < 0 && !byId(d.axes, f.axisRef)) {
+        if (f.axisEntity < 0 && !revolveAxis(d, f.axisRef)) {
             return refuse(why, "The construction axis no longer exists");
         }
     }
