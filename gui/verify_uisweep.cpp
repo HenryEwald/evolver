@@ -66,6 +66,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPointer>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QRegularExpression>
@@ -244,8 +245,10 @@ public:
     {
         auto e=engine();
         if(!e || e->failed || e->finished) return true;
-        if(e->inputContext()=="file_name") return true;
-        return e->ready && !e->busy() && e->inputContext().isEmpty();
+        // Waiting at any prompt (file_name, graphics, a menu) is settled: the
+        // engine is asking the user, not working.
+        if(!e->inputContext().isEmpty()) return true;
+        return e->ready && !e->busy();
     }
     bool modelPresent() const { auto e=engine(); return e && e->stateValues.value("model_present").toBool(); }
 
@@ -461,6 +464,10 @@ public:
         for(const auto &m : o.malformed) problems << "malformed: "+m;
         for(const auto &b : o.bypassed) problems << "bypassed Shell::dispatch: "+b;
         if(o.engineState=="busy") problems << "engine stuck busy";
+        // Every swept control runs with its form defaults (small counts), so
+        // one that keeps the engine busy for 20 s and needs Stop has left the
+        // engine waiting on something the user cannot see.
+        else if(o.notes.contains("still busy after 20 s; Stop requested")) problems << "engine busy 20 s until Stop";
         if(!o.sent.isEmpty()) detail << "sent "+QString::number(o.sent.size())+": "+o.sent.first().left(60);
         if(!o.opened.isEmpty()) detail << "opened "+o.opened.join(", ").left(200);
         if(!o.urls.isEmpty()) detail << "external URL trapped: "+o.urls.join(", ").left(120);
@@ -468,6 +475,14 @@ public:
         if(o.engineState.startsWith("prompt:")) detail << "left engine at "+o.engineState;
         detail << o.notes;
         row(problems.isEmpty()?"PASS":"FAIL",id,(problems+detail).join("; "));
+        // Triage evidence: the console's last lines after a failing control.
+        if(!problems.isEmpty() && shell.transcript) {
+            QFile f(out.filePath("failures.txt"));
+            if(f.open(QIODevice::Append|QIODevice::Text)) {
+                const auto lines=shell.transcript->toPlainText().split('\n');
+                f.write(("== "+state+" "+id+"\n"+lines.mid(qMax(0,lines.size()-14)).join('\n')+"\n").toUtf8());
+            }
+        }
     }
 
     // Triage aids: EVOLVER_UI_SWEEP_ONLY limits the sweep to controls whose
