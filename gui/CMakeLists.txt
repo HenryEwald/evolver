@@ -198,6 +198,10 @@ qt_add_resources(evolver-gui-unit fluid-templates-unit PREFIX "/fluid" BASE flui
 # The pre-R7 .evfd templates, kept as test data: each .fe template must yield the same design.
 file(GLOB EVOLVER_OLD_TEMPLATES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/old-templates/*.evfd)
 qt_add_resources(evolver-gui-unit old-templates-unit PREFIX "/" BASE tests/data FILES ${EVOLVER_OLD_TEMPLATES})
+# D-259: CAD import readers, healing and fixtures (scripts/cad/make-mesh-fixtures.py).
+target_sources(evolver-gui-unit PRIVATE cad/trimesh.cpp cad/meshreaders.cpp tests/test_meshreaders.cpp)
+file(GLOB EVOLVER_CAD_FIXTURES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/cad/*.stl tests/data/cad/*.obj tests/data/cad/*.ply tests/data/cad/*.dxf)
+qt_add_resources(evolver-gui-unit cad-fixtures-unit PREFIX "/" BASE tests/data FILES ${EVOLVER_CAD_FIXTURES})
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)
