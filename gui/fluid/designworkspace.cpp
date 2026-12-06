@@ -754,7 +754,12 @@ void Shell::buildDesignWorkspace()
             });
         }
     }
-    designUndo.setClean();
+    // A fresh workspace starts clean. Edits made before it was first built
+    // (a Design action, an agent or a tutorial) stay unsaved: marking them
+    // clean let the shared-datafile sync replace the edited design without
+    // asking (syncDesignDatafile only protects an unclean document).
+    if (designUndo.count() == 0)
+        designUndo.setClean();
     renderDesign();
     propertiesDock->hide();
     QMenu *file = nullptr;
