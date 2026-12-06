@@ -1069,7 +1069,11 @@ void reset_skeleton()
   EXTRAS(VERTEX)[V_FORCE_ATTR].array_spec.flags |= FIXED_SIZE_ARRAY;
 
   add_attribute(VERTEX,"v_velocity",REAL_TYPE,1,NULL,0,NULL,MPI_NO_PROPAGATE);
-  EXTRAS(VERTEX)[V_VELOCITY_ATTR].flags |= READ_ONLY_ATTR;
+  /* Fork: __velocity stays writable, as in 2.30c.  2.70a marked it
+     read-only, but `move` (move_vertices, iterate.c) moves along
+     __velocity, and the documented way to move along a Hessian eigenvector
+     is to copy __force (where hessian_exit stores it) into __velocity and
+     `move`.  With the flag that is ERROR 3017. */
   EXTRAS(VERTEX)[V_VELOCITY_ATTR].array_spec.flags |= FIXED_SIZE_ARRAY;
 
   add_attribute(VERTEX,"v_constraint_list",INTEGER_TYPE,1,NULL,0,NULL,MPI_NO_PROPAGATE);

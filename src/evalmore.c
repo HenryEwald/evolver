@@ -3711,21 +3711,25 @@ void more_other_stuff(
       break;
 
     case MOVE_NODE:
+      { /* Fork: keep the step; move_vertices() evaluates expressions that
+           reuse the popped stack slot the message used to print. */
+         REAL move_step = *(stacktop--);
          calc_all_grads(CALC_VOLGRADS);
-         move_vertices(ACTUAL_MOVE,*(stacktop--));
+         move_vertices(ACTUAL_MOVE,move_step);
          vgrad_end();
 #ifdef FLOAT128
          sprintf(msg,"1.  energy: %*.*Qg  stepsize: %g\n",DWIDTH,DPREC,
-            web.total_energy,(DOUBLE)stacktop[1]);
+            web.total_energy,(DOUBLE)move_step);
 #elif defined(LONGDOUBLE)
          sprintf(msg,"1.  energy: %*.*Lg  stepsize: %g\n",DWIDTH,DPREC,
-            web.total_energy,(DOUBLE)stacktop[1]);
+            web.total_energy,(DOUBLE)move_step);
 #else
          sprintf(msg,"1. %s: %17.15g energy: %17.15g  stepsize: %g\n",
-            areaname,web.total_area,web.total_energy,stacktop[1]);
+            areaname,web.total_area,web.total_energy,move_step);
 #endif 
          outstring(msg);
          update_display();
+      }
          break;
 
     case EIGENPROBE_NODE:
