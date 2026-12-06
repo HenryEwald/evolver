@@ -375,6 +375,12 @@ void Shell::renderAnalysis()
     qchoice->setEnabled(!quantities.isEmpty()); mchoice->setEnabled(methods>0);
     persistentControl<QPushButton *>("analysisQuantityApply")->setEnabled(!quantities.isEmpty());
     persistentControl<QPushButton *>("analysisMethodApply")->setEnabled(methods>0);
+    // A disabled control names its condition (UI sweep).
+    const QString noQuantities=!have?"No model state published":"The model has no named quantities";
+    const QString noMethods=!have?"No model state published":"The model has no attached method instances";
+    persistentControl<QPushButton *>("analysisQuantityApply")->setToolTip(quantities.isEmpty()?noQuantities:QString());
+    persistentControl<QPushButton *>("analysisMethodApply")->setToolTip(methods>0?QString():noMethods);
+    qchoice->setToolTip(quantities.isEmpty()?noQuantities:QString()); mchoice->setToolTip(methods>0?QString():noMethods);
 
     const auto so=secondOrder(engine);
     persistentControl<QLabel *>("analysisFactorizer")->setText(so.isEmpty()?"Factorizer: unknown":
