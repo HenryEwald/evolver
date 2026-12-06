@@ -5751,7 +5751,8 @@ except the zero vane pays that cost without using it.
   unchanged, so Results, reports, `results_get`, sweeps, critical fill and
   regime maps read the same names, with absent zero terms read as 0.
 - **Unchanged.** Protocol v1, the design format, actions and the engine.
-  Template bytes change for templates 01-13; 14 and 15 (zero vane) and 16
+  Template bytes change for templates 01-13; 14 (catenoid film, no gravity or
+  tension-update energy), 15 (zero vane) and 16
   and 17 (runtime parameter `th`) keep the general form and their bytes.
   The SHA256 pins and SI fixtures are refreshed on the pinned kit. The
   boundary-representation wall integrands and the information-only

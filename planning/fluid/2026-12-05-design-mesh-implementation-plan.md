@@ -240,7 +240,7 @@ timing per-step cost. Keep a general-form reference for each specialization.
     `c*(lin)^2` for a general vector);
   * no gravity at zero Bond, and no wall correction that is identically zero;
   * no `tension_update_`/`update_tension_`.
-* **General form** is unchanged for every other design. Zero vane (14, 15)
+* **General form** is unchanged for every other design. The film (14), zero vane (15)
   and the runtime-`th` templates (16, 17) keep it. Templates 01-13 change
   bytes.
 * **Equivalence.** An independent script specialization of the shipped

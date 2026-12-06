@@ -35,7 +35,8 @@ Otherwise the design is *fixed* and:
 
 Parameters gx, gy, gz, `bond_*`, `tension_*` are still declared, so reports,
 Results and MCP read them unchanged. The zero-vane generator (template 15) is
-separate and unchanged. Templates 14 and 15 (zero vane) and 16 and 17
+separate and unchanged. Template 14 (catenoid film) has no gravity or tension-update
+energy. Templates 15 (zero vane) and 16 and 17
 (runtime parameter `th`) stay general. Templates 01-13 change bytes.
 
 Left general for now, and noted in D-255: the boundary-representation inline
