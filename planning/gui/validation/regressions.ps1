@@ -36,6 +36,13 @@
 param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
       [int]$Parallel=4,[string]$Summary,[int]$Retry=1,[string]$Engine='bin/evolver-engine.exe')
 $here=Split-Path -Parent $MyInvocation.MyCommand.Path
+# Qt spells a Windows drive letter in upper case (QFileInfo::absoluteFilePath),
+# and routes compare their own paths with the GUI's. A shell started in
+# "c:\..." (VS Code does this) made those comparisons fail, so the run uses
+# the upper-case spelling for PowerShell and .NET alike.
+$cwd=(Get-Location).Path
+if($cwd -cmatch '^[a-z]:'){ $cwd=$cwd.Substring(0,1).ToUpper()+$cwd.Substring(1); Set-Location -LiteralPath $cwd }
+[Environment]::CurrentDirectory=(Get-Location).Path
 $env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
 $env:EVOLVERPATH="$PWD\fe;$PWD\doc"
 $gui="$Build/gui/bin/evolver-gui.exe"
