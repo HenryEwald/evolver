@@ -77,6 +77,10 @@ void buildAgentDock(Shell &shell)
         const auto &t=Theme::tokens(Theme::current());
         for(auto tile:budgets) tile->setStyleSheet(QString("background:%1;color:%2;border:1px solid %3;border-radius:6px").arg(t.raised.name(),t.text.name(),t.border.name()));
         pause->setEnabled(connected); stop->setEnabled(connected && log.jobActive); revoke->setEnabled(shell.automation && shell.automation->listening());
+        // Disabled controls name their condition (no agent attached, no job, Automation off).
+        pause->setToolTip(connected?QString("Pause or resume the attached agent"):QString("No agent is attached"));
+        stop->setToolTip(!connected?QString("No agent is attached"):log.jobActive?QString("Stop the agent's running job"):QString("The agent has no running job"));
+        revoke->setToolTip(revoke->isEnabled()?QString("Revoke agent access and stop listening"):QString("Automation is not listening (Preferences > Automation)"));
         pause->setChecked(log.paused); pause->setText(log.paused?"Resume":"Pause");
         pauseAction->setEnabled(connected); stopAction->setEnabled(connected && log.jobActive); revokeAction->setEnabled(revoke->isEnabled());
         if(*rowsKey!=log.rowsRevision) {

@@ -362,7 +362,12 @@ Shell::Shell()
         const auto reason=viewport->sectionRefusal();
         sectionAction->setEnabled(reason.isEmpty());
         sectionAction->setToolTip(reason.isEmpty()?"Section plane: drag arrow to apply engine clipping; View > Section plane":reason);
-        for(auto choice:popup->actions())choice->setEnabled(reason.isEmpty() && viewport->sectionEnabled);
+        // A disabled choice says why: the engine refusal, or that the plane is off.
+        for(auto choice:popup->actions()) {
+            choice->setEnabled(reason.isEmpty() && viewport->sectionEnabled);
+            choice->setToolTip(!reason.isEmpty()?reason:viewport->sectionEnabled?QString():
+                               QStringLiteral("Turn Section plane on first (View > Section plane)"));
+        }
         sectionButton->setText(viewport->sectionEnabled?QString("Section plane %1").arg(viewport->presentation.sectionPlane):"Section plane");
     };
     viewport->sectionChanged();

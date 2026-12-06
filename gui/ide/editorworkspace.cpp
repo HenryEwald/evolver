@@ -2814,6 +2814,7 @@ void EditorWorkspace::refreshInspector()
     if(!inspectorText) return;
     const int i=currentIndex();
     reverseButton->setVisible(false); exploreButton->setEnabled(false);
+    exploreButton->setToolTip("Put the caret on a vertex, edge, face or body row first");
     if(i<0 || !docs[i].index || caretKey.isEmpty()) {
         inspectorText->setText("<span style='color:#8a93a0'>Put the caret on a vertex, edge, face or body row.</span>");
         return;
@@ -2865,6 +2866,8 @@ void EditorWorkspace::refreshInspector()
                           sessionDetail?sessionDetail(caretKey):QString();
     if(!session.isEmpty()) add("Session",session.toHtmlEscaped());
     exploreButton->setEnabled(inSync(i));
+    exploreButton->setToolTip(inSync(i)?QString("Select this element in the Explore viewport"):
+                              QString("The text differs from the session; Apply (F5) to bind it first"));
     QString title=word; title[0]=title[0].toUpper();
     inspectorText->setText(QString("<b>%1 %2</b> <span style='color:%3'>· line %4</span><table cellspacing='0' cellpadding='2' style='margin-top:6px'>%5</table>")
                                .arg(title).arg(label).arg(dim).arg(row.line+1).arg(rows.join(QString())));

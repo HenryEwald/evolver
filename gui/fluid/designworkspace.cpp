@@ -730,8 +730,11 @@ void Shell::buildDesignWorkspace()
         const QString prefix = back ? "Design Undo" : "Design Redo";
         auto action = new QAction(prefix, this);
         action->setObjectName(back ? "designUndo" : "designRedo");
-        action->setEnabled(back ? designUndo.canUndo() : designUndo.canRedo());
-        connect(&designUndo, back ? &QUndoStack::canUndoChanged : &QUndoStack::canRedoChanged, action, &QAction::setEnabled);
+        // A disabled step names why: nothing to undo or redo in the Design history.
+        const QString none = back ? "Nothing to undo in the Design document" : "Nothing to redo in the Design document";
+        auto enable = [action, none](bool on) { action->setEnabled(on); action->setToolTip(on ? QString() : none); };
+        enable(back ? designUndo.canUndo() : designUndo.canRedo());
+        connect(&designUndo, back ? &QUndoStack::canUndoChanged : &QUndoStack::canRedoChanged, action, enable);
         connect(&designUndo, back ? &QUndoStack::undoTextChanged : &QUndoStack::redoTextChanged, action, [action, prefix](const QString &text) {
             action->setText(text.isEmpty() ? prefix : prefix + " " + text);
         });
