@@ -2859,6 +2859,52 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
             return status;
         }
     }
+    // UI sweep: the fluid.* actions run procedures that only a generated
+    // fluid design defines (fluid/generator.cpp). On any other model
+    // fluid_solve was a syntax error and the others did nothing. The engine
+    // publishes its procedure names in `symbols` (plus `extra_symbol_names`
+    // when the list is budgeted); an engine that publishes no symbols leaves
+    // the rule unapplied rather than guessing.
+    if(action.id.startsWith("fluid.") && values.contains("symbols")) {
+        const QString needed=action.id=="fluid.solve"?"fluid_solve":
+                             action.id=="fluid.sweep"?"fluid_sweep":"fluid_report";
+        bool found=values.value("extra_symbol_names").toString().split(' ',Qt::SkipEmptyParts).contains(needed);
+        for(const auto &item : values.value("symbols").toArray())
+            found|=item.toObject().value("name").toString()==needed;
+        if(!found) {
+            status.state=Availability::Disabled;
+            status.explanation="The loaded model defines no "+needed+": apply a Design whose study "
+                "generates it (Design > Study > Apply), then run this.";
+            return status;
+        }
+    }
+    // UI sweep: with colormap on, graphgen.c asks "Enter name of colormap
+    // file" in every redraw, and the GUI redraws after every command, so each
+    // later command stopped at that prompt. The colormap file is a backend
+    // palette the integrated viewport does not use (as display.colorfile).
+    // While it is off it cannot usefully be turned on; while a datafile has
+    // it on, the control stays available so it can be turned off.
+    if(action.id=="display.colormap") {
+        const auto display=values.value("display").toObject();
+        if(display.contains("colormap") && !display.value("colormap").toBool()) {
+            status.state=Availability::Disabled;
+            status.explanation="Unavailable in the integrated viewport: colormap reads a backend colormap "
+                "file and the engine would ask for that file at every redraw.";
+            return status;
+        }
+    }
+    // UI sweep: transform_expr builds view transforms from the datafile's
+    // view transform generators; with none the engine answers "No generator".
+    if(action.id=="display.transform_expr") {
+        const auto display=values.value("display").toObject();
+        if(display.contains("transform_generator_count") &&
+           display.value("transform_generator_count").toVariant().toLongLong()==0) {
+            status.state=Availability::Disabled;
+            status.explanation="The datafile declares no view transform generators, "
+                "so there is nothing for transform_expr to compose.";
+            return status;
+        }
+    }
     if(action.id=="analysis.midv" && values.value("model_type").toString()!="quadratic") {
         status.state=Availability::Disabled;
         status.explanation="midv requires a quadratic edge (engine ERROR 2066).";
