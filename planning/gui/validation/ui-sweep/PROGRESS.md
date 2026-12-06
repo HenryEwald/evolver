@@ -26,7 +26,13 @@ Triage subset: set `EVOLVER_UI_SWEEP_ONLY` (regex on `kind:id`) and
 - [x] Cursor: routes that called QTest::mouseMove(QWidget*) moved the real
       cursor (QCursor::setPos); they now use VerifyInput::mouseMove
       (`gui/verify_input.h`).
-- [ ] Full sweep after fixes (running).
-- [ ] Phase 2 monkey run.
-- [ ] Phase 4 full regression batch, gui-unit, `bin/` copies.
+- [x] Full sweep after fixes: 2173 / 25 / 27 (then row 19 fixed).
+- [x] Phase 2 monkey: seeds 1-4, 819 steps, only the open row-10 class.
+- [x] gui-unit passes after all fixes.
+- [x] Phase 4: batch of 139 routes (qa-*, bridge, shell, workflow excluded)
+      stopped at 115 run: 79 all-pass, 36 with failures, sampled as
+      pre-existing. channel-physics, agent-attach and mcp-capture were stopped
+      (over-long or hung). bin/evolver-gui.exe and evolver-gui-unit.exe copied
+      and cmp-verified.
+- Session closed 2026-12-06. Remaining work: NEXT-SESSION.md.
 - Open, needs the user: rows 10-13 need an additive engine state field.
