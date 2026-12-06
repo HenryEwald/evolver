@@ -88,6 +88,15 @@ QJsonObject Sketch::toJson() const {
     // R5: written only when set, so earlier sketches keep their bytes.
     if (!planeRef.isEmpty())
         out["plane_ref"] = planeRef;
+    if (!source.isEmpty()) {
+        QJsonObject from;
+        if (!source.reference.isEmpty())
+            from["reference"] = source.reference;
+        from["kind"] = source.kind;
+        if (!source.plane.isEmpty())
+            from["plane"] = source.plane;
+        out["source"] = from;
+    }
     return out;
 }
 std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
@@ -99,6 +108,17 @@ std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
     if(s.id.isEmpty())return fail("missing id");
     s.offset=o["offset"].toString("0");s.faceFeature=o["face_feature"].toString();s.faceIndex=o["face_index"].toInt(-1);
     s.planeRef=o["plane_ref"].toString();
+    if (o.contains("source")) {
+        const QJsonObject from = o["source"].toObject();
+        if (!o["source"].isObject() || !from["kind"].isString())
+            return fail("malformed source (kind)");
+        for (const QString key : {"reference", "plane"})
+            if (from.contains(key) && !from[key].isString())
+                return fail("malformed source (" + key + ")");
+        s.source = {from["reference"].toString(), from["kind"].toString(), from["plane"].toString()};
+        if (!QStringList{"section", "profile", "dxf"}.contains(s.source.kind))
+            return fail("unknown source kind " + s.source.kind);
+    }
     if(s.plane==SketchPlane::Face&&(s.faceFeature.isEmpty()||s.faceIndex<0))return fail("missing face reference");
     for(const QString key:{"points","entities","constraints"})if(!o[key].isArray())return fail("malformed "+key);
     QSet<int> pointIds,entityIds,constraintIds;

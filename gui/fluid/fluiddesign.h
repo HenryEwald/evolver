@@ -14,7 +14,22 @@ struct DesignParameter { Id id; QString name, expression; bool runtime = false; 
 struct FluidSpec { Id id; QString name, tension, density, source; bool ambient = false; };   // expressions in design units
 struct InterfaceTension { Id a, b; QString tension; };
 enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve, Constraint, Obstacle };
-enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve, DomedTank, FluidShape };
+enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve, DomedTank, FluidShape,
+    Patch };                                   // D-259: one trimmed face with an exact surface (appended; order is the JSON kind list)
+// D-259: a CAD reference body. Display only: never part of evaluate(),
+// Checks, Generate or Apply. JSON "references" only when non-empty.
+struct ReferenceSource { QString path, sha256, format, units; };
+struct ReferenceBody {
+    Id id; QString name; ReferenceSource source;
+    QString up = "+z", scale = "1";
+    Vec3Expr origin; Vec3Expr rotationAxis{"0", "0", "1"}; QString rotationDegrees = "0";
+    QString cache; bool hidden = false;
+};
+// D-259: one loop of a Patch face, in design units; kinds[i] is the kind of
+// the segment that starts at points[i]: 0 line, 1 arc (through the next point).
+struct PatchLoop { QVector<Vec3Expr> points; QVector<int> kinds; };
+// D-259: the reference face a converted value came from, for re-import.
+struct FeatureLink { Id reference; QString face, key; bool isEmpty() const { return reference.isEmpty() && face.isEmpty() && key.isEmpty(); } };
 struct Feature {
     Id id; QString name; FeatureKind kind = FeatureKind::Box; Role role = Role::Liquid;
     Id fluid;                                  // Liquid and Gas
@@ -31,6 +46,13 @@ struct Feature {
     bool convex = false;                       // Wall: CONVEX gap energy
     QString wallSurface = "auto";              // Wall: auto | exact | boundary | levelset (RD-10)
     QString variableOffset;                    // Wall: design parameter name moved by virtual work, or empty
+    // D-259, each written only when non-default:
+    QVector<PatchLoop> loops;                  // Patch: outer loop first, then inner loops (holes)
+    QString operation = "new";                 // Extrude, Revolve: new | join | cut | intersect
+    QVector<Id> targets;                       // feature ids the operation applies to; empty: every touched body
+    QString rim = "seal";                      // Cut through a Wall: seal | pinned | bore
+    QString extentTo;                          // face reference for the Up to face extent
+    FeatureLink link;                          // reference face this feature was converted from
 };
 struct ConstructionPlane { Id id; QString name; QString base = "xy"; QString offset = "0"; };   // base: xy | xz | yz
 struct ConstructionAxis { Id id; QString name; Vec3Expr point; Vec3Expr direction{"0", "0", "1"}; };
@@ -74,6 +96,7 @@ public:
     QVector<Sketch> sketches;
     QVector<ConstructionPlane> planes;         // R5; JSON "planes" only when non-empty
     QVector<ConstructionAxis> axes;            // R5; JSON "axes" only when non-empty
+    QVector<ReferenceBody> references;         // D-259; JSON "references" only when non-empty
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
     Acceleration acceleration;
@@ -90,5 +113,6 @@ public:
     const FluidSpec *fluid(const Id &) const;
     const Feature *feature(const Id &) const;
     const FluidSpec *ambient() const;
+    const ReferenceBody *reference(const Id &) const;
 };
 }

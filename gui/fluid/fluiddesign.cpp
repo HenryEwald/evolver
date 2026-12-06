@@ -1,13 +1,18 @@
 #include "fluiddesign.h"
 #include "evaluator.h"
 #include <QJsonArray>
+#include <QSet>
 #include <QJsonDocument>
 #include <QCryptographicHash>
 #include <cmath>
 
 namespace Fluid {
 static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve", "constraint", "obstacle"};
-static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve", "domed_tank", "fluid_shape"};
+static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve", "domed_tank", "fluid_shape", "patch"};
+// D-259 vocabularies; the first entry of each is the default and is never written.
+static const QStringList operations{"new", "join", "cut", "intersect"};
+static const QStringList rims{"seal", "pinned", "bore"};
+static const QStringList patchSurfaces{"plane", "cylinder", "cone", "sphere", "torus"};
 static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z}}; }
 static Vec3Expr readVec(const QJsonValue &v) {
     auto o=v.toObject(); return {o["x"].toString("0"),o["y"].toString("0"),o["z"].toString("0")};
@@ -16,6 +21,115 @@ bool Acceleration::isDefault() const {
     return model.isEmpty() && body=="Earth" && mu.isEmpty() && bodyRadius.isEmpty() && altitude=="320e3" && omega.isEmpty() &&
       axis.x=="0" && axis.y=="0" && axis.z=="1" && normal.x=="0" && normal.y=="1" && normal.z=="0" &&
       cm.x=="0" && cm.y=="0" && cm.z=="0" && coefficient=="hydrostatic" && tidal=="radial";
+}
+
+// D-259: the additive feature keys. Returns the name of the bad field, or "".
+static bool isVec(const QJsonValue &v) {
+    const auto o = v.toObject();
+    return v.isObject() && o["x"].isString() && o["y"].isString() && o["z"].isString();
+}
+static QString readFeatureExtras(const QJsonObject &f, Feature *x) {
+    if (f.contains("operation")) {
+        if (!f["operation"].isString() || !operations.contains(f["operation"].toString()))
+            return "operation";
+        x->operation = f["operation"].toString();
+    }
+    if (f.contains("rim")) {
+        if (!f["rim"].isString() || !rims.contains(f["rim"].toString()))
+            return "rim";
+        x->rim = f["rim"].toString();
+    }
+    if (f.contains("extent_to")) {
+        if (!f["extent_to"].isString())
+            return "extent_to";
+        x->extentTo = f["extent_to"].toString();
+    }
+    if (f.contains("targets")) {
+        if (!f["targets"].isArray())
+            return "targets";
+        for (const auto &t : f["targets"].toArray()) {
+            if (!t.isString() || t.toString().isEmpty())
+                return "targets";
+            x->targets.append(t.toString());
+        }
+    }
+    if (f.contains("link")) {
+        const auto l = f["link"].toObject();
+        if (!f["link"].isObject() || !l["reference"].isString() || !l["face"].isString() || !l["key"].isString())
+            return "link";
+        x->link = {l["reference"].toString(), l["face"].toString(), l["key"].toString()};
+    }
+    if (f.contains("loops")) {
+        if (!f["loops"].isArray())
+            return "loops";
+        for (const auto &v : f["loops"].toArray()) {
+            const auto l = v.toObject();
+            if (!v.isObject() || !l["points"].isArray() || !l["kinds"].isArray())
+                return "loops";
+            PatchLoop loop;
+            for (const auto &p : l["points"].toArray()) {
+                if (!isVec(p))
+                    return "loops (points)";
+                loop.points.append(readVec(p));
+            }
+            for (const auto &k : l["kinds"].toArray()) {
+                if (!k.isDouble() || (k.toDouble() != 0 && k.toDouble() != 1))
+                    return "loops (kinds)";
+                loop.kinds.append(k.toInt());
+            }
+            if (loop.points.size() < 2 || loop.kinds.size() != loop.points.size())
+                return "loops (shape)";
+            x->loops.append(loop);
+        }
+    }
+    if (x->kind == FeatureKind::Patch) {
+        if (!patchSurfaces.contains(x->dims.value("surface")))
+            return "surface";
+        if (x->loops.isEmpty())
+            return "loops";
+    }
+    return {};
+}
+static QString readReference(const QJsonValue &v, ReferenceBody *r) {
+    const auto o = v.toObject();
+    if (!v.isObject() || !o["id"].isString() || o["id"].toString().isEmpty())
+        return "id";
+    r->id = o["id"].toString();
+    const QMap<QString, QString *> text{{"name", &r->name}, {"up", &r->up}, {"scale", &r->scale},
+        {"rotation_degrees", &r->rotationDegrees}, {"cache", &r->cache}};
+    for (auto i = text.cbegin(); i != text.cend(); ++i) {
+        if (!o.contains(i.key()))
+            continue;
+        if (!o[i.key()].isString())
+            return i.key();
+        *i.value() = o[i.key()].toString();
+    }
+    if (!QStringList{"+x", "-x", "+y", "-y", "+z", "-z"}.contains(r->up))
+        return "up";
+    const auto source = o["source"].toObject();
+    if (!o["source"].isObject())
+        return "source";
+    for (const QString key : {"path", "sha256", "format", "units"})
+        if (!source[key].isString())
+            return "source." + key;
+    r->source = {source["path"].toString(), source["sha256"].toString(), source["format"].toString(), source["units"].toString()};
+    const auto triple = [&](const QString &key, Vec3Expr *out) -> bool {
+        if (!o.contains(key))
+            return true;
+        const auto a = o[key].toArray();
+        if (!o[key].isArray() || a.size() != 3 || !a[0].isString() || !a[1].isString() || !a[2].isString())
+            return false;
+        *out = {a[0].toString(), a[1].toString(), a[2].toString()};
+        return true;
+    };
+    if (!triple("origin", &r->origin))
+        return "origin";
+    if (!triple("rotation_axis", &r->rotationAxis))
+        return "rotation_axis";
+    if (o.contains("hidden") && !o["hidden"].isBool())
+        return "hidden";
+    r->hidden = o["hidden"].toBool();
+    return {};
 }
 FluidDesign FluidDesign::empty() {
     FluidDesign d; d.id=Authoring::newAuthorId(); d.name="Untitled design";
@@ -60,6 +174,33 @@ QJsonObject FluidDesign::toJson() const {
             feature["fixed"] = true;
         if (f.wallSurface != "auto")
             feature["wall_surface"] = f.wallSurface;
+        // D-259: written only when non-default, so earlier features keep their bytes.
+        if (!f.loops.isEmpty()) {
+            QJsonArray loopsJson;
+            for (const auto &loop : f.loops) {
+                QJsonArray points, segmentKinds;
+                for (const auto &p : loop.points)
+                    points.append(vec(p));
+                for (int k : loop.kinds)
+                    segmentKinds.append(k);
+                loopsJson.append(QJsonObject{{"points", points}, {"kinds", segmentKinds}});
+            }
+            feature["loops"] = loopsJson;
+        }
+        if (f.operation != "new")
+            feature["operation"] = f.operation;
+        if (!f.targets.isEmpty()) {
+            QJsonArray targetsJson;
+            for (const auto &t : f.targets)
+                targetsJson.append(t);
+            feature["targets"] = targetsJson;
+        }
+        if (f.rim != "seal")
+            feature["rim"] = f.rim;
+        if (!f.extentTo.isEmpty())
+            feature["extent_to"] = f.extentTo;
+        if (!f.link.isEmpty())
+            feature["link"] = QJsonObject{{"reference", f.link.reference}, {"face", f.link.face}, {"key", f.link.key}};
         featuresJson.append(feature);
     }
     for(const auto &s:sketches) ss.append(s.toJson());
@@ -149,6 +290,18 @@ QJsonObject FluidDesign::toJson() const {
         for(const auto &a:axes)array.append(QJsonObject{{"id",a.id},{"name",a.name},{"point",vec(a.point)},{"direction",vec(a.direction)}});
         out["axes"]=array;
     }
+    if (!references.isEmpty()) {
+        QJsonArray array;
+        for (const auto &r : references) {
+            QJsonObject source{{"path", r.source.path}, {"sha256", r.source.sha256}, {"format", r.source.format}, {"units", r.source.units}};
+            QJsonObject reference{{"id", r.id}, {"name", r.name}, {"source", source}, {"up", r.up}, {"scale", r.scale},
+                {"origin", QJsonArray{r.origin.x, r.origin.y, r.origin.z}},
+                {"rotation_axis", QJsonArray{r.rotationAxis.x, r.rotationAxis.y, r.rotationAxis.z}},
+                {"rotation_degrees", r.rotationDegrees}, {"cache", r.cache}, {"hidden", r.hidden}};
+            array.append(reference);
+        }
+        out["references"] = array;
+    }
     return out;
 }
 std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *error) {
@@ -202,7 +355,10 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         x.wallSurface = f["wall_surface"].toString("auto");
         if (!QStringList{"auto", "exact", "boundary", "levelset"}.contains(x.wallSurface))
             return fail("Malformed array: features (unknown wall_surface)");
-        x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();d.features.append(x);
+        x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();
+        if (const QString why = readFeatureExtras(f, &x); !why.isEmpty())
+            return fail("Malformed array: features (" + x.name + ": " + why + ")");
+        d.features.append(x);
     }
     for(const auto &v:o["sketches"].toArray()){
         QString why;auto object=v.toObject();
@@ -242,6 +398,20 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         if(a.contains("point"))axis.point=readVec(a["point"]);
         if(a.contains("direction"))axis.direction=readVec(a["direction"]);
         d.axes.append(axis);
+    }
+    if (o.contains("references")) {
+        if (!o["references"].isArray())
+            return fail("Malformed array: references");
+        QSet<QString> referenceIds;
+        for (const auto &v : o["references"].toArray()) {
+            ReferenceBody r;
+            if (const QString why = readReference(v, &r); !why.isEmpty())
+                return fail("Malformed array: references (" + why + ")");
+            if (referenceIds.contains(r.id))
+                return fail("Malformed array: references (duplicate id " + r.id + ")");
+            referenceIds.insert(r.id);
+            d.references.append(r);
+        }
     }
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     d.gravity.bond = g["bond"].toString();
@@ -330,5 +500,6 @@ QByteArray FluidDesign::serialize() const {return QJsonDocument(toJson()).toJson
 QString FluidDesign::sha256Hex() const {return QString::fromLatin1(QCryptographicHash::hash(serialize(),QCryptographicHash::Sha256).toHex());}
 const FluidSpec *FluidDesign::fluid(const Id &v) const {for(const auto &f:fluids)if(f.id==v)return &f;return nullptr;}
 const Feature *FluidDesign::feature(const Id &v) const {for(const auto &f:features)if(f.id==v)return &f;return nullptr;}
+const ReferenceBody *FluidDesign::reference(const Id &v) const {for(const auto &r:references)if(r.id==v)return &r;return nullptr;}
 const FluidSpec *FluidDesign::ambient() const {for(const auto &f:fluids)if(f.ambient)return &f;return nullptr;}
 }

@@ -35,10 +35,14 @@ struct SketchConstraint {
 // True when reference `index` of a constraint of this kind is a point id
 // (otherwise it is an entity id).
 bool constraintRefIsPoint(ConstraintKind, int index);
+// D-259: where a sketch came from (a reference section, profile or DXF).
+// JSON "source" only when set.
+struct SketchSource { Authoring::AuthorId reference; QString kind, plane; bool isEmpty() const { return reference.isEmpty() && kind.isEmpty() && plane.isEmpty(); } };
 struct Sketch {
     Authoring::AuthorId id; QString name; SketchPlane plane=SketchPlane::XY; QString offset="0";
     Authoring::AuthorId faceFeature; int faceIndex=-1;
     Authoring::AuthorId planeRef;        // R5: a FluidDesign construction plane id; empty when none
+    SketchSource source;                 // D-259: kind section | profile | dxf
     QVector<SketchPoint> points; QVector<SketchEntity> entities; QVector<SketchConstraint> constraints;
     QJsonObject toJson() const;
     static std::optional<Sketch> fromJson(const QJsonObject &,QString *error);

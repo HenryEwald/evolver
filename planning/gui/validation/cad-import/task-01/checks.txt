@@ -1,0 +1,19 @@
+D-259 Task 1: design model for references, patches and operations
+Platform: Linux cloud session (no Windows kit). Scratch harness: system Qt 6.4.2,
+GCC 13 (Ubuntu 24.04), real gui/CMakeLists.txt with only the Qt version check
+relaxed and four Qt-6.4 compatibility copies of unrelated sources. Linux-only;
+Windows checks pending (Phase W1).
+
+PASS designReferencesRoundTrip           11 passed, 0 failed
+PASS designReferencesDefaultsKeepBytes   15 passed, 0 failed
+PASS designReferencesRejectsBadValues    21 passed, 0 failed
+PASS fluidDesign suites unchanged (full gui-unit run below)
+
+Full evolver-gui-unit (Linux): 320 suites, 10964 passed, 28 failed.
+The 28 failures are identical at the plan commit 652b2875 before any card
+(314 suites, 10804 passed, 28 failed): byte-exact emission and template
+SHA-256 pins (fluidSiEmissionCompatibility, generatorGradient,
+fluidZeroVaneEquivalence ...), Linux number formatting. Not regressions.
+
+Windows pending: pinned-kit build and gui-unit (W1). No route in this card.
+bin/: not updated (no Windows build in this session).

@@ -76,6 +76,7 @@ if(WIN32)
     OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/app/evolver.ico")
 endif()
 target_sources(evolver-gui-unit PRIVATE tests/test_fluiddesign.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_designreferences.cpp)
 target_sources(evolver-gui PRIVATE fluid/fluiddesign.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/fluiddesign.cpp
   authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp)

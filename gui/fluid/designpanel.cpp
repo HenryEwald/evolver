@@ -74,7 +74,7 @@
 
 namespace {
 const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost","Film","Boundary curve","Constraint","Obstacle"};
-const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve","Domed tank","Fluid shape"};
+const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve","Domed tank","Fluid shape","Patch"};
 const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost","ev-film","ev-boundary-curve","ev-constraint","ev-obstacle"};
 }
 
