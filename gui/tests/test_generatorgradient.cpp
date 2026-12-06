@@ -13,20 +13,23 @@ UNIT_SUITE(generatorGradient)
     // The three signed-wall fixtures group negative coefficients for the 2.70a lexer.
     // Hashes cover the emitted bytes without the plan 2026-12-05 solve record and
     // corner blocks (legacyemission.h); fluidSolveRecord and fluidCornerWetting test those.
+    // Refreshed on the pinned Windows kit, 2026-12-05 (plan 2026-12-05 close-out):
+    // 01-13 for D-257 (fixed gravity and tension energies are specialized), and
+    // 10 also for the step-4 lens seed. 14-17 keep the general form and their pins.
     const QMap<QString,QByteArray> baseline{
-        {":/fluid/templates/01-sessile-drop.fe","d7dda06b05aeb30db0722113f00fbb7c41a10b5e6d315bd113f7a50f78ec6c18"},
-        {":/fluid/templates/02-pendant-drop.fe","a5e7fedb06112f2f6891a31b2b107a3318036bc266769c0065b3f4e65fc109ec"},
-        {":/fluid/templates/03-inclined-drop.fe","210eb643c70f140dd0b33044ca43446becee117d7a6b421a2a7c228c8c75dd44"},
-        {":/fluid/templates/04-sphere-drop.fe","f405eafce4a08fdca2e70cb7f4ca29dbe9614f0166bb0a093fe34db1e61203ec"},
-        {":/fluid/templates/05-plate-bridge.fe","1ea5d61f9405fa164e992f3424dd17b4fa225b5acdda6cd3b07a102ec9c221ed"},
-        {":/fluid/templates/06-rod-bridge.fe","023b1efe70590fad7fceee61a6a96a4037c173bbf9196377ea4dd5ade3e176bb"},
-        {":/fluid/templates/07-sphere-bridge.fe","edae9f37c4c81ed913cc4efe47f1356c4662686ce7d7fad5630e471496c75765"},
-        {":/fluid/templates/08-solder-column.fe","c28315b99666f60558a352f8985962f7235aa91bf55294c0e7c5775344124765"},
-        {":/fluid/templates/09-tank-ring.fe","0c6bc94bc6f20fba05a79cb7c1ae912f628e6b22e6cddb038ed78f4f11e0525f"},
-        {":/fluid/templates/10-two-layer.fe","3fd487217100bc5e3e4c153c1c9a6ef0a135def460929c25a13e01eddc462a67"},
-        {":/fluid/templates/11-bubble-in-drop.fe","33d3b33cbfe849e827659d70e9a398990c1ce9d96030440abd7b99a008fec364"},
-        {":/fluid/templates/12-double-bubble.fe","fdbda30d915f899d027f7c9ded74085e616c40ec3dc5e7eed5e0bf959de0f940"},
-        {":/fluid/templates/13-spline-tank.fe","0e4d8b2e21a150faaa363cde0a1a03d3ab2d40a930a0802eaf0a4cf41af5e4da"},
+        {":/fluid/templates/01-sessile-drop.fe","6e283003699de9e9e7d831f6e447c22ac1c5f1f6f9d1ad84e12cbe73284191ed"},
+        {":/fluid/templates/02-pendant-drop.fe","0a349f0a91375acc4254565d960c65f2cc21adc32ca90db1fd1f6b8bb99b7368"},
+        {":/fluid/templates/03-inclined-drop.fe","5b28b9d4546211a7147725995ccb4fa706e14c4dbc3c705e6a3153dc82059264"},
+        {":/fluid/templates/04-sphere-drop.fe","f33dd58b85fe043b6db8d8e2a59ca95348869fc878356d10c1c9fe16a543ae01"},
+        {":/fluid/templates/05-plate-bridge.fe","aede58ea5e0120b10bbca878a130206181004da4b6177a9002eb7792a5dd6d84"},
+        {":/fluid/templates/06-rod-bridge.fe","132cb8c0e006128a9ef7c6e7a80eaaa6ad13ed3f042ecdeaf09de95a586502d0"},
+        {":/fluid/templates/07-sphere-bridge.fe","7841743138c53fcfb385e24e3c477e96a48c6b932232433387cf44687b81946c"},
+        {":/fluid/templates/08-solder-column.fe","3024fa9939d64287faccc3541cf08cff61d57b893ecf52588d4ee956c23a01a7"},
+        {":/fluid/templates/09-tank-ring.fe","ad86eb4ed1a6d888a14edde3dd2a297f0f38d9aa09fb204f97ccd8f0d1df3d6d"},
+        {":/fluid/templates/10-two-layer.fe","60cc3bb33f4c4c11881dca0c003b2197b42095bd08b575e3b62f58afce9a9aed"},
+        {":/fluid/templates/11-bubble-in-drop.fe","04a59c14038ece62f8bd6190dc197afd94fd7a722d1346699b58b403fac3a70a"},
+        {":/fluid/templates/12-double-bubble.fe","4d4f286e8e31fd983d45eba4079fca05be77c818c0e5be7f6fa6ae6c06a693f4"},
+        {":/fluid/templates/13-spline-tank.fe","3c4ac48218dc8e0a01fbac0711e46cdc3bd6f45e1fe5c14ea27b8d1ce3b5d88a"},
         {":/fluid/templates/14-catenoid-film.fe","34d2805b674a78589dc6e6581e7f771f507293c5c5c92e2192539492e38a98f8"},
         {":/fluid/templates/15-zero-vane-tank.fe","e873e94c4385a549c5a83be75e06c2f3d9a4254d2731579ac72dd303d065a50b"},
         {":/fluid/templates/16-flattened-tube.fe","06c58de78aef57f616edcc4f3b403966d742319a9c8a62d86e12562ed6fc4c82"},

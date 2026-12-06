@@ -388,20 +388,25 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
     struct Fixture { QString stem, sha256; int bytes; };
     // The sphere drop, sphere bridge and tank ring baselines include parentheses
     // around the wall cross-product's negative coefficients for 2.70a.
+    // The cohort is historical (the pre-Task 8 SI designs). Refreshed on the pinned
+    // Windows kit, 2026-12-05: 01-13 change only by D-257's gravity, gravity_wall,
+    // tension_update and update_tension blocks and the facet and edge method lists
+    // (verified against a pre-step-6 build); 10 also carries the step-4 lens seed.
+    // 14 is unchanged.
     const QVector<Fixture> fixtures{
-        {"01-sessile-drop", "64a9309d0258bebcd2fd9bbb5f4423b9b8639f6829cee92e5617058ac276deac", 288036},
-        {"02-pendant-drop", "77fd10b624f486c15b8458a49e28190ce48cf2e684a06f0064367d9e0a255ed9", 249836},
-        {"03-inclined-drop", "f99c29fd9faa4f6b8d04fee14ba32b6bc6948da3d7634a7a1395d3694af9a54d", 217285},
-        {"04-sphere-drop", "0e4bf592f0ae269bb5d39e412a7500aa51655e8bf02ff568c1efd9094e3c3c77", 341494},
-        {"05-plate-bridge", "64424cb5c5bcb1aac3cc2f960ad5682dc56702c6d37e4ec100604b679bc0ca76", 444377},
-        {"06-rod-bridge", "7f4c015d7b4a14b51f37e7171f208f9a294082a883458e956469f4f1d0684127", 251696},
-        {"07-sphere-bridge", "7a0069378daac5a05f91274a78624c676e27903db2de4d4a1cff10538042ad60", 449035},
-        {"08-solder-column", "1eaee20bd8da1f05e8d5c58122cf24829a45135f4fd6fc497f8d967fe10489fc", 177158},
-        {"09-tank-ring", "8105201c323dd5a547572edc7186fdb277e97ee34641f8152058eaf966b059ac", 317763},
-        {"10-two-layer", "a14105649b43de180220686556640693c1939fa9d680a1b9c933cfcd7f052c51", 830379},
-        {"11-bubble-in-drop", "410421ae5c2361a8addfba3e6f0bc40526d3a548b1460fa16b66ca0f2c045683", 1613156},
-        {"12-double-bubble", "95311e16f61ae14058df2e90896fdb233566717ef61aef0478c14cbe2dfad4b1", 257063},
-        {"13-spline-tank", "bfd2283de8aa0a54e0e6c53633a8f2554a464240c7e5dc3021a01be36abf14b4", 476379},
+        {"01-sessile-drop", "dd5dfc36c2a2b5fba82b26d2204621e2c2fb26959ced920e4dd1755d8362b7cf", 244575},
+        {"02-pendant-drop", "77ad5d730553fc66d56519b54d9291b6f42d04e924a6b0bd1128abbc746de7be", 213020},
+        {"03-inclined-drop", "1036e45de4e63a1e22b3d97192d9d258fb98f6a2b761427076721e5d927313e5", 184270},
+        {"04-sphere-drop", "7df61a42817c3956b5e021b01a847d9001afd30248d96f0f654c1eb466591afc", 211815},
+        {"05-plate-bridge", "1d124791ea24f82d232ffd72276bb01805a6b70cc52446fc0867ff9181accc49", 388492},
+        {"06-rod-bridge", "82087699f919a49c90c50b3a092e0c939d6af828f34ce35c827fe094d31fa683", 220274},
+        {"07-sphere-bridge", "a5390901cb024932797e50bebeb2bbefd3b7b12b61ee11b1b28343d241f9ecb2", 256737},
+        {"08-solder-column", "e4620527bd6fdcce642a7c8fd2b5c5d999dbd9d771e807d6cf1eeb5510e6a501", 142784},
+        {"09-tank-ring", "ece6aa234c7c955e12e836c9b0723771310b72fab69f4d3fe6cbf56c8a36485a", 278947},
+        {"10-two-layer", "79b28e987460defbfeee72f82b712889ad339c764c1e3e3ec9b48a2ba31e7b13", 691486},
+        {"11-bubble-in-drop", "38d4cb1078f87da1bae4013c1bce2771bd4f204888ffa8faecd0fd2ee08bb1d0", 1068240},
+        {"12-double-bubble", "5cfe859f335c38e1f626722b955342121b6e886b85a97494c3df5eed2e5435dd", 165111},
+        {"13-spline-tank", "6f6528c0fe3c5448bbe9a3beb541eb412604d0d2aafcf4f1832090726b50cb73", 413282},
         {"14-catenoid-film", "d16b6386b985f59d1f0c8d173a7bf4ac88e5ae4c08b86e4a5b405b606b5008dc", 66012}
     };
     const auto library = templateLibrary();

@@ -1,0 +1,41 @@
+R10 hand reference: gates stated before measuring (phase 2, 2026-12-05)
+
+Question. Template 15 (zero vane tank, W4 ring seed, Bo 0.3 along +y,
+fill 0.8) ends its default fluid_solve at E 5.639 with the polish still
+falling. A normal-motion relax reaches E 5.574, but the seam audit flags
+vane contact. Which state, if either, is the equilibrium the template
+should report?
+
+Reference. The D-205 hand reference fe/vanetank-zero-thickness.fe (V25c
+procedures), seeds from PT2-ring-seeds.cjs, run with the TDM-GCC 10.3 CLI
+(bin/evolver.exe -p1) from scratch at fill 0.80 and Bo 0.3:
+  W4 (the ring, the template's seed) and W2 (the two-window seed).
+Each seed runs three stages on one mesh history:
+  D  gomesh, setfill(0.80), rampbond(0.3), relax 2000, polish 1500
+     (the template's default schedule);
+  S  the V25c shake (push 0.1 along +x, 30 steps) and polish 1500;
+  N  normal motion throughout, relax cap 6000 (step 5's xsolve3).
+Template 15 runs its own fluid_solve (D) and then the same N stage.
+
+Gauge check (first). The template seed and the hand W4 seed must give the
+same recalc energy to 1e-12 relative, or the energies are not comparable.
+
+Row validity (D-205 frozen row checks, PT2-ring-v25.cjs rows()):
+  facets >= 3000; no constraint or degenerate failure; edge ratio <= 10
+  and area ratio <= 100; volume error <= 1e-7; converged; chi equal to the
+  seed's (W4 0, W2 2) and no topology failure; wall = 0; collapsed = 0.
+
+Comparison tolerance (D-205 results, "Consequences"): energy within 0.5%
+relative and liquid centroid within 0.01 RD of a valid reference row.
+
+Decision rule.
+  1. A template end state is accepted only if it is within tolerance of a
+     valid hand-reference row on the same branch (W4, chi 0).
+  2. If the hand W4 run reproduces the template's states (same energies
+     within tolerance) and its rows fail the same branch checks (wall or
+     collapsed), the ring branch has no valid state at fill 0.8 on either
+     model. Then neither 5.639 nor 5.574 is a validated ring equilibrium:
+     the defect is the seed choice for this fill, not the template's
+     schedule, and the schedule is not changed (prompt item 4).
+  3. The schedule or stopping test changes only if the hand reference has
+     a valid W4 row at fill 0.8 that the template schedule fails to reach.

@@ -1,0 +1,201 @@
+Windows finalization of plan 2026-12-05 (design mesh), steps 1-6
+Pinned kit, Windows 11, 2026-12-05. Branch claude/loving-goldberg-42vj92,
+started from bfff82a9 (step-6 head bf3fa42 plus the handoff prompt).
+Raw logs, dumps, build trees and scratch drivers stay in the ignored
+build-native-final/, build-gui-final/ and two scratch worktrees.
+
+Toolchains
+- Engine and CLI: TDM-GCC 10.3.0, MinGW Makefiles, Release,
+  EVOLVER_HEADLESS=ON, EVOLVER_BUILD_ENGINE=ON (build-native-final).
+- GUI, GUI unit and MCP: Qt 6.8.3 win64_mingw, MinGW-w64 GCC 13.1.0,
+  Release, EVOLVER_BUILD_MCP=ON (build-gui-final). CMake 4.3.1.
+- cmake -P scripts/smoke.cmake: passed, smoke energy 6 -> 4.90465376266204.
+
+Phase 0. Merge origin/main (061aeee5, no rebase, no force push)
+- origin/main had 10 commits the branch lacked (one more than the prompt
+  counted). Conflicts: gui/fluid/resultspanel.cpp, planning/gui/DECISIONS.md,
+  planning/gui/STATUS.md.
+- Numbering: main had meanwhile taken D-255 (tutorial checks) and D-256
+  (Design Apply). The branch's fixed-gravity decision is renumbered D-257 in
+  DECISIONS.md and in every branch reference (generator.cpp, the
+  fixed-field tests, verify_fluidcore.cpp, doc/agent/fluid-statics.md, the
+  plan, the step-6 README, STATUS.md). Order: D-253, D-254, D-255, D-256,
+  D-257. Historical handoff prompts keep their original text.
+- resultspanel.cpp: main's D-253 roles on Check stability, plus the
+  branch's Results additions (solve outcome, stop reason, R7 angle, Restore
+  check_increase). Restore check_increase takes role command, icon
+  rotate-ccw, left-aligned like the other Results commands.
+- Unit before committing the merge: 333 suites, 11348 passed, 26 failed.
+  The 26 are exactly the expected pins: generatorGradient exact template
+  SHA256 for 01-13 (13) and fluidSiEmissionCompatibility 01-13 (13).
+  fluidZeroVaneEquivalence passes on the pinned kit.
+
+Phase 1. Windows reproduces the Linux step-6 equivalence
+- Scratch regen driver (planning/fluid/validation/mesh-audit/regen_driver.cpp)
+  built into evolver-gui-unit in a detached scratch worktree at 061aeee5, no
+  compatibility edits on Qt 6.8.3 (offscreen platform: pure generator logic).
+- regen_pairs.py 01 04 05x 10 09t; compare.py with bin/evolver.exe -p1 (only
+  the executable path and the EVOLVERPATH separator adapted for Windows).
+  Stages: A recalc, B g 20, C r; g 10.
+  01, 04, 05x, 10: total energy, every common quantity, body volume,
+    residual and pressure bit-identical (rel 0) at A, B and C. Dropped
+    quantities (gravity at zero Bond, zero wall corrections, tension
+    updates) are 0 in the general file.
+    01 C E 0.9053668822698222; 04 C E 4.3470845886858616;
+    05x C E 1.6876223340531782; 10 C E 1.9899632009130626.
+  09t (g = (0.3, 0.2, -0.93) normalized), A: total energy rel 0, worst
+    quantity rel 1.83e-15, volumes identical.
+    B energy rel 9.35e-7, pressure rel 3.6e-7; C energy rel 1.47e-6,
+    pressure rel 1.05e-6; volumes <= 1.33e-12 rel, residuals equal.
+  One-ulp controls (general file against itself with one component moved
+    one ulp):
+    gx + 1 ulp: B 8.1e-7, C 1.28e-6 (pressure 3.1e-7, 9.2e-7);
+    gz + 1 ulp: B 3.03e-7, C 4.76e-7 (pressure 1.1e-7, 3.3e-7).
+    The specialization sits at 1.15x the gx control and 3x the gz control:
+    the same order as the general form's own last-bit sensitivity, not
+    strictly inside the gx sample.
+  Fixed scale (step-6 fixedstep.cmd, m 0.001): 09t gen, spec, gx-ulp and
+    gz-ulp give identical energies at steps 0, 1, 2, 5 and 20
+    (-0.38878155425318095 at 20); pressures agree to <= 4e-15 relative.
+    The integrand and gradient are the same; the B/C spread is the
+    optimizing line search amplifying last bits, as on Linux.
+  Linux 09t (step-6 checks.txt) had B 2.44e-7, C 3.89e-7. The seed (A) is
+    identical on both platforms; the later stages differ with the libm.
+
+Phase 2. R10 (template 15) and R4
+Gates were written down before measuring: r10-gates.txt.
+- Gauge: template 15 seed and the hand reference W4 seed (PT2-ring-seeds.cjs
+  on fe/vanetank-zero-thickness.fe) both recalc to E 8.40892098970819.
+- Template 15 default fluid_solve (bin/evolver.exe -p1), reproduces Linux:
+  E 5.63929591378, 3746 facets, cap 1500, change 5.67e-6, audit failures 4:
+  edge ratio 4380, area ratio 6.9e7, unconverged, collapsed windows 2
+  (narrowest window width 1.31e-5). Volume error 1.2e-8.
+  Then normal motion, cap 6000: E 5.57930319631, 3388 facets, failures 6:
+  1 degenerate facet, area ratio 1.1e10, 12 wall vertices, 3 collapsed
+  windows (width 2.2e-6), unconverged (change 4.4e-8).
+- Hand reference at fill 0.80, Bo 0.3 (+y), V25c procedures (href.cmd):
+  stage D = relax 2000 + polish 1500 (the template schedule); S = V25c
+  shake (push 0.1 +x, 30 steps) + polish 1500; N = normal motion cap 6000.
+  W2 (two windows, chi 2), valid at every stage (all D-205 row checks pass):
+    D E 5.42022694357, liquid z -0.0282, edge 7.9, area 31.3, converged
+    S E 5.41983548479, liquid z -0.0297, edge 7.8, area 15.8, converged
+    N E 5.41985056958, liquid z -0.0297, edge 5.4, area 14.4, converged
+    Against the accepted D-205 row (Bo 0.3, fill 0.80, W2: E 5.42001,
+    liquid z -0.0289): energy within 0.004%, liquid z within 0.0008 RD.
+  W4 (the ring, the template's seed, chi 0), invalid at every stage:
+    D E 5.51028293219, wall 1, 2 collapsed windows (width 2.1e-4), area
+      ratio 1.6e5, unconverged
+    S E 5.44528994988, 2 collapsed, area ratio 1.1e5, unconverged
+    N E 5.43704239096, 2 collapsed (width 1.1e-5), area ratio 7.5e6,
+      unconverged after 6000; still falling toward the W2 energy
+      (0.31% above it), liquid z -0.0183.
+  The hand ring and the template ring diverge after the prepare step
+  (5.510 against 5.639 at D), as expected on an unstable branch, but both
+  fail the same branch checks: crossings collapse.
+- Source of the waist sliver ring (source.cmd, template 15, fluid_prepare
+  stage by stage): seed 64 facets, area ratio 5.8; after the three
+  refinements of gomesh 4096 facets, area ratio 27, no sliver; after
+  gomesh's relax(600) 3894 facets, area ratio 5.1e5, 19 slivers, all in
+  the waist ring (|z| < 0.02, rho < 0.3), waist rho_min 0.087. setfill does
+  not create it (the seed gas volume already equals the fill-0.8 target,
+  1.1729) and only moves the count between 19 and 40. So the ring forms
+  while the gas relaxes at fixed volume: the bubble's waist pinches toward
+  the axis and the vane crossings narrow. It is the geometry of the
+  collapsing ring branch, not a seed or setfill defect.
+- Decision (rule 2 of r10-gates.txt): no valid W4 state exists at fill
+  0.8, Bo 0.3, on either model. Neither 5.639 nor 5.574 is a validated
+  equilibrium, and the defect is the ring seed for this fill (D-205: the
+  bubble belongs to the two-window family at high fill), not the relax
+  schedule or stopping test. zerovanegen.cpp, its schedule and template 15
+  bytes are unchanged. Making V effective (putting the global wall
+  constraint in the edge maps, or projected raw averaging) was not
+  implemented: it would change template 15 bytes without making the ring
+  state valid. Both are recorded as deferred in the plan. The template
+  already reports the failure (FLUID_SEAM_AUDIT failures 4).
+- R4: deferred, reason recorded in the plan (step 5 showed seed volume
+  matching does not help until the stopping test is observable-based;
+  that rule needs its own gates on templates 01-13 and is a solver-policy
+  change beyond this close-out).
+- No source changed in phase 2, so the phase 1 unit run stands.
+
+Phase 3. Pinned bytes
+Regeneration: every template through the real generator (regen driver,
+REGEN_PATCH {}) from its shipped design JSON.
+Classifier (scratch refresh_template.py): lines matched after removing
+author ids and rounding numbers; shipped bytes kept wherever the numbers
+agree to 1e-12 (the shipped meshes keep their earlier-kit last bits); in
+changed runs only these are allowed:
+  D-257 blocks: method_instance / quantity lines of gravity_,
+  gravity_wall_, tension_update_, update_tension_ and their integrand,
+  continuation and separating blank lines;
+  element lines whose only change is those method references;
+  10 only: element lines of the lens seed and one provenance comment.
+Results (lines added/removed in D-257 blocks; element lines whose method
+list changed):
+  01 +3 -12, 1120   02 +6 -9, 928    03 +6 -9, 837    04 +0 -15, 1120
+  05 +6 -15, 1440   06 +6 -15, 800   07 +0 -21, 1080  08 +3 -6, 756
+  09 +6 -15, 819    11 +0 -29 (+2 blank), 7092
+  12 +0 -29 (+2 blank), 1136        13 +6 -15, 675
+  10 +9 -24, 3122, plus 1544 lens-seed element lines and 1 provenance line.
+  No disallowed change in any template. Each refreshed file equals the
+  regenerated document to 1e-12 with author ids aside, except 11's body
+  target, which keeps the shipped 1.0000000000000004 (regenerated 1).
+  Mesh coordinates, presentation bytes, design JSON, target volumes and
+  author ids are otherwise the shipped ones.
+  14, 15, 16, 17: the regenerated documents equal the shipped files (author
+  ids aside); not refreshed.
+CLI (bin/evolver.exe -p1 -x, no -q): all 17 templates load and publish a
+seed energy, e.g. 01 0.902881882575208, 10 1.98813740470316,
+15 8.40892098970819, 17 24.1244620215952.
+fluid_solve, old shipped file (general D-144 form, same mesh) against the
+refreshed file (fixed D-257 form), solve.cmd:
+  01-09, 11-13: seed energy, solved energy, facet count and every body
+  pressure bit-identical (rel 0); volume residuals <= 3.3e-16.
+    01 0.90512186376353576  02 1.2659915638403239  03 1.3356919690388098
+    04 4.208887344797243    05 1.7991336282462249  06 0.41230914291264437
+    07 0.82239416918086139  08 0.38781150712519041 09 -0.57909609494424696
+    11 5.3689250158286228   12 5.72809499380375    13 -0.16987261647378293
+  Wall time general/fixed (s, 7 runs in parallel): 01 14/8, 02 113/66,
+  03 154/90, 04 182/29, 05 99/53, 06 4/2, 07 14/2, 08 6/3, 09 167/89,
+  11 60/14, 12 62/12, 13 72/52.
+  10: the old file has the stacked seed, so the general reference is the
+  regenerated pair on the lens mesh: gen and spec solve to
+  1.9895801833992457 (rel 0, 12488 facets); the refreshed 10 solves to
+  1.9895801833992435 (1.1e-15). Step 4 reference at R1 1.98958018.
+SI cohort (historical, the pre-Task 8 SI designs):
+  A pre-step-6 build (detached scratch at 53ce6b3, same kit) reproduces the
+  frozen fixtures for 01-09 and 11-14; only 10 differs (step-4 lens seed).
+  Its SI emission against the current one, same classifier: 01-13 change
+  only by D-257 blocks and element method lists; 14 is byte-identical.
+  New fixtures (bytes, SHA-256):
+    01 244575 dd5dfc36c2a2b5fba82b26d2204621e2c2fb26959ced920e4dd1755d8362b7cf
+    02 213020 77ad5d730553fc66d56519b54d9291b6f42d04e924a6b0bd1128abbc746de7be
+    03 184270 1036e45de4e63a1e22b3d97192d9d258fb98f6a2b761427076721e5d927313e5
+    04 211815 7df61a42817c3956b5e021b01a847d9001afd30248d96f0f654c1eb466591afc
+    05 388492 1d124791ea24f82d232ffd72276bb01805a6b70cc52446fc0867ff9181accc49
+    06 220274 82087699f919a49c90c50b3a092e0c939d6af828f34ce35c827fe094d31fa683
+    07 256737 a5390901cb024932797e50bebeb2bbefd3b7b12b61ee11b1b28343d241f9ecb2
+    08 142784 e4620527bd6fdcce642a7c8fd2b5c5d999dbd9d771e807d6cf1eeb5510e6a501
+    09 278947 ece6aa234c7c955e12e836c9b0723771310b72fab69f4d3fe6cbf56c8a36485a
+    10 691486 79b28e987460defbfeee72f82b712889ad339c764c1e3e3ec9b48a2ba31e7b13
+    11 1068240 38d4cb1078f87da1bae4013c1bce2771bd4f204888ffa8faecd0fd2ee08bb1d0
+    12 165111 5cfe859f335c38e1f626722b955342121b6e886b85a97494c3df5eed2e5435dd
+    13 413282 6f6528c0fe3c5448bbe9a3beb541eb412604d0d2aafcf4f1832090726b50cb73
+    14 66012 unchanged
+generatorGradient exact template SHA256 (generator bytes under fixed test
+author ids, solve record and corner blocks stripped), reason D-257 for
+01-13 and also the step-4 lens seed for 10:
+    01 6e283003699de9e9e7d831f6e447c22ac1c5f1f6f9d1ad84e12cbe73284191ed
+    02 0a349f0a91375acc4254565d960c65f2cc21adc32ca90db1fd1f6b8bb99b7368
+    03 5b28b9d4546211a7147725995ccb4fa706e14c4dbc3c705e6a3153dc82059264
+    04 f33dd58b85fe043b6db8d8e2a59ca95348869fc878356d10c1c9fe16a543ae01
+    05 aede58ea5e0120b10bbca878a130206181004da4b6177a9002eb7792a5dd6d84
+    06 132cb8c0e006128a9ef7c6e7a80eaaa6ad13ed3f042ecdeaf09de95a586502d0
+    07 7841743138c53fcfb385e24e3c477e96a48c6b932232433387cf44687b81946c
+    08 3024fa9939d64287faccc3541cf08cff61d57b893ecf52588d4ee956c23a01a7
+    09 ad86eb4ed1a6d888a14edde3dd2a297f0f38d9aa09fb204f97ccd8f0d1df3d6d
+    10 60cc3bb33f4c4c11881dca0c003b2197b42095bd08b575e3b62f58afce9a9aed
+    11 04a59c14038ece62f8bd6190dc197afd94fd7a722d1346699b58b403fac3a70a
+    12 4d4f286e8e31fd983d45eba4079fca05be77c818c0e5be7f6fa6ae6c06a693f4
+    13 3c4ac48218dc8e0a01fbac0711e46cdc3bd6f45e1fe5c14ea27b8d1ce3b5d88a
+Unit after the refresh: 333 suites, 11374 passed, 0 failed.
