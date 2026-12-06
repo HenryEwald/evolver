@@ -503,10 +503,14 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     if(const auto layers=resultTemplate(9,"two-layer")) {
         if(load(*layers,"two-layer")) {
             const auto result=report("two-layer");
-            check(solveOutcome(result.solve).kind=="slow"&&displayedSlow()&&result.solve.limit==2000,
-                "two-layer slow solve outcome");
-            relative(result.solve.energy,2.26083660666,1e-4,"two-layer recorded energy");
-            relative(result.junctionMean/result.L0,0.300728067218,1e-3,"two-layer junction height in model units");
+            // Plan 2026-12-05 step 4: the lens seed meets the tolerance at once
+            // (lens R1 1.98958018340, ring height 0.11639 at R2 against the
+            // reference 0.11620). The stacked seed stopped slow at 2.26083660666
+            // with the ring at 0.3007; the slow display stays covered below.
+            check(solveOutcome(result.solve).kind=="tolerance"&&!displayedSlow()&&result.solve.limit==2000,
+                "two-layer lens seed meets the tolerance without a slow warning");
+            relative(result.solve.energy,1.98958018340,1e-4,"two-layer recorded energy");
+            relative(result.junctionMean/result.L0,0.11620,3e-3,"two-layer junction height in model units");
         }
     }
     if(const auto tube=resultTemplate(16,"elliptic-tube")) {

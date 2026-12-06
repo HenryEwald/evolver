@@ -199,3 +199,49 @@ author ids, solve record and corner blocks stripped), reason D-257 for
     12 4d4f286e8e31fd983d45eba4079fca05be77c818c0e5be7f6fa6ae6c06a693f4
     13 3c4ac48218dc8e0a01fbac0711e46cdc3bd6f45e1fe5c14ea27b8d1ce3b5d88a
 Unit after the refresh: 333 suites, 11374 passed, 0 failed.
+
+Phase 4. Real-window routes (real OpenGL, NVIDIA RTX 5070 Laptop GL 4.6,
+display scale 1.5, windows at -4000,-4000; regressions.ps1 -Retry 1)
+Run on 5-6 December while other sessions on the machine also ran GUI
+routes, so long routes were slow and focus was shared.
+  fluid-core          102/102   runtime-edit fixture declares fm1_live
+  fluid-templates     332/332   all 17 production solves, fresh CLI replay
+                                 rel 0 each; 10 solves to 1.9895801833992457
+  fluid-results       309/309   after the fix below (first runs 306/309)
+  fluid-physics       170/170
+  fluid-multiphase     71/71
+  fluid-sweep          49/49
+  fluid-walls         159/159
+  fluid-gg            109/109
+  fluid-vanes          90/119   pre-existing on main, see below
+  channel-physics    4679/4680  pre-existing class on main, see below
+  channel-authoring   130/130   on retry (first run 126/130, seed_outside
+                                 status rows under load)
+  mcp-equivalence      57/57
+  mcp-attach           57/57
+  gui/mcp/python/test_mcp.py: RESULT PASS, 11 groups (official mcp SDK
+    1.27.1); fresh CLI cube 4.9046537626620408, exact.
+fluid-results fix (gui/verify_fluidresults.cpp). The two-layer rows still
+  pinned the step-2 gate, written for the stacked seed: a slow stop at
+  E 2.26083660666 with the ring at 0.30073. Since step 4, template 10 starts
+  from the lens seed and meets the tolerance at once. The route now checks
+  outcome "tolerance" with no slow warning, E 1.98958018340 (step-4 lens R1,
+  rel 1e-4) and ring height 0.11620 (reference, rel 3e-3). Measured:
+  1.9895801833992457 and 0.11640740644831198 (rel 1.8e-3; step-4 R2 lens
+  0.11639). The slow display stays covered by the 30 degree tube row.
+fluid-vanes 90/119 (twice in the batch, once alone). The same build of
+  main before the merge (5bae62dd, build-gui-control) gives the same 29
+  FAIL lines, 90/119. The vane outline's points at y = -1.3 fall off the
+  sketch viewport ("sketch point 0,-1.3 pixel 589,701 not on the viewport"),
+  so the outline is not closed and every later check fails. Not caused by
+  this branch; reported, not fixed here.
+channel-physics. First run 4738/4739: FAIL circle-solve-t40-add2 Solve
+  ready. Retry 4679/4680: FAIL circle-solve-t20-add2 Apply: "The engine is
+  stopped", right after the 70-minute fresh CLI replay of t20-add1 (which
+  agreed at rel 0). No engine crash was logged. Main's tutorial-practice
+  native matrix already shows this route failing the same way
+  (FAIL circle-solve-t20-add2 Solve ready, 3204/3205), so the add2 long-run
+  failure predates this branch. Every physics gate that ran passed.
+Screenshots inspected: fluid-results results.png and the 17 fluid-templates
+  solved views. 10-two-layer-solved.png shows only the box tank's front
+  face; main's build gives the identical view.
