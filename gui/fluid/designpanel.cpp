@@ -911,6 +911,13 @@ bool Shell::saveDesign(const QString &path,QString *why)
     const auto bytes=asDatafile?designFileBytes(&problems):design.serialize();
     if(!writeDesignBytes(path,bytes,why))return false;
     designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();
+    // The Design document now has its own file. A shared-datafile sync still
+    // pending from an earlier load (queued while the Design workspace did not
+    // exist yet) would replace this saved design with the live datafile when
+    // the workspace is first built, without asking, because the document is
+    // now clean. That sync is for a design that follows the live model.
+    if(designDatafilePending && designPath!=QFileInfo(sharedDatafile).absoluteFilePath())
+        designDatafilePending=false;
     // A refused Generate leaves only the design block: Explore / Evolve would
     // load an empty model, so the reason stays on screen.
     const bool noModel=asDatafile&&!design.features.isEmpty()&&!bytes.startsWith("// >>> design ")&&!bytes.contains("\n// >>> design ");
