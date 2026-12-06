@@ -26,6 +26,9 @@
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
+#include <QSplitter>
+#include <QTabWidget>
 #include <QPainter>
 #include <QPushButton>
 #include <QTemporaryDir>
@@ -122,6 +125,37 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
         refs->tree()->setCurrentItem(row);
         emit refs->tree()->itemActivated(row,0);
         check(caret()==51,"activating face 2 in References moves the caret to line 52");
+    }
+
+    {   // The activity bar: every button does something.
+        auto button=[&](const char *n) { return ws->findChild<QToolButton *>(QString("ideActivity_")+n); };
+        auto *side=ws->findChild<QSplitter *>("ideSide");
+        auto *outlineView=ws->findChild<QWidget *>("ideOutline");
+        auto *marks=ws->findChild<QListWidget *>("ideBookmarks");
+        auto *bottom=ws->findChild<QTabWidget *>("ideBottom");
+        bool ok=side && button("Files") && button("Search") && button("Outline") && button("Bookmarks") && button("Settings");
+        check(ok,"the activity bar has its five buttons");
+        if(ok) {
+            QTest::mouseClick(button("Bookmarks"),Qt::LeftButton); QTest::qWait(30);
+            check(side->isVisible() && button("Bookmarks")->isChecked() && !button("Files")->isChecked() && marks && ws->window()->focusWidget()==marks,
+                  "Bookmarks shows the side panel and focuses the bookmark list");
+            QTest::mouseClick(button("Outline"),Qt::LeftButton); QTest::qWait(30);
+            check(button("Outline")->isChecked() && !button("Bookmarks")->isChecked() && outlineView && ws->window()->focusWidget()==outlineView,
+                  "Outline becomes the current pane");
+            QTest::mouseClick(button("Outline"),Qt::LeftButton); QTest::qWait(30);
+            check(!side->isVisible(),"a second click on the current pane hides the side panel");
+            QTest::mouseClick(button("Files"),Qt::LeftButton); QTest::qWait(30);
+            check(side->isVisible() && button("Files")->isChecked(),"Files shows the side panel again");
+            QTest::mouseClick(button("Search"),Qt::LeftButton); QTest::qWait(30);
+            check(bottom && bottom->currentWidget()==ws->searchPanel(),"Search opens the project search tab");
+            QStringList items; bool shown=false;
+            ws->showMenu=[&](const QPoint &,QMenu *m) { shown=true; for(auto *a:m->actions()) if(!a->isSeparator() && a->isVisible()) items<<a->text(); };
+            QTest::mouseClick(button("Settings"),Qt::LeftButton); QTest::qWait(30);
+            ws->showMenu=nullptr;
+            check(shown && items.contains("Minimap") && items.contains("Split view") && items.contains("Math view") && items.contains("Appearance…"),
+                  "Settings opens the editor options menu: "+items.join(", "));
+            ed->setFocus();
+        }
     }
 
     // Alt+F12: the peek of edge 10 under face 2.

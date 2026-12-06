@@ -60,6 +60,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QSplitter>
+#include <QCursor>
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QTabWidget>
@@ -203,15 +204,17 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     for(const auto &[name,icon]:acts) {
         auto b=new QToolButton; b->setObjectName("ideActivity_"+name); b->setToolTip(name);
         // D-244 stage 6: 16 px, as every selector; the ribbon's actions are 22.
-        Theme::themed(b,icon); b->setIconSize(QSize(16,16)); b->setAutoRaise(true); b->setCheckable(name=="Files");
+        Theme::themed(b,icon); b->setIconSize(QSize(16,16)); b->setAutoRaise(true);
+        b->setCheckable(name=="Files" || name=="Outline" || name=="Bookmarks");
         b->setAccessibleName(name);
-        b->setChecked(name=="Files"); bar->addWidget(b);
-        if(name=="Outline")                     // IDE-9: the Outline button indexes a large file
-            connect(b,&QToolButton::clicked,this,[this] { if(largeFile(currentIndex())) refreshOutline(currentIndex()); });
+        b->setChecked(name=="Files"); b->setProperty("ideCurrent",name=="Files"); bar->addWidget(b);
+        activityButtons.insert(name,b);
+        // The click sets no check state itself; activate() keeps one pane checked.
+        connect(b,&QToolButton::clicked,this,[this,name] { activate(name); });
     }
     bar->addStretch();
     row->addWidget(activity);
-    auto split=new QSplitter(Qt::Horizontal); split->setObjectName("ideSplit");
+    auto split=new QSplitter(Qt::Horizontal); split->setObjectName("ideSplit"); mainSplit=split;
     split->addWidget(buildSide()); split->addWidget(buildCentre()); split->addWidget(buildRight());
     split->setStretchFactor(0,0); split->setStretchFactor(1,1); split->setStretchFactor(2,0);
     split->setSizes({262,1000,330});
@@ -336,7 +339,7 @@ void EditorWorkspace::buildRibbon()
 
 QWidget *EditorWorkspace::buildSide()
 {
-    auto side=new QSplitter(Qt::Vertical); side->setObjectName("ideSide");
+    auto side=new QSplitter(Qt::Vertical); side->setObjectName("ideSide"); sideSplit=side;
     auto project=new QWidget; auto pl=new QVBoxLayout(project); pl->setContentsMargins(0,0,0,0); pl->setSpacing(0);
     pl->addWidget(panelHeader("Project"));
     projectModel=new QFileSystemModel(this);
@@ -1718,6 +1721,59 @@ void EditorWorkspace::openProjectSearch(bool replace)
     if(FeEditor *editor=currentEditor(); editor && editor->hasSelectedText() && !editor->selectedText().contains(u'\n'))
         projectSearch->queryEdit()->setText(editor->selectedText());
     projectSearch->focusQuery(replace);
+}
+
+void EditorWorkspace::activate(const QString &name)
+{
+    QToolButton *button=activityButtons.value(name);
+    if(name==u"Search") { openProjectSearch(false); return; }
+    if(name==u"Settings") {
+        if(!settingsMenu) {
+            settingsMenu=new QMenu(this); settingsMenu->setObjectName("ideSettingsMenu");
+            auto minimapAction=settingsMenu->addAction("Minimap"); minimapAction->setObjectName("ideSettings_minimap");
+            minimapAction->setCheckable(true);
+            connect(minimapAction,&QAction::triggered,this,[this](bool on) { setMinimapShown(on); });
+            auto splitAction=settingsMenu->addAction("Split view"); splitAction->setObjectName("ideSettings_split");
+            splitAction->setCheckable(true);
+            connect(splitAction,&QAction::triggered,this,[this](bool on) { setSplit(on); });
+            if(mathMenu) { auto m=settingsMenu->addMenu(mathMenu); m->setText("Math view"); }
+            settingsMenu->addSeparator();
+            auto appearance=settingsMenu->addAction("Appearance…"); appearance->setObjectName("ideSettings_appearance");
+            connect(appearance,&QAction::triggered,this,[this] { if(openAppearance) openAppearance(); });
+            connect(settingsMenu,&QMenu::aboutToShow,this,[this,minimapAction,splitAction,appearance] {
+                settingsMenu->setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
+                minimapAction->setChecked(minimapWanted);
+                splitAction->setChecked(splitShown()); splitAction->setEnabled(currentIndex()>=0);
+                appearance->setVisible(bool(openAppearance));
+            });
+        }
+        const QPoint at=button?button->mapToGlobal(QPoint(button->width(),0)):QCursor::pos();
+        if(showMenu) showMenu(at,settingsMenu); else settingsMenu->exec(at);
+        return;
+    }
+    const QStringList panes{"Files","Outline","Bookmarks"};
+    const int pane=panes.indexOf(name);
+    if(pane<0 || !sideSplit) return;
+    const bool current=button && sideSplit->isVisible() && activityButtons.value(name)->property("ideCurrent").toBool();
+    for(const QString &p:panes) if(auto b=activityButtons.value(p)) { b->setChecked(p==name); b->setProperty("ideCurrent",p==name); }
+    if(current) {                               // a second click hides the side panel
+        sideSplit->hide(); button->setChecked(false); button->setProperty("ideCurrent",false);
+        return;
+    }
+    sideSplit->show();
+    if(mainSplit) {
+        auto sizes=mainSplit->sizes();
+        if(sizes.size()==3 && sizes[0]<120) { const int give=262-sizes[0]; sizes[0]=262; sizes[1]=qMax(200,sizes[1]-give); mainSplit->setSizes(sizes); }
+    }
+    auto sizes=sideSplit->sizes();
+    if(sizes.size()==3 && sizes[pane]<80) {     // the pane was dragged shut: give it room from the largest
+        int from=0; for(int i=1;i<3;++i) if(i!=pane && sizes[i]>sizes[from]) from=i;
+        if(from==pane) from=(pane+1)%3;
+        const int give=qMin(160,qMax(0,sizes[from]-48)); sizes[from]-=give; sizes[pane]+=give; sideSplit->setSizes(sizes);
+    }
+    if(name==u"Outline" && largeFile(currentIndex())) refreshOutline(currentIndex());   // IDE-9
+    QWidget *focus=pane==0?static_cast<QWidget *>(projectTree):pane==1?static_cast<QWidget *>(outline):static_cast<QWidget *>(bookmarks);
+    if(focus) focus->setFocus(Qt::OtherFocusReason);
 }
 
 // "fe/*.fe" is that folder of the project root; "*.fe" searches every folder

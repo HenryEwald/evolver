@@ -247,6 +247,11 @@ public:
 
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
+    std::function<void()> openAppearance;                      // Shell: Preferences > Appearance
+    // The activity bar: "Files", "Outline", "Bookmarks" show and focus that
+    // side pane (a second click on the current one hides the side panel);
+    // "Search" opens project search; "Settings" opens the editor options menu.
+    void activate(const QString &name);
 
 protected:
     bool eventFilter(QObject *,QEvent *) override;
@@ -292,6 +297,9 @@ private:
     bool handoffPending=false;
     QString handoffNote;
     QTreeView *projectTree=nullptr;
+    QSplitter *mainSplit=nullptr, *sideSplit=nullptr;
+    QHash<QString,QToolButton *> activityButtons;
+    QMenu *settingsMenu=nullptr;
     QFileSystemModel *projectModel=nullptr;
     OutlinePanel *outline=nullptr;
     QListWidget *bookmarks=nullptr;

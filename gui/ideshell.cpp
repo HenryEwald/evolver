@@ -5,6 +5,7 @@
 #include "shell.h"
 #include "workspacechrome.h"
 #include "ide/editorworkspace.h"
+#include "appearancedialog.h"
 #include "actions.h"
 #include "engine.h"
 #include "viewport.h"
@@ -31,6 +32,7 @@ void Shell::buildEditorWorkspace()
     if(editorWorkspace) return;
     editorWorkspace=new Ide::EditorWorkspace;
     editorWorkspace->statusMessage=[this](const QString &text) { notify(text,8000); };
+    editorWorkspace->openAppearance=[this] { editAppearance(this); };
     // Task 19: ">" in Go to anything lists the registry and opens its form,
     // which sends through Shell::dispatch like every other action.
     editorWorkspace->actionTitles=[] {
