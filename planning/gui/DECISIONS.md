@@ -5861,3 +5861,43 @@ Refine's `grid-2x2` is a HUD toggle and Design's mesh preview).
   the action enabled, as before.
 - The user approved this protocol addition on 2026-12-06. No physics,
   tolerance or required protocol field changes.
+
+## D-258 - Live agent assist: chat, highlights, interface control and control help (2026-12-06)
+
+Approved by the user on 2026-12-06: `planning/gui/agent-assist/plan.md`, its
+mockup `mockup.html`, the cards in `tasks.md` and the prompts in
+`prompts.md`.
+
+- **Chat.** A Chat tab in the Agent dock. The attached agent receives
+  messages through the `chat_wait` long-poll tool (plus a push notification
+  where the client supports one) and answers with `chat_reply`. The GUI
+  never calls a model API itself.
+- **Pointing.** An agent overlay reuses the tutorial coach's rings, numbered
+  tags and placement with its own colour and no scrim. Targets are catalog
+  ids, never widget paths or screen coordinates. The Editor gets agent
+  range marks.
+- **Driving.** Consent levels Explain, Ask each change (default) and Edit
+  this session, set in Preferences > Automation and the Agent dock and
+  persisted with the automation preferences. Changes run through
+  `QAction`s, Design commands in one undo macro, or `Shell::dispatch`, with
+  an in-window ghost pointer. No OS input is synthesized. The agent may
+  switch workspace while driving an approved plan.
+- **Tutorials.** The agent can read lesson state and hint, and its help
+  marks a step "with help". It cannot complete a step, press Continue or
+  Check answer (D-246 holds).
+- **Control help.** `gui/help/controls.json` gives every control a long
+  entry (what, how, when, inputs, command, related, sources), shown after
+  0.8 s hover or on F1 and read by the agent with `ui_describe`. Text comes
+  from Brakke's manual, the source code and the Collicott notes, and each
+  entry lists its sources.
+- **Fix ledger.** A tool, control or feature found non-functional or
+  unusable is recorded in `planning/gui/fix-ledger.md` (or the data folder
+  outside a checkout) with `issue_record` or Report broken, for a later
+  session. The chat's session summary lists the session's entries under
+  "Recorded for fixing".
+- **MCP.** Server instructions are rewritten for 2.70a and the assist
+  tools; the existing research sentence stays verbatim. Server 0.2.0,
+  catalog 1.40.0, additive tools only. A drift test ties instructions,
+  `tools.csv` and guides together. Protocol v1 is unchanged.
+
+Not yet built (Tasks 1-25).
