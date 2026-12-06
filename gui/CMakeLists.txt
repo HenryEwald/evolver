@@ -210,6 +210,8 @@ target_sources(evolver-gui-unit PRIVATE cad/refplacement.cpp tests/test_refplace
 target_sources(evolver-gui PRIVATE cad/trimesh.cpp cad/meshreaders.cpp cad/dxfreader.cpp cad/refcache.cpp
   cad/importjob.cpp ${EVOLVER_CAD_MOC} cad/refplacement.cpp cad/importdialog.cpp cad/cadshell.cpp verify_cadimport.cpp)
 qt_add_resources(evolver-gui cad-fixtures-gui PREFIX "/" BASE tests/data FILES ${EVOLVER_CAD_FIXTURES})
+# D-259 Task 6: primitive fitting.
+target_sources(evolver-gui-unit PRIVATE cad/fit.cpp tests/test_cadfit.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)
