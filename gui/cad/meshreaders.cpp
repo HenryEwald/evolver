@@ -479,7 +479,7 @@ std::optional<TriMesh> readMesh(const QString &path, const ReadLimits &limits, Q
     QString why;
     std::optional<TriMesh> mesh = suffix == "stl" ? readStl(file, limits, &why) : suffix == "obj" ? readObj(file, limits, &why) : readPly(file, limits, &why);
     if (!mesh)
-        return failure(error, QFileInfo(path).fileName() + ", " + why);
+        return failure(error, why == "Cancelled" ? why : QFileInfo(path).fileName() + ", " + why);
     return mesh;
 }
 }
