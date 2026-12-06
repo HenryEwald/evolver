@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAD Import to Design</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;600&family=Oswald:wght@500;600&display=swap">
+<style>
+/* VOICE work: a review mock of a desktop CAD feature, shown to the project owner for approval
+   IDEA the Evolver Design workspace itself, driven through each step of bringing a CAD part in
+   PICTURE the app frame: Browser, viewport with the imported tank coloured by recognised surface type, Properties
+   COLOUR planning-mockup system (D-258): grey-white ground, app teal accent; Okabe-Ito surface-type colours
+   TYPE Oswald titles, DM Sans text, JetBrains Mono for values
+   LAYOUT scenario tabs, then the app frame (three columns, stacking under 900px), then notes, formats, tools, decisions */
+:root{color-scheme:light dark;
+  --ground:light-dark(#eef1f4,#0d1016);--panel:light-dark(#fff,#151922);--panel2:light-dark(#f5f7fa,#1b2029);
+  --line:light-dark(#d8dde5,#262c37);--line2:light-dark(#c4cbd6,#313847);
+  --ink:light-dark(#151a22,#e6e9ef);--ink2:light-dark(#4a5363,#a3abba);--ink3:light-dark(#6c7586,#7c8496);
+  --accent:light-dark(#0e8a80,#19d3c5);--accentSoft:light-dark(rgba(14,138,128,.11),rgba(25,211,197,.14));
+  --ok:light-dark(#1b8655,#3ccf8e);--okSoft:light-dark(rgba(27,134,85,.11),rgba(60,207,142,.12));
+  --warn:light-dark(#9a640a,#f2b453);--warnSoft:light-dark(rgba(185,122,16,.12),rgba(242,180,83,.12));
+  --bad:light-dark(#c23b22,#ff7a5c);--badSoft:light-dark(rgba(194,59,34,.12),rgba(255,122,92,.14));
+  --metal:light-dark(#b8c1cf,#566173);--metal2:light-dark(#9aa6b8,#454f60);--liquid:#56B4E9;
+  --plane:#E69F00;--cyl:#0072B2;--torus:#56B4E9;--sphere:#CC79A7;--cone:#009E73;--free:#D55E00;
+  --display:"Oswald","Arial Narrow",system-ui,sans-serif;--body:"DM Sans",system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--ground);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left,0px)) 64px;display:grid;gap:26px}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;line-height:1.08}
+h1{font-size:clamp(30px,4vw,42px)}h2{font-size:24px}h3{font-size:17px}
+p{margin:0}
+.lede{color:var(--ink2);max-width:74ch}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font:500 12.5px var(--body);padding:5px 10px;border-radius:99px;border:1px solid var(--line2);background:var(--panel);color:var(--ink2)}
+.pill.warn{border-color:var(--warn);color:var(--warn);background:var(--warnSoft)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab{font:500 14px var(--body);background:transparent;border:1px solid transparent;color:var(--ink2);padding:9px 13px;border-radius:8px;cursor:pointer;min-height:40px}
+.tab:hover{background:var(--panel)}
+.tab[aria-selected=true]{background:var(--panel);border-color:var(--line2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.intro{display:grid;gap:4px}.intro p{color:var(--ink2);max-width:80ch}
+/* app frame */
+.stage{border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.tb{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--panel2);border-bottom:1px solid var(--line);font:12px var(--mono);color:var(--ink3);flex-wrap:wrap}
+.tb .ws{display:flex;gap:2px;margin-left:auto}.tb .ws span{padding:3px 9px;border-radius:5px}
+.tb .ws span.on{background:var(--panel);color:var(--ink);border:1px solid var(--line2)}
+.rtabs{display:flex;gap:14px;padding:6px 12px 0;font:600 11px var(--body);letter-spacing:.04em;color:var(--ink3);border-bottom:1px solid var(--line);overflow-x:auto}
+.rtabs span{padding:4px 2px 6px}.rtabs span.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+.ribbon{display:flex;gap:2px;padding:7px 10px 4px;border-bottom:1px solid var(--line);overflow-x:auto;align-items:stretch}
+.grp{flex:none;display:grid;grid-template-rows:1fr auto;padding:0 6px;border-right:1px solid var(--line)}
+.grp:last-child{border-right:0}
+.grp .bs{display:flex;gap:2px}
+.grp small{font:600 10px var(--body);color:var(--ink3);text-align:center;padding-top:3px;letter-spacing:.06em}
+.rb{flex:none;display:grid;justify-items:center;gap:3px;padding:5px 7px;border-radius:6px;font:12px var(--body);color:var(--ink2);border:1px solid transparent;white-space:nowrap;position:relative}
+.rb i{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--ink3);display:block}
+.rb.new{border-color:var(--accent);background:var(--accentSoft);color:var(--ink)}
+.rb.new i{border-color:var(--accent)}
+.rb.new::after{content:"new";position:absolute;top:-6px;right:-4px;font:600 9px var(--body);background:var(--accent);color:#fff;border-radius:4px;padding:1px 4px}
+.work{display:grid;grid-template-columns:210px minmax(0,1fr) 300px;min-height:440px}
+@media(max-width:900px){.work{grid-template-columns:1fr}.work>.browser{border-right:0;border-bottom:1px solid var(--line)}.work>.props{border-left:0;border-top:1px solid var(--line)}}
+.browser,.props{background:var(--panel2);padding:10px;display:grid;align-content:start;gap:3px;font-size:13px}
+.browser{border-right:1px solid var(--line)}.props{border-left:1px solid var(--line)}
+.lbl{font:700 10.5px var(--body);letter-spacing:.06em;color:var(--ink3);margin:8px 0 2px;text-transform:uppercase}
+.lbl:first-child{margin-top:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px;border-radius:5px;border:1px solid transparent}
+.row b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row span{font:12px var(--mono);color:var(--ink2);white-space:nowrap}
+.row.sel{border-color:var(--accent);background:var(--accentSoft)}
+.row.ref b{font-style:italic;color:var(--ink2)}
+.row.click{cursor:pointer}.row.click:hover{background:var(--panel)}
+.sw{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block;margin-right:6px;vertical-align:-1px}
+.link{font:11px var(--mono);color:var(--accent)}
+.canvas{position:relative;overflow:hidden;min-height:420px;background:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 0) 0 0/18px 18px,var(--panel)}
+.canvas>svg{position:absolute;inset:0;width:100%;height:100%}
+.vlab{font:11px var(--mono);fill:var(--ink2);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.status{display:flex;gap:16px;padding:6px 12px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--ink3);background:var(--panel2);flex-wrap:wrap}
+/* controls inside mock panels */
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;align-items:center;padding:3px 0}
+.field label{font-size:12.5px;color:var(--ink2)}
+.field select,.field input{font:13px var(--body);padding:5px 7px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+.seg{display:flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{flex:1 1 auto;font:12px var(--body);border:0;background:var(--panel);color:var(--ink2);padding:6px 3px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn{font:500 13px var(--body);border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:7px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.note{font-size:12px;color:var(--ink2);padding:7px 9px;border-radius:7px;background:var(--panel);border:1px solid var(--line)}
+.note.warn{border-color:var(--warn);background:var(--warnSoft);color:var(--ink)}
+.note.ok{border-color:var(--ok);background:var(--okSoft);color:var(--ink)}
+.note.bad{border-color:var(--bad);background:var(--badSoft);color:var(--ink)}
+.chk{display:flex;gap:6px;align-items:baseline;font-size:12.5px;padding:2px 0}
+.chk b{font:600 11px var(--mono);min-width:14px}.chk .y{color:var(--ok)}.chk .w{color:var(--warn)}
+.dialog{position:absolute;z-index:5;left:50%;top:18px;transform:translateX(-50%);width:min(560px,94%);background:var(--panel);border:1px solid var(--line2);border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.25);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+@media(max-width:600px){.dialog{grid-template-columns:1fr;position:relative;left:auto;top:auto;transform:none;width:auto;margin:10px}}
+.dialog header{grid-column:1/-1;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.dialog header small{font:12px var(--mono);color:var(--ink3)}
+.dialog .pv{background:var(--panel2);border-right:1px solid var(--line);min-height:230px;position:relative}
+.dialog .pv svg{position:absolute;inset:0;width:100%;height:100%}
+.dialog .fm{padding:10px 14px;display:grid;gap:2px}
+.dialog footer{grid-column:1/-1;padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.banner{position:absolute;z-index:4;left:12px;right:12px;top:12px;background:var(--panel);border:1px solid var(--warn);border-left:4px solid var(--warn);border-radius:8px;padding:9px 12px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.legend{position:absolute;left:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;font:11.5px var(--body);background:var(--panel);padding:5px 9px;border-radius:7px;border:1px solid var(--line);max-width:calc(100% - 20px)}
+.f{cursor:pointer;transition:opacity .2s}
+.dim .f{opacity:.28}.dim .f.on{opacity:1}
+.f.on{stroke:var(--ink);stroke-width:2}
+@media (prefers-reduced-motion:reduce){.f{transition:none}}
+/* text sections */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;display:grid;gap:6px;align-content:start}
+.card ul{margin:0;padding-left:18px;color:var(--ink2)}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 11px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+td code,.card code,.note code{font:12.5px var(--mono);color:var(--accent);overflow-wrap:anywhere}
+.ph{font:600 11.5px var(--mono);padding:2px 7px;border-radius:5px;white-space:nowrap;border:1px solid var(--line2)}
+.ph.p1{border-color:var(--accent);color:var(--accent)}.ph.p2{border-color:var(--cyl);color:var(--cyl)}.ph.p3{border-color:var(--sphere);color:var(--sphere)}.ph.p4{border-color:var(--ink3);color:var(--ink3)}
+.q{display:grid;gap:10px}
+.q fieldset{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:0;background:var(--panel2);display:grid;gap:6px}
+.q legend{font-weight:700;padding:0 4px}
+.q label{display:flex;gap:9px;align-items:flex-start;font-size:14px;padding:4px 0;cursor:pointer}
+.q label small{display:block;color:var(--ink3);font-size:13px}
+.q input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.rec{font:600 10.5px var(--body);color:var(--ok);border:1px solid var(--ok);border-radius:4px;padding:0 5px;margin-left:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;color:var(--ink3);text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <h1>Import CAD into Design and turn it into walls</h1>
+    <p class="lede">Bring an STL, STEP, IGES, OBJ or DXF file into the Design workspace as a reference body. Evolver recognises its faces as planes, cylinders, cones, spheres and tori, then converts them, or the whole part, into the exact wall features the generator already knows: Revolve tanks, Extrude tubes, plates, pinned edges and constraints. The source file never reaches the engine; only converted features do.</p>
+    <div class="pills">
+      <span class="pill">Design workspace, GUI side only</span>
+      <span class="pill">Protocol v1 unchanged</span>
+      <span class="pill">Design format v1, additive keys</span>
+      <span class="pill warn">Mockup for approval. Sample part and numbers.</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Scenarios" id="tabs"></nav>
+  <section class="intro" aria-live="polite"><h2 id="sc-title"></h2><p id="sc-desc"></p></section>
+  <div class="stage" id="stage"></div>
+  <div class="notes" id="sc-notes"></div>
+
+  <section class="section">
+    <h2>Formats: exact B-rep where the file has it, fitted surfaces where it does not</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Format</th><th>What arrives</th><th>Units</th><th>Reader</th><th>Phase</th></tr></thead><tbody id="formats"></tbody></table></div>
+  </section>
+
+  <section class="section">
+    <h2>New Design tools this needs</h2>
+    <p class="lede">Import alone gives a picture. These tools turn the picture into walls the generator can write. Tools marked "general" are useful without import too.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Tool</th><th>Where</th><th>What it does</th><th>Why import needs it</th><th>Phase</th></tr></thead><tbody id="tools"></tbody></table></div>
+  </section>
+
+  <section class="section">
+    <h2>Decisions to make before the plan</h2>
+    <p class="lede">The recommended option is preselected. Your choices here shape the phases in the written plan.</p>
+    <form class="q" id="qs" onsubmit="return false"></form>
+  </section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const C={plane:'var(--plane)',cyl:'var(--cyl)',torus:'var(--torus)',sphere:'var(--sphere)',cone:'var(--cone)',free:'var(--free)'};
+const TN={plane:'Plane',cyl:'Cylinder',torus:'Torus',sphere:'Sphere',cone:'Cone',free:'Freeform'};
+
+/* the sample part: pump_housing.step, a domed vessel with two nozzles, an internal baffle and two weld blends */
+const FACES=[
+  {id:'dish',n:'Bottom dish',t:'sphere',p:'R 120.00 mm, centre z 112',r:'0.003',k:'Wall',d:'M186 296 A94 19 0 0 0 374 296 Q350 345 280 350 Q210 345 186 296 Z'},
+  {id:'knuckle',n:'Knuckle',t:'torus',p:'R 48.0, r 12.0 mm, axis Z',r:'0.004',k:'Wall',d:'M170 262 A110 22 0 0 0 390 262 L374 296 A94 19 0 0 1 186 296 Z'},
+  {id:'shell',n:'Shell (inner)',t:'cyl',p:'R 60.00 mm, axis Z, z 12…198',r:'0.001',k:'Wall',d:'M170 80 A110 22 0 0 0 390 80 L390 262 A110 22 0 0 1 170 262 Z'},
+  {id:'top',n:'Lid',t:'plane',p:'z = 198.00 mm, normal −Z',r:'0.000',k:'Wall',e:[280,80,110,22]},
+  {id:'n1',n:'Nozzle N1 bore',t:'cyl',p:'R 9.00 mm, axis X, z 150',r:'0.001',k:'Cut + pinned rim',d:'M392 140 L452 140 L452 176 L392 176 Z'},
+  {id:'n1e',n:'N1 flange face',t:'plane',p:'x = 92.00 mm',r:'0.000',k:'Ignore',e:[452,158,8,18]},
+  {id:'n2',n:'Nozzle N2 bore',t:'cyl',p:'R 7.50 mm, axis −X, z 60',r:'0.002',k:'Cut + pinned rim',d:'M110 226 L168 226 L168 256 L110 256 Z'},
+  {id:'n2e',n:'N2 flange face',t:'plane',p:'x = −88.00 mm',r:'0.000',k:'Ignore',e:[110,241,6,15]},
+  {id:'w1',n:'Weld blend N1',t:'free',p:'no primitive within 0.05 mm',r:'0.210',k:'Ignore',d:'M384 134 Q394 158 384 182 L394 178 Q400 158 394 138 Z'},
+  {id:'w2',n:'Weld blend N2',t:'free',p:'no primitive within 0.05 mm',r:'0.180',k:'Ignore',d:'M174 222 Q164 241 174 260 L166 256 Q160 241 166 226 Z'},
+  {id:'baffle',n:'Baffle',t:'plane',p:'pair 2.0 mm apart → plate',r:'0.000',k:'Plate (wall)',d:'M274 110 L286 104 L286 252 L274 258 Z',inner:1}
+];
+const fShape=(f,fill,extra='')=>f.e?`<ellipse class="f" data-f="${f.id}" cx="${f.e[0]}" cy="${f.e[1]}" rx="${f.e[2]}" ry="${f.e[3]}" fill="${fill}" ${extra}/>`
+  :`<path class="f" data-f="${f.id}" d="${f.d}" fill="${fill}" ${f.inner?'stroke-dasharray="4 3" stroke="var(--ink2)" fill-opacity=".55"':''} ${extra}/>`;
+function part({byType=false,raw=false,axis=false,only=null,cut=null}={}){
+  const defs=`<defs><linearGradient id="gm" x1="0" x2="1"><stop offset="0" stop-color="var(--metal2)"/><stop offset=".45" stop-color="var(--metal)"/><stop offset="1" stop-color="var(--metal2)"/></linearGradient>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--free)"/><rect width="3" height="6" fill="#fff" opacity=".35"/></pattern></defs>`;
+  const fill=f=>raw?'url(#gm)':byType?(f.t==='free'?'url(#hatch)':C[f.t]):'url(#gm)';
+  const faces=FACES.filter(f=>!only||only.includes(f.id)).map(f=>fShape(f,fill(f),raw?'stroke="var(--metal2)" stroke-width=".6"':'')).join('');
+  const mesh=raw?Array.from({length:9},(_,i)=>`<path d="M${170+i*27.5} ${80+22*Math.sin(Math.acos((i*27.5-110)/110))} V262" stroke="var(--ink3)" stroke-width=".4" opacity=".5"/>`).join('')+Array.from({length:6},(_,i)=>`<path d="M170 ${110+i*30} A110 22 0 0 0 390 ${110+i*30}" fill="none" stroke="var(--ink3)" stroke-width=".4" opacity=".5"/>`).join(''):'';
+  const ax=axis?`<line x1="280" y1="34" x2="280" y2="372" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="8 4 2 4"/><text class="vlab" x="288" y="44">axis Z, 98% of wetted area</text>`:'';
+  return `<svg viewBox="0 0 560 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Imported vessel">${defs}<ellipse cx="280" cy="362" rx="150" ry="14" fill="var(--ink)" opacity=".06"/>${faces}${mesh}${ax}${cut||''}</svg>`;
+}
+const legend=types=>`<div class="legend">${types.map(t=>`<span><i class="sw" style="background:${t==='free'?'var(--free)':C[t]}"></i>${TN[t]}</span>`).join('')}</div>`;
+const row=(k,v,cls='')=>`<div class="row ${cls}"><b>${k}</b><span>${v}</span></div>`;
+const field=(l,ctl)=>`<div class="field"><label>${l}</label>${ctl}</div>`;
+const sel=(id,opts,on=0)=>`<select id="${id}">${opts.map((o,i)=>`<option${i===on?' selected':''}>${o}</option>`).join('')}</select>`;
+const seg=(id,opts,on=0)=>`<div class="seg" id="${id}" role="group">${opts.map((o,i)=>`<button type="button" aria-pressed="${i===on}">${o}</button>`).join('')}</div>`;
+
+const RIB=[
+  ['CREATE',['Sketch','Extrude','Revolve','Box','Cylinder','Plate','Tank']],
+  ['INSERT',['*Import CAD','*Section to sketch','*Convert']],
+  ['MODIFY',['Move','Rotate','Place','*Combine','*Split','*Pattern','Delete']],
+  ['ASSIGN',['Liquid','Wall','Pinned','Obstacle']],
+  ['CONSTRUCT',['Plane','Axis','*From face']],
+  ['INSPECT',['Measure','Section','*Deviation']]];
+function chrome({browser,center,props,status,rtab='DESIGN'}){
+  return `<div class="tb"><span>Surface Evolver 2.70a</span><span>·</span><span>pump-housing.design</span><div class="ws">${['Evolve','Design','Editor'].map(w=>`<span class="${w==='Design'?'on':''}">${w}</span>`).join('')}</div></div>
+  <div class="rtabs">${['DESIGN','FLUID','MESH','STUDY','RESULTS','SKETCH'].map(t=>`<span class="${t===rtab?'on':''}">${t}</span>`).join('')}</div>
+  <div class="ribbon">${RIB.map(([g,bs])=>`<div class="grp"><div class="bs">${bs.map(b=>`<div class="rb ${b[0]==='*'?'new':''}"><i></i>${b.replace('*','')}</div>`).join('')}</div><small>${g}</small></div>`).join('')}</div>
+  <div class="work"><div class="browser">${browser}</div><div class="canvas" id="cv">${center}</div><div class="props">${props}</div></div>
+  <div class="status">${status.map(s=>`<span>${s}</span>`).join('')}</div>`;
+}
+const BASE=`<div class="lbl">Parameters</div>${row('wall_t','3 mm')}<div class="lbl">Fluids</div>${row('Air','ambient')}${row('Water','liquid')}`;
+
+/* ---------- scenarios ---------- */
+const S={};
+S.import={tab:'1 · Import',title:'Insert > Import CAD opens the file as a reference body',
+ desc:'The dialog reads the file, reports what it found and asks only what the file cannot say: units for STL and OBJ, which way is up, where to put it, and how finely to tessellate STEP surfaces for display. Nothing in the design changes until Import.',
+ build(){
+  const dlg=`<div class="dialog" role="dialog" aria-label="Import CAD">
+   <header><b>Import CAD</b><small>pump_housing.step · 412 KB · AP242</small></header>
+   <div class="pv">${part({raw:true})}</div>
+   <div class="fm">
+    ${field('Units',sel('u',['From file (mm)','mm','m','in','cm']))}
+    ${field('Up axis',seg('up',['+Z','+Y','−Z']))}
+    ${field('Place',sel('pl',['Keep file origin','Centre on origin','Rest on XY plane','Bottom centre on origin'],1))}
+    ${field('Display accuracy',sel('acc',['Fine (0.01 mm)','Normal (0.05 mm)','Coarse (0.2 mm)'],1))}
+    ${field('Heal',sel('heal',['Stitch, fix normals','Off']))}
+    ${field('Bodies',sel('bd',['1 solid, keep','Merge all','Each as its own reference']))}
+    <div class="lbl">File check</div>
+    <div class="chk"><b class="y">✓</b>1 closed solid, 46 faces, 118 edges</div>
+    <div class="chk"><b class="y">✓</b>Watertight, consistent normals</div>
+    <div class="chk"><b class="y">✓</b>Box 196 × 120 × 210 mm</div>
+    <div class="chk"><b class="w">!</b>2 faces are B-spline: will need fitting</div>
+   </div>
+   <footer><span class="link">Formats: STEP · IGES · STL · OBJ · PLY · DXF</span><span class="acts" style="margin:0"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Import as reference</button></span></footer>
+  </div>`;
+  return chrome({browser:`<div class="lbl">Features</div><div class="note">No features yet. Start from a template or import a part.</div>${BASE}`,
+   center:dlg,props:`<div class="lbl">Properties</div><div class="note">Select a feature.</div>`,status:['0 features','Checks: —','mm']});},
+ notes:[['What Import creates',['One <b>Reference</b> feature: display, measure and pick only. It is never written to the datafile, so Apply and Checks ignore it.','The tessellation and recognised faces are cached beside the design; the source is linked by path and SHA-256.','One undo step: "Import pump_housing.step".']],
+  ['Units and placement',['STL, OBJ and PLY carry no units: the dialog requires a choice, and guesses from the box size (a 0.2 m part is probably m).','Up axis and placement become the reference transform, editable later with Move and Rotate.']],
+  ['Failure stays visible',['Open or non-manifold meshes import with a warning and a list of bad edges in Checks; conversion of a whole body is then disabled, face conversion still works.','A file the reader rejects changes nothing and says why (line, entity or byte offset).']]]};
+
+S.faces={tab:'2 · Recognise faces',title:'Every face is fitted to a surface the generator can write exactly',
+ desc:'After import, Evolver groups the triangles or B-rep faces into faces and fits each to a plane, cylinder, cone, sphere or torus. STEP faces usually arrive already analytic. The Faces panel lists each fit and its residual; a face with no fit is freeform. Click a face in the list or the viewport, then Convert.',
+ sel:'shell',
+ build(){
+  const types=[...new Set(FACES.map(f=>f.t))];
+  const list=FACES.map(f=>`<div class="row click ${f.id===this.sel?'sel':''}" data-pick="${f.id}"><b><i class="sw" style="background:${C[f.t]}"></i>${f.n}</b><span>${f.r}</span></div>`).join('');
+  return chrome({browser:`<div class="lbl">Features</div>${row('pump_housing','Reference','ref sel')}<div class="lbl">Faces · fit residual mm</div>${list}<div class="acts"><button class="btn" type="button">Select wetted side</button><button class="btn" type="button">Same type</button></div>`,
+   center:`<div id="vw" class="dim">${part({byType:true})}</div>${legend(types)}`,
+   props:`<div class="lbl">Face</div><div id="fp"></div>
+   <div class="lbl">Convert to</div>
+   ${field('Feature',sel('cvt',['Wall (exact surface)','Wall (level set)','Pinned edge (rim)','Boundary curve','Constraint','Plate obstacle','Construction plane','Construction axis','Section to sketch']))}
+   ${field('Contact angle',`<input id="ca" value="90°">`)}
+   ${field('Trim to face loops',sel('tr',['Yes','No (infinite surface)']))}
+   <div class="note" id="fnote"></div>
+   <div class="acts"><button class="btn primary" type="button">Convert</button><button class="btn" type="button">Fit as…</button></div>`,
+   status:['1 reference','46 faces · 44 fitted · 2 freeform','selection: 1 face']});},
+ after(){pickFace(S.faces.sel)},
+ notes:[['How a fit becomes a wall',['A fitted face becomes a Wall feature with the same <code>Surface</code> the generator uses today (Plane, Cylinder, Sphere, Cone, Torus), so it gets exact constraint formulas and wetting fields.','Trimming keeps the face loops, so a contact line stops at the face edge as it does on a tank wall.']],
+  ['Freeform faces',['No exact formula exists. Options: ignore (default for blends under the mesh length), fit a primitive by hand, take a section and revolve or extrude it, or a level-set fit (later, research gate).','Freeform faces are hatched so they are never mistaken for exact walls.']],
+  ['Selection helpers',['Same type, tangent-connected, coplanar and wetted side (faces whose normals point into the fluid cavity) make large selections in one click.','Construction plane and axis from a face reuse the existing Plane and Axis records.']]]};
+
+S.convert={tab:'3 · Convert body',title:'Convert body proposes a whole design: one Revolve tank, two ports, one baffle',
+ desc:'For a closed part, Convert looks for a dominant axis of revolution or a prism direction. Here 98% of the wetted area revolves about Z, so it extracts the meridian profile into a sketch and builds a Revolve wall. Faces off the axis are listed with a proposed feature each; you can change any row before Apply.',
+ build(){
+  const rows=[['Shell, knuckle, dish, lid','Revolve wall from "Profile from pump_housing"',['Revolve wall','Separate walls','Ignore']],['Nozzle N1 bore','Cut, rim pinned',['Cut, rim pinned','Cut, bore as wall','Seal (ignore)']],['Nozzle N2 bore','Cut, rim pinned',['Cut, rim pinned','Cut, bore as wall','Seal (ignore)']],['Baffle','Plate, wall role, 2 mm',['Plate (wall)','Plate obstacle','Ignore']],['Weld blends ×2','Ignore: 1.6 mm, under mesh length',['Ignore','Fit torus']]];
+  const prof=`<svg viewBox="0 0 560 400" role="img" aria-label="Extracted profile and result">
+   <g transform="translate(20 0)">
+   <text class="vlab" x="10" y="24">Sketch: Profile from pump_housing (XZ plane)</text>
+   <line x1="40" y1="40" x2="40" y2="370" stroke="var(--accent)" stroke-dasharray="8 4 2 4" stroke-width="1.4"/><text class="vlab" x="46" y="52">axis Z</text>
+   <path d="M40 70 H170 V262 Q170 296 146 300 Q110 340 40 350" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
+   ${[[40,70],[170,70],[170,262],[146,300],[40,350]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}
+   <text class="vlab" x="104" y="62">line, lid</text><text class="vlab" x="178" y="170">line, R 60</text><text class="vlab" x="178" y="290">arc R 12</text><text class="vlab" x="86" y="368">arc R 120</text>
+   </g>
+   <g transform="translate(260 10) scale(.55)">${part({byType:false,only:['dish','knuckle','shell','top','baffle']}).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>
+   <circle cx="474" cy="97" r="6" fill="var(--bad)"/><circle cx="353" cy="142" r="5" fill="var(--bad)"/>
+   <text class="vlab" x="300" y="250">Revolve 360° + 2 port cuts + baffle</text>
+  </svg>`;
+  return chrome({browser:`<div class="lbl">Features (preview)</div>${row('pump_housing','Reference','ref')}${row('Profile…','Sketch')}${row('Tank','Revolve · Wall','sel')}${row('Port N1','Cut')}${row('Port N2','Cut')}${row('Baffle','Plate · Wall')}${BASE}`,
+   center:prof,
+   props:`<div class="lbl">Convert body</div>
+   ${field('Classify as',sel('cls',['Axisymmetric about Z','Prismatic along Z','Faces only']))}
+   ${field('Use surface',seg('side',['Wetted','Outer']))}
+   ${field('Wall thickness',`<input value="3.00 mm (measured)">`)}
+   <div class="lbl">Per face group</div>
+   ${rows.map(([a,b,o],i)=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><div style="font-size:12.5px">${a}</div>${sel('g'+i,o)}</div>`).join('')}
+   <div class="lbl">Check against source</div>
+   <div class="chk"><b class="y">✓</b>Max deviation 0.004 mm</div>
+   <div class="chk"><b class="y">✓</b>Cavity volume 2.183 L → 2.181 L (−0.09%)</div>
+   <div class="acts"><button class="btn primary" type="button">Apply as one step</button><button class="btn" type="button">Cancel</button></div>`,
+   status:['preview · not applied','Checks after apply: 0 issues','mm']});},
+ notes:[['Why Revolve, not 6 walls',['One Revolve wall is one profile-backed surface (R6), so the contact line can cross the shell-to-knuckle seam without hopping between constraints.','The profile is an ordinary editable sketch: change R 60 to 62 and the tank follows.']],
+  ['Where the numbers come from',['Deviation is measured by sampling the source faces against the converted surfaces.','Volume compares the source cavity with the design\'s evaluated solid (<code>Solid::volume</code>).']],
+  ['When nothing revolves',['Prismatic parts (channels, rectangular tanks) extract a section and build an Extrude Tube wall (CC-5).','Anything else falls back to Faces only: each face is converted separately, as in step 2.']]]};
+
+S.section={tab:'4 · Section to sketch',title:'A section through a mesh becomes an editable sketch',
+ desc:'For an STL with no B-rep, or for a freeform part, cut it with a plane. The section polyline (412 points here) is fitted to lines, arcs and circles within a tolerance, and the result lands in the Sketch tab with coincident and tangent constraints already applied. Extrude or Revolve it like any sketch.',
+ build(){
+  let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647-.5;
+  const segs=[[[136,300],[420,300]],[[420,300],[420,262]],[[420,262],[224,262]],[[196,248],[196,110]],[[136,110],[136,300]]];
+  const pts=[];segs.forEach(([a,b])=>{for(let i=0;i<=14;i++){const t=i/14;pts.push([a[0]+(b[0]-a[0])*t+rnd()*2.2,a[1]+(b[1]-a[1])*t+rnd()*2.2])}});
+  for(let i=0;i<=16;i++){const a=Math.PI+Math.PI*i/16;pts.push([166+30*Math.cos(a)+rnd()*2,110+30*Math.sin(a)+rnd()*2])}
+  for(let i=0;i<=6;i++){const a=Math.PI/2+Math.PI/2*i/6;pts.push([224+28*Math.cos(a)-28+28+rnd(),248+14*Math.sin(a)+rnd()])}
+  const sk=`<svg viewBox="0 0 560 400" role="img" aria-label="Section fitted to sketch entities">
+   <text class="vlab" x="16" y="24">Section z = 40 mm through vane_bracket.stl → Sketch "Section z40"</text>
+   ${pts.map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="var(--free)" opacity=".75"/>`).join('')}
+   <path d="M136 300 H420 V262 H210 A14 14 0 0 0 196 248 V110 A30 30 0 0 0 136 110 V300" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   <circle cx="166" cy="134" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>
+   ${[[420,300],[420,262],[210,262],[196,248],[196,110],[136,110],[136,300]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.4"/>`).join('')}
+   <text class="vlab" x="250" y="320">line 300.0</text><text class="vlab" x="210" y="196">line</text><text class="vlab" x="150" y="70">arc R 30.0</text><text class="vlab" x="206" y="240">fillet R 14.0</text><text class="vlab" x="182" y="138">⌀ 20.0</text>
+   <text class="vlab" x="16" y="388">dots: raw section points · lines: fitted entities, max error 0.04 mm</text></svg>`;
+  return chrome({rtab:'SKETCH',browser:`<div class="lbl">Features</div>${row('vane_bracket','Reference','ref')}${row('Section z40','Sketch','sel')}<div class="lbl">Sketch entities</div>${row('Lines','6')}${row('Arcs','2')}${row('Circles','1')}${row('Constraints','14 auto')}`,
+   center:sk,
+   props:`<div class="lbl">Section to sketch</div>
+   ${field('Plane',sel('sp',['XY offset','XZ offset','YZ offset','Plane from face…','Named plane']))}
+   ${field('Offset',`<input value="40 mm">`)}
+   ${field('Fit tolerance',`<input value="0.05 mm">`)}
+   ${field('Fit to',sel('ft',['Lines + arcs','Lines + arcs + splines','Polyline (no fit)']))}
+   ${field('Snap',sel('sn',['Round to 0.1 mm','Keep fitted values']))}
+   ${field('Add constraints',sel('ac',['Coincident, tangent, H/V','None']))}
+   <div class="note ok">9 entities, max error 0.04 mm, 1 closed profile with 1 hole.</div>
+   <div class="acts"><button class="btn primary" type="button">Create sketch</button><button class="btn" type="button">Then Extrude…</button></div>`,
+   status:['section: 412 pts','fit: 9 entities','mm']});},
+ notes:[['Reuses the sketch tools',['The result is a normal Sketch record: the solver, dimensions, trim and offset all work on it.','Project in the Sketch tab gains "Imported edges" and "Silhouette" sources, for sketching on top of a reference.']],
+  ['Revolve profile from a mesh',['Sectioning on a plane that contains the axis, then keeping one side, gives a meridian profile for Revolve. Convert body (step 3) does this automatically.']],
+  ['Splines',['Fit to splines is allowed, but a Revolve with a spline profile writes an experimental level-set wall today. The fit prefers lines and arcs.']]]};
+
+S.cut={tab:'5 · Extrude Cut',title:'Extrude and Revolve gain an Operation: New, Join, Cut, Intersect',
+ desc:'Today Extrude always makes a new solid. Converting real parts needs holes: a port through a tank wall, a slot in a baffle. Cut removes the tool solid from a target; the wall face keeps its exact surface and gains a trimmed loop, and the rim of the hole gets a role.',
+ op:2,
+ build(){
+  return chrome({browser:`<div class="lbl">Features</div>${row('Tank','Revolve · Wall')}${row('Port sketch','Sketch')}${row('Port N3','Extrude · Cut','sel')}${row('Baffle','Plate · Wall')}${row('Water','Liquid · 40%')}${BASE}`,
+   center:`<div id="cutv"></div>`,
+   props:`<div class="lbl">Extrude</div>
+   ${field('Sketch',`<input value="Port sketch">`)}
+   ${field('Operation',seg('op',['New','Join','Cut','Intersect'],this.op))}
+   ${field('Target',sel('tg',['Tank','Baffle','All touched']))}
+   ${field('Extent',sel('ex',['Distance','Through all','Up to face…','Up to next'],1))}
+   ${field('Direction',sel('dr',['One side','Symmetric','Two sides']))}
+   <div id="rimrows"></div>
+   <div class="note" id="opnote"></div>
+   <div class="acts"><button class="btn primary" type="button">OK</button><button class="btn" type="button">Cancel</button></div>`,
+   status:['5 features','Checks: 0 issues','mm']});},
+ after(){drawCut(S.cut.op);document.querySelectorAll('#op button').forEach((b,i)=>b.onclick=()=>{S.cut.op=i;document.querySelectorAll('#op button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));drawCut(i)})},
+ notes:[['What Cut writes',['The target face keeps its Cylinder (or Revolve) surface; the tool adds an inner loop, so <code>Face::loops</code> already carries it.','Rim as Pinned edge fixes the contact line on the hole edge; Bore as wall adds the hole\'s cylinder as a new wall; Open leaves a free boundary for flow-through studies.']],
+  ['Join and Intersect',['Join merges touching solids into one body (the existing <code>Solid::joined</code> list), for a nozzle welded to a shell.','Intersect keeps only the overlap, for trimming a reference to a region of interest.']],
+  ['Scope',['Booleans run on design solids only, with exact surfaces kept. They are not a general CAD kernel: a cut whose result has no exact surface is refused with the reason.']]]};
+
+S.reimport={tab:'6 · Re-import',title:'When the CAD file changes, linked features show what moved',
+ desc:'Converted features remember the reference face they came from. If the source file\'s hash changes, Design offers Re-import: it refits the faces and lists every linked value that would change, so you accept edits one by one or keep the design as it is.',
+ build(){
+  const diff=[['Profile from pump_housing','line R','60.00 mm','62.00 mm',1],['Profile from pump_housing','lid z','198.00 mm','198.00 mm',0],['Port N1','centre z','150.0 mm','156.0 mm',1],['Port N2','radius','7.50 mm','7.50 mm',0],['Baffle','thickness','2.0 mm','2.5 mm',1]];
+  return chrome({browser:`<div class="lbl">Features</div>${row('pump_housing','Reference · changed','ref sel')}${row('Profile…','Sketch · linked')}${row('Tank','Revolve · Wall')}${row('Port N1','Cut · linked')}${row('Port N2','Cut · linked')}${row('Baffle','Plate · linked')}${BASE}`,
+   center:`<div class="banner"><b>pump_housing.step changed on disk.</b><span style="color:var(--ink2)">5 linked features, 3 values differ.</span><button class="btn primary" type="button">Review</button><button class="btn" type="button">Ignore</button></div>${part({byType:false,only:['dish','knuckle','shell','top','baffle','n1','n1e','n2','n2e']})}`,
+   props:`<div class="lbl">Re-import review</div>
+   <div class="scroll"><table style="font-size:12.5px"><thead><tr><th></th><th>Value</th><th>Now</th><th>File</th></tr></thead><tbody>
+   ${diff.map(([f,k,a,b,ch],i)=>`<tr><td><input type="checkbox" ${ch?'checked':'disabled'} aria-label="Accept ${k}"></td><td>${f}<br><span style="color:var(--ink3)">${k}</span></td><td style="font-family:var(--mono);white-space:nowrap">${a}</td><td style="font-family:var(--mono);white-space:nowrap;${ch?'color:var(--warn);font-weight:600':''}">${b}</td></tr>`).join('')}</tbody></table></div>
+   <div class="note">A value you edited by hand since import is unchecked and marked "kept".</div>
+   <div class="acts"><button class="btn primary" type="button">Apply 3 changes</button><button class="btn" type="button">Unlink all</button></div>`,
+   status:['source sha256 changed','3 differences','mm']});},
+ notes:[['Links are optional',['A link is a reference id + face fingerprint stored on the feature. Unlink makes the feature plain; the design never needs the CAD file to Apply, Save or run.']],
+  ['Missing file',['If the source is gone, the Reference shows the cached tessellation and a "Relink…" action; nothing else changes.']],
+  ['Agent and MCP',['Import, convert, section and re-import are registry actions, so <code>action_run</code> and the agent drive them the same way the ribbon does (D-258 consent rules apply).']]]};
+
+/* ---------- face picking (scenario 2) ---------- */
+function pickFace(id){
+  const f=FACES.find(x=>x.id===id);if(!f)return;S.faces.sel=id;
+  document.querySelectorAll('[data-pick]').forEach(r=>r.classList.toggle('sel',r.dataset.pick===id));
+  document.querySelectorAll('#vw .f').forEach(p=>p.classList.toggle('on',p.dataset.f===id));
+  $('#fp').innerHTML=row(f.n,'')+row('Type',`<i class="sw" style="background:${C[f.t]}"></i>${TN[f.t]}`)+row('Fit',f.p)+row('Residual',f.r+' mm')+row('Proposed',f.k);
+  const n=$('#fnote');
+  if(f.t==='free'){n.className='note bad';n.textContent='No exact surface. Converting as a wall needs a level-set fit (experimental) or Fit as… a primitive.';}
+  else{n.className='note ok';n.textContent=`Exact ${TN[f.t]} wall: the generator writes a constraint formula and wetting field for this surface type today.`;}
+  const cv=$('#cvt');if(cv){const m={free:8,plane:f.id==='baffle'?5:0,cyl:f.id.startsWith('n')?2:0};cv.selectedIndex=f.t==='free'?1:(m[f.t]||0);}
+}
+/* ---------- cut preview (scenario 5) ---------- */
+function drawCut(op){
+  const tool=op===0?'var(--cyl)':op===1?'var(--metal)':op===2?'var(--bad)':'var(--cone)';
+  const showTank=op!==3;
+  const hole=op===2?`<ellipse cx="210" cy="140" rx="15" ry="17" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/><path d="M195 140 A15 17 0 0 1 225 140" fill="none" stroke="var(--ink3)"/>`:'';
+  const tp=`<g opacity="${op===2?.55:.85}"><path d="M120 182 L195 140 A15 17 0 0 0 225 140 L150 182 Z" fill="${tool}"/><ellipse cx="135" cy="182" rx="15" ry="17" fill="${tool}" stroke="var(--ink)" stroke-dasharray="${op===2?'4 3':'0'}"/></g>`;
+  const inter=op===3?`<path d="M195 140 A15 17 0 0 0 225 140 L221 146 A12 6 0 0 1 199 146 Z" fill="var(--cone)" stroke="var(--ink)"/><text class="vlab" x="236" y="146">overlap only</text>`:'';
+  const svg=showTank?part({byType:false,only:['dish','knuckle','shell','top','baffle','n1','n1e','n2','n2e'],cut:hole+tp}):`<svg viewBox="0 0 560 400"><ellipse cx="280" cy="80" rx="110" ry="22" fill="none" stroke="var(--ink3)" stroke-dasharray="4 4"/><path d="M170 80 V262 M390 80 V262" stroke="var(--ink3)" stroke-dasharray="4 4"/>${tp}${inter}</svg>`;
+  $('#cutv').innerHTML=svg+`<div class="legend"><span><i class="sw" style="background:${tool}"></i>${['New body','Joined to Tank','Cut from Tank','Intersect with Tank'][op]}</span></div>`;
+  $('#rimrows').innerHTML=op===2?field('Hole rim',sel('rim',['Pinned edge','Bore as wall','Open boundary']))+field('Bore contact angle',`<input value="90°">`):'';
+  const t=[['New: a separate solid. Assign a role next (Wall, Liquid, Obstacle).',''],['Join: the cylinder and the tank become one wall body; the seam is removed from the face list.',''],['Cut: the tank shell gains a ⌀ 30 mm opening at z 165 mm. The rim is pinned, so the free surface cannot pass the port.','ok'],['Intersect: only the part of the tool inside the tank remains.','']][op];
+  const n=$('#opnote');n.className='note '+t[1];n.textContent=t[0];
+}
+
+/* ---------- reference tables ---------- */
+const FMT=[['STEP (.step .stp) AP203/214/242','Exact B-rep: planes, cylinders, cones, spheres, tori, B-splines','In file','OpenCASCADE (optional component)','p2'],
+ ['IGES (.igs .iges)','B-rep or trimmed surfaces','In file','OpenCASCADE','p2'],
+ ['STL ascii and binary','Triangles only','Asked','Built-in','p1'],
+ ['OBJ, PLY','Triangles or polygons','Asked','Built-in','p1'],
+ ['3MF','Triangles, units in file','In file','Built-in (zip via QZip)','p4'],
+ ['DXF (2D, R12–2018)','Lines, arcs, circles, polylines, splines','Header $INSUNITS','Built-in','p1'],
+ ['Parasolid, SolidWorks, Inventor native','Proprietary','—','Not planned: export STEP from the CAD tool','p4']];
+$('#formats').innerHTML=FMT.map(r=>`<tr><td data-l="Format"><b>${r[0]}</b></td><td data-l="Arrives">${r[1]}</td><td data-l="Units">${r[2]}</td><td data-l="Reader">${r[3]}</td><td data-l="Phase"><span class="ph ${r[4]}">${{p1:'P1',p2:'P2',p3:'P3',p4:'later'}[r[4]]}</span></td></tr>`).join('');
+const TOOLS=[
+ ['Import CAD','Insert, File menu, drag-and-drop','Reads a file into a Reference feature with units, up axis, placement and heal options','Entry point','p1'],
+ ['Reference feature','Browser','Display, pick and measure only; never generated; cached tessellation; source path + hash','Holds the part without changing physics','p1'],
+ ['Face recognition and Faces panel','Browser, viewport','Segments faces, fits plane, cylinder, cone, sphere, torus with residuals; colour by type','Decides what can be an exact wall','p1'],
+ ['Convert face','Insert > Convert, context menu','Face → Wall, Pinned edge, Boundary curve, Constraint, Plate obstacle','Turns fitted faces into generator features','p1'],
+ ['Plane and axis from face','Construct','Named construction plane from a planar face; axis from a cylinder, cone or torus','Sketch and revolve on the part\'s own frame','p1 general'],
+ ['Selection helpers','Viewport, Faces panel','Same type, tangent chain, coplanar, wetted side, box select','Large parts have hundreds of faces','p1'],
+ ['Section to sketch','Insert','Plane section, fitted to lines, arcs, circles (optional splines) with auto constraints','Only route for meshes and freeform parts','p2 general'],
+ ['Project imported edges','Sketch > Project','Adds imported edges and silhouettes as Project sources','Sketch over a reference','p2'],
+ ['Convert body','Insert > Convert','Axisymmetric or prismatic detection; builds Revolve or Extrude Tube wall plus per-group proposals','One-click tank from a vessel part','p2'],
+ ['Extrude and Revolve Operation','Create, Properties','New, Join, Cut, Intersect against a target body; Up to face, Up to next, Two sides extents','Ports, slots and trimmed walls','p2 general'],
+ ['Hole rim role','Cut properties','Rim as Pinned edge, Bore as wall, or Open boundary','Physics of a port','p2 general'],
+ ['Combine','Modify','Join, Cut or Intersect existing bodies after the fact','Fix up converted bodies','p3 general'],
+ ['Split body','Modify','Split by a plane and keep one side or both','Half models on symmetry planes','p3 general'],
+ ['Pattern and Mirror (3D)','Modify','Circular and linear patterns, mirror across a plane, of features','Vanes, nozzle rings','p3 general'],
+ ['Shell and offset face','Modify','Offset a face by a distance; inner surface from wall thickness','Wetted side of thick walls when the file only has the outer skin','p3 general'],
+ ['Fit as… (manual primitive)','Faces panel','Force a primitive fit on chosen faces and show the residual','Recover when automatic fit picks wrong','p2'],
+ ['Deviation check','Inspect','Colour map and max distance between converted features and the reference','Trust the conversion','p2'],
+ ['Re-import and links','Browser banner','Refit on source change; per-value accept; unlink','CAD keeps changing','p3'],
+ ['Level-set fit for freeform','Convert face','Implicit polynomial or RBF fit written as a level-set wall, residual-gated','Freeform walls (experimental)','p4']];
+$('#tools').innerHTML=TOOLS.map(r=>{const p=r[4].split(' ');return `<tr><td data-l="Tool"><b>${r[0]}</b>${p[1]?' <span style="color:var(--ink3);font-size:12px">general</span>':''}</td><td data-l="Where">${r[1]}</td><td data-l="Does">${r[2]}</td><td data-l="Why">${r[3]}</td><td data-l="Phase"><span class="ph ${p[0]}">${{p1:'P1',p2:'P2',p3:'P3',p4:'later'}[p[0]]}</span></td></tr>`}).join('');
+const QS=[['STEP and IGES reader',[['OpenCASCADE as an optional component','STEP/IGES arrive exact, so recognition is a lookup. Adds about 60 MB of LGPL DLLs, built with the GUI kit, off when absent.',1],['Mesh formats only for now','STL, OBJ, PLY, DXF. STEP users export STL; every surface is fitted.',0],['External converter','Call a user-installed FreeCAD or gmsh to turn STEP into STL.',0]]],
+ ['Keeping the source file',[['Link by path + SHA-256, cache the tessellation','Design stays small; re-import is possible; works without the file.',1],['Embed a copy in the design folder','Self-contained, larger saves.',0]]],
+ ['Freeform faces in the first release',[['Ignore or convert through a section','Exact walls only; level-set fit stays a later research item.',1],['Include level-set fit as experimental','Behind the existing "experimental" wall label.',0]]],
+ ['Order of work',[['Import + faces + convert face, then Cut, then Convert body','Useful walls soonest; Cut arrives before automatic tank conversion needs it.',1],['Extrude Cut and Combine first','Design tools before import.',0]]]];
+$('#qs').innerHTML=QS.map(([t,o],qi)=>`<fieldset><legend>${t}</legend>${o.map(([l,s,r],i)=>`<label><input type="radio" name="q${qi}" ${r?'checked':''}><span>${l}${r?'<span class="rec">recommended</span>':''}<small>${s}</small></span></label>`).join('')}</fieldset>`).join('');
+
+/* ---------- routing ---------- */
+const order=Object.keys(S);
+function show(){
+  const k=order.includes(location.hash.slice(1))?location.hash.slice(1):order[0];const sc=S[k];
+  $('#tabs').innerHTML=order.map(x=>`<button class="tab" role="tab" type="button" aria-selected="${x===k}" data-k="${x}">${S[x].tab}</button>`).join('');
+  $('#tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k});
+  $('#sc-title').textContent=sc.title;$('#sc-desc').textContent=sc.desc;
+  $('#stage').innerHTML=sc.build();
+  $('#sc-notes').innerHTML=sc.notes.map(([h,l])=>`<div class="card"><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+  if(sc.after)sc.after();
+  if(k==='faces'){document.querySelectorAll('[data-pick]').forEach(r=>r.onclick=()=>pickFace(r.dataset.pick));document.querySelectorAll('#vw .f').forEach(p=>p.onclick=()=>pickFace(p.dataset.f));}
+}
+window.addEventListener('hashchange',show);show();
+}
+</script>
+</body>
+</html>
