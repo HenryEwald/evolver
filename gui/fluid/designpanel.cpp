@@ -486,6 +486,13 @@ void Shell::renderDesign()
             });
         }
 
+        // D-259: a Patch keeps the exact surface it was converted from; its parameters are read-only (role and contact angle stay editable).
+        static const QStringList patchKeys={"surface","px","py","pz","ax","ay","az","radius","k","s0","minor"};
+        if(f->kind==Fluid::FeatureKind::Patch){QStringList parts;parts<<f->dims.value("surface","?");
+            for(const auto &key:patchKeys.mid(1))if(f->dims.contains(key))parts<<key+" "+f->dims.value(key);
+            parts<<(f->loops.size()==1?QString("1 loop"):QString("%1 loops").arg(f->loops.size()));
+            auto surface=new QLabel(parts.join(", "));surface->setObjectName("designPatchSurface");surface->setWordWrap(true);surface->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            surface->setToolTip("The exact surface of this face. Edit the CAD model and import it again to change it.");form->addRow("Surface",surface);}
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key();
@@ -500,6 +507,8 @@ void Shell::renderDesign()
             if(f->kind==Fluid::FeatureKind::FluidShape&&(key=="shape"||key=="host"||key=="volume_mode"||key=="source"))
                 continue;
             if(f->role==Fluid::Role::Constraint&&roleKeys.contains(key))
+                continue;
+            if(f->kind==Fluid::FeatureKind::Patch&&patchKeys.contains(key))
                 continue;
             text(key,"dim_"+key,it.value(),[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.dims[key]=v;});
         }

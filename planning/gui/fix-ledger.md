@@ -32,4 +32,14 @@ copied here.
 
 ## Entries
 
-None yet.
+### FIX-001: generator (Cylindrical tank): rotation round-off written into constraint formulas
+
+- Date: 2026-12-06
+- Build: evolver-gui-unit, Linux scratch harness, branch cad-import (D-259 Task 8)
+- Kind: broken
+- Tried: generate `09-tank-ring.fe` and run `g 200` with the CLI (`gui/tests/test_cadgate1.cpp`, raw template run)
+- Observed: `constraint 1 convex formula: 0*x+1*y+6.123233995736766e-17*z=...` (cos 90 degrees); the same datafile with that coefficient written as 0 ends `g 200` at energy 1.6079892709 instead of 1.6044707226 (0.22 percent), because this start is unstable
+- Expected: a rotation by a multiple of 90 degrees writes exact 0 and 1 coefficients, so the datafile does not depend on floating-point round-off
+- Workaround: G-CAD1 writes coefficients below 1e-15 as 0 in both datafiles before the engine runs
+- Session: D-259 cad-import session
+- Status: open

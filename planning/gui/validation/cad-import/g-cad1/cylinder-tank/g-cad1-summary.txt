@@ -1,0 +1,9 @@
+G-CAD1 cylinder-tank, g 200; both datafiles with constraint formula coefficients below 1e-15 written as 0:
+energy template 1.6079892709162757 converted 1.6079892709162757 relative 0
+volume 1 template 0.60000000000000009 converted 0.60000000000000009 relative 0
+
+For the record, the raw template (with its 6.1e-17 round-off coefficient) against the converted design:
+energy template 1.6044707226132719 converted 1.6079892709162757 relative 0.0021929651027056355
+volume 1 template 0.60000000000000031 converted 0.60000000000000009 relative 3.7007434154171867e-16
+
+Result: PASS

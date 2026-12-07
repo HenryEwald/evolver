@@ -13,6 +13,7 @@
 #include "cad/cadshell.h"
 #include "cad/importdialog.h"
 #include "cad/refcache.h"
+#include "authoring/generatedauthorids.h"
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
@@ -21,6 +22,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QProcess>
 #include <QPushButton>
@@ -220,6 +222,40 @@ int verifyCadImport(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(100);
     check(shell.design.serialize() == bytes && shell.designUndo.index() == index, "a failed import leaves the design unchanged");
     check(shell.historyRecords.size() == engineHistory, "no engine command from CAD import");
+
+    // D-259 Task 8: a Patch shows its surface read-only in Properties.
+    {
+        auto after = shell.design;
+        Fluid::Feature patch;
+        patch.id = Authoring::newAuthorId();
+        patch.name = "Route patch";
+        patch.kind = Fluid::FeatureKind::Patch;
+        patch.role = Fluid::Role::Wall;
+        patch.dims = {{"surface", "cylinder"}, {"px", "0"}, {"py", "0"}, {"pz", "0"}, {"ax", "0"}, {"ay", "0"}, {"az", "1"}, {"radius", "5"}};
+        for (double z : {0.0, 10.0}) {
+            Fluid::PatchLoop loop;
+            for (int i = 0; i < 48; ++i) {
+                const double a = 2 * M_PI * (z == 0 ? i : 48 - i) / 48;
+                loop.points << Fluid::Vec3Expr{QString::number(5 * std::cos(a), 'g', 17), QString::number(5 * std::sin(a), 'g', 17), QString::number(z)};
+                loop.kinds << 1;
+            }
+            patch.loops << loop;
+        }
+        after.features << patch;
+        const int undoAt = shell.designUndo.index();
+        shell.applyDesignEdit(after, "Route patch");
+        shell.designSelection = patch.id;
+        shell.renderDesign();
+        QTest::qWait(100);
+        auto surface = shell.findChild<QLabel *>("designPatchSurface");
+        check(surface && surface->isVisible() && surface->text().startsWith("cylinder") && surface->text().contains("radius 5")
+                  && surface->text().endsWith("2 loops"), "Properties shows the Patch surface read-only: " + (surface ? surface->text() : QString("missing")));
+        check(!shell.findChild<QLineEdit *>("designProperty_dim_radius") && !shell.findChild<QLineEdit *>("designProperty_dim_surface"),
+              "the Patch surface parameters are not editable fields");
+        capture("patch-properties");
+        shell.designUndo.setIndex(undoAt);
+        check(shell.design.serialize() == bytes, "Undo removes the route patch");
+    }
 
     if (!qEnvironmentVariableIsSet(childVariable)) {
         QProcess child;

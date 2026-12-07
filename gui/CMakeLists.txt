@@ -215,6 +215,8 @@ target_sources(evolver-gui-unit PRIVATE cad/fit.cpp tests/test_cadfit.cpp)
 # D-259 Task 7: segmentation and recognised faces (ImportJob carries the faces).
 target_sources(evolver-gui-unit PRIVATE cad/recognise.cpp tests/test_recognise.cpp)
 target_sources(evolver-gui PRIVATE cad/fit.cpp cad/recognise.cpp)
+# D-259 Task 8: Patch feature geometry (charts in fluid/constraintrole.cpp).
+target_sources(evolver-gui-unit PRIVATE tests/test_patchgeometry.cpp tests/test_cadgate1.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

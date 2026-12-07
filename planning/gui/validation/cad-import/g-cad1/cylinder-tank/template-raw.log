@@ -1,0 +1,313 @@
+Surface Evolver Version 2.70a, August 27, 2013, 64-bit
+
+Enter command: fluid_solve := {  // @author 00000000-0000-4000-8000-000000000c15
+more>   conj_grad off;  // @author 00000000-0000-4000-8000-000000000c16
+more>   refine edge where on_constraint 1;  // @author 00000000-0000-4000-8000-000000000c17
+more>   refine edge where on_constraint 3;  // @author 00000000-0000-4000-8000-000000000c18
+more>   go 20;  // @author 00000000-0000-4000-8000-000000000c19
+more>   'u';  // @author 00000000-0000-4000-8000-000000000c1a
+more>   'V';  // @author 00000000-0000-4000-8000-000000000c1b
+more>   go 20;  // @author 00000000-0000-4000-8000-000000000c1c
+more>   'r';  // @author 00000000-0000-4000-8000-000000000c1d
+more>   go 40;  // @author 00000000-0000-4000-8000-000000000c1e
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author 00000000-0000-4000-8000-000000000c1f
+more> }  // @author 00000000-0000-4000-8000-000000000c15
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author 00000000-0000-4000-8000-000000004b96
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 00000000-0000-4000-8000-000000004b98
+more>   contacttotal := 0;  // @author 00000000-0000-4000-8000-000000004ba4
+more>   weighted := 0;  // @author 00000000-0000-4000-8000-000000004ba6
+more>   sinsum := 0;  // @author 00000000-0000-4000-8000-000000004ba8
+more>   amin := 180;  // @author 00000000-0000-4000-8000-000000004baa
+more>   amax := 0;  // @author 00000000-0000-4000-8000-000000004bac
+more>   foreach edge ee where on_constraint 1 do {  // @author 00000000-0000-4000-8000-000000004bae
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 00000000-0000-4000-8000-000000004bb1
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author 00000000-0000-4000-8000-000000004bb9
+more>       if nn > 0 then {  // @author 00000000-0000-4000-8000-000000004bc6
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(5.3921453365866416e-18) + ff.y*(1) + ff.z*(0))/nn;  // @author 00000000-0000-4000-8000-000000004bca
+more>         if cosine > 1 then {  // @author 00000000-0000-4000-8000-000000004be0
+more>           cosine := 1;  // @author 00000000-0000-4000-8000-000000004be4
+more>         };  // @author 00000000-0000-4000-8000-000000004be0
+more>         if cosine < -1 then {  // @author 00000000-0000-4000-8000-000000004be6
+more>           cosine := -1;  // @author 00000000-0000-4000-8000-000000004beb
+more>         };  // @author 00000000-0000-4000-8000-000000004be6
+more>         ang := acos(cosine)*180/pi;  // @author 00000000-0000-4000-8000-000000004bee
+more>         weighted += ang*ee.length;  // @author 00000000-0000-4000-8000-000000004bf5
+more>         contacttotal += ee.length;  // @author 00000000-0000-4000-8000-000000004bf9
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author 00000000-0000-4000-8000-000000004bfb
+more>         if ang < amin then {  // @author 00000000-0000-4000-8000-000000004c04
+more>           amin := ang;  // @author 00000000-0000-4000-8000-000000004c08
+more>         };  // @author 00000000-0000-4000-8000-000000004c04
+more>         if ang > amax then {  // @author 00000000-0000-4000-8000-000000004c0a
+more>           amax := ang;  // @author 00000000-0000-4000-8000-000000004c0e
+more>         };  // @author 00000000-0000-4000-8000-000000004c0a
+more>       };  // @author 00000000-0000-4000-8000-000000004bc6
+more>     };  // @author 00000000-0000-4000-8000-000000004bb1
+more>   };  // @author 00000000-0000-4000-8000-000000004bae
+more>   if contacttotal > 0 then {  // @author 00000000-0000-4000-8000-000000004c10
+more>     printf "fluid_report wall 1 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author 00000000-0000-4000-8000-000000004c14
+more>   };  // @author 00000000-0000-4000-8000-000000004c10
+more>   foreach vertex vv where on_constraint 1 do {  // @author 00000000-0000-4000-8000-000000004c1c
+more>     printf "fluid_report vertex 1 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author 00000000-0000-4000-8000-000000004c1f
+more>   };  // @author 00000000-0000-4000-8000-000000004c1c
+more>   printf "fluid_report guard 1 count %d\n", count(vertex where hit_constraint 2,1);  // @author 00000000-0000-4000-8000-000000004c23
+more>   printf "fluid_report quantity wetted_area_Water_Tank_0 %.17g\n", wetted_area_Water_Tank_0.value;  // @author 00000000-0000-4000-8000-000000004c28
+more>   printf "fluid_report quantity contact_length_Water_Tank_0 %.17g\n", contact_length_Water_Tank_0.value;  // @author 00000000-0000-4000-8000-000000004c2a
+more>   printf "fluid_report quantity pressure_height_Water_Tank_0 %.17g\n", pressure_height_Water_Tank_0.value;  // @author 00000000-0000-4000-8000-000000004c2c
+more>   contacttotal := 0;  // @author 00000000-0000-4000-8000-000000004c2e
+more>   weighted := 0;  // @author 00000000-0000-4000-8000-000000004c30
+more>   sinsum := 0;  // @author 00000000-0000-4000-8000-000000004c32
+more>   amin := 180;  // @author 00000000-0000-4000-8000-000000004c34
+more>   amax := 0;  // @author 00000000-0000-4000-8000-000000004c36
+more>   foreach edge ee where on_constraint 3 do {  // @author 00000000-0000-4000-8000-000000004c38
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 00000000-0000-4000-8000-000000004c3b
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author 00000000-0000-4000-8000-000000004c43
+more>       if nn > 0 then {  // @author 00000000-0000-4000-8000-000000004c50
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(-((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0))^2)) + ff.y*(-((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0))^2)) + ff.z*(-((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0))^2)))/nn;  // @author 00000000-0000-4000-8000-000000004c54
+more>         if cosine > 1 then {  // @author 00000000-0000-4000-8000-000000004fac
+more>           cosine := 1;  // @author 00000000-0000-4000-8000-000000004fb0
+more>         };  // @author 00000000-0000-4000-8000-000000004fac
+more>         if cosine < -1 then {  // @author 00000000-0000-4000-8000-000000004fb2
+more>           cosine := -1;  // @author 00000000-0000-4000-8000-000000004fb7
+more>         };  // @author 00000000-0000-4000-8000-000000004fb2
+more>         ang := acos(cosine)*180/pi;  // @author 00000000-0000-4000-8000-000000004fba
+more>         weighted += ang*ee.length;  // @author 00000000-0000-4000-8000-000000004fc1
+more>         contacttotal += ee.length;  // @author 00000000-0000-4000-8000-000000004fc5
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author 00000000-0000-4000-8000-000000004fc7
+more>         if ang < amin then {  // @author 00000000-0000-4000-8000-000000004fd0
+more>           amin := ang;  // @author 00000000-0000-4000-8000-000000004fd4
+more>         };  // @author 00000000-0000-4000-8000-000000004fd0
+more>         if ang > amax then {  // @author 00000000-0000-4000-8000-000000004fd6
+more>           amax := ang;  // @author 00000000-0000-4000-8000-000000004fda
+more>         };  // @author 00000000-0000-4000-8000-000000004fd6
+more>       };  // @author 00000000-0000-4000-8000-000000004c50
+more>     };  // @author 00000000-0000-4000-8000-000000004c3b
+more>   };  // @author 00000000-0000-4000-8000-000000004c38
+more>   if contacttotal > 0 then {  // @author 00000000-0000-4000-8000-000000004fdc
+more>     printf "fluid_report wall 3 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author 00000000-0000-4000-8000-000000004fe0
+more>   };  // @author 00000000-0000-4000-8000-000000004fdc
+more>   foreach vertex vv where on_constraint 3 do {  // @author 00000000-0000-4000-8000-000000004fe8
+more>     printf "fluid_report vertex 3 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author 00000000-0000-4000-8000-000000004feb
+more>   };  // @author 00000000-0000-4000-8000-000000004fe8
+more>   printf "fluid_report guard 3 count %d\n", count(vertex where hit_constraint 4,1);  // @author 00000000-0000-4000-8000-000000004fef
+more>   printf "fluid_report quantity wetted_area_Water_Tank_1 %.17g\n", wetted_area_Water_Tank_1.value;  // @author 00000000-0000-4000-8000-000000004ff4
+more>   printf "fluid_report quantity contact_length_Water_Tank_1 %.17g\n", contact_length_Water_Tank_1.value;  // @author 00000000-0000-4000-8000-000000004ff6
+more>   hmax := -1e300;  // @author 00000000-0000-4000-8000-000000004ff8
+more>   hmin := 1e300;  // @author 00000000-0000-4000-8000-000000004ffb
+more>   foreach body[1].facet ff do {  // @author 00000000-0000-4000-8000-000000004ffd
+more>     foreach ff.vertex vv do {  // @author 00000000-0000-4000-8000-000000004fff
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author 00000000-0000-4000-8000-000000005000
+more>       if ht > hmax then {  // @author 00000000-0000-4000-8000-00000000500d
+more>         hmax := ht;  // @author 00000000-0000-4000-8000-000000005011
+more>       };  // @author 00000000-0000-4000-8000-00000000500d
+more>       if ht < hmin then {  // @author 00000000-0000-4000-8000-000000005013
+more>         hmin := ht;  // @author 00000000-0000-4000-8000-000000005017
+more>       };  // @author 00000000-0000-4000-8000-000000005013
+more>     };  // @author 00000000-0000-4000-8000-000000004fff
+more>   };  // @author 00000000-0000-4000-8000-000000004ffd
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author 00000000-0000-4000-8000-000000005019
+more> }  // @author 00000000-0000-4000-8000-000000004b96
+Enter command: 
+Enter command: 200. area:  3.17923611841754 energy:  1.92281618053384  scale: 1.00000
+199. area:  3.25160375654050 energy:  1.82519256351783  scale: 0.669971
+198. area:  3.24612041248162 energy:  1.79422720453974  scale: 0.533860
+197. area:  3.27267140140610 energy:  1.77365374702803  scale: 0.696841
+196. area:  3.27224295107355 energy:  1.75777418484598  scale: 0.537589
+195. area:  3.28606438244214 energy:  1.74491078173156  scale: 0.691980
+194. area:  3.28210396292255 energy:  1.73398808779600  scale: 0.540797
+193. area:  3.28825289507531 energy:  1.72452459541462  scale: 0.682708
+192. area:  3.28193537231434 energy:  1.71610236137133  scale: 0.538573
+191. area:  3.28403855956186 energy:  1.70855328543144  scale: 0.668584
+190. area:  3.27655688356340 energy:  1.70166713556201  scale: 0.531680
+189. area:  3.27672847700217 energy:  1.69537613937912  scale: 0.652855
+188. area:  3.26884250594625 energy:  1.68955811346867  scale: 0.520659
+187. area:  3.26828650429551 energy:  1.68418280150391  scale: 0.637013
+186. area:  3.26039666809085 energy:  1.67917258123502  scale: 0.504369
+185. area:  3.25978921048431 energy:  1.67451793461918  scale: 0.620766
+184. area:  3.25210143310979 energy:  1.67016162874902  scale: 0.480059
+183. area:  3.25178402026749 energy:  1.66611360559866  scale: 0.603682
+182. area:  3.24444716518772 energy:  1.66231350713321  scale: 0.445225
+181. area:  3.24448803260283 energy:  1.65879794315839  scale: 0.586711
+180. area:  3.23771606181577 energy:  1.65550078356789  scale: 0.397708
+179. area:  3.23773782333906 energy:  1.65295360837404  scale: 0.458997
+178. area:  3.23497395183128 energy:  1.65128836076411  scale: 0.171426
+177. area:  3.23332995187263 energy:  1.65007879333203  scale: 0.193880
+176. area:  3.23202116092362 energy:  1.64891602982286  scale: 0.181340
+175. area:  3.23076161712683 energy:  1.64777310209054  scale: 0.191877
+174. area:  3.22953405352508 energy:  1.64664721587541  scale: 0.180241
+173. area:  3.22832062283775 energy:  1.64553901252493  scale: 0.189768
+172. area:  3.22712975911502 energy:  1.64444654041901  scale: 0.179213
+171. area:  3.22595132889934 energy:  1.64337044075366  scale: 0.187801
+170. area:  3.22479341341286 energy:  1.64230900205208  scale: 0.178222
+169. area:  3.22364710546761 energy:  1.64126280689213  scale: 0.185947
+168. area:  3.22251962672972 energy:  1.64023033479852  scale: 0.177253
+167. area:  3.22140299217171 energy:  1.63921209669873  scale: 0.184195
+166. area:  3.22030367598963 energy:  1.63820674073106  scale: 0.176299
+165. area:  3.21921446906633 energy:  1.63721470169513  scale: 0.182539
+164. area:  3.21814121443567 energy:  1.63623478115052  scale: 0.175357
+163. area:  3.21707735345467 energy:  1.63526733855793  scale: 0.180973
+162. area:  3.21602820203043 energy:  1.63431131516074  scale: 0.174427
+161. area:  3.21498774526991 energy:  1.63336699992664  scale: 0.179495
+160. area:  3.21396086265688 energy:  1.63243345990895  scale: 0.173510
+159. area:  3.21294199372130 energy:  1.63151092123057  scale: 0.178098
+158. area:  3.21193565868412 energy:  1.63059856271320  scale: 0.172609
+157. area:  3.21093667769864 energy:  1.62969655675925  scale: 0.176778
+156. area:  3.20994927579326 energy:  1.62880418022681  scale: 0.171724
+155. area:  3.20896859374970 energy:  1.62792156124391  scale: 0.175530
+154. area:  3.20799861292953 energy:  1.62704806179437  scale: 0.170860
+153. area:  3.20703474779978 energy:  1.62618377465951  scale: 0.174345
+152. area:  3.20608077409298 energy:  1.62532813522733  scale: 0.170015
+151. area:  3.20513234925169 energy:  1.62448120884630  scale: 0.173220
+150. area:  3.20419305850652 energy:  1.62364249397464  scale: 0.169192
+149. area:  3.20325881284340 energy:  1.62281203523450  scale: 0.172149
+148. area:  3.20233292939770 energy:  1.62198938529498  scale: 0.168389
+147. area:  3.20141184283846 energy:  1.62117457366306  scale: 0.171125
+146. area:  3.20049765057906 energy:  1.62036720060863  scale: 0.167607
+145. area:  3.19959126375048 energy:  1.61956730397631  scale: 0.170138
+144. area:  3.19867445035091 energy:  1.61877541371828  scale: 0.166485
+143. area:  3.19796309411286 energy:  1.61805363538851  scale: 0.161226
+142. area:  3.19743551239642 energy:  1.61776539215485  scale: 0.0483298
+141. area:  3.19772184570698 energy:  1.61761490001183  scale: 0.0399564
+140. area:  3.19709892618343 energy:  1.61728809056620  scale: 0.0445975
+139. area:  3.19816741462626 energy:  1.61703832955641  scale: 0.303415
+138. area:  3.19731140911965 energy:  1.61639291943015  scale: 0.0633064
+137. area:  3.19702904904763 energy:  1.61586484625302  scale: 0.0668434
+136. area:  3.19627113991829 energy:  1.61533337994119  scale: 0.0750027
+135. area:  3.19556555149109 energy:  1.61484066789422  scale: 0.0838519
+134. area:  3.19513108548625 energy:  1.61447489091440  scale: 0.0846596
+133. area:  3.19508869750508 energy:  1.61427584518395  scale: 0.0676377
+132. area:  3.19435754884499 energy:  1.61376910786797  scale: 0.0832719
+131. area:  3.19392637618278 energy:  1.61349543284712  scale: 0.0599043
+130. area:  3.19402335401390 energy:  1.61331743127656  scale: 0.0632837
+129. area:  3.19324735963088 energy:  1.61292778242044  scale: 0.0602295
+128. area:  3.19328713148557 energy:  1.61270324396229  scale: 0.0708726
+127. area:  3.19258273187117 energy:  1.61236178854741  scale: 0.0569112
+126. area:  3.19256130607245 energy:  1.61212152265060  scale: 0.0729574
+125. area:  3.19190786303552 energy:  1.61178497351780  scale: 0.0593767
+124. area:  3.19177768703146 energy:  1.61152716397563  scale: 0.0714016
+123. area:  3.19134368867853 energy:  1.61124228558830  scale: 0.0551171
+122. area:  3.19102828033750 energy:  1.61100891757825  scale: 0.0520850
+121. area:  3.19089199068154 energy:  1.61081292149700  scale: 0.0562336
+120. area:  3.19046398354048 energy:  1.61053897352399  scale: 0.0506062
+119. area:  3.19026908740680 energy:  1.61032017047803  scale: 0.0571362
+118. area:  3.18995198388938 energy:  1.61009660383681  scale: 0.0466936
+117. area:  3.18975005379816 energy:  1.60989640418056  scale: 0.0466277
+116. area:  3.18946070423200 energy:  1.60971683527779  scale: 0.0387081
+115. area:  3.18939633913324 energy:  1.60956968253288  scale: 0.0448925
+114. area:  3.18902140603018 energy:  1.60935307518669  scale: 0.0388691
+113. area:  3.18893438796994 energy:  1.60919480687420  scale: 0.0455942
+112. area:  3.18861134110217 energy:  1.60899400088415  scale: 0.0383240
+111. area:  3.18844452035222 energy:  1.60883284585247  scale: 0.0407987
+110. area:  3.18826314307834 energy:  1.60867525322115  scale: 0.0348285
+109. area:  3.18803262553601 energy:  1.60852319278622  scale: 0.0336072
+108. area:  3.18792534722742 energy:  1.60839138120299  scale: 0.0347295
+107. area:  3.18770360035519 energy:  1.60824476467302  scale: 0.0297134
+106. area:  3.18756170700248 energy:  1.60811828834600  scale: 0.0324588
+105. area:  3.18742911443208 energy:  1.60799712521475  scale: 0.0283632
+104. area:  3.18724141883165 energy:  1.60787008547494  scale: 0.0272520
+103. area:  3.18715108442741 energy:  1.60776401918438  scale: 0.0303954
+102. area:  3.18696339234864 energy:  1.60762985712435  scale: 0.0263593
+101. area:  3.18682801115879 energy:  1.60751811287403  scale: 0.0274456
+100. area:  3.18670979560771 energy:  1.60741364512618  scale: 0.0241664
+ 99. area:  3.18657151611673 energy:  1.60731055323903  scale: 0.0236293
+ 98. area:  3.18645546354750 energy:  1.60721507958094  scale: 0.0228973
+ 97. area:  3.18635180422212 energy:  1.60712365161119  scale: 0.0220817
+ 96. area:  3.18622101569201 energy:  1.60702743448345  scale: 0.0216408
+ 95. area:  3.18612504448063 energy:  1.60694035783358  scale: 0.0211360
+ 94. area:  3.18600989543852 energy:  1.60685438213534  scale: 0.0194665
+ 93. area:  3.18591702433414 energy:  1.60677434066007  scale: 0.0193422
+ 92. area:  3.18581562253656 energy:  1.60669665825168  scale: 0.0178472
+ 91. area:  3.18572880895819 energy:  1.60662279040947  scale: 0.0179366
+ 90. area:  3.18563609281261 energy:  1.60655029246848  scale: 0.0165117
+ 89. area:  3.18555307034324 energy:  1.60648318203970  scale: 0.0163327
+ 88. area:  3.18547995800207 energy:  1.60641909436984  scale: 0.0148245
+ 87. area:  3.18539404527853 energy:  1.60635851840111  scale: 0.0142208
+ 86. area:  3.18533852520159 energy:  1.60630255067427  scale: 0.0140352
+ 85. area:  3.18525623953208 energy:  1.60624294430907  scale: 0.0139376
+ 84. area:  3.18519084632763 energy:  1.60618399762641  scale: 0.0137337
+ 83. area:  3.18511617742799 energy:  1.60612919647400  scale: 0.0128649
+ 82. area:  3.18506155861903 energy:  1.60607685577543  scale: 0.0127041
+ 81. area:  3.18498861844243 energy:  1.60602583699377  scale: 0.0113515
+ 80. area:  3.18493815432901 energy:  1.60597996937272  scale: 0.0115172
+ 79. area:  3.18488308640123 energy:  1.60593535495828  scale: 0.0102846
+ 78. area:  3.18482416707290 energy:  1.60589152397224  scale: 0.0103244
+ 77. area:  3.18478146609148 energy:  1.60585124074886  scale: 0.0101706
+ 76. area:  3.18472449395735 energy:  1.60580848626197  scale: 0.00959884
+ 75. area:  3.18467662530554 energy:  1.60576900120490  scale: 0.00978167
+ 74. area:  3.18463215438884 energy:  1.60573061903959  scale: 0.00905614
+ 73. area:  3.18458119402257 energy:  1.60569244292892  scale: 0.00902301
+ 72. area:  3.18454095053772 energy:  1.60565633778687  scale: 0.00889309
+ 71. area:  3.18449451555923 energy:  1.60562024334212  scale: 0.00831918
+ 70. area:  3.18445276826327 energy:  1.60558600881051  scale: 0.00842999
+ 69. area:  3.18441536036561 energy:  1.60555323309088  scale: 0.00760873
+ 68. area:  3.18437208248801 energy:  1.60552228413569  scale: 0.00739481
+ 67. area:  3.18434598959278 energy:  1.60549396365384  scale: 0.00740652
+ 66. area:  3.18429999707602 energy:  1.60546228850928  scale: 0.00690474
+ 65. area:  3.18427134947365 energy:  1.60543366939166  scale: 0.00734863
+ 64. area:  3.18423272311519 energy:  1.60540483961805  scale: 0.00649559
+ 63. area:  3.18420147712195 energy:  1.60537757088354  scale: 0.00673262
+ 62. area:  3.18416886507927 energy:  1.60535173192069  scale: 0.00602937
+ 61. area:  3.18414005196877 energy:  1.60532677295034  scale: 0.00614808
+ 60. area:  3.18410922805919 energy:  1.60530264215068  scale: 0.00563937
+ 59. area:  3.18408339948496 energy:  1.60527949401528  scale: 0.00581169
+ 58. area:  3.18405366237301 energy:  1.60525640047698  scale: 0.00530260
+ 57. area:  3.18402908871508 energy:  1.60523454922976  scale: 0.00557986
+ 56. area:  3.18400190147189 energy:  1.60521244515358  scale: 0.00506912
+ 55. area:  3.18397654729974 energy:  1.60519139287793  scale: 0.00526349
+ 54. area:  3.18395286202105 energy:  1.60517080452196  scale: 0.00487768
+ 53. area:  3.18392819467686 energy:  1.60515066320796  scale: 0.00488874
+ 52. area:  3.18390513806607 energy:  1.60513142888334  scale: 0.00462083
+ 51. area:  3.18388499030631 energy:  1.60511291324712  scale: 0.00462259
+ 50. area:  3.18385984062805 energy:  1.60509406006302  scale: 0.00436389
+ 49. area:  3.18384268776835 energy:  1.60507647577049  scale: 0.00459508
+ 48. area:  3.18381793537452 energy:  1.60505789473179  scale: 0.00417380
+ 47. area:  3.18379976108059 energy:  1.60504071203136  scale: 0.00442627
+ 46. area:  3.18377857278481 energy:  1.60502366771098  scale: 0.00392587
+ 45. area:  3.18376017449184 energy:  1.60500716374961  scale: 0.00420984
+ 44. area:  3.18374025692918 energy:  1.60499075697118  scale: 0.00382835
+ 43. area:  3.18372275608943 energy:  1.60497486038293  scale: 0.00404086
+ 42. area:  3.18370323145399 energy:  1.60495884060623  scale: 0.00373582
+ 41. area:  3.18368628781809 energy:  1.60494347691223  scale: 0.00388957
+ 40. area:  3.18366786674907 energy:  1.60492812592804  scale: 0.00360512
+ 39. area:  3.18365129683589 energy:  1.60491325794380  scale: 0.00373033
+ 38. area:  3.18363365804497 energy:  1.60489860385174  scale: 0.00346533
+ 37. area:  3.18361834741852 energy:  1.60488436903937  scale: 0.00358901
+ 36. area:  3.18360055363071 energy:  1.60487018057125  scale: 0.00331972
+ 35. area:  3.18358672615472 energy:  1.60485657503764  scale: 0.00350274
+ 34. area:  3.18356899946372 energy:  1.60484272038375  scale: 0.00319239
+ 33. area:  3.18355560464480 energy:  1.60482952693195  scale: 0.00341597
+ 32. area:  3.18353886142858 energy:  1.60481621984933  scale: 0.00308059
+ 31. area:  3.18352559105343 energy:  1.60480337007984  scale: 0.00330974
+ 30. area:  3.18350949706237 energy:  1.60479044819032  scale: 0.00302351
+ 29. area:  3.18349666637094 energy:  1.60477788831331  scale: 0.00321476
+ 28. area:  3.18348071929920 energy:  1.60476520686032  scale: 0.00298031
+ 27. area:  3.18346842137623 energy:  1.60475291718826  scale: 0.00313807
+ 26. area:  3.18345264497411 energy:  1.60474049976718  scale: 0.00292166
+ 25. area:  3.18344078878500 energy:  1.60472845714150  scale: 0.00307070
+ 24. area:  3.18342521755152 energy:  1.60471634008750  scale: 0.00284792
+ 23. area:  3.18341389601624 energy:  1.60470459320209  scale: 0.00300522
+ 22. area:  3.18339845945650 energy:  1.60469275337355  scale: 0.00277155
+ 21. area:  3.18338763948306 energy:  1.60468130312304  scale: 0.00294690
+ 20. area:  3.18337242978003 energy:  1.60466971945297  scale: 0.00270355
+ 19. area:  3.18336189797722 energy:  1.60465851897034  scale: 0.00288839
+ 18. area:  3.18334705023441 energy:  1.60464720032388  scale: 0.00264609
+ 17. area:  3.18333673675434 energy:  1.60463622433041  scale: 0.00282762
+ 16. area:  3.18332219004500 energy:  1.60462513264813  scale: 0.00260065
+ 15. area:  3.18331212692860 energy:  1.60461436391850  scale: 0.00277164
+ 14. area:  3.18329779336165 energy:  1.60460345607999  scale: 0.00256241
+ 13. area:  3.18328795531162 energy:  1.60459285947291  scale: 0.00272626
+ 12. area:  3.18327380046753 energy:  1.60458211191014  scale: 0.00252488
+ 11. area:  3.18326417067630 energy:  1.60457167534835  scale: 0.00268703
+ 10. area:  3.18325018625350 energy:  1.60456108831149  scale: 0.00248148
+  9. area:  3.18324076414056 energy:  1.60455083315792  scale: 0.00264822
+  8. area:  3.18322700559955 energy:  1.60454041134192  scale: 0.00243719
+  7. area:  3.18321769010596 energy:  1.60453032545648  scale: 0.00260859
+  6. area:  3.18320425074461 energy:  1.60452007655737  scale: 0.00239892
+  5. area:  3.18319496205494 energy:  1.60451013804889  scale: 0.00256540
+  4. area:  3.18318184732445 energy:  1.60450006498042  scale: 0.00236595
+  3. area:  3.18317263828352 energy:  1.60449027679675  scale: 0.00252022
+  2. area:  3.18315976185066 energy:  1.60448036325520  scale: 0.00233574
+  1. area:  3.18315070123418 energy:  1.60447072261327  scale: 0.00247956
+Enter command: GATE ENERGY 1.6044707226132719
+Enter command: GATE VOLUME 1 0.60000000000000031
+Enter command: Enter new datafile name (none to continue, q to quit): 

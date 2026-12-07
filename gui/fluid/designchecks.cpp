@@ -84,6 +84,12 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
         if(std::none_of(d.angles.cbegin(),d.angles.cend(),[&](const ContactAngle &a){return a.wall==wall->id&&a.fluid==f.fluid;}))add(DesignCheck::Info,"theta_unvalidated","Nonwetting liquids in channels are outside the validated range.",wall->id);
     }
     if(shapes>1&&invalid.isEmpty()){QStringList errors;for(const auto &pair:fluidShapeOverlaps(d,&errors))add(DesignCheck::Error,"shapes_overlap","Only one starting shape can solve at a time",pair.first,"suppress_older","Suppress the older shape");}
+    // D-259: a Patch is one face; it can be a wall, constraint, pinned edge or boundary curve, and its stored surface and loops must agree.
+    for(const auto &f:d.features)if(!f.suppressed&&f.kind==FeatureKind::Patch){
+        if(f.role!=Role::Wall&&f.role!=Role::Constraint&&f.role!=Role::PinnedEdge&&f.role!=Role::BoundaryCurve){add(DesignCheck::Error,"patch_role","A face can be a wall, constraint, pinned edge or boundary curve.",f.id,"patch_wall","Make it a wall");continue;}
+        auto single=d;single.features.removeIf([&](const Feature &x){return x.id!=f.id;});single.features[0].role=Role::Wall;QStringList why;evaluate(single,&why);
+        why.removeIf([&](const QString &m){return !m.startsWith(f.name+": ");});   // design-wide parameter diagnostics are not this face's
+        if(!why.isEmpty())add(DesignCheck::Error,"patch_invalid",why.join("; "),f.id);}
     if(!exact&&!gravity&&!symmetry)return checks;
     auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
     if(!errors.isEmpty())return checks;
@@ -125,6 +131,7 @@ std::optional<FluidDesign> applyCheckFix(const FluidDesign &d,const DesignCheck 
     if(check.fix=="tube_infinite")feature->dims["extent"]="infinite";
     else if(check.fix=="shape_plug")feature->dims["shape"]="plug";
     else if(check.fix=="suppress_older")feature->suppressed=true;
+    else if(check.fix=="patch_wall"){if(feature->kind!=FeatureKind::Patch)return {};feature->role=Role::Wall;}
     else if(check.fix=="gap_on")feature->dims["gap_constant"]="1";
     else if(check.fix=="make_tube"){if(feature->kind!=FeatureKind::Extrude||feature->role!=Role::Wall)return {};feature->dims["tube"]="inside";if(!wallProfile(after,feature->id,nullptr))return {};}
     else if(check.fix=="mesh_length"){const auto host=wallProfile(d,feature->id,nullptr);if(!host)return {};const auto length=QString::number(fromSI(Quantity::Length,effectiveUnits(d.units).length,0.1*host->inradius),'g',17);after.mesh.targetLength=length;

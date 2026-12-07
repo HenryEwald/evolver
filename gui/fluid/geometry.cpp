@@ -8,6 +8,9 @@
 #include "fluidshape.h"
 #include "containment.h"
 #include "tankvolume.h"
+#include "constraintrole.h"
+#include <algorithm>
+#include <functional>
 #include <QJsonArray>
 #include <limits>
 namespace Fluid {
@@ -265,6 +268,85 @@ static Face domeFace(Id id, int index, double R, double join, double aspect, boo
     face.patchHeight = 2 * M_PI * R;
     return face;
 }
+// D-259 (plan 4.5): one trimmed face on an exact surface. Parameters and
+// loops are design-unit expressions; the outward side follows the loops
+// (counter-clockwise about it), so walls, constraints and Checks treat the
+// face like any primitive face.
+static std::optional<Face> patchFace(const Feature &f, const std::function<double(const QString &, bool)> &val, QStringList *errors)
+{
+    const QString kind = f.dims.value("surface");
+    const auto refuse = [&](const QString &why) -> std::optional<Face> { errors->append(f.name + ": " + why); return std::nullopt; };
+    Face face;
+    face.feature = f.id;
+    auto &s = face.surface;
+    s.type = kind == "plane" ? SurfaceType::Plane : kind == "cylinder" ? SurfaceType::Cylinder : kind == "cone" ? SurfaceType::Cone
+           : kind == "sphere" ? SurfaceType::Sphere : kind == "torus" ? SurfaceType::Torus : SurfaceType::Freeform;
+    if (s.type == SurfaceType::Freeform)
+        return refuse("patch surface must be plane, cylinder, cone, sphere or torus");
+    const auto dim = [&](const char *key, const char *fallback, bool length) { return val(f.dims.value(key, fallback), length); };
+    s.point = {dim("px", "0", true), dim("py", "0", true), dim("pz", "0", true)};
+    const Vec3 axis{dim("ax", "0", false), dim("ay", "0", false), dim("az", "1", false)};
+    if (!(norm(axis) > 0) || !std::isfinite(norm(axis)))
+        return refuse("patch axis must be finite and nonzero");
+    s.axis = unit(axis);
+    if (s.type == SurfaceType::Cylinder || s.type == SurfaceType::Sphere || s.type == SurfaceType::Torus) {
+        s.radius = dim("radius", "0", true);
+        if (!(s.radius > 0))
+            return refuse("patch radius must be positive");
+    }
+    if (s.type == SurfaceType::Torus) {
+        s.minor = dim("minor", "0", true);
+        if (!(s.minor > 0))
+            return refuse("patch minor radius must be positive");
+    }
+    if (s.type == SurfaceType::Cone) {
+        s.k = dim("k", "0", false);
+        s.s0 = dim("s0", "0", true);
+        if (!(s.k > 0) || !std::isfinite(s.k))
+            return refuse("patch cone slope k must be positive");
+    }
+    double size = std::max({s.radius, s.minor, 0.0});
+    for (const auto &stored : f.loops) {
+        Loop loop;
+        for (int i = 0; i < stored.points.size(); ++i) {
+            const auto &q = stored.points[i];
+            loop.points << Vec3{val(q.x, true), val(q.y, true), val(q.z, true)};
+            loop.curveKind << stored.kinds.value(i, 0);
+            size = std::max(size, norm(loop.points.last() - s.point));
+        }
+        if (loop.points.size() < 2 || (loop.points.size() < 3 && s.type == SurfaceType::Plane))
+            return refuse("patch loop " + QString::number(face.loops.size() + 1) + " needs at least three points");
+        face.loops << loop;
+    }
+    if (face.loops.isEmpty())
+        return refuse("patch needs an outer loop");
+    // Converted loops are projected onto the surface; allow round-off of the stored digits.
+    const double tolerance = 1e-6 * std::max(size, 1e-9);
+    for (int l = 0; l < face.loops.size(); ++l)
+        for (const auto &q : face.loops[l].points)
+            if (!onFaceSurface(q, face, tolerance))
+                return refuse(QString("patch loop %1 leaves the %2 surface").arg(l + 1).arg(kind));
+    const int turn = loopOrientation(s, face.loops);
+    if (turn == 0)
+        return refuse("patch loops bound no area");
+    if (s.type == SurfaceType::Plane) {
+        s.axis = s.axis * turn;
+        face.outward = s.axis;
+    } else {
+        face.outwardAway = turn > 0;
+        const auto &q = face.loops.first().points.first();
+        Vec3 n = s.axis;
+        const Vec3 y = q - s.point, radial = unit(y - s.axis * dot(y, s.axis));
+        if (s.type == SurfaceType::Sphere) n = unit(y);
+        else if (s.type == SurfaceType::Cylinder) n = radial;
+        else if (s.type == SurfaceType::Cone) n = unit(radial - s.axis * s.k);
+        else if (s.type == SurfaceType::Torus) n = unit(y - radial * s.radius);
+        face.outward = n * turn;
+        face.displayTriangles = chartTriangles(face, 96, 48);
+    }
+    return face;
+}
+
 QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
     QStringList errors;Evaluator e(d);errors=e.diagnostics();QVector<Solid> result;
     for(const auto &f:d.features) {
@@ -376,6 +458,7 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         case FeatureKind::Extrude:case FeatureKind::Revolve:{auto swept=sketchSolid(d,f,e,&errors);if(swept)s=*swept;break;}
         // A hosted shape is already in its host's evaluated world frame.
         case FeatureKind::FluidShape:{auto shape=fluidShapeSolid(d,f,e,&errors);if(shape&&errors.size()==before)result<<*shape;continue;}
+        case FeatureKind::Patch:{auto face=patchFace(f,val,&errors);if(face)s.faces={*face};break;}
         }
         if(f.dims.contains("target_volume")&&!(f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside")) {const double volume=val(f.dims["target_volume"])*toSI(Quantity::Volume,effectiveUnits(d.units).length,1);if(!(volume>0))errors.append(f.name+": target volume must be positive");else s.volume=volume;}
         if(errors.size()!=before)continue;
