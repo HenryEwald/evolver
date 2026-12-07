@@ -113,7 +113,7 @@ int verifyCadImport(Shell &shell, Engine &engine, const QString &directory)
     auto referenceTriangles = [&](const QString &id) {
         int n = 0;
         for (const auto &t : shell.viewport->designScene().triangles)
-            if (t.feature == id && t.face == Cad::ReferenceFace)
+            if (t.feature == id && t.face <= Cad::ReferenceFace)
                 ++n;
         return n;
     };

@@ -1,4 +1,5 @@
 #include "cadshell.h"
+#include "facespanel.h"
 #include "importdialog.h"
 #include "refplacement.h"
 #include "../shell.h"
@@ -257,6 +258,7 @@ bool referenceContextMenu(Shell &shell, QTreeWidget *tree, QTreeWidgetItem *item
 
 void appendReferenceScene(Shell &shell, Fluid::DesignScene &scene, const Fluid::FluidDesign &shown)
 {
+    syncFacesPanel(shell);   // D-259 Task 9: the selected reference shows its faces
     bool bounds = !scene.triangles.isEmpty() || !scene.lines.isEmpty();
     for (const auto &r : shown.references) {
         if (r.hidden)
@@ -268,8 +270,9 @@ void appendReferenceScene(Shell &shell, Fluid::DesignScene &scene, const Fluid::
         const auto place = placement(shown, r, &why);
         if (!place)
             continue;
-        // Brushed metal of the mockup, lit by the viewport.
-        const QColor metal("#9aa3ad");
+        // Brushed metal of the mockup, lit by the viewport; the active
+        // reference is coloured by face type (facespanel.h).
+        const auto faceOf = triangleFaces(*data);
         const int stride = std::max(1, int(data->mesh.t.size() / 2000000));
         for (int i = 0; i < data->mesh.t.size(); i += stride) {
             Fluid::Vec3 c[3];
@@ -278,7 +281,10 @@ void appendReferenceScene(Shell &shell, Fluid::DesignScene &scene, const Fluid::
             const Fluid::Vec3 n = Fluid::unit(Fluid::cross(c[1] - c[0], c[2] - c[0]));
             Fluid::DesignTriangle t{};
             t.feature = r.id;
-            t.face = ReferenceFace;
+            const int face = faceOf[i];
+            t.face = face < 0 ? ReferenceFace : faceCode(face);
+            const auto &m = data->mesh;
+            const QColor metal = referenceFaceColour(shell, r.id, *data, face, (m.v[m.t[i][0]] + m.v[m.t[i][1]] + m.v[m.t[i][2]]) * (1.0 / 3));
             for (int k = 0; k < 3; ++k) {
                 const double v[] = {c[k].x, c[k].y, c[k].z};
                 for (int j = 0; j < 3; ++j) {

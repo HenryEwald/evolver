@@ -5,6 +5,7 @@
 #include "ide/documentstate.h"
 #include "ide/programrunner.h"
 #include <QSet>
+#include <QGuiApplication>
 #include "placefluid.h"
 #include "checkspanel.h"
 #include "checksmodel.h"
@@ -15,6 +16,7 @@
 #include "historybar.h"
 #include "../shell.h"
 #include "../cad/cadshell.h"
+#include "../cad/facespanel.h"
 #include "designcommands.h"
 #include "constraintrole.h"
 #include "datafiledoc.h"
@@ -101,6 +103,9 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
         updateDatafileScene();
         return;
     }
+    // D-259 Task 9: a click on a reference selects its recognised face (Ctrl toggles).
+    if(!placeFluidPanel&&!(commandDialog&&!commandDialog->activeSelection().isEmpty())&&Cad::pickReferenceFace(*this,pick,QGuiApplication::keyboardModifiers()&Qt::ControlModifier))
+        return;
     // Task 37: a click on the Place fluid host wall sets the anchor.
     // The candidate's preview covers the wall; any picked point projects to the nearest wall point.
     if(placeFluidPanel&&pick.hit&&pick.feature!="datafile") {
