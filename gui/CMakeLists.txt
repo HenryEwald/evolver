@@ -220,6 +220,9 @@ target_sources(evolver-gui-unit PRIVATE tests/test_patchgeometry.cpp tests/test_
 # D-259 Task 9: Faces panel, colours and picking.
 target_sources(evolver-gui-unit PRIVATE cad/faceselect.cpp tests/test_faceselect.cpp)
 target_sources(evolver-gui PRIVATE cad/faceselect.cpp cad/facespanel.cpp verify_cadconvert.cpp)
+# D-259 Task 10: Convert face and Fit as (fluid/faceconvert.cpp backs CommandKind::ConvertFace).
+target_sources(evolver-gui-unit PRIVATE fluid/faceconvert.cpp tests/test_faceconvert.cpp)
+target_sources(evolver-gui PRIVATE fluid/faceconvert.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

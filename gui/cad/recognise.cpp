@@ -692,7 +692,7 @@ double hit(const Vec3 &o, const Vec3 &d, const Vec3 &a, const Vec3 &b, const Vec
 }
 }
 
-QVector<int> wettedSide(const TriMesh &mesh, const QVector<RefFace> &faces)
+QVector<int> facingCavity(const TriMesh &mesh, const QVector<RefFace> &faces)
 {
     Topology g(mesh);
     double size = 0;
@@ -720,6 +720,12 @@ QVector<int> wettedSide(const TriMesh &mesh, const QVector<RefFace> &faces)
         if (tried && 2 * votes > tried)
             facing << f.index;
     }
+    return facing;
+}
+
+QVector<int> wettedSide(const TriMesh &mesh, const QVector<RefFace> &faces)
+{
+    const QVector<int> facing = facingCavity(mesh, faces);
     QVector<int> all;
     for (const auto &f : faces)
         all << f.index;

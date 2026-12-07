@@ -46,6 +46,8 @@ QString kindLabel(CommandKind kind)
     case CommandKind::OffsetPlane: return "Offset plane";
     case CommandKind::Axis: return "Axis";
     case CommandKind::Measure: return "Measure";
+    case CommandKind::ConvertFace: return "Convert face";
+    case CommandKind::FitFace: return "Fit as";
     }
     return {};
 }
@@ -327,6 +329,16 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
     case CommandKind::Measure:
         out.append(field("first", "First face", c.faces.size() > 0 && c.faces[0].index >= 0 ? QString::number(c.faces[0].index) : QString(), Field::Selection));
         out.append(field("second", "Second face", c.faces.size() > 1 && c.faces[1].index >= 0 ? QString::number(c.faces[1].index) : QString(), Field::Selection));
+        break;
+    case CommandKind::ConvertFace: {
+        // D-259: a freeform face offers only Fit as...
+        out.append(field("target", "Convert to", convertTargetNames().value(0), Field::Choice, convertTargetNames()));
+        out.append(field("name", "Name", "Face"));
+        out.append(field("contact_angle", "Contact angle (degrees, walls)", "90"));
+        break;
+    }
+    case CommandKind::FitFace:
+        out.append(field("surface", "Fit as", "Plane", Field::Choice, {"Plane", "Cylinder", "Sphere", "Cone", "Torus"}));
         break;
     case CommandKind::Axis: {
         const auto *a = byId(d.axes, c.edited);
@@ -623,6 +635,14 @@ std::optional<FluidDesign> applyCommand(const FluidDesign &before, CommandKind k
     case CommandKind::FillTank: return applyFill(before, v, c, why);
     case CommandKind::OffsetPlane: return applyPlane(before, v, c, why);
     case CommandKind::Axis: return applyAxis(before, v, c, why);
+    case CommandKind::ConvertFace: {
+        const auto target = convertTarget(v.get("target"));
+        if (!target)
+            return refuse(why, "Choose what the faces become");
+        return convertFaces(before, c.feature, c.sourceFaces, *target, v.get("name"), v.get("contact_angle"), why);
+    }
+    case CommandKind::FitFace:
+        return refuse(why, "Fit as changes the reference's recognised face, not the design");
     default: return applyFeature(before, kind, v, c, why);
     }
 }

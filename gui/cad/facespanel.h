@@ -8,9 +8,12 @@
 // it. Face selection is view state: it is never part of the Undo stack.
 #include "faceselect.h"
 #include "../fluid/gizmo.h"
+#include "../fluid/designcommandmodel.h"
+#include <QMap>
 #include <QColor>
 #include <QSet>
 class Shell;
+class QDialog;
 namespace Cad {
 // The reference whose faces are shown ("" when the selection is no reference
 // with recognised faces) and its selected face indices.
@@ -29,4 +32,11 @@ void syncFacesPanel(Shell &);
 // Display colour of a face of a reference (metal when the reference is not
 // the active one); at is a file-frame point of the triangle (freeform hatch).
 QColor referenceFaceColour(const Shell &, const Fluid::Id &reference, const RefData &, int face, const Fluid::Vec3 &at);
+// Convert face (values as the ConvertFace command fields: target, name,
+// contact_angle) on the selected faces, one Undo step; false with the reason.
+bool convertSelectedFaces(Shell &, const QMap<QString, QString> &values, QString *why);
+// Fit as...: refits the one selected face and stores it in the reference cache.
+bool fitSelectedFace(Shell &, Fluid::SurfaceType, QString *why);
+// The Convert or Fit as dialog for the current face selection (non-modal), or null.
+QDialog *openFaceCommand(Shell &, Fluid::CommandKind);
 }

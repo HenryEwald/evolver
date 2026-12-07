@@ -28,6 +28,8 @@ QString commandIconName(CommandKind kind)
     case CommandKind::OffsetPlane: return "ev-plane";
     case CommandKind::Axis: return "ev-axis";
     case CommandKind::Measure: return "ev-measure";
+    case CommandKind::ConvertFace: return "ev-wall";
+    case CommandKind::FitFace: return "ev-classify";
     }
     return {};
 }

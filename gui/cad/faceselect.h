@@ -2,6 +2,9 @@
 // D-259 (CAD import, Task 9): face selection helpers and type colours of the
 // Faces panel, free of the shell so unit tests can reach them.
 #include "refcache.h"
+#include "refplacement.h"
+#include "../fluid/faceconvert.h"
+#include <optional>
 #include <QColor>
 #include <QSet>
 namespace Cad {
@@ -18,4 +21,10 @@ QSet<int> helperSelection(const RefData &, const QSet<int> &selection, Helper);
 QColor faceTypeColour(Fluid::SurfaceType, bool freeform);
 // The recognised face of each triangle of the mesh (-1: none).
 QVector<int> triangleFaces(const RefData &);
+// The faces placed in the design frame (SI) for Convert face; indices out
+// of range are skipped. sample is the centroid of each face's triangles.
+QVector<Fluid::SourceFace> sourceFaces(const RefData &, const Placement &, const QVector<int> &faces);
+// Fit as...: the face refitted as the chosen primitive (file frame, SI) with
+// the fit's largest error as its residual, or nothing with the reason.
+std::optional<RefFace> fitFaceAs(const RefData &, int face, Fluid::SurfaceType, QString *why);
 }

@@ -22,6 +22,9 @@ QVector<int> sameType(const QVector<RefFace> &, int face, double tolerance);
 QVector<int> tangentChain(const TriMesh &, const QVector<RefFace> &, int face, double angleDegrees);
 // Plane faces on the same plane (either orientation) within tolerance; just the face for other surfaces.
 QVector<int> coplanar(const QVector<RefFace> &, int face, double tolerance);
+// Faces whose outward normals hit the mesh again: they face an enclosed
+// cavity, so fluid there lies along the normal (unordered, possibly empty).
+QVector<int> facingCavity(const TriMesh &, const QVector<RefFace> &);
 // Faces whose outward normals point into an enclosed cavity (the inner skin
 // of a thick wall), the largest connected group of them; every face of a
 // single-skin body (nothing faces a cavity, both sides are wetted).

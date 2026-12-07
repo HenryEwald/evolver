@@ -695,6 +695,13 @@ bool Shell::runDesignAction(const QString &id)
         return showDatafileDock();
     if (id == "design.import_cad")
         return Cad::runImportAction(*this);
+    if (id == "design.cad_convert_face" || id == "design.cad_fit_face") {
+        // D-259: acts on the Faces panel selection of the selected reference.
+        if (Cad::openFaceCommand(*this, id == "design.cad_convert_face" ? Fluid::CommandKind::ConvertFace : Fluid::CommandKind::FitFace))
+            return true;
+        notify("Select a reference in the Browser, then its faces in the Faces panel or the view.");
+        return false;
+    }
     if(id.startsWith("design.sketch_")) {
         if(!browser)buildDesignWorkspace();
         selectWorkspace(Workspace::Design);

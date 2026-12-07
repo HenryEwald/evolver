@@ -1,0 +1,54 @@
+PASS real engine ready
+platform xcb renderer llvmpipe (LLVM 20.1.2, 256 bits)
+FAIL real window exposed off desktop
+PASS real graphics context
+PASS workspace switch exists
+PASS Design workspace
+PASS design saved in the scratch folder: 
+PASS vessel fixture copied
+PASS vessel reads with its faces
+PASS vessel imported
+PASS the cache carries four faces
+PASS an unselected reference draws in metal with its faces coded
+PASS selecting the reference shows the Faces panel
+rows: Cylinder 1 / R 60 mm / 6.45e-07 mm | Plane 1 / normal 0.000, 0.000, 1.000 / 8.33e-14 mm | Sphere 1 / R 120 mm / 5.9e-07 mm | Torus 1 / R 48 mm, r 12 mm / 8.29e-07 mm
+PASS four rows: type, name, fit in mm and residual
+PASS rows carry a type swatch
+PASS summary: 4 faces · 4 fitted · 0 freeform · selection: 0
+PASS the viewport colours each face by its type (Okabe-Ito)
+PASS whole-window capture faces-by-type at scale 1
+PASS a list click selects the cylinder
+PASS the selected face keeps its colour; the others dim toward the metal
+PASS summary counts the selection
+PASS whole-window capture faces-selected-list at scale 1
+PASS a viewport pick on the dish selects it alone
+PASS the list follows the viewport: Sphere 1
+PASS Ctrl-pick adds the cylinder
+PASS Ctrl-pick on the cylinder again removes it
+PASS Tangent chain from the cylinder: cylinder, knuckle, dish
+PASS whole-window capture faces-tangent-chain at scale 1
+PASS Coplanar of the lid is the lid
+PASS Same type of the only plane is the plane
+PASS Wetted side of a single skin selects every face
+PASS the list shows the helper's selection
+PASS face selection leaves the design and Undo stack untouched
+PASS Fit as is enabled for one face
+PASS Fit as dialog shows the current residual
+PASS Fit as dialog capture at scale 1
+PASS Fit as cylinder succeeds and closes
+PASS the refit is stored on the reference face, not in the design
+PASS Convert is enabled for exact faces
+PASS Convert dialog opens
+PASS Convert dialog capture at scale 1
+PASS six targets, Wall first
+PASS shell and dish become two linked Patch walls in one Undo step: Vessel:cylinder,Vessel_1:sphere
+wall radius 60.000000519390852
+PASS Checks: 0 issues 
+PASS whole-window capture converted-walls at scale 1
+PASS Generate: 
+PASS the datafile carries the converted shell wall's constraint and contact energies
+PASS Preview in a disposable engine: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Apply loads the generated model: Preview accepted. Active simulation unchanged.
+PASS Undo removes the converted walls and keeps the reference
+PASS clearing the selection hides the Faces panel and draws metal
+RESULT FAIL

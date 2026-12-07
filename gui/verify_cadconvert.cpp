@@ -15,7 +15,15 @@
 #include "cad/importdialog.h"
 #include "cad/refcache.h"
 #include "fluid/gizmo.h"
+#include "fluid/designchecks.h"
+#include "authoring/validation.h"
+#include "fluid/generator.h"
+#include "authoring/generatedauthorids.h"
 #include <QCheckBox>
+#include <QComboBox>
+#include <QDialog>
+#include <QLineEdit>
+#include <cmath>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -74,8 +82,25 @@ int verifyCadConvert(Shell &shell, Engine &engine, const QString &directory)
     mode->setCurrentIndex(2);
     QTest::qWait(200);
     check(shell.designMode, "Design workspace");
+    // A millimetre design with a zero-gravity liquid plug filling the vessel's
+    // shell between z = 40 and 100 mm, so the converted shell wall carries its
+    // contact lines when the design is generated and applied.
     auto start = FluidDesign::empty();
+    start.units = Units{};
     start.gravity.enabled = false;
+    start.study.refinements = 1;
+    start.mesh.targetLength = "8";
+    {
+        Feature drop;
+        drop.id = Authoring::newAuthorId();
+        drop.name = "Plug";
+        drop.kind = FeatureKind::Cylinder;
+        drop.role = Role::Liquid;
+        drop.fluid = start.fluids[1].id;
+        drop.origin.z = "40";
+        drop.dims = {{"radius", "60"}, {"height", "60"}};
+        start.features = {drop};
+    }
     shell.applyDesignEdit(start, "CAD convert route fixture");
     shell.designUndo.clear();
 
@@ -236,6 +261,116 @@ int verifyCadConvert(Shell &shell, Engine &engine, const QString &directory)
 
     // Selection is view state.
     check(shell.design.serialize() == designBytes && shell.designUndo.index() == undoIndex, "face selection leaves the design and Undo stack untouched");
+
+    // Fit as... on the shell: the dialog shows the current residual; the refit stays in the cache.
+    Cad::selectFaces(shell, {cylinder});
+    auto fitButton = shell.findChild<QPushButton *>("cadFacesFit");
+    check(fitButton && fitButton->isEnabled(), "Fit as is enabled for one face");
+    if (fitButton)
+        fitButton->click();
+    QTest::qWait(150);
+    auto fitDialog = shell.findChild<QDialog *>("cadFitDialog");
+    auto fitNote = fitDialog ? fitDialog->findChild<QLabel *>("cadFaceNote") : nullptr;
+    check(fitDialog && fitDialog->isVisible() && fitNote && fitNote->text().contains("residual"), "Fit as dialog shows the current residual");
+    if (fitDialog) {
+        check(fitDialog->grab().save(out.filePath("fit-dialog.png")), "Fit as dialog capture at scale " + scale);
+        if (auto surface = fitDialog->findChild<QComboBox *>("cadFaceField_surface"))
+            surface->setCurrentText("Cylinder");
+        if (auto okFit = fitDialog->findChild<QPushButton *>("cadFaceOk"))
+            okFit->click();
+        QTest::qWait(200);
+    }
+    check(!shell.findChild<QDialog *>("cadFitDialog") || !shell.findChild<QDialog *>("cadFitDialog")->isVisible(), "Fit as cylinder succeeds and closes");
+    check(Cad::referenceData(shell, reference)->faces[cylinder].surface.type == SurfaceType::Cylinder
+              && std::fabs(Cad::referenceData(shell, reference)->faces[cylinder].surface.radius - 0.06) < 1e-6
+              && shell.design.serialize() == designBytes && shell.designUndo.index() == undoIndex,
+          "the refit is stored on the reference face, not in the design");
+
+    // Convert shell and dish to walls in one Undo step.
+    Cad::selectFaces(shell, {cylinder, dish});
+    auto convertButton = shell.findChild<QPushButton *>("cadFacesConvert");
+    check(convertButton && convertButton->isEnabled(), "Convert is enabled for exact faces");
+    if (convertButton)
+        convertButton->click();
+    QTest::qWait(150);
+    auto convertDialog = shell.findChild<QDialog *>("cadConvertDialog");
+    check(convertDialog && convertDialog->isVisible(), "Convert dialog opens");
+    if (!convertDialog)
+        return 1;
+    check(convertDialog->grab().save(out.filePath("convert-dialog.png")), "Convert dialog capture at scale " + scale);
+    auto target = convertDialog->findChild<QComboBox *>("cadFaceField_target");
+    check(target && target->count() == 6 && target->currentText() == "Wall (exact surface)", "six targets, Wall first");
+    if (auto name = convertDialog->findChild<QLineEdit *>("cadFaceField_name"))
+        name->setText("Vessel");
+    if (auto angle = convertDialog->findChild<QLineEdit *>("cadFaceField_contact_angle"))
+        angle->setText("60");
+    const int beforeConvert = shell.designUndo.index();
+    const auto withReference = shell.design.serialize();
+    if (auto okConvert = convertDialog->findChild<QPushButton *>("cadFaceOk"))
+        okConvert->click();
+    QTest::qWait(300);
+    QStringList walls;
+    for (const auto &f : shell.design.features)
+        if (f.kind == FeatureKind::Patch && f.role == Role::Wall && f.link.reference == reference.id)
+            walls << f.name + ":" + f.dims.value("surface");
+    check(walls == QStringList{"Vessel:cylinder", "Vessel_1:sphere"} && shell.designUndo.index() == beforeConvert + 1
+              && shell.designUndo.undoText() == "Convert 2 faces",
+          "shell and dish become two linked Patch walls in one Undo step: " + walls.join(","));
+    // The fitted radius carries the mesh's round-off (about 1e-6 mm), so the
+    // plug takes the converted wall's own radius, as a user would.
+    {
+        auto after = shell.design;
+        QString radius;
+        for (const auto &f : after.features)
+            if (f.name == "Vessel")
+                radius = f.dims.value("radius");
+        for (auto &f : after.features)
+            if (f.name == "Plug")
+                f.dims["radius"] = radius;
+        shell.applyDesignEdit(after, "Plug radius from the wall");
+        log << "wall radius " << radius << '\n';
+        QFile json(out.filePath("converted-design.json"));
+        if (json.open(QIODevice::WriteOnly))
+            json.write(after.serialize());
+    }
+    const auto checks = designChecks(shell.design);
+    QStringList issues;
+    for (const auto &c : checks)
+        issues << c.code + " " + c.message;
+    check(issues.isEmpty(), "Checks: 0 issues " + issues.join("; "));
+    capture("converted-walls");
+
+    // Generate and Apply in the real engine.
+    shell.showDesignPanel("Study");
+    QTest::qWait(150);
+    auto study = [&](const char *name) {
+        auto b = shell.findChild<QPushButton *>(name);
+        if (b && b->isEnabled())
+            b->click();
+        return b != nullptr;
+    };
+    check(study("designStudy_generate") && shell.generatedStudy && shell.generatedStudy->errors.isEmpty(),
+          "Generate: " + (shell.generatedStudy ? shell.generatedStudy->errors.join("; ") : shell.studyStatus));
+    QString datafile;
+    if (shell.generatedStudy)
+        datafile = QString::fromUtf8(emitDatafile(*shell.generatedStudy));
+    {
+        QFile fe(out.filePath("converted.fe"));
+        if (fe.open(QIODevice::WriteOnly))
+            fe.write(datafile.toUtf8());
+    }
+    check(datafile.contains("\nconstraint ") && datafile.contains("Vessel"), "the datafile carries the converted shell wall's constraint and contact energies");
+    check(study("designStudy_preview") && wait([&] { return !shell.studyValidation; }, 120000) && shell.studyStatus.startsWith("Preview accepted"),
+          "Preview in a disposable engine: " + shell.studyStatus);
+    check(study("designStudy_apply") && wait([&] { return !shell.studyValidation; }, 120000)
+              && wait([&] { return engine.ready && !engine.busy(); }, 120000) && shell.loadedDesignHash == shell.design.sha256Hex(),
+          "Apply loads the generated model: " + shell.studyStatus);
+
+    // Undo (the plug edit, then the conversion) restores the design with the reference only.
+    shell.designUndo.undo();
+    shell.designUndo.undo();
+    QTest::qWait(200);
+    check(shell.design.serialize() == withReference && shell.design.references.size() == 1, "Undo removes the converted walls and keeps the reference");
 
     // Deselecting the reference hides the panel and returns to metal.
     shell.designSelection.clear();

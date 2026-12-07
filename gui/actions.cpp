@@ -2565,6 +2565,14 @@ QList<ActionSpec> build()
                  "Bring an STL, OBJ or PLY part (STEP and IGES with the CAD import component) into the design as a display-only reference body; no engine command.",
                  "cad import stl obj ply step iges mesh reference part", "../gui/user-guide.html", "importing-cad", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_import";
+    list << make("design.cad_convert_face", "Convert face...", "Design",
+                 "Turn the selected reference faces into a Patch wall, constraint or pinned edge, a plate obstacle, or a construction plane or axis, in one Undo step; no engine command.",
+                 "cad convert face wall patch reference plane axis plate", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_convert";
+    list << make("design.cad_fit_face", "Fit face as...", "Design",
+                 "Refit the selected reference face as a plane, cylinder, sphere, cone or torus and keep the fit for later conversions; no engine command.",
+                 "cad fit face freeform primitive residual", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_convert";
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
     list<<make("fluid.sweep","Run fluid sweep","Scripts","Run the configured generated sweep on an applied design.","fluid sweep fill continuation","commands.htm","procedure definition","model_loaded","","fluid_sweep()");
@@ -2613,6 +2621,8 @@ QList<ActionSpec> build()
         {"design.create_7", "DESIGN", "CREATE", 7, "ev-tank", false},
         {"design.create_domed_tank", "DESIGN", "CREATE", 8, "ev-tank-domed", false},
         {"design.import_cad", "DESIGN", "INSERT", 0, "ev-import", true},   // D-259
+        {"design.cad_convert_face", "DESIGN", "INSERT", 1, "ev-wall", false},   // D-259 Task 10
+        {"design.cad_fit_face", "DESIGN", "INSERT", 2, "ev-classify", false},
         {"design.move", "DESIGN", "MODIFY", 0, "ev-move", false},
         {"design.rotate", "DESIGN", "MODIFY", 1, "ev-rotate", false},
         {"design.place", "DESIGN", "MODIFY", 2, "ev-place", false},

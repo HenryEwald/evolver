@@ -12,11 +12,15 @@ class QWidget;
 namespace Cad {
 class ImportDialog;
 struct RefData;
+struct RefFace;
 // Design > Insert > Import CAD: a file dialog, then the Import dialog.
 bool runImportAction(Shell &);
 // The Import dialog for one file, non-modal; OK commits "Import <file>".
 // Routes drive this directly. Null when the shell refuses (no design).
 ImportDialog *openImportDialog(Shell &, const QString &path);
+// Fit as...: replaces one recognised face in the reference's cache (file and
+// memory). The cache is derived data, not the design: no Undo step.
+bool replaceReferenceFace(Shell &, const Fluid::ReferenceBody &, int face, const RefFace &, QString *why);
 // Adds the reference to the design in one Undo step and writes its cache.
 bool commitImport(Shell &, const RefData &, const Fluid::ReferenceBody &, QString *why);
 // The folder caches live in: <design>.refs beside a saved design, a

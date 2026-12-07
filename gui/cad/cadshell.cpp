@@ -117,6 +117,24 @@ const RefData *referenceData(const Shell &shell, const Fluid::ReferenceBody &r)
     return caches.insert(path, std::make_shared<RefData>(std::move(*data))).value().get();
 }
 
+bool replaceReferenceFace(Shell &shell, const Fluid::ReferenceBody &r, int face, const RefFace &fitted, QString *why)
+{
+    const QString path = resolveCache(shell, r);
+    const RefData *current = referenceData(shell, r);
+    if (!current || face < 0 || face >= current->faces.size()) {
+        if (why)
+            *why = "The reference cache is not loaded.";
+        return false;
+    }
+    RefData next = *current;
+    next.faces[face] = fitted;
+    next.faces[face].index = face;
+    if (!writeCache(path, next, why))
+        return false;
+    *loadedCaches()[path] = std::move(next);   // same object: the display keeps its pointer
+    return true;
+}
+
 bool commitImport(Shell &shell, const RefData &data, const Fluid::ReferenceBody &placed, QString *why)
 {
     Fluid::ReferenceBody r = placed;

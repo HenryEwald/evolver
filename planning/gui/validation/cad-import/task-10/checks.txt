@@ -1,0 +1,41 @@
+D-259 Task 10: Convert face and Fit as
+Platform: Linux cloud session, scratch harness (system Qt 6.4.2, GCC 13).
+Linux-only; Windows checks pending (Phase W1, W2, W3).
+
+Unit suites (evolver-gui-unit)
+PASS faceConvertWalls        19 passed  (vessel shell and dish -> two linked Patch walls, names
+                                         Vessel / Vessel_1, radii in design mm, canonical +z axis,
+                                         contact angle per liquid, both evaluate; a single-skin
+                                         body's fluid lies against its CAD normals so the walls
+                                         face inward (outwardAway false, outward toward the axis
+                                         or sphere centre); an inner skin keeps the CAD normal;
+                                         lid -> Constraint; pinned edge keeps loop 0; angle out of
+                                         range and empty selection refuse)
+PASS faceConvertConstruction  6 passed
+PASS faceConvertPlate         5 passed  (parallel plane pair -> Plate obstacle, corners on the
+                                         slab to 4.6e-17 m)
+PASS faceConvertFitAs         6 passed  (Fit as cylinder recovers R 60 mm; a cylinder fitted as a
+                                         plane shows its residual; the design never changes)
+PASS designCommandModel     103 passed
+PASS faceSelectHelpers 10, faceSelectBox 4, faceSelectColours 3, recogniseVessel 16,
+     recogniseSelection 9, recogniseNoisyCube 6 (wettedSide split into facingCavity + grouping)
+
+--verify-cad-convert under Xvfb (route-linux-xvfb.txt, route-linux-xvfb-scale2.txt):
+49 PASS at scale 1 and 49 at QT_SCALE_FACTOR 2. Only FAIL: "real window exposed off desktop"
+(Xvfb has no desktop work area; Linux-only, Phase W).
+Covered after Task 9's half: Fit as dialog (current residual note) refits the cylinder into
+the reference cache without touching the design or Undo; Convert dialog (six targets, Wall
+first) turns shell + dish into two linked Patch walls in one Undo step ("Convert 2 faces");
+the Plug liquid takes its radius from the wall; Checks 0 issues; Generate emits the wall
+constraints (constraint 1 x^2+y^2=R^2 and its guard) and the theta_Water_Vessel contact
+energies; Preview validates in a disposable engine; Apply loads; Undo restores the design.
+
+Engine sanity (CLI on the route's converted.fe; header in converted-header.fe, full file
+sha256 in converted.fe.sha256): g 20 lowers total energy 1.39873 -> 1.39041 (monotone);
+body 1 volume 1.0000000000139 (target 1).
+
+--verify-cad-import (regression): 71 PASS; FAILs only "real window exposed off desktop" and
+"CAD import at QT_SCALE_FACTOR 2" (the scale-2 child needs a desktop; same as Task 5-9).
+
+Full suite: 350 suites, 11358 passed, 28 failed; the failing suites are the 28 Linux-only
+baseline failures, unchanged.

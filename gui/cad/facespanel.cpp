@@ -1,10 +1,19 @@
 #include "facespanel.h"
 #include "cadshell.h"
 #include "recognise.h"
+#include "refplacement.h"
+#include "../fluid/designcommandmodel.h"
 #include "../shell.h"
 #include "../fluid/units.h"
 #include "../fluid/vecmath.h"
+#include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDockWidget>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <functional>
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -31,6 +40,7 @@ struct FaceState : QObject {
     QPointer<QDockWidget> dock;
     QPointer<QTreeWidget> list;
     QPointer<QLabel> summary;
+    QPointer<QPushButton> convert, fit;
 };
 
 FaceState &state(const Shell &shell)
@@ -87,6 +97,14 @@ void showSelection(Shell &shell)
         fitted += !(f.freeform || f.surface.type == Fluid::SurfaceType::Freeform);
     st.summary->setText(QString("%1 faces · %2 fitted · %3 freeform · selection: %4")
                             .arg(st.data->faces.size()).arg(fitted).arg(st.data->faces.size() - fitted).arg(st.selected.size()));
+    // Convert needs exact faces; a freeform face offers only Fit as...
+    bool exact = !st.selected.isEmpty();
+    for (int f : st.selected)
+        exact &= f >= 0 && f < st.data->faces.size() && !(st.data->faces[f].freeform || st.data->faces[f].surface.type == Fluid::SurfaceType::Freeform);
+    if (st.convert)
+        st.convert->setEnabled(exact);
+    if (st.fit)
+        st.fit->setEnabled(st.selected.size() == 1);
 }
 
 void populate(Shell &shell)
@@ -178,6 +196,18 @@ void ensureDock(Shell &shell)
         });
     }
     layout->addLayout(grid);
+    auto actions = new QHBoxLayout;
+    st.convert = new QPushButton("Convert...");
+    st.convert->setObjectName("cadFacesConvert");
+    st.convert->setToolTip("Turn the selected faces into a wall, constraint, pinned edge, plate obstacle, plane or axis");
+    st.fit = new QPushButton("Fit as...");
+    st.fit->setObjectName("cadFacesFit");
+    st.fit->setToolTip("Fit the selected face to a chosen surface type");
+    actions->addWidget(st.convert);
+    actions->addWidget(st.fit);
+    layout->addLayout(actions);
+    QObject::connect(st.convert.data(), &QPushButton::clicked, &shell, [&shell] { openFaceCommand(shell, Fluid::CommandKind::ConvertFace); });
+    QObject::connect(st.fit.data(), &QPushButton::clicked, &shell, [&shell] { openFaceCommand(shell, Fluid::CommandKind::FitFace); });
     QObject::connect(st.list.data(), &QTreeWidget::itemSelectionChanged, &shell, [&shell] {
         auto &s = state(shell);
         if (s.updating || !s.list)
@@ -295,5 +325,129 @@ QColor referenceFaceColour(const Shell &shell, const Fluid::Id &reference, const
                              float(k * c.blueF() + (1 - k) * Metal.blueF()));
     }
     return c;
+}
+
+namespace {
+const Fluid::ReferenceBody *activeBody(const Shell &shell)
+{
+    const auto id = state(shell).reference;
+    for (const auto &r : shell.design.references)
+        if (r.id == id)
+            return &r;
+    return nullptr;
+}
+QVector<int> sortedSelection(const Shell &shell)
+{
+    auto v = state(shell).selected.values();
+    std::sort(v.begin(), v.end());
+    return QVector<int>(v.begin(), v.end());
+}
+}
+
+bool convertSelectedFaces(Shell &shell, const QMap<QString, QString> &values, QString *why)
+{
+    const auto *r = activeBody(shell);
+    const auto &st = state(shell);
+    if (!r || !st.data || st.selected.isEmpty()) {
+        if (why)
+            *why = "Select faces of a reference first.";
+        return false;
+    }
+    QString placeWhy;
+    const auto place = placement(shell.design, *r, &placeWhy);
+    if (!place) {
+        if (why)
+            *why = placeWhy;
+        return false;
+    }
+    Fluid::CommandContext c;
+    c.feature = r->id;
+    c.sourceFaces = sourceFaces(*st.data, *place, sortedSelection(shell));
+    const auto after = Fluid::applyCommand(shell.design, Fluid::CommandKind::ConvertFace, values, c, why);
+    if (!after)
+        return false;
+    const int n = c.sourceFaces.size();
+    shell.applyDesignEdit(*after, n == 1 ? QString("Convert face") : QString("Convert %1 faces").arg(n));   // one Undo step
+    return true;
+}
+
+bool fitSelectedFace(Shell &shell, Fluid::SurfaceType type, QString *why)
+{
+    const auto *r = activeBody(shell);
+    auto &st = state(shell);
+    if (!r || !st.data || st.selected.size() != 1) {
+        if (why)
+            *why = "Select one face to fit.";
+        return false;
+    }
+    const int face = *st.selected.cbegin();
+    const auto fitted = fitFaceAs(*st.data, face, type, why);
+    if (!fitted || !replaceReferenceFace(shell, *r, face, *fitted, why))
+        return false;
+    populate(shell);
+    shell.renderDesign();
+    return true;
+}
+
+QDialog *openFaceCommand(Shell &shell, Fluid::CommandKind kind)
+{
+    auto &st = state(shell);
+    if (!st.data || st.selected.isEmpty())
+        return nullptr;
+    auto dialog = new QDialog(&shell);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setObjectName(kind == Fluid::CommandKind::ConvertFace ? "cadConvertDialog" : "cadFitDialog");
+    dialog->setWindowTitle(Fluid::commandLabel(kind));
+    auto form = new QFormLayout(dialog);
+    QMap<QString, std::function<QString()>> readers;
+    for (const auto &f : Fluid::commandFields(kind, shell.design, {})) {
+        if (f.type == Fluid::CommandField::Choice) {
+            auto box = new QComboBox;
+            box->setObjectName("cadFaceField_" + f.key);
+            box->addItems(f.choices);
+            box->setCurrentText(f.value);
+            form->addRow(f.label, box);
+            readers[f.key] = [box] { return box->currentText(); };
+        } else {
+            auto edit = new QLineEdit(f.value);
+            edit->setObjectName("cadFaceField_" + f.key);
+            form->addRow(f.label, edit);
+            readers[f.key] = [edit] { return edit->text(); };
+        }
+    }
+    auto note = new QLabel;
+    note->setObjectName("cadFaceNote");
+    note->setWordWrap(true);
+    if (kind == Fluid::CommandKind::FitFace && st.selected.size() == 1) {
+        const auto &f = st.data->faces.value(*st.selected.cbegin());
+        note->setText(QString("Current fit residual: %1 m").arg(f.residual, 0, 'g', 3));
+    }
+    form->addRow(note);
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    buttons->button(QDialogButtonBox::Ok)->setObjectName("cadFaceOk");
+    form->addRow(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, [&shell, dialog, kind, readers, note] {
+        QString why;
+        bool ok = false;
+        if (kind == Fluid::CommandKind::ConvertFace) {
+            QMap<QString, QString> values;
+            for (auto it = readers.cbegin(); it != readers.cend(); ++it)
+                values[it.key()] = it.value()();
+            ok = convertSelectedFaces(shell, values, &why);
+        } else {
+            const QStringList names{"Plane", "Cylinder", "Sphere", "Cone", "Torus"};
+            const Fluid::SurfaceType types[] = {Fluid::SurfaceType::Plane, Fluid::SurfaceType::Cylinder, Fluid::SurfaceType::Sphere,
+                                                Fluid::SurfaceType::Cone, Fluid::SurfaceType::Torus};
+            const int i = names.indexOf(readers.value("surface")());
+            ok = i >= 0 && fitSelectedFace(shell, types[i], &why);
+        }
+        if (ok)
+            dialog->accept();
+        else
+            note->setText(why);   // the dialog stays open with the reason
+    });
+    dialog->show();
+    return dialog;
 }
 }

@@ -2,13 +2,15 @@
 // Pure model of the Design command dialogs (R5): which fields a command shows
 // and the Design document that results from the values. No widget, no engine.
 #pragma once
+#include "faceconvert.h"
 #include "geometry.h"
 #include <QMap>
 #include <QStringList>
 #include <optional>
 namespace Fluid {
 enum class CommandKind { Extrude, Revolve, Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank,
-    Move, Rotate, PlaceOnFace, FillTank, OffsetPlane, Axis, Measure, DomedTank };
+    Move, Rotate, PlaceOnFace, FillTank, OffsetPlane, Axis, Measure, DomedTank,
+    ConvertFace, FitFace };   // D-259 (appended)
 struct CommandField {
     enum Type { Expression, Choice, Check, Selection };
     QString key, label, value;
@@ -26,6 +28,7 @@ struct CommandContext {
     QVector<PickedFace> faces;  // PlaceOnFace: moving face, then target face
     Id edited;                  // an existing feature, plane or axis to replace in place; keeps its id and position
     Id newId;                   // optional id for a created record, so a preview and its commit agree
+    QVector<SourceFace> sourceFaces;   // ConvertFace: the selected reference faces in the design frame (SI); feature is the reference
 };
 // The command's display name, the dialog title.
 QString commandLabel(CommandKind);
