@@ -2569,6 +2569,10 @@ QList<ActionSpec> build()
                  "Turn the selected reference faces into a Patch wall, constraint or pinned edge, a plate obstacle, or a construction plane or axis, in one Undo step; no engine command.",
                  "cad convert face wall patch reference plane axis plate", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_convert";
+    list << make("design.section_to_sketch", "Section to sketch...", "Design",
+                 "Cut the selected reference body with a plane and fit the section into a new sketch of lines, arcs and circles, in one Undo step; no engine command.",
+                 "cad section sketch plane cut profile reference fit lines arcs", "../gui/user-guide.html", "section-to-sketch", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_section";
     list << make("design.cad_fit_face", "Fit face as...", "Design",
                  "Refit the selected reference face as a plane, cylinder, sphere, cone or torus and keep the fit for later conversions; no engine command.",
                  "cad fit face freeform primitive residual", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
@@ -2623,6 +2627,7 @@ QList<ActionSpec> build()
         {"design.import_cad", "DESIGN", "INSERT", 0, "ev-import", true},   // D-259
         {"design.cad_convert_face", "DESIGN", "INSERT", 1, "ev-wall", false},   // D-259 Task 10
         {"design.cad_fit_face", "DESIGN", "INSERT", 2, "ev-classify", false},
+        {"design.section_to_sketch", "DESIGN", "INSERT", 3, "ev-section", false},   // D-259 Task 15
         {"design.move", "DESIGN", "MODIFY", 0, "ev-move", false},
         {"design.rotate", "DESIGN", "MODIFY", 1, "ev-rotate", false},
         {"design.place", "DESIGN", "MODIFY", 2, "ev-place", false},

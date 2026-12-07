@@ -26,5 +26,9 @@ QVector<int> triangleFaces(const RefData &);
 QVector<Fluid::SourceFace> sourceFaces(const RefData &, const Placement &, const QVector<int> &faces);
 // Fit as...: the face refitted as the chosen primitive (file frame, SI) with
 // the fit's largest error as its residual, or nothing with the reason.
+// D-259 Task 15: the placed reference cut by a design-frame plane (SI), as
+// polylines in the plane's (eu, ev) coordinates (SI); points of exact
+// (STEP or IGES) faces snap onto their surface.
+QVector<QVector<QPointF>> referenceSection(const RefData &, const Placement &, const Fluid::PlaneFrame &);
 std::optional<RefFace> fitFaceAs(const RefData &, int face, Fluid::SurfaceType, QString *why);
 }

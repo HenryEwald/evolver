@@ -1,0 +1,8 @@
+D-259 Phase W2 (Tasks 5-10 part): real-window routes on Windows
+regressions.ps1 -Build build-cad, windows at -qwindowgeometry 1600x960+-4000+-4000, 2026-12-07.
+cad-import  PASS 73/73 (cad-import-windows.txt), including "real window exposed off desktop" and the
+            QT_SCALE_FACTOR 2 child that failed only under Linux Xvfb.
+cad-convert PASS 51/51 (cad-convert-windows.txt): convert, Checks, Generate, Preview, Apply, Undo in the
+            real engine (bin/evolver-engine.exe).
+Still pending for W2: design-commands, design-workspace, fluid-templates regression routes and the
+routes of Tasks 16-28.

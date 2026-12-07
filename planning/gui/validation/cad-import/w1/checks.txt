@@ -1,0 +1,9 @@
+D-259 Phase W1 (Tasks 1-10 part): pinned-kit build and full unit suite
+Platform: Windows 11, Qt 6.8.3 win64_mingw, MinGW-w64 GCC 13.1.0, fresh tree build-cad, 2026-12-07.
+Build: evolver-gui and evolver-gui-unit, exit 0. No warnings in gui/cad/ or in the D-259 lines of
+gui/fluid/ (the geometry.cpp and test warnings are pre-existing -Wmissing-field-initializers).
+Unit suite at Task 10 (commit 0a67ba7f): 355 suites, 11427 passed; the only 6 failures were in the
+then-uncommitted Task 14-15 suites, fixed before commit. The 28 Linux-only baseline failures
+(byte-exact emission and template SHA-256 pins) pass on Windows.
+After Tasks 14-15: 356 suites, 11439 passed, 0 failed.
+evolver-mcp was not built in this tree (no MCP change yet; Task 29).

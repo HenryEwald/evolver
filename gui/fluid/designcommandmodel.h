@@ -5,12 +5,15 @@
 #include "faceconvert.h"
 #include "geometry.h"
 #include <QMap>
+#include <QPointF>
+#include <functional>
 #include <QStringList>
 #include <optional>
 namespace Fluid {
 enum class CommandKind { Extrude, Revolve, Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank,
     Move, Rotate, PlaceOnFace, FillTank, OffsetPlane, Axis, Measure, DomedTank,
-    ConvertFace, FitFace };   // D-259 (appended)
+    ConvertFace, FitFace,     // D-259 (appended)
+    SectionToSketch };        // D-259 Task 15
 struct CommandField {
     enum Type { Expression, Choice, Check, Selection };
     QString key, label, value;
@@ -29,6 +32,9 @@ struct CommandContext {
     Id edited;                  // an existing feature, plane or axis to replace in place; keeps its id and position
     Id newId;                   // optional id for a created record, so a preview and its commit agree
     QVector<SourceFace> sourceFaces;   // ConvertFace: the selected reference faces in the design frame (SI); feature is the reference
+    // SectionToSketch: the reference (feature) cut by a plane of the design
+    // frame (SI), as polylines in the plane's (eu, ev) coordinates (SI).
+    std::function<QVector<QVector<QPointF>>(const PlaneFrame &)> section;
 };
 // The command's display name, the dialog title.
 QString commandLabel(CommandKind);

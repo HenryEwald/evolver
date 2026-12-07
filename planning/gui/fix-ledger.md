@@ -43,3 +43,15 @@ copied here.
 - Workaround: G-CAD1 writes coefficients below 1e-15 as 0 in both datafiles before the engine runs
 - Session: D-259 cad-import session
 - Status: open
+
+### FIX-002: recognise (thin extrusions): arc walls fitted as spheres, fillet strips absorbed by planes
+
+- Date: 2026-12-07
+- Build: evolver-gui-unit, pinned Windows kit, branch claude/wizardly-edison-7uvaz8 (D-259 Task 15)
+- Kind: broken
+- Tried: `Cad::recognise` on `gui/tests/data/cad/bracket-binary.stl` (the bracket outline extruded 10 mm, arcs every 5 degrees), default options, mesh in metres
+- Observed: the R 30 top arc wall is recognised as `sphere|30000,190000,5000|30414` and the R 14 fillet as two spheres R 14.866 plus two cones; the y = 38 and x = 60 planes take part of the fillet (residual 2.2e-5 m). With only two vertex rings, a sphere centred at mid-thickness passes through every vertex of a short cylinder, and the triangle normals stay within the 8 degree region test
+- Expected: two cylinders (R 30 and R 14, axis +z) and planes that stop at the tangent lines, as for the vessel shell (plan 4.3: the simplest surface under the tolerance; normals should separate a cylinder from a sphere)
+- Workaround: Section to sketch snaps only exact (STEP/IGES) faces, so the section follows the tessellation
+- Session: D-259 cad-import session, Task 15
+- Status: open

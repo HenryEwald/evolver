@@ -1,0 +1,77 @@
+PASS curveFitBracket: bracket fits 5 lines, 2 arcs and 1 circle: 5 lines, 2 arcs, 1 circle; max error 1.07e-14
+PASS curveFitBracket: report names the counts: 5 lines, 2 arcs, 1 circle; max error 1.07e-14
+PASS curveFitBracket: fillet centre (74, 52)
+PASS curveFitBracket: top arc centre (30, 190)
+PASS curveFitBracket: hole radius (10 vs 10)
+PASS curveFitBracket: arc radii 14 and 30
+PASS curveFitBracket: 2 horizontal and 3 vertical lines
+PASS curveFitBracket: tangent joints at both ends of the fillet and the top arc
+PASS curveFitBracket: profiles reads one outline of 7 segments with the hole: 
+PASS curveFitBracket: snap 0.1 puts every point on the 0.1 grid
+PASS curveFitCircles: noisy circle fits one circle: 1 circle; max error 0.0104
+PASS curveFitCircles: noisy circle radius (20.000257209681351 vs 20)
+PASS curveFitCircles: noisy circle centre
+PASS curveFitCircles: square stays four lines: 4 lines; max error 0
+PASS curveFitCircles: spline option off never emits splines: 39 lines; max error 0.00728
+PASS curveFitCircles: spline option on turns the smooth run into a spline: 1 line, 2 splines; max error 0.00728
+PASS curveFitCircles: no polylines, no entities
+PASS curveFitBracketSection: bracket STL reads: 
+PASS curveFitBracketSection: mid-plane section gives the outline and the hole
+PASS curveFitBracketSection: bracket section fits 5 lines, 2 arcs and 1 circle: 5 lines, 2 arcs, 1 circle; max error 0.0265
+PASS curveFitBracketSection: the fitted section is one profile with a hole: 
+PASS sectionVessel: vessel fixture reads
+PASS sectionVessel: z = 100 mm gives one closed curve: 1
+PASS sectionVessel: unsnapped points lie on the tessellation: 59.9464637 to 60.0000015
+PASS sectionVessel: no faces: face is -1
+PASS sectionVessel: snapped section is one closed curve
+PASS sectionVessel: snapped points on the R 60 shell and in the plane: 5.19390864e-10
+PASS sectionVessel: every point belongs to the shell face
+PASS sectionVessel: toPlane closes the polyline
+PASS sectionVessel: section polygon area within 0.2% of pi R^2 (0.011305471940531504 vs 0.011309733552923255)
+PASS sectionVessel: axial section is one closed curve: 1
+PASS sectionVessel: dish pole depth (-0.023252907170867209 vs -0.023252907020417411)
+PASS sectionVessel: lid height (0.16000000000000009 vs 0.16)
+PASS sectionVessel: shell radius (0.060000000519390854 vs 0.059999999999999998)
+PASS sectionVessel: points lie in the plane: 0
+PASS sectionVessel: the outline crosses lid, shell, knuckle and dish
+PASS sectionCube: cube fixture reads
+PASS sectionCube: z = 10 gives one closed square
+PASS sectionCube: square area 20 x 20 (400 vs 400)
+PASS sectionCube: plane through two edges gives one closed curve
+PASS sectionCube: points on x + y = 20
+PASS sectionCube: diagonal rectangle area (565.68542494923815 vs 565.68542494923804)
+PASS sectionCube: no point repeats
+PASS sectionCube: plane on the bottom face gives no curve
+PASS sectionCube: plane above the cube gives no curve
+PASS sectionOpenMesh: open box fixture reads
+PASS sectionOpenMesh: horizontal section of the open box is closed
+PASS sectionOpenMesh: vertical section is one open curve
+PASS sectionOpenMesh: the open ends are the walls' top edges
+PASS sectionOpenMesh: an empty mesh has no section
+PASS sectionTool: first all-zero plane is chosen
+PASS sectionTool: no published planes -> plane 1
+PASS sectionTool: all ten occupied refused
+PASS sectionTool: numeric coefficients accepted
+PASS sectionTool: malformed row is never overwritten
+PASS sectionTool: Z plane normal (1 vs 1)
+PASS sectionTool: Z plane through centre (3 vs 3)
+PASS sectionTool: exact commit commands
+PASS sectionTool: off command
+PASS sectionTool: kept side includes boundary
+PASS sectionTool: flip swaps sides
+PASS sectionTool: aligned plane through centre (2 vs 2)
+PASS sectionTool: aligned normal toward viewer (1 vs 1)
+PASS sectionTool: invalid plane cannot commit
+PASS sectionTool: seeded default plane recognised
+PASS sectionTool: foreign planes exclude own and zero rows
+PASS sectionTool: clear commands zero every coefficient
+PASS sectionTool: X normal rotated 90 about Z loses X (6.1230317691118863e-17 vs 0)
+PASS sectionTool: X normal rotated 90 about Z becomes Y (1 vs 1)
+PASS sectionTool: rotation keeps the pivot on the plane (2 vs 2)
+PASS sectionTool: azimuth round trip (29.999999999999996 vs 30)
+PASS sectionTool: elevation round trip (44.999999999999993 vs 45)
+PASS sectionTool: unitized normal (1 vs 1)
+PASS sectionTool: unitized offset (3 vs 3)
+PASS sectionTool: exact distance (-1.5 vs -1.5)
+PASS sectionTool: offset range low (0 vs 0)
+PASS sectionTool: offset range high (6 vs 6)

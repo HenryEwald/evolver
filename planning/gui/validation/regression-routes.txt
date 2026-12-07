@@ -102,6 +102,7 @@ sketch-tools
 design-commands
 cad-import
 cad-convert
+cad-section
 design-interaction
 fluid-walls
 design-save-follow

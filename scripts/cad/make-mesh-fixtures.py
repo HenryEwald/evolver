@@ -20,6 +20,8 @@ DXF (Task 3)
                   with bulges on layer POLY; a fit-point SPLINE, a control-point
                   SPLINE, a full and a partial ELLIPSE on layer CURVES; a TEXT
                   on layer NOTES (not imported)
+  bracket-binary.stl  (Task 15) the bracket outline with its R 10 hole,
+                  extruded 10 mm in z (arcs every 5 degrees), binary STL only
   units-inch.dxf  $INSUNITS 1 (inch): a 1 x 2 in POLYLINE rectangle (R12
                   VERTEX/SEQEND form) and a CIRCLE of radius 0.5 in
 """
@@ -247,6 +249,65 @@ def bracket(path):
     dxf(path, 4, e)
 
 
+def bracket_outline():
+    """The bracket outline counterclockwise and its hole clockwise (mm)."""
+    p = [(0.0, 0.0), (284.0, 0.0), (284.0, 38.0), (74.0, 38.0)]
+    p += [(74 + 14 * math.cos(math.radians(270 - 5 * k)), 52 + 14 * math.sin(math.radians(270 - 5 * k))) for k in range(1, 18)]
+    p += [(60.0, 52.0), (60.0, 190.0)]
+    p += [(30 + 30 * math.cos(math.radians(5 * k)), 190 + 30 * math.sin(math.radians(5 * k))) for k in range(1, 36)]
+    p += [(0.0, 190.0)]
+    hole = [(30 + 10 * math.cos(math.radians(180 - 5 * k)), 166 + 10 * math.sin(math.radians(180 - 5 * k))) for k in range(72)]
+    return p, hole
+
+
+def ear_clip(poly):
+    """Triangles of a simple counterclockwise polygon (index triples); repeated points allowed (bridges)."""
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    idx = list(range(len(poly)))
+    out = []
+    while len(idx) > 3:
+        for k in range(len(idx)):
+            i, j, l = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = poly[i], poly[j], poly[l]
+            if cross(a, b, c) <= 1e-12:
+                continue
+            inside = False
+            for m in idx:
+                q = poly[m]
+                if q in (a, b, c):
+                    continue
+                if cross(a, b, q) >= 0 and cross(b, c, q) >= 0 and cross(c, a, q) >= 0:
+                    inside = True
+                    break
+            if not inside:
+                out.append((i, j, l))
+                del idx[k]
+                break
+        else:
+            raise RuntimeError("ear clipping found no ear")
+    out.append(tuple(idx))
+    return out
+
+
+def bracket_mesh():
+    outer, hole = bracket_outline()
+    # Bridge the hole's leftmost point (20, 166) to the outline corner (0, 190).
+    corner = outer.index((0.0, 190.0))
+    poly = outer[:corner + 1] + hole + [hole[0], outer[corner]] + outer[corner + 1:]
+    m = Mesh()
+    h = 10.0
+    for i, j, l in ear_clip(poly):
+        a, b, c = poly[i], poly[j], poly[l]
+        m.tri((a[0], a[1], h), (b[0], b[1], h), (c[0], c[1], h))
+        m.tri((a[0], a[1], 0.0), (c[0], c[1], 0.0), (b[0], b[1], 0.0))
+    for ring in (outer, hole):
+        for k in range(len(ring)):
+            p, q = ring[k], ring[(k + 1) % len(ring)]
+            m.quad((p[0], p[1], 0.0), (q[0], q[1], 0.0), (q[0], q[1], h), (p[0], p[1], h))
+    return m
+
+
 def units_inch(path):
     e = [("POLYLINE", "0", [(66, 1), (70, 1)])]
     for x, y in [(0, 0), (1, 0), (1, 2), (0, 2)]:
@@ -270,6 +331,9 @@ def main():
         write_obj(m, os.path.join(out, name + ".obj"), name)
         write_ply(m, os.path.join(out, name + ".ply"), name, ply)
         print("%-14s %6d vertices %6d triangles" % (name, len(m.v), len(m.t)))
+    m = bracket_mesh()
+    write_stl_binary(m, os.path.join(out, "bracket-binary.stl"), "bracket")
+    print("%-14s %6d vertices %6d triangles" % ("bracket", len(m.v), len(m.t)))
     bracket(os.path.join(out, "bracket.dxf"))
     units_inch(os.path.join(out, "units-inch.dxf"))
     print("bracket.dxf, units-inch.dxf")

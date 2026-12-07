@@ -996,6 +996,7 @@ int verifySketchTools(Shell &, Engine &, const QString &);
 int verifyDesignCommands(Shell &, Engine &, const QString &);
 int verifyCadImport(Shell &, Engine &, const QString &);   // D-259 Task 5
 int verifyCadConvert(Shell &, Engine &, const QString &);  // D-259 Task 9
+int verifyCadSection(Shell &, Engine &, const QString &);  // D-259 Task 15
 int verifyDesignInteraction(Shell &, Engine &, const QString &);
 int verifyDesignSaveFollow(Shell &, Engine &, const QString &);
 int verifyDesignLayout(Shell &,Engine &,const QString &);

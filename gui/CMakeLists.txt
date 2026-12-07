@@ -223,6 +223,12 @@ target_sources(evolver-gui PRIVATE cad/faceselect.cpp cad/facespanel.cpp verify_
 # D-259 Task 10: Convert face and Fit as (fluid/faceconvert.cpp backs CommandKind::ConvertFace).
 target_sources(evolver-gui-unit PRIVATE fluid/faceconvert.cpp tests/test_faceconvert.cpp)
 target_sources(evolver-gui PRIVATE fluid/faceconvert.cpp)
+# D-259 Task 14: plane sections of reference meshes.
+target_sources(evolver-gui-unit PRIVATE cad/section.cpp tests/test_section.cpp)
+target_sources(evolver-gui PRIVATE cad/section.cpp)
+# D-259 Task 15: curve fitting and Section to sketch.
+target_sources(evolver-gui-unit PRIVATE cad/curvefit.cpp tests/test_curvefit.cpp)
+target_sources(evolver-gui PRIVATE cad/curvefit.cpp verify_cadsection.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

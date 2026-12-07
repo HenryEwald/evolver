@@ -6,6 +6,7 @@
 #include "../shell.h"
 #include "../fluid/units.h"
 #include "../fluid/vecmath.h"
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -387,6 +388,87 @@ bool fitSelectedFace(Shell &shell, Fluid::SurfaceType type, QString *why)
     populate(shell);
     shell.renderDesign();
     return true;
+}
+
+bool sectionActiveReference(Shell &shell, const QMap<QString, QString> &values, QString *why)
+{
+    const auto *r = activeBody(shell);
+    const auto &st = state(shell);
+    if (!r || !st.data) {
+        if (why)
+            *why = "Select a reference body first.";
+        return false;
+    }
+    QString placeWhy;
+    const auto place = placement(shell.design, *r, &placeWhy);
+    if (!place) {
+        if (why)
+            *why = placeWhy;
+        return false;
+    }
+    Fluid::CommandContext c;
+    c.feature = r->id;
+    const RefData data = *st.data;
+    const Placement where = *place;
+    c.section = [data, where](const Fluid::PlaneFrame &frame) { return referenceSection(data, where, frame); };
+    const auto after = Fluid::applyCommand(shell.design, Fluid::CommandKind::SectionToSketch, values, c, why);
+    if (!after)
+        return false;
+    shell.applyDesignEdit(*after, "Section to sketch");   // one Undo step
+    return true;
+}
+
+QDialog *openSectionCommand(Shell &shell)
+{
+    if (!state(shell).data)
+        return nullptr;
+    auto dialog = new QDialog(&shell);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setObjectName("cadSectionDialog");
+    dialog->setWindowTitle(Fluid::commandLabel(Fluid::CommandKind::SectionToSketch));
+    auto form = new QFormLayout(dialog);
+    QMap<QString, std::function<QString()>> readers;
+    for (const auto &f : Fluid::commandFields(Fluid::CommandKind::SectionToSketch, shell.design, {})) {
+        if (f.type == Fluid::CommandField::Choice) {
+            auto box = new QComboBox;
+            box->setObjectName("cadSectionField_" + f.key);
+            box->addItems(f.choices);
+            box->setCurrentText(f.value);
+            form->addRow(f.label, box);
+            readers[f.key] = [box] { return box->currentText(); };
+        } else if (f.type == Fluid::CommandField::Check) {
+            auto box = new QCheckBox;
+            box->setObjectName("cadSectionField_" + f.key);
+            box->setChecked(f.value == "true");
+            form->addRow(f.label, box);
+            readers[f.key] = [box] { return QString(box->isChecked() ? "true" : "false"); };
+        } else {
+            auto edit = new QLineEdit(f.value);
+            edit->setObjectName("cadSectionField_" + f.key);
+            form->addRow(f.label, edit);
+            readers[f.key] = [edit] { return edit->text(); };
+        }
+    }
+    auto note = new QLabel("Lengths are in the design's units. The sketch is fitted with lines, arcs and circles within the tolerance.");
+    note->setObjectName("cadSectionNote");
+    note->setWordWrap(true);
+    form->addRow(note);
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    buttons->button(QDialogButtonBox::Ok)->setObjectName("cadSectionOk");
+    form->addRow(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, [&shell, dialog, readers, note] {
+        QMap<QString, QString> values;
+        for (auto it = readers.cbegin(); it != readers.cend(); ++it)
+            values[it.key()] = it.value()();
+        QString why;
+        if (sectionActiveReference(shell, values, &why))
+            dialog->accept();
+        else
+            note->setText(why);   // the dialog stays open with the reason
+    });
+    dialog->show();
+    return dialog;
 }
 
 QDialog *openFaceCommand(Shell &shell, Fluid::CommandKind kind)

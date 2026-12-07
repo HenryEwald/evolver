@@ -1,0 +1,30 @@
+D-259 Tasks 14-15: plane sections, curve fitting, Section to sketch
+Platform: Windows 11, pinned kit (Qt 6.8.3, MinGW-w64 GCC 13.1.0), build-cad, 2026-12-07.
+
+Unit suites (evolver-gui-unit, unit.txt)
+PASS sectionVessel           15  (z = 100 mm: one closed curve; snapped onto the fitted shell within 1e-8 m;
+                                  toPlane closes the polyline; axial section from dish pole to lid, all four faces)
+PASS sectionCube              9  (square at z = 10; plane through two edges, vertices on the plane once each;
+                                  a plane on a face or outside gives no curve)
+PASS sectionOpenMesh          5  (open box: horizontal closed, vertical open at the missing top)
+PASS curveFitBracket         10  (5 lines, 2 arcs R 14 and R 30, 1 circle R 10 within 0.05; 2 horizontal,
+                                  3 vertical, tangent joints; profiles reads one outline with a hole; snap 0.1)
+PASS curveFitCircles          7  (noisy circle -> one circle; square stays 4 lines; splines only when asked)
+PASS curveFitBracketSection   4  (bracket STL cut at z = 5 fits 5 lines, 2 arcs, 1 circle)
+Full suite: 356 suites, 11439 passed, 0 failed.
+
+--verify-cad-section (route-windows.txt, route-windows-scale2.txt): 28/28 PASS, real window off the
+desktop, NVIDIA renderer; child at QT_SCALE_FACTOR 2 passes. Import bracket STL (mm), no-reference
+refusal, dialog defaults (XY, tolerance 0.05 mm), a plane above the part refused with the design
+unchanged, mid-thickness section -> one sketch (5 lines, 2 arcs, 1 circle) with source, one Undo step
+"Section to sketch", Undo/Redo, Extrude evaluates.
+
+Deviations
+- Card test says the bracket fits "6 lines"; the bracket fixture (bracket.dxf, plan mockup) has 5.
+- Fitting is greedy longest-run (line or arc) instead of recursive split at the largest error; arcs
+  need four points, edges of at most 40 degrees and sagittas within twice the tolerance.
+- Section to sketch snaps only exact (STEP/IGES) faces; mesh fits are ambiguous on thin walls (FIX-002).
+- Plane from face: Convert face > Construction plane (Task 10) makes a named plane the dialog lists;
+  no separate design.plane_from_face action.
+- Captures: the Design camera ignores the isometric preset, so views stay edge-on (cosmetic).
+Recorded for fixing: FIX-002.

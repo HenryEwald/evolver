@@ -30,6 +30,7 @@ QString commandIconName(CommandKind kind)
     case CommandKind::Measure: return "ev-measure";
     case CommandKind::ConvertFace: return "ev-wall";
     case CommandKind::FitFace: return "ev-classify";
+    case CommandKind::SectionToSketch: return "ev-section";
     }
     return {};
 }

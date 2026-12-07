@@ -1,0 +1,32 @@
+PASS real engine ready
+platform windows renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS real window exposed off desktop
+PASS real graphics context
+PASS workspace switch exists
+PASS Design workspace
+PASS design saved in the scratch folder: 
+PASS bracket fixture copied
+PASS bracket reads
+PASS bracket imported
+reference units mm
+PASS bracket units guessed as mm
+PASS Section to sketch without a reference opens no dialog
+PASS DESIGN > INSERT > Section to sketch opens
+PASS the dialog has plane, offset, tolerance and OK
+PASS defaults: plane XY of XY, XZ, YZ; tolerance 0.05 mm (0.05)
+PASS whole-window capture section-dialog at scale 1
+PASS a plane that misses the part is refused and changes nothing: The plane does not cut the reference
+PASS mid-thickness section adds one sketch
+sketch Section 1: 5 lines, 2 arcs, 1 circles, 8 constraints
+PASS the sketch fits 5 lines, 2 arcs and 1 circle
+PASS the sketch lies on XY at 5 and records its source section
+PASS one closed profile with a hole: 
+PASS one Undo step "Section to sketch"
+PASS the dialog closes
+PASS Undo removes the sketch
+PASS Redo restores it
+PASS Extrude the section: 
+PASS the extruded bracket evaluates: 10 faces 
+PASS whole-window capture section-extruded at scale 1
+PASS CAD section at QT_SCALE_FACTOR 2
+RESULT PASS

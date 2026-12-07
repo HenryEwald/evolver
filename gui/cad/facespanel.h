@@ -39,4 +39,9 @@ bool convertSelectedFaces(Shell &, const QMap<QString, QString> &values, QString
 bool fitSelectedFace(Shell &, Fluid::SurfaceType, QString *why);
 // The Convert or Fit as dialog for the current face selection (non-modal), or null.
 QDialog *openFaceCommand(Shell &, Fluid::CommandKind);
+// D-259 Task 15: Section to sketch (values as the SectionToSketch command
+// fields) on the active reference, one Undo step; false with the reason.
+bool sectionActiveReference(Shell &, const QMap<QString, QString> &values, QString *why);
+// The Section to sketch dialog for the active reference (non-modal), or null.
+QDialog *openSectionCommand(Shell &);
 }

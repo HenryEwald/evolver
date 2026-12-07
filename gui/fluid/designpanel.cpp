@@ -695,6 +695,13 @@ bool Shell::runDesignAction(const QString &id)
         return showDatafileDock();
     if (id == "design.import_cad")
         return Cad::runImportAction(*this);
+    if (id == "design.section_to_sketch") {
+        // D-259 Task 15: sections the reference selected in the Browser.
+        if (Cad::openSectionCommand(*this))
+            return true;
+        notify("Select a reference body in the Browser, then Section to sketch.");
+        return false;
+    }
     if (id == "design.cad_convert_face" || id == "design.cad_fit_face") {
         // D-259: acts on the Faces panel selection of the selected reference.
         if (Cad::openFaceCommand(*this, id == "design.cad_convert_face" ? Fluid::CommandKind::ConvertFace : Fluid::CommandKind::FitFace))

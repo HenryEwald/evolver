@@ -1,6 +1,7 @@
 #include "faceselect.h"
 #include "recognise.h"
 #include "fit.h"
+#include "section.h"
 #include "../fluid/vecmath.h"
 #include <cmath>
 #include <algorithm>
@@ -94,6 +95,24 @@ QVector<Fluid::SourceFace> sourceFaces(const RefData &data, const Placement &pla
         out << s;
     }
     return out;
+}
+
+QVector<QVector<QPointF>> referenceSection(const RefData &data, const Placement &place, const Fluid::PlaneFrame &frame)
+{
+    TriMesh mesh = data.mesh;
+    for (auto &p : mesh.v)
+        p = Cad::place(place, p);
+    QVector<int> all;
+    for (int i = 0; i < data.faces.size(); ++i)
+        all << i;
+    QVector<RefFace> faces = data.faces;
+    const auto placed = sourceFaces(data, place, all);
+    for (int i = 0; i < placed.size() && i < faces.size(); ++i)
+        faces[i].surface = placed[i].face.surface;
+    // Weld at a millionth of the placed box diagonal.
+    const Fluid::Vec3 lo = Cad::place(place, data.report.boxMin), hi = Cad::place(place, data.report.boxMax);
+    // Only exact (B-rep) faces snap: a mesh fit can be ambiguous on thin walls (FIX-002).
+    return toPlane(sectionMesh(mesh, faces, frame, 1e-6 * Fluid::norm(hi - lo), false), frame);
 }
 
 std::optional<RefFace> fitFaceAs(const RefData &data, int face, Fluid::SurfaceType type, QString *why)

@@ -1571,6 +1571,17 @@ editable.</p>
 <p><b>Fit as...</b> refits one face as a chosen primitive and keeps the fit with
 the reference, so a freeform face can then be converted. The fit's residual is
 shown in the list.</p>
+<a name="section-to-sketch"></a><h2 id="section-to-sketch">Section to sketch</h2>
+<p>Select a reference in the Browser, then DESIGN &gt; INSERT &gt; Section to
+sketch. Choose the plane (XY, XZ, YZ or a named construction plane, for example
+one made from a face with Convert face) and its offset. The reference is cut
+by the plane, and each section curve is fitted with lines, arcs and full
+circles that stay within the fit tolerance; points on fitted faces are first
+moved onto the fitted surface. Fit to also allows splines for smooth runs the
+lines and arcs do not follow. Snap rounds coordinates and radii to a step of
+the design's length unit (0 turns it off). Add constraints makes near-horizontal
+and near-vertical lines exact and marks tangent joints. The result is a new
+sketch in one Undo step, ready for Extrude or Revolve.</p>
 <a name="acceleration"></a><h2 id="acceleration">Acceleration field</h2>
 <p>FLUID &gt; Acceleration controls Off, Uniform, Orbital gravity gradient and
 Uniform + gradient. Uniform settings retain magnitude or Bond and settling

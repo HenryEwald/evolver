@@ -5,6 +5,7 @@
 #include "units.h"
 #include "vecmath.h"
 #include "wallrepresentation.h"
+#include "../cad/curvefit.h"
 #include <QtMath>
 namespace Fluid {
 using namespace cmd;
@@ -48,6 +49,7 @@ QString kindLabel(CommandKind kind)
     case CommandKind::Measure: return "Measure";
     case CommandKind::ConvertFace: return "Convert face";
     case CommandKind::FitFace: return "Fit as";
+    case CommandKind::SectionToSketch: return "Section to sketch";
     }
     return {};
 }
@@ -340,6 +342,21 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
     case CommandKind::FitFace:
         out.append(field("surface", "Fit as", "Plane", Field::Choice, {"Plane", "Cylinder", "Sphere", "Cone", "Torus"}));
         break;
+    case CommandKind::SectionToSketch: {
+        // D-259 Task 15: lengths in design units; the default tolerance is 0.05 mm, the snap 0.1 of the length unit.
+        QStringList planes{"XY", "XZ", "YZ"};
+        for (const auto &p : d.planes)
+            planes << p.name;
+        const double perUnit = toSI(Quantity::Length, effectiveUnits(d.units).length, 1);
+        out.append(field("name", "Name", QString("Section %1").arg(d.sketches.size() + 1)));
+        out.append(field("plane", "Plane", "XY", Field::Choice, planes));
+        out.append(field("offset", "Offset", "0"));
+        out.append(field("tolerance", "Fit tolerance", QString::number(5e-5 / perUnit, 'g', 6)));
+        out.append(field("fit", "Fit to", "Lines and arcs", Field::Choice, {"Lines and arcs", "Lines, arcs and splines"}));
+        out.append(field("snap", "Snap to", "0.1"));
+        out.append(field("constraints", "Add constraints", "true", Field::Check));
+        break;
+    }
     case CommandKind::Axis: {
         const auto *a = byId(d.axes, c.edited);
         out.append(field("name", "Name", a ? a->name : QString("Axis %1").arg(d.axes.size() + 1)));
@@ -358,6 +375,68 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
 }
 
 namespace {
+// D-259 Task 15: a plane section of the reference, fitted into a new sketch on that plane.
+std::optional<FluidDesign> applySection(const FluidDesign &d, const Values &v, const CommandContext &c, QString *why)
+{
+    if (!c.section)
+        return refuse(why, "Select a reference body to section");
+    if (v.get("name").isEmpty())
+        return refuse(why, "Name is empty");
+    Sketch s;
+    const QString plane = v.get("plane");
+    if (plane == "XY" || plane == "XZ" || plane == "YZ") {
+        s.plane = plane == "XY" ? SketchPlane::XY : plane == "XZ" ? SketchPlane::XZ : SketchPlane::YZ;
+    } else {
+        const ConstructionPlane *named = nullptr;
+        for (const auto &p : d.planes)
+            if (p.name == plane)
+                named = &p;
+        if (!named)
+            return refuse(why, "Choose a plane");
+        s.plane = named->base == "xz" ? SketchPlane::XZ : named->base == "yz" ? SketchPlane::YZ : SketchPlane::XY;
+        s.planeRef = named->id;
+    }
+    s.offset = v.get("offset").isEmpty() ? QString("0") : v.get("offset");
+    QString reason;
+    const auto frame = sketchPlaneFrame(d, s, &reason);
+    if (!frame)
+        return refuse(why, "Offset: " + reason);
+    Evaluator e(d);
+    double tolerance = 0, snap = 0;
+    if (!checkExpression(e, "Fit tolerance", v.get("tolerance"), false, &reason, &tolerance))
+        return refuse(why, reason);
+    if (!(tolerance > 0))
+        return refuse(why, "Fit tolerance must be positive");
+    if (!v.get("snap").isEmpty() && !checkExpression(e, "Snap to", v.get("snap"), false, &reason, &snap))
+        return refuse(why, reason);
+    if (snap < 0)
+        return refuse(why, "Snap must be 0 (off) or positive");
+    const double perUnit = toSI(Quantity::Length, effectiveUnits(d.units).length, 1);
+    auto curves = c.section(*frame);
+    for (auto &curve : curves)
+        for (auto &p : curve)
+            p /= perUnit;
+    if (curves.isEmpty())
+        return refuse(why, "The plane does not cut the reference");
+    Cad::FitOptions options;
+    options.tolerance = tolerance;
+    options.splines = v.get("fit") == "Lines, arcs and splines";
+    options.snap = snap;
+    options.constraints = v.get("constraints") != "false";
+    QString report;
+    const Sketch fitted = Cad::fitSketch(curves, options, &report);
+    if (fitted.entities.isEmpty())
+        return refuse(why, "The section has no curve to fit");
+    s.id = c.newId.isEmpty() ? fitted.id : c.newId;
+    s.name = v.get("name");
+    s.points = fitted.points;
+    s.entities = fitted.entities;
+    s.constraints = fitted.constraints;
+    s.source = {c.feature, "section", plane};
+    auto after = d;
+    after.sketches << s;
+    return after;
+}
 Values merged(const QVector<CommandField> &fields, const QMap<QString, QString> &given)
 {
     Values v;
@@ -643,6 +722,7 @@ std::optional<FluidDesign> applyCommand(const FluidDesign &before, CommandKind k
     }
     case CommandKind::FitFace:
         return refuse(why, "Fit as changes the reference's recognised face, not the design");
+    case CommandKind::SectionToSketch: return applySection(before, v, c, why);
     default: return applyFeature(before, kind, v, c, why);
     }
 }
