@@ -44,4 +44,9 @@ QDialog *openFaceCommand(Shell &, Fluid::CommandKind);
 bool sectionActiveReference(Shell &, const QMap<QString, QString> &values, QString *why);
 // The Section to sketch dialog for the active reference (non-modal), or null.
 QDialog *openSectionCommand(Shell &);
+// D-259 Task 22: Convert body (values as the ConvertBody command fields) on
+// the active reference, one Undo step "Convert body"; false with the reason.
+bool convertActiveBody(Shell &, const QMap<QString, QString> &values, QString *why);
+// The Convert body dialog for the active reference (non-modal), or null.
+QDialog *openConvertBodyCommand(Shell &);
 }

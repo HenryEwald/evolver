@@ -13,7 +13,8 @@ namespace Fluid {
 enum class CommandKind { Extrude, Revolve, Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank,
     Move, Rotate, PlaceOnFace, FillTank, OffsetPlane, Axis, Measure, DomedTank,
     ConvertFace, FitFace,     // D-259 (appended)
-    SectionToSketch };        // D-259 Task 15
+    SectionToSketch,          // D-259 Task 15
+    ConvertBody };            // D-259 Task 22
 struct CommandField {
     enum Type { Expression, Choice, Check, Selection };
     QString key, label, value;
@@ -35,6 +36,9 @@ struct CommandContext {
     // SectionToSketch: the reference (feature) cut by a plane of the design
     // frame (SI), as polylines in the plane's (eu, ev) coordinates (SI).
     std::function<QVector<QVector<QPointF>>(const PlaneFrame &)> section;
+    // D-259 Task 22 ConvertBody: the selected reference converted with the
+    // command values (gui/cad/bodyconvert.h), or nothing with the reason.
+    std::function<std::optional<FluidDesign>(const FluidDesign &, const QMap<QString, QString> &, QString *)> convertBody;
 };
 // The command's display name, the dialog title.
 QString commandLabel(CommandKind);

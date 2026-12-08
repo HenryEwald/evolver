@@ -50,6 +50,7 @@ QString kindLabel(CommandKind kind)
     case CommandKind::ConvertFace: return "Convert face";
     case CommandKind::FitFace: return "Fit as";
     case CommandKind::SectionToSketch: return "Section to sketch";
+    case CommandKind::ConvertBody: return "Convert body";
     }
     return {};
 }
@@ -388,6 +389,15 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         out.append(field("fit", "Fit to", "Lines and arcs", Field::Choice, {"Lines and arcs", "Lines, arcs and splines"}));
         out.append(field("snap", "Snap to", "0.1"));
         out.append(field("constraints", "Add constraints", "true", Field::Check));
+        break;
+    }
+    case CommandKind::ConvertBody: {
+        // D-259 Task 22: the default tolerance is 0.05 mm in design units.
+        const double perUnit = toSI(Quantity::Length, effectiveUnits(d.units).length, 1);
+        out.append(field("classify", "Classify as", "Detected", Field::Choice, {"Detected", "Axisymmetric", "Prismatic"}));
+        out.append(field("surface", "Use surface", "Wetted", Field::Choice, {"Wetted", "Outer"}));
+        out.append(field("tolerance", "Fit tolerance", QString::number(5e-5 / perUnit, 'g', 6)));
+        out.append(field("name", "Name", "Converted wall"));
         break;
     }
     case CommandKind::Axis: {
@@ -815,6 +825,10 @@ std::optional<FluidDesign> applyCommand(const FluidDesign &before, CommandKind k
     case CommandKind::FitFace:
         return refuse(why, "Fit as changes the reference's recognised face, not the design");
     case CommandKind::SectionToSketch: return applySection(before, v, c, why);
+    case CommandKind::ConvertBody:
+        if (!c.convertBody)
+            return refuse(why, "Select a reference body to convert");
+        return c.convertBody(before, v.map, why);
     default: return applyFeature(before, kind, v, c, why);
     }
 }

@@ -702,6 +702,13 @@ bool Shell::runDesignAction(const QString &id)
         notify("Select a reference body in the Browser, then Section to sketch.");
         return false;
     }
+    if (id == "design.convert") {
+        // D-259 Task 22: converts the reference selected in the Browser.
+        if (Cad::openConvertBodyCommand(*this))
+            return true;
+        notify("Select a reference body in the Browser, then Convert body.");
+        return false;
+    }
     if (id == "design.cad_convert_face" || id == "design.cad_fit_face") {
         // D-259: acts on the Faces panel selection of the selected reference.
         if (Cad::openFaceCommand(*this, id == "design.cad_convert_face" ? Fluid::CommandKind::ConvertFace : Fluid::CommandKind::FitFace))

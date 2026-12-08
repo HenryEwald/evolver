@@ -1,5 +1,8 @@
 #include "bodyconvert.h"
+#include "recognise.h"
 #include "section.h"
+#include "../fluid/designcommandmodel.h"
+#include "../fluid/units.h"
 #include "../fluid/vecmath.h"
 #include <QSet>
 #include <algorithm>
@@ -351,5 +354,134 @@ std::optional<Fluid::Sketch> prismSection(const RefData &d, const BodyClass &c, 
     if (why)
         *why = report;
     return sketch;
+}
+}
+
+namespace Cad {
+RefData placedData(const RefData &d, const Placement &place)
+{
+    RefData out = d;
+    for (auto &p : out.mesh.v)
+        p = Cad::place(place, p);
+    const auto direction = [&](const Vec3 &at, const Vec3 &dir) { return Fluid::unit(Cad::place(place, at + dir) - Cad::place(place, at)); };
+    for (auto &f : out.faces) {
+        auto &s = f.surface;
+        s.axis = direction(s.point, s.axis);
+        s.point = Cad::place(place, s.point);
+        s.radius *= place.scale;
+        s.minor *= place.scale;
+        s.s0 *= place.scale;
+        for (auto &l : f.loops)
+            for (auto &p : l.points)
+                p = Cad::place(place, p);
+        f.area *= place.scale * place.scale;
+        f.residual *= place.scale;
+    }
+    const MeshReport box = inspect(out.mesh);
+    out.report.boxMin = box.boxMin;
+    out.report.boxMax = box.boxMax;
+    return out;
+}
+
+std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &d, const Fluid::ReferenceBody &r, const RefData &data,
+                                              const QMap<QString, QString> &values, QString *why, QStringList *report)
+{
+    const auto fail = [&](const QString &text) -> std::optional<Fluid::FluidDesign> { if (why) *why = text; return std::nullopt; };
+    QString placeWhy;
+    const auto where = placement(d, r, &placeWhy);
+    if (!where)
+        return fail(placeWhy);
+    const RefData placed = placedData(data, *where);
+    const double perUnit = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(d.units).length, 1);
+    bool ok = false;
+    const double tolerance = values.value("tolerance", QString::number(5e-5 / perUnit)).toDouble(&ok);
+    if (!ok || !(tolerance > 0))
+        return fail("Fit tolerance must be a positive number");
+    const QString name = values.value("name", "Converted wall").trimmed();
+    if (name.isEmpty())
+        return fail("Name is empty");
+    // The wetted skin (faces towards the largest cavity) or the rest.
+    const QVector<int> wetted = wettedSide(placed.mesh, placed.faces);
+    QVector<int> surface = wetted;
+    if (values.value("surface", "Wetted") == "Outer") {
+        surface.clear();
+        for (int i = 0; i < placed.faces.size(); ++i)
+            if (!wetted.contains(i))
+                surface << i;
+        if (surface.isEmpty())
+            surface = wetted;   // a single skin: both sides are the same faces
+    }
+    BodyClass c = classify(placed, surface);
+    const QString as = values.value("classify", "Detected");
+    if ((as == "Axisymmetric" && c.kind != BodyClass::Axisymmetric) || (as == "Prismatic" && c.kind != BodyClass::Prismatic))
+        return fail(QString("The body is not %1 enough to convert (%2 of the area explained); convert its faces one by one").arg(as.toLower()).arg(c.fraction, 0, 'g', 3));
+    if (c.kind == BodyClass::FacesOnly)
+        return fail(QString("The body is neither axisymmetric nor prismatic (at most %1 of the area explained); use Convert face").arg(c.fraction, 0, 'g', 3));
+    FitOptions fit;
+    fit.tolerance = tolerance;
+    QString fitReport;
+    const auto sketch = c.kind == BodyClass::Axisymmetric ? meridianProfile(placed, c, fit, &fitReport, perUnit)
+                                                          : prismSection(placed, c, fit, &fitReport, perUnit);
+    if (!sketch)
+        return fail(fitReport);
+    Fluid::FluidDesign after = d;
+    Fluid::Sketch s = *sketch;
+    s.id = Authoring::newAuthorId();
+    s.name = name + (c.kind == BodyClass::Axisymmetric ? " profile" : " section");
+    s.source = {r.id, c.kind == BodyClass::Axisymmetric ? QString("profile") : QString("section"),
+                s.plane == Fluid::SketchPlane::XY ? QString("XY") : s.plane == Fluid::SketchPlane::XZ ? QString("XZ") : QString("YZ")};
+    after.sketches << s;
+    Fluid::CommandContext ctx;
+    ctx.sketch = s.id;
+    QMap<QString, QString> feature{{"name", name}, {"role", "Wall"}};
+    std::optional<Fluid::FluidDesign> made;
+    QString madeWhy;
+    if (c.kind == BodyClass::Axisymmetric) {
+        int axis = -1;
+        for (const auto &e : s.entities)
+            if (e.construction)
+                axis = e.id;
+        ctx.profileOpen = true;
+        ctx.profileIndex = 0;
+        ctx.axisEntity = axis;
+        feature["angle"] = "360";
+        made = Fluid::applyCommand(after, Fluid::CommandKind::Revolve, feature, ctx, &madeWhy);
+    } else {
+        ctx.profileIndex = 0;
+        feature["result"] = "Tube wall (fluid inside)";
+        feature["extent"] = "Two sides";
+        feature["distance"] = QString::number(c.length / 2 / perUnit, 'g', 12);
+        made = Fluid::applyCommand(after, Fluid::CommandKind::Extrude, feature, ctx, &madeWhy);
+    }
+    if (!made)
+        return fail("The converted wall does not evaluate: " + madeWhy);
+    // The feature remembers its reference for re-import.
+    auto &wall = made->features.last();
+    wall.link.reference = r.id;
+    wall.link.key = c.kind == BodyClass::Axisymmetric ? "profile" : "section";
+    if (report) {
+        report->clear();
+        *report << QString("%1 about %2: %3 % of the %4 area")
+                       .arg(c.kind == BodyClass::Axisymmetric ? "Axisymmetric" : "Prismatic")
+                       .arg(c.kind == BodyClass::Axisymmetric ? "its axis" : "its direction")
+                       .arg(c.fraction * 100, 0, 'f', 1)
+                       .arg(values.value("surface", "Wetted").toLower());
+        *report << "Fit: " + fitReport;
+        // Wall thickness: coaxial cylinders of the two skins.
+        double inner = 0, outer = 0;
+        for (int i = 0; i < placed.faces.size(); ++i) {
+            const auto &f = placed.faces[i].surface;
+            if (f.type != SurfaceType::Cylinder || !parallel(f.axis, c.axis) || lineDistance(f.point, c.point, c.axis) > 1e-3 * diagonal(placed))
+                continue;
+            (wetted.contains(i) ? inner : outer) = std::max(wetted.contains(i) ? inner : outer, f.radius);
+        }
+        *report << (inner > 0 && outer > inner ? QString("Wall thickness %1").arg((outer - inner) / perUnit, 0, 'g', 6) : QString("Single skin"));
+        int left = 0;
+        for (int i : c.offAxis)
+            left += surface.contains(i);
+        if (left)
+            *report << QString("%1 faces are not part of the wall (ports, plates, blends): convert them with Convert face").arg(left);
+    }
+    return made;
 }
 }

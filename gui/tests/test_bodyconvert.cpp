@@ -117,3 +117,33 @@ UNIT_SUITE(bodyConvertChannel)
     QString refused;
     u.check(!prismSection(d, BodyClass{}, options, &refused), "a faces-only body has no section: " + refused);
 }
+
+// D-259 Task 22: the vessel converts into one Revolve wall in one design edit.
+UNIT_SUITE(bodyConvertApply)
+{
+    const auto data = vesselData();
+    auto d = FluidDesign::empty();
+    ReferenceBody r;
+    r.id = Authoring::newAuthorId();
+    r.name = "vessel";
+    r.source.units = "mm";
+    d.references = {r};
+    QString why;
+    QStringList report;
+    const auto after = convertBody(d, r, data, {}, &why, &report);
+    u.check(after.has_value(), "the vessel converts: " + why);
+    if (!after)
+        return;
+    u.check(after->sketches.size() == 1 && after->features.size() == 1, "one profile sketch and one feature");
+    const auto &wall = after->features.last();
+    u.check(wall.kind == FeatureKind::Revolve && wall.role == Role::Wall && wall.profileOpen && wall.link.reference == r.id,
+            "a Revolve wall of the open profile, linked to the reference");
+    u.check(after->sketches[0].source.kind == "profile" && after->sketches[0].source.reference == r.id, "the sketch records its source");
+    QStringList errors;
+    const auto solids = evaluate(*after, &errors);
+    u.check(errors.isEmpty() && solids.size() == 1, "the wall evaluates: " + errors.join("; "));
+    u.check(report.value(0).startsWith("Axisymmetric") && report.join(' ').contains("Single skin"), "report: " + report.join(" | "));
+    u.check(!convertBody(d, r, data, {{"classify", "Prismatic"}}, &why) && why.contains("not prismatic"), "forcing Prismatic is refused: " + why);
+    u.check(!convertBody(d, r, data, {{"tolerance", "-1"}}, &why), "a negative tolerance is refused");
+    u.check(d.sketches.isEmpty() && d.features.isEmpty(), "a refused conversion changes nothing");
+}

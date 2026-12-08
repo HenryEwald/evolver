@@ -12,6 +12,8 @@
 // (SI); the sketch is in units of metresPerUnit.
 #include "curvefit.h"
 #include "refcache.h"
+#include "refplacement.h"
+#include <QMap>
 #include <optional>
 namespace Cad {
 struct BodyClass {
@@ -27,6 +29,16 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &, const BodyClass &,
                                              double metresPerUnit = 1);
 std::optional<Fluid::Sketch> prismSection(const RefData &, const BodyClass &, const FitOptions &, QString *why,
                                           double metresPerUnit = 1);
+// D-259 Task 22: the reference converted into one wall: an axisymmetric body
+// becomes a profile sketch and a Revolve wall about its construction axis, a
+// prismatic one a section sketch and an Extrude Tube wall of two sides. values
+// are the ConvertBody command's (classify, surface, tolerance in design
+// units, name). report lists the class, its share of the area, the fit, the
+// wall thickness and the faces left for Convert face.
+std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &, const Fluid::ReferenceBody &, const RefData &,
+                                              const QMap<QString, QString> &values, QString *why, QStringList *report = nullptr);
+// The RefData placed in the design frame (SI): mesh, box, surfaces and loops.
+RefData placedData(const RefData &, const Placement &);
 // The sketch plane whose (u, v) frame holds the direction: XZ for z (axis
 // along v), XY for x (along u), YZ for y (along u); nothing otherwise.
 std::optional<Fluid::PlaneFrame> axisPlane(const Fluid::Vec3 &point, const Fluid::Vec3 &axis, Fluid::SketchPlane *plane, double *offset);

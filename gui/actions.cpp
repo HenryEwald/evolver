@@ -2581,6 +2581,10 @@ QList<ActionSpec> build()
                  "Project the outline of the visible reference bodies seen along the sketch normal into the sketch, in one Undo step; no engine command.",
                  "cad project silhouette outline reference sketch", "../gui/user-guide.html", "section-to-sketch", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_section";
+    list << make("design.convert", "Convert body...", "Design",
+                 "Convert the selected reference body into one wall: a profile sketch and a Revolve wall when it is axisymmetric, a section sketch and an Extrude Tube wall when it is prismatic, in one Undo step; no engine command.",
+                 "cad convert body revolve profile prism tube wall reference whole", "../gui/user-guide.html", "convert-body", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_convert";
     list << make("design.cad_fit_face", "Fit face as...", "Design",
                  "Refit the selected reference face as a plane, cylinder, sphere, cone or torus and keep the fit for later conversions; no engine command.",
                  "cad fit face freeform primitive residual", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
@@ -2636,6 +2640,7 @@ QList<ActionSpec> build()
         {"design.cad_convert_face", "DESIGN", "INSERT", 1, "ev-wall", false},   // D-259 Task 10
         {"design.cad_fit_face", "DESIGN", "INSERT", 2, "ev-classify", false},
         {"design.section_to_sketch", "DESIGN", "INSERT", 3, "ev-section", false},   // D-259 Task 15
+        {"design.convert", "DESIGN", "INSERT", 4, "ev-revolve", false},   // D-259 Task 22
         {"design.move", "DESIGN", "MODIFY", 0, "ev-move", false},
         {"design.rotate", "DESIGN", "MODIFY", 1, "ev-rotate", false},
         {"design.place", "DESIGN", "MODIFY", 2, "ev-place", false},

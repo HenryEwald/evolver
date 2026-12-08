@@ -1,5 +1,6 @@
 #include "facespanel.h"
 #include "cadshell.h"
+#include "bodyconvert.h"
 #include "recognise.h"
 #include "refplacement.h"
 #include "../fluid/designcommandmodel.h"
@@ -528,6 +529,104 @@ QDialog *openFaceCommand(Shell &shell, Fluid::CommandKind kind)
             dialog->accept();
         else
             note->setText(why);   // the dialog stays open with the reason
+    });
+    dialog->show();
+    return dialog;
+}
+}
+
+namespace Cad {
+bool convertActiveBody(Shell &shell, const QMap<QString, QString> &values, QString *why)
+{
+    const auto *r = activeBody(shell);
+    const auto &st = state(shell);
+    if (!r || !st.data) {
+        if (why)
+            *why = "Select a reference body first.";
+        return false;
+    }
+    Fluid::CommandContext c;
+    c.feature = r->id;
+    const RefData data = *st.data;
+    const Fluid::ReferenceBody body = *r;
+    c.convertBody = [data, body](const Fluid::FluidDesign &d, const QMap<QString, QString> &v, QString *reason) {
+        return convertBody(d, body, data, v, reason);
+    };
+    const auto after = Fluid::applyCommand(shell.design, Fluid::CommandKind::ConvertBody, values, c, why);
+    if (!after)
+        return false;
+    shell.applyDesignEdit(*after, "Convert body");   // one Undo step
+    return true;
+}
+
+QDialog *openConvertBodyCommand(Shell &shell)
+{
+    const auto *r = activeBody(shell);
+    if (!r || !state(shell).data)
+        return nullptr;
+    auto dialog = new QDialog(&shell);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setObjectName("cadConvertBodyDialog");
+    dialog->setWindowTitle(Fluid::commandLabel(Fluid::CommandKind::ConvertBody) + ": " + r->name);
+    auto form = new QFormLayout(dialog);
+    QMap<QString, std::function<QString()>> readers;
+    QList<QComboBox *> boxes;
+    QList<QLineEdit *> edits;
+    for (const auto &f : Fluid::commandFields(Fluid::CommandKind::ConvertBody, shell.design, {})) {
+        if (f.type == Fluid::CommandField::Choice) {
+            auto box = new QComboBox;
+            box->setObjectName("cadConvertBodyField_" + f.key);
+            box->addItems(f.choices);
+            box->setCurrentText(f.value);
+            form->addRow(f.label, box);
+            readers[f.key] = [box] { return box->currentText(); };
+            boxes << box;
+        } else {
+            auto edit = new QLineEdit(f.value);
+            edit->setObjectName("cadConvertBodyField_" + f.key);
+            form->addRow(f.label, edit);
+            readers[f.key] = [edit] { return edit->text(); };
+            edits << edit;
+        }
+    }
+    // The proposal: class, share of the area, fit, thickness, faces left.
+    auto proposal = new QLabel;
+    proposal->setObjectName("cadConvertBodyProposal");
+    proposal->setWordWrap(true);
+    proposal->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    form->addRow(proposal);
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto ok = buttons->button(QDialogButtonBox::Ok);
+    ok->setObjectName("cadConvertBodyOk");
+    ok->setText("Apply");
+    form->addRow(buttons);
+    const RefData data = *state(shell).data;
+    const Fluid::ReferenceBody body = *r;
+    const auto values = [readers] {
+        QMap<QString, QString> v;
+        for (auto it = readers.cbegin(); it != readers.cend(); ++it)
+            v[it.key()] = it.value()();
+        return v;
+    };
+    const auto preview = [&shell, data, body, values, proposal, ok] {
+        QString why;
+        QStringList report;
+        const bool done = convertBody(shell.design, body, data, values(), &why, &report).has_value();
+        proposal->setText(done ? report.join("\n") : why);
+        ok->setEnabled(done);
+    };
+    for (auto box : boxes)
+        QObject::connect(box, &QComboBox::currentIndexChanged, dialog, preview);
+    for (auto edit : edits)
+        QObject::connect(edit, &QLineEdit::editingFinished, dialog, preview);
+    preview();
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, [&shell, dialog, values, proposal] {
+        QString why;
+        if (convertActiveBody(shell, values(), &why))
+            dialog->accept();
+        else
+            proposal->setText(why);
     });
     dialog->show();
     return dialog;
