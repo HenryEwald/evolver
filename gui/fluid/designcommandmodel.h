@@ -14,7 +14,8 @@ enum class CommandKind { Extrude, Revolve, Box, Cylinder, Sphere, SphericalCap, 
     Move, Rotate, PlaceOnFace, FillTank, OffsetPlane, Axis, Measure, DomedTank,
     ConvertFace, FitFace,     // D-259 (appended)
     SectionToSketch,          // D-259 Task 15
-    ConvertBody };            // D-259 Task 22
+    ConvertBody,              // D-259 Task 22
+    Combine, Pattern, Split, OffsetFace };   // D-259 Tasks 24-27
 struct CommandField {
     enum Type { Expression, Choice, Check, Selection };
     QString key, label, value;

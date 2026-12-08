@@ -32,6 +32,10 @@ QString commandIconName(CommandKind kind)
     case CommandKind::FitFace: return "ev-classify";
     case CommandKind::SectionToSketch: return "ev-section";
     case CommandKind::ConvertBody: return "ev-revolve";
+    case CommandKind::Combine: return "ev-extrude";
+    case CommandKind::Pattern: return "ev-pattern";
+    case CommandKind::Split: return "ev-trim";
+    case CommandKind::OffsetFace: return "ev-offset";
     }
     return {};
 }
@@ -105,6 +109,17 @@ QVector<CommandField> CommandSession::fields() const
         rows.erase(std::remove_if(rows.begin(), rows.end(), [&](const CommandField &row) {
             return (row.key == "targets" && operation == "New") || (row.key == "rim" && operation != "Cut")
                 || (row.key == "bore_angle" && (operation != "Cut" || rim != "Bore as wall"));
+        }), rows.end());
+    // D-259 Task 26: each pattern shows only its own rows.
+    QString pattern;
+    for (const auto &row : rows)
+        if (row.key == "pattern")
+            pattern = row.value;
+    if (!pattern.isEmpty())
+        rows.erase(std::remove_if(rows.begin(), rows.end(), [&](const CommandField &row) {
+            const bool step = row.key == "dx" || row.key == "dy" || row.key == "dz";
+            return (step && pattern != "Linear") || (row.key == "count" && pattern == "Mirror") || (row.key == "angle" && pattern != "Circular")
+                || (row.key == "offset" && pattern != "Mirror");
         }), rows.end());
     // Each extent mode keeps its own typed value in the shared value row, so
     // switching modes and back loses nothing. Away from Gas only Distance is

@@ -1,4 +1,5 @@
 #include "designcommandinternal.h"
+#include "modify.h"
 #include "commandwiring.h"
 #include "gizmo.h"
 #include "profiles.h"
@@ -51,6 +52,10 @@ QString kindLabel(CommandKind kind)
     case CommandKind::FitFace: return "Fit as";
     case CommandKind::SectionToSketch: return "Section to sketch";
     case CommandKind::ConvertBody: return "Convert body";
+    case CommandKind::Combine: return "Combine";
+    case CommandKind::Pattern: return "Pattern";
+    case CommandKind::Split: return "Split body";
+    case CommandKind::OffsetFace: return "Offset face";
     }
     return {};
 }
@@ -362,6 +367,12 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         out.append(field("offset", "Offset", p ? p->offset : "0"));
         break;
     }
+    case CommandKind::Combine:
+    case CommandKind::Pattern:
+    case CommandKind::Split:
+    case CommandKind::OffsetFace:
+        out += modifyFields(kind, d, c);   // D-259 Tasks 24-27
+        break;
     case CommandKind::Measure:
         out.append(field("first", "First face", c.faces.size() > 0 && c.faces[0].index >= 0 ? QString::number(c.faces[0].index) : QString(), Field::Selection));
         out.append(field("second", "Second face", c.faces.size() > 1 && c.faces[1].index >= 0 ? QString::number(c.faces[1].index) : QString(), Field::Selection));
@@ -829,6 +840,10 @@ std::optional<FluidDesign> applyCommand(const FluidDesign &before, CommandKind k
         if (!c.convertBody)
             return refuse(why, "Select a reference body to convert");
         return c.convertBody(before, v.map, why);
+    case CommandKind::Combine: return applyCombine(before, v, c, why);
+    case CommandKind::Pattern: return applyPattern(before, v, c, why);
+    case CommandKind::Split: return applySplit(before, v, c, why);
+    case CommandKind::OffsetFace: return applyOffsetFace(before, v, c, why);
     default: return applyFeature(before, kind, v, c, why);
     }
 }

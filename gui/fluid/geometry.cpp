@@ -10,6 +10,7 @@
 #include "tankvolume.h"
 #include "constraintrole.h"
 #include "booleans.h"
+#include "featuremods.h"
 #include <algorithm>
 #include <functional>
 #include <QJsonArray>
@@ -535,7 +536,11 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         if(f.dims.contains("target_volume")&&!(f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside")) {const double volume=val(f.dims["target_volume"])*toSI(Quantity::Volume,effectiveUnits(d.units).length,1);if(!(volume>0))errors.append(f.name+": target volume must be positive");else s.volume=volume;}
         if(errors.size()!=before)continue;
         for(int i=0;i<s.faces.size();++i){auto &a=s.faces[i];a.index=i;if(a.surface.prism){auto p=std::make_shared<PrismProfile>(*a.surface.prism);p->c=rotate(p->c)+o;p->eu=rotate(p->eu);p->ev=rotate(p->ev);p->a=rotate(p->a);a.surface.prism=p;}if(a.patch){auto patch=a.patch;a.patch=[patch,rotate,o](double u,double v){return rotate(patch(u,v))+o;};}a.outward=rotate(a.outward);a.surface.point=rotate(a.surface.point)+o;a.surface.axis=rotate(a.surface.axis);for(auto &l:a.loops)for(auto &p:l.points)p=rotate(p)+o;}
+        QVector<Solid> copies;   // D-259 Tasks 25-26: split sides and pattern copies
+        applyFeatureModifiers(f,e,s,copies,errors);
+        if(errors.size()!=before)continue;
         result.append(s);
+        result+=copies;
     }
     applyOperations(d, result, errors);   // D-259 Task 17
     if(diagnostics)*diagnostics=errors;

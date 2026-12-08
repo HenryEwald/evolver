@@ -22,6 +22,7 @@ struct Face {
     Id feature; int index=0; Surface surface; QVector<Loop> loops; Vec3 outward; bool outwardAway=true;
     QVector<HoleRim> rims;   // D-259 Task 18: holes cut into this face (seal, pinned or bore)
     Id boreOf;               // D-259 Task 18: a bore face: the target body's feature (feature is the tool)
+    bool splitFace = false;  // D-259 Task 25: the cut face of a Split (a symmetry plane for a study)
     // GUI-owned parametric sweep, u/v in [0,1]. Analytic surface stays exact.
     std::function<Vec3(double,double)> patch;
     bool patchForward = true;   // Revolved: grid orientation, independent of the physical radial normal

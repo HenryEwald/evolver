@@ -498,9 +498,18 @@ void Shell::renderDesign()
             parts<<(f->loops.size()==1?QString("1 loop"):QString("%1 loops").arg(f->loops.size()));
             auto surface=new QLabel(parts.join(", "));surface->setObjectName("designPatchSurface");surface->setWordWrap(true);surface->setTextInteractionFlags(Qt::TextSelectableByMouse);
             surface->setToolTip("The exact surface of this face. Edit the CAD model and import it again to change it.");form->addRow("Surface",surface);}
+        // D-259 Tasks 25-26: the pattern kind and split side are words, shown as one line; their numbers stay editable below.
+        static const QStringList modifierWords={"pattern","pattern_axis","split_plane","split_keep"};
+        if(f->dims.contains("pattern")||f->dims.contains("split_plane")){QStringList parts;
+            if(f->dims.contains("pattern"))parts<<"Pattern "+f->dims.value("pattern")+(f->dims.contains("pattern_axis")?" "+f->dims.value("pattern_axis").toUpper():QString());
+            if(f->dims.contains("split_plane"))parts<<"Split at "+f->dims.value("split_plane").toUpper()+", keep "+f->dims.value("split_keep","positive");
+            auto modifiers=new QLabel(parts.join("; "));modifiers->setObjectName("designModifiers");modifiers->setWordWrap(true);
+            modifiers->setToolTip("Change these with DESIGN > MODIFY > Pattern or Split body.");form->addRow("Modify",modifiers);}
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key();
+            if(modifierWords.contains(key))
+                continue;
             if(f->role==Fluid::Role::Obstacle && QStringList{"thickness","half_thickness","copies","copy_axis_point","copy_axis_dir"}.contains(key))
                 continue;
             if(f->role==Fluid::Role::Gas && (key=="seed_state"||key=="seed_variants"))

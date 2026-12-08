@@ -21,7 +21,8 @@ bool isTank(const Feature &f)
 }
 bool takesFeature(CommandKind kind)
 {
-    return kind == CommandKind::Move || kind == CommandKind::Rotate || kind == CommandKind::PlaceOnFace || kind == CommandKind::FillTank;
+    return kind == CommandKind::Move || kind == CommandKind::Rotate || kind == CommandKind::PlaceOnFace || kind == CommandKind::FillTank
+        || kind == CommandKind::Combine || kind == CommandKind::Pattern || kind == CommandKind::Split || kind == CommandKind::OffsetFace;
 }
 bool isSweep(CommandKind kind)
 {
@@ -62,7 +63,9 @@ std::optional<CommandKind> commandForAction(const QString &id)
         { "design.create_domed_tank", CommandKind::DomedTank },
         { "design.rotate", CommandKind::Rotate }, { "design.place", CommandKind::PlaceOnFace },
         { "design.fill_tank", CommandKind::FillTank }, { "design.offset_plane", CommandKind::OffsetPlane },
-        { "design.axis", CommandKind::Axis }, { "design.measure", CommandKind::Measure } };
+        { "design.axis", CommandKind::Axis }, { "design.measure", CommandKind::Measure },
+        { "design.combine", CommandKind::Combine }, { "design.pattern", CommandKind::Pattern },
+        { "design.split", CommandKind::Split }, { "design.offset_face", CommandKind::OffsetFace } };   // D-259 Tasks 24-27
     if (!map.contains(id))
         return std::nullopt;
     return map.value(id);

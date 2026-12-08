@@ -227,7 +227,7 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
                 state.setValue(field.key, box->currentText());
             }
             // The Extent relabels the value row, and Role limits the Extent choices.
-            const bool extent = field.key == "extent" || field.key == "result" || field.key == "rim" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
+            const bool extent = field.key == "extent" || field.key == "result" || field.key == "rim" || field.key == "pattern" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
             if (axisSource || extent) {
                 const QString key = field.key;
                 QMetaObject::invokeMethod(this, [this, key] {

@@ -1,0 +1,9 @@
+D-259 Tasks 24-27: Modify tools (Combine, Split body, Pattern and Mirror, Offset face)
+Windows 11, pinned kit, tree build-cad, 2026-12-08.
+Route --verify-design-modify (real window off the desktop, 100% and QT_SCALE_FACTOR 2): RESULT PASS, 0 FAIL (60 and 59 checks).
+Combine: the port extrusion becomes a Cut of the plate with a pinned rim (two pinned rims), one Undo step; Target never offers the tool.
+Pattern: four posts about Z; the copies follow an edit of the source's height; Mirror across YZ puts the copy at x = -20 mm.
+Split: both halves of the plate, each with a cut face; Properties shows "Split at YZ, keep both" with no expression errors.
+Offset face: a second Patch 3 mm along the outward normal; a Box is refused.
+Split plate (positive half) with a drop: Checks 0 issues; Generate, Preview and Apply in the real engine.
+gui-unit: modifyCombine 9, modifyPattern 11, modifySplit 8, modifyOffsetFace 11, modifyNoNewKeys 1; full run 382 suites, 11611 passed, 0 failed.

@@ -2589,6 +2589,23 @@ QList<ActionSpec> build()
                  "Compare the selected reference with the wall converted from it: colour the reference by distance and report the largest and RMS deviation and the cavity volumes; no engine command.",
                  "cad deviation inspect compare reference converted volume distance", "../gui/user-guide.html", "convert-body", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_convert";
+    // D-259 Tasks 24-27: Modify tools.
+    list << make("design.combine", "Combine...", "Design",
+                 "Make the selected body a Join, Cut or Intersect tool of another body (hole rims for a Cut through a wall), in one Undo step; no engine command.",
+                 "cad combine join cut intersect boolean body tool target", "../gui/user-guide.html", "modify-tools", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_modify";
+    list << make("design.pattern", "Pattern or mirror...", "Design",
+                 "Repeat the selected feature in a line or about an axis, or mirror it across a plane; the copies follow edits of the source; one Undo step, no engine command.",
+                 "cad pattern linear circular mirror copy array repeat", "../gui/user-guide.html", "modify-tools", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_modify";
+    list << make("design.split", "Split body...", "Design",
+                 "Cut the selected wall by a plane and keep one side or both; the cut face is recorded for a symmetry study; one Undo step, no engine command.",
+                 "cad split body plane half symmetry cut face", "../gui/user-guide.html", "modify-tools", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_modify";
+    list << make("design.offset_face", "Offset face...", "Design",
+                 "Add a copy of the selected converted face moved along its outward normal by a distance, exact for planes, cylinders, cones, spheres and tori; one Undo step, no engine command.",
+                 "cad offset face shell thickness inner surface wall", "../gui/user-guide.html", "modify-tools", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_modify";
     list << make("design.cad_fit_face", "Fit face as...", "Design",
                  "Refit the selected reference face as a plane, cylinder, sphere, cone or torus and keep the fit for later conversions; no engine command.",
                  "cad fit face freeform primitive residual", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
@@ -2651,6 +2668,10 @@ QList<ActionSpec> build()
         {"design.duplicate", "DESIGN", "MODIFY", 3, "ev-duplicate", false},
         {"design.delete", "DESIGN", "MODIFY", 4, "ev-delete", false},
         {"design.add_parameter", "DESIGN", "MODIFY", 5, "ev-parameter", false},
+        {"design.combine", "DESIGN", "MODIFY", 6, "ev-extrude", false},   // D-259 Tasks 24-27
+        {"design.pattern", "DESIGN", "MODIFY", 7, "ev-pattern", false},
+        {"design.split", "DESIGN", "MODIFY", 8, "ev-trim", false},
+        {"design.offset_face", "DESIGN", "MODIFY", 9, "ev-offset", false},
         {"design.role_liquid", "DESIGN", "ASSIGN", 0, "ev-liquid", false},
         {"design.role_gas", "DESIGN", "ASSIGN", 1, "ev-bubble", false},
         {"design.role_wall", "DESIGN", "ASSIGN", 2, "ev-wall", false},

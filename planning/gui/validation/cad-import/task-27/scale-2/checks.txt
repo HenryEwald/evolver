@@ -1,0 +1,60 @@
+PASS real engine ready
+platform windows renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS real window exposed off desktop
+PASS real graphics context
+PASS workspace switch exists
+PASS Design workspace
+PASS design saved in a scratch folder: 
+PASS fixture: four bodies 
+PASS design.combine opens on the selection
+PASS segment Cut shown
+PASS Cut shows Target and Hole rim
+PASS choice commandField_rim offers Pinned edge
+PASS whole-window capture combine-dialog at scale 2
+PASS Combine commits in one Undo step
+PASS the port holes both plate faces with a pinned rim (2 rims) 
+PASS Undo removes the Combine
+PASS design.combine opens on the selection
+PASS segment Join shown
+PASS Join hides the Hole rim
+PASS Target offers the other bodies, never the tool itself
+PASS a cancelled Combine changes nothing
+PASS design.pattern opens on the selection
+PASS choice commandField_pattern offers Circular
+PASS Circular shows Count and Total angle only
+PASS field commandField_count
+PASS whole-window capture pattern-dialog at scale 2
+PASS Pattern commits in one Undo step
+PASS four posts: 
+PASS whole-window capture pattern-posts at scale 2
+PASS the copies follow the source's new height
+PASS Undo removes the Pattern
+PASS design.pattern opens on the selection
+PASS choice commandField_pattern offers Mirror
+PASS Mirror shows the plane offset
+PASS choice commandField_axis offers YZ
+PASS Mirror commits
+PASS the mirror image sits at x = -20 mm
+PASS Undo removes the Mirror
+PASS design.split opens on the selection
+PASS choice commandField_plane offers YZ
+PASS choice commandField_keep offers Both sides
+PASS Split commits in one Undo step
+PASS two halves, two cut faces (2, 2)
+PASS Properties shows the split as one line, no expression errors
+PASS whole-window capture split-both at scale 2
+PASS Undo removes the Split
+PASS design.offset_face opens on the selection
+PASS field commandField_distance
+PASS Offset face commits in one Undo step
+PASS the new Patch lies 3 mm from the face: pz 23
+PASS Undo removes the offset face
+PASS design.offset_face opens on the selection
+PASS field commandField_distance
+PASS Offset face refuses a body that is not a Patch
+PASS Checks: 0 issues 
+PASS whole-window capture split-drop at scale 2
+PASS Generate: 
+PASS Preview in a disposable engine: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Apply loads the generated model: Preview accepted. Active simulation unchanged.
+RESULT PASS
