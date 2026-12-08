@@ -2585,6 +2585,10 @@ QList<ActionSpec> build()
                  "Convert the selected reference body into one wall: a profile sketch and a Revolve wall when it is axisymmetric, a section sketch and an Extrude Tube wall when it is prismatic, in one Undo step; no engine command.",
                  "cad convert body revolve profile prism tube wall reference whole", "../gui/user-guide.html", "convert-body", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_convert";
+    list << make("design.deviation", "Deviation", "Design",
+                 "Compare the selected reference with the wall converted from it: colour the reference by distance and report the largest and RMS deviation and the cavity volumes; no engine command.",
+                 "cad deviation inspect compare reference converted volume distance", "../gui/user-guide.html", "convert-body", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_convert";
     list << make("design.cad_fit_face", "Fit face as...", "Design",
                  "Refit the selected reference face as a plane, cylinder, sphere, cone or torus and keep the fit for later conversions; no engine command.",
                  "cad fit face freeform primitive residual", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
@@ -2660,6 +2664,7 @@ QList<ActionSpec> build()
         {"design.measure", "DESIGN", "INSPECT", 0, "ev-measure", false},
         {"viewport.section", "DESIGN", "INSPECT", 1, "ev-section", false},
         {"design.preview_mesh", "DESIGN", "INSPECT", 2, "ev-mesh", false},
+        {"design.deviation", "DESIGN", "INSPECT", 3, "ev-measure", false},   // D-259 Task 23
         {"design.study_generate", "DESIGN", "STUDY", 0, "ev-generate", true},
         {"design.show_fluid_setup", "FLUID", "MATERIALS", 0, "ev-fluids", false},
         {"design.contact_angles", "FLUID", "CONTACT", 0, "ev-contact", false},

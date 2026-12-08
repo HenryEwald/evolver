@@ -1,0 +1,3 @@
+G-CAD3 body conversion, geometry half (Convert body defaults: Detected, Wetted, 0.05 mm)
+vessel.step: Axisymmetric about its axis: 100.0 % of the wetted area | Fit: 2 lines, 2 arcs; max error 3.75e-05 | Single skin; deviation max 1.212818719e-05 mm, RMS 7.468290438e-06 mm; cavity 0.001980570509 m^3, source 0.001980442736 m^3, relative 6.451722141e-05 (limit 0.001): PASS
+vessel-binary.stl: Axisymmetric about its axis: 100.0 % of the wetted area | Fit: 2 lines, 2 arcs; max error 1.21e-10 | Single skin; deviation max 1.187113131e-05 mm, RMS 7.666716489e-06 mm; cavity 0.001980570539 m^3, source 0.001977754301 m^3, relative 0.001423957424 (limit 0.002): PASS

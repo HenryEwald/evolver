@@ -49,4 +49,8 @@ QDialog *openSectionCommand(Shell &);
 bool convertActiveBody(Shell &, const QMap<QString, QString> &values, QString *why);
 // The Convert body dialog for the active reference (non-modal), or null.
 QDialog *openConvertBodyCommand(Shell &);
+// D-259 Task 23: Inspect > Deviation for the active reference: colours it by
+// each vertex's distance from its converted wall and shows max, RMS and the
+// cavity volumes; null with the reason when there is nothing to compare.
+QDialog *openDeviation(Shell &, QString *why);
 }

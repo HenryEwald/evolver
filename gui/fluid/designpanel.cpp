@@ -709,6 +709,14 @@ bool Shell::runDesignAction(const QString &id)
         notify("Select a reference body in the Browser, then Convert body.");
         return false;
     }
+    if (id == "design.deviation") {
+        // D-259 Task 23: the selected reference against its converted wall.
+        QString why;
+        if (Cad::openDeviation(*this, &why))
+            return true;
+        notify(why);
+        return false;
+    }
     if (id == "design.cad_convert_face" || id == "design.cad_fit_face") {
         // D-259: acts on the Faces panel selection of the selected reference.
         if (Cad::openFaceCommand(*this, id == "design.cad_convert_face" ? Fluid::CommandKind::ConvertFace : Fluid::CommandKind::FitFace))

@@ -47,5 +47,9 @@ void installDropTarget(Shell &, QWidget *viewport);
 // their silhouette along the sketch normal, as fixed projected geometry in
 // one Undo step.
 bool projectReferenceEdges(Shell &, bool silhouette, QString *why);
+// D-259 Task 23: Inspect > Deviation colours the reference by each vertex's
+// distance from its converted wall, blue at 0 to vermillion at the limit and
+// beyond, until cleared (empty perVertex).
+void setDeviationMap(Shell &, const Fluid::Id &reference, const QVector<double> &perVertex, double limit);
 constexpr int ReferenceFace = -3;
 }

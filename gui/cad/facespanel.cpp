@@ -632,3 +632,49 @@ QDialog *openConvertBodyCommand(Shell &shell)
     return dialog;
 }
 }
+
+namespace Cad {
+QDialog *openDeviation(Shell &shell, QString *why)
+{
+    const auto *r = activeBody(shell);
+    if (!r || !state(shell).data) {
+        if (why)
+            *why = "Select a reference body in the Browser, then Deviation.";
+        return nullptr;
+    }
+    const auto dev = deviation(shell.design, *r, *state(shell).data);
+    if (!dev.ok) {
+        if (why)
+            *why = dev.why;
+        return nullptr;
+    }
+    // Blue at 0, vermillion at the default fit tolerance (0.05 mm) and beyond.
+    const double limit = 5e-5;
+    setDeviationMap(shell, r->id, dev.perVertex, limit);
+    const double unit = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(shell.design.units).length, 1);
+    const QString length = Fluid::effectiveUnits(shell.design.units).length;
+    auto dialog = new QDialog(&shell);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setObjectName("cadDeviationDialog");
+    dialog->setWindowTitle("Deviation: " + r->name);
+    auto layout = new QVBoxLayout(dialog);
+    auto result = new QLabel(QString("%1 against %2\nDeviation max %3 %4, RMS %5 %4 (colour limit %6 %4)\n"
+                                     "Cavity volume %7 %4^3, source %8 %4^3: %9 %")
+                                 .arg(r->name, dev.feature)
+                                 .arg(dev.max / unit, 0, 'g', 4).arg(length).arg(dev.rms / unit, 0, 'g', 4).arg(limit / unit, 0, 'g', 3)
+                                 .arg(dev.convertedVolume / (unit * unit * unit), 0, 'g', 8).arg(dev.sourceVolume / (unit * unit * unit), 0, 'g', 8)
+                                 .arg(100 * (dev.convertedVolume - dev.sourceVolume) / dev.sourceVolume, 0, 'g', 3));
+    result->setObjectName("cadDeviationResult");
+    result->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addWidget(result);
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    auto clear = buttons->addButton("Clear colours", QDialogButtonBox::ResetRole);
+    clear->setObjectName("cadDeviationClear");
+    const Fluid::Id id = r->id;
+    QObject::connect(clear, &QPushButton::clicked, dialog, [&shell, id] { setDeviationMap(shell, id, {}, 0); });
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog->show();
+    return dialog;
+}
+}

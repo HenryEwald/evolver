@@ -1,0 +1,41 @@
+PASS real engine ready
+platform windows renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS real window exposed off desktop
+PASS real graphics context
+PASS workspace switch exists
+PASS Design workspace
+PASS design saved in a scratch folder: 
+PASS vessel-binary.stl: Import dialog opens
+PASS vessel-binary.stl reads: 
+PASS vessel STL imported
+PASS vessel-binary.stl: DESIGN > INSERT > Convert body opens
+vessel-binary.stl proposal: Axisymmetric about its axis: 100.0 % of the wetted area | Fit: 2 lines, 2 arcs; max error 1.21e-07 | Single skin
+PASS vessel-binary.stl: the proposal is one axisymmetric wall
+PASS whole-window capture convert-body-dialog at scale 1
+PASS vessel-binary.stl: one Revolve wall linked to the reference in one Undo step
+PASS vessel-binary.stl: INSPECT > Deviation opens
+vessel-binary.stl deviation: vessel-binary.stl against Converted wall | Deviation max 1.187e-05 mm, RMS 7.667e-06 mm (colour limit 0.05 mm) | Cavity volume 1980570.5 mm^3, source 1977754.3 mm^3: 0.142 %
+PASS vessel-binary.stl: deviation 1.19e-05 mm max (limit 0.05)
+PASS vessel-binary.stl: cavity volume relative 0.00142 (limit 0.002)
+PASS vessel-binary.stl: the reference is coloured by deviation
+PASS whole-window capture deviation-stl at scale 1
+PASS vessel.step: Import dialog opens
+PASS vessel.step reads: 
+PASS vessel STEP imported at 0.005 mm
+PASS vessel.step: DESIGN > INSERT > Convert body opens
+vessel.step proposal: Axisymmetric about its axis: 100.0 % of the wetted area | Fit: 2 lines, 2 arcs; max error 0.0375 | Single skin
+PASS vessel.step: the proposal is one axisymmetric wall
+PASS vessel.step: one Revolve wall linked to the reference in one Undo step
+PASS vessel.step: INSPECT > Deviation opens
+vessel.step deviation: vessel.step against Converted wall | Deviation max 1.213e-05 mm, RMS 7.468e-06 mm (colour limit 0.05 mm) | Cavity volume 1980570.5 mm^3, source 1980442.7 mm^3: 0.00645 %
+PASS vessel.step: deviation 1.21e-05 mm max (limit 0.05)
+PASS vessel.step: cavity volume relative 6.45e-05 (limit 0.001)
+PASS vessel.step: the reference is coloured by deviation
+PASS Checks: 0 issues 
+PASS whole-window capture converted-vessel at scale 1
+PASS Generate: 
+PASS Preview in a disposable engine: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Apply loads the generated model: Preview accepted. Active simulation unchanged.
+PASS the applied model evolves (g 20)
+PASS CAD body at QT_SCALE_FACTOR 2
+RESULT PASS

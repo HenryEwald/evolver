@@ -147,3 +147,44 @@ UNIT_SUITE(bodyConvertApply)
     u.check(!convertBody(d, r, data, {{"tolerance", "-1"}}, &why), "a negative tolerance is refused");
     u.check(d.sketches.isEmpty() && d.features.isEmpty(), "a refused conversion changes nothing");
 }
+
+// D-259 Task 23: deviation of the vessel STL from its converted wall.
+UNIT_SUITE(bodyConvertDeviation)
+{
+    const auto data = vesselData();
+    auto d = FluidDesign::empty();
+    ReferenceBody r;
+    r.id = Authoring::newAuthorId();
+    r.name = "vessel";
+    d.references = {r};
+    QString why;
+    const auto none = deviation(d, r, data);
+    u.check(!none.ok && none.why.contains("Convert body"), "no deviation before Convert body: " + none.why);
+    const auto after = convertBody(d, r, data, {}, &why);
+    if (!after)
+        return u.check(false, "convert: " + why);
+    const auto dev = deviation(*after, r, data);
+    const double rel = (dev.convertedVolume - dev.sourceVolume) / dev.sourceVolume;
+    // The STL's 72-gon rings sit on the true circles: vertices deviate by
+    // round-off; its chords hold 0.127 % less volume than the true part.
+    u.check(dev.ok && dev.perVertex.size() == data.mesh.v.size() && dev.max < 5e-5,
+            QString("vertex deviation %1 mm max, %2 mm RMS (limit 0.05)").arg(dev.max * 1e3, 0, 'g', 3).arg(dev.rms * 1e3, 0, 'g', 3));
+    const double chords = 1 - 72 / (2 * M_PI) * std::sin(2 * M_PI / 72);
+    u.check(rel > 0 && std::fabs(rel - chords) < 3e-4, QString("converted volume exceeds the STL's by its chord deficit: %1 vs %2").arg(rel, 0, 'g', 4).arg(chords, 0, 'g', 4));
+}
+
+// The GUI's default units (mm): the profile must still meet the axis exactly.
+UNIT_SUITE(bodyConvertMillimetres)
+{
+    const auto data = vesselData();
+    auto d = FluidDesign::empty();
+    d.units = Units{};
+    ReferenceBody r;
+    r.id = Authoring::newAuthorId();
+    r.name = "vessel";
+    r.source.units = "mm";
+    d.references = {r};
+    QString why;
+    const auto after = convertBody(d, r, data, {}, &why);
+    u.check(after.has_value(), "the vessel converts in a millimetre design: " + why);
+}

@@ -20,9 +20,24 @@
 #include <QTimer>
 #include <QTreeWidget>
 #include <memory>
+#include <QHash>
+#include <algorithm>
 
 namespace Cad {
 namespace {
+struct DeviationMap { QVector<double> perVertex; double limit = 0; };
+QHash<QString, DeviationMap> &deviationMaps()
+{
+    static QHash<QString, DeviationMap> maps;
+    return maps;
+}
+QColor deviationColour(double value, double limit)
+{
+    const double t = limit > 0 ? std::clamp(value / limit, 0.0, 1.0) : 0;
+    const QColor a("#0072B2"), b("#D55E00");
+    return QColor::fromRgbF(float(a.redF() + (b.redF() - a.redF()) * t), float(a.greenF() + (b.greenF() - a.greenF()) * t),
+                            float(a.blueF() + (b.blueF() - a.blueF()) * t));
+}
 // Loaded caches by absolute path; a reference never reloads while shown.
 QHash<QString, std::shared_ptr<RefData>> &loadedCaches()
 {
@@ -294,6 +309,8 @@ void appendReferenceScene(Shell &shell, Fluid::DesignScene &scene, const Fluid::
         // Brushed metal of the mockup, lit by the viewport; the active
         // reference is coloured by face type (facespanel.h).
         const auto faceOf = triangleFaces(*data);
+        const auto devMap = deviationMaps().value(r.id);
+        const bool deviated = !devMap.perVertex.isEmpty() && devMap.perVertex.size() == data->mesh.v.size();
         const int stride = std::max(1, int(data->mesh.t.size() / 2000000));
         for (int i = 0; i < data->mesh.t.size(); i += stride) {
             Fluid::Vec3 c[3];
@@ -305,7 +322,9 @@ void appendReferenceScene(Shell &shell, Fluid::DesignScene &scene, const Fluid::
             const int face = faceOf[i];
             t.face = face < 0 ? ReferenceFace : faceCode(face);
             const auto &m = data->mesh;
-            const QColor metal = referenceFaceColour(shell, r.id, *data, face, (m.v[m.t[i][0]] + m.v[m.t[i][1]] + m.v[m.t[i][2]]) * (1.0 / 3));
+            const QColor metal = deviated
+                ? deviationColour(std::max({devMap.perVertex[m.t[i][0]], devMap.perVertex[m.t[i][1]], devMap.perVertex[m.t[i][2]]}), devMap.limit)
+                : referenceFaceColour(shell, r.id, *data, face, (m.v[m.t[i][0]] + m.v[m.t[i][1]] + m.v[m.t[i][2]]) * (1.0 / 3));
             for (int k = 0; k < 3; ++k) {
                 const double v[] = {c[k].x, c[k].y, c[k].z};
                 for (int j = 0; j < 3; ++j) {
@@ -373,5 +392,16 @@ void installDropTarget(Shell &shell, QWidget *viewport)
     filter->setObjectName("cadDropFilter");
     viewport->setAcceptDrops(true);
     viewport->installEventFilter(filter);
+}
+}
+
+namespace Cad {
+void setDeviationMap(Shell &shell, const Fluid::Id &reference, const QVector<double> &perVertex, double limit)
+{
+    if (perVertex.isEmpty())
+        deviationMaps().remove(reference);
+    else
+        deviationMaps()[reference] = {perVertex, limit};
+    shell.renderDesign();
 }
 }

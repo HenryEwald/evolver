@@ -3,7 +3,11 @@
 #include "section.h"
 #include "../fluid/designcommandmodel.h"
 #include "../fluid/units.h"
+#include "../fluid/profiles.h"
+#include "../fluid/sketchgeom.h"
+#include "../fluid/evaluator.h"
 #include "../fluid/vecmath.h"
+#include <QHash>
 #include <QSet>
 #include <algorithm>
 #include <cmath>
@@ -71,6 +75,190 @@ std::optional<Fluid::PlaneFrame> crossPlane(const Vec3 &d, double at, Fluid::Ske
 }
 
 QString number(double x) { return QString::number(std::fabs(x) < 1e-12 ? 0.0 : x, 'g', 12); }
+
+// A meridian curve in sketch coordinates: a line (p, d) or a circle (c, r).
+struct Curve2 {
+    bool line = true;
+    QPointF p, d, c;
+    double r = 0;
+};
+double cross2(QPointF a, QPointF b) { return a.x() * b.y() - a.y() * b.x(); }
+QVector<QPointF> intersect(const Curve2 &a, const Curve2 &b)
+{
+    if (a.line && b.line) {
+        const double den = cross2(a.d, b.d);
+        if (std::fabs(den) < 1e-12)
+            return {};
+        return {a.p + a.d * (cross2(b.p - a.p, b.d) / den)};
+    }
+    if (!a.line && !b.line) {
+        const QPointF dc = b.c - a.c;
+        const double dd = std::hypot(dc.x(), dc.y());
+        if (!(dd > 0))
+            return {};
+        const double x = (dd * dd + a.r * a.r - b.r * b.r) / (2 * dd), h2 = a.r * a.r - x * x;
+        const QPointF u = dc / dd, mid = a.c + u * x, perp(-u.y(), u.x());
+        if (h2 < -1e-6 * a.r * a.r)
+            return {};   // apart: no meeting point (tangent ones keep round-off)
+        const double h = std::sqrt(std::max(0.0, h2));
+        return {mid + perp * h, mid - perp * h};
+    }
+    const Curve2 &l = a.line ? a : b, &c = a.line ? b : a;
+    const double dd = QPointF::dotProduct(l.d, l.d);
+    const double t0 = QPointF::dotProduct(c.c - l.p, l.d) / dd;
+    const QPointF foot = l.p + l.d * t0, off = foot - c.c;
+    const double h2 = c.r * c.r - QPointF::dotProduct(off, off);
+    if (h2 < -1e-6 * c.r * c.r)
+        return {};
+    const double h = std::sqrt(std::max(0.0, h2) / dd);
+    return {foot + l.d * h, foot - l.d * h};
+}
+
+// D-259 Task 23: the fitted profile put onto the explained faces' exact
+// surfaces. Each entity takes the surface most of its chain points came
+// from when the kinds agree (lines: coaxial cylinder, cone, plane across the
+// axis; arcs: sphere or torus on the axis); shared end points move to the
+// intersections of their neighbours, free ends to the axis.
+void snapToSurfaces(Fluid::Sketch &sketch, const QVector<QPointF> &chain, const QVector<int> &chainFaces, const RefData &d,
+                    const QSet<int> &explained, const Fluid::PlaneFrame &frame, bool alongV, QPointF axis2, double unit, double tolerance)
+{
+    const QPointF axisDir = alongV ? QPointF(0, 1) : QPointF(1, 0), radialDir = alongV ? QPointF(1, 0) : QPointF(0, 1);
+    const auto project = [&](const Vec3 &x) { return QPointF(Fluid::dot(x - frame.origin, frame.eu), Fluid::dot(x - frame.origin, frame.ev)) / unit; };
+    const auto axialOf = [&](QPointF p) { return QPointF::dotProduct(p - axis2, axisDir); };
+    QHash<int, Curve2> curves;
+    for (int f : explained) {
+        const auto &s = d.faces[f].surface;
+        const QPointF at = project(s.point);
+        const QPointF onAxis = axis2 + axisDir * axialOf(at);
+        Curve2 c;
+        switch (s.type) {
+        case SurfaceType::Cylinder: c.p = onAxis + radialDir * (s.radius / unit); c.d = axisDir; break;
+        case SurfaceType::Plane: c.p = onAxis; c.d = radialDir; break;
+        case SurfaceType::Cone: {
+            const QPointF apex = project(s.point + Fluid::unit(s.axis) * s.s0);
+            const QPointF along = project(s.point + Fluid::unit(s.axis) * (s.s0 + 1)) - apex;
+            c.p = axis2 + axisDir * axialOf(apex);
+            c.d = along * (s.k > 0 ? 1 : -1) + radialDir * (std::fabs(s.k) / unit);
+            break;
+        }
+        case SurfaceType::Sphere: c.line = false; c.c = onAxis; c.r = s.radius / unit; break;
+        case SurfaceType::Torus: c.line = false; c.c = onAxis + radialDir * (s.radius / unit); c.r = s.minor / unit; break;
+        default: continue;
+        }
+        curves[f] = c;
+    }
+    QHash<int, int> index;
+    for (int i = 0; i < sketch.points.size(); ++i)
+        index[sketch.points[i].id] = i;
+    const auto pt = [&](int id) { return QPointF(sketch.points[index[id]].x, sketch.points[index[id]].y); };
+    QVector<int> order;
+    for (int i = 0; i < sketch.entities.size(); ++i)
+        if (!sketch.entities[i].construction && (sketch.entities[i].kind == Fluid::EntityKind::Line || sketch.entities[i].kind == Fluid::EntityKind::Arc))
+            order << i;
+    QVector<Curve2> own(sketch.entities.size());
+    for (int i : order) {
+        const auto &e = sketch.entities[i];
+        Curve2 c;
+        if (e.kind == Fluid::EntityKind::Line) {
+            c.p = pt(e.a);
+            c.d = pt(e.b) - pt(e.a);
+        } else {
+            c.line = false;
+            c.c = pt(e.centre);
+            c.r = e.radius;
+        }
+        // Votes of the chain points on this entity.
+        QHash<int, int> votes;
+        for (int k = 0; k < chain.size(); ++k) {
+            const int f = chainFaces.value(k, -1);
+            if (!curves.contains(f))
+                continue;
+            double dist;
+            if (c.line) {
+                const double t = std::clamp(QPointF::dotProduct(chain[k] - c.p, c.d) / QPointF::dotProduct(c.d, c.d), 0.0, 1.0);
+                const QPointF q = c.p + c.d * t - chain[k];
+                dist = std::hypot(q.x(), q.y());
+            } else {
+                const QPointF q = chain[k] - c.c;
+                dist = std::fabs(std::hypot(q.x(), q.y()) - c.r);
+            }
+            if (dist <= 3 * tolerance)
+                ++votes[f];
+        }
+        // A face's curve must pass through the entity's ends and middle, so a
+        // corner point of a neighbouring face cannot claim it.
+        const QPointF ends[3] = {pt(e.a), pt(e.b),
+                                 c.line ? (pt(e.a) + pt(e.b)) / 2
+                                        : [&] {
+                                              const QPointF m = (pt(e.a) + pt(e.b)) / 2 - c.c;
+                                              const double l = std::hypot(m.x(), m.y());
+                                              return l > 0 ? c.c + m * (c.r / l) : pt(e.a);
+                                          }()};
+        const auto fits = [&](const Curve2 &k) {
+            for (const QPointF &q : ends) {
+                double dist;
+                if (k.line) {
+                    const double dd = QPointF::dotProduct(k.d, k.d);
+                    const QPointF f = k.p + k.d * (QPointF::dotProduct(q - k.p, k.d) / dd) - q;
+                    dist = std::hypot(f.x(), f.y());
+                } else {
+                    dist = std::fabs(std::hypot(q.x() - k.c.x(), q.y() - k.c.y()) - k.r);
+                }
+                if (dist > 3 * tolerance)
+                    return false;
+            }
+            return true;
+        };
+        int pick = -1;
+        for (auto it = votes.cbegin(); it != votes.cend(); ++it)
+            if (curves[it.key()].line == c.line && fits(curves[it.key()]) && (pick < 0 || it.value() > votes[pick]))
+                pick = it.key();
+        if (pick >= 0)
+            c = curves[pick];
+        own[i] = c;
+        if (!c.line) {
+            auto &centre = sketch.points[index[e.centre]];
+            centre.x = c.c.x();
+            centre.y = c.c.y();
+            sketch.entities[i].radius = c.r;
+        }
+    }
+    Curve2 axisLine;
+    axisLine.p = axis2;
+    axisLine.d = axisDir;
+    const auto move = [&](int id, const Curve2 &a, const Curve2 &b) {
+        const QPointF old = pt(id);
+        double best = 1e300;
+        QPointF to = old;
+        for (const auto &q : intersect(a, b))
+            if (std::hypot(q.x() - old.x(), q.y() - old.y()) < best) {
+                best = std::hypot(q.x() - old.x(), q.y() - old.y());
+                to = q;
+            }
+        if (best < 1e300) {
+            sketch.points[index[id]].x = to.x();
+            sketch.points[index[id]].y = to.y();
+        }
+    };
+    for (int n = 0; n < order.size(); ++n) {
+        const auto &e = sketch.entities[order[n]];
+        if (n + 1 < order.size()) {
+            const auto &next = sketch.entities[order[n + 1]];
+            for (int id : {e.a, e.b})
+                if (id == next.a || id == next.b)
+                    move(id, own[order[n]], own[order[n + 1]]);
+        }
+        // Free ends meet the axis.
+        for (int id : {e.a, e.b}) {
+            bool shared = false;
+            for (int m : order)
+                if (m != order[n] && (sketch.entities[m].a == id || sketch.entities[m].b == id))
+                    shared = true;
+            if (!shared)
+                move(id, own[order[n]], axisLine);
+        }
+    }
+}
 }
 
 std::optional<Fluid::PlaneFrame> axisPlane(const Vec3 &point, const Vec3 &axis, Fluid::SketchPlane *plane, double *offset)
@@ -215,6 +403,7 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
     const auto radial = [&](const QPointF &p) { return alongV ? p.x() - axisAt.x() : p.y() - axisAt.y(); };
     const QSet<int> explained(c.onAxis.cbegin(), c.onAxis.cend());
     QVector<QPointF> best;
+    QVector<int> bestFaces;   // the face of each point (-1 at the axis ends)
     int bestScore = -1;
     double bestLength = 0;
     for (const auto &curve : curves) {
@@ -234,15 +423,18 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
         if (start < 0)
             continue;
         QVector<QPointF> run;
+        QVector<int> runFaces;
         int score = 0;
         double length = 0;
         const auto finish = [&] {
             if (run.size() >= 3 && (score > bestScore || (score == bestScore && length > bestLength))) {
                 best = run;
+                bestFaces = runFaces;
                 bestScore = score;
                 bestLength = length;
             }
             run.clear();
+            runFaces.clear();
             score = 0;
             length = 0;
         };
@@ -252,15 +444,18 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
             if (rk <= 0 && r1 > 0) {
                 const double t = rk / (rk - r1);
                 run << pts[k] + (pts[k1] - pts[k]) * t;
+                runFaces << -1;
             }
             if (r1 > 0) {
                 if (!run.isEmpty())
                     length += std::hypot(pts[k1].x() - run.last().x(), pts[k1].y() - run.last().y());
                 run << pts[k1];
+                runFaces << faces.value(k1, -1);
                 score += explained.contains(faces.value(k1, -1));
             } else if (rk > 0) {
                 const double t = rk / (rk - r1);
                 run << pts[k] + (pts[k1] - pts[k]) * t;
+                runFaces << -1;
                 finish();
             }
         }
@@ -275,9 +470,14 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
     for (const auto &p : best)
         scaled << p / metresPerUnit;
     QString report;
-    auto sketch = fitSketch({scaled}, options, &report);
+    // The profile is put on the exact surfaces below; fitted constraints
+    // (horizontal, tangent) would fight that, so none are added.
+    FitOptions fit = options;
+    fit.constraints = false;
+    auto sketch = fitSketch({scaled}, fit, &report);
     if (sketch.entities.isEmpty())
         return fail("the profile could not be fitted: " + report);
+    snapToSurfaces(sketch, scaled, bestFaces, d, explained, *frame, alongV, axisAt / metresPerUnit, metresPerUnit, options.tolerance);
     // Snap the chain's two end points back onto the axis after rounding.
     const double axisCoordinate = (alongV ? axisAt.x() : axisAt.y()) / metresPerUnit;
     for (const QPointF end : {scaled.first(), scaled.last()}) {
@@ -292,6 +492,15 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
         }
         if (nearest >= 0)
             (alongV ? sketch.points[nearest].x : sketch.points[nearest].y) = axisCoordinate;
+    }
+    // Points within round-off of the axis (ends, centres of arcs on it) lie on it exactly.
+    double extent = 1;
+    for (const auto &p : scaled)
+        extent = std::max({extent, std::fabs(p.x()), std::fabs(p.y())});
+    for (auto &p : sketch.points) {
+        double &r = alongV ? p.x : p.y;
+        if (std::fabs(r - axisCoordinate) < 1e-9 * extent)
+            r = axisCoordinate;
     }
     // A construction line on the axis spanning the profile.
     double lo = 1e300, hi = -1e300;
@@ -315,6 +524,30 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
     axisLine.b = pid + 1;
     axisLine.construction = true;
     sketch.entities.append(axisLine);
+    // The points on the axis are fixed and arcs about an axis point take
+    // their exact radius, so the sketch solver cannot nudge the profile
+    // across the axis while it reconciles the fitted arcs.
+    QHash<int, int> at;
+    for (int i = 0; i < sketch.points.size(); ++i)
+        at[sketch.points[i].id] = i;
+    const auto onAxisPoint = [&](int id) { const auto &p = sketch.points[at[id]]; return (alongV ? p.x : p.y) == axisCoordinate; };
+    for (auto &e : sketch.entities) {
+        if (e.construction || e.kind != Fluid::EntityKind::Arc || !onAxisPoint(e.centre))
+            continue;
+        const auto &c = sketch.points[at[e.centre]];
+        for (int end : {e.a, e.b})
+            if (onAxisPoint(end)) {
+                const auto &q = sketch.points[at[end]];
+                e.radius = std::hypot(q.x - c.x, q.y - c.y);
+            }
+    }
+    int cid = 0;
+    for (const auto &k : sketch.constraints)
+        cid = std::max(cid, k.id + 1);
+    for (const auto &p : sketch.points)
+        if (onAxisPoint(p.id))
+            sketch.constraints.append({cid++, Fluid::ConstraintKind::Fixed, {p.id},
+                                       QString::number(p.x, 'g', 17) + "," + QString::number(p.y, 'g', 17)});
     sketch.plane = plane;
     sketch.offset = number(offset / metresPerUnit);
     sketch.name = "Profile";
@@ -483,5 +716,131 @@ std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &d, const
             *report << QString("%1 faces are not part of the wall (ports, plates, blends): convert them with Convert face").arg(left);
     }
     return made;
+}
+}
+
+namespace Cad {
+double enclosedVolume(const TriMesh &m)
+{
+    double v = 0;
+    for (const auto &t : m.t)
+        v += Fluid::dot(m.v[t[0]], Fluid::cross(m.v[t[1]], m.v[t[2]])) / 6;
+    return std::fabs(v);
+}
+
+Deviation deviation(const Fluid::FluidDesign &d, const Fluid::ReferenceBody &r, const RefData &data)
+{
+    Deviation out;
+    const auto fail = [&](const QString &text) { out.why = text; return out; };
+    const Fluid::Feature *wall = nullptr;
+    for (const auto &f : d.features)
+        if (f.link.reference == r.id && (f.kind == Fluid::FeatureKind::Revolve || f.kind == Fluid::FeatureKind::Extrude) && !f.suppressed)
+            wall = &f;
+    if (!wall)
+        return fail("No wall converted from " + r.name + "; run Convert body first");
+    out.feature = wall->name;
+    const Fluid::Sketch *sketch = nullptr;
+    for (const auto &s : d.sketches)
+        if (s.id == wall->sketch)
+            sketch = &s;
+    QString why;
+    const auto frame = sketch ? Fluid::sketchPlaneFrame(d, *sketch, &why) : std::nullopt;
+    if (!frame)
+        return fail("The converted wall's sketch has no plane: " + why);
+    QString placeWhy;
+    const auto where = placement(d, r, &placeWhy);
+    if (!where)
+        return fail(placeWhy);
+    const RefData placed = placedData(data, *where);
+    const double unit = Fluid::toSI(Fluid::Quantity::Length, Fluid::effectiveUnits(d.units).length, 1);
+    const auto embed = [&](const QPointF &p) { return frame->origin + frame->eu * (p.x() * unit) + frame->ev * (p.y() * unit); };
+    // The profile or section, finely sampled (SI, in the sketch plane).
+    QStringList errors;
+    QVector<QVector<Fluid::ProfileSegment>> chains;
+    if (wall->profileOpen) {
+        chains = Fluid::openChains(*sketch, &errors);
+    } else {
+        for (const auto &p : Fluid::profiles(*sketch, &errors)) {
+            chains << p.outer;
+            for (const auto &h : p.holes)
+                chains << h;
+        }
+    }
+    QVector<Vec3> samples;
+    QVector<int> breaks;   // index where each chain starts
+    for (const auto &chain : chains) {
+        breaks << samples.size();
+        for (const auto &seg : chain) {
+            const int n = seg.kind == Fluid::EntityKind::Line ? 1 : 512;
+            for (int i = 0; i <= n; ++i)
+                samples << embed(Fluid::profilePoint(seg, double(i) / n));
+        }
+    }
+    if (samples.size() < 2)
+        return fail("The converted wall's sketch has no profile");
+    breaks << samples.size();
+    const auto toSegments = [&](const Vec3 &q) {
+        double best = 1e300;
+        for (int c = 0; c + 1 < breaks.size(); ++c)
+            for (int i = breaks[c]; i + 1 < breaks[c + 1]; ++i) {
+                const Vec3 a = samples[i], b = samples[i + 1], ab = b - a;
+                const double ll = Fluid::dot(ab, ab);
+                const double t = ll > 0 ? std::clamp(Fluid::dot(q - a, ab) / ll, 0.0, 1.0) : 0;
+                best = std::min(best, Fluid::norm(a + ab * t - q));
+            }
+        return best;
+    };
+    out.sourceVolume = enclosedVolume(placed.mesh);
+    if (wall->kind == Fluid::FeatureKind::Revolve) {
+        // The axis: the sketch's construction line the Revolve turns about.
+        Vec3 a0, a1;
+        bool found = false;
+        for (const auto &e : sketch->entities)
+            if (e.id == wall->axisEntity) {
+                a0 = embed(Fluid::pointAt(*sketch, e.a));
+                a1 = embed(Fluid::pointAt(*sketch, e.b));
+                found = true;
+            }
+        if (!found)
+            return fail("The Revolve wall has no sketch axis");
+        const Vec3 axis = Fluid::unit(a1 - a0);
+        // The radial direction of the profile's side of the plane.
+        Vec3 side;
+        for (const auto &p : samples)
+            side = side + (p - a0 - axis * Fluid::dot(p - a0, axis));
+        side = Fluid::unit(side);
+        for (const auto &p : placed.mesh.v) {
+            const double s = Fluid::dot(p - a0, axis);
+            const double rho = Fluid::norm(p - a0 - axis * s);
+            out.perVertex << toSegments(a0 + axis * s + side * rho);
+        }
+        // Pappus: pi sum (r_i^2 + r_i r_j + r_j^2) / 3 dz over the profile.
+        double v = 0;
+        for (int c = 0; c + 1 < breaks.size(); ++c)
+            for (int i = breaks[c]; i + 1 < breaks[c + 1]; ++i) {
+                const double ri = Fluid::norm(samples[i] - a0 - axis * Fluid::dot(samples[i] - a0, axis));
+                const double rj = Fluid::norm(samples[i + 1] - a0 - axis * Fluid::dot(samples[i + 1] - a0, axis));
+                v += M_PI * (ri * ri + ri * rj + rj * rj) / 3 * (Fluid::dot(samples[i + 1] - samples[i], axis));
+            }
+        out.convertedVolume = std::fabs(v);
+    } else {
+        const Vec3 n = frame->n;
+        for (const auto &p : placed.mesh.v)
+            out.perVertex << toSegments(p - n * Fluid::dot(p - frame->origin, n));
+        double area = 0;
+        for (int c = 0; c + 1 < breaks.size(); ++c)
+            for (int i = breaks[c]; i + 1 < breaks[c + 1]; ++i)
+                area += Fluid::dot(Fluid::cross(samples[i] - frame->origin, samples[i + 1] - frame->origin), n) / 2;
+        const double length = Fluid::Evaluator(d).length(wall->distance, nullptr).value_or(0) * (wall->dims.value("extent") == "two" ? 2 : 1);
+        out.convertedVolume = std::fabs(area) * length;
+    }
+    double sum = 0;
+    for (double e : out.perVertex) {
+        out.max = std::max(out.max, e);
+        sum += e * e;
+    }
+    out.rms = out.perVertex.isEmpty() ? 0 : std::sqrt(sum / out.perVertex.size());
+    out.ok = true;
+    return out;
 }
 }

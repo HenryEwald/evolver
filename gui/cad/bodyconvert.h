@@ -37,6 +37,22 @@ std::optional<Fluid::Sketch> prismSection(const RefData &, const BodyClass &, co
 // wall thickness and the faces left for Convert face.
 std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &, const Fluid::ReferenceBody &, const RefData &,
                                               const QMap<QString, QString> &values, QString *why, QStringList *report = nullptr);
+// D-259 Task 23: Inspect > Deviation. The reference's vertices (placed)
+// against the wall converted from it (the feature linked to the reference):
+// for a Revolve wall the distance in the meridian plane to the profile, for an
+// Extrude Tube wall the distance across the direction to the section; and the
+// cavity volumes: the source mesh's enclosed volume against the profile's
+// (Pappus) or the section's area times the length. Lengths in SI.
+struct Deviation {
+    bool ok = false;
+    QString why, feature;
+    double max = 0, rms = 0;                 // m
+    double sourceVolume = 0, convertedVolume = 0;   // m^3
+    QVector<double> perVertex;               // m, per reference vertex
+};
+Deviation deviation(const Fluid::FluidDesign &, const Fluid::ReferenceBody &, const RefData &);
+// The volume a closed mesh encloses (divergence theorem), always positive.
+double enclosedVolume(const TriMesh &);
 // The RefData placed in the design frame (SI): mesh, box, surfaces and loops.
 RefData placedData(const RefData &, const Placement &);
 // The sketch plane whose (u, v) frame holds the direction: XZ for z (axis
