@@ -15,4 +15,7 @@ std::optional<Sketch> rectangularPattern(const Sketch &, const QVector<int> &ent
 // angular placement remains free. Splines are refused (unsupported Equal).
 std::optional<Sketch> circularPattern(const Sketch &, const QVector<int> &entities, int centre, int count, double totalAngleDegrees, QString *why);
 std::optional<Sketch> projectLoops(const Sketch &, const QVector<QVector<QPointF>> &loops, QString *why);
+// D-259 Task 16: closed polylines (first == last) as projectLoops; open ones
+// become chains of fixed projected lines.
+std::optional<Sketch> projectPolylines(const Sketch &, const QVector<QVector<QPointF>> &polylines, QString *why);
 }

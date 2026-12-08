@@ -229,6 +229,9 @@ target_sources(evolver-gui PRIVATE cad/section.cpp)
 # D-259 Task 15: curve fitting and Section to sketch.
 target_sources(evolver-gui-unit PRIVATE cad/curvefit.cpp tests/test_curvefit.cpp)
 target_sources(evolver-gui PRIVATE cad/curvefit.cpp verify_cadsection.cpp)
+# D-259 Task 16: imported edges and silhouettes for Project.
+target_sources(evolver-gui-unit PRIVATE cad/projectedges.cpp tests/test_projectedges.cpp)
+target_sources(evolver-gui PRIVATE cad/projectedges.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

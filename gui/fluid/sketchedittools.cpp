@@ -274,6 +274,15 @@ bool SketchController::projectLoops(const QVector<QVector<QPointF>> &loops)
     return done;
 }
 
+bool SketchController::projectPolylines(const QVector<QVector<QPointF>> &polylines)
+{
+    QString why;
+    const auto after = Fluid::projectPolylines(current, polylines, &why);
+    const bool done = finishEdit(after, "Project sketch", {}, why);
+    rebuildView();
+    return done;
+}
+
 void SketchController::previewEdits(SketchView &v) const
 {
     const QPointF anchor = clicks.isEmpty() ? cursor : clicks.first().point;

@@ -198,6 +198,36 @@ int verifyCadSection(Shell &shell, Engine &engine, const QString &directory)
     shell.renderDesign();
     capture("section-extruded");
 
+    // Task 16: Project imported edges and the silhouette into a new XY sketch.
+    check(shell.newSketch(SketchPlane::XY, "0") && shell.sketchController, "a new XY sketch is being edited");
+    if (shell.sketchController) {
+        const auto countProjected = [&] {
+            int n = 0;
+            for (const auto &e : shell.design.sketches.last().entities)
+                n += e.projected;
+            return n;
+        };
+        const auto beforeProject = shell.design.serialize();
+        const int projectUndo = shell.designUndo.index();
+        check(shell.runDesignAction("design.sketch_project_edges"), "SKETCH > Project imported edges");
+        const int edges = countProjected();
+        log << "imported edges: " << edges << " projected entities\n";
+        check(edges > 8 && shell.designUndo.index() == projectUndo + 1, "the bracket outline and hole project in one Undo step");
+        capture("project-edges");
+        shell.designUndo.undo();
+        QTest::qWait(100);
+        check(shell.design.serialize() == beforeProject, "Undo removes the projected edges");
+        check(shell.runDesignAction("design.sketch_project_silhouette"), "SKETCH > Project silhouette");
+        const int outline = countProjected();
+        log << "silhouette: " << outline << " projected entities\n";
+        check(outline == edges, "seen along z, the silhouette is the same outline as the sharp edges");
+        shell.designUndo.undo();
+        QTest::qWait(100);
+        check(shell.design.serialize() == beforeProject, "Undo removes the silhouette");
+        shell.finishSketch();
+        check(!shell.runDesignAction("design.sketch_project_edges"), "Project imported edges needs a sketch being edited");
+    }
+
     if (!qEnvironmentVariableIsSet(childVariable)) {
         QProcess child;
         auto environment = QProcessEnvironment::systemEnvironment();

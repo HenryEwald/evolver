@@ -103,6 +103,7 @@ public:
     bool makeDriven();                      // sketchdimension.cpp
     bool makeDriven(const QString &text);    // validate the current canvas input first
     bool projectLoops(const QVector<QVector<QPointF>> &);
+    bool projectPolylines(const QVector<QVector<QPointF>> &);   // D-259 Task 16
 
 private:
     struct Pick {

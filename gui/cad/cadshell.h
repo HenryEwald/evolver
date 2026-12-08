@@ -42,5 +42,10 @@ bool referenceContextMenu(Shell &, QTreeWidget *, QTreeWidgetItem *, const QPoin
 void appendReferenceScene(Shell &, Fluid::DesignScene &, const Fluid::FluidDesign &shown);
 // Accepts dropped STL, OBJ, PLY (and STEP and IGES) files on the viewport.
 void installDropTarget(Shell &, QWidget *viewport);
+// D-259 Task 16: the sketch being edited gains the visible references'
+// sharp edges (more than 8 degrees between normals, plus open edges) or
+// their silhouette along the sketch normal, as fixed projected geometry in
+// one Undo step.
+bool projectReferenceEdges(Shell &, bool silhouette, QString *why);
 constexpr int ReferenceFace = -3;
 }

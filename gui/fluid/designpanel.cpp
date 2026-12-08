@@ -709,6 +709,18 @@ bool Shell::runDesignAction(const QString &id)
         notify("Select a reference in the Browser, then its faces in the Faces panel or the view.");
         return false;
     }
+    if (id == "design.sketch_project_edges" || id == "design.sketch_project_silhouette") {
+        // D-259 Task 16: Project from the visible reference bodies.
+        QString why;
+        const bool done = Cad::projectReferenceEdges(*this, id.endsWith("silhouette"), &why);
+        notify(done ? "Projected the reference edges into the sketch" : why);
+        if (done && viewport) {
+            viewport->sketchChanged();
+            viewport->update();
+            renderDesign();
+        }
+        return done;
+    }
     if(id.startsWith("design.sketch_")) {
         if(!browser)buildDesignWorkspace();
         selectWorkspace(Workspace::Design);

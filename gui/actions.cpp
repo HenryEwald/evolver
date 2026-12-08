@@ -2573,6 +2573,14 @@ QList<ActionSpec> build()
                  "Cut the selected reference body with a plane and fit the section into a new sketch of lines, arcs and circles, in one Undo step; no engine command.",
                  "cad section sketch plane cut profile reference fit lines arcs", "../gui/user-guide.html", "section-to-sketch", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_section";
+    list << make("design.sketch_project_edges", "Project imported edges", "Design",
+                 "Project the sharp edges of the visible reference bodies into the sketch as fixed geometry, in one Undo step; no engine command.",
+                 "cad project imported edges reference sketch", "../gui/user-guide.html", "section-to-sketch", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_section";
+    list << make("design.sketch_project_silhouette", "Project silhouette", "Design",
+                 "Project the outline of the visible reference bodies seen along the sketch normal into the sketch, in one Undo step; no engine command.",
+                 "cad project silhouette outline reference sketch", "../gui/user-guide.html", "section-to-sketch", "", "", "", {}, false);
+    list.last().coverageRow = "design.cad_section";
     list << make("design.cad_fit_face", "Fit face as...", "Design",
                  "Refit the selected reference face as a plane, cylinder, sphere, cone or torus and keep the fit for later conversions; no engine command.",
                  "cad fit face freeform primitive residual", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
@@ -2703,6 +2711,8 @@ QList<ActionSpec> build()
         {"design.sketch_tool_pattern", "SKETCH", "MODIFY", 7, "ev-pattern", false},
         {"design.sketch_tool_circular_pattern", "SKETCH", "MODIFY", 8, "ev-circular-pattern", false},
         {"design.sketch_tool_project", "SKETCH", "MODIFY", 9, "ev-project", false},
+        {"design.sketch_project_edges", "SKETCH", "MODIFY", 10, "ev-project", false},   // D-259 Task 16
+        {"design.sketch_project_silhouette", "SKETCH", "MODIFY", 11, "ev-project", false},
         {"design.sketch_finish", "SKETCH", "FINISH", 0, "ev-finish", true},
     };
     for (ActionSpec &spec : list)

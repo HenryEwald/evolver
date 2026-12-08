@@ -1,10 +1,13 @@
 #include "cadshell.h"
 #include "facespanel.h"
 #include "importdialog.h"
+#include "projectedges.h"
 #include "refplacement.h"
 #include "../shell.h"
 #include "../theme.h"
+#include "../fluid/sketchcontroller.h"
 #include "../fluid/units.h"
+#include "../viewport.h"
 #include "../fluid/vecmath.h"
 #include <QDir>
 #include <QDragEnterEvent>
@@ -326,6 +329,40 @@ void appendReferenceScene(Shell &shell, Fluid::DesignScene &scene, const Fluid::
             scene.triangles << t;
         }
     }
+}
+
+bool projectReferenceEdges(Shell &shell, bool silhouette, QString *why)
+{
+    const auto refuse = [&](const QString &text) { if (why) *why = text; return false; };
+    if (!shell.sketchController)
+        return refuse("Edit a sketch, then project the reference edges into it.");
+    const auto &frame = shell.viewport->sketchFrame;
+    const double unit = shell.viewport->sketchUnit > 0 ? shell.viewport->sketchUnit : 1e-3;
+    QVector<Segment> segments;
+    double extent = 0;
+    for (const auto &r : shell.design.references) {
+        if (r.hidden)
+            continue;
+        const RefData *data = referenceData(shell, r);
+        QString placeWhy;
+        const auto place = placement(shell.design, r, &placeWhy);
+        if (!data || !place)
+            continue;
+        TriMesh mesh = data->mesh;
+        for (auto &p : mesh.v)
+            p = Cad::place(*place, p);
+        extent = std::max(extent, Fluid::norm(Cad::place(*place, data->report.boxMax) - Cad::place(*place, data->report.boxMin)));
+        // The viewer looks at the sketch plane from its normal side.
+        segments += silhouette ? silhouetteEdges(mesh, frame.n) : sharpEdges(mesh, 8);
+    }
+    if (segments.isEmpty())
+        return refuse(silhouette ? "No visible reference has a silhouette in this plane." : "No visible reference has sharp edges.");
+    const auto lines = projectSegments(segments, frame, unit, 1e-9 * std::max(extent / unit, 1.0));
+    if (lines.isEmpty())
+        return refuse("The reference edges project to points in this plane.");
+    if (!shell.sketchController->projectPolylines(lines))
+        return refuse(shell.sketchController->view().message);
+    return true;
 }
 
 void installDropTarget(Shell &shell, QWidget *viewport)

@@ -1,0 +1,6 @@
+D-259 Task 16: Project imported edges and silhouettes
+Windows 11, pinned kit (Qt 6.8.3, MinGW 13.1.0), tree build-cad, 2026-12-07.
+Unit: projectEdgesCube 5, projectEdgesCylinder 7, projectEdgesOpen 3, projectPolylinesSketch 6 passed.
+Full gui-unit: 360 suites, 11464 passed, 0 failed.
+Route --verify-cad-section (real window off the desktop, 100% and QT_SCALE_FACTOR 2): RESULT PASS, 0 FAIL;
+bracket: 131 projected entities from imported edges and the same 131 from the silhouette along z.

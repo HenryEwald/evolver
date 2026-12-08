@@ -408,3 +408,46 @@ std::optional<Sketch> projectLoops(const Sketch &source, const QVector<QVector<Q
     return finished(out, why);
 }
 }
+
+namespace Fluid {
+std::optional<Sketch> projectPolylines(const Sketch &source, const QVector<QVector<QPointF>> &polylines, QString *why)
+{
+    QVector<QVector<QPointF>> loops, open;
+    for (const auto &line : polylines)
+        (line.size() > 2 && line.first() == line.last() ? loops : open).append(line);
+    if (polylines.isEmpty())
+        return refused(why, "Project found no edges");
+    std::optional<Sketch> out = loops.isEmpty() ? std::optional<Sketch>(source) : projectLoops(source, loops, why);
+    if (!out)
+        return out;
+    if (!danglingReferences(*out).isEmpty())
+        return refused(why, "Sketch has dangling references");
+    CopyIds ids(*out);
+    for (const auto &line : open) {
+        if (line.size() < 2)
+            return refused(why, "Projected curve needs at least two samples");
+        for (int i = 0; i < line.size(); ++i)
+            if (!std::isfinite(line[i].x()) || !std::isfinite(line[i].y()) || (i > 0 && line[i] == line[i - 1]))
+                return refused(why, "Projected curve has nonfinite or identical consecutive samples");
+        if (!ids.room(line.size(), line.size(), line.size()))
+            return refused(why, "Sketch identity range exhausted");
+        QVector<int> points;
+        for (QPointF p : line) {
+            const int point = int(ids.point++);
+            points.append(point);
+            out->points.append({point, p.x(), p.y()});
+            addConstraint(*out, ids, ConstraintKind::Fixed, {point}, fixedCoordinates(p));
+        }
+        for (int i = 0; i + 1 < points.size(); ++i) {
+            SketchEntity segment;
+            segment.id = int(ids.entity++);
+            segment.kind = EntityKind::Line;
+            segment.a = points[i];
+            segment.b = points[i + 1];
+            segment.projected = true;
+            out->entities.append(segment);
+        }
+    }
+    return finished(*out, why);
+}
+}
