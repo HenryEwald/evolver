@@ -15,6 +15,9 @@ design_open,design,Design Open,gui/mcp/tools_design.cpp
 design_get,design,Design document,gui/mcp/tools_design.cpp
 design_edit,design,Design commands,gui/mcp/tools_design.cpp
 design_save,design,Design Save,gui/mcp/tools_design.cpp
+design_import,design,Design > Insert > Import CAD,gui/mcp/tools_cad.cpp
+reference_faces,design,Design Faces panel,gui/mcp/tools_cad.cpp
+design_convert,design,Design > Insert > Convert face and Convert body,gui/mcp/tools_cad.cpp
 design_generate,design,Study Generate,gui/mcp/tools_study.cpp
 design_apply,design,Study Apply,gui/mcp/tools_study.cpp
 results_get,design,Results Update report,gui/mcp/tools_study.cpp

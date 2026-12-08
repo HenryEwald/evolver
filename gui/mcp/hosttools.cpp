@@ -4,6 +4,7 @@
 #include "tools_core.h"
 #include "tools_actions.h"
 #include "tools_design.h"
+#include "tools_cad.h"
 #include "tools_study.h"
 #include "jobs.h"
 #include "sweepplan.h"
@@ -51,6 +52,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerCoreTools(tools,sessions);
     Mcp::registerActionTools(tools,sessions);
     Mcp::registerDesignTools(tools,sessions);
+    Mcp::registerCadTools(tools,sessions);   // D-259 Task 29
     Mcp::registerStudyTools(tools,sessions,pool,jobs);
     Mcp::registerJobTools(tools,jobs);
     Mcp::registerSweepTools(tools,sessions,pool,jobs);
@@ -100,7 +102,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
         const QByteArray text=it.value().toUtf8();
         resources.add({"evolver://guide/"+it.key(),it.key(),it.key(),"Research workflow guide","text/plain",[text](const QString &)->std::optional<QByteArray> { return text; },false});
     }
-    for(const auto &name:QStringList{"research","fluid-statics"}) {
+    for(const auto &name:QStringList{"research","fluid-statics","cad-import"}) {
         resources.add({"evolver://guide/"+name,name,name,"Research workflow guide","text/markdown",[name](const QString &)->std::optional<QByteArray> {
             QFile file(":/agent-guides/"+name+".md");
             if(!file.open(QIODevice::ReadOnly))return std::nullopt;

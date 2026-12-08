@@ -1,0 +1,5 @@
+D-259 Task 29: MCP tools and guides
+Windows 11, pinned kit, tree build-cad, 2026-12-08. Catalog 1.33.0 -> 1.34.0 (tools added: minor).
+gui-unit mcpCadTools: 34 passed, 0 failed (design_import, reference_faces, design_convert faces and body, design_get references and links, design_edit modify and its refusals).
+gui-unit mcpDesignTools: 106 passed, 0 failed.
+gui/mcp/python/test_mcp.py --server build-cad/gui/bin/evolver-mcp.exe --engine bin/evolver-engine.exe --cli bin/evolver.exe: RESULT PASS (11 groups; official mcp SDK 1.27.1).

@@ -7,6 +7,7 @@
 #include "../fluid/convexpieces.h"
 #include "../fluid/fluidshape.h"
 #include "../fluid/regime.h"
+#include "../fluid/designcommandmodel.h"
 #include <cmath>
 #include <limits>
 
@@ -57,7 +58,8 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         {"set_role", {"name","role","fluid"}}, {"set_fill", {"tank","fluid","fill"}}, {"move_seed", {"name","origin"}},
         {"tube_wall", {"sketch","name","extent","display_length","contact_angle","symmetric"}},
         {"place_fluid", {"shape","host","anchor_s","anchor_w","volume","volume_mode","thickness","centre","radius","name","suppress_others"}},
-        {"report_scales", {"length","label"}}, {"regime_settings", {"settings"}}
+        {"report_scales", {"length","label"}}, {"regime_settings", {"settings"}},
+        {"modify", {"command","feature","values"}}   // D-259 Tasks 24-27
     };
     if (!fields.contains(op)) return fail("Unknown design op: " + op);
     for (auto it = o.begin(); it != o.end(); ++it)
@@ -282,6 +284,36 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         for (auto &item : list) if (item.name == wanted || item.id == wanted) { found = &item; ++matches; }
         return matches == 1 || fail("Unknown or ambiguous " + key + ": " + wanted);
     };
+    if (op == "modify") {
+        // D-259 Tasks 24-27: the Modify commands with the dialog's field keys
+        // and choice labels; unspecified fields take the dialog's defaults.
+        static const QMap<QString, CommandKind> kinds{{"combine", CommandKind::Combine}, {"pattern", CommandKind::Pattern},
+                                                      {"split", CommandKind::Split}, {"offset_face", CommandKind::OffsetFace}};
+        QString command, name;
+        if (!text("command", command, true) || !text("feature", name, true)) return false;
+        if (!kinds.contains(command)) return fail("Unknown modify command: " + command + " (combine, pattern, split, offset_face)");
+        const int index = featureIndex(name);
+        if (index < 0) return fail("Unknown or ambiguous feature name: " + name);
+        CommandContext c; c.feature = d.features[index].id;
+        const CommandKind kind = kinds.value(command);
+        QMap<QString, QString> values;
+        QStringList keys;
+        for (const auto &f : commandFields(kind, d, c)) { values[f.key] = f.value; keys << f.key; }
+        if (o.contains("values")) {
+            if (!o["values"].isObject()) return fail("Expected values object");
+            const auto v = o["values"].toObject();
+            for (auto it = v.begin(); it != v.end(); ++it) {
+                if (!keys.contains(it.key())) return fail("Unknown field for " + command + ": " + it.key() + " (" + keys.join(", ") + ")");
+                if (!it.value().isString()) return fail("Expected string value: " + it.key());
+                values[it.key()] = it.value().toString();
+            }
+        }
+        QString why;
+        const auto after = applyCommand(d, kind, values, c, &why);
+        if (!after) return fail(why);
+        d = *after;
+        return true;
+    }
     if (op == "tube_wall") {
         QString name, extent = "infinite"; Sketch *sketch = nullptr;
         if (!text("name", name, true) || !byNameOrId("sketch", d.sketches, sketch) || !text("extent", extent)) return false;

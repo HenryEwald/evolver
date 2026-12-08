@@ -38,7 +38,7 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
         if(s.name=="design_get") {
             QJsonObject fields{{"id",prop("string",{})},{"name",prop("string",{})},{"diagnostics",diag}};
             for(const auto &key:{"units","gravity","acceleration","study","mesh","report_scales","regime"}) fields[key]=prop("object",{});
-            for(const auto &key:{"parameters","fluids","tensions","features","angles","sketches","tube_walls","fluid_shapes"}) fields[key]=prop("array",{});
+            for(const auto &key:{"parameters","fluids","tensions","features","angles","sketches","tube_walls","fluid_shapes","references"}) fields[key]=prop("array",{});
             s.outputSchema=objectSchema(fields,{"id","name","diagnostics"});
         } else if(s.name=="design_save") s.outputSchema=objectSchema({{"path",prop("string",{})},{"id",prop("string",{})},{"diagnostics",diag}}, {"path","id","diagnostics"});
         else if(s.name=="design_edit") s.outputSchema=objectSchema({{"id",prop("string",{})},{"changed",prop("array",{})},{"diagnostics",diag}}, {"id","changed","diagnostics"});
@@ -100,7 +100,8 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
                 QJsonArray features;
                 for(const auto &value:json.value("features").toArray()) {
                     QJsonObject feature;
-                    for(const auto &key:{"id","name","kind","role","fluid","dims","suppressed","sketch"}) feature[key]=value.toObject().value(key);
+                    for(const auto &key:{"id","name","kind","role","fluid","dims","suppressed","sketch","operation","targets","rim","link"})
+                        if(value.toObject().contains(key)) feature[key]=value.toObject().value(key);
                     features.append(feature);
                 }
                 outline["features"]=features;
@@ -123,6 +124,11 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
                         shapes.append(QJsonObject{{"id",f.id},{"name",f.name},{"shape",f.dims.value("shape","plug")},{"host",f.dims.value("host")},{"volume",f.dims.value("volume")},{"volume_mode",f.dims.value("volume_mode","physical")},{"suppressed",f.suppressed}});
                 }
                 outline["tube_walls"]=tubes; outline["fluid_shapes"]=shapes;
+                // D-259: CAD reference bodies (display only; never generated).
+                QJsonArray references;
+                for(const auto &r:d->references)
+                    references.append(QJsonObject{{"id",r.id},{"name",r.name},{"source",r.source.path},{"units",r.source.units},{"hidden",r.hidden}});
+                outline["references"]=references;
                 outline["diagnostics"]=diagnostics(g); reply({outline,"Design outline",{},false}); return;
             }
             const QString path=sessions.policy.resolve(a.value("path").toString(),sessions.project);

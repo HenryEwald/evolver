@@ -458,6 +458,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/relay.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interaction.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interactive.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
+list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
 target_sources(evolver-gui PRIVATE agentlog.cpp agentdock.cpp verify_agent.cpp
     automationpreferences.cpp consentdialog.cpp automation.cpp verify_automation.cpp)
 target_sources(evolver-gui-unit PRIVATE agentlog.cpp tests/test_agentlog.cpp
@@ -495,7 +496,7 @@ list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/templates.cpp fluid/designscene.c
   fluid/vaneset.cpp fluid/vaneprofiles.cpp fluid/zerovanegen.cpp fluid/seamseed.cpp fluid/seamprogram.cpp fluid/seedvariants.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/oracles.cpp fluid/report.cpp fluid/sweep.cpp fluid/sweepload.cpp
   fluid/sweepprocedure.cpp fluid/sweepintegration.cpp authoring/sourceimport.cpp authoring/validation.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesigntools.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesigntools.cpp tests/test_mcpcadtools.cpp)
 target_sources(evolver-gui-unit PRIVATE engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c tests/test_mcppool.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpcoretools.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpactions.cpp)
@@ -512,6 +513,11 @@ if (EVOLVER_BUILD_MCP)
   target_compile_features(evolver-mcp PRIVATE cxx_std_17)
   target_include_directories(evolver-mcp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   target_link_libraries(evolver-mcp PRIVATE Qt6::Core Qt6::Network Qt6::Gui Qt6::Widgets Qt6::Svg)
+  # D-259 Task 29: CAD import tools and the design_edit modify op (the GUI hosts already compile these).
+  target_sources(evolver-mcp PRIVATE cad/trimesh.cpp cad/meshreaders.cpp cad/refcache.cpp cad/importjob.cpp ${EVOLVER_CAD_MOC}
+    cad/refplacement.cpp cad/fit.cpp cad/recognise.cpp cad/faceselect.cpp cad/bodyconvert.cpp cad/curvefit.cpp cad/section.cpp
+    fluid/faceconvert.cpp fluid/designcommandmodel.cpp fluid/designcommandedit.cpp fluid/designmeasure.cpp fluid/modify.cpp
+    fluid/commandwiring.cpp fluid/gizmo.cpp)
   qt_add_resources(evolver-mcp fluid-templates-mcp PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
   target_compile_definitions(evolver-mcp PRIVATE CJSON_NESTING_LIMIT=16)
   set_target_properties(evolver-mcp PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
@@ -545,7 +551,8 @@ foreach(agent_guide_target IN ITEMS evolver-gui evolver-gui-unit evolver-mcp)
     qt_add_resources(${agent_guide_target} agent-guides-${agent_guide_target}
       PREFIX "/agent-guides" BASE "${PROJECT_SOURCE_DIR}/doc/agent"
       FILES "${PROJECT_SOURCE_DIR}/doc/agent/research.md"
-            "${PROJECT_SOURCE_DIR}/doc/agent/fluid-statics.md")
+            "${PROJECT_SOURCE_DIR}/doc/agent/fluid-statics.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/cad-import.md")
   endif()
 endforeach()
 if(TARGET evolver-mcp)
