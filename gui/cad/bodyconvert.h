@@ -1,0 +1,33 @@
+#pragma once
+// D-259 (CAD import, Task 21, plan 4.7): whole-body conversion. classify()
+// looks for a common axis among the cylinder, cone, torus and sphere faces
+// (planes perpendicular to it with circular loops count too) and for a prism
+// direction (planes and cylinders running along it, caps across it), and
+// reports the share of the (wetted) area each explains. meridianProfile()
+// cuts the body with a plane through the axis and fits one side, from the
+// axis back to the axis, into a sketch with a construction line on the axis;
+// prismSection() cuts the body across the prism direction at mid-length.
+// The axis or direction must be parallel to x, y or z (the sketch planes);
+// the reference placement turns a part to that first. Lengths: the RefData's
+// (SI); the sketch is in units of metresPerUnit.
+#include "curvefit.h"
+#include "refcache.h"
+#include <optional>
+namespace Cad {
+struct BodyClass {
+    enum Kind { Axisymmetric, Prismatic, FacesOnly } kind = FacesOnly;
+    Fluid::Vec3 point, axis;                 // a point on the axis (or the prism's start) and its direction
+    double fraction = 0;                     // share of the (wetted) area the class explains
+    QVector<int> onAxis, offAxis;            // faces explained by the class, and the rest
+    double length = 0;                       // prism: extent along the direction
+};
+// wetted: the faces to judge by (empty: every face).
+BodyClass classify(const RefData &, const QVector<int> &wetted);
+std::optional<Fluid::Sketch> meridianProfile(const RefData &, const BodyClass &, const FitOptions &, QString *why,
+                                             double metresPerUnit = 1);
+std::optional<Fluid::Sketch> prismSection(const RefData &, const BodyClass &, const FitOptions &, QString *why,
+                                          double metresPerUnit = 1);
+// The sketch plane whose (u, v) frame holds the direction: XZ for z (axis
+// along v), XY for x (along u), YZ for y (along u); nothing otherwise.
+std::optional<Fluid::PlaneFrame> axisPlane(const Fluid::Vec3 &point, const Fluid::Vec3 &axis, Fluid::SketchPlane *plane, double *offset);
+}

@@ -236,6 +236,9 @@ endif ()
 target_sources(evolver-gui-unit PRIVATE tests/test_cadhelper.cpp tests/test_cadgate2.cpp)
 # D-259 Task 16: imported edges and silhouettes for Project.
 target_sources(evolver-gui-unit PRIVATE cad/projectedges.cpp tests/test_projectedges.cpp)
+# D-259 Task 21: whole-body classification and profiles.
+target_sources(evolver-gui-unit PRIVATE cad/bodyconvert.cpp tests/test_bodyconvert.cpp)
+target_sources(evolver-gui PRIVATE cad/bodyconvert.cpp)
 target_sources(evolver-gui PRIVATE cad/projectedges.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
