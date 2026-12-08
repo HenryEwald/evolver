@@ -182,7 +182,7 @@ bool runImportAction(Shell &shell)
     if (!shell.browser)
         shell.buildDesignWorkspace();
     const QString start = shell.designPath.isEmpty() ? QDir::homePath() : QFileInfo(shell.designPath).absolutePath();
-    const QString path = QFileDialog::getOpenFileName(&shell, "Import CAD", start, ImportDialog::fileFilter(false));
+    const QString path = QFileDialog::getOpenFileName(&shell, "Import CAD", start, ImportDialog::fileFilter(!cadHelperPath().isEmpty()));
     if (path.isEmpty())
         return false;
     return openImportDialog(shell, path) != nullptr;

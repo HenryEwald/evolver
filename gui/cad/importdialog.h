@@ -44,6 +44,7 @@ private:
     std::optional<QVector<RefFace>> faces;    // SI, recognised with facesUnits
     QString facesUnits;
     bool settledOnce = false;
+    bool fromHelper = false;                  // STEP or IGES through evolver-cadimport
     QString why;
     QComboBox *unitsBox = nullptr, *upBox = nullptr, *placeBox = nullptr;
     QCheckBox *healBox = nullptr;

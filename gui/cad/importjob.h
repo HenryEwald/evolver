@@ -21,6 +21,10 @@ public:
     // Recognises the faces of an SI mesh on the worker; finished carries
     // the same data with faces (D-259 Task 7: the dialog's units step).
     void recogniseFaces(const RefData &);
+    // D-259 Task 12: STEP or IGES through the evolver-cadimport helper
+    // (program plus leading arguments, so tests can run a stub), killed on
+    // cancel or after timeoutMs. finished carries the helper's SI data.
+    void startHelper(const QString &program, const QStringList &prefix, const Request &, int timeoutMs = 120000);
     void cancel();
     bool running() const;
 signals:
@@ -38,6 +42,17 @@ private:
 // read, heal, convert to SI and hash the source. `report` receives stages.
 std::optional<RefData> importMesh(const ImportJob::Request &, const std::function<bool()> &cancelled,
                                   const std::function<void(int, const QString &)> &report, QString *error);
+// The helper's body, callable without a thread: runs program prefix --in
+// path --out <temp>.evref --accuracy MM [--heal] and reads the cache.
+std::optional<RefData> importWithHelper(const QString &program, const QStringList &prefix, const ImportJob::Request &, int timeoutMs,
+                                        const std::function<bool()> &cancelled,
+                                        const std::function<void(int, const QString &)> &report, QString *error);
+// evolver-cadimport: EVOLVER_CADIMPORT when set, else beside the
+// application; "" when there is none.
+QString cadHelperPath();
+// The message for a helper exit code (0 ok, 2 unreadable, 3 no solids or
+// shells, 4 internal error) with the helper's last stderr line.
+QString helperExitMessage(int code, const QString &stderrText);
 // SHA-256 of a file in hex, streamed; empty on a read error.
 QString fileSha256(const QString &path, const std::function<bool()> &cancelled = {});
 }

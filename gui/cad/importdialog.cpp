@@ -183,7 +183,7 @@ ImportDialog::ImportDialog(const QString &file, double lengthSI, QWidget *parent
     status->setObjectName("cadImportStatus");
     status->setWordWrap(true);
     right->addWidget(status);
-    formats = new QLabel(formatsLine(false), this);
+    formats = new QLabel(formatsLine(!cadHelperPath().isEmpty()), this);
     formats->setObjectName("cadImportFormats");
     formats->setWordWrap(true);
     right->addWidget(formats);
@@ -205,6 +205,34 @@ ImportDialog::ImportDialog(const QString &file, double lengthSI, QWidget *parent
         status->setText(stage + "...");
     });
     connect(&job, &ImportJob::finished, this, [this](const RefData &d) {
+        if (fromHelper) {
+            // STEP and IGES arrive in SI with exact faces; the file's own
+            // unit is kept (the box shows it, not editable).
+            const QString unit = unitsBox->findData(d.units) >= 0 ? d.units : QStringLiteral("mm");
+            const double m = metresPerUnit(unit);
+            RefData file = d;
+            file.faces.clear();
+            for (auto &p : file.mesh.v)
+                p = p * (1 / m);
+            file.report.boxMin = file.report.boxMin * (1 / m);
+            file.report.boxMax = file.report.boxMax * (1 / m);
+            loaded = file;
+            {
+                const QSignalBlocker quiet(unitsBox);
+                unitsBox->setCurrentIndex(unitsBox->findData(unit));
+            }
+            unitsBox->setEnabled(false);
+            faces = d.faces;
+            facesUnits = unit;
+            status->setText(QString("Read with the CAD import component; units from the file (%1).").arg(unit));
+            refresh();
+            if (!settledOnce) {
+                settledOnce = true;
+                if (settled)
+                    settled();
+            }
+            return;
+        }
         loaded = d;
         {
             const QSignalBlocker quiet(unitsBox);
@@ -243,7 +271,21 @@ ImportDialog::ImportDialog(const QString &file, double lengthSI, QWidget *parent
         job.cancel();
         faceJob.cancel();
     });
-    if (isCadFile(file)) {
+    if (isCadFile(file) && !cadHelperPath().isEmpty()) {
+        // D-259 Task 12: the helper reads, heals, meshes and maps exact faces.
+        fromHelper = true;
+        formats->setText(formatsLine(true));
+        const auto read = [this] {
+            loaded.reset();
+            faces.reset();
+            why.clear();
+            refresh();
+            job.startHelper(cadHelperPath(), {}, {path, "", "+z", accuracyBox->value(), healBox->isChecked(), true});
+        };
+        connect(accuracyBox, &QDoubleSpinBox::editingFinished, this, read);
+        connect(healBox, &QCheckBox::toggled, this, read);
+        read();
+    } else if (isCadFile(file)) {
         why = "STEP and IGES need the CAD import component (evolver-cadimport), which is not installed.";
         status->setText(why);
         progressBar->hide();

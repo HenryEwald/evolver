@@ -9,6 +9,7 @@
 // (default: a temporary folder). A hemispherical Domed tank runs the import
 // half only (see cadGate1DomedTank).
 #include "unit.h"
+#include "cad/importjob.h"
 #include "cad/meshreaders.h"
 #include "cad/recognise.h"
 #include "fluid/constraintrole.h"
@@ -18,6 +19,7 @@
 #include "fluid/units.h"
 #include "fluid/vecmath.h"
 #include "authoring/testauthorids.h"
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QProcess>
@@ -279,6 +281,7 @@ struct GateCase {
     FeatureKind kind;
     int planes, cylinders, spheres;
     bool generate = true;   // false: import, recognise and convert only
+    bool step = false;      // the wall through evolver-cadimport as STEP (exact faces)
 };
 
 void runGate(Unit &u, const GateCase &g)
@@ -309,21 +312,74 @@ void runGate(Unit &u, const GateCase &g)
     const QString gateDir = (g.generate ? qEnvironmentVariable("EVOLVER_CAD_GATE_DIR", scratch.path()) : scratch.path()) + "/" + g.tag;
     QDir().mkpath(gateDir);
     const QDir dir(gateDir);
-    const QString stl = dir.filePath(g.tag + "-wall.stl");
-    {
-        QFile f(stl);
-        u.check(f.open(QIODevice::WriteOnly) && f.write(asciiStl(wallTriangles(*wall, perUnit))) > 84, "wall STL written");
+    std::optional<Cad::TriMesh> mesh;
+    QVector<Cad::RefFace> faces;
+    if (g.step) {
+        // STEP half: the helper writes the wall as an exact B-rep cup and imports it.
+        const QString helper = QDir(QCoreApplication::applicationDirPath()).filePath("evolver-cadimport.exe");
+        if (!QFile::exists(helper)) {
+            QTextStream(stdout) << "NOT RUN G-CAD1 " << g.tag << ": evolver-cadimport is not beside the unit executable\n";
+            return;
+        }
+        QVector<const Face *> cylinders, planes;
+        for (const auto &f : wall->faces)
+            (f.surface.type == SurfaceType::Cylinder ? cylinders : planes) << &f;
+        u.check(cylinders.size() == 2 && planes.size() == 3, g.tag + ": the wall is a cup (2 cylinders, 3 planes)");
+        if (cylinders.size() != 2 || planes.size() != 3)
+            return;
+        if (cylinders[0]->surface.radius > cylinders[1]->surface.radius)
+            std::swap(cylinders[0], cylinders[1]);
+        const Vec3 a = unit(cylinders[1]->surface.axis), p0 = cylinders[1]->surface.point;
+        QVector<double> s;
+        for (const auto *f : planes) {
+            Vec3 c;
+            for (const auto &q : f->loops[0].points)
+                c = c + q;
+            s << dot(c * (1.0 / f->loops[0].points.size()) - p0, a);
+        }
+        std::sort(s.begin(), s.end());
+        // The open end is the ring plane, farther from the floor than the outer bottom.
+        const bool up = std::fabs(s[2] - s[1]) < std::fabs(s[1] - s[0]) ? false : true;
+        const double bottom = up ? s[0] : s[2], floorAt = s[1], top = up ? s[2] : s[0];
+        const Vec3 axis = a * (up ? 1 : -1), base = p0 + a * bottom;
+        const QString step = dir.filePath(g.tag + "-wall.step");
+        const auto mm = [](double si) { return QString::number(si * 1e3, 'g', 17); };
+        QProcess make;
+        make.setStandardOutputFile(QProcess::nullDevice());
+        make.start(helper, {"--make-cup", step, mm(base.x), mm(base.y), mm(base.z), QString::number(axis.x, 'g', 17), QString::number(axis.y, 'g', 17),
+                            QString::number(axis.z, 'g', 17), mm(cylinders[0]->surface.radius), mm(cylinders[1]->surface.radius),
+                            mm(std::fabs(top - bottom)), mm(std::fabs(floorAt - bottom))});
+        u.check(make.waitForFinished(120000) && make.exitCode() == 0, g.tag + ": the helper writes the wall as STEP");
+        Cad::ImportJob::Request request;
+        request.path = step;
+        request.heal = true;
+        const auto data = Cad::importWithHelper(helper, {}, request, 120000, {}, {}, &why);
+        u.check(data.has_value(), g.tag + ": the wall STEP imports: " + why);
+        if (!data)
+            return;
+        bool exact = true;
+        for (const auto &f : data->faces)
+            exact = exact && f.exact && f.residual == 0;
+        u.check(exact && data->report.watertight, g.tag + ": every STEP face is exact and the mesh is closed");
+        mesh = data->mesh;
+        faces = data->faces;
+    } else {
+        const QString stl = dir.filePath(g.tag + "-wall.stl");
+        {
+            QFile f(stl);
+            u.check(f.open(QIODevice::WriteOnly) && f.write(asciiStl(wallTriangles(*wall, perUnit))) > 84, "wall STL written");
+        }
+        QString format;
+        mesh = Cad::readMesh(stl, {}, &format, &why);
+        u.check(mesh.has_value() && format == "stl", "wall STL reads: " + why);
+        if (!mesh)
+            return;
+        const auto report = Cad::heal(*mesh, 1e-9, true);
+        u.check(report.watertight && report.components == 1, "wall mesh is one closed body");
+        for (auto &p : mesh->v)
+            p = p * perUnit;
+        faces = Cad::recognise(*mesh, {});
     }
-    QString format;
-    auto mesh = Cad::readMesh(stl, {}, &format, &why);
-    u.check(mesh.has_value() && format == "stl", "wall STL reads: " + why);
-    if (!mesh)
-        return;
-    const auto report = Cad::heal(*mesh, 1e-9, true);
-    u.check(report.watertight && report.components == 1, "wall mesh is one closed body");
-    for (auto &p : mesh->v)
-        p = p * perUnit;
-    const auto faces = Cad::recognise(*mesh, {});
     int planes = 0, cylinders = 0, spheres = 0;
     for (const auto &f : faces) {
         planes += f.surface.type == SurfaceType::Plane;
@@ -342,6 +398,10 @@ void runGate(Unit &u, const GateCase &g)
             for (const auto &p : l.points)
                 if (!onFaceSurface(p, f, 1e-6))
                     return false;
+        // Exact STEP faces: no two wall faces share a surface, and the B-rep
+        // mesh samples the circles differently, so the surface decides.
+        if (g.step)
+            return f.surface.type == SurfaceType::Plane ? r.loops.size() == f.loops.size() : std::fabs(r.surface.radius - f.surface.radius) < 1e-9;
         if (f.surface.type == SurfaceType::Plane) {
             Vec3 c;
             for (const auto &p : r.loops[0].points) c = c + p;
@@ -454,6 +514,13 @@ void runGate(Unit &u, const GateCase &g)
 UNIT_SUITE(cadGate1CylinderTank)
 {
     runGate(u, {"cylinder-tank", [](QString *why) { return loadTemplate(":/fluid/templates/09-tank-ring.fe", why); }, FeatureKind::CylinderTank, 3, 2, 0});
+}
+
+// STEP half (D-259 Task 12): the same wall as an exact B-rep through the helper.
+UNIT_SUITE(cadGate1CylinderTankStep)
+{
+    runGate(u, {"cylinder-tank-step", [](QString *why) { return loadTemplate(":/fluid/templates/09-tank-ring.fe", why); }, FeatureKind::CylinderTank, 3, 2, 0,
+                true, true});
 }
 
 // The Domed tank of tests/test_tankphysics.cpp with hemispherical domes (a

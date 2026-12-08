@@ -1,0 +1,7 @@
+D-259 Tasks 11-12: OCCT 7.8.1 helper, STEP and IGES import
+Windows 11, OCCT 7.8.1 built with MinGW-w64 GCC 13.1.0 (gui/README.md "CAD import component"), tree build-cad, 2026-12-07.
+Helper: evolver-cadimport builds with no warnings; --make-fixtures repeats byte for byte.
+Unit: cadHelperFixtures 23 passed (vessel STEP and IGES exact: lid z 160, shell R 60, knuckle 48/12, dish R 120); cadHelperStub 8 passed (exit codes 2, 3, 4, other, no cache, timeout, cancel, no helper).
+Gate G-CAD1 STEP half: cadGate1CylinderTankStep 12 passed; g 200 energy and volume relative 0 (g-cad1/cylinder-tank-step).
+Full gui-unit: 363 suites, 11505 passed, 0 failed.
+Route --verify-cad-import (real window off the desktop, 100% and QT_SCALE_FACTOR 2): RESULT PASS, 0 FAIL, including vessel.step through the helper.

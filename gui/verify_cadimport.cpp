@@ -130,10 +130,15 @@ int verifyCadImport(Shell &shell, Engine &engine, const QString &directory)
     };
 
     struct Fixture { QString file, units; int triangles; bool closed; };
-    const QVector<Fixture> fixtures{
+    QVector<Fixture> fixtures{
         {"cylinder-ascii.stl", "mm", -1, true}, {"vessel-binary.stl", "mm", -1, true},
         {"cylinder.obj", "mm", -1, true}, {"cylinder.ply", "mm", -1, true},
         {"open-box-ascii.stl", "mm", -1, false}};
+    // D-259 Task 12: STEP through evolver-cadimport when it is installed.
+    if (Cad::cadHelperPath().isEmpty())
+        log << "SKIP vessel.step: evolver-cadimport is not beside evolver-gui\n";
+    else
+        fixtures << Fixture{"vessel.step", "mm", -1, true};
     int imported = 0;
     for (const auto &f : fixtures) {
         const QString path = work.filePath(f.file);
@@ -175,6 +180,12 @@ int verifyCadImport(Shell &shell, Engine &engine, const QString &directory)
             check(referenceTriangles(r.id) > 0, f.file + " draws metal reference triangles");
             const auto *data = Cad::referenceData(shell, r);
             check(data && !data->faces.isEmpty(), f.file + " cache carries " + QString::number(data ? data->faces.size() : 0) + " recognised faces");
+            if (f.file.endsWith(".step")) {
+                bool exact = data && data->faces.size() == 4;
+                for (int i = 0; data && i < data->faces.size(); ++i)
+                    exact = exact && data->faces[i].exact && data->faces[i].residual == 0;
+                check(exact, f.file + ": four exact faces (lid, shell, knuckle, dish) with residual 0");
+            }
             ++imported;
         }
     }

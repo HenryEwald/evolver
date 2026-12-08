@@ -2,7 +2,12 @@
 #include "recognise.h"
 #include "meshreaders.h"
 #include "../fluid/vecmath.h"
+#include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QProcess>
+#include <QTemporaryDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QPointer>
@@ -84,6 +89,104 @@ std::optional<RefData> importMesh(const ImportJob::Request &request, const std::
     if (report)
         report(100, "Done");
     return d;
+}
+
+QString cadHelperPath()
+{
+    const QString forced = qEnvironmentVariable("EVOLVER_CADIMPORT");
+    if (!forced.isEmpty())
+        return QFileInfo(forced).isExecutable() ? forced : QString();
+    const QString beside = QDir(QCoreApplication::applicationDirPath()).filePath(
+#ifdef Q_OS_WIN
+        "evolver-cadimport.exe"
+#else
+        "evolver-cadimport"
+#endif
+    );
+    return QFileInfo(beside).isExecutable() ? beside : QString();
+}
+
+QString helperExitMessage(int code, const QString &stderrText)
+{
+    QString detail;
+    const auto lines = stderrText.trimmed().split('\n', Qt::SkipEmptyParts);
+    if (!lines.isEmpty())
+        detail = " (" + lines.last().trimmed() + ")";
+    switch (code) {
+    case 0: return {};
+    case 2: return "The file cannot be read as STEP or IGES" + detail;
+    case 3: return "The file has no solids or shells" + detail;
+    case 4: return "The CAD import component failed" + detail;
+    default: return QString("The CAD import component stopped with code %1").arg(code) + detail;
+    }
+}
+
+std::optional<RefData> importWithHelper(const QString &program, const QStringList &prefix, const ImportJob::Request &request, int timeoutMs,
+                                        const std::function<bool()> &cancelled,
+                                        const std::function<void(int, const QString &)> &report, QString *error)
+{
+    const auto fail = [&](const QString &why) -> std::optional<RefData> {
+        if (error)
+            *error = why;
+        return std::nullopt;
+    };
+    if (program.isEmpty())
+        return fail("STEP and IGES need the CAD import component (evolver-cadimport), which is not installed.");
+    QTemporaryDir folder;
+    if (!folder.isValid())
+        return fail("Cannot create a temporary folder for the CAD import");
+    const QString out = folder.filePath("part.evref");
+    QStringList arguments = prefix;
+    arguments << "--in" << request.path << "--out" << out << "--accuracy" << QString::number(request.accuracy, 'g', 9);
+    if (request.heal)
+        arguments << "--heal";
+    if (report)
+        report(5, "Reading with the CAD import component");
+    QProcess helper;
+    helper.setProcessChannelMode(QProcess::SeparateChannels);
+    helper.setStandardOutputFile(QProcess::nullDevice());   // OCCT's progress text
+    helper.start(program, arguments);
+    if (!helper.waitForStarted(10000))
+        return fail("The CAD import component did not start: " + helper.errorString());
+    QElapsedTimer clock;
+    clock.start();
+    QByteArray errors;
+    while (!helper.waitForFinished(100)) {
+        errors += helper.readAllStandardError();
+        if (cancelled && cancelled()) {
+            helper.kill();
+            helper.waitForFinished(5000);
+            return fail("Cancelled");
+        }
+        if (clock.elapsed() > timeoutMs) {
+            helper.kill();
+            helper.waitForFinished(5000);
+            return fail(QString("The CAD import took longer than %1 s and was stopped").arg(timeoutMs / 1000));
+        }
+        if (helper.state() == QProcess::NotRunning)
+            break;
+    }
+    errors += helper.readAllStandardError();
+    if (helper.exitStatus() != QProcess::NormalExit)
+        return fail("The CAD import component stopped unexpectedly");
+    if (helper.exitCode() != 0)
+        return fail(helperExitMessage(helper.exitCode(), QString::fromLocal8Bit(errors)));
+    if (report)
+        report(90, "Reading the cache");
+    QString why;
+    auto data = readCache(out, &why);
+    if (!data)
+        return fail("The CAD import component wrote no usable cache: " + why);
+    if (report)
+        report(100, "Done");
+    return data;
+}
+
+void ImportJob::startHelper(const QString &program, const QStringList &prefix, const Request &request, int timeoutMs)
+{
+    run([program, prefix, request, timeoutMs](const std::function<bool()> &cancelled, const std::function<void(int, const QString &)> &report, QString *why) {
+        return importWithHelper(program, prefix, request, timeoutMs, cancelled, report, why);
+    });
 }
 
 ImportJob::ImportJob(QObject *parent) : QObject(parent) { qRegisterMetaType<Cad::RefData>(); }

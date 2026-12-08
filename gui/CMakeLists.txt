@@ -203,7 +203,7 @@ target_sources(evolver-gui-unit PRIVATE cad/trimesh.cpp cad/meshreaders.cpp test
 target_sources(evolver-gui-unit PRIVATE cad/dxfreader.cpp tests/test_dxfreader.cpp)
 qt6_wrap_cpp(EVOLVER_CAD_MOC cad/importjob.h)
 target_sources(evolver-gui-unit PRIVATE cad/refcache.cpp cad/importjob.cpp ${EVOLVER_CAD_MOC} tests/test_refcache.cpp)
-file(GLOB EVOLVER_CAD_FIXTURES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/cad/*.stl tests/data/cad/*.obj tests/data/cad/*.ply tests/data/cad/*.dxf)
+file(GLOB EVOLVER_CAD_FIXTURES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/cad/*.stl tests/data/cad/*.obj tests/data/cad/*.ply tests/data/cad/*.dxf tests/data/cad/*.step tests/data/cad/*.igs)
 qt_add_resources(evolver-gui-unit cad-fixtures-unit PREFIX "/" BASE tests/data FILES ${EVOLVER_CAD_FIXTURES})
 # D-259 Task 5: Import dialog, reference bodies in the Design workspace, route.
 target_sources(evolver-gui-unit PRIVATE cad/refplacement.cpp tests/test_refplacement.cpp)
@@ -229,6 +229,11 @@ target_sources(evolver-gui PRIVATE cad/section.cpp)
 # D-259 Task 15: curve fitting and Section to sketch.
 target_sources(evolver-gui-unit PRIVATE cad/curvefit.cpp tests/test_curvefit.cpp)
 target_sources(evolver-gui PRIVATE cad/curvefit.cpp verify_cadsection.cpp)
+# D-259 Tasks 11-12: the optional STEP and IGES helper (OCCT only there).
+if (EVOLVER_WITH_OCCT)
+  add_subdirectory(cad/occt)
+endif ()
+target_sources(evolver-gui-unit PRIVATE tests/test_cadhelper.cpp)
 # D-259 Task 16: imported edges and silhouettes for Project.
 target_sources(evolver-gui-unit PRIVATE cad/projectedges.cpp tests/test_projectedges.cpp)
 target_sources(evolver-gui PRIVATE cad/projectedges.cpp)

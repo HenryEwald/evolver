@@ -970,6 +970,61 @@ The normal CLI defaults remain `EVOLVER_BUILD_CLI=ON`, `EVOLVER_BUILD_GUI=OFF`;
 no Qt search occurs in that configuration. Use the phase-02 engine commands in
 `../planning/gui/validation.md` and a separate native/WSL build directory.
 
+## CAD import component (D-259)
+
+STEP and IGES import runs in `evolver-cadimport.exe`, an optional helper
+linked against OpenCASCADE (OCCT) **7.8.1** (LGPL-2.1 with the OCCT
+exception). The GUI never links OCCT; it starts the helper by `QProcess`
+when it lies beside `evolver-gui.exe`, and lists STEP and IGES as "needs the
+CAD import component" otherwise. STL, OBJ, PLY and DXF need no helper.
+
+OCCT is built from source with the same pinned MinGW-w64 GCC 13.1.0 as the
+GUI (validated 2026-12-07). Source: the `V7_8_1` tag archive,
+`https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V7_8_1.tar.gz`
+(SHA-256 `7321af48c34dc253bf8aae3f0430e8cb10976961d534d8509e72516978aa82f5`),
+unpacked to `C:/occt/OCCT-7_8_1`. Ninja is not needed; MinGW Makefiles work.
+OCCT's top-level `cmake_minimum_required` is older than CMake 4 accepts,
+hence the policy minimum. In Git Bash:
+
+```sh
+export PATH="/c/Qt/Tools/mingw1310_64/bin:$PATH"
+cmake -S C:/occt/OCCT-7_8_1 -B C:/occt/build-7.8.1 -G "MinGW Makefiles" \
+  "-DCMAKE_BUILD_TYPE=Release" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" \
+  "-DCMAKE_C_COMPILER=C:/Qt/Tools/mingw1310_64/bin/gcc.exe" \
+  "-DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1310_64/bin/g++.exe" \
+  "-DCMAKE_MAKE_PROGRAM=C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe" \
+  "-DINSTALL_DIR=C:/occt/7.8.1-mingw1310" "-DBUILD_LIBRARY_TYPE=Shared" \
+  "-DBUILD_MODULE_FoundationClasses=ON" "-DBUILD_MODULE_ModelingData=ON" \
+  "-DBUILD_MODULE_ModelingAlgorithms=ON" "-DBUILD_MODULE_DataExchange=ON" \
+  "-DBUILD_MODULE_Visualization=OFF" "-DBUILD_MODULE_ApplicationFramework=OFF" \
+  "-DBUILD_MODULE_Draw=OFF" "-DBUILD_DOC_Overview=OFF" \
+  "-DUSE_FREETYPE=OFF" "-DUSE_TCL=OFF" "-DUSE_TK=OFF" "-DUSE_OPENGL=OFF" "-DUSE_GLES2=OFF" \
+  "-DUSE_FREEIMAGE=OFF" "-DUSE_RAPIDJSON=OFF" "-DUSE_DRACO=OFF" "-DUSE_TBB=OFF" "-DUSE_VTK=OFF"
+cmake --build C:/occt/build-7.8.1 --parallel 16
+cmake --install C:/occt/build-7.8.1
+```
+
+No third-party libraries are used. The install holds the headers in
+`inc/`, the DLLs in `win64/gcc/bin/` and the CMake package in `cmake/`.
+Then configure the GUI tree with the helper (root option
+`EVOLVER_WITH_OCCT`, default OFF):
+
+```powershell
+cmake -S . -B build-gui "-DEVOLVER_WITH_OCCT=ON" "-DOpenCASCADE_DIR=C:/occt/7.8.1-mingw1310/cmake"
+cmake --build build-gui --target evolver-cadimport --parallel 2
+```
+
+The build copies the OCCT DLLs the helper loads (the `libTK*.dll` of its
+runtime set, never a Qt DLL) beside it in `build-gui/gui/bin/`.
+`evolver-cadimport --in FILE --out FILE.evref [--accuracy MM] [--heal]`
+writes the reference cache; exit codes 0 success, 1 usage, 2 unreadable,
+3 no solids or shells, 4 internal error, with the message on stderr.
+`--make-fixtures DIR` rewrites `gui/tests/data/cad/vessel.step`,
+`vessel.igs`, `cylinder.step` and `plate-with-hole.step` byte for byte (fixed
+header dates). The unit suites `cadHelperFixtures` and
+`cadGate1CylinderTankStep` run the helper when it is beside
+`evolver-gui-unit.exe` and report a skip otherwise.
+
 ## Interaction and real-window verification
 
 Drag a dock title to move it, double-click to float, close/reopen via Window,

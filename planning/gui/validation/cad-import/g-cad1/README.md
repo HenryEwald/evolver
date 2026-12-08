@@ -51,3 +51,17 @@ face) and converts it. Not run further:
   that path, and a drop on a dome is refused for the DomedTank itself
   ("no support"). The engine half needs containment by a closed set of
   Patch faces, which is outside Task 8.
+
+## STEP half (D-259 Task 12, Windows pinned kit): PASS
+
+`cylinder-tank-step/`, produced on 2026-12-07 by suite
+`cadGate1CylinderTankStep` with the TDM-GCC 10.3 CLI `bin/evolver.exe`:
+
+- `cylinder-tank-step-wall.step`: the same wall written by
+  `evolver-cadimport --make-cup` as an exact B-rep (solid cylinder less the
+  bore), millimetres.
+- Import through the helper: 5 exact faces (3 planes, 2 cylinders),
+  residual 0, closed mesh. Each template face is matched by its surface.
+- Constraint blocks equal after normalisation; `g 200` energy
+  1.6069301164361482 and body volume 0.6 agree with the template run
+  exactly (relative 0). `g-cad1-summary.txt` has the numbers.
