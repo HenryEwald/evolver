@@ -223,6 +223,9 @@ target_sources(evolver-gui PRIVATE cad/faceselect.cpp cad/facespanel.cpp verify_
 # D-259 Task 10: Convert face and Fit as (fluid/faceconvert.cpp backs CommandKind::ConvertFace).
 target_sources(evolver-gui-unit PRIVATE fluid/faceconvert.cpp tests/test_faceconvert.cpp)
 target_sources(evolver-gui PRIVATE fluid/faceconvert.cpp)
+# D-259 Task 28: re-import review, links and the --verify-cad-reimport route.
+target_sources(evolver-gui-unit PRIVATE cad/reimport.cpp tests/test_reimport.cpp)
+target_sources(evolver-gui PRIVATE cad/reimport.cpp verify_cadreimport.cpp)
 # D-259 Task 14: plane sections of reference meshes.
 target_sources(evolver-gui-unit PRIVATE cad/section.cpp tests/test_section.cpp)
 target_sources(evolver-gui PRIVATE cad/section.cpp)

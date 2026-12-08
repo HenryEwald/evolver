@@ -1,6 +1,8 @@
 #include "cadshell.h"
 #include "facespanel.h"
 #include "importdialog.h"
+#include "importjob.h"
+#include "reimport.h"
 #include "projectedges.h"
 #include "refplacement.h"
 #include "../shell.h"
@@ -12,7 +14,18 @@
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QCheckBox>
+#include <QDateTime>
+#include <QDialog>
 #include <QFileDialog>
+#include <QFileSystemWatcher>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QVBoxLayout>
 #include <QFileInfo>
 #include <QMenu>
 #include <QMimeData>
@@ -245,10 +258,15 @@ void addBrowserRows(Shell &shell, QTreeWidget *tree)
         item->setIcon(0, Theme::icon("ev-reference"));
         item->setCheckState(0, r.hidden ? Qt::Unchecked : Qt::Checked);
         const bool cached = !resolveCache(shell, r).isEmpty();
-        item->setToolTip(0, r.source.path + (cached ? QString() : "\nThe reference cache is missing; re-import the file"));
+        const bool present = QFileInfo(sourceFile(shell, r)).isFile();
+        item->setToolTip(0, r.source.path + (cached ? QString() : "\nThe reference cache is missing; re-import the file")
+                                + (present ? QString() : "\nThe source file is missing; the cached tessellation is shown (Relink... in the context menu)"));
+        if (!present)
+            item->setText(0, r.name + " (missing)");
         if (r.id == shell.designSelection)
             tree->setCurrentItem(item);
     }
+    watchReferences(shell);
 }
 
 bool referenceItemChanged(Shell &shell, QTreeWidgetItem *item)
@@ -276,9 +294,33 @@ bool referenceContextMenu(Shell &shell, QTreeWidget *tree, QTreeWidgetItem *item
     QMenu menu;
     auto show = menu.addAction(r->hidden ? "Show" : "Hide");
     show->setObjectName("referenceShowHide");
+    // D-259 Task 28: Re-import, Unlink, and Relink for a moved or missing file.
+    const bool present = QFileInfo(sourceFile(shell, *r)).isFile();
+    auto reimport = menu.addAction("Re-import...");
+    reimport->setObjectName("referenceReimport");
+    reimport->setEnabled(present);
+    auto relink = menu.addAction(present ? "Relink..." : "Relink missing file...");
+    relink->setObjectName("referenceRelink");
+    auto unlink = menu.addAction("Unlink converted features");
+    unlink->setObjectName("referenceUnlink");
     auto remove = menu.addAction("Remove");
     remove->setObjectName("referenceRemove");
     const auto chosen = menu.exec(tree->mapToGlobal(pos));
+    if (chosen == reimport) {
+        openReimportReview(shell, id);
+        return true;
+    }
+    if (chosen == relink) {
+        const QString path = QFileDialog::getOpenFileName(&shell, "Relink " + r->name, QFileInfo(sourceFile(shell, *r)).absolutePath());
+        QString why;
+        if (!path.isEmpty() && !relinkReference(shell, id, path, &why))
+            shell.notify("Relink failed: " + why);
+        return true;
+    }
+    if (chosen == unlink) {
+        unlinkReferenceFeatures(shell, id);
+        return true;
+    }
     auto after = shell.design;
     if (chosen == show) {
         for (auto &x : after.references)
@@ -403,5 +445,310 @@ void setDeviationMap(Shell &shell, const Fluid::Id &reference, const QVector<dou
     else
         deviationMaps()[reference] = {perVertex, limit};
     shell.renderDesign();
+}
+
+// D-259 Task 28: re-import and links.
+namespace {
+struct SourceState { qint64 size = -1; QDateTime modified; QString sha256; };
+QHash<QString, SourceState> &sourceStates()
+{
+    static QHash<QString, SourceState> states;
+    return states;
+}
+// Hashes Ignore has dismissed, per reference.
+QHash<QString, QString> &ignoredHashes()
+{
+    static QHash<QString, QString> ignored;
+    return ignored;
+}
+// The source file's SHA-256, recomputed only when its size or time changes.
+QString currentSha(const QString &path)
+{
+    const QFileInfo info(path);
+    if (!info.isFile())
+        return {};
+    auto &state = sourceStates()[path];
+    if (state.size != info.size() || state.modified != info.lastModified() || state.sha256.isEmpty())
+        state = {info.size(), info.lastModified(), fileSha256(path)};
+    return state.sha256;
+}
+void showBanner(Shell &shell, const QStringList &changed)
+{
+    if (!shell.viewport)
+        return;
+    auto banner = shell.viewport->findChild<QFrame *>("referenceBanner");
+    if (changed.isEmpty()) {
+        if (banner)
+            banner->hide();
+        return;
+    }
+    if (!banner) {
+        banner = new QFrame(shell.viewport);
+        banner->setObjectName("referenceBanner");
+        banner->setFrameShape(QFrame::StyledPanel);
+        banner->setAutoFillBackground(true);
+        auto line = new QHBoxLayout(banner);
+        line->setContentsMargins(12, 6, 8, 6);
+        auto text = new QLabel(banner);
+        text->setObjectName("referenceBannerText");
+        line->addWidget(text, 1);
+        auto review = new QPushButton("Review", banner);
+        review->setObjectName("referenceBannerReview");
+        Theme::setRole(review, "primary");
+        auto ignore = new QPushButton("Ignore", banner);
+        ignore->setObjectName("referenceBannerIgnore");
+        Theme::setRole(ignore, "command");
+        line->addWidget(review);
+        line->addWidget(ignore);
+        QObject::connect(review, &QPushButton::clicked, &shell, [&shell, banner] {
+            const QString id = banner->property("reference").toString();
+            if (!id.isEmpty())
+                openReimportReview(shell, id);
+        });
+        QObject::connect(ignore, &QPushButton::clicked, &shell, [&shell, banner] {
+            for (const auto &id : banner->property("references").toStringList())
+                if (const auto *r = shell.design.reference(id))
+                    ignoredHashes()[id] = currentSha(sourceFile(shell, *r));
+            banner->hide();
+        });
+    }
+    QPalette palette = banner->palette();
+    palette.setColor(QPalette::Window, Theme::tokens(Theme::current()).raised);
+    banner->setPalette(palette);
+    const auto *r = shell.design.reference(changed.first());
+    int linked = 0;
+    for (const auto &f : shell.design.features)
+        linked += changed.contains(f.link.reference);
+    QString text = (r ? QFileInfo(r->source.path).fileName() : QString("A reference")) + " changed on disk.";
+    if (changed.size() > 1)
+        text = QString("%1 reference files changed on disk.").arg(changed.size());
+    text += QString(" %1 linked feature%2.").arg(linked).arg(linked == 1 ? "" : "s");
+    banner->findChild<QLabel *>("referenceBannerText")->setText(text);
+    banner->setProperty("reference", changed.first());
+    banner->setProperty("references", changed);
+    banner->adjustSize();
+    banner->move(std::max(8, (shell.viewport->width() - banner->width()) / 2), 8);
+    banner->show();
+    banner->raise();
+}
+void checkSoon(Shell &shell)
+{
+    auto timer = shell.findChild<QTimer *>("referenceCheckTimer");
+    if (!timer) {
+        timer = new QTimer(&shell);
+        timer->setObjectName("referenceCheckTimer");
+        timer->setSingleShot(true);
+        timer->setInterval(300);
+        QObject::connect(timer, &QTimer::timeout, &shell, [&shell] { showBanner(shell, changedReferences(shell)); });
+    }
+    timer->start();
+}
+}
+
+QString sourceFile(const Shell &shell, const Fluid::ReferenceBody &r)
+{
+    if (QDir::isAbsolutePath(r.source.path) || shell.designPath.isEmpty())
+        return QFileInfo(r.source.path).absoluteFilePath();
+    return QFileInfo(shell.designPath).absoluteDir().absoluteFilePath(r.source.path);
+}
+
+QStringList changedReferences(Shell &shell)
+{
+    QStringList out;
+    for (const auto &r : shell.design.references) {
+        const QString sha = currentSha(sourceFile(shell, r));
+        if (!sha.isEmpty() && !r.source.sha256.isEmpty() && sha != r.source.sha256 && ignoredHashes().value(r.id) != sha)
+            out << r.id;
+    }
+    return out;
+}
+
+void watchReferences(Shell &shell)
+{
+    auto watcher = shell.findChild<QFileSystemWatcher *>("referenceWatcher");
+    if (!watcher) {
+        watcher = new QFileSystemWatcher(&shell);
+        watcher->setObjectName("referenceWatcher");
+        QObject::connect(watcher, &QFileSystemWatcher::fileChanged, &shell, [&shell, watcher](const QString &path) {
+            // Editors often replace the file; watch the new one.
+            if (QFileInfo(path).isFile() && !watcher->files().contains(path))
+                watcher->addPath(path);
+            checkSoon(shell);
+        });
+    }
+    QStringList wanted;
+    for (const auto &r : shell.design.references) {
+        const QString path = sourceFile(shell, r);
+        if (QFileInfo(path).isFile())
+            wanted << path;
+    }
+    const QStringList watched = watcher->files();
+    for (const auto &path : watched)
+        if (!wanted.contains(path))
+            watcher->removePath(path);
+    for (const auto &path : wanted)
+        if (!watched.contains(path))
+            watcher->addPath(path);
+    checkSoon(shell);   // also covers a design just opened
+}
+
+bool relinkReference(Shell &shell, const Fluid::Id &id, const QString &path, QString *why)
+{
+    const auto *r = shell.design.reference(id);
+    if (!r || !QFileInfo(path).isFile()) {
+        if (why)
+            *why = r ? "the file does not exist" : "no such reference";
+        return false;
+    }
+    auto after = shell.design;
+    for (auto &x : after.references)
+        if (x.id == id)
+            x.source.path = sourcePathForDesign(shell, QFileInfo(path).absoluteFilePath());
+    shell.applyDesignEdit(after, "Relink " + r->name);
+    return true;
+}
+
+bool unlinkReferenceFeatures(Shell &shell, const Fluid::Id &id)
+{
+    const auto after = unlinkReference(shell.design, id);
+    if (after.serialize() == shell.design.serialize())
+        return false;
+    shell.applyDesignEdit(after, "Unlink converted features");
+    return true;
+}
+
+QDialog *openReimportReview(Shell &shell, const Fluid::Id &id)
+{
+    const auto *r = shell.design.reference(id);
+    const RefData *before = r ? referenceData(shell, *r) : nullptr;
+    if (!r || !before) {
+        shell.notify("The reference cache is missing; Re-import needs it to compare the faces.");
+        return nullptr;
+    }
+    const QString path = sourceFile(shell, *r);
+    auto dialog = new QDialog(&shell);
+    dialog->setObjectName("reimportReview");
+    dialog->setWindowTitle("Re-import " + QFileInfo(path).fileName());
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    auto column = new QVBoxLayout(dialog);
+    auto status = new QLabel("Reading " + QFileInfo(path).fileName() + "...", dialog);
+    status->setObjectName("reimportStatus");
+    status->setWordWrap(true);
+    column->addWidget(status);
+    auto table = new QTableWidget(0, 4, dialog);
+    table->setObjectName("reimportTable");
+    table->setHorizontalHeaderLabels({"", "Value", "Now", "File"});
+    table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    table->horizontalHeader()->setStretchLastSection(true);
+    table->verticalHeader()->hide();
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    column->addWidget(table, 1);
+    auto notes = new QLabel(dialog);
+    notes->setObjectName("reimportNotes");
+    notes->setWordWrap(true);
+    column->addWidget(notes);
+    auto buttons = new QHBoxLayout;
+    auto apply = new QPushButton("Apply", dialog);
+    apply->setObjectName("reimportApply");
+    apply->setEnabled(false);
+    Theme::setRole(apply, "primary");
+    auto unlink = new QPushButton("Unlink all", dialog);
+    unlink->setObjectName("reimportUnlink");
+    Theme::setRole(unlink, "command");
+    auto cancel = new QPushButton("Cancel", dialog);
+    cancel->setObjectName("reimportCancel");
+    Theme::setRole(cancel, "command");
+    buttons->addStretch(1);
+    buttons->addWidget(apply);
+    buttons->addWidget(unlink);
+    buttons->addWidget(cancel);
+    column->addLayout(buttons);
+    QObject::connect(cancel, &QPushButton::clicked, dialog, &QDialog::reject);
+    QObject::connect(unlink, &QPushButton::clicked, dialog, [&shell, id, dialog] {
+        unlinkReferenceFeatures(shell, id);
+        dialog->accept();
+    });
+    auto job = new ImportJob(dialog);
+    auto review = std::make_shared<ReimportReview>();
+    auto fresh = std::make_shared<RefData>();
+    const auto refresh = [apply, table] {
+        int accepted = 0;
+        for (int i = 0; i < table->rowCount(); ++i)
+            if (auto box = qobject_cast<QCheckBox *>(table->cellWidget(i, 0)))
+                accepted += box->isChecked();
+        apply->setText(accepted ? QString("Apply %1 change%2").arg(accepted).arg(accepted == 1 ? "" : "s") : QString("Update the link"));
+        apply->setEnabled(true);
+    };
+    QObject::connect(job, &ImportJob::finished, dialog, [&shell, id, dialog, status, table, notes, review, fresh, refresh](const RefData &data) {
+        const auto *r = shell.design.reference(id);
+        const RefData *before = r ? referenceData(shell, *r) : nullptr;
+        if (!r || !before) {
+            status->setText("The reference was removed.");
+            return;
+        }
+        *fresh = data;
+        *review = reviewReimport(shell.design, *r, *before, data);
+        status->setText(QString("%1 linked feature%2, %3 value%4 differ%5.")
+                            .arg(review->linked).arg(review->linked == 1 ? "" : "s")
+                            .arg(review->differences).arg(review->differences == 1 ? "" : "s").arg(review->differences == 1 ? "s" : ""));
+        table->setRowCount(review->values.size());
+        for (int i = 0; i < review->values.size(); ++i) {
+            const auto &v = review->values[i];
+            auto box = new QCheckBox(table);
+            box->setObjectName(QString("reimportAccept_%1").arg(i));
+            box->setChecked(v.changed && !v.kept);
+            box->setEnabled(v.changed);
+            box->setAccessibleName("Accept " + v.featureName + " " + v.key);
+            table->setCellWidget(i, 0, box);
+            QObject::connect(box, &QCheckBox::toggled, table, refresh);
+            table->setItem(i, 1, new QTableWidgetItem(v.featureName + "  " + v.key));
+            table->setItem(i, 2, new QTableWidgetItem(v.kept ? v.now + "  (kept)" : v.now));
+            auto file = new QTableWidgetItem(v.file);
+            if (v.changed) {
+                auto font = file->font();
+                font.setBold(true);
+                file->setFont(font);
+                file->setForeground(Theme::tokens(Theme::current()).warning);
+            }
+            table->setItem(i, 3, file);
+        }
+        notes->setText((review->notes + QStringList{"A value edited by hand since import is unchecked and marked kept."}).join(QChar('\n')));
+        refresh();
+    });
+    QObject::connect(job, &ImportJob::failed, dialog, [status](const QString &why) { status->setText("Re-import failed: " + why); });
+    QObject::connect(apply, &QPushButton::clicked, dialog, [&shell, id, dialog, table, review, fresh] {
+        const auto *r = shell.design.reference(id);
+        if (!r)
+            return;
+        QVector<bool> accept;
+        for (int i = 0; i < table->rowCount(); ++i) {
+            auto box = qobject_cast<QCheckBox *>(table->cellWidget(i, 0));
+            accept << (box && box->isChecked());
+        }
+        // A new cache file, so Undo returns to the old one.
+        const QString folder = cacheFolder(shell);
+        const QString file = r->id + "-" + fresh->sha256.left(12) + ".evref";
+        QString why;
+        if (!QDir().mkpath(folder) || !writeCache(folder + "/" + file, *fresh, &why)) {
+            shell.notify("Re-import failed: " + why);
+            return;
+        }
+        loadedCaches().insert(QFileInfo(folder + "/" + file).absoluteFilePath(), std::make_shared<RefData>(*fresh));
+        const QString cache = shell.designPath.isEmpty() ? file : QFileInfo(folder).fileName() + "/" + file;
+        const QString name = QFileInfo(r->source.path).fileName();
+        shell.applyDesignEdit(applyReimport(shell.design, id, *review, accept, fresh->sha256, cache), "Re-import " + name);
+        if (auto banner = shell.viewport ? shell.viewport->findChild<QFrame *>("referenceBanner") : nullptr)
+            banner->hide();
+        dialog->accept();
+    });
+    QObject::connect(dialog, &QDialog::rejected, job, &ImportJob::cancel);
+    const ImportJob::Request request{path, r->source.units.isEmpty() ? QString("mm") : r->source.units, "+z", 0.05, true, true};
+    if (isCadFile(path))
+        job->startHelper(cadHelperPath(), {}, request);
+    else
+        job->start(request);
+    dialog->resize(640, 420);
+    dialog->show();
+    return dialog;
 }
 }

@@ -9,6 +9,7 @@ class Shell;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QWidget;
+class QDialog;
 namespace Cad {
 class ImportDialog;
 struct RefData;
@@ -51,5 +52,22 @@ bool projectReferenceEdges(Shell &, bool silhouette, QString *why);
 // distance from its converted wall, blue at 0 to vermillion at the limit and
 // beyond, until cleared (empty perVertex).
 void setDeviationMap(Shell &, const Fluid::Id &reference, const QVector<double> &perVertex, double limit);
+// D-259 Task 28: re-import and links. The absolute path of a reference's
+// source file (relative paths are beside the saved design).
+QString sourceFile(const Shell &, const Fluid::ReferenceBody &);
+// References whose source exists and hashes differently from the import,
+// excluding hashes dismissed with Ignore.
+QStringList changedReferences(Shell &);
+// Watches the source files (QFileSystemWatcher) and checks the hashes after
+// a change and when a design opens; shows or hides the viewport banner.
+void watchReferences(Shell &);
+// The Re-import review for one reference: reads the file off the GUI thread,
+// lists each linked value (Now, File; kept when edited since import) with a
+// check box, and applies the accepted ones in one Undo step.
+QDialog *openReimportReview(Shell &, const Fluid::Id &);
+// Points the reference at another file (one Undo step); the banner follows.
+bool relinkReference(Shell &, const Fluid::Id &, const QString &path, QString *why);
+// Every converted feature of the reference made plain (one Undo step).
+bool unlinkReferenceFeatures(Shell &, const Fluid::Id &);
 constexpr int ReferenceFace = -3;
 }

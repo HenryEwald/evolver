@@ -1,0 +1,44 @@
+PASS real engine ready
+platform windows renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS real window exposed off desktop
+PASS real graphics context
+PASS workspace switch exists
+PASS Design workspace
+PASS design saved in a scratch folder: 
+PASS vessel fixture written
+PASS vessel reads with its faces
+PASS vessel imported
+PASS the cylinder is recognised; the source is beside the design: vessel.stl
+PASS Convert face: 
+PASS the Patch wall links to the face (R 60 mm)
+PASS design saved
+PASS no banner while the file matches
+PASS vessel rewritten 2 % wider
+PASS the watcher shows the banner
+PASS banner: vessel.stl changed on disk. 1 linked feature.
+PASS whole-window capture banner at scale 2
+PASS Review opens the Re-import review with its rows
+PASS radius 60 -> 61.20000052977867 is checked
+PASS the outline is listed
+status: 1 linked feature, 2 values differ.
+PASS whole-window capture review at scale 2
+PASS Re-import review capture at scale 2
+PASS Apply takes the radius, the new hash and a new cache in one Undo step
+PASS the banner closes
+PASS whole-window capture applied at scale 2
+PASS Undo restores the old hash and the banner returns
+PASS Redo clears it
+PASS vessel rewritten 4 % wider
+PASS the banner returns for the next change
+PASS a hand-edited radius is shown kept and unchecked
+PASS Ignore dismisses this change
+PASS Undo returns the radius to the file's 61.2 mm
+PASS Unlink makes the wall plain
+PASS Undo restores the link
+PASS source renamed
+PASS the Browser marks the reference missing
+PASS the linked wall evaluates: 
+PASS whole-window capture missing at scale 2
+PASS Relink points at the moved file: vessel.stl
+PASS the reference is found again
+RESULT PASS

@@ -1,0 +1,9 @@
+D-259 Task 28: Re-import and links
+Windows 11, pinned kit, tree build-cad, 2026-12-08.
+Route --verify-cad-reimport (real window off the desktop, 100% and QT_SCALE_FACTOR 2): RESULT PASS, 0 FAIL (43 and 42 checks).
+The vessel STL imported beside a saved design, its cylinder converted to a linked Patch wall (R 60 mm).
+The file rewritten 2 % wider: the watcher's banner "vessel.stl changed on disk. 1 linked feature."; the review lists
+radius 60 -> 61.2 (checked) and the outline (moved 1.2); Apply takes both, the new hash and a new cache in one Undo step;
+Undo brings the banner back, Redo clears it. A hand-edited radius shows "kept", unchecked. Ignore dismisses a change.
+Unlink makes the wall plain (Undo restores). A renamed file shows "(missing)" in the Browser; Relink finds it again.
+gui-unit: reimportReview 14 checks.
