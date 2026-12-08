@@ -1,0 +1,10 @@
+D-259 Phase W5: packaging on the final build
+2026-12-08, packaging/windows/stage.ps1 -GuiBuild build-cad (Out build-package-cad, and -NoCad to build-package-nocad),
+after Task 30 (commit 852639c9). Engine and CLI from build-native (TDM-GCC 10.3), unchanged since Task 13.
+Package self-test (evolver-gui --verify-package) run from each staged tree copied to a scratch folder (stage + stage-cad,
+and stage alone), PATH only Windows directories, no EVOLVERPATH, window off the desktop; not installed (plan: no install):
+  with the component: RESULT PASS 25 checks (cad/checks.txt)
+  without:            RESULT PASS 23 checks (nocad/checks.txt)
+New installer hashes in build-with-cad.txt and build-without-cad.txt; they replace Task 13's. The installer itself was not run.
+bin/: evolver-gui.exe, evolver-gui-unit.exe, evolver-mcp.exe and evolver-cadimport.exe match build-cad (cmp); the 25 OCCT
+libTK*.dll in bin/ match build-cad (cmp).

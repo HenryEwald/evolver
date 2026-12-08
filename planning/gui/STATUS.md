@@ -13,8 +13,10 @@ MCP `design_import`, `reference_faces`, `design_convert` and the
 `design_edit` modify op (catalog 1.34.0, `evolver://guide/cad-import`).
 Gates G-CAD1 (STL and STEP), G-CAD2 and G-CAD3 pass on Windows. The CAD
 INSERT and SHAPE groups fold first when the ribbon is narrow. Task 30
-matrix: [checks.txt](validation/cad-import/checks.txt). Open: FIX-002 in
-the fix ledger; Phase W5 package re-stage.
+matrix: [checks.txt](validation/cad-import/checks.txt); Phase W closed,
+package re-staged and self-tested with and without the component
+([w5](validation/cad-import/w5/summary.txt)). Open: FIX-002 and FIX-003 in
+the [fix ledger](fix-ledger.md).
 
 Live agent assist planned (D-258, 2026-12-06). Chat in the Agent dock, agent highlights and callouts, consent-gated interface control with an in-window ghost pointer, Editor and tutorial help, long control help on 0.8 s hover or F1, a fix ledger for broken tools, and refreshed MCP instructions. Plan, mockup and 25 task cards in [agent-assist/](agent-assist/plan.md); ledger in [fix-ledger.md](fix-ledger.md). Not built; next is Task 1.
 

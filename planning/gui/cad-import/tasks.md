@@ -599,6 +599,18 @@ Linux baseline: 28 gui-unit checks fail on Linux at the plan commit
 `fluidZeroVaneEquivalence` and related). They are platform number-formatting
 differences, not card regressions; on Windows the same checks must pass.
 
+Status 2026-12-08: closed. From Task 11 on every card was built and run on
+the Windows pinned kit, so each card's Windows checks ran in its own commit.
+W1: full gui-unit 384 suites, 11661 passed, 0 failed (no Linux baseline
+failures remain; `validation/cad-import/w1`, `checks.txt`). W2: every D-259
+route and the three regression routes pass at 100% and 200%
+(`validation/cad-import/checks.txt`; the ribbon fault found there is fixed in
+852639c9, its route crash is FIX-003). W3: OCCT 7.8.1 helper and fixtures
+(`task-12/summary.txt`). W4: G-CAD1 (STL and STEP halves), G-CAD2 and G-CAD3
+with the TDM-GCC 10.3 CLI and engine (`g-cad1/`, `g-cad2/`, `g-cad3/`). W5:
+package re-staged and self-tested with and without the component
+(`w5/summary.txt`); `bin/` matches build-cad.
+
 ### Task W1: Pinned-kit build and full unit suite
 
 Tier A. Build `evolver-gui`, `evolver-gui-unit` and `evolver-mcp` with the
