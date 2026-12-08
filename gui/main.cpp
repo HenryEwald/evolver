@@ -281,6 +281,7 @@ int main(int argc, char **argv)
         QString verifyCadImportDir;
         QString verifyCadConvertDir;
         QString verifyCadSectionDir;
+        QString verifyDesignBooleansDir;   // D-259 Task 20
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
         QString verifyMotionDir,verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir,verifyTutorialCoachDir,verifyTutorialP5Dir;
@@ -340,6 +341,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-cad-import") verifyCadImportDir = value;
             else if (option == "--verify-cad-convert") verifyCadConvertDir = value;
             else if (option == "--verify-cad-section") verifyCadSectionDir = value;
+            else if (option == "--verify-design-booleans") verifyDesignBooleansDir = value;
             else if (option == "--verify-design-interaction") verifyDesignInteractionDir = value;
             else if (option == "--verify-design-save-follow") verifyDesignSaveFollowDir = value;
             else if (option == "--verify-control-ledger") verifyControlLedgerDir = value;
@@ -565,6 +567,9 @@ int main(int argc, char **argv)
         });
         if (!verifyCadSectionDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyCadSectionDir] {
             app.exit(verifyCadSection(shell, *engine, verifyCadSectionDir));
+        });
+        if (!verifyDesignBooleansDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignBooleansDir] {
+            app.exit(verifyDesignBooleans(shell, *engine, verifyDesignBooleansDir));
         });
         if (!verifyCadConvertDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyCadConvertDir] {
             app.exit(verifyCadConvert(shell, *engine, verifyCadConvertDir));

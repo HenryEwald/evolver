@@ -44,7 +44,8 @@ void Shell::endDesignPreview()
 namespace {
 bool isExpression(const Fluid::CommandField &field)
 {
-    return field.type == Fluid::CommandField::Expression && field.key != "name";
+    // D-259: Target and Up to face hold names, not expressions.
+    return field.type == Fluid::CommandField::Expression && field.key != "name" && field.key != "targets" && field.key != "extent_to";
 }
 }
 
@@ -152,6 +153,35 @@ QString fieldObjectName(const QString &key)
 void CommandDialog::addRow(const Fluid::CommandField &field)
 {
     const QString name = fieldObjectName(field.key);
+    if (field.type == Fluid::CommandField::Choice && field.key == "operation") {
+        // D-259 Task 20: New, Join, Cut, Intersect as a segmented control.
+        auto cell = new QWidget(this);
+        cell->setObjectName(name);
+        auto line = new QHBoxLayout(cell);
+        line->setContentsMargins(0, 0, 0, 0);
+        line->setSpacing(0);
+        for (const auto &choice : field.choices) {
+            auto button = new QPushButton(choice, cell);
+            button->setObjectName("commandOperation_" + choice);
+            button->setCheckable(true);
+            button->setChecked(choice == field.value);
+            button->setAccessibleName("Operation " + choice);
+            Theme::setRole(button, "segment");
+            line->addWidget(button);
+            connect(button, &QPushButton::clicked, this, [this, cell, choice] {
+                for (auto other : cell->findChildren<QPushButton *>())
+                    other->setChecked(other->text() == choice);
+                state.setValue("operation", choice);
+                // Target and the rim rows follow the operation; rebuilt after this click.
+                QMetaObject::invokeMethod(this, [this] {
+                    buildRows();
+                    refresh();
+                }, Qt::QueuedConnection);
+            });
+        }
+        rows->addRow(field.label, cell);
+        return;
+    }
     if (field.type == Fluid::CommandField::Choice) {
         auto box = new QComboBox(this);
         box->setObjectName(name);
@@ -197,7 +227,7 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
                 state.setValue(field.key, box->currentText());
             }
             // The Extent relabels the value row, and Role limits the Extent choices.
-            const bool extent = field.key == "extent" || field.key == "result" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
+            const bool extent = field.key == "extent" || field.key == "result" || field.key == "rim" || (field.key == "role" && findChild<QComboBox *>("commandField_extent"));
             if (axisSource || extent) {
                 const QString key = field.key;
                 QMetaObject::invokeMethod(this, [this, key] {
@@ -262,6 +292,8 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
     const bool optional = field.key == "display_length";
     if (optional)
         input->setPlaceholderText("auto: 4 x profile size");
+    if (field.key == "targets")
+        input->setPlaceholderText("the bodies it touches");
     auto validate = [this, input, error, expression, optional] {
         QString why;
         if (expression && !(optional && input->text().trimmed().isEmpty()))

@@ -201,7 +201,7 @@ QString targetNames(const FluidDesign &d, const QVector<Id> &ids)
 void appendOperation(QVector<Field> &out, const FluidDesign &d, const Feature *e, bool extrude)
 {
     out.append(field("operation", "Operation", operationChoices.value(operationKeys.indexOf(e ? e->operation : QString("new")), "New"), Field::Choice, operationChoices));
-    out.append(field("targets", "Target (blank: the bodies it touches)", e ? targetNames(d, e->targets) : QString()));
+    out.append(field("targets", "Target", e ? targetNames(d, e->targets) : QString()));
     out.append(field("rim", "Hole rim", rimChoices.value(rimKeys.indexOf(e ? e->rim : QString("seal")), "Seal"), Field::Choice, rimChoices));
     out.append(field("bore_angle", "Bore contact angle (degrees)", e ? e->dims.value("bore_angle", "90") : QString("90")));
     if (extrude)

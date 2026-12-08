@@ -1,0 +1,47 @@
+PASS real engine ready
+platform windows renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS real window exposed off desktop
+PASS real graphics context
+PASS workspace switch exists
+PASS Design workspace
+PASS design saved in a scratch folder: 
+PASS DESIGN > CREATE > Extrude opens on the port sketch
+PASS Operation: New, Join, Cut, Intersect; New selected
+PASS New shows no Target or rim rows: 
+PASS field commandField_distance
+PASS whole-window capture extrude-new at scale 2
+PASS New adds a body
+PASS Undo removes it
+PASS Extrude reopens
+PASS segment Join shown
+PASS Join shows Target only: targets
+PASS choice commandField_role offers Wall
+PASS field commandField_distance
+PASS Join merges the wall into the plate: 
+PASS Undo removes the join
+PASS Extrude reopens
+PASS segment Intersect shown
+PASS field commandField_distance
+Intersect: Extrude 2: Intersect refused: the bodies cross; Intersect keeps a target only when it lies inside the tool
+PASS a crossing Intersect is refused with its reason
+PASS the refused Intersect changes nothing
+PASS Extrude reopens
+PASS segment Cut shown
+PASS Cut shows Target and Hole rim: targets,rim
+PASS choice commandField_rim offers Bore as wall
+PASS a bored rim shows its contact angle
+PASS choice commandField_rim offers Pinned edge
+PASS a pinned rim hides it
+PASS field commandField_distance
+PASS whole-window capture extrude-cut-dialog at scale 2
+PASS Cut with a pinned rim holes the plate's two faces in one Undo step: 
+PASS the Cut tool is drawn as a ghost (2066 triangles)
+PASS Undo removes the cut
+PASS Redo restores it
+PASS Checks: 0 issues 
+PASS whole-window capture pinned-port at scale 2
+PASS Generate: 
+PASS the pinned rim is a circular boundary in the datafile
+PASS Preview in a disposable engine: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Apply loads the generated model: Preview accepted. Active simulation unchanged.
+RESULT PASS

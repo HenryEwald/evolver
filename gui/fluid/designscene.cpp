@@ -209,6 +209,32 @@ DesignScene tessellateDesign(const FluidDesign &d, const Theme::Tokens &tokens, 
         }
     }
     auto scene = tessellate(solids, tokens, hidden, selected);
+    // D-259 Task 20: Cut and Intersect tools are no bodies; they show as
+    // translucent ghosts in the operation's colour (Okabe-Ito vermillion for
+    // Cut, bluish green for Intersect), pickable to edit them.
+    for (const auto &f : ordinary.features) {
+        if (f.suppressed || hidden.contains(f.id) || (f.operation != "cut" && f.operation != "intersect"))
+            continue;
+        auto alone = ordinary;
+        for (auto &g : alone.features)
+            if (g.id == f.id)
+                g.operation = "new";
+        QStringList ignored;
+        for (const auto &s : evaluate(alone, &ignored)) {
+            if (s.feature != f.id)
+                continue;
+            const auto ghost = tessellate({s}, tokens, hidden, selected);
+            const QColor colour(f.operation == "cut" ? "#D55E00" : "#009E73");
+            for (auto t : ghost.triangles) {
+                t.rgba[0] = float(colour.redF());
+                t.rgba[1] = float(colour.greenF());
+                t.rgba[2] = float(colour.blueF());
+                t.rgba[3] = 0.45f;
+                scene.triangles << t;
+            }
+            scene.lines += ghost.lines;
+        }
+    }
     if (zero)
         addZeroVanes(scene, *zero, Evaluator(d).value(effectiveUnits(d.units).lengthScale, nullptr).value_or(1), tokens, hidden, selected,
                      scene.triangles.isEmpty() && scene.lines.isEmpty() && scene.pinnedLines.isEmpty());

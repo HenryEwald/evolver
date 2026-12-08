@@ -1,0 +1,8 @@
+D-259 Task 20: Boolean UI and route
+Windows 11, pinned kit, tree build-cad, 2026-12-07.
+Route --verify-design-booleans (real window off the desktop, 100% and QT_SCALE_FACTOR 2): RESULT PASS, 0 FAIL.
+Each operation: New commits a body; Join merges a wall into the plate; a crossing Intersect is refused with its reason and changes nothing;
+Cut with a pinned rim holes the plate in one Undo step, Undo and Redo restore; the tool is a vermillion ghost.
+With a liquid column on the hole: Checks 0 issues; Generate (circular rim boundary), Preview and Apply in the real engine.
+Full gui-unit: 371 suites, 11555 passed; the 2 failures (felint, fetopology) came from a first route run whose Apply
+wrote fe/cube.fe; the file was restored from git, the route now saves its design in a scratch folder, and both suites pass.

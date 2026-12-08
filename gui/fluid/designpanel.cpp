@@ -639,7 +639,7 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
         const auto f=shown.feature(t.feature);
         if(!f)
             continue;
-        if(f->role!=Fluid::Role::Liquid&&f->role!=Fluid::Role::Gas)
+        if((f->role!=Fluid::Role::Liquid&&f->role!=Fluid::Role::Gas)||f->operation=="cut"||f->operation=="intersect")   // D-259: tool ghosts keep their colour
             continue;
         // Zero-vane closed-crossing caps (face -2) keep their amber tint (D-207).
         if(t.feature==designSelection||t.face==-2)
