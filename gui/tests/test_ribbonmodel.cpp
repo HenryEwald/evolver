@@ -34,7 +34,7 @@ UNIT_SUITE(ribbonModel)
     QStringList designGroups;
     for (const RibbonGroup &group : tabs[0].groups)
         designGroups << group.name;
-    u.check(designGroups == QStringList({"CREATE", "INSERT", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}), "DESIGN groups in order");
+    u.check(designGroups == QStringList({"CREATE", "INSERT", "MODIFY", "SHAPE", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}), "DESIGN groups in order");
     u.check(tabs[0].groups[0].actionIds.value(0) == "design.sketch_new", "Create sketch leads CREATE");
     u.check(tabs[6].contextual && !tabs[5].contextual && !tabs[0].contextual, "only SKETCH is contextual");
     QStringList researchGroups;for(const auto &group:tabs[5].groups)researchGroups<<group.name;
@@ -73,4 +73,6 @@ UNIT_SUITE(ribbonModel)
     u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 580) == QVector<bool>({false, false, true}), "rightmost group collapses first");
     u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 500) == QVector<bool>({false, true, true}), "then the next one left");
     u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 100) == QVector<bool>({true, true, true}), "everything collapses when nothing fits");
+    u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 500, {0}) == QVector<bool>({true, false, false}), "a listed group collapses first");
+    u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 330, {0}) == QVector<bool>({true, false, true}), "then right to left");
 }

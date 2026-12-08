@@ -2668,10 +2668,10 @@ QList<ActionSpec> build()
         {"design.duplicate", "DESIGN", "MODIFY", 3, "ev-duplicate", false},
         {"design.delete", "DESIGN", "MODIFY", 4, "ev-delete", false},
         {"design.add_parameter", "DESIGN", "MODIFY", 5, "ev-parameter", false},
-        {"design.combine", "DESIGN", "MODIFY", 6, "ev-extrude", false},   // D-259 Tasks 24-27
-        {"design.pattern", "DESIGN", "MODIFY", 7, "ev-pattern", false},
-        {"design.split", "DESIGN", "MODIFY", 8, "ev-trim", false},
-        {"design.offset_face", "DESIGN", "MODIFY", 9, "ev-offset", false},
+        {"design.combine", "DESIGN", "SHAPE", 0, "ev-extrude", false},   // D-259 Tasks 24-27
+        {"design.pattern", "DESIGN", "SHAPE", 1, "ev-pattern", false},
+        {"design.split", "DESIGN", "SHAPE", 2, "ev-trim", false},
+        {"design.offset_face", "DESIGN", "SHAPE", 3, "ev-offset", false},
         {"design.role_liquid", "DESIGN", "ASSIGN", 0, "ev-liquid", false},
         {"design.role_gas", "DESIGN", "ASSIGN", 1, "ev-bubble", false},
         {"design.role_wall", "DESIGN", "ASSIGN", 2, "ev-wall", false},

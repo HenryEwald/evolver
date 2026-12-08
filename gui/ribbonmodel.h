@@ -18,5 +18,6 @@ namespace Ribbon {
 // registry only says which tab and group an action belongs to.
 QList<RibbonTab> build(const QList<ActionSpec> &);
 // Collapse groups right to left until the row fits `available` pixels.
-QVector<bool> collapse(const QVector<int> &expandedWidths, const QVector<int> &collapsedWidths, int available);
+// D-259: groups listed in `first` (indices) collapse before the right-to-left pass.
+QVector<bool> collapse(const QVector<int> &expandedWidths, const QVector<int> &collapsedWidths, int available, const QVector<int> &first = {});
 }

@@ -55,3 +55,15 @@ copied here.
 - Workaround: Section to sketch snaps only exact (STEP/IGES) faces, so the section follows the tessellation
 - Session: D-259 cad-import session, Task 15
 - Status: open
+
+### FIX-003: --verify-design-commands: crashes when INSPECT > Section is not on the ribbon
+
+- Date: 2026-12-08
+- Build: evolver-gui, pinned Windows kit, branch claude/wizardly-edison-7uvaz8 (D-259 Task 30)
+- Kind: broken
+- Tried: `evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --engine bin/evolver-engine.exe --model fe/cube.fe --directory . --verify-design-commands <dir>` with the DESIGN ribbon folding INSPECT into its menu
+- Observed: "FAIL visible enabled ribbon action viewport.section", then the process ends with a segmentation fault (exit 139) and no RESULT line: `gui/verify_designcommands.cpp` reads `shell.designSectionPanel->section()` without checking that the panel exists
+- Expected: the route records the failure and goes on (or returns 1) without dereferencing a null panel
+- Workaround: the ribbon now keeps INSPECT expanded at 1600 px (D-259 Task 30), so the route passes
+- Session: D-259 cad-import session, Task 30
+- Status: open

@@ -504,7 +504,7 @@ void Shell::renderDesign()
             if(f->dims.contains("pattern"))parts<<"Pattern "+f->dims.value("pattern")+(f->dims.contains("pattern_axis")?" "+f->dims.value("pattern_axis").toUpper():QString());
             if(f->dims.contains("split_plane"))parts<<"Split at "+f->dims.value("split_plane").toUpper()+", keep "+f->dims.value("split_keep","positive");
             auto modifiers=new QLabel(parts.join("; "));modifiers->setObjectName("designModifiers");modifiers->setWordWrap(true);
-            modifiers->setToolTip("Change these with DESIGN > MODIFY > Pattern or Split body.");form->addRow("Modify",modifiers);}
+            modifiers->setToolTip("Change these with DESIGN > SHAPE > Pattern or Split body.");form->addRow("Modify",modifiers);}
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key();

@@ -610,13 +610,17 @@ void RibbonBar::relayout()
     wrapStrip();
     QVector<int> expandedWidths;
     QVector<int> collapsedWidths;
+    QVector<int> first;
     for (const GroupView &view : groups) {
         if (view.tab != currentTab())
             continue;
+        // D-259: the CAD groups fold first, keeping MODIFY, ASSIGN, CONSTRUCT and INSPECT on the ribbon.
+        if (view.tab == "DESIGN" && (view.name == "INSERT" || view.name == "SHAPE"))
+            first.append(int(expandedWidths.size()));
         expandedWidths.append(view.expanded->sizeHint().width());
         collapsedWidths.append(view.collapsed->sizeHint().width());
     }
-    QVector<bool> collapsed = Ribbon::collapse(expandedWidths, collapsedWidths, pages->width());
+    QVector<bool> collapsed = Ribbon::collapse(expandedWidths, collapsedWidths, pages->width(), first);
     // A two-row grid group (SKETCH > CONSTRAINTS) needs the caption's height,
     // so a compact row shows it folded into its menu.
     if (compactRows) {

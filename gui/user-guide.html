@@ -1582,6 +1582,62 @@ lines and arcs do not follow. Snap rounds coordinates and radii to a step of
 the design's length unit (0 turns it off). Add constraints makes near-horizontal
 and near-vertical lines exact and marks tangent joints. The result is a new
 sketch in one Undo step, ready for Extrude or Revolve.</p>
+<p>Project edges and Project silhouette (in the sketch ribbon) add the visible
+references' sharp edges, or their outline seen along the sketch normal, as
+fixed geometry in the sketch being edited.</p>
+<a name="ports-and-cuts"></a><h2 id="ports-and-cuts">Ports and cuts</h2>
+<p>Extrude and Revolve have an Operation: New, Join, Cut or Intersect. Join
+merges the new body into the body it touches (or the Target you name). Cut
+removes the tool from walls and constraint surfaces and leaves a hole; the
+Hole rim sets what the liquid does there: Seal (the rim is part of the wall),
+Pinned edge (the contact line stays on the rim) or Bore as wall (the bore is a
+wall with its own contact angle). Intersect keeps a target only when it lies
+inside the tool. Cut and Intersect tools are drawn as translucent ghosts. A
+cut whose result has no exact surface is refused with the reason.</p>
+<a name="convert-body"></a><h2 id="convert-body">Convert body</h2>
+<p>Select a reference, then DESIGN &gt; INSERT &gt; Convert body. An
+axisymmetric part becomes a profile sketch and one Revolve wall about its
+axis; a prismatic part becomes a section sketch and an Extrude Tube wall. Use
+surface chooses the wetted (inner) or outer skin. The report gives the class
+and its share of the area, the fit, the wall thickness and the faces left for
+Convert face; Apply makes it one Undo step. DESIGN &gt; INSPECT &gt; Deviation
+then colours the reference by its distance from the converted wall (blue at 0,
+vermillion at 0.05 mm and beyond) and reports the largest and RMS distance and
+the two cavity volumes.</p>
+<a name="modify-tools"></a><h2 id="modify-tools">Modify tools</h2>
+<p>DESIGN &gt; SHAPE acts on the feature selected in the Browser, each in one
+Undo step:</p>
+<ul>
+<li><b>Combine</b> makes the feature a Join, Cut or Intersect tool of another
+body, with the Hole rim for a Cut through a wall.</li>
+<li><b>Pattern or mirror</b> repeats the feature in a line (Count and Step) or
+about the X, Y or Z axis (Count and Total angle), or mirrors it across XY, XZ
+or YZ. The copies are made from the source each time the design is evaluated,
+so they follow every edit of it.</li>
+<li><b>Split body</b> cuts a wall or constraint body by a plane and keeps one
+side or both. The cut face is marked so a symmetry study can use it. Planar
+faces are cut exactly; cylinders and cones only by planes across their
+axis.</li>
+<li><b>Offset face</b> adds a copy of a converted face (a Patch) moved along
+its outward normal; the offset surface is exact for planes, cylinders, cones,
+spheres and tori.</li>
+</ul>
+<p>Properties shows the pattern kind and the split side as one line; their
+numbers stay editable there.</p>
+<a name="reimport"></a><h2 id="reimport">Re-import</h2>
+<p>Features converted from a reference remember the face they came from. When
+the source file changes on disk (or differs when the design is opened), a
+banner over the Design view offers Review and Ignore. The Re-import review
+reads the file again, matches each linked face, and lists every linked value
+with its value now and in the file; changed values are checked, and a value
+you edited by hand since import is marked kept and left unchecked. Apply takes
+the checked values, the new file hash and a new cache in one Undo step; Unlink
+all makes the features plain. Features converted from a whole body are listed
+as a note: run Convert body again to follow the file.</p>
+<p>The reference's context menu also has Re-import..., Unlink converted
+features and Relink.... A source file that has moved is shown as
+<i>(missing)</i> in the Browser; the cached part is still drawn, and Relink
+points the reference at the file's new place.</p>
 <a name="acceleration"></a><h2 id="acceleration">Acceleration field</h2>
 <p>FLUID &gt; Acceleration controls Off, Uniform, Orbital gravity gradient and
 Uniform + gradient. Uniform settings retain magnitude or Bond and settling

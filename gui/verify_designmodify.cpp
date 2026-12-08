@@ -1,4 +1,4 @@
-// D-259 route --verify-design-modify (Tasks 24-27): DESIGN > MODIFY.
+// D-259 route --verify-design-modify (Tasks 24-27): DESIGN > SHAPE.
 // A 60 x 60 x 5 mm plate wall, a 4 mm post wall at x = 20, a R 8 port
 // extrusion and a converted plane face (Patch). Each Modify command opens
 // from the ribbon action on the selected feature, commits in one Undo step

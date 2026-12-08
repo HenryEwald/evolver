@@ -6,7 +6,7 @@ namespace {
 const QList<QPair<QString, QStringList>> &order()
 {
     static const QList<QPair<QString, QStringList>> tabs = {
-        {"DESIGN", {"CREATE", "INSERT", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}},   // D-259: INSERT (CAD import)
+        {"DESIGN", {"CREATE", "INSERT", "MODIFY", "SHAPE", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}},   // D-259: INSERT (CAD import), SHAPE (Modify tools)
         {"FLUID", {"PLACE", "MATERIALS", "ASSIGN", "CONTACT", "LOADS"}},
         {"MESH", {"SIZING", "PREVIEW"}},
         {"STUDY", {"GENERATE", "RUN", "CHECK", "MAP", "MONITOR", "EXPORT"}},
@@ -47,7 +47,7 @@ QList<RibbonTab> build(const QList<ActionSpec> &actions)
     return tabs;
 }
 
-QVector<bool> collapse(const QVector<int> &expanded, const QVector<int> &collapsed, int available)
+QVector<bool> collapse(const QVector<int> &expanded, const QVector<int> &collapsed, int available, const QVector<int> &first)
 {
     QVector<bool> result(expanded.size(), false);
     auto width = [&] {
@@ -56,6 +56,9 @@ QVector<bool> collapse(const QVector<int> &expanded, const QVector<int> &collaps
             total += result[i] ? collapsed.value(i) : expanded[i];
         return total;
     };
+    for (int i : first)
+        if (i >= 0 && i < result.size() && width() > available)
+            result[i] = true;
     for (int i = int(expanded.size()) - 1; i >= 0 && width() > available; --i)
         result[i] = true;
     return result;

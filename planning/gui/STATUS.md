@@ -1,11 +1,20 @@
 # Integrated GUI implementation status
 
-CAD import into Design planned (D-259, 2026-12-06). Import STL, OBJ, PLY,
-DXF and (optional OCCT helper) STEP and IGES as reference bodies, fit faces
-to exact surfaces and convert them to walls, sections to sketches, Extrude
-and Revolve Cut with hole rim roles, whole-body conversion and re-import.
-Plan, mockup and 30 task cards in [cad-import/](cad-import/plan.md). Not
-built; next is Task 1.
+CAD import into Design built (D-259, Tasks 1-30, 2026-12-08, branch
+`claude/wizardly-edison-7uvaz8`). Import STL, OBJ, PLY, DXF and (optional
+OCCT 7.8.1 helper `evolver-cadimport`) STEP and IGES as reference bodies;
+fit faces to exact surfaces and convert them to Patch walls, constraints,
+pinned edges, plates or construction geometry; sections and projected edges
+to sketches; Extrude and Revolve Join, Cut and Intersect with Seal, Pinned
+edge and Bore rims; Convert body to one Revolve or Extrude Tube wall with
+Deviation; DESIGN > SHAPE Combine, Pattern or mirror, Split body and Offset
+face; re-import with a watcher banner, per-value review, Unlink and Relink;
+MCP `design_import`, `reference_faces`, `design_convert` and the
+`design_edit` modify op (catalog 1.34.0, `evolver://guide/cad-import`).
+Gates G-CAD1 (STL and STEP), G-CAD2 and G-CAD3 pass on Windows. The CAD
+INSERT and SHAPE groups fold first when the ribbon is narrow. Task 30
+matrix: [checks.txt](validation/cad-import/checks.txt). Open: FIX-002 in
+the fix ledger; Phase W5 package re-stage.
 
 Live agent assist planned (D-258, 2026-12-06). Chat in the Agent dock, agent highlights and callouts, consent-gated interface control with an in-window ghost pointer, Editor and tutorial help, long control help on 0.8 s hover or F1, a fix ledger for broken tools, and refreshed MCP instructions. Plan, mockup and 25 task cards in [agent-assist/](agent-assist/plan.md); ledger in [fix-ledger.md](fix-ledger.md). Not built; next is Task 1.
 
