@@ -6,6 +6,7 @@
 // engine for help, saves a snapshot under a non-ASCII name, reloads it with
 // the same energy, and that File > Exit ends the engine with exit code 0.
 #include "actions.h"
+#include "cad/importjob.h"
 #include "engine.h"
 #include "install.h"
 #include "shell.h"
@@ -20,6 +21,7 @@
 #include <QFileInfo>
 #include <QOpenGLContext>
 #include <QPlainTextEdit>
+#include <QProcess>
 #include <QStatusBar>
 #include <QTextStream>
 #include <QUrl>
@@ -98,6 +100,23 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
         check(wrote,"the working directory is writable");
     }
     check(same(QDir::currentPath(),work),"the GUI's own directory is the engine working directory");
+    // D-259 Task 13: the optional CAD import (STEP and IGES) component.
+    const QString helper=QDir(root).filePath("evolver-cadimport.exe");
+    if(QFileInfo::exists(helper)) {
+        log<<"CAD import component: installed\n";
+        check(same(Cad::cadHelperPath(),helper),"the GUI finds the installed CAD import helper");
+        QProcess usage;
+        usage.setStandardOutputFile(QProcess::nullDevice());
+        usage.start(helper,{});
+        const bool ran=usage.waitForFinished(30000) && usage.exitStatus()==QProcess::NormalExit;
+        check(ran && usage.exitCode()==1,"the helper starts with its installed OCCT DLLs (usage, exit 1)");
+        check(QFileInfo::exists(QDir(root).filePath("licenses/LICENSE_LGPL_21.txt"))
+                  && QFileInfo::exists(QDir(root).filePath("licenses/OCCT_LGPL_EXCEPTION.txt")),
+              "the OCCT licence and exception notices are installed");
+    } else {
+        log<<"CAD import component: not installed\n";
+        check(Cad::cadHelperPath().isEmpty(),"without the component, STEP and IGES are offered as needing it");
+    }
     const auto docRoot=Actions::documentationRoot();
     check(same(docRoot,QDir(root).filePath("doc")),"the GUI's manual is the installed doc directory");
     {

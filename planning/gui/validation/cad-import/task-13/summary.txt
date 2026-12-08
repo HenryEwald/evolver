@@ -1,0 +1,8 @@
+D-259 Task 13: CAD import component in the Windows package
+2026-12-07, packaging/windows/stage.ps1 -GuiBuild build-cad (Out build-package-cad, and -NoCad to build-package-nocad).
+The CAD stage holds the helper, 25 OCCT DLLs followed through their imports and the two OCCT notices (MANIFEST-cad.sha256).
+Package self-test (evolver-gui --verify-package) run from each staged tree copied to a scratch folder (stage + stage-cad, and stage alone),
+PATH only Windows directories, window off the desktop; not installed (plan: no install):
+  with the component: RESULT PASS 25 checks (cad/checks.txt)
+  without:            RESULT PASS 23 checks (nocad/checks.txt)
+Installer hashes in build-with-cad.txt and build-without-cad.txt. The installer itself was not run.

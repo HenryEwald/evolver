@@ -1,0 +1,14 @@
+Surface Evolver Windows package
+built 2026-12-07 21:40:41 -05:00 on DESKTOP
+commit be45782545c768aed4604f0c2ead8603d136aaff, working tree modified: yes (uncommitted changes)
+installer C:\Users\Henry\Documents\evolver\build-package-nocad\SurfaceEvolver-2.30c-win64-setup.exe
+installer bytes 34557696
+installer sha256 7dd02acc42597beb49dd66b90e799aad5815afcd39b13eb622d1d34d67b96944
+staged files 203, staged bytes 104383854
+toolchain: Qt 6.8.3 (C:\Qt\6.8.3\mingw_64), MinGW-w64 gcc.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0
+engine/CLI compiler: C:/Users/Henry/TDM-GCC-64/bin/gcc.exe
+Inno Setup 6.7.3 (C:\Users\Henry\AppData\Local\Programs\Inno Setup 6\ISCC.exe)
+gui sha256 b9c2aa43977219a392b9a57732dd34e7bf898ba17e0f45134f69777b5713d023
+engine sha256 74abafc9167e71eb6c4d22a65af29d2f7307c068d9150a028789709f436e1e03
+cli sha256 12916d026c83273d0bc1ff1098a1ae9c64e74af78471844b9afbca87e148ae9f
+CAD import component: not staged

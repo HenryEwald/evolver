@@ -12,6 +12,10 @@
 #   cmake --build build-native --parallel 8
 #   cmake --build build-21-gui --parallel 8
 #   packaging\windows\stage.ps1
+# D-259 Task 13: when the GUI build holds evolver-cadimport.exe (configured
+# with EVOLVER_WITH_OCCT), it is staged with its OCCT DLLs and licence
+# notices into <Out>\stage-cad, the installer's optional component "CAD
+# import (STEP and IGES)". -NoCad leaves it out.
 param(
     [string]$GuiBuild='build-21-gui',
     [string]$EngineBuild='build-native',
@@ -19,7 +23,9 @@ param(
     [string]$Version='2.30c',
     [string]$Qt='C:\Qt\6.8.3\mingw_64',
     [string]$MinGW='C:\Qt\Tools\mingw1310_64',
-    [string]$Iscc="$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    [string]$Iscc="$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+    [string]$Occt='C:\occt\7.8.1-mingw1310',
+    [switch]$NoCad
 )
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -129,8 +135,51 @@ $lines=Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName |
 }
 [IO.File]::WriteAllLines((Join-Path $stage 'MANIFEST.sha256'),[string[]]$lines,$utf8)
 
+# The optional CAD import component: the helper, the OCCT DLLs it loads
+# (followed through their imports; Qt and MinGW come from the main stage)
+# and the OCCT licence notices, with their own manifest.
+$cadHelper=Join-Path $repo "$GuiBuild\gui\bin\evolver-cadimport.exe"
+$cadStage=Join-Path $outDir 'stage-cad'
+if(Test-Path -LiteralPath $cadStage) { Remove-Item -LiteralPath $cadStage -Recurse -Force }
+$withCad=(-not $NoCad) -and (Test-Path -LiteralPath $cadHelper)
+if($withCad) {
+    $occtBin=Join-Path $Occt 'win64\gcc\bin'
+    Need $occtBin 'OCCT 7.8.1 DLL directory'
+    New-Item -ItemType Directory -Force -Path (Join-Path $cadStage 'licenses') | Out-Null
+    Copy-Item -LiteralPath $cadHelper -Destination $cadStage
+    $pending=New-Object System.Collections.Queue
+    $pending.Enqueue((Join-Path $cadStage 'evolver-cadimport.exe'))
+    while($pending.Count -gt 0) {
+        $binary=$pending.Dequeue()
+        $dlls=& "$MinGW\bin\objdump.exe" -p $binary | Select-String 'DLL Name: (.+)$' |
+              ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }
+        foreach($dll in $dlls) {
+            $source=Join-Path $occtBin $dll
+            $target=Join-Path $cadStage $dll
+            if((Test-Path -LiteralPath $source) -and -not (Test-Path -LiteralPath $target)) {
+                Copy-Item -LiteralPath $source -Destination $target
+                $pending.Enqueue($target)
+            } elseif(-not (Test-Path -LiteralPath $source) -and -not (Test-Path -LiteralPath $target) -and
+                     -not (Test-Path -LiteralPath (Join-Path $stage $dll)) -and
+                     -not (Test-Path -LiteralPath (Join-Path "$env:WINDIR\System32" $dll))) {
+                throw "$binary imports $dll, which is neither OCCT, staged nor a Windows system DLL"
+            }
+        }
+    }
+    foreach($notice in 'LICENSE_LGPL_21.txt','OCCT_LGPL_EXCEPTION.txt') {
+        Need (Join-Path $Occt $notice) "OCCT $notice"
+        Copy-Item -LiteralPath (Join-Path $Occt $notice) -Destination (Join-Path $cadStage 'licenses')
+    }
+    $cadLines=Get-ChildItem -LiteralPath $cadStage -Recurse -File | Sort-Object FullName | ForEach-Object {
+        $rel=$_.FullName.Substring($cadStage.Length+1)
+        '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower(),$rel
+    }
+    [IO.File]::WriteAllLines((Join-Path $cadStage 'MANIFEST-cad.sha256'),[string[]]$cadLines,$utf8)
+}
+
 # The installer.
-& $Iscc /Q "/DStage=$stage" "/DOutputDir=$outDir" "/DAppVersion=$Version" (Join-Path $PSScriptRoot 'evolver.iss')
+$cadDefine=if($withCad){"/DCadStage=$cadStage"}else{'/DNoCadStage'}
+& $Iscc /Q "/DStage=$stage" $cadDefine "/DOutputDir=$outDir" "/DAppVersion=$Version" (Join-Path $PSScriptRoot 'evolver.iss')
 if($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
 $installer=Join-Path $outDir "SurfaceEvolver-$Version-win64-setup.exe"
 Need $installer 'installer'
@@ -152,6 +201,7 @@ $report=@(
     "gui sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $gui).Hash.ToLower())"
     "engine sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $engine).Hash.ToLower())"
     "cli sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $cli).Hash.ToLower())"
+    $(if($withCad){"CAD import component: $($cadLines.Count) files from $Occt, helper sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $cadHelper).Hash.ToLower())"}else{'CAD import component: not staged'})
 )
 [IO.File]::WriteAllLines((Join-Path $outDir 'build.txt'),[string[]]$report,$utf8)
 $report

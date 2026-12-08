@@ -48,8 +48,26 @@ InfoBeforeFile={#Stage}\licenses\NOTICES.txt
 CloseApplications=yes
 RestartApplications=no
 
+#ifdef CadStage
+; D-259: the optional STEP and IGES helper with OpenCASCADE (LGPL-2.1 with
+; the OCCT exception), staged apart by stage.ps1.
+[Types]
+Name: "full"; Description: "Full installation"
+Name: "compact"; Description: "Without CAD import"
+Name: "custom"; Description: "Custom installation"; Flags: iscustom
+
+[Components]
+Name: "main"; Description: "Surface Evolver"; Types: full compact custom; Flags: fixed
+Name: "cad"; Description: "CAD import (STEP and IGES)"; Types: full
+#endif
+
 [Files]
+#ifdef CadStage
+Source: "{#Stage}\*"; DestDir: "{app}"; Components: main; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CadStage}\*"; DestDir: "{app}"; Components: cad; Flags: ignoreversion recursesubdirs createallsubdirs
+#else
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{autoprograms}\Surface Evolver\Desktop user guide"; Filename: "{app}\user-guide.html"

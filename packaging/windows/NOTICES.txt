@@ -48,6 +48,15 @@ cJSON 1.7.19
   Copyright (c) 2009-2017 Dave Gamble and cJSON contributors.
   MIT license (cJSON-LICENSE.txt).
 
+Open CASCADE Technology 7.8.1 (optional component "CAD import (STEP and
+IGES)": evolver-cadimport.exe and the libTK*.dll beside it, dynamically
+linked, unmodified, built with MinGW-w64 GCC 13.1.0)
+  Copyright (c) Open CASCADE SAS. GNU Lesser General Public License version
+  2.1 with the Open CASCADE exception (LICENSE_LGPL_21.txt and
+  OCCT_LGPL_EXCEPTION.txt, installed with the component). Source:
+  https://github.com/Open-Cascade-SAS/OCCT, tag V7_8_1; build recipe in
+  gui/README.md.
+
 The installer is built with Inno Setup 6.7.3 (https://jrsoftware.org/).
 
 Lucide icons (ISC License; portions from Feather, MIT License), pinned tag 0.468.0
