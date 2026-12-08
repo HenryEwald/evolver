@@ -94,6 +94,75 @@ double bodyBond(const FluidDesign &d, double rho, double ambient, double gravity
     }
     return d.gravity.enabled ? requested * ((rho - ambient) / reference) : 0;
 }
+// D-259 Task 19 (plan 4.6): the roles of holes a Cut made in walls. A sealed
+// hole is display only, so its loop is dropped and the wall's constraint
+// applies across it. A pinned rim becomes a pinned ring (appended as a
+// PinnedEdge solid of the tool, face rims[0] marking it), so the liquid face
+// spanning the hole has its contact line on the rim curve: the circle where
+// the wall plane meets the tool's cylinder, on both surfaces exactly. A bored
+// rim keeps its hole; the bore face is a wall face of its own. Returns the
+// number of pinned rings appended.
+static int applyHoleRims(QVector<Solid> &solids, QStringList &errors)
+{
+    QVector<Solid> rings;
+    for (auto &solid : solids) {
+        if (solid.role != Role::Wall && solid.role != Role::Constraint)
+            continue;
+        for (auto &face : solid.faces) {
+            if (face.rims.isEmpty())
+                continue;
+            QVector<Loop> loops;
+            QVector<HoleRim> kept;
+            for (int i = 0; i < face.loops.size(); ++i) {
+                const HoleRim *rim = nullptr;
+                for (const auto &r : face.rims)
+                    if (r.loop == i)
+                        rim = &r;
+                if (rim && rim->role == "seal")
+                    continue;
+                if (rim) {
+                    HoleRim r = *rim;
+                    r.loop = loops.size();
+                    kept << r;
+                    if (r.role == "pinned") {
+                        const bool circle = face.surface.type == SurfaceType::Plane && r.singleSurface && r.lateral.type == SurfaceType::Cylinder
+                            && std::fabs(std::fabs(dot(unit(r.lateral.axis), unit(face.surface.axis))) - 1) < 1e-9;
+                        if (!circle) {
+                            errors.append("a pinned rim needs a circular hole in a planar wall face");
+                        } else {
+                            Face ring;
+                            ring.feature = r.tool;
+                            ring.surface = face.surface;
+                            ring.outward = face.outward;
+                            // The exact circle: the tool axis meets the plane at its centre.
+                            const Vec3 n = unit(face.surface.axis), a = unit(r.lateral.axis);
+                            const Vec3 centre = r.lateral.point + a * (dot(face.surface.point - r.lateral.point, n) / dot(a, n));
+                            const auto basis = frame(centre, n);
+                            Loop circle;
+                            for (int k = 0; k < 64; ++k) {
+                                const double t = 2 * M_PI * k / 64;
+                                circle.points << centre + (basis.eu * std::cos(t) + basis.ev * std::sin(t)) * r.lateral.radius;
+                                circle.curveKind << 1;
+                            }
+                            ring.loops = {circle};
+                            ring.rims = {r};
+                            Solid pin;
+                            pin.feature = r.tool;
+                            pin.role = Role::PinnedEdge;
+                            pin.faces = {ring};
+                            rings << pin;
+                        }
+                    }
+                }
+                loops << face.loops[i];
+            }
+            face.loops = loops;
+            face.rims = kept;
+        }
+    }
+    solids += rings;
+    return rings.size();
+}
 struct Contact {
     int face;
     const Feature *wall;
@@ -148,6 +217,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     auto value=[&](const QString &s){QString why;auto v=evaluator.value(s,&why);if(!v)out.errors.append(why);return v.value_or(NAN);};
     auto length=[&](const QString &s){QString why;auto v=evaluator.length(s,&why);if(!v)out.errors.append(why);return v.value_or(NAN);};
     QStringList geometryErrors;auto solids=bodySolids(d,&geometryErrors);out.errors+=geometryErrors;joinLiquids(d,solids);
+    const int pinnedRims=applyHoleRims(solids,out.errors);   // D-259 Task 19
     const Solid *liquid=nullptr;const Feature *feature=nullptr;
     for(const auto &s:solids) {
         if(s.role==Role::Liquid||s.role==Role::Gas){if(liquid)out.errors.append("single-body generation received multiple bodies");else {liquid=&s;feature=d.feature(s.feature);}}
@@ -254,6 +324,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             if(wall.role==Role::Constraint&&!constraintApplies(*d.feature(wall.feature),feature->id))continue;
             QString thetaExpr="90";
             for(const auto &a:d.angles)if(a.fluid==fluid->id&&a.wall==wall.feature)thetaExpr=a.degrees;
+            if(!wf.boreOf.isEmpty())if(const auto tool=d.feature(wf.feature))thetaExpr=tool->dims.value("bore_angle","90");   // D-259 Task 19: a bore face
             const bool user=wall.role==Role::Constraint;
             QString runtimeTheta;
             if(!user)for(const auto &p:d.parameters)if(p.runtime&&thetaExpr.trimmed().compare(p.name,Qt::CaseInsensitive)==0){runtimeTheta=p.name;break;}
@@ -272,6 +343,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             } else if(!curved) {
                 if(dot(face.outward,wf.outward)>-1+1e-9||std::fabs(dot(face.surface.point-wf.surface.point,wf.outward))>tolerance)continue;
                 bool contained=true;for(const auto &loop:face.loops)for(auto p:loop.points)contained&=insideFace(p,wf,tolerance);
+                // D-259 Task 19: a liquid face spanning a hole does not wet the wall around it.
+                if(!wf.rims.isEmpty()&&!face.loops.isEmpty()){Vec3 c{};for(auto p:face.loops[0].points)c=c+p;contained&=insideFace(c*(1.0/face.loops[0].points.size()),wf,tolerance);}
                 if(!contained)continue;
             } else {
                 if(face.surface.type==SurfaceType::Torus){out.errors.append("torus walls are not wettable: "+d.feature(wall.feature)->name);continue;}
@@ -648,7 +721,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         }
         Vec3 centre{};for(auto p:face.loops[0].points)centre=centre+p;centre=centre*(1.0/face.loops[0].points.size());const double radius=norm(face.loops[0].points[0]-centre);
         for(const auto &solid:solids)if(solid.role==Role::PinnedEdge){const auto feature=d.feature(solid.feature);
-            const bool circle=feature->kind==FeatureKind::Ring&&feature->sketch.isEmpty();
+            const bool circle=(feature->kind==FeatureKind::Ring&&feature->sketch.isEmpty())||solid.faces.value(0).rims.value(0).role=="pinned";   // D-259 Task 19: a pinned hole rim
             if(!circle&&feature->sketch.isEmpty()){out.errors.append("pinned feature must be a ring or closed sketch: "+feature->name);continue;}
             const auto &ring=solid.faces[0];Vec3 c{};for(auto p:ring.loops[0].points)c=c+p;c=c*(1.0/ring.loops[0].points.size());
             if(norm(c-centre)>tolerance||std::fabs(radius-norm(ring.loops[0].points[0]-c))>tolerance||std::fabs(dot(ring.outward,face.outward))<1-1e-9)continue;
@@ -688,6 +761,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             }
         }
     }
+    // D-259 Task 19: a pinned hole rim no liquid face reaches is reported.
+    for(int k=solids.size()-pinnedRims;k<solids.size();++k){const auto &loop=solids[k].faces[0].loops[0].points;Vec3 c{};for(auto p:loop)c=c+p;c=c*(1.0/loop.size());
+        if(std::none_of(pins.cbegin(),pins.cend(),[&](const Pin &p){return norm(p.frame.origin*out.scales.L0-c)<=tolerance;}))
+            out.warnings.append("the liquid does not reach the pinned rim of "+d.feature(solids[k].feature)->name);}
     if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&pins.isEmpty()&&out.containers.isEmpty())out.errors.append(noSupportMessage(feature->name));
     if(!out.errors.isEmpty())return out;
     QVector<int> faces;for(int i=0;i<liquid->faces.size();++i)if(options.closeWettedFaces||std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.face==i;})){if(options.closeWettedFaces||std::none_of(pins.cbegin(),pins.cend(),[&](const Pin &p){return p.face==i;}))faces.append(i);}

@@ -1,0 +1,8 @@
+G-CAD2 pinned meniscus over a hole (a = 10 mm, column R 10 x 8 mm, zero gravity), refine 3 and convergence
+L0 0.013596066702210859 m
+V 1.0000000040023611 (model units; 800 pi mm^3 = 0.99999999999999967)
+h 0.82770000225888629 (model units) = 11.253464440131898 mm
+pi h (3 a^2 + h^2) / 6 = 1.0002465139110182, relative 0.00024650990767042272 (limit 1e-3)
+rim vertices 256: max |r - a| 3.0189332594267834e-15 mm, max |z - z0| 2.2641999445700874e-15 mm (limit 1e-8)
+energy 3.8514976735731334
+Result: PASS

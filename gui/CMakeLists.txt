@@ -233,7 +233,7 @@ target_sources(evolver-gui PRIVATE cad/curvefit.cpp verify_cadsection.cpp)
 if (EVOLVER_WITH_OCCT)
   add_subdirectory(cad/occt)
 endif ()
-target_sources(evolver-gui-unit PRIVATE tests/test_cadhelper.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_cadhelper.cpp tests/test_cadgate2.cpp)
 # D-259 Task 16: imported edges and silhouettes for Project.
 target_sources(evolver-gui-unit PRIVATE cad/projectedges.cpp tests/test_projectedges.cpp)
 target_sources(evolver-gui PRIVATE cad/projectedges.cpp)
