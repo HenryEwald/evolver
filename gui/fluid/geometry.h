@@ -15,8 +15,13 @@ struct Surface {
     std::shared_ptr<const PrismProfile> prism;        // CC-2: one lateral tube face, SI frame
 };
 struct Loop { QVector<Vec3> points; QVector<int> curveKind; bool sampled=false; };   // polyline samples + 0 line / 1 circular arc per segment
+// D-259 Task 18: a hole a Cut made in a face. loop indexes Face::loops; lateral
+// is the tool's side surface along the rim when it is one surface.
+struct HoleRim { Id tool; QString role = "seal"; Surface lateral; bool singleSurface = true; int loop = -1; QString boreDegrees = "90"; };
 struct Face {
     Id feature; int index=0; Surface surface; QVector<Loop> loops; Vec3 outward; bool outwardAway=true;
+    QVector<HoleRim> rims;   // D-259 Task 18: holes cut into this face (seal, pinned or bore)
+    Id boreOf;               // D-259 Task 18: a bore face: the target body's feature (feature is the tool)
     // GUI-owned parametric sweep, u/v in [0,1]. Analytic surface stays exact.
     std::function<Vec3(double,double)> patch;
     bool patchForward = true;   // Revolved: grid orientation, independent of the physical radial normal

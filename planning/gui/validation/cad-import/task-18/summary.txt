@@ -1,0 +1,6 @@
+D-259 Tasks 17-18: Operation, targets and extents; Cut and Intersect geometry
+Windows 11, pinned kit, tree build-cad, 2026-12-07.
+Unit: designBooleansModel 19, fluidZeroExtent 78 (expectations updated for the new extents), booleansPlatePort 8, booleansTubePort 3,
+booleansBoreAndPinned 7, booleansRefusals 6, booleansRevolveWall 1 passed.
+Hole samples lie on both surfaces within 1e-15 m (plate port and cylinder-through-cylinder).
+Full gui-unit: 369 suites, 11549 passed, 0 failed. evolver-gui and evolver-mcp build.

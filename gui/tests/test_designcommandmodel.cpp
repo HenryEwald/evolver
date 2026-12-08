@@ -418,3 +418,124 @@ UNIT_SUITE(designCommandModel) {
         }
     }
 }
+
+// D-259 Task 17: Operation, Target, Hole rim and the new extents.
+UNIT_SUITE(designBooleansModel) {
+    Id sketch;
+    auto d = squareSketchDesign(&sketch, false);
+    auto tank = box(d, "Tank");
+    tank.dims = { { "width", "10" }, { "depth", "10" }, { "height", "3" } };
+    tank.role = Role::Wall;
+    tank.fluid = Id();
+    d.features = { tank };
+    // Cuts: a R 0.5 circle through the wall raised to z = 1 .. 4.
+    auto dc = d;
+    dc.features[0].origin.z = "1";
+    Sketch round;
+    round.id = Authoring::newAuthorId();
+    round.name = "Port";
+    round.points = { { 0, 1.5, 0.5 } };
+    SketchEntity circle;
+    circle.id = 0;
+    circle.kind = EntityKind::Circle;
+    circle.centre = 0;
+    circle.radius = 0.5;
+    round.entities = { circle };
+    dc.sketches << round;
+    CommandContext c;
+    c.sketch = sketch;
+    CommandContext cc;
+    cc.sketch = round.id;
+    auto keys = [](const QVector<CommandField> &rows) { QStringList k; for (const auto &r : rows) k << r.key; return k; };
+    CommandSession session(CommandKind::Extrude, d, c);
+    auto rows = keys(session.fields());
+    u.check(rows.contains("operation") && !rows.contains("targets") && !rows.contains("rim") && !rows.contains("bore_angle") && !rows.contains("extent_to"),
+            "New shows Operation only");
+    session.setValue("operation", "Cut");
+    rows = keys(session.fields());
+    u.check(rows.contains("targets") && rows.contains("rim") && !rows.contains("bore_angle"), "Cut shows Target and Hole rim");
+    session.setValue("rim", "Bore as wall");
+    rows = keys(session.fields());
+    u.check(rows.contains("bore_angle"), "a bored rim shows its contact angle");
+    session.setValue("operation", "Join");
+    rows = keys(session.fields());
+    u.check(rows.contains("targets") && !rows.contains("rim"), "Join shows Target, no rim");
+    QStringList extents;
+    for (const auto &f : session.fields())
+        if (f.key == "extent")
+            extents = f.choices;
+    u.check(extents == QStringList{"Distance", "Two sides", "Up to face", "Up to next"}, "a Liquid extrude offers Distance, Two sides, Up to face and Up to next: " + extents.join(", "));
+    CommandSession revolve(CommandKind::Revolve, d, c);
+    u.check(keys(revolve.fields()).contains("operation") && !keys(revolve.fields()).contains("extent_to"), "Revolve has Operation, no Up to face");
+
+    QString why;
+    auto cut = applyCommand(dc, CommandKind::Extrude, { { "distance", "5" }, { "operation", "Cut" }, { "targets", "Tank" }, { "rim", "Pinned edge" } }, cc, &why);
+    const Feature *tool = cut ? &cut->features.last() : nullptr;
+    u.check(tool && tool->operation == "cut" && tool->targets == QVector<Id>{ tank.id } && tool->rim == "pinned" && !tool->dims.contains("bore_angle"),
+            "Cut writes operation, targets and rim: " + why);
+    if (cut && tool) {
+        const auto json = cut->toJson();
+        const auto back = FluidDesign::fromJson(json, &why);
+        u.check(back && back->serialize() == cut->serialize(), "operation, targets and rim round trip: " + why);
+        CommandContext edit;
+        edit.edited = tool->id;
+        auto edited = applyCommand(*cut, CommandKind::Extrude, { { "distance", "2" } }, edit, &why);
+        const Feature *again = edited ? edited->feature(tool->id) : nullptr;
+        u.check(again && again->operation == "cut" && again->targets == tool->targets && again->rim == "pinned" && again->distance == "2",
+                "editing keeps the id, operation, target and rim: " + why);
+        QStringList errors;
+        const auto solids = evaluate(*cut, &errors);
+        u.check(errors.isEmpty() && solids.size() == 1 && solids[0].faces[1].rims.size() == 1, "the Cut tool is no body; it holes the top face: " + errors.join("; "));
+    }
+    auto bored = applyCommand(dc, CommandKind::Extrude, { { "distance", "5" }, { "operation", "Cut" }, { "rim", "Bore as wall" }, { "bore_angle", "30" } }, cc, &why);
+    u.check(bored && bored->features.last().rim == "bore" && bored->features.last().dims.value("bore_angle") == "30", "a bored rim keeps a non-default angle: " + why);
+    u.check(!applyCommand(d, CommandKind::Extrude, { { "distance", "1" }, { "operation", "Cut" }, { "targets", "Nothing" } }, c, &why) && why.contains("Nothing"),
+            "an unknown target is refused: " + why);
+    auto joined = applyCommand(d, CommandKind::Extrude, { { "distance", "1" }, { "operation", "Join" }, { "rim", "Pinned edge" }, { "role", "Wall" } }, c, &why);
+    u.check(joined && joined->features.last().operation == "join" && joined->features.last().rim == "seal", "Join keeps the default rim: " + why);
+    if (joined) {
+        QStringList errors;
+        const auto solids = evaluate(*joined, &errors);
+        u.check(errors.isEmpty() && solids.size() == 1 && solids[0].feature == tank.id && solids[0].joined.contains(joined->features.last().id),
+                "Join merges the extrusion into the body it touches: " + errors.join("; "));
+    }
+
+    // Two sides: the square of area 1 mm2 extends 0.5 mm each way (the fixture is in mm).
+    auto two = applyCommand(d, CommandKind::Extrude, { { "distance", "0.5" }, { "extent", "Two sides" } }, c, &why);
+    if (two) {
+        QStringList errors;
+        const auto solids = evaluate(*two, &errors);
+        const Face *bottom = faceFacing(solids, two->features.last().id, -1);
+        u.check(two->features.last().dims.value("extent") == "two" && errors.isEmpty() && solids.size() == 2 && bottom
+                    && std::fabs(bottom->loops[0].points[0].z + 0.5e-3) < 1e-15 && std::fabs(solids[1].volume - 1e-9) < 1e-21,
+                "Two sides runs from -0.5 to 0.5: " + errors.join("; "));
+    } else {
+        u.check(false, "Two sides applies: " + why);
+    }
+    // Up to face and Up to next end on the tank's top face at z = 3.
+    QStringList errors;
+    const auto tankSolids = evaluate(d, &errors);
+    const Face *top = faceFacing(tankSolids, tank.id, 1);
+    const QString topRef = top ? "Tank:" + QString::number(top->index) : QString();
+    auto face = applyCommand(d, CommandKind::Extrude, { { "extent", "Up to face" }, { "extent_to", topRef } }, c, &why);
+    if (face) {
+        const auto solids = evaluate(*face, &errors);
+        u.check(face->features.last().extentTo == tank.id + ":" + QString::number(top->index) && errors.isEmpty() && solids.size() == 2
+                    && std::fabs(solids[1].volume - 3e-9) < 1e-21,
+                "Up to face extends 3 to the top face: " + errors.join("; "));
+        const auto back = FluidDesign::fromJson(face->toJson(), &why);
+        u.check(back && back->serialize() == face->serialize(), "extent_to round trips");
+    } else {
+        u.check(false, "Up to face applies: " + why);
+    }
+    u.check(!applyCommand(d, CommandKind::Extrude, { { "extent", "Up to face" }, { "extent_to", "Tank" } }, c, &why) && why.contains("feature:index"),
+            "Up to face without an index is refused: " + why);
+    auto next = applyCommand(d, CommandKind::Extrude, { { "extent", "Up to next" } }, c, &why);
+    if (next) {
+        const auto solids = evaluate(*next, &errors);
+        u.check(next->features.last().dims.value("extent") == "next" && errors.isEmpty() && solids.size() == 2 && std::fabs(solids[1].volume - 3e-9) < 1e-21,
+                "Up to next stops at the first parallel face over the profile: " + errors.join("; "));
+    } else {
+        u.check(false, "Up to next applies: " + why);
+    }
+}

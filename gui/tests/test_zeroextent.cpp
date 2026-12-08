@@ -212,7 +212,7 @@ UNIT_SUITE(fluidZeroExtent)
         order << f.key;
     u.check(order.indexOf("extent") > order.indexOf("fluid") && order.indexOf("extent") + 1 == order.indexOf("distance")
             && row("extent").type == CommandField::Choice
-            && row("extent").choices == QStringList{"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)"},
+            && row("extent").choices == QStringList{"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)", "Two sides", "Up to face", "Up to next"},
             "closed Gas Extrude offers Extent after role/fluid and before the value row: " + order.join(","));
     u.check(row("extent").value == "Distance" && row("distance").label == "Distance" && row("distance").value == "3",
             "a document without extent opens as Distance 3");
@@ -266,10 +266,10 @@ UNIT_SUITE(fluidZeroExtent)
     }
     s.setValue("distance", "8");
     s.setValue("role", "Liquid");
-    u.check(row("extent").choices == QStringList{"Distance", "Volume"} && !s.proposed(&error) && error.contains("Gas role"),
+    u.check(row("extent").choices == QStringList{"Distance", "Two sides", "Up to face", "Up to next", "Volume"} && !s.proposed(&error) && error.contains("Gas role"),
             "away from Gas a selected Volume stays visible and refuses: " + error);
     s.setValue("extent", "Distance");
-    u.check(row("extent").choices == QStringList{"Distance"} && s.proposed(&error), "away from Gas only Distance is offered");
+    u.check(row("extent").choices == QStringList{"Distance", "Two sides", "Up to face", "Up to next"} && s.proposed(&error), "away from Gas the distance and face extents are offered (D-259 Task 17)");
     s.setValue("role", "Gas");
     u.check(s.before().serialize() == docBytes, "no preview changes before()");
 

@@ -9,6 +9,7 @@
 #include "containment.h"
 #include "tankvolume.h"
 #include "constraintrole.h"
+#include "booleans.h"
 #include <algorithm>
 #include <functional>
 #include <QJsonArray>
@@ -347,6 +348,77 @@ static std::optional<Face> patchFace(const Feature &f, const std::function<doubl
     return face;
 }
 
+// D-259 Task 17: the bounding box of a solid's loops (sphere faces by radius).
+static std::pair<Vec3, Vec3> solidBox(const Solid &s)
+{
+    Vec3 lo{1e300, 1e300, 1e300}, hi{-1e300, -1e300, -1e300};
+    const auto add = [&](const Vec3 &p) {
+        lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+        hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+    };
+    for (const auto &f : s.faces) {
+        for (const auto &l : f.loops)
+            for (const auto &p : l.points)
+                add(p);
+        if (f.loops.isEmpty() && f.surface.type == SurfaceType::Sphere) {
+            const double r = f.surface.radius;
+            add(f.surface.point - Vec3{r, r, r});
+            add(f.surface.point + Vec3{r, r, r});
+        }
+        if (f.patch)
+            for (int i = 0; i <= 4; ++i)
+                for (int j = 0; j <= 4; ++j)
+                    add(f.patch(i / 4.0, j / 4.0));
+    }
+    return {lo, hi};
+}
+
+static bool touches(const Solid &a, const Solid &b)
+{
+    const auto [alo, ahi] = solidBox(a);
+    const auto [blo, bhi] = solidBox(b);
+    const double eps = 1e-12;
+    return alo.x <= bhi.x + eps && blo.x <= ahi.x + eps && alo.y <= bhi.y + eps && blo.y <= ahi.y + eps && alo.z <= bhi.z + eps
+        && blo.z <= ahi.z + eps;
+}
+
+// D-259 Task 17: the Operation of Extrude and Revolve. Join merges the tool
+// into its target (the listed bodies, else the first earlier body of the same
+// role it touches) as Solid::joined. Cut and Intersect go to applyBooleans.
+static void applyOperations(const FluidDesign &d, QVector<Solid> &result, QStringList &errors)
+{
+    for (int i = 0; i < result.size();) {
+        const Feature *f = d.feature(result[i].feature);
+        const QString op = f ? f->operation : QString("new");
+        if (op.isEmpty() || op == "new") {
+            ++i;
+            continue;
+        }
+        if (op == "join") {
+            int target = -1;
+            for (int j = 0; j < result.size() && target < 0; ++j)
+                if (j != i && (f->targets.isEmpty() ? result[j].role == result[i].role && touches(result[j], result[i])
+                                                    : f->targets.contains(result[j].feature)))
+                    target = j;
+            if (target < 0) {
+                errors.append(f->name + ": Join touches no body of the same role");
+                result.removeAt(i);
+                continue;
+            }
+            auto &into = result[target];
+            into.faces += result[i].faces;
+            into.volume += result[i].volume;
+            into.joined << result[i].feature << result[i].joined;
+            result.removeAt(i);
+            continue;
+        }
+        ++i;   // Cut and Intersect: applyBooleans below
+    }
+    const auto cut = applyBooleans(d, result);
+    result = cut.solids;
+    errors += cut.refused;
+}
+
 QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
     QStringList errors;Evaluator e(d);errors=e.diagnostics();QVector<Solid> result;
     for(const auto &f:d.features) {
@@ -465,6 +537,7 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         for(int i=0;i<s.faces.size();++i){auto &a=s.faces[i];a.index=i;if(a.surface.prism){auto p=std::make_shared<PrismProfile>(*a.surface.prism);p->c=rotate(p->c)+o;p->eu=rotate(p->eu);p->ev=rotate(p->ev);p->a=rotate(p->a);a.surface.prism=p;}if(a.patch){auto patch=a.patch;a.patch=[patch,rotate,o](double u,double v){return rotate(patch(u,v))+o;};}a.outward=rotate(a.outward);a.surface.point=rotate(a.surface.point)+o;a.surface.axis=rotate(a.surface.axis);for(auto &l:a.loops)for(auto &p:l.points)p=rotate(p)+o;}
         result.append(s);
     }
+    applyOperations(d, result, errors);   // D-259 Task 17
     if(diagnostics)*diagnostics=errors;
     return result;
 }

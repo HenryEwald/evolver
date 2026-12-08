@@ -173,9 +173,40 @@ void appendCommon(QVector<Field> &out, CommandKind kind, const FluidDesign &d, c
 // dims extent/extent_value only when not Distance. CommandSession keeps the same
 // labels and defaults.
 // CC-5 (Task 36): Through all exists only for a Tube wall; it has no value row.
-const QStringList extentKeys = {"distance", "volume", "fill", "infinite"};
-QStringList extentChoices() { return {"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)"}; }
-QStringList extentValueLabels() { return {"Distance", "Gas volume", "Liquid fill fraction", "Display length"}; }
+// D-259 Task 17: Two sides (distance each way), Up to face and Up to next.
+const QStringList extentKeys = {"distance", "volume", "fill", "infinite", "two", "face", "next"};
+QStringList extentChoices() { return {"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)", "Two sides", "Up to face", "Up to next"}; }
+QStringList extentValueLabels() { return {"Distance", "Gas volume", "Liquid fill fraction", "Display length", "Distance each side", "Distance", "Distance"}; }
+// D-259 Task 17: design booleans on Extrude and Revolve.
+const QStringList operationChoices = {"New", "Join", "Cut", "Intersect"};
+const QStringList operationKeys = {"new", "join", "cut", "intersect"};
+const QStringList rimChoices = {"Seal", "Pinned edge", "Bore as wall"};
+const QStringList rimKeys = {"seal", "pinned", "bore"};
+// "name:face" for a face reference stored as "id:face".
+QString faceReferenceText(const FluidDesign &d, const QString &stored)
+{
+    const auto *f = d.feature(Id(stored.section(':', 0, 0)));
+    return f ? f->name + ":" + stored.section(':', 1) : stored;
+}
+QString targetNames(const FluidDesign &d, const QVector<Id> &ids)
+{
+    QStringList names;
+    for (const auto &id : ids)
+        if (const auto *f = d.feature(id))
+            names << f->name;
+    return names.join(", ");
+}
+// CommandSession shows Target only for Join, Cut and Intersect, the rim rows
+// only for Cut, and Up to face only for that extent.
+void appendOperation(QVector<Field> &out, const FluidDesign &d, const Feature *e, bool extrude)
+{
+    out.append(field("operation", "Operation", operationChoices.value(operationKeys.indexOf(e ? e->operation : QString("new")), "New"), Field::Choice, operationChoices));
+    out.append(field("targets", "Target (blank: the bodies it touches)", e ? targetNames(d, e->targets) : QString()));
+    out.append(field("rim", "Hole rim", rimChoices.value(rimKeys.indexOf(e ? e->rim : QString("seal")), "Seal"), Field::Choice, rimChoices));
+    out.append(field("bore_angle", "Bore contact angle (degrees)", e ? e->dims.value("bore_angle", "90") : QString("90")));
+    if (extrude)
+        out.append(field("extent_to", "Up to face (feature:face)", e ? faceReferenceText(d, e->extentTo) : QString()));
+}
 const QStringList extrudeResults = {"Solid", "Tube wall (fluid inside)"};
 bool isTube(const Feature *e) { return e && e->kind == FeatureKind::Extrude && e->role == Role::Wall && e->dims.value("tube") == "inside"; }
 int extentIndex(const Feature *e)
@@ -187,8 +218,8 @@ int extentIndex(const Feature *e)
 QString extentDefault(const Feature *e, int mode)
 {
     if (e && mode == extentIndex(e))
-        return mode == 0 ? e->distance : e->dims.value("extent_value");
-    if (mode == 0)
+        return mode == 0 || mode >= 4 ? e->distance : e->dims.value("extent_value");
+    if (mode == 0 || mode >= 4)
         return e ? e->distance : "1";
     return mode == 1 ? "1" : "0.5";
 }
@@ -286,6 +317,8 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
             const int selected = representations.indexOf(e ? e->wallSurface : QString("auto"));
             out.append(field("wall_representation", "Wall representation", choices.value(selected, choices.first()), Field::Choice, choices));
         }
+        if (!open)
+            appendOperation(out, d, e, kind == CommandKind::Extrude);
         appendOrigin(out, e);
         return out;
     }
@@ -585,6 +618,8 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         }
         if (mode == 3 && !tube)
             return refuse(why, "Through all needs the Tube wall result");
+        if (tube && mode >= 5)
+            return refuse(why, "A Tube wall cannot extend up to a face");
         if (tube && (mode == 1 || mode == 2))
             return refuse(why, "A Tube wall extends by a distance or through all");
         if (mode == 3) {
@@ -600,16 +635,38 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
                     return refuse(why, "Display length must be positive");
                 f.dims["display_length"] = length;
             }
-        } else if (mode == 0) {
+        } else if (mode == 0 || mode == 4) {
             if (!checkExpression(evaluator, "Distance", v.get("distance"), true, &reason, &value)) {
                 return refuse(why, reason);
             }
-            if (value == 0) {
-                return refuse(why, "Distance must not be zero");
+            if (value == 0 || (mode == 4 && !(value > 0))) {
+                return refuse(why, mode == 4 ? "Distance each side must be positive" : "Distance must not be zero");
             }
             f.distance = v.get("distance");
-            f.dims.remove("extent");
             f.dims.remove("extent_value");
+            if (mode == 4)
+                f.dims["extent"] = "two";
+            else
+                f.dims.remove("extent");
+        } else if (mode == 5 || mode == 6) {
+            // D-259 Task 17: the extent ends on a planar face, resolved when evaluated.
+            if (f.profileOpen)
+                return refuse(why, extentChoices()[mode] + " needs a closed profile");
+            f.dims["extent"] = extentKeys[mode];
+            f.dims.remove("extent_value");
+            if (mode == 5) {
+                const QString text = v.get("extent_to").trimmed();
+                const QString name = text.section(':', 0, -2).trimmed();
+                bool number = false;
+                const int face = text.section(':', -1).trimmed().toInt(&number);
+                const Feature *target = nullptr;
+                for (const auto &g : d.features)
+                    if (g.name == name && g.id != f.id)
+                        target = &g;
+                if (!target || !number || face < 0)
+                    return refuse(why, "Up to face needs a face as feature:index, for example Tank:0");
+                f.extentTo = target->id + ":" + QString::number(face);
+            }
         } else {
             // Volume and fill never go into Feature::distance; no silent conversion to Distance.
             const QString label = extentValueLabels()[mode];
@@ -633,6 +690,8 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         }
         if (mode != 3)
             f.dims.remove("display_length");
+        if (mode != 5)
+            f.extentTo.clear();
         f.symmetric = v.get("symmetric") == "true";
         if (tube) {
             // CC-21: off writes 0 (the gap_off warning); the default 1 is not written.
@@ -663,6 +722,39 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         }
         if (f.axisEntity < 0 && !revolveAxis(d, f.axisRef)) {
             return refuse(why, "The construction axis no longer exists");
+        }
+    }
+    if (!f.profileOpen && v.map.contains("operation")) {
+        // D-259 Task 17: Operation, Target and the hole rim of a Cut.
+        const int op = operationChoices.indexOf(v.get("operation"));
+        if (op < 0)
+            return refuse(why, "Unknown operation " + v.get("operation"));
+        f.operation = operationKeys[op];
+        f.targets.clear();
+        if (op > 0) {
+            for (const auto &part : v.get("targets").split(',', Qt::SkipEmptyParts)) {
+                const QString name = part.trimmed();
+                const Feature *target = nullptr;
+                for (const auto &g : d.features)
+                    if (g.name == name && g.id != f.id)
+                        target = &g;
+                if (!target)
+                    return refuse(why, "No body named " + name + " to " + v.get("operation").toLower());
+                f.targets << target->id;
+            }
+        }
+        const int rim = rimChoices.indexOf(v.get("rim"));
+        if (rim < 0)
+            return refuse(why, "Unknown hole rim " + v.get("rim"));
+        f.rim = op == 2 ? rimKeys[rim] : QString("seal");
+        f.dims.remove("bore_angle");
+        if (op == 2 && rim == 2) {
+            if (!checkExpression(evaluator, "Bore contact angle", v.get("bore_angle"), false, &reason, &value))
+                return refuse(why, reason);
+            if (!(value >= 0 && value <= 180))
+                return refuse(why, "Bore contact angle must be between 0 and 180 degrees");
+            if (v.get("bore_angle").trimmed() != "90")
+                f.dims["bore_angle"] = v.get("bore_angle").trimmed();
         }
     }
     const QString keys[3] = { "origin_x", "origin_y", "origin_z" };

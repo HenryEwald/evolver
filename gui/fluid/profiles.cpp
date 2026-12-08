@@ -6,6 +6,7 @@
 #include "vecmath.h"
 #include "units.h"
 #include "tankvolume.h"
+#include "constraintrole.h"
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
@@ -458,6 +459,15 @@ std::optional<double> extrudeExtentLength(const FluidDesign &d, const Feature &f
             return fail("extrude distance must be positive and finite");
         return distance;
     }
+    // D-259 Task 17: Two sides is the distance each way (sketchSolid centres it).
+    if (mode == "two") {
+        const auto distance = e.length(f.distance, nullptr);
+        if (!distance || !std::isfinite(*distance) || !(*distance > 0))
+            return fail("extrude distance each side must be positive and finite");
+        return 2 * *distance;
+    }
+    if (mode == "face" || mode == "next")
+        return fail("extrude up to a face is resolved against the design");
     if (mode != "volume" && mode != "fill")
         return fail("unknown extrude extent mode: " + mode);
     if (f.profileOpen || !(areaSI > 0) || !std::isfinite(areaSI))
@@ -505,6 +515,62 @@ std::optional<double> extrudeExtentLength(const FluidDesign &d, const Feature &f
     if (!(volume > 0) || !std::isfinite(volume) || !(length > 0) || !std::isfinite(length))
         return fail("extrude " + mode + " extent must give positive finite volume and length");
     return length;
+}
+namespace {
+// D-259 Task 17: Up to face and Up to next end the extrusion on a planar face
+// of an earlier feature, parallel to the sketch plane and in front of it.
+// Up to next takes the nearest such face over the profile's centre.
+template<class Embed>
+std::optional<double> upToDistance(const FluidDesign &d, const Feature &f, const Vec3 &origin, const Vec3 &normal,
+                                   const QVector<QVector<ProfileSegment>> &loops, const Embed &embed, QString *why)
+{
+    const auto fail = [&](const QString &text) -> std::optional<double> { if (why) *why = text; return std::nullopt; };
+    FluidDesign before = d;
+    before.features.clear();
+    for (const auto &g : d.features) {
+        if (g.id == f.id)
+            break;
+        before.features << g;
+    }
+    QStringList ignored;
+    const auto solids = evaluate(before, &ignored);
+    Vec3 centre;
+    int n = 0;
+    for (const auto &s : loops.value(0)) {
+        centre = centre + embed(s.a);
+        ++n;
+    }
+    if (!n)
+        return fail("extrude up to a face needs a profile");
+    centre = centre * (1.0 / n);
+    const bool next = f.dims.value("extent") == "next";
+    const QString target = f.extentTo.section(':', 0, 0);
+    const int index = f.extentTo.section(':', 1).toInt();
+    std::optional<double> best;
+    for (const auto &s : solids)
+        for (const auto &face : s.faces) {
+            if (!next && !(face.feature == target && face.index == index))
+                continue;
+            const bool parallel = face.surface.type == SurfaceType::Plane && std::fabs(std::fabs(dot(unit(face.surface.axis), normal)) - 1) < 1e-9;
+            if (!next && !parallel)
+                return fail("Up to face needs a planar face parallel to the sketch plane");
+            if (!parallel)
+                continue;
+            const double distance = dot(face.surface.point - origin, normal);
+            if (!next) {
+                if (!(distance > 0))
+                    return fail("Up to face: the face lies behind the sketch plane");
+                return distance;
+            }
+            if (distance > 1e-12 && (!best || distance < *best) && insideFace(centre + normal * distance, face, 1e-9))
+                best = distance;
+        }
+    if (!next)
+        return fail("Up to face: the face no longer exists");
+    if (!best)
+        return fail("Up to next: no planar face in front of the profile");
+    return best;
+}
 }
 std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Evaluator &e,QStringList *errors){
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)errors->append(f.name+": "+why);return {};};
@@ -573,14 +639,14 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
                 distance=4*std::max(hi[0]-lo[0],hi[1]-lo[1]);
             }
         }else {QString extentError;const auto length=extrudeExtentLength(d,f,e,prismArea(*profile),&extentError);if(!length)return fail(extentError);distance=*length;}
-        profile->w0=f.symmetric?-distance/2:0;profile->w1=profile->w0+distance;
+        profile->w0=f.symmetric||f.dims.value("extent")=="two"?-distance/2:0;profile->w1=profile->w0+distance;
         const auto prism=std::make_shared<const PrismProfile>(*profile);Face face;face.feature=f.id;face.surface.type=SurfaceType::Prism;face.surface.prism=prism;face.surface.point=prism->c;face.surface.axis=prism->a;face.outwardAway=false;
         face.patch=[prism](double u,double v){return prismPoint(*prism,u,prism->w0+v*(prism->w1-prism->w0));};face.outward=prismNormal(*prism,face.patch(0.5,0.5))*(-1);
         face.patchWidth=prismPerimeter(*prism);face.patchHeight=distance;face.patchCols=qMax(1,boundedSamples(std::sqrt(2.0)*face.patchWidth/(*h)));face.patchRows=qMax(1,boundedSamples(std::sqrt(2.0)*distance/(*h)));
         if(!prism->infinite)for(int end=0;end<2;++end){Loop loop;loop.sampled=true;const int count=qMax(3,face.patchCols);for(int i=0;i<count;++i){loop.points<<face.patch(double(i)/count,end);loop.curveKind<<0;}if(!end)std::reverse(loop.points.begin(),loop.points.end());face.loops<<loop;}
         solid.faces<<face;solid.volume=0;return solid;
     }
-    if(f.kind==FeatureKind::Extrude){double a=0;if(!open)for(auto l:loops)a+=area(l);QString extentError;auto distance=extrudeExtentLength(d,f,e,a*unitLength*unitLength,&extentError);if(!distance)return fail(extentError);double bottom=f.symmetric?-*distance/2:0,top=bottom+*distance;
+    if(f.kind==FeatureKind::Extrude){double a=0;if(!open)for(auto l:loops)a+=area(l);QString extentError;auto distance=f.dims.value("extent")=="face"||f.dims.value("extent")=="next"?upToDistance(d,f,o,normal,loops,embed,&extentError):extrudeExtentLength(d,f,e,a*unitLength*unitLength,&extentError);if(!distance)return fail(extentError);double bottom=f.symmetric||f.dims.value("extent")=="two"?-*distance/2:0,top=bottom+*distance;
         for(int cap=0;cap<(open?0:2);++cap){QVector<Loop> boundary;for(auto l:loops){auto loop=sampledLoop(l,[&](QPointF p){return embed(p)+normal*(cap?top:bottom);});if(!cap)std::reverse(loop.points.begin(),loop.points.end());boundary.append(loop);}addPlane(normal*(cap?1:-1),boundary);}
         for(auto l:loops)for(auto p:l){if(p.kind==EntityKind::Line){auto a=embed(p.a),b=embed(p.b);addPlane(unit(cross(b-a,normal)),{{{a+normal*bottom,b+normal*bottom,b+normal*top,a+normal*top},QVector<int>(4,0)}});}
             else if (p.kind == EntityKind::Spline || p.kind == EntityKind::Ellipse) {

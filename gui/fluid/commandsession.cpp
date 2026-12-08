@@ -55,9 +55,9 @@ QString CommandSession::iconName() const
 
 namespace {
 // The Extrude extent modes, as designcommandmodel.cpp lists them (D-207).
-const QStringList extentChoices = {"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)"};
-const QStringList extentValueLabels = {"Distance", "Gas volume", "Liquid fill fraction", "Display length"};
-const QStringList extentKeys = {"distance", "volume", "fill", "infinite"};
+const QStringList extentChoices = {"Distance", "Volume", "Liquid fill fraction", "Through all (infinite)", "Two sides", "Up to face", "Up to next"};
+const QStringList extentValueLabels = {"Distance", "Gas volume", "Liquid fill fraction", "Display length", "Distance each side", "Distance", "Distance"};
+const QStringList extentKeys = {"distance", "volume", "fill", "infinite", "two", "face", "next"};
 const QString tubeResult = "Tube wall (fluid inside)";
 const QStringList tubeRows = {"display_length", "contact_angle", "gap_energy", "gap_constant"};
 int savedExtent(const Feature *e)
@@ -67,8 +67,8 @@ int savedExtent(const Feature *e)
 QString extentDefault(const Feature *e, int mode)
 {
     if (e && mode == savedExtent(e))
-        return mode == 0 ? e->distance : e->dims.value("extent_value");
-    if (mode == 0)
+        return mode == 0 || mode >= 4 ? e->distance : e->dims.value("extent_value");
+    if (mode == 0 || mode >= 4)
         return e ? e->distance : "1";
     return mode == 1 ? "1" : "0.5";
 }
@@ -91,6 +91,20 @@ QVector<CommandField> CommandSession::fields() const
         if (row.type == CommandField::Selection && cleared.contains(row.key))
             row.value.clear();
     }
+    // D-259 Task 17: Target shows for Join, Cut and Intersect, the hole rim
+    // for Cut, and the bore contact angle for a rim bored as a wall.
+    QString operation, rim;
+    for (const auto &row : rows) {
+        if (row.key == "operation")
+            operation = row.value;
+        if (row.key == "rim")
+            rim = row.value;
+    }
+    if (!operation.isEmpty())
+        rows.erase(std::remove_if(rows.begin(), rows.end(), [&](const CommandField &row) {
+            return (row.key == "targets" && operation == "New") || (row.key == "rim" && operation != "Cut")
+                || (row.key == "bore_angle" && (operation != "Cut" || rim != "Bore as wall"));
+        }), rows.end());
     // Each extent mode keeps its own typed value in the shared value row, so
     // switching modes and back loses nothing. Away from Gas only Distance is
     // offered; a non-default mode still selected stays visible and refuses.
@@ -118,6 +132,10 @@ QVector<CommandField> CommandSession::fields() const
             return true;
         if (row.key == "distance" && tube && mode == 3)
             return true;
+        if (row.key == "distance" && (mode == 5 || mode == 6))
+            return true;
+        if (row.key == "extent_to" && mode != 5)
+            return true;
         return row.key == "gap_constant" && gap != "true";
     }), rows.end());
     for (auto &row : rows) {
@@ -127,8 +145,11 @@ QVector<CommandField> CommandSession::fields() const
         }
         if (row.key == "extent" && tube)
             row.choices = mode == 0 || mode == 3 ? QStringList{extentChoices[0], extentChoices[3]} : QStringList{extentChoices[0], extentChoices[3], extentChoices[mode]};
-        else if (row.key == "extent" && role != "Gas")
-            row.choices = mode == 0 ? QStringList{extentChoices[0]} : QStringList{extentChoices[0], extentChoices[mode]};
+        else if (row.key == "extent" && role != "Gas") {
+            row.choices = QStringList{extentChoices[0], extentChoices[4], extentChoices[5], extentChoices[6]};
+            if (!row.choices.contains(extentChoices[mode]))
+                row.choices << extentChoices[mode];
+        }
         if (row.key == "distance") {
             row.label = extentValueLabels[mode];
             const QString key = "distance|" + extentKeys[mode];
