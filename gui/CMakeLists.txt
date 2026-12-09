@@ -479,6 +479,11 @@ target_sources(evolver-gui PRIVATE help/controlhelp.cpp)
 target_sources(evolver-gui-unit PRIVATE help/controlhelp.cpp tests/test_controlhelp.cpp)
 qt_add_resources(evolver-gui control-help PREFIX "/help" BASE help FILES help/controls.json)
 qt_add_resources(evolver-gui-unit control-help-unit PREFIX "/help" BASE help FILES help/controls.json)
+# D-258 Task 3: help lint and the Help > Control help coverage dialog.
+target_sources(evolver-gui PRIVATE help/coveragedialog.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_controlhelp_lint.cpp)
+set_source_files_properties(tests/test_controlhelp_lint.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdiscovery.cpp)

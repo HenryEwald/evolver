@@ -126,8 +126,10 @@ Create `gui/tests/test_controlhelp_lint.cpp`:
 - no `TODO` in `what`, `how`, `sources` for entries whose workspace is
   listed in `gui/help/complete-workspaces.txt` (starts empty; Tasks 4-6 add
   their workspace when done);
-- `short` ≤ 80 characters and equal to `ActionSpec.summary` when the entry
-  is an action.
+- `short` ≤ 80 characters for entries in a complete workspace. Decision
+  (2026-12-09, user): the rule that `short` equals `ActionSpec.summary` is
+  dropped; `short` is its own tooltip text, because 227 of 521 summaries
+  are longer than 80 characters. A long `short` counts as incomplete.
 
 Add Help > Control help (a dialog in `gui/help/coveragedialog.cpp`): per
 workspace, entries complete / total, and a list of incomplete ids.

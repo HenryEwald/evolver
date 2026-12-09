@@ -15,6 +15,7 @@
 #include "fluid/browseroverlay.h"
 #include "fluid/seedsweeprunner.h"
 #include "actions.h"
+#include "help/coveragedialog.h"
 #include "viewport.h"
 #include "snapshot.h"
 #include "engine.h"
@@ -280,6 +281,16 @@ Shell::Shell()
     tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
     buildTutorials(help);
+    help->addSeparator();
+    // D-258 Task 3: completeness of the control help catalog.
+    auto coverage = help->addAction("Control help...");
+    coverage->setObjectName("controlHelpCoverageAction");
+    coverage->setToolTip("Shows, per workspace, which controls have finished help text");
+    connect(coverage, &QAction::triggered, this, [this] {
+        auto dialog = new ControlHelpCoverageDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+    });
     help->addSeparator();
     // D-238/D-244: the workspaces are Evolve, Editor and Design; Author was retired.
     auto info = help->addAction("Surface Evolver desktop - Evolve, Editor and Design workspaces");

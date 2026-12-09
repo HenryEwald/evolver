@@ -35,4 +35,12 @@ const Entry *findByObject(const QString &objectOrActionId);
 // The JSON form of an entry, with the schema's field names (ui_describe).
 QJsonObject toJson(const Entry &);
 
+// Task 3: `short` is the tooltip text, at most this many characters. It is
+// written for the control and need not equal ActionSpec.summary.
+constexpr int ShortLimit = 80;
+// Why an entry is not finished: "what", "how" or "sources" still hold TODO,
+// or "short" is over ShortLimit. Empty for a complete entry. The lint holds
+// workspaces listed in gui/help/complete-workspaces.txt to an empty list.
+QStringList incompleteReasons(const Entry &);
+
 }

@@ -206,4 +206,14 @@ QJsonObject toJson(const Entry &e)
     return o;
 }
 
+QStringList incompleteReasons(const Entry &e)
+{
+    QStringList why;
+    if (e.what.contains("TODO")) why << "what";
+    if (e.how.contains("TODO")) why << "how";
+    if (e.sources.isEmpty() || e.sources.join('\n').contains("TODO")) why << "sources";
+    if (e.shortText.size() > ShortLimit) why << "short";
+    return why;
+}
+
 }

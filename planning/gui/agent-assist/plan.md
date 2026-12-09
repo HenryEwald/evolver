@@ -101,7 +101,7 @@ Agent ◄───────────────────────�
   ledger route (`--verify-control-ledger`). The tutorial catalog keeps its
   own API; it gains a lookup into the help catalog for its explanation text.
 - `ActionSpec.summary` and `ParamSpec.help` remain the short texts; the
-  catalog adds the long ones. A lint test keeps them consistent.
+  catalog adds the long ones. The catalog `short` is its own tooltip text (at most 80 characters) and need not equal `ActionSpec.summary` (Task 3 decision, 2026-12-09).
 
 ### 4.2 Agent overlay
 
