@@ -157,6 +157,17 @@ engine does), `when`, `inputs` with units and ranges, `related`,
 Verify: lint with `evolve` and `global` in the completeness list. Stop for
 user review of a 20-entry sample (checkpoint shared with Tasks 5-6).
 
+Done (2026-12-09): ledger-only entries the seed had put in `global` (an
+objectName seen in several workspaces) moved to the workspace that owns
+them, by name: 461 to `evolve` (Evolve panels, viewport, Files and
+Checkpoints, console, engine menu actions), 221 to `design`, 83 to
+`editor`, 20 to `research`; their ids changed from `global.<name>` to
+`<workspace>.<name>` (the seed script matches by object, so a re-seed adds
+nothing). All 858 `evolve` entries have text and `evolve` is in
+`complete-workspaces.txt`. The 89 entries left in `global` (agent dock and
+chip, tutorial player, workspace bar, theme, search, app menus) move to
+Task 6 with the dialogs, so `global` joins the completeness list there.
+
 ### Task 5: Help text: Design workspace
 
 Tier C. As Task 4 for workspace `design` (ribbon, sketch tools, feature
@@ -168,7 +179,9 @@ Collicott chapters 4-5, 10-19 for wetting, Bond number, tanks and PMDs.
 
 ### Task 6: Help text: Editor, Research, Agent dock, dialogs
 
-Tier C. As Task 4 for `editor`, `research` and remaining dialog controls.
+Tier C. As Task 4 for `editor`, `research`, `global` (moved here from
+Task 4: agent dock, tutorial player, workspace bar, app menus) and remaining
+dialog controls.
 Editor sources: `gui/ide/*.h`, `doc/datafile.htm`-family pages. Agent dock
 and consent: `gui/agentdock.cpp`, `gui/consentdialog.cpp`, D-220.
 
