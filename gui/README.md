@@ -1681,6 +1681,14 @@ a fill height or fraction strictly below the rim. Placement and dimensions
 follow the chosen tank. Plates serve as baffle walls where liquid faces touch
 them exactly. Fully wetted corners contribute fixed content, wetting and
 gravity integrals; a moving contact line reaching a wall corner is refused.
+Fill tank also fills a 360 degree Revolve wall of an open profile, such as a
+vessel made by Convert body (FIX-005). The liquid is a Revolve feature on the
+wall's sketch (`fill_of`, `fill_height`, `fill_fraction`) whose profile is
+the wall's chain from its bottom on the axis up to the fill height, closed by
+the free surface and the axis, so every wetted face lies on a wall face.
+Torus faces (knuckles) are wetted through their profile with the Level-set
+representation. Seam integrals of revolved faces run along the patch curve
+with the patch orientation.
 
 Exactly coincident fluid faces share one mesh, with opposite body orientations.
 A strictly nested fluid forms an inner boundary of its enclosing body. Set the

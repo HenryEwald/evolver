@@ -908,30 +908,6 @@ QString Shell::designDisplayName() const
     return designPath.isEmpty()?(design.name.isEmpty()?QString("Untitled"):design.name)+QStringLiteral(" \u2014 unsaved"):QFileInfo(designPath).fileName();
 }
 
-namespace Fluid {
-GeneratedText generatedTextFor(const FluidDesign &design)
-{
-    GeneratedText result;
-    if(design.features.isEmpty())
-        return result;
-    const auto study=generate(design);
-    result.errors=study.errors;result.warnings=study.warnings;
-    if(study.errors.isEmpty()) {
-        result.text=emitDatafile(study);
-        result.l0=study.scales.L0;
-    }
-    return result;
-}
-
-QByteArray composeDatafile(const FluidDesign &design,const GeneratedText &generated,QStringList *problems)
-{
-    const bool hasDesign=!design.features.isEmpty()||!design.sketches.isEmpty();
-    if(problems)
-        *problems<<generated.errors;
-    return writeDesignFile(design.userText,generated.text,hasDesign?&design:nullptr,problems);
-}
-}
-
 QByteArray Shell::designFileBytes(QStringList *problems) const
 {
     Fluid::GeneratedText generated;
@@ -1128,6 +1104,8 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
         if(!blocker.isEmpty())return refuse(blocker);
     }
     if(!engine)return refuse("Start the engine before running Preview.");
+    if(design.features.isEmpty()&&!design.references.isEmpty())
+        return refuse(Fluid::referenceOnlyMessage(design));
     if(design.features.isEmpty()&&design.sketches.isEmpty()&&design.userText.isEmpty())
         return refuse("This design is empty. Add geometry, open a datafile, or start from a template.");
     QStringList problems;
@@ -1203,6 +1181,10 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
                     loadedDesignPath=path;
                     loadedDesignHash=QString::fromUtf8(hash);
                     studyStatus="Applied design document. Solve runs the Program document.";
+                    // Warnings such as a wall the liquid never touches would
+                    // otherwise show only after an explicit Generate.
+                    if(const auto *generated=generatedCache.find(QString::fromUtf8(hash));generated&&!generated->warnings.isEmpty())
+                        studyStatus+="\n"+generated->warnings.join("\n");
                     if(handoffId)
                         handoff.loadSent(handoffId,QCryptographicHash::hash(source,QCryptographicHash::Sha256).toHex(),modelLoadRecord);
                 } else {
@@ -1273,7 +1255,7 @@ bool Shell::detachDesignStudy()
 Fluid::LifecycleFacts Shell::designFacts() const
 {
     Fluid::LifecycleFacts facts;
-    facts.hasContent = !design.features.isEmpty() || !design.sketches.isEmpty() || !design.userText.isEmpty();
+    facts.hasContent = design.hasGeometry() || !design.userText.isEmpty();
     facts.saved = !designPath.isEmpty();
     facts.appliedMatches = loadedDesignHash == design.sha256Hex() && engine && loadedDesignGeneration == engine->stateGeneration;
     facts.appliedEarlier = !loadedDesignPath.isEmpty() && loadedDesignPath == designPath && !facts.appliedMatches;
@@ -1388,6 +1370,14 @@ bool Shell::openCommandEdit(const Fluid::Id &feature)
         propertiesDock->raise();
         return true;
     }
+    // FIX-005: a Revolve wall's fill edits with Fill tank, not Revolve.
+    if(f->kind==Fluid::FeatureKind::Revolve&&f->dims.contains("fill_of")){
+        Fluid::CommandContext context;
+        context.edited=feature;
+        context.feature=f->dims.value("fill_of");
+        showCommandDialog(Fluid::CommandKind::FillTank,context);
+        return true;
+    }
     showCommandDialog(Fluid::commandForFeature(f->kind),Fluid::editContext(design,feature));
     return true;
 }
@@ -1402,7 +1392,9 @@ bool Shell::showPlaceFluid()
     const auto hosts=Fluid::placeFluidHosts(design);
     Fluid::Id host=hosts.contains(designSelection)?designSelection:hosts.size()==1?hosts.first():Fluid::Id();
     if(hosts.isEmpty()) {
-        notify("Place fluid needs a closed vessel or Tube wall");
+        // FIX-005: a converted round vessel is a Revolve wall, which Fill tank fills.
+        const bool revolve=std::any_of(design.features.cbegin(),design.features.cend(),[](const Fluid::Feature &f){return f.kind==Fluid::FeatureKind::Revolve&&Fluid::fillableWall(f);});
+        notify(revolve?"Place fluid needs a closed vessel or Tube wall; fill a Revolve wall with Fill tank":"Place fluid needs a closed vessel or Tube wall");
         return false;
     }
     if(host.isEmpty())host=hosts.first();

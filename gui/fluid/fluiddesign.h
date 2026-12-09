@@ -114,5 +114,8 @@ public:
     const Feature *feature(const Id &) const;
     const FluidSpec *ambient() const;
     const ReferenceBody *reference(const Id &) const;
+    // Anything a saved .fe must keep in its design block: features, sketches,
+    // construction planes and axes, and imported references (D-259).
+    bool hasGeometry() const { return !features.isEmpty() || !sketches.isEmpty() || !planes.isEmpty() || !axes.isEmpty() || !references.isEmpty(); }
 };
 }

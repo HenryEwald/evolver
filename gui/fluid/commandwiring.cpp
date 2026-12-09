@@ -1,4 +1,5 @@
 #include "commandwiring.h"
+#include "geometry.h"
 #include "profiles.h"
 #include "units.h"
 #include "sketchgeom.h"
@@ -15,9 +16,10 @@ const Sketch *sketchById(const FluidDesign &d, const Id &id)
     }
     return nullptr;
 }
+// FIX-005: a full Revolve wall (a converted vessel) fills like a tank.
 bool isTank(const Feature &f)
 {
-    return f.kind == FeatureKind::CylinderTank || f.kind == FeatureKind::BoxTank;
+    return f.kind == FeatureKind::CylinderTank || f.kind == FeatureKind::BoxTank || (f.kind == FeatureKind::Revolve && fillableWall(f));
 }
 bool takesFeature(CommandKind kind)
 {

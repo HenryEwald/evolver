@@ -337,6 +337,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             if(face.surface.type==SurfaceType::Freeform)continue;
             const bool prism=face.surface.type==SurfaceType::Prism;
             const bool curved=face.surface.type!=SurfaceType::Plane;
+            const bool profiled=face.surface.type==SurfaceType::Revolved||face.surface.type==SurfaceType::Torus;   // FIX-005: wetted through the face profile
             if(prism) {
                 if(!face.surface.prism||!wf.surface.prism||face.surface.prism->host!=wall.feature||
                    wf.surface.prism->host!=wall.feature||face.outwardAway==wf.outwardAway)continue;
@@ -347,9 +348,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 if(!wf.rims.isEmpty()&&!face.loops.isEmpty()){Vec3 c{};for(auto p:face.loops[0].points)c=c+p;contained&=insideFace(c*(1.0/face.loops[0].points.size()),wf,tolerance);}
                 if(!contained)continue;
             } else {
-                if(face.surface.type==SurfaceType::Torus){out.errors.append("torus walls are not wettable: "+d.feature(wall.feature)->name);continue;}
                 if(face.outwardAway==wf.outwardAway||std::fabs(face.surface.radius-wf.surface.radius)>tolerance)continue;
                 auto delta=face.surface.point-wf.surface.point;
+                // FIX-005: a torus (an arc off the axis, such as a vessel
+                // knuckle) is wetted through its profile, as a Level-set wall.
+                if(face.surface.type==SurfaceType::Torus&&(norm(delta)>tolerance||std::fabs(face.surface.minor-wf.surface.minor)>tolerance))continue;
+                if(face.surface.type==SurfaceType::Torus&&d.feature(wall.feature)->wallSurface=="exact"){out.errors.append("torus walls need the Level-set representation: "+d.feature(wall.feature)->name);continue;}
                 if(face.surface.type==SurfaceType::Sphere) {
                     if(norm(delta)>tolerance)continue;
                     if(gradient&&d.feature(wall.feature)->kind==FeatureKind::DomedTank) {
@@ -419,27 +423,41 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                         c.revolution=chooseSphereAxis(c.revolution,mean);
                     }
                 }
-                if (face.surface.type == SurfaceType::Revolved || wallFeature->wallSurface == "boundary" || wallFeature->wallSurface == "levelset") {
+                if (profiled || wallFeature->wallSurface == "boundary" || wallFeature->wallSurface == "levelset") {
                     c.profile = wallProfile(wf, 1 / out.scales.L0, &out.errors);
                     // The profile's s/rho belong to the wall's origin and directed
                     // axis, even when the coincident liquid uses another frame.
                     const auto wallBasis = frame(wf.surface.point * (1 / out.scales.L0), wf.surface.axis);
                     c.revolution = {wallBasis.origin, wallBasis.n, wallBasis.eu, wallBasis.ev, wf.surface.type,
                         wf.surface.radius / out.scales.L0, wf.surface.k, wf.surface.s0 / out.scales.L0, !face.outwardAway};
+                    if (face.surface.type == SurfaceType::Torus) {
+                        // A Revolved face's outwardAway is the sign of the
+                        // radial part of its outward normal; a torus's is
+                        // about its tube centre, so take the radial part here.
+                        c.revolution.type = SurfaceType::Revolved;
+                        double radial = 0;
+                        for (const auto &loop : face.loops)
+                            for (auto p : loop.points) {
+                                const auto y = p - face.surface.point;
+                                const auto away = unit(y - face.surface.axis * dot(y, face.surface.axis));
+                                radial += dot(unit(p - face.surface.point - away * face.surface.radius), away) * (face.outwardAway ? 1 : -1);
+                            }
+                        c.revolution.liquidOutside = radial < 0;
+                    }
                 }
             }
             QString representation = curved ? wallFeature->wallSurface : QString("exact");
             if(c.prism)representation="levelset";
             if (representation == "auto")
-                representation = face.surface.type == SurfaceType::Revolved ? "levelset" : "exact";
-            if (face.surface.type == SurfaceType::Revolved && representation == "exact") {
+                representation = profiled ? "levelset" : "exact";
+            if (profiled && representation == "exact") {
                 out.errors.append("Exact wall representation requires an analytic wall: " + wallFeature->name);
                 continue;
             }
             if(c.prism&&!wallFeature->variableOffset.isEmpty()) {
                 out.errors.append("variable wall offset is not available for prism contacts: "+wallFeature->name);continue;
             }
-            if (!wallFeature->variableOffset.isEmpty() && (face.surface.type == SurfaceType::Revolved || representation == "boundary")) {
+            if (!wallFeature->variableOffset.isEmpty() && (profiled || representation == "boundary")) {
                 out.errors.append("Variable wall offset requires an analytic constraint wall: " + wallFeature->name);
                 continue;
             }
@@ -454,7 +472,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 if (!out.errors.isEmpty())
                     return FieldText{};
                 if(c.prism)return prismField(density,*c.prism,1/out.scales.L0,g,runtime,ggField);
-                if (face.surface.type == SurfaceType::Revolved && c.profile)
+                if (profiled && c.profile)
                     return splineRevolutionField(density, *c.profile, c.revolution, g, runtime, &out.errors, ggField).value_or(FieldText{});
                 return curved ? revolutionField(density, c.revolution, g, runtime, {}, {}, ggField) : planeField(density, c.frame, g);
             };
@@ -486,7 +504,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 }
                 gapConstant=report;gapEvolve=evolve;contact.convex=report!=0;
                 if(report!=0)out.model.settings.physicalSettings["gap_constant"]=num(evolve);
-            } else if(curved && face.surface.type != SurfaceType::Revolved) {
+            } else if(curved && !profiled) {
                 const auto &r=c.revolution;const Poly x=Poly::var(3,0)-Poly::constant(3,r.c0.x),y=Poly::var(3,1)-Poly::constant(3,r.c0.y),z=Poly::var(3,2)-Poly::constant(3,r.c0.z);
                 auto lhs=x*x+y*y+z*z;
                 if(r.type!=SurfaceType::Sphere){auto axial=x*r.a.x+y*r.a.y+z*r.a.z;lhs=lhs-axial*axial;if(r.type==SurfaceType::Cone){auto q=axial-Poly::constant(3,r.s0);lhs=lhs-q*q*(r.k*r.k);}}
@@ -584,6 +602,20 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for (const auto &contact : contacts)
         wettedWalls.insert(contact.wall->id);
     const auto freeFields = attachFreeBodyConstraints(out, original, allSolids ? *allSolids : solids, *liquid, wettedWalls, value);
+    // D-259: a wall the liquid neither touches nor is contained by is left out
+    // of the model. Say so, so a converted CAD part is not silently ignored.
+    if (!nested)
+        for (const auto &s : solids) {
+            if ((s.role != Role::Wall && s.role != Role::Constraint) || wettedWalls.contains(s.feature) || out.containerFeatures.contains(s.feature))
+                continue;
+            const auto f = d.feature(s.feature);
+            if (!f || (s.role == Role::Constraint && !constraintApplies(*f, feature->id)) || f->dims.value("symmetry_plane") == "true"
+                || (feature->kind == FeatureKind::FluidShape && feature->dims.value("host") == f->id))
+                continue;
+            const QString warning = "the liquid " + feature->name + " does not touch " + f->name + ", so " + f->name + " is not in the generated model";
+            if (!out.warnings.contains(warning))
+                out.warnings.append(warning);
+        }
     // A contact constraint supplies support through adhesion, including the
     // pendant G<0 mound gate; an isolated liquid has no such support.
     if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&out.containers.isEmpty()&&std::none_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;}))out.errors.append(noSupportMessage(feature->name));
@@ -665,6 +697,16 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         const auto content = c.content;
         const auto wet = c.wet;
         const auto grav = c.gravity;
+        // FIX-005: a revolved face's one loop is its patch boundary, which runs
+        // counterclockwise in (u, v); it is positive about the outward normal
+        // when du x dv is. The tank charts below are two rings instead.
+        int patchSign=0;
+        if(face.patch&&face.loops.size()==1&&face.loops[0].points.size()==2*(face.patchCols+face.patchRows)&&norm(face.loops[0].points[0]-face.patch(0,0))<=tolerance)
+            for(double u:{0.5,0.25,0.75}) {
+                const double h=1e-4;
+                const Vec3 n=cross(face.patch(u+h,0)-face.patch(u-h,0),face.patch(u,h)-face.patch(u,0));
+                if(norm(n)>1e-30){patchSign=dot(n,face.outward)>0?1:-1;break;}
+            }
         double theta=90;for(const auto &p:out.model.parameters)if(p.name==c.theta)theta=p.value.toDouble();
         for(int li=0;li<face.loops.size();++li){const auto &loop=face.loops[li];
             Vec3 centre{};for(auto p:loop.points)centre=centre+p;centre=centre*(1.0/loop.points.size());
@@ -690,13 +732,28 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 const auto u=aa-ca,v=bb-ca,n=unit(cross(u,v));const double angle=std::atan2(norm(cross(u,v)),dot(u,v));
                 // The cylinder chart's outward boundary is +phi at the
                 // bottom and -phi at the top. Plane loops already carry it.
-                const double sign=c.curved?(li==0?1:-1)*(face.outwardAway?1:-1):1;
+                const double sign=patchSign?patchSign:c.curved?(li==0?1:-1)*(face.outwardAway?1:-1):1;
+                // A patch boundary edge is integrated along the patch curve
+                // (a seam circle or a profile piece), not along its chord.
+                QPointF from,to;
+                if(patchSign) {
+                    const int C=face.patchCols,R=face.patchRows;
+                    if(j<C){from={double(j)/C,0};to={double(j+1)/C,0};}
+                    else if(j<C+R){const int k=j-C;from={1,double(k)/R};to={1,double(k+1)/R};}
+                    else if(j<2*C+R){const int k=j-C-R;from={double(C-k)/C,1};to={double(C-k-1)/C,1};}
+                    else {const int k=j-2*C-R;from={0,double(R-k)/R};to={0,double(R-k-1)/R};}
+                }
                 auto integral=[&](const FieldText &f){
                     static const double x[]={0.09501250983763744,0.2816035507792589,0.4580167776572274,0.6178762444026438,0.755404408355003,0.8656312023878318,0.9445750230732326,0.9894009349916499};
                     static const double w[]={0.1894506104550685,0.1826034150449236,0.1691565193950025,0.1495959888165767,0.1246289712555339,0.09515851168249278,0.06225352393864789,0.02715245941175409};
                     double sum=0;for(int k=0;k<8;++k)for(int side:{-1,1}){const double t=(1+side*x[k])/2;
-                        const auto p=arc?ca+u*std::cos(angle*t)+cross(n,u)*std::sin(angle*t):aa+(bb-aa)*t;
-                        const auto dp=arc?(u*(-std::sin(angle*t))+cross(n,u)*std::cos(angle*t))*angle:bb-aa;
+                        auto p=arc?ca+u*std::cos(angle*t)+cross(n,u)*std::sin(angle*t):aa+(bb-aa)*t;
+                        auto dp=arc?(u*(-std::sin(angle*t))+cross(n,u)*std::cos(angle*t))*angle:bb-aa;
+                        if(patchSign) {
+                            const QPointF uv=from+(to-from)*t,step=(to-from)*1e-6;
+                            p=face.patch(uv.x(),uv.y())*(1/out.scales.L0);
+                            dp=(face.patch(uv.x()+step.x(),uv.y()+step.y())-face.patch(uv.x()-step.x(),uv.y()-step.y()))*(1/(2e-6*out.scales.L0));
+                        }
                         const QVector<double> at{p.x,p.y,p.z};const auto value=f.evaluate?f.evaluate(p):Vec3{f.p[0].evaluate(at),f.p[1].evaluate(at),f.p[2].evaluate(at)};
                         sum+=w[k]*dot(value,dp)/2;
                     }return sign*sum;

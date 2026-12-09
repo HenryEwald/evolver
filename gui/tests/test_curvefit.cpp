@@ -128,3 +128,23 @@ UNIT_SUITE(curveFitBracketSection)
     const auto loops = profiles(s, &why);
     u.check(why.isEmpty() && loops.size() == 1 && loops[0].holes.size() == 1, "the fitted section is one profile with a hole: " + why.join("; "));
 }
+
+// A straight run is a line, never an arc of enormous radius, and a section
+// spike a -> b -> a folds away (seen on a sectioned STL: arc centres at 5e17).
+UNIT_SUITE(curveFitStraightRuns)
+{
+    QVector<QPointF> p;
+    for (int k = 0; k <= 20; ++k)
+        p << QPointF(0, 85 - 2.8 * k + 1e-13 * (k % 3));   // collinear, with round-off
+    p << QPointF(50, 29) << QPointF(50, 85) << QPointF(1.65, 85) << QPointF(0, 85) << QPointF(1.65, 85) << QPointF(0, 85);
+    FitOptions options;
+    options.tolerance = 0.05;
+    QString report;
+    const auto s = fitSketch({p}, options, &report);
+    u.check(count(s, EntityKind::Arc) == 0 && count(s, EntityKind::Circle) == 0, "no arcs on straight runs: " + report);
+    bool finite = true;
+    for (const auto &q : s.points)
+        finite &= std::fabs(q.x) < 1e3 && std::fabs(q.y) < 1e3;
+    u.check(finite, "no far-away arc centres");
+    u.check(count(s, EntityKind::Line) == 4, "the spike folds away, four lines remain: " + report);
+}

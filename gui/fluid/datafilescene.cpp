@@ -3,6 +3,8 @@
 #include "units.h"
 #include "vecmath.h"
 #include "../authoring/editordocument.h"
+#include "datafiledoc.h"
+#include "generator.h"
 #include <QMap>
 namespace Fluid {
 namespace {
@@ -209,5 +211,29 @@ const GeneratedText &GeneratedCache::get(const QString &designHash, const std::f
     ++count;
     store(designHash, generate());
     return value;
+}
+
+// Moved from designpanel.cpp so the unit suite can test what Save writes.
+GeneratedText generatedTextFor(const FluidDesign &design)
+{
+    GeneratedText result;
+    if(design.features.isEmpty())
+        return result;
+    const auto study=generate(design);
+    result.errors=study.errors;result.warnings=study.warnings;
+    if(study.errors.isEmpty()) {
+        result.text=emitDatafile(study);
+        result.l0=study.scales.L0;
+    }
+    return result;
+}
+
+QByteArray composeDatafile(const FluidDesign &design,const GeneratedText &generated,QStringList *problems)
+{
+    // D-259: a design holding only imported references still has a design
+    // block; without it Save wrote an empty file and lost the import.
+    if(problems)
+        *problems<<generated.errors;
+    return writeDesignFile(design.userText,generated.text,design.hasGeometry()?&design:nullptr,problems);
 }
 }

@@ -102,8 +102,14 @@ UNIT_SUITE(refExcludedFromModel)
         u.check(first.isEmpty(), item.resource + ": emitted model unchanged " + first);
         QSet<QString> a, b;
         for (const auto &c : designChecks(*d)) a.insert(c.code + ":" + c.message);
-        for (const auto &c : designChecks(with)) b.insert(c.code + ":" + c.message);
-        u.check(a == b, item.resource + ": checks unchanged");
+        bool flagged = false;   // the unconverted reference is the one new row
+        for (const auto &c : designChecks(with)) {
+            if (c.code == "reference_only")
+                flagged = true;
+            else
+                b.insert(c.code + ":" + c.message);
+        }
+        u.check(a == b && flagged, item.resource + ": checks unchanged but for the unconverted-reference warning");
         ++compared;
     }
     u.check(compared >= 3, "compared at least three templates: " + QString::number(compared));

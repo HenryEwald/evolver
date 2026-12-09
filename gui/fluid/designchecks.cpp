@@ -9,6 +9,11 @@
 namespace Fluid {
 QString thetaExtremeMessage(const QString &wall){return "contact angle near 0 or 180 degrees on "+wall;}
 QString noSupportMessage(const QString &liquid){return "liquid "+liquid+" has no support under gravity";}
+QString referenceOnlyMessage(const FluidDesign &d){
+    QStringList names;for(const auto &r:d.references)names<<r.name;
+    return "This design has only imported references ("+names.join(", ")+"). A reference is drawn but never generated, so there is nothing to apply. "
+           "Convert it first (DESIGN > INSERT > Convert body, or select faces and Convert face), then add a liquid that touches the new walls.";
+}
 namespace {
 bool tube(const Feature &f){return f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside";}
 bool body(const Feature &f){return f.role==Role::Liquid||f.role==Role::Gas;}
@@ -90,6 +95,14 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
         auto single=d;single.features.removeIf([&](const Feature &x){return x.id!=f.id;});single.features[0].role=Role::Wall;QStringList why;evaluate(single,&why);
         why.removeIf([&](const QString &m){return !m.startsWith(f.name+": ");});   // design-wide parameter diagnostics are not this face's
         if(!why.isEmpty())add(DesignCheck::Error,"patch_invalid",why.join("; "),f.id);}
+    // D-259: an imported part is drawn only; nothing of it is generated until it is converted.
+    for(const auto &r:d.references){
+        if(r.hidden)continue;   // a hidden reference was set aside on purpose
+        const bool used=std::any_of(d.features.cbegin(),d.features.cend(),[&](const Feature &f){return f.link.reference==r.id;})||
+                        std::any_of(d.sketches.cbegin(),d.sketches.cend(),[&](const Sketch &s){return s.source.reference==r.id;});
+        if(!used)add(DesignCheck::Warning,"reference_only","Imported part "+r.name+" is a reference only: it is drawn but never generated, so Apply and Evolve do not see it. "
+                     "Convert it with INSERT > Convert body or Convert face, then place a liquid against the new walls.",r.id);
+    }
     if(!exact&&!gravity&&!symmetry)return checks;
     auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
     if(!errors.isEmpty())return checks;

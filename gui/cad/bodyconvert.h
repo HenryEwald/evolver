@@ -22,13 +22,18 @@ struct BodyClass {
     double fraction = 0;                     // share of the (wetted) area the class explains
     QVector<int> onAxis, offAxis;            // faces explained by the class, and the rest
     double length = 0;                       // prism: extent along the direction
+    double axisFraction = 0, prismFraction = 0;   // the share each class would explain
 };
-// wetted: the faces to judge by (empty: every face).
-BodyClass classify(const RefData &, const QVector<int> &wetted);
+// wetted: the faces to judge by (empty: every face). A class is detected when
+// it explains at least minimum of the area; prefer (Axisymmetric or
+// Prismatic) is tried first, so a class the user chose wins over the other.
+BodyClass classify(const RefData &, const QVector<int> &wetted, double minimum = 0.9, BodyClass::Kind prefer = BodyClass::FacesOnly);
 std::optional<Fluid::Sketch> meridianProfile(const RefData &, const BodyClass &, const FitOptions &, QString *why,
                                              double metresPerUnit = 1);
+// skin: the faces of the chosen surface; when the section has more than one
+// curve, only the closed curve lying most on them is kept (empty: keep all).
 std::optional<Fluid::Sketch> prismSection(const RefData &, const BodyClass &, const FitOptions &, QString *why,
-                                          double metresPerUnit = 1);
+                                          double metresPerUnit = 1, const QVector<int> &skin = {});
 // D-259 Task 22: the reference converted into one wall: an axisymmetric body
 // becomes a profile sketch and a Revolve wall about its construction axis, a
 // prismatic one a section sketch and an Extrude Tube wall of two sides. values

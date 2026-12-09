@@ -168,7 +168,7 @@ void snapToSurfaces(Fluid::Sketch &sketch, const QVector<QPointF> &chain, const 
             c.r = e.radius;
         }
         // Votes of the chain points on this entity.
-        QHash<int, int> votes;
+        QMap<int, int> votes;   // key order breaks ties, not hash order
         for (int k = 0; k < chain.size(); ++k) {
             const int f = chainFaces.value(k, -1);
             if (!curves.contains(f))
@@ -281,7 +281,7 @@ std::optional<Fluid::PlaneFrame> axisPlane(const Vec3 &point, const Vec3 &axis, 
     return std::nullopt;
 }
 
-BodyClass classify(const RefData &d, const QVector<int> &wetted)
+BodyClass classify(const RefData &d, const QVector<int> &wetted, double minimum, BodyClass::Kind prefer)
 {
     BodyClass out;
     QVector<int> set = wetted;
@@ -356,13 +356,16 @@ BodyClass classify(const RefData &d, const QVector<int> &wetted)
         for (int i = 0; i < d.faces.size(); ++i)
             (explained(d.faces[i]) ? out.onAxis : out.offAxis) << i;
     };
-    if (bestAxis / total >= 0.9) {
+    out.axisFraction = bestAxis / total;
+    out.prismFraction = bestLateral > 0 ? bestPrism / total : 0;
+    const bool axisymmetric = out.axisFraction >= minimum && (prefer != BodyClass::Prismatic || out.prismFraction < minimum);
+    if (axisymmetric) {
         out.kind = BodyClass::Axisymmetric;
         out.point = axisPoint;
         out.axis = axisDir;
         out.fraction = bestAxis / total;
         split([&](const RefFace &f) { return onAxis(f, axisPoint, axisDir, tol); });
-    } else if (bestLateral > 0 && bestPrism / total >= 0.9) {
+    } else if (out.prismFraction >= minimum) {
         out.kind = BodyClass::Prismatic;
         out.axis = prismDir;
         out.fraction = bestPrism / total;
@@ -502,6 +505,72 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
         if (std::fabs(r - axisCoordinate) < 1e-9 * extent)
             r = axisCoordinate;
     }
+    // FIX-005: a line within round-off of axis-parallel (a shell) or of
+    // axis-normal (a lid) is exactly so, so it revolves into a cylinder or a
+    // plane, not a cone with a vanishing slope (k 1e-9, apex 50 km away).
+    // Each arc's ends are first put on one circle, as the sketch solver would
+    // at every evaluation by moving a shared end: an arc centred on the axis
+    // (a sphere) moves its end off the axis, any other arc moves its centre
+    // across the chord. The line's end shared with an arc then stays.
+    const auto pointById = [&](int id) -> Fluid::SketchPoint * {
+        for (auto &p : sketch.points)
+            if (p.id == id)
+                return &p;
+        return nullptr;
+    };
+    const auto radialOf = [&](const Fluid::SketchPoint &p) { return alongV ? p.x : p.y; };
+    for (const bool axial : {true, false})
+        for (const auto &e : sketch.entities) {
+            auto *pa = pointById(e.a), *pb = pointById(e.b), *pc = pointById(e.centre);
+            if (e.construction || e.kind != Fluid::EntityKind::Arc || !pa || !pb || !pc || !(e.radius > 0) || (radialOf(*pc) == axisCoordinate) != axial)
+                continue;
+            const QPointF a(pa->x, pa->y), b(pb->x, pb->y), c(pc->x, pc->y);
+            if (axial) {
+                // The pole slides along the axis, the other end along its ray.
+                for (auto *end : {pa, pb}) {
+                    const QPointF d = QPointF(end->x, end->y) - c;
+                    const double n = std::hypot(d.x(), d.y());
+                    if (n > 0) {
+                        end->x = c.x() + d.x() * e.radius / n;
+                        end->y = c.y() + d.y() * e.radius / n;
+                    }
+                    if (std::fabs(radialOf(*end) - axisCoordinate) < 1e-9 * extent)
+                        (alongV ? end->x : end->y) = axisCoordinate;
+                }
+            } else {
+                // The centre at the arc's radius from both ends, nearest the old one.
+                const QPointF m = (a + b) / 2, chord = b - a;
+                const double l = std::hypot(chord.x(), chord.y());
+                if (l > 0 && l <= 2 * e.radius) {
+                    const QPointF normal(-chord.y() / l, chord.x() / l);
+                    const double h = std::sqrt(std::max(0.0, e.radius * e.radius - l * l / 4));
+                    const QPointF one = m + normal * h, two = m - normal * h;
+                    const QPointF moved = QPointF::dotProduct(one - c, one - c) <= QPointF::dotProduct(two - c, two - c) ? one : two;
+                    pc->x = moved.x();
+                    pc->y = moved.y();
+                }
+            }
+        }
+    QSet<int> onArc;
+    for (const auto &e : sketch.entities)
+        if (!e.construction && e.kind != Fluid::EntityKind::Line)
+            onArc << e.a << e.b;
+    for (const auto &e : sketch.entities) {
+        auto *pa = pointById(e.a), *pb = pointById(e.b);
+        if (e.construction || e.kind != Fluid::EntityKind::Line || !pa || !pb)
+            continue;
+        for (const bool radialPart : {true, false}) {
+            double &ca = (alongV == radialPart) ? pa->x : pa->y, &cb = (alongV == radialPart) ? pb->x : pb->y;
+            if (ca == cb || std::fabs(ca - cb) >= 1e-8 * extent)
+                continue;
+            if (onArc.contains(e.a) && !onArc.contains(e.b))
+                cb = ca;
+            else if (onArc.contains(e.b) && !onArc.contains(e.a))
+                ca = cb;
+            else
+                ca = cb = (ca + cb) / 2;
+        }
+    }
     // A construction line on the axis spanning the profile.
     double lo = 1e300, hi = -1e300;
     for (const auto &p : scaled) {
@@ -556,7 +625,8 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
     return sketch;
 }
 
-std::optional<Fluid::Sketch> prismSection(const RefData &d, const BodyClass &c, const FitOptions &options, QString *why, double metresPerUnit)
+std::optional<Fluid::Sketch> prismSection(const RefData &d, const BodyClass &c, const FitOptions &options, QString *why, double metresPerUnit,
+                                          const QVector<int> &skin)
 {
     const auto fail = [&](const QString &text) -> std::optional<Fluid::Sketch> { if (why) *why = text; return std::nullopt; };
     if (c.kind != BodyClass::Prismatic)
@@ -567,7 +637,32 @@ std::optional<Fluid::Sketch> prismSection(const RefData &d, const BodyClass &c, 
     const auto frame = crossPlane(positive, Fluid::dot(c.point, positive) + (Fluid::dot(c.axis, positive) > 0 ? 1 : -1) * c.length / 2, &plane);
     if (!frame)
         return fail("the prism direction must be parallel to x, y or z; turn the reference first");
-    const auto curves = sectionMesh(d.mesh, d.faces, *frame, 1e-6 * diagonal(d), true);
+    auto curves = sectionMesh(d.mesh, d.faces, *frame, 1e-6 * diagonal(d), true);
+    // A thick wall cuts into two or more closed curves (inner and outer
+    // skin, slots, ports): a Tube wall takes one, the closed curve with the
+    // largest area on the chosen skin (its share of points on the skin's
+    // faces times its enclosed area), so the main cavity wins over a slot.
+    if (!skin.isEmpty() && curves.size() > 1) {
+        int best = -1;
+        double bestScore = 0;
+        const auto planar = toPlane(curves, *frame);
+        for (int i = 0; i < curves.size(); ++i) {
+            if (!curves[i].closed || curves[i].points.isEmpty())
+                continue;
+            int on = 0;
+            for (int f : curves[i].face)
+                on += skin.contains(f);
+            double area = 0;
+            const auto &l = planar[i];
+            for (int k = 0; k + 1 < l.size(); ++k)
+                area += cross2(l[k], l[k + 1]) / 2;
+            const double score = double(on) / curves[i].points.size() * std::fabs(area);
+            if (best < 0 || score > bestScore * (1 + 1e-12))
+                best = i, bestScore = score;
+        }
+        if (best >= 0)
+            curves = {curves[best]};
+    }
     QVector<QVector<QPointF>> polylines;
     for (auto l : toPlane(curves, *frame)) {
         for (auto &p : l)
@@ -644,17 +739,39 @@ std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &d, const
         if (surface.isEmpty())
             surface = wetted;   // a single skin: both sides are the same faces
     }
-    BodyClass c = classify(placed, surface);
+    // Detected needs 90 % of the area; a class the user chose needs half, and
+    // the faces it leaves are reported for Convert face.
     const QString as = values.value("classify", "Detected");
-    if ((as == "Axisymmetric" && c.kind != BodyClass::Axisymmetric) || (as == "Prismatic" && c.kind != BodyClass::Prismatic))
-        return fail(QString("The body is not %1 enough to convert (%2 of the area explained); convert its faces one by one").arg(as.toLower()).arg(c.fraction, 0, 'g', 3));
+    const BodyClass::Kind chosen = as == "Axisymmetric" ? BodyClass::Axisymmetric : as == "Prismatic" ? BodyClass::Prismatic : BodyClass::FacesOnly;
+    const double minimum = chosen == BodyClass::FacesOnly ? 0.9 : 0.5;
+    BodyClass c = classify(placed, surface, minimum, chosen);
+    // An open part (a trough, a bracket) has no enclosed cavity, and its
+    // "wetted" faces may explain nothing: judge it by every face instead.
+    const auto fits = [&](const BodyClass &k) { return k.kind != BodyClass::FacesOnly && (chosen == BodyClass::FacesOnly || k.kind == chosen); };
+    bool everyFace = false;
+    if (!fits(c)) {
+        const BodyClass whole = classify(placed, {}, minimum, chosen);
+        if (fits(whole)) {
+            c = whole;
+            everyFace = true;
+            surface.clear();
+            for (int i = 0; i < placed.faces.size(); ++i)
+                surface << i;
+        }
+    }
+    const auto percent = [](double f) { return QString::number(f * 100, 'f', 1) + " %"; };
+    if (chosen != BodyClass::FacesOnly && c.kind != chosen)
+        return fail(QString("The body is not %1 enough to convert (%2 of the area explained, at least 50 % needed); convert its faces one by one")
+                        .arg(as.toLower(), percent(chosen == BodyClass::Axisymmetric ? c.axisFraction : c.prismFraction)));
     if (c.kind == BodyClass::FacesOnly)
-        return fail(QString("The body is neither axisymmetric nor prismatic (at most %1 of the area explained); use Convert face").arg(c.fraction, 0, 'g', 3));
+        return fail(QString("The body is neither axisymmetric (%1 of the area) nor prismatic (%2) enough to detect (90 % needed); choose Axisymmetric or "
+                            "Prismatic to convert the main part anyway, or use Convert face")
+                        .arg(percent(c.axisFraction), percent(c.prismFraction)));
     FitOptions fit;
     fit.tolerance = tolerance;
     QString fitReport;
     const auto sketch = c.kind == BodyClass::Axisymmetric ? meridianProfile(placed, c, fit, &fitReport, perUnit)
-                                                          : prismSection(placed, c, fit, &fitReport, perUnit);
+                                                          : prismSection(placed, c, fit, &fitReport, perUnit, surface);
     if (!sketch)
         return fail(fitReport);
     Fluid::FluidDesign after = d;
@@ -668,6 +785,7 @@ std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &d, const
     ctx.sketch = s.id;
     QMap<QString, QString> feature{{"name", name}, {"role", "Wall"}};
     std::optional<Fluid::FluidDesign> made;
+    QString solidWall;   // set when a prism falls back from a Tube to a solid wall
     QString madeWhy;
     if (c.kind == BodyClass::Axisymmetric) {
         int axis = -1;
@@ -685,6 +803,18 @@ std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &d, const
         feature["extent"] = "Two sides";
         feature["distance"] = QString::number(c.length / 2 / perUnit, 'g', 12);
         made = Fluid::applyCommand(after, Fluid::CommandKind::Extrude, feature, ctx, &madeWhy);
+        // A section that is the wall material itself (an open trough, a
+        // bracket) or no star-shaped cavity cannot be a Tube wall: extrude it
+        // as a solid wall, whose exact plane and cylinder faces a liquid can wet.
+        if (!made) {
+            feature["result"] = "Solid";
+            QString solidWhy;
+            made = Fluid::applyCommand(after, Fluid::CommandKind::Extrude, feature, ctx, &solidWhy);
+            if (made)
+                solidWall = "Solid wall: the section is not a closed cavity a Tube wall can hold (" + madeWhy + "); place liquid on its faces";
+            else
+                madeWhy += "; as a solid wall: " + solidWhy;
+        }
     }
     if (!made)
         return fail("The converted wall does not evaluate: " + madeWhy);
@@ -698,7 +828,7 @@ std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &d, const
                        .arg(c.kind == BodyClass::Axisymmetric ? "Axisymmetric" : "Prismatic")
                        .arg(c.kind == BodyClass::Axisymmetric ? "its axis" : "its direction")
                        .arg(c.fraction * 100, 0, 'f', 1)
-                       .arg(values.value("surface", "Wetted").toLower());
+                       .arg(everyFace ? QString("whole") : values.value("surface", "Wetted").toLower());
         *report << "Fit: " + fitReport;
         // Wall thickness: coaxial cylinders of the two skins.
         double inner = 0, outer = 0;
@@ -709,6 +839,8 @@ std::optional<Fluid::FluidDesign> convertBody(const Fluid::FluidDesign &d, const
             (wetted.contains(i) ? inner : outer) = std::max(wetted.contains(i) ? inner : outer, f.radius);
         }
         *report << (inner > 0 && outer > inner ? QString("Wall thickness %1").arg((outer - inner) / perUnit, 0, 'g', 6) : QString("Single skin"));
+        if (!solidWall.isEmpty())
+            *report << solidWall;
         int left = 0;
         for (int i : c.offAxis)
             left += surface.contains(i);

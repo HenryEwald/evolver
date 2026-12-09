@@ -1604,6 +1604,17 @@ Convert face; Apply makes it one Undo step. DESIGN &gt; INSPECT &gt; Deviation
 then colours the reference by its distance from the converted wall (blue at 0,
 vermillion at 0.05 mm and beyond) and reports the largest and RMS distance and
 the two cavity volumes.</p>
+<p>To put liquid in a converted round vessel, use Fill tank on its Revolve
+wall (the Fill tank command, or Fill tank in the Fluid panel). Choose a fill height,
+measured up the axis from the bottom of the cavity, or a fraction of the
+cavity height. The liquid follows the wall's own profile, so the dish, the
+knuckle and the shell below the fill height are all wetted. A rounded
+knuckle (a torus) is wetted through its profile, as a Level-set wall; with
+the Exact representation it is refused. The wall's axis must point along
+gravity, its profile must reach the axis at the bottom, and a fill height
+exactly at a corner of the profile is refused (move it slightly). Place
+fluid is for Tube walls and closed vessels; it does not fill a Revolve
+wall. Editing the fill opens Fill tank with its height.</p>
 <a name="modify-tools"></a><h2 id="modify-tools">Modify tools</h2>
 <p>DESIGN &gt; SHAPE acts on the feature selected in the Browser, each in one
 Undo step:</p>

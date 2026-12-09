@@ -5,6 +5,10 @@
 #include "sidesignfixture.h"
 #include "fluid/fluiddesign.h"
 #include "fluid/templates.h"
+#include "fluid/datafiledoc.h"
+#include "fluid/datafilescene.h"
+#include "fluid/designchecks.h"
+#include <algorithm>
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -228,4 +232,39 @@ UNIT_SUITE(designReferencesRejectsBadValues)
         const QString why = loadError(c.json);
         u.check(!why.isEmpty() && why.contains(c.field), c.name + " is refused naming " + c.field + ": " + why);
     }
+}
+
+// A design whose only content is an imported reference is saved with its
+// design block (it once wrote an empty .fe and lost the import), and Checks
+// and Apply say the reference is never generated.
+UNIT_SUITE(designReferencesOnlySaves)
+{
+    auto d = FluidDesign::empty();
+    ReferenceBody r;
+    r.id = "11111111-2222-3333-4444-555555555555";
+    r.name = "bracket";
+    r.source = {"bracket.stl", QString(64, 'a'), "stl", "mm"};
+    r.cache = "x.refs/11111111-2222-3333-4444-555555555555.evref";
+    d.references = {r};
+    u.check(d.hasGeometry(), "a reference counts as design content");
+    QStringList problems;
+    const auto bytes = composeDatafile(d, generatedTextFor(d), &problems);
+    u.check(!bytes.isEmpty() && problems.isEmpty(), "the saved file is not empty: " + problems.join("; "));
+    const auto read = readDesignFile(bytes);
+    u.check(read.design && read.design->references.size() == 1 && read.design->references[0].name == "bracket", "the reference survives Save and Open");
+    const auto checks = designChecks(d);
+    u.check(std::any_of(checks.cbegin(), checks.cend(), [](const DesignCheck &c) { return c.code == "reference_only" && c.severity == DesignCheck::Warning; }),
+            "Checks warns the reference is not converted");
+    u.check(referenceOnlyMessage(d).contains("bracket") && referenceOnlyMessage(d).contains("Convert body"), "the Apply refusal names the reference and the fix");
+    auto converted = d;
+    Feature wall;
+    wall.id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    wall.name = "Floor";
+    wall.kind = FeatureKind::Plate;
+    wall.role = Role::Wall;
+    wall.dims = {{"width", "1"}, {"depth", "1"}, {"thickness", "0.1"}};
+    wall.link.reference = r.id;
+    converted.features << wall;
+    const auto after = designChecks(converted);
+    u.check(std::none_of(after.cbegin(), after.cend(), [](const DesignCheck &c) { return c.code == "reference_only"; }), "a converted reference is not flagged");
 }

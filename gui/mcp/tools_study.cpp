@@ -360,7 +360,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             const auto study=generated->value(id).study;
             const auto diag=QJsonObject{{"errors",QJsonArray::fromStringList(study.errors)},{"warnings",QJsonArray::fromStringList(study.warnings)}};
             if(!study.errors.isEmpty()) { auto result=failure(study.errors.join("; ")); result.structured["diagnostics"]=diag; reply(result); return; }
-            QStringList problems; const bool hasDesign=!d->features.isEmpty() || !d->sketches.isEmpty();
+            QStringList problems; const bool hasDesign=d->hasGeometry();
             const auto bytes=Fluid::writeDesignFile(d->userText,Fluid::emitDatafile(study),hasDesign?&*d:nullptr,&problems);
             if(!problems.isEmpty()) { reply(failure(problems.join("; "))); return; }
             QString stem=d->name; stem.replace(QRegularExpression("[^A-Za-z0-9._-]"),"_"); if(stem.isEmpty()) stem="design";

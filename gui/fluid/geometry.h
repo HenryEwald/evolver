@@ -32,6 +32,10 @@ struct Face {
 };
 struct Solid { Id feature; Role role; QVector<Face> faces; double volume = 0; QVector<Id> joined; };   // volume in SI (m^3); joined: features merged into this body
 QVector<Solid> evaluate(const FluidDesign &, QStringList *diagnostics);            // suppressed features skipped
+// A wall Fill tank accepts: an unsuppressed Cylinder, Box or Domed tank, or
+// (FIX-005) a 360 degree Revolve wall of an open profile, such as a
+// converted CAD vessel.
+bool fillableWall(const Feature &);
 std::optional<Feature> tankFill(const FluidDesign &, const Id &tank, const Id &fluid,
                                const QString &height, bool fraction, QString *error);
 }

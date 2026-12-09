@@ -43,6 +43,9 @@ struct Topology {
                 for (int u : it.value())
                     if (t != u && !neighbours[t].contains(u))
                         neighbours[t].push_back(u);
+        // QHash order changes from run to run; region growing must not.
+        for (auto &list : neighbours)
+            std::sort(list.begin(), list.end());
     }
     double dihedral(int t, int u) const
     {
@@ -172,7 +175,9 @@ public:
             if (!r.ok || r.maxError > tol)
                 return;
             s = r.surface;
-            for (int u : rejected)
+            QList<int> order = rejected.values();
+            std::sort(order.begin(), order.end());
+            for (int u : order)
                 if (!in.contains(u) && accepts(s, u)) {
                     in.insert(u);
                     queue << u;
@@ -209,6 +214,41 @@ public:
             c.area += g.area[t];
         c.score = c.area / std::pow(1.1, typeRank(type));
         return c;
+    }
+    // FIX-002: a short extrusion (two vertex rings) also fits a sphere centred
+    // at mid-thickness. Its triangle normals are all perpendicular to the
+    // extrusion direction, which a sphere's never are: the region is ruled,
+    // and the cylinder fit must win. Smallest eigenvalue of the area-weighted
+    // normal scatter, relative to its trace.
+    bool ruled(const QVector<int> &tris) const
+    {
+        double m[3][3] = {}, trace = 0;
+        for (int t : tris) {
+            const Vec3 n = g.normal[t];
+            const double c[3] = {n.x, n.y, n.z};
+            for (int a = 0; a < 3; ++a)
+                for (int b = 0; b < 3; ++b)
+                    m[a][b] += g.area[t] * c[a] * c[b];
+        }
+        trace = m[0][0] + m[1][1] + m[2][2];
+        if (!(trace > 0))
+            return false;
+        // Smallest root of the characteristic cubic of the symmetric matrix.
+        const double p1 = m[0][1] * m[0][1] + m[0][2] * m[0][2] + m[1][2] * m[1][2];
+        const double q = trace / 3;
+        const double p2 = (m[0][0] - q) * (m[0][0] - q) + (m[1][1] - q) * (m[1][1] - q) + (m[2][2] - q) * (m[2][2] - q) + 2 * p1;
+        const double p = std::sqrt(p2 / 6);
+        if (!(p > 0))
+            return false;
+        double B[3][3];
+        for (int a = 0; a < 3; ++a)
+            for (int b = 0; b < 3; ++b)
+                B[a][b] = (m[a][b] - (a == b ? q : 0)) / p;
+        const double det = B[0][0] * (B[1][1] * B[2][2] - B[1][2] * B[2][1]) - B[0][1] * (B[1][0] * B[2][2] - B[1][2] * B[2][0])
+                         + B[0][2] * (B[1][0] * B[2][1] - B[1][1] * B[2][0]);
+        const double phi = std::acos(std::clamp(det / 2, -1.0, 1.0)) / 3;
+        const double smallest = q + 2 * p * std::cos(phi + 2 * M_PI / 3);
+        return smallest <= 1e-6 * trace;
     }
     QVector<int> seeds() const
     {
@@ -247,7 +287,7 @@ public:
                         if (!r.ok || r.maxError > tol)
                             continue;
                         auto c = support(fitted[k], r.surface, seed);
-                        if (!c.tris.isEmpty() && c.area >= options.minArea)
+                        if (!c.tris.isEmpty() && c.area >= options.minArea && !(fitted[k] == SurfaceType::Sphere && ruled(c.tris)))
                             found << c;
                     }
                 }
@@ -310,8 +350,12 @@ public:
                     return false;
             return true;
         };
-        for (auto it = g.edges.cbegin(); it != g.edges.cend(); ++it) {
-            const auto &ts = it.value();
+        // In key order: which face's surface a merged group keeps must not
+        // follow QHash order.
+        QList<quint64> keys = g.edges.keys();
+        std::sort(keys.begin(), keys.end());
+        for (const quint64 key : keys) {
+            const auto &ts = g.edges[key];
             for (int i = 0; i + 1 < ts.size(); ++i) {
                 const int a = root(owner[ts[i]]), b = root(owner[ts[i + 1]]);
                 if (a != b && onSurface(faces[a], faces[b]) && onSurface(faces[b], faces[a]))

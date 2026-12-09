@@ -186,11 +186,46 @@ std::optional<Feature> domedFill(const FluidDesign &d, const Feature &tank, cons
     return fill;
 }
 }
+bool fillableWall(const Feature &f)
+{
+    if (f.suppressed || f.role != Role::Wall)
+        return false;
+    if (f.kind == FeatureKind::Revolve)
+        return f.profileOpen && f.revolveDegrees.trimmed() == "360";
+    return f.kind == FeatureKind::CylinderTank || f.kind == FeatureKind::BoxTank || f.kind == FeatureKind::DomedTank;
+}
 std::optional<Feature> tankFill(const FluidDesign &d,const Id &id,const Id &fluid,const QString &height,bool fraction,QString *error) {
     const auto tank=d.feature(id);const auto material=d.fluid(fluid);
     auto refuse=[&](QString why)->std::optional<Feature>{if(error)*error=why;return {};};
-    if(!tank||tank->suppressed||tank->role!=Role::Wall||(tank->kind!=FeatureKind::CylinderTank&&tank->kind!=FeatureKind::BoxTank&&tank->kind!=FeatureKind::DomedTank))return refuse("Choose an unsuppressed tank wall");
+    if(!tank||!fillableWall(*tank))return refuse("Choose an unsuppressed tank wall or a full Revolve wall");
     if(!material||material->ambient)return refuse("Choose a liquid fluid");
+    if (tank->kind == FeatureKind::Revolve) {
+        // FIX-005: the liquid follows the wall's own profile up to the fill
+        // height (profiles.cpp), so every wetted face lies on a wall face.
+        Feature fill = *tank;
+        fill.id = Authoring::newAuthorId();
+        fill.name = tank->name + " fill";
+        fill.role = Role::Liquid;
+        fill.fluid = fluid;
+        fill.profileOpen = false;
+        fill.link = {};
+        fill.wallSurface = "auto";
+        fill.convex = false;
+        fill.variableOffset.clear();
+        fill.dims["fill_of"] = tank->id;
+        fill.dims["fill_height"] = height;
+        if (fraction)
+            fill.dims["fill_fraction"] = "true";
+        else
+            fill.dims.remove("fill_fraction");
+        auto probe = d;
+        probe.features.append(fill);
+        QStringList errors;
+        const auto solid = sketchSolid(probe, fill, Evaluator(probe), &errors);
+        if (!solid || !errors.isEmpty())
+            return refuse(errors.isEmpty() ? QString("The fill does not evaluate") : errors.join("; ").remove(fill.name + ": "));
+        return fill;
+    }
     if (tank->kind == FeatureKind::DomedTank)
         return domedFill(d, *tank, *material, height, fraction, error);
     Evaluator evaluator(d);QString why;const auto maximum=evaluator.length(tank->dims.value("height"),&why);

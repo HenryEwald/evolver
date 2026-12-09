@@ -106,6 +106,14 @@ double arcError(const QVector<QPointF> &p, int i, int j, double tol, bool closed
     const Circle c = fitCircle(p, i, j);
     if (!c.ok)
         return std::numeric_limits<double>::infinity();
+    // Nearly collinear points fit a circle of enormous radius (centres near
+    // 1e17 seen); a run that straight is a line, never an arc. The extent is
+    // the farthest point from the start, so a full circle (ends equal) passes.
+    double extent = 0;
+    for (int k = i + 1; k <= j; ++k)
+        extent = std::max(extent, len(p[k] - p[i]));
+    if (c.r > 1e3 * extent)
+        return std::numeric_limits<double>::infinity();
     double worst = 0, sweep = 0;
     int sign = 0;
     QVector<double> steps;
@@ -167,6 +175,14 @@ Fluid::Sketch fitSketch(const QVector<QVector<QPointF>> &polylines, const FitOpt
         bool closed = q.size() > 2 && len(q.first() - q.last()) <= std::max(tol * 1e-3, 1e-12 * std::max(1.0, len(q.first())));
         if (closed)
             q.removeLast();
+        // A zero-width spike a -> b -> a (a section grazing a face edge)
+        // folds back on itself: drop b and the repeated a.
+        for (int k = 1; k + 1 < q.size();) {
+            if (len(q[k - 1] - q[k + 1]) <= std::max(tol * 1e-3, 1e-12 * std::max(1.0, len(q[k]))))
+                q.remove(k, 2);
+            else
+                ++k;
+        }
         if (q.size() < 2)
             continue;
         if (closed && q.size() >= 8) {

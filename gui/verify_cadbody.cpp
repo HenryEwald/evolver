@@ -4,8 +4,9 @@
 // colours the reference and reports the deviation (at most the 0.05 mm fit
 // tolerance) and the cavity volumes. With the CAD import component the STEP
 // vessel (0.005 mm display accuracy) is converted the same way and its cavity
-// volume must be within 0.1 % of the source. A liquid drop is then placed in
-// the converted vessel (zero gravity); Checks shows 0 issues and Generate,
+// volume must be within 0.1 % of the source. The converted vessel is then
+// half filled with Fill tank (FIX-005, zero gravity); Checks shows 0 issues,
+// Generate leaves no wall out of the model, and
 // Preview, Apply and a solve run in the real engine. Captures at 100% and,
 // in a child process, at QT_SCALE_FACTOR 2. Real window off the desktop;
 // no synthesized OS input.
@@ -32,6 +33,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLabel>
+#include <QLineEdit>
 #include <QProcess>
 #include <QPushButton>
 #include <QTemporaryDir>
@@ -212,18 +214,31 @@ int verifyCadBody(Shell &shell, Engine &engine, const QString &directory)
         log << "SKIP vessel.step: evolver-cadimport is not beside evolver-gui\n";
     }
 
-    // A drop in the converted vessel, zero gravity; Checks, Generate, Preview, Apply, solve.
+    // FIX-005: the converted vessel filled to half its height through the
+    // Fluid setup panel's Fill tank form, zero gravity; the liquid follows
+    // the wall's profile and wets the dish, the knuckle and the shell.
+    // Checks, Generate (no wall left out), Preview, Apply, solve.
     {
-        auto after = shell.design;
-        Feature drop;
-        drop.id = Authoring::newAuthorId();
-        drop.name = "Drop";
-        drop.kind = FeatureKind::Sphere;
-        drop.fluid = after.fluids.value(1).id;
-        drop.dims = {{"radius", "20"}};
-        drop.origin.z = "80";
-        after.features << drop;
-        shell.applyDesignEdit(after, "Add a drop");
+        shell.showDesignPanel("Fluid setup");
+        shell.renderDesignPanels();
+        auto tanks = shell.findChild<QComboBox *>("designFillTank");
+        auto height = shell.findChild<QLineEdit *>("designFillHeight");
+        auto fraction = shell.findChild<QCheckBox *>("designFillFraction");
+        auto fill = shell.findChild<QPushButton *>("designFillTankButton");
+        const int at = tanks ? tanks->findData(vesselWall) : -1;
+        check(tanks && height && fraction && fill && at >= 0 && fill->isEnabled(), "Fill tank offers the converted Revolve wall");
+        if (at >= 0 && height && fraction && fill) {
+            tanks->setCurrentIndex(at);
+            height->setText("0.5");
+            fraction->setChecked(true);
+            const int undo = shell.designUndo.index();
+            fill->click();
+            QTest::qWait(200);
+            const auto &made = shell.design.features.last();
+            check(shell.designUndo.index() == undo + 1 && made.kind == FeatureKind::Revolve && made.role == Role::Liquid
+                      && made.dims.value("fill_of") == vesselWall,
+                  "Fill tank adds one liquid that follows the Revolve wall, in one Undo step");
+        }
     }
     QStringList issues;
     for (const auto &c : designChecks(shell.design))
@@ -240,13 +255,22 @@ int verifyCadBody(Shell &shell, Engine &engine, const QString &directory)
     };
     check(study("designStudy_generate") && shell.generatedStudy && shell.generatedStudy->errors.isEmpty(),
           "Generate: " + (shell.generatedStudy ? shell.generatedStudy->errors.join("; ") : shell.studyStatus));
+    {
+        QStringList untouched;
+        if (shell.generatedStudy)
+            for (const auto &w : shell.generatedStudy->warnings)
+                if (w.contains("does not touch"))
+                    untouched << w;
+        check(shell.generatedStudy && untouched.isEmpty() && !shell.generatedStudy->reportWalls.isEmpty(),
+              "the fill wets the converted wall (no wall left out of the model) " + untouched.join("; "));
+    }
     check(study("designStudy_preview") && wait([&] { return !shell.studyValidation; }, 120000) && shell.studyStatus.startsWith("Preview accepted"),
           "Preview in a disposable engine: " + shell.studyStatus);
     check(study("designStudy_apply") && wait([&] { return !shell.studyValidation; }, 120000)
               && wait([&] { return engine.ready && !engine.busy(); }, 120000) && shell.loadedDesignHash == shell.design.sha256Hex(),
           "Apply loads the generated model: " + shell.studyStatus);
     check(shell.dispatch("g 20", "CAD body route") && wait([&] { return engine.ready && !engine.busy(); }, 120000), "the applied model evolves (g 20)");
-    (void)vesselWall;
+
 
     if (!qEnvironmentVariableIsSet(childVariable)) {
         QProcess child;

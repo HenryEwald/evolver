@@ -327,7 +327,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     section("Fill tank");
     auto tanks=new QComboBox;
     tanks->setObjectName("designFillTank");
-    for(const auto &f:design.features)if(f.role==Fluid::Role::Wall&&!f.suppressed&&(f.kind==Fluid::FeatureKind::CylinderTank||f.kind==Fluid::FeatureKind::BoxTank))tanks->addItem(f.name,f.id);
+    for(const auto &f:design.features)if(Fluid::fillableWall(f)&&f.kind!=Fluid::FeatureKind::DomedTank)tanks->addItem(f.name,f.id);   // FIX-005: Revolve walls too
     auto fluids=new QComboBox;
     fluids->setObjectName("designFillFluid");
     for(const auto &f:design.fluids)if(!f.ambient)fluids->addItem(f.name,f.id);

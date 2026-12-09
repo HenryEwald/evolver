@@ -354,10 +354,14 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         break;
     case CommandKind::FillTank: {
         const Feature *tank = d.feature(c.feature);
+        // FIX-005: editing a Revolve wall's fill starts from its values.
+        const Feature *fill = d.feature(c.edited);
+        const bool refill = fill && fill->dims.contains("fill_of");
+        const FluidSpec *liquid = refill ? d.fluid(fill->fluid) : nullptr;
         out.append(field("tank", "Tank", tank ? tank->name : QString(), Field::Selection));
-        out.append(field("fluid", "Fluid", defaultFluidName(d), Field::Choice, fluidNames(d)));
-        out.append(field("height", "Fill height", "0.5"));
-        out.append(field("fraction", "Height is a fraction of the tank", "true", Field::Check));
+        out.append(field("fluid", "Fluid", liquid ? liquid->name : defaultFluidName(d), Field::Choice, fluidNames(d)));
+        out.append(field("height", "Fill height", refill ? fill->dims.value("fill_height") : QString("0.5")));
+        out.append(field("fraction", "Height is a fraction of the tank", refill && fill->dims.value("fill_fraction") != "true" ? "false" : "true", Field::Check));
         break;
     }
     case CommandKind::OffsetPlane: {

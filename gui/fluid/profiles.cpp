@@ -572,9 +572,79 @@ std::optional<double> upToDistance(const FluidDesign &d, const Feature &f, const
     return best;
 }
 }
+namespace {
+// FIX-005: the liquid a Revolve wall holds below a fill height. The wall's
+// open chain runs from its lower end, which must be on the axis, up to the
+// first point at the fill height; the free surface goes across to the axis
+// and the axis back down. Each kept piece is the wall's own line, arc or
+// spline piece (the crossing piece cut at the height), so every wetted face
+// of the revolved liquid lies exactly on a wall face. Heights are measured
+// along the axis, upward (`up` is +1 or -1), from the chain's lowest point;
+// `height` is SI, or a fraction of the chain's height range.
+std::optional<Segments> fillLoop(Segments chain,QPointF origin,QPointF axis,double unitLength,double up,double height,bool fraction,QString *why)
+{
+    auto fail=[&](const QString &text)->std::optional<Segments>{if(why)*why=text;return std::nullopt;};
+    const QPointF radial{axis.y(),-axis.x()};
+    auto heightOf=[&](QPointF p){return up*dot2(p-origin,axis)*unitLength;};
+    auto rhoOf=[&](QPointF p){return std::fabs(dot2(p-origin,radial))*unitLength;};
+    if(chain.isEmpty())return fail("the wall has no profile");
+    for(const auto &s:chain)if(s.kind==EntityKind::Ellipse||s.kind==EntityKind::Circle)return fail("a fill follows lines, arcs and splines only");
+    if(heightOf(chain.last().b)<heightOf(chain.first().a))chain=reversed(chain);
+    double low=INFINITY,high=-INFINITY,size=0;
+    for(const auto &s:chain)for(int i=0;i<=64;++i){const auto p=profilePoint(s,i/64.0);low=std::min(low,heightOf(p));high=std::max(high,heightOf(p));size=std::max(size,rhoOf(p));}
+    size=std::max(size,high-low);
+    const double eps=1e-9*size;
+    if(rhoOf(chain.first().a)>eps)return fail("the wall's profile does not reach the axis at its bottom, so it holds no liquid");
+    if(heightOf(chain.first().a)>low+eps)return fail("the wall's profile dips below its end on the axis");
+    const double target=low+(fraction?height*(high-low):height);
+    if(!std::isfinite(target)||!(target>low+eps&&target<high-eps))return fail("Fill must be strictly between the bottom and the top of the wall");
+    Segments loop;
+    for(const auto &s:chain){
+        if(heightOf(s.b)<target-eps&&(s.kind==EntityKind::Line||[&]{for(int i=1;i<64;++i)if(heightOf(profilePoint(s,i/64.0))>=target)return false;return true;}())){loop<<s;continue;}
+        // The first parameter where the piece reaches the target height.
+        const int n=s.kind==EntityKind::Line?1:256;
+        double a=0,b=1;
+        for(int i=1;i<=n;++i)if(heightOf(profilePoint(s,double(i)/n))>=target){a=double(i-1)/n;b=double(i)/n;break;}
+        for(int k=0;k<80&&b-a>1e-15;++k){const double m=(a+b)/2;(heightOf(profilePoint(s,m))>=target?b:a)=m;}
+        const double t=(a+b)/2;
+        const QPointF p=profilePoint(s,t);
+        if(length(p-s.a)*unitLength<=1e-6*size||length(p-s.b)*unitLength<=1e-6*size)
+            return fail("the fill height is at a corner of the wall's profile; move it slightly");
+        ProfileSegment cut=s;
+        cut.b=p;
+        if(s.kind==EntityKind::Spline){
+            // Keep the pieces before the crossing and the first half of the
+            // crossing piece (de Casteljau), on the spline's uniform piece map.
+            const int count=s.ctrl.size()/4;
+            const double scaled=t*count;
+            const int piece=std::min(count-1,int(std::floor(scaled)));
+            const double u=scaled-piece;
+            cut.ctrl=s.ctrl.mid(0,4*piece);
+            const QPointF p0=s.ctrl[4*piece],p1=s.ctrl[4*piece+1],p2=s.ctrl[4*piece+2],p3=s.ctrl[4*piece+3];
+            const QPointF q0=p0+(p1-p0)*u,q1=p1+(p2-p1)*u,q2=p2+(p3-p2)*u,r0=q0+(q1-q0)*u,r1=q1+(q2-q1)*u;
+            cut.ctrl<<p0<<q0<<r0<<r0+(r1-r0)*u;
+            cut.b=cut.ctrl.last();
+        }
+        loop<<cut;
+        const QPointF top=cut.b,centre=origin+axis*dot2(top-origin,axis);
+        ProfileSegment across;across.kind=EntityKind::Line;across.a=top;across.b=centre;
+        ProfileSegment down;down.kind=EntityKind::Line;down.a=centre;down.b=chain.first().a;
+        loop<<across<<down;
+        return area(loop)>0?loop:reversed(loop);
+    }
+    return fail("the wall's profile never reaches the fill height");
+}
+}
 std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Evaluator &e,QStringList *errors){
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)errors->append(f.name+": "+why);return {};};
     const Sketch *original=nullptr;for(const auto &s:d.sketches)if(s.id==f.sketch)original=&s;if(!original)return fail("missing sketch");Sketch sketch=*original;
+    // FIX-005: a fill of a Revolve wall reads the wall's open chain.
+    const Feature *fillHost=nullptr;
+    if(f.kind==FeatureKind::Revolve&&f.dims.contains("fill_of")){
+        fillHost=d.feature(f.dims.value("fill_of"));
+        if(!fillHost||fillHost->kind!=FeatureKind::Revolve||!fillHost->profileOpen||fillHost->sketch!=f.sketch)
+            return fail("the Revolve wall this fill follows is missing or changed");
+    }
     const bool open=f.profileOpen;
     const bool tube=f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside";
     if(f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="outside")return fail("Tube walls with the liquid outside are not supported yet");
@@ -588,7 +658,8 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     QVector<Profile> ps;
     QVector<Segments> chains;
     QStringList chainNotes;
-    if(open){
+    const bool chained=open||fillHost;
+    if(chained){
         // A branching point drops only its own chain; the others stay selectable.
         chains=openChains(sketch,&chainNotes);
     }else{
@@ -597,15 +668,15 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     if(tube&&(ps.size()!=1||!ps[0].holes.isEmpty()))return fail("a Tube wall needs one closed profile");
     if(!why.isEmpty())
         return fail(why.join("; "));
-    const int available=open?int(chains.size()):int(ps.size());
-    auto index=e.value(f.dims.value("profile_index","0"),nullptr);
+    const int available=chained?int(chains.size()):int(ps.size());
+    auto index=e.value((fillHost?*fillHost:f).dims.value("profile_index","0"),nullptr);
     if(!index||*index<0||std::floor(*index)!=*index||*index>=available){
-        if(!open)
+        if(!chained)
             return fail("select a closed profile");
         return fail(("select an open chain; "+chainNotes.join("; ")).remove(QRegularExpression("; $")));
     }
     QVector<Segments> loops;
-    if(open){
+    if(chained){
         loops={chains[int(*index)]};
     }else{
         const auto &profile=ps[int(*index)];
@@ -698,6 +769,26 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     }
     double axisLength=length(axisDirection);if(axisLength<1e-12)return fail("revolve axis has zero length");axisDirection/=axisLength;QPointF radial{axisDirection.y(),-axisDirection.x()};
     auto rz=[=](QPointF p){auto y=p-axisOrigin;return QPointF(dot2(y,radial)*unitLength,dot2(y,axisDirection)*unitLength);};
+    if(fillHost){
+        // Up is against gravity, or +z without gravity; a level free surface
+        // across the axis needs the axis along gravity.
+        Vec3 up{0,0,1};
+        if(d.gravity.enabled){
+            const auto gx=e.value(d.gravity.direction.x,nullptr),gy=e.value(d.gravity.direction.y,nullptr),gz=e.value(d.gravity.direction.z,nullptr);
+            if(gx&&gy&&gz&&norm(Vec3{*gx,*gy,*gz})>0)up=Vec3{*gx,*gy,*gz}*(-1/norm(Vec3{*gx,*gy,*gz}));
+        }
+        const double along=dot(eu*axisDirection.x()+ev*axisDirection.y(),up);
+        if(d.gravity.enabled&&std::fabs(along)<1-1e-9)
+            return fail("a fill needs the wall's axis along gravity");
+        const bool fraction=f.dims.value("fill_fraction")=="true";
+        QString heightWhy;
+        const auto height=fraction?e.value(f.dims.value("fill_height"),&heightWhy):e.length(f.dims.value("fill_height"),&heightWhy);
+        if(!height)return fail(heightWhy);
+        QString fillWhy;
+        const auto loop=fillLoop(loops[0],axisOrigin,axisDirection,unitLength,along<0?-1:1,*height,fraction,&fillWhy);
+        if(!loop)return fail(fillWhy);
+        loops={*loop};
+    }
     // Require the whole profile on one side. Axis endpoints themselves are valid.
     double minimum=INFINITY,maximum=-INFINITY;for(auto l:loops)for(auto p:l)for(int i=0;i<=128;++i){double r=rz(profilePoint(p,double(i)/128)).x();minimum=qMin(minimum,r);maximum=qMax(maximum,r);}if(minimum<-1e-12&&maximum>1e-12)return fail("revolve profile crosses axis");if(maximum<=1e-12){radial=-radial;}
     auto radialAx=eu*radial.x()+ev*radial.y(),axisAx=eu*axisDirection.x()+ev*axisDirection.y(),axisPoint=embed(axisOrigin);auto azimuth=cross(axisAx,radialAx);

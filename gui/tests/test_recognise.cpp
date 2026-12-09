@@ -4,6 +4,7 @@
 #include "cad/meshreaders.h"
 #include "cad/recognise.h"
 #include "fluid/vecmath.h"
+#include <QHashSeed>
 #include <cmath>
 using namespace Fluid;
 using namespace Cad;
@@ -206,4 +207,49 @@ UNIT_SUITE(recogniseImportJob)
     TriMesh m;
     box(m, 0.01, 2, false);
     u.check(recognise(m, {}, [](int) { return false; }).isEmpty(), "progress returning false cancels");
+}
+
+// The same mesh gives the same faces in every run: region growing and
+// merging once followed QHash order, which Qt seeds per process (an STL
+// imported twice gave 250 to 266 faces).
+UNIT_SUITE(recogniseDeterministic)
+{
+    for (const QString name : {"bracket-binary.stl", "vessel-binary.stl"}) {
+        const auto m = fixtureSI(name);
+        u.check(m.has_value(), name + " reads");
+        if (!m)
+            continue;
+        const auto signature = [&] {
+            QStringList s;
+            for (const auto &f : recognise(*m, {}))
+                s << QString("%1 %2 %3").arg(int(f.surface.type)).arg(f.area, 0, 'g', 12).arg(f.surface.radius, 0, 'g', 12);
+            return s;
+        };
+        QHashSeed::setDeterministicGlobalSeed();
+        const auto first = signature();
+        QStringList other;
+        for (int k = 0; k < 3 && (other.isEmpty() || other == first); ++k) {
+            QHashSeed::resetRandomGlobalSeed();
+            other = signature();
+        }
+        QHashSeed::resetRandomGlobalSeed();
+        u.check(!first.isEmpty() && other == first, name + ": the same faces under another hash seed (" + QString::number(first.size()) + " faces)");
+    }
+}
+
+// FIX-002: the bracket extruded 10 mm (two vertex rings) gives cylinders for
+// its R 30 and R 14 arcs, not spheres centred at mid-thickness.
+UNIT_SUITE(recogniseThinExtrusion)
+{
+    const auto m = fixtureSI("bracket-binary.stl");
+    u.check(m.has_value(), "bracket reads");
+    if (!m)
+        return;
+    const auto faces = recognise(*m, {});
+    QStringList cylinders;
+    for (const auto &f : faces)
+        if (f.surface.type == SurfaceType::Cylinder)
+            cylinders << QString::number(f.surface.radius * 1e3, 'g', 6);
+    u.check(ofType(faces, SurfaceType::Sphere) == 0, "no sphere on a straight extrusion: " + QString::number(ofType(faces, SurfaceType::Sphere)));
+    u.check(cylinders.size() >= 2, "the arcs are cylinders, radii " + cylinders.join(", ") + " mm");
 }
