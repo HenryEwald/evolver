@@ -1,0 +1,38 @@
+#pragma once
+// D-258 Task 1: the control help catalog.
+//
+// One long help entry per control id (plan section 4.1). The hover card, F1,
+// the coverage dialog and the agent's ui_describe tool all read this catalog;
+// ActionSpec.summary and ParamSpec.help stay the short texts. The schema is
+// gui/help/controls.schema.json and the loader enforces the same rules:
+// unknown fields, duplicate ids and empty required strings are errors.
+#include <QByteArray>
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+namespace Help {
+
+struct Input { QString name, unit, range, meaning; };
+
+struct Entry {
+    QString id, object, workspace, title, shortText, what, how, when,
+            command, shortcut, undo, manual, act, since;
+    QList<Input> inputs;
+    QStringList effects, related, sources;
+};
+
+// Parses a catalog document. On failure returns false and sets `error` to a
+// message naming the entry id (or index) and the field.
+bool load(const QByteArray &json, QList<Entry> *out, QString *error);
+// The compiled-in catalog (:/help/controls.json), loaded once. Empty when the
+// resource fails to load; the reason is logged with qWarning.
+const QList<Entry> &catalog();
+const Entry *find(const QString &id);
+// The entry whose `object` is this Qt object name or ActionSpec id.
+const Entry *findByObject(const QString &objectOrActionId);
+// The JSON form of an entry, with the schema's field names (ui_describe).
+QJsonObject toJson(const Entry &);
+
+}

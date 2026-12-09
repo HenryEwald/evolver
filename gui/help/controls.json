@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "entries": [
+    {
+      "id": "evolve.ribbon.refine",
+      "object": "mesh.refine",
+      "workspace": "evolve",
+      "title": "Refine whole mesh",
+      "short": "Subdivide every facet or edge of the surface once.",
+      "what": "Refines the triangulation of the whole surface once. Each edge is divided in two and each facet into four facets that inherit its attributes.",
+      "how": "Sends the quoted single letter 'r', which always means the built-in refine even when the datafile redefines r. The engine runs refine() in src/trirevis.c and reports the number of element structures and the memory they use. Edges and facets with the no_refine attribute are left as they are.",
+      "when": "Use after the surface has converged at the current resolution, to get a finer mesh and a more accurate energy. Iterate again after each refinement.",
+      "command": "'r'",
+      "effects": ["mesh", "history"],
+      "undo": "engine-checkpoint",
+      "related": ["evolve.ribbon.run"],
+      "manual": "single.htm#r",
+      "sources": ["doc/single.htm#r", "src/trirevis.c:refine", "gui/actions.cpp:mesh.refine"],
+      "act": "trigger",
+      "since": "D-258"
+    },
+    {
+      "id": "evolve.ribbon.run",
+      "object": "evolve.go",
+      "workspace": "evolve",
+      "title": "Run iterations",
+      "short": "Run the given number of iterations of the current solver.",
+      "what": "Runs the given number of iteration steps of the current solver. Each step moves the vertices to lower the energy.",
+      "how": "Sends go followed by the count. The engine calls iterate() in src/iterate.c once per step and prints the iterations left, the area, the energy and the scale factor after each one.",
+      "when": "Use to minimize the energy of the loaded surface. Run until the energy stops changing, then refine or switch solvers.",
+      "inputs": [
+        { "name": "Iterations", "unit": "count", "range": "1 to 100000000", "meaning": "How many iteration steps to run. Default 10." }
+      ],
+      "command": "go {count}",
+      "effects": ["mesh", "history"],
+      "undo": "engine-checkpoint",
+      "related": ["evolve.ribbon.refine"],
+      "manual": "single.htm#g",
+      "sources": ["doc/single.htm#g", "src/iterate.c:iterate", "gui/actions.cpp:evolve.go"],
+      "act": "trigger",
+      "since": "D-258"
+    }
+  ]
+}

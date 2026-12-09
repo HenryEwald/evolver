@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evolver.local/help/controls.schema.json",
+  "title": "Surface Evolver control help catalog",
+  "description": "Long help for every GUI control (D-258, plan section 4.1). Loaded by gui/help/controlhelp.cpp; the loader enforces the same rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "entries"],
+  "properties": {
+    "format_version": { "const": 1 },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "unit": { "type": "string" },
+        "range": { "type": "string" },
+        "meaning": { "type": "string" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "object", "workspace", "title", "short", "what", "sources"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "object": { "$ref": "#/$defs/text", "description": "Qt object name or ActionSpec id" },
+        "workspace": { "enum": ["evolve", "design", "editor", "research", "global"] },
+        "title": { "$ref": "#/$defs/text" },
+        "short": { "$ref": "#/$defs/text", "description": "Tooltip text" },
+        "what": { "$ref": "#/$defs/text" },
+        "how": { "type": "string" },
+        "when": { "type": "string" },
+        "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" } },
+        "command": { "type": "string", "description": "Engine text or Design operation" },
+        "shortcut": { "type": "string" },
+        "effects": {
+          "type": "array",
+          "items": { "enum": ["mesh", "history", "design", "file", "none"] },
+          "uniqueItems": true
+        },
+        "undo": { "enum": ["design-stack", "engine-checkpoint", "none"] },
+        "related": { "type": "array", "items": { "$ref": "#/$defs/text" }, "uniqueItems": true },
+        "manual": { "type": "string", "description": "doc file#anchor" },
+        "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+        "act": { "enum": ["trigger", "set", "toggle", "select"] },
+        "since": { "type": "string" }
+      }
+    }
+  }
+}

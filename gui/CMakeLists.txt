@@ -474,6 +474,11 @@ target_sources(evolver-gui PRIVATE agentlog.cpp agentdock.cpp verify_agent.cpp
 target_sources(evolver-gui-unit PRIVATE agentlog.cpp tests/test_agentlog.cpp
     automationpreferences.cpp tests/test_automationpreferences.cpp)
 target_sources(evolver-gui PRIVATE automationhost.cpp shellworkspace.cpp)
+# D-258 Task 1: control help catalog.
+target_sources(evolver-gui PRIVATE help/controlhelp.cpp)
+target_sources(evolver-gui-unit PRIVATE help/controlhelp.cpp tests/test_controlhelp.cpp)
+qt_add_resources(evolver-gui control-help PREFIX "/help" BASE help FILES help/controls.json)
+qt_add_resources(evolver-gui-unit control-help-unit PREFIX "/help" BASE help FILES help/controls.json)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdiscovery.cpp)
