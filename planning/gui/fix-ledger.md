@@ -180,3 +180,15 @@ copied here.
 - Workaround: Prismatic parts convert to Tube or solid Extrude walls; place a primitive (for example a Spherical cap) exactly on a converted plane face
 - Session: CAD import review session
 - Status: fixed (FIX-012 session). Fill tank accepts a 360 degree Revolve wall of an open profile: the fill is a Revolve liquid on the wall's sketch (`fill_of`, `fill_height`, `fill_fraction`) whose profile is the wall's own chain up to the fill height, so every wetted face lies on a wall face; editing it reopens Fill tank. Torus faces are wetted through their profile (Level-set; Exact is refused). Found on the way: seam integrals of revolved (patch) faces used the two-ring tank sign and straight chords, which put the vessel fill's start volume 26 % off; they now follow the patch orientation and curve (start volume within the mesh's chord error, 5e-4). Convert body no longer leaves the shell a cone with k 1e-9: arc ends are put on their circle and near axis-parallel or axis-normal lines are made exact. Validation: unit suite bodyConvertFill (pi R^2 dh between shell heights to 1e-12; engine half with EVOLVER_CAD_GATE_CLI: shell level at the fill height with energy pi R^2, knuckle start volume and torus wetted area equal to the analytic zone area to 1e-5); `--verify-cad-body` now fills the converted vessel through Fill tank and fails on a "does not touch" warning. Not validated: a level free surface on the knuckle is not a stable minimum at zero gravity (the meniscus climbs at lower energy), so the knuckle has no converged known-solution gate
+
+### FIX-013: `design.sketch_constraint`: registry action does nothing
+
+- Date: 2026-12-09
+- Build: source of branch agent-assist at 787eff34 (found while writing D-258 Task 5 help text; not run)
+- Kind: unusable
+- Tried: read `Shell::runSketchAction` (`gui/fluid/designworkspace.cpp`) for the id `design.sketch_constraint`, registered in `gui/actions.cpp` with the other `design.sketch_*` ids
+- Observed: the id is not one of the `sketchConstraintActions` names, so `runSketchAction` finds no constraint kind and returns false; the action has no ribbon placement, but it is in the action registry (and so in action search and MCP action lists) with the summary "Edit the local constrained sketch with Design Undo."
+- Expected: either a generic constraint chooser, or no registry entry; each specific constraint already has its own `design.sketch_constraint_<kind>` action
+- Workaround: use a specific constraint action (Horizontal, Coincident and so on)
+- Session: D-258 Task 5
+- Status: open

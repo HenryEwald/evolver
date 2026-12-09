@@ -177,6 +177,18 @@ Sources: `gui/fluid/*.h` comments, `doc/agent/fluid-statics.md`,
 `doc/agent/sketch-operations.md`, `gui/mcp/hosttools.cpp` guide strings,
 Collicott chapters 4-5, 10-19 for wetting, Bond number, tanks and PMDs.
 
+Done (2026-12-09): all 348 `design` entries have text and `design` is in
+`complete-workspaces.txt`. The main source is `gui/user-guide.html` (Design
+sections), checked against `gui/fluid/designpanel.cpp` `runDesignAction`,
+`gui/fluid/designcommandmodel.cpp` (dialog fields and defaults),
+`gui/fluid/sketchinfer.cpp` (constraint references) and
+`gui/fluid/sketchpalette.cpp`. Manual links that pointed at
+`datafile.htm#vertices section` now point at the matching user-guide
+section. The `design` workspace also holds the RESEARCH tab actions, the
+Agent dock action, the Stability and Convergence actions and
+`viewport.section`, because they sit on the Design ribbon. FIX-013 records
+that `design.sketch_constraint` does nothing.
+
 ### Task 6: Help text: Editor, Research, Agent dock, dialogs
 
 Tier C. As Task 4 for `editor`, `research`, `global` (moved here from
