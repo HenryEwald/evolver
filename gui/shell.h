@@ -372,6 +372,7 @@ public:
         quint64 fromGeneration=0;   // the generation before the Apply load
         quint64 generation=0;       // the generation the map names
         quint64 revision=0;         // the revision it was completed at
+        quint64 topologyRevision=0; // last boundary checked for topology changes
         QJsonObject counts,meshCounts;
         QHash<QString,QVector<AuthorBindingEntry>> byAuthor;   // in engine ordinal order
         QHash<int,QHash<QString,QString>> labels;   // type -> datafile label -> AuthorId
@@ -389,7 +390,6 @@ public:
         int facetsChecked=0,facetsAgree=0,edgesChecked=0,edgesAgree=0;
         QString reason;
     } authorBinding;
-    bool bindingQueryInFlight=false;
     bool selectionFromBinding=false;
     void updateAuthorBinding();
     void consumeAuthorBindingPage(const QJsonObject &page);
@@ -469,6 +469,11 @@ public:
     void refreshFeedback();
     class NoticeHost *notices=nullptr;
     class BusyLine *busyLine=nullptr;
+    // D-259: the run pill for any command still running after 600 ms,
+    // outside lessons (shellfeedback.cpp). Hidden while a lesson shows its own.
+    class RunPillHost *runPill=nullptr;
+    void refreshRunPill();
+    class QFrame *runPillWidget() const;
     class ErrorBanner *errorBanner=nullptr;
     class ConsoleJump *consoleJump=nullptr;
     class SkeletonRows *inspectorSkeleton=nullptr;
@@ -492,7 +497,22 @@ public:
     bool saveSnapshot(const QString &path);
     // Busy and input-needed come from the engine's own condition; controls are
     // held rather than allowed to become an accidental answer to a prompt.
+    // D-260: updateWorkflow runs the ordered transitions (Stop, prompts,
+    // workspace, recovery, checkpoints, autosave, program runs) on every
+    // engine notification, then presents the workflow controls only when
+    // their inputs changed. Pending deadlines schedule their own wakeup.
     void updateWorkflow();
+    void presentWorkflow();
+    void scheduleWorkflowWake();
+    void syncDockTabs();
+    void queueDockTabs();
+    void watchDockTabs(QDockWidget *dock);
+    QString workflowInputs() const;
+    QString filesInputs() const;
+    QString checkpointInputs() const;
+    QTimer *workflowWake=nullptr;
+    QString workflowPresented,filesPresented,checkpointsPresented;
+    bool filesStale=true,dockTabsQueued=false;
     // Largest |volume - target| over bodies with a fixed volume, as a decimal
     // string plus its source; empty when the model constrains no volume.
     QString residualText() const;
@@ -570,6 +590,7 @@ public:
     // Queries are serialized: the engine serves one at a time at a ready
     // boundary, so they queue here rather than race.
     void pumpElementQueries();
+    void receiveBindingPage(const QJsonObject &page);
     QList<QJsonObject> elementQueue;
     bool elementQueryInFlight=false;
     QJsonObject browsePage;

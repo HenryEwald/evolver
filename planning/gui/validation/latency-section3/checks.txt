@@ -1,0 +1,142 @@
+Latency audit section 3, rows 2 and 4, as they apply to the synchronous Open
+and the index arrival (2026-12-09, D-261)
+
+Working tree at 4846e200 with the uncommitted section 1, page split, section 2
+(D-260), Editor, D-259 and Project 5 work. Native Release GUI, Qt 6.8.3, MinGW
+GCC 13.1 (build-gui-main), NVIDIA GeForce RTX 5070 Laptop GPU. Engine
+bin/evolver-engine.exe unchanged (SHA-256 da0fdbeed6246614...); src/ and
+protocol v1 unchanged. Final GUI SHA-256 0dbab61cca4619f2..., gui-unit
+c380a664f9a736ea... Decision D-261.
+
+Step 1, counts before any change (probes-before-after.txt)
+Temporary probes split stateBefore (stored hit or lex from the top, lines
+lexed), styleText (lines), openFile parts, showIndex parts, runLines,
+procedureAt, Minimap and the change bar. Shared Project 5 Open to bound:
+  openChosenFile 117 ms; openFile 81 ms, of which adopt 58 ms (read+decode 3.9,
+    setText 1.1, setSavedText 1.8, new FeEditor 0.7)
+  FeStyler::stateBefore 46 calls in 66 ms: 34 stored hits and 10 lexes from
+    line 0 totalling 73,820 lines (about 7,382 each, the plug's length)
+  FeStyler::styleText 2 calls, 14,766 lines in 27.7 ms: the first paint styled
+    to EOF (unstyled lines never matched their stored state, so styling never
+    stopped), then showIndex's recolor() restyled the whole document
+  showIndex 34 ms: outline 21.6, recolor 9.9, fold hints 2.0, spans 0.2,
+    runLines 0.0, inspector 0.5
+  Minimap::setEditor (full lex for the bars) 7.8 ms
+50,000-line fixture (ide-editor): openFile 176 ms; foldElementSections 89 ms
+(COLOURISE 0..-1 67.8 ms over 50,005 lines, then a second split-and-lex of
+every line); Minimap 14.9; refreshProblems 15.0; setSavedText 10.1.
+A keypress near EOF returned after 259 ms although the probed work was
+about 10 ms. A later probe found it: triggerCompletion builds a full FeIndex
+on the GUI thread when the document has none (large-file mode never indexes
+on its own), 240-246 ms per letter typed.
+
+Step 2 (row 2): line-state checkpoints
+FeStyler keeps each line's packed end state in a table that is correct for a
+leading run of lines. FeEditor's first SCN_MODIFIED handler truncates the run
+at the first changed line; a view given another document starts again.
+stateBefore, lexedLine and styleText lex forward from the end of the run.
+styleText styles the requested lines only and records them; it no longer
+writes SCI_SETLINESTATE or continues until a stored state matches, because
+lines past the end-styled mark are restyled from that mark when needed.
+foldElementSections takes the element section starts from the same table
+filled by its COLOURISE pass, with no second lex.
+Equivalence (styler-equivalence.txt): 114,936 per-line rows (fold level,
+state before the line, style runs) over mound.fe, the Project 5 plug and the
+50k fixture, fresh and after an edit sequence with partial paints, undo, redo
+and a second view: identical bytes before and after (sha256 9bc61f4712cfeb20).
+Before, stateBefore returned stale states between an edit and the next paint
+(77 of the plug's sampled lines after opening a comment at line 3, 516 on the
+50k fixture after a redo); after, none.
+Result: stateBefore 46 calls/66 ms -> 39-41 calls/6 ms, one lex from line 0
+(7,382 lines) per text; first paint styles 34 lines instead of 7,383; Open
+return 117 -> 52 ms (one probed run).
+
+Step 3 (row 4): index arrival
+The index worker posts the FeIndex and lint first, then builds an IndexView
+(semantic spans, fold summaries, outline tree) from the same revision and
+posts it. Arrival applies the view only when its revision matches the index;
+FeStyler::applySemantic restyles only styled lines whose spans changed (0 on
+Open; the first paint ran after the spans existed) and leaves later lines to
+Scintilla. The outline panel keeps its rows when the tree and scheme are
+unchanged. One build runs per document; a request during a build is queued
+once and starts when that build ends. run lines stay on the GUI thread:
+runLines measured 0.0-0.1 ms with checkpoints, and a worker copy would need
+its own region and line-ending rules.
+The first version posted index and view together. The worker then finished
+after the engine load (index 253-277 ms, engine 221-243 ms), so
+beginEditorBinding built its own index again (71-76 ms stall, interval
+121-228 ms). Posting the index first was not enough. The Open was now fast
+enough for the engine to finish first. syncEditorDatafile now waits while
+the Editor's worker is indexing the open datafile whose text hashes to the
+loaded bytes (EditorWorkspace::indexPending), and indexSettled, called when
+an index is accepted or a build ends, retries. indexOfBytes is unchanged.
+
+Five serial timing runs, fresh -Out each, final build (routes-r1-r5.txt)
+(regressions.ps1 -Build build-gui-main -Engine bin/evolver-engine.exe
+ -Routes ide-binding-latency -Parallel 1 -Retry 0 -Out build-gui-main/latency-section3-r<N>)
+
+run  open  paint  ready  index  bound  walk        hb p50/p95/p99/max  >50  >100  intervals over 50 ms
+r1   53    70     150    188    1192   188-1187    10/12/36/62         2    0     0-53, 53-115
+r2   55    74     138    177    1213   191-1208    10/12/29/58         2    0     0-55, 56-114
+r3   55    70     132    177    1293   193-1288    10/17/42/56         2    0     0-56, 56-108
+r4   54    69     139    189    1271   189-1267    10/17/34/60         2    0     0-54, 55-115
+r5   55    72     138    176    1282   192-1277    10/14/30/56         2    0     0-56, 57-111
+All five PASS: 858 pages, 7219 rows; 1290/1290 vertices, 3608/3608 edges,
+2320/2320 facets, 1/1 body; edge ends 3608/3608, facet vertices 2320/2320;
+1 state callback, 2 geometry callbacks. Shared index in all five.
+
+Against latency-section2/routes-r1-r5.txt:
+  open return     103-121 ms  ->   53-55 ms
+  first paint     120-136 ms  ->   69-74 ms
+  engine ready    254-277 ms  ->  132-150 ms
+  bound         1231-1357 ms  -> 1192-1293 ms
+  hb p99           50-60 ms   ->   29-42 ms;  max 104-122 -> 56-62 ms
+  over 100 ms      1 per run  ->   0
+  over 50 ms     2-3 per run  ->   2 (the Open, and first paint/layout)
+The index arrival is no longer an interval: indexReady 19-22 ms and the view
+14-17 ms (outline rows) land in separate events.
+
+Refresh counts per window, final build (identical shape in all five runs)
+Shared Open to bound:
+  openChosenFile 1 (53-56 ms); updateWorkflow 5 (8-10 ms); presentSession 4
+  (3.2-3.7 ms); refreshStatus 9-10 (10-12 ms); FeStyler::lexThrough 1, from
+  line 0 once, 7,382 lines (5.7-7.2 ms); styleText 1, 34 lines; indexReady 1
+  (19-22 ms); viewReady/applyView 1 (14-17 ms), 0 lines restyled;
+  beginEditorBinding 1 (16-19 ms), shared index; runIndex started 1, queued 0;
+  dispatch 1 (Editor Open); tool-tip changes 325, Editor ribbon 8 (as section 2).
+Five idle seconds in Editor: refreshLiveRelation 1, refreshStatus 1-2 and
+  refreshRunButtons 1-2 (Editor-local: the disposable Preview finishing, as in
+  the section 2 runs); no workflow refresh; tool-tip changes 0.
+Five idle seconds in Evolve: none; tool-tip changes 0.
+One typed command (g 5, 152-176 ms): updateWorkflow 5, presentWorkflow 5,
+  Editor sessionChanged 2 with no presentation, dispatch 1 (Console);
+  tool-tip changes 288, Editor ribbon 0 (as section 2).
+
+An earlier set of five runs on the same code before one probe was added
+(build-gui-main/latency-section3-a-r1..r5, not committed) had one failure. In a-r4 the idle Evolve
+window dispatched two commands and replaced the model, so the final
+generation check failed, although binding had completed with full agreement.
+That did not recur in four immediate repeats or in the five runs above.
+Shell::dispatch now also tallies its origin ("Shell::dispatch from <origin>")
+so a recurrence names its sender. Recorded as FIX-007.
+
+50,000-line fixture, ide-editor (new build vs old bin/evolver-gui.exe copied
+to a scratch build-*/gui/bin)
+  large-file open        176 ms  -> 151 ms (styleText 59.8 ms over 50,005 lines;
+                                             foldElementSections no second lex)
+  index on request       403 ms  -> 292 ms
+  mound.fe index arrives 287 ms  -> 258 ms
+  EOF keypress           259 ms  -> 258 ms (triggerCompletion GUI-thread FeIndex,
+                                             240-246 ms; not changed, see audit)
+  both 81/82, the same FIX-002 failure (911x512 window fit).
+
+Regression routes on the final build, serial (-Out build-gui-main/s3reg)
+  ide-session 59/59, ide-preview 40/40, ide-writing 35/35, ide-navigation
+  65/65, ide-diagnostics 54/54, ide-port-chrome 158/158, workflow 66/66,
+  console 58/58, model-tree 61/61, live-geometry 32/32.
+  selection 89/90 on the first run (FIX-003 focus check), then 90/90 and 90/90.
+gui-unit passed (261 s). gui-unit links neither QScintilla nor QtWidgets, so
+the checkpoint checks are the equivalence dump above, not unit tests.
+git diff --check clean.
+Not run: ide-math, ide-port-debugger (FIX-002), qa-* and other serial focus
+routes (desktop interference).

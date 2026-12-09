@@ -81,6 +81,9 @@ void OutlinePanel::addNode(QStandardItem *parent,const OutlineNode &n,const QStr
 
 void OutlinePanel::setOutline(const QVector<OutlineNode> &tree,Theme::Scheme scheme)
 {
+    // D-261: the same tree in the same scheme keeps its rows, selection and scroll.
+    if(shownScheme==scheme && tree==nodes) return;
+    shownScheme=scheme;
     rebuilding=true;
     const int scroll=verticalScrollBar()->value();
     nodes=tree;
@@ -100,7 +103,7 @@ void OutlinePanel::setOutline(const QVector<OutlineNode> &tree,Theme::Scheme sch
 
 void OutlinePanel::clearOutline()
 {
-    nodes.clear(); model->removeRows(0,model->rowCount());
+    nodes.clear(); shownScheme.reset(); model->removeRows(0,model->rowCount());
 }
 
 void OutlinePanel::selectLine(int line)

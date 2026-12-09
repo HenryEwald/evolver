@@ -1,0 +1,16 @@
+D-259 running pill progress ring and run details (2026-12-07)
+
+Engine build-native-270 (TDM-GCC 10.3), GUI build-gui-main (Qt 6.8.3 / MinGW 13.1.0).
+
+PASS evolver-gui-unit (13 runProgress checks; whole binary exit 0)
+PASS live-geometry 27/27  (g 300: progress first done 24, last done 296, count 300, loop 1, depth 1, fraction done/300; cleared at the boundary; g 100000 publishes count 100000)
+PASS tutorial-coach 130/130  (go 1000000: ring drawn and growing; arrow expands 279x41 to 420x243 from the 18 px corner; details show "/ 1000000" and an estimate; collapses again)
+PASS bridge 48/48
+PASS tutorial 61/61
+PASS gui/protocol/test_protocol.py against protocol-mock-engine (22 tests)
+PASS gui/protocol/test_real_engine.py against the new engine (0 FAIL)
+PASS scripts/smoke.cmake with the rebuilt CLI
+
+Run pill outside lessons (same day):
+PASS live-geometry 32/32  (pill hidden with overlays off; with overlays on, g 100000 shows "Running g · 0:00" with ring at the 18 px corner, expands to "/ 100000", hides at the end)
+PASS tutorial-coach 130/130, tutorial 61/61, bridge 48/48, motion 46/46

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "refreshprobe.h"
 #include "appearancedialog.h"
 #include "motionwidgets.h"
 #include "feedback.h"
@@ -431,6 +432,7 @@ Shell::~Shell()
     if(engine) {
         engine->output=nullptr; engine->status=nullptr; engine->exited=nullptr;
         engine->stateChanged=nullptr; engine->geometryChanged=nullptr;
+        engine->bindingPageReceived=nullptr;
         engine->commandFinished=nullptr; engine->diagnostic=nullptr; engine->printed=nullptr;
     }
     if(viewport) {
@@ -748,6 +750,7 @@ void Shell::attachEngine(Engine *controller)
         // A replaced engine is deleted later; its callbacks capture this shell,
         // so detach them all rather than leave one able to fire during teardown.
         engine->stateChanged=nullptr;
+        engine->bindingPageReceived=nullptr;
         engine->geometryChanged=nullptr;
         engine->commandFinished=nullptr;
         engine->diagnostic=nullptr;
@@ -771,7 +774,6 @@ void Shell::attachEngine(Engine *controller)
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
     selectionNote.clear(); browsePage=QJsonObject();
     elementQueue.clear(); elementQueryInFlight=false; elementPagesApplied=0;
-    bindingQueryInFlight=false;
     treeNamePending=false;
     treeDatafile.clear();
     sharedDatafile.clear();
@@ -873,6 +875,7 @@ void Shell::attachEngine(Engine *controller)
     // 21ae: Command help shows the text its own request printed.
     engine->printed=[this](const QString &text) { receiveSweepOutput(text);Critical::engineOutput(*this,text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
     engine->status=[this](const QString &text) {
+        REFRESH_PROBE("engine status");
         refreshEngineChip();
         refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();
@@ -903,6 +906,7 @@ void Shell::attachEngine(Engine *controller)
         observeHandoff();   // D-244 stage 5
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
+        REFRESH_PROBE("engine commandFinished");
         if(agentCommandActive) *agentCommandActive=false;
         if(agentCommandFinished) agentCommandFinished(outcome);
         if(tutorial) tutorial->commandFinished(outcome);
@@ -932,7 +936,9 @@ void Shell::attachEngine(Engine *controller)
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
+    engine->bindingPageReceived=[this](const QJsonObject &page) { receiveBindingPage(page); };
     engine->stateChanged=[this] {
+        REFRESH_PROBE("engine stateChanged");
         if(tutorial) tutorial->stateChanged();   // a prediction compares published values
         refreshEngineChip();
         refreshConsoleVocabulary();
@@ -977,7 +983,8 @@ void Shell::attachEngine(Engine *controller)
         if(agentStateChanged) agentStateChanged();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };
-    engine->geometryChanged=[this] { renderGeometry();refreshConstraintView(*this); };
+    engine->executionStarted=[this] { REFRESH_PROBE("engine executionStarted"); updateWorkflow(); };
+    engine->geometryChanged=[this] { REFRESH_PROBE("engine geometryChanged"); renderGeometry();refreshConstraintView(*this); };
     renderState();
     renderGeometry();
     // A missing or failed GL context must be visible, not a blank panel.

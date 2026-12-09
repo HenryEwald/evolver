@@ -1256,3 +1256,20 @@ boolean `provisional: true`. The final frame never carries the field.
   so the last frame the client holds may be provisional.
 - Capability `live_geometry` (boolean) is `true` in engines that send these
   frames. No message type, required field, limit or encoding changed.
+
+### Run progress on live frames (D-259, additive v1)
+
+A provisional `geometry_begin` payload may carry an optional `progress`
+object describing the running execution when the frame was sent. Every value
+is a decimal string.
+
+- `energy`, `scale`: `web.total_energy` and `web.scale` as iterate() last
+  stored them. Provisional, like the frame; the state snapshot at the
+  boundary is the authority.
+- Present only inside a counted repeat (`g 500`, `{ g 10; r } 5`): `loop`, the
+  ordinal of the execution's outermost counted repeat (1 for the first);
+  `done` and `count`, that loop's completed passes and total; `depth`, the
+  number of nested counted repeats; `fraction`, the completed share of the
+  whole nest, from 0 to 1.
+- The final, unmarked frame never carries `progress`. A client clears it at
+  `command_started` and `command_finished`.

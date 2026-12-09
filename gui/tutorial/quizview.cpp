@@ -9,6 +9,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QRadioButton>
+#include <QStyle>
+#include <QStyleOptionButton>
+#include <type_traits>
 #include <QVBoxLayout>
 
 namespace Tutorial {
@@ -16,13 +19,55 @@ namespace Tutorial {
 namespace {
 // A choice is a whole row, as in the mockup: a click anywhere on it counts,
 // not only on the indicator and the label text.
+//
+// FIX: a QRadioButton or QCheckBox keeps its text on one line, so a long
+// choice was cut off at the card's fixed width. The text is a word-wrapped
+// label laid out beside the indicator instead; the button keeps the text as
+// its accessible name and still takes every click.
 template <class Base> class RowButton : public Base
 {
 public:
-    using Base::Base;
+    explicit RowButton(const QString &text)
+    {
+        this->setAccessibleName(text);
+        auto *row = new QHBoxLayout(this);
+        label_ = new QLabel(text);
+        label_->setObjectName("tutorialQuizChoiceText");
+        label_->setTextFormat(Qt::PlainText);
+        label_->setWordWrap(true);
+        label_->setAttribute(Qt::WA_TransparentForMouseEvents);
+        row->addWidget(label_);
+        placeLabel();
+    }
+    QString choiceText() const { return label_->text(); }
+    QSize sizeHint() const override { return this->layout()->totalSizeHint().expandedTo(Base::sizeHint()); }
+    QSize minimumSizeHint() const override { return this->layout()->totalMinimumSize(); }
 
 protected:
     bool hitButton(const QPoint &pos) const override { return this->rect().contains(pos); }
+    void changeEvent(QEvent *e) override
+    {
+        Base::changeEvent(e);
+        if (e->type() == QEvent::StyleChange || e->type() == QEvent::FontChange) placeLabel();
+    }
+    void showEvent(QShowEvent *e) override
+    {
+        placeLabel();
+        Base::showEvent(e);
+    }
+
+private:
+    // The label starts where the style would draw the button's own text.
+    void placeLabel()
+    {
+        QStyleOptionButton option;
+        this->initStyleOption(&option);
+        const auto element = std::is_same<Base, QRadioButton>::value ? QStyle::SE_RadioButtonContents : QStyle::SE_CheckBoxContents;
+        const QRect contents = this->style()->subElementRect(element, &option, this);
+        const int left = contents.isValid() ? contents.left() : 24;
+        this->layout()->setContentsMargins(qMax(left, 16), 7, 9, 7);
+    }
+    QLabel *label_ = nullptr;
 };
 } // namespace
 

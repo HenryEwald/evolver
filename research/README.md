@@ -3,6 +3,9 @@
 Each folder under `research/` is one research project. Shared MATLAB code
 lives in `research/lib/matlab/` from the checkout root; development tools live in `tools/`.
 
+For a hands-on introduction, the [AAE 518 Project 5 laboratory](aae518-project5/README.md)
+walks through five elliptic-tube datafiles in the desktop Editor and Evolve workspaces.
+
 ```text
 <project>/
   research.json             manifest, targets, assumptions and discrepancies

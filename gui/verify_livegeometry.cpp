@@ -2,6 +2,8 @@
 // runs, the final boundary frame replaces the live one, Stop still works
 // mid-stream, and the numbers match a fresh plain CLI.
 #include "engine.h"
+#include "feedback.h"
+#include "tutorial/lessonmap.h"
 #include "shell.h"
 #include "viewport.h"
 #include <QAction>
@@ -10,6 +12,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
 #include <QGuiApplication>
 #include <QLineEdit>
 #include <QProcess>
@@ -17,6 +20,8 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QTextStream>
+#include <QToolButton>
+#include <functional>
 #include <QWindow>
 #include <QtTest/QTest>
 #include <cmath>
@@ -37,6 +42,11 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
         }while((!engine.ready||engine.busy()||!shell.elementQueue.isEmpty()||shell.elementQueryInFlight)&&timer.elapsed()<90000);
         return engine.ready&&!engine.busy()&&!shell.elementQueryInFlight;
     };
+    auto wait=[&](const std::function<bool()> &done,int ms){
+        QElapsedTimer timer;timer.start();
+        while(!done()&&timer.elapsed()<ms) QTest::qWait(20);
+        return done();
+    };
     auto facets=[&]{return engine.stateValues.value("counts").toObject().value("facets").toString().toInt();};
     auto energy=[&]{return engine.stateValues.value("total_energy").toString().toDouble();};
     auto type=[&](const QString &command){shell.input->setText(command);QTest::keyClick(shell.input,Qt::Key_Return);};
@@ -56,6 +66,8 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     const auto stateBefore=engine.stateRevision;
     QSet<int> shownWhileBusy;int liveDraws=0;bool sawLabel=false,grabbed=false,staleState=true;
     qint64 longestGap=0;
+    // D-259: the optional progress object on live frames.
+    long progressFirst=-1,progressLast=-1;bool progressConsistent=true;QString progressSeen;
     QElapsedTimer run;run.start();
     type("r; r; r; r; g 300");
     QElapsedTimer gap;gap.start();
@@ -69,6 +81,15 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
             lastShown=engine.geometrySnapshot;++liveDraws;
             shownWhileBusy.insert(shell.viewport->snapshot().facets.size());
             sawLabel|=shell.viewport->liveFrame;
+            const auto p=engine.liveProgress;
+            if(p.contains("count")) {
+                const long done=p.value("done").toString().toLong();
+                progressConsistent&=p.value("count").toString()=="300"&&p.value("loop").toString()=="1"&&
+                    p.value("depth").toString()=="1"&&done>=progressLast&&
+                    std::abs(p.value("fraction").toString().toDouble()-done/300.0)<1e-12&&!p.value("energy").toString().isEmpty();
+                if(progressFirst<0) progressFirst=done;
+                progressLast=done;progressSeen=QJsonDocument(p).toJson(QJsonDocument::Compact);
+            }
             // The frame's own revision: the boundary's state snapshot can be
             // read in the same wait, before its final frame completes.
             staleState&=engine.geometryStateRevision==stateBefore;
@@ -89,6 +110,10 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(staleState,"live frames do not move the state revision");
     check(grabbed,"live frame captured from the real framebuffer");
     check(longestGap<100,"GUI event loop stays responsive during live frames (gap under 100 ms)");
+    log<<"live progress: first done "<<progressFirst<<", last done "<<progressLast<<", last object "<<progressSeen<<"\n";
+    check(progressFirst>=0&&progressLast>progressFirst&&progressConsistent,
+          "live frames inside g 300 carry progress: count 300, loop 1, depth 1, done rising, fraction done/300 (D-259)");
+    check(engine.liveProgress.isEmpty(),"the boundary clears the live progress");
     check(!engine.geometryProvisional&&!shell.viewport->liveFrame,"final boundary frame replaces the live frame");
     check(engine.stateRevision>stateBefore&&facets()==24*256&&shell.viewport->snapshot().facets.size()==24*256,"final state and frame show the refined surface");
     shell.viewport->grabFramebuffer().save(out.filePath("final-frame.png"));
@@ -97,12 +122,32 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     // Stop mid-stream: the cancelled boundary publishes no final frame, the
     // last live frame stays labelled, and the next command clears it.
     const auto liveStop=engine.provisionalSnapshots;
+    // D-259: outside a lesson the shell's run pill shows a long command. Verify
+    // routes turn feedback overlays off, so this part turns them on.
+    auto *runPill=static_cast<Tutorial::Pill *>(shell.runPillWidget());
+    check(runPill&&!runPill->isVisible(),"the run pill is hidden while overlays are off (every other route)");
+    Feedback::setOverlaysEnabled(true);
     type("g 100000");
     run.restart();
     while(engine.provisionalSnapshots==liveStop&&run.elapsed()<30000) QTest::qWait(10);
     check(engine.busy()&&engine.provisionalSnapshots>liveStop,"live frames arrive during an open-ended run");
+    check(engine.liveProgress.value("count").toString()=="100000"&&engine.liveProgress.value("loop").toString()=="1",
+          "g 100000 publishes its count in the live progress (D-259)");
+    const bool pillUp=runPill&&wait([&]{ return runPill->isVisible()&&runPill->ringShown()&&runPill->ringFraction()>0; },8000);
+    check(pillUp&&runPill->text().startsWith("Running g"),
+          "outside a lesson the run pill shows \""+(runPill?runPill->text():QString())+"\" with its progress ring");
+    {
+        const QRect pr=runPill->geometry();
+        check(shell.width()-pr.right()-1==18&&shell.height()-pr.bottom()-1==18,"the run pill sits 18 px from the lower right corner");
+        QTest::mouseClick(runPill->expandButton(),Qt::LeftButton);
+        check(runPill->expanded()&&wait([&]{ return runPill->detailText().contains("/ 100000"); },5000),
+              "the run pill expands into the run details: "+runPill->detailText());
+        shell.grab().save(out.filePath("run-pill-expanded.png"));
+    }
     if(auto stop=shell.findChild<QAction *>("stopAction")) stop->trigger();
     check(settle(),"Stop ends the run at a safe point");
+    check(runPill&&wait([&]{ return !runPill->isVisible(); },3000),"the run pill hides when the run ends");
+    Feedback::setOverlaysEnabled(false);
     check(engine.geometryProvisional&&shell.viewport->liveFrame,"stopped run keeps its last live frame labelled");
     type("g 1");
     check(settle()&&!engine.geometryProvisional&&!shell.viewport->liveFrame,"next completed command restores a final frame");

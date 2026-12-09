@@ -31,6 +31,8 @@
 #include "authoring/validation.h"
 #include "actions.h"
 #include "responsive.h"
+#include "refreshprobe.h"
+#include <QScopeGuard>
 
 #include <QAction>
 #include <QActionGroup>
@@ -105,18 +107,12 @@ const QVector<RibbonGroupDef> &ribbonGroups()
 // IDE-9: a large file opens with each element section folded at its header.
 void foldElementSections(FeEditor *e)
 {
-    e->SendScintilla(QsciScintillaBase::SCI_COLOURISE,0L,-1L);        // fold levels come from styling
-    const FeLexer lexer(e->styler()->isScript());
-    LineState state=lexer.initialState();
-    const QStringList lines=e->text().split(u'\n');
-    for(int line=0;line<lines.size();++line) {
-        QStringView text(lines[line]); if(text.endsWith(u'\r')) text.chop(1);
-        const LexedLine l=lexer.lexLine(text,state);
-        state=l.end;
-        if(l.sectionLine && FeLexer::isElementRegion(l.end.region) &&
-           e->SendScintilla(QsciScintillaBase::SCI_GETFOLDEXPANDED,(unsigned long)line))
+    // Fold levels come from styling. D-261: the same pass records the line
+    // states and section starts, so the headers need no second lex.
+    e->SendScintilla(QsciScintillaBase::SCI_COLOURISE,0L,-1L);
+    for(const int line:e->styler()->elementSectionLines())
+        if(e->SendScintilla(QsciScintillaBase::SCI_GETFOLDEXPANDED,(unsigned long)line))
             e->SendScintilla(QsciScintillaBase::SCI_TOGGLEFOLD,(unsigned long)line);
-    }
 }
 
 QLabel *placeholder(const QString &name,const QString &text)
@@ -600,6 +596,7 @@ int EditorWorkspace::indexOfPath(const QString &path) const
 
 bool EditorWorkspace::openChosenFile(const QString &path,QString *why)
 {
+    REFRESH_PROBE("EditorWorkspace::openChosenFile");
     if(!openFile(path,why)) return false;
     if(openModelFile && QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0) {
         // Keep the source available for repairs if the engine cannot load it.
@@ -611,6 +608,7 @@ bool EditorWorkspace::openChosenFile(const QString &path,QString *why)
 
 bool EditorWorkspace::openFile(const QString &path,QString *why)
 {
+    REFRESH_PROBE("EditorWorkspace::openFile");
     const int existing=indexOfPath(path);
     if(existing>=0) { setCurrent(existing); return true; }
     QFile file(path);
@@ -832,6 +830,7 @@ void EditorWorkspace::applyTheme(Theme::Scheme s)
 
 void EditorWorkspace::refreshStatus()
 {
+    REFRESH_PROBE("EditorWorkspace::refreshStatus");
     if(liveTimer) liveTimer->start();   // D-244 stage 5: the live-model relation, coalesced
     const int index=currentIndex();
     auto set=[&](const QString &name,const QString &text) { if(auto l=status.value(name)) l->setText(text); };
@@ -901,6 +900,65 @@ const FeIndex *EditorWorkspace::indexAt(int index) const
     return docs[index].index->revision==docs[index].state.revision?docs[index].index.get():nullptr;
 }
 
+std::shared_ptr<const FeIndex> EditorWorkspace::indexOfBytes(const QString &path,const QByteArray &sha) const
+{
+    const int index=indexOfPath(path);
+    if(index<0 || sha.isEmpty() || !indexAt(index)) return nullptr;
+    const auto &d=docs[index];
+    // A script is indexed with script rules; binding reads datafile rules.
+    if(d.editor->styler()->isScript() || textSha(index)!=sha) return nullptr;
+    return d.index;
+}
+
+// D-261: what the Editor shows from one index, built on the index worker
+// from that revision's index and text, so arrival only applies it.
+struct IndexView {
+    quint64 revision=0;                         // of the index and text it was built from
+    QHash<int,QVector<SemanticSpan>> spans;     // parameters, macro uses and procedure names, by line
+    QVector<InlayHint> foldHints;               // section summaries (legend 7)
+    QVector<OutlineNode> outline;
+};
+
+namespace {
+IndexView makeIndexView(const FeIndex &ix,const QString &text,bool large)
+{
+    IndexView v;
+    v.revision=ix.revision;
+    auto styleFor=[](SymbolKind k) {
+        switch(k) {
+        case SymbolKind::Parameter: return Style::Parameter;
+        case SymbolKind::Macro: return Style::MacroUse;
+        case SymbolKind::Procedure: case SymbolKind::Function: return Style::Procedure;
+        default: return Style::Default;
+        }
+    };
+    // IDE-9: a large file keeps lexer highlighting only and has no fold summaries.
+    if(!large) {
+        for(const auto &r:ix.references) {
+            if(r.role!=u"use" || r.symbol<0) continue;
+            const Style s=styleFor(ix.symbols[r.symbol].kind);
+            if(s!=Style::Default) v.spans[r.range.line].append({r.range.column,r.range.endColumn-r.range.column,s});
+        }
+        for(const auto &sym:ix.symbols) {
+            if(sym.kind==SymbolKind::Macro) continue;
+            const Style s=styleFor(sym.kind);
+            if(s!=Style::Default) v.spans[sym.selection.line].append({sym.selection.column,sym.selection.endColumn-sym.selection.column,s});
+        }
+        for(int s=0;s<ix.symbols.size();++s) if(ix.symbols[s].kind==SymbolKind::Section)
+            v.foldHints.append({ix.symbols[s].selection.line,foldSummary(ix,s),InlayHint::Kind::Fold});
+    }
+    v.outline=buildOutline(ix,text);
+    return v;
+}
+}
+
+bool EditorWorkspace::indexPending(const QString &path,const QByteArray &sha) const
+{
+    const int index=indexOfPath(path);
+    if(index<0 || sha.isEmpty() || indexAt(index) || !docs[index].indexRunning) return false;
+    return !docs[index].editor->styler()->isScript() && textSha(index)==sha;
+}
+
 void EditorWorkspace::reindexNow(int index)
 {
     if(index<0 || index>=docs.size()) return;
@@ -910,18 +968,30 @@ void EditorWorkspace::reindexNow(int index)
 
 // IDE-3b: FeIndex::build runs on a worker thread; the result comes back to
 // the GUI thread and is dropped when the text has changed since.
+// D-261: one build at a time per document. A request while one runs is
+// queued once and starts, with the text as it is then, when that build ends;
+// a result for an older revision is dropped on arrival as before. The index
+// and lint are posted first, so the binding can share the index as early as
+// before; the view (spans, fold summaries, outline) follows from the same
+// worker and ends the build.
 void EditorWorkspace::runIndex(FeEditor *editor)
 {
     const int index=indexOfEditor(editor);
     if(index<0) return;
+    if(docs[index].indexRunning) { RefreshProbe::add("runIndex queued"); docs[index].indexQueued=true; return; }
+    RefreshProbe::add("runIndex started");
+    docs[index].indexRunning=true;
     const QString text=editor->text(), path=docs[index].state.path;
     const bool script=editor->styler()->isScript();
+    const bool large=largeFile(index);
     const quint64 revision=docs[index].state.revision;
     QPointer<FeEditor> target(editor);
-    QThread *thread=QThread::create([this,target,text,path,script,revision] {
+    QThread *thread=QThread::create([this,target,text,path,script,large,revision] {
         auto ix=std::make_shared<const FeIndex>(FeIndex::build(text,path,script,revision));
         auto issues=std::make_shared<const QVector<LintIssue>>(lint(text,*ix));     // Task 24: same revision
         QMetaObject::invokeMethod(this,[this,target,ix,issues] { if(target) indexReady(target,ix,issues); },Qt::QueuedConnection);
+        auto view=std::make_shared<const IndexView>(makeIndexView(*ix,text,large));
+        QMetaObject::invokeMethod(this,[this,target,view] { if(target) viewReady(target,view); },Qt::QueuedConnection);
     });
     connect(thread,&QThread::finished,thread,&QObject::deleteLater);
     indexThreads.removeAll(nullptr);
@@ -932,52 +1002,62 @@ void EditorWorkspace::runIndex(FeEditor *editor)
 void EditorWorkspace::indexReady(FeEditor *editor,std::shared_ptr<const FeIndex> ix,std::shared_ptr<const QVector<LintIssue>> issues)
 {
     const int index=indexOfEditor(editor);
+    REFRESH_PROBE("EditorWorkspace::indexReady");
     if(index<0 || ix->revision!=docs[index].state.revision) return;
     docs[index].index=std::move(ix);
     docs[index].lint=std::move(issues);
+    if(indexSettled) indexSettled();
     showIndex(index);
     refreshProblems(index);
     if(index==currentIndex()) refreshStatus();
     refreshBookmarkList();                      // marker lines follow edits
 }
 
-void EditorWorkspace::showIndex(int index)
+void EditorWorkspace::viewReady(FeEditor *editor,std::shared_ptr<const IndexView> view)
 {
-    if(index<0 || index>=docs.size()) { outline->clearOutline(); return; }
+    const int index=indexOfEditor(editor);
+    REFRESH_PROBE("EditorWorkspace::viewReady");
+    if(index<0) return;
+    auto &d=docs[index];
+    d.indexRunning=false;
+    if(d.indexQueued) { d.indexQueued=false; runIndex(editor); }
+    if(indexSettled) QTimer::singleShot(0,this,[this] { if(indexSettled) indexSettled(); });
+    if(view->revision!=d.state.revision || !d.index || d.index->revision!=view->revision) return;
+    d.view=std::move(view);
+    applyView(index);
+}
+
+// D-261: the view of the current index only. Until it arrives, the previous
+// spans, summaries and outline stay as they were (as before an index arrives).
+void EditorWorkspace::applyView(int index)
+{
+    if(index<0 || index>=docs.size()) return;
     const auto &d=docs[index];
-    if(!d.index) { if(index==currentIndex()) outline->clearOutline(); return; }
-    const FeIndex &ix=*d.index;
-    // Semantic styles: parameters, macro uses and procedure names.
-    QHash<int,QVector<SemanticSpan>> spans;
-    auto styleFor=[](SymbolKind k) {
-        switch(k) {
-        case SymbolKind::Parameter: return Style::Parameter;
-        case SymbolKind::Macro: return Style::MacroUse;
-        case SymbolKind::Procedure: case SymbolKind::Function: return Style::Procedure;
-        default: return Style::Default;
-        }
-    };
-    for(const auto &r:ix.references) {
-        if(r.role!=u"use" || r.symbol<0) continue;
-        const Style s=styleFor(ix.symbols[r.symbol].kind);
-        if(s!=Style::Default) spans[r.range.line].append({r.range.column,r.range.endColumn-r.range.column,s});
-    }
-    for(const auto &sym:ix.symbols) {
-        if(sym.kind==SymbolKind::Macro) continue;
-        const Style s=styleFor(sym.kind);
-        if(s!=Style::Default) spans[sym.selection.line].append({sym.selection.column,sym.selection.endColumn-sym.selection.column,s});
-    }
-    if(largeFile(index)) spans.clear();           // IDE-9: lexer highlighting only
+    if(!d.index || !d.view || d.view->revision!=d.index->revision) return;
+    REFRESH_PROBE("EditorWorkspace::applyView");
+    const IndexView &view=*d.view;
+    const auto spans=largeFile(index)?QHash<int,QVector<SemanticSpan>>():view.spans;   // IDE-9: lexer highlighting only
     if(splitView && splitView->SendScintilla(QsciScintillaBase::SCI_GETDOCPOINTER)==d.editor->SendScintilla(QsciScintillaBase::SCI_GETDOCPOINTER))
         splitView->styler()->setSemantic(spans);
-    d.editor->styler()->setSemantic(std::move(spans));
-    d.editor->recolor();
+    RefreshProbe::add("applyView lines restyled",d.editor->styler()->applySemantic(spans));
     // Fold summaries (legend 7), drawn only while a section is folded.
     QVector<InlayHint> hints;
     for(const auto &h:d.editor->hints()) if(h.kind!=InlayHint::Kind::Fold) hints.append(h);
-    if(!largeFile(index)) for(int s=0;s<ix.symbols.size();++s) if(ix.symbols[s].kind==SymbolKind::Section)
-        hints.append({ix.symbols[s].selection.line,foldSummary(ix,s),InlayHint::Kind::Fold});
+    if(!largeFile(index)) hints+=view.foldHints;
     d.editor->setHints(hints);
+    if(index==currentIndex()) {
+        outline->setOutline(view.outline,scheme);
+        outline->selectLine(d.editor->caretLine());
+    }
+}
+
+void EditorWorkspace::showIndex(int index)
+{
+    REFRESH_PROBE("EditorWorkspace::showIndex");
+    if(index<0 || index>=docs.size()) { outline->clearOutline(); return; }
+    const auto &d=docs[index];
+    if(!d.index) { if(index==currentIndex()) outline->clearOutline(); return; }
+    applyView(index);
     d.editor->setRunLines(runLines(index));       // Task 27: ▶ on each read procedure (card J)
     refreshSessionHints(index);                   // Task 29
     if(index==currentIndex()) {
@@ -985,10 +1065,8 @@ void EditorWorkspace::showIndex(int index)
         caretKey=key;
         refreshInspector();
     }
-    if(index==currentIndex()) {
-        outline->setOutline(buildOutline(ix,d.editor->text()),scheme);
+    if(index==currentIndex() && !(d.view && d.view->revision==d.index->revision))
         outline->selectLine(d.editor->caretLine());
-    }
 }
 
 void EditorWorkspace::refreshCrumbs()
@@ -1137,11 +1215,13 @@ QString EditorWorkspace::completionDoc(const CompletionItem &item) const
 
 void EditorWorkspace::triggerCompletion(FeEditor *editor,bool explicitly)
 {
+    REFRESH_PROBE("EditorWorkspace::triggerCompletion");
     const int i=indexOfEditor(editor); if(i<0) return;
     manualIndex();                              // documentation pane excerpts
     Doc &d=docs[i];
     const QString text=editor->text();
     std::shared_ptr<const FeIndex> ix=d.index;
+    if(!ix) RefreshProbe::add("triggerCompletion builds FeIndex on GUI thread");
     if(!ix) ix=std::make_shared<const FeIndex>(FeIndex::build(text,d.state.path,editor->styler()->isScript(),d.state.revision));
     int line=0,column=0; editor->getCursorPosition(&line,&column);
     const CompletionContext ctx=detectContext(text,*ix,line,column);
@@ -2265,7 +2345,21 @@ bool EditorWorkspace::inSync(int index) const
     if(index<0 || index>=docs.size()) return false;
     const auto &d=docs[index];
     const SessionView s=sessionNow();
-    return s.engine && s.haveState && d.appliedEngine==s.engineId && d.state.inSync(d.editor->text(),s.generation);
+    // DocumentState::inSync, with the cached hash of the current text.
+    return s.engine && s.haveState && d.appliedEngine==s.engineId && !d.state.appliedSha256.isEmpty() &&
+           s.generation==d.state.appliedGeneration && textSha(index)==d.state.appliedSha256;
+}
+
+// Every text change bumps state.revision (the textChanged handler in adopt,
+// and checkDisk when it replaces the state), so one hash serves a revision.
+QByteArray EditorWorkspace::textSha(int index) const
+{
+    const auto &d=docs[index];
+    if(d.shaRevision!=d.state.revision) {
+        d.shaOfText=DocumentState::sha256(d.state.toBytes(d.editor->text()));
+        d.shaRevision=d.state.revision;
+    }
+    return d.shaOfText;
 }
 
 RunState EditorWorkspace::runStateAt(int index,int line) const
@@ -2273,14 +2367,15 @@ RunState EditorWorkspace::runStateAt(int index,int line) const
     RunState r;
     if(index<0 || index>=docs.size()) return r;
     const auto &d=docs[index];
+    if(line<0) line=d.editor->caretLine();
+    if(runStateMemo && runStateMemo->index==index && runStateMemo->line==line) return runStateMemo->state;
     const SessionView s=sessionNow();
     r.engine=s.engine;
     r.busy=s.engine && !s.canLoad;
     r.script=d.editor->styler()->isScript();
     r.untitled=d.untitled;
-    r.dirty=d.untitled || d.state.dirty(d.editor->text());
+    r.dirty=d.untitled || textSha(index)!=d.state.savedSha256;
     r.inSync=inSync(index);
-    if(line<0) line=d.editor->caretLine();
     r.inRead=!r.script && d.editor->styler()->stateBefore(line).region==Region::Read;
     return r;
 }
@@ -2446,6 +2541,7 @@ bool EditorWorkspace::openLiveSource(QString *why)
 void EditorWorkspace::refreshLiveRelation()
 {
     if(!liveRelation) return;
+    REFRESH_PROBE("EditorWorkspace::refreshLiveRelation");
     const SessionView s=sessionNow();
     const int index=currentIndex();
     const QString live=s.loadedPath.isEmpty()?QString():QFileInfo(s.loadedPath).absoluteFilePath();
@@ -2460,9 +2556,9 @@ void EditorWorkspace::refreshLiveRelation()
     else if(live.isEmpty()) text=QStringLiteral("The live model has no source file");
     else if(same) {
         const auto &d=docs[index];
-        const QString body=d.editor->text();
-        const bool applied=!s.loadedSha.isEmpty() && DocumentState::sha256(d.state.toBytes(body))==s.loadedSha;
-        const bool unsaved=d.untitled || d.state.dirty(body);
+        const QByteArray sha=textSha(index);
+        const bool applied=!s.loadedSha.isEmpty() && sha==s.loadedSha;
+        const bool unsaved=d.untitled || sha!=d.state.savedSha256;
         text=applied?QStringLiteral("Applied source"):unsaved?QStringLiteral("Unsaved, changed since apply"):QStringLiteral("Changed since apply");
         detail=applied?QStringLiteral("The live model was loaded from these bytes. Its geometry can differ from the source after evolution.")
                       :QStringLiteral("The live model was loaded from other bytes of this file; Apply loads this text.");
@@ -2494,31 +2590,81 @@ void EditorWorkspace::refreshLiveRelation()
     if(eligible) {
         const RunAvailability a=availability(index,RunAction::Apply);
         applyOpenButton->setEnabled(!handoffPending && a.enabled);
-        applyOpenButton->setText(handoffPending?QStringLiteral("Applying..."):QStringLiteral("Apply and open Evolve"));
-        applyOpenButton->setToolTip(handoffPending||!handoffNote.isEmpty()?handoffNote:
-            a.enabled?QStringLiteral("Apply this datafile, then show Evolve once the engine holds it"):a.reason);
+        const QString label=handoffPending?QStringLiteral("Applying..."):QStringLiteral("Apply and open Evolve");
+        if(applyOpenButton->text()!=label) applyOpenButton->setText(label);
+        const QString tip=handoffPending||!handoffNote.isEmpty()?handoffNote:
+            a.enabled?QStringLiteral("Apply this datafile, then show Evolve once the engine holds it"):a.reason;
+        if(applyOpenButton->toolTip()!=tip) applyOpenButton->setToolTip(tip);
     }
 }
 
 void EditorWorkspace::sessionChanged()
 {
+    REFRESH_PROBE("EditorWorkspace::sessionChanged");
+    // Transitions: a pending Apply or script read finishes, and a queued
+    // command goes out, whether or not the Editor is shown.
     const SessionView s=sessionNow();
     for(int i=0;i<docs.size();++i) finishPending(i,s);
+    pumpCommands();
+    presentSession(false);
+}
+
+QString EditorWorkspace::sessionInputs(const SessionView &s) const
+{
+    QString key=QString("%1%2%3%4%5%6|%7|%8|%9")
+        .arg(s.engine).arg(s.canLoad).arg(s.canRun).arg(s.busy).arg(s.haveState).arg(s.modelPresent)
+        .arg(s.engineId).arg(s.generation).arg(s.revision);
+    key+="|"+s.loadedPath+"|"+QString::fromLatin1(s.loadedSha.toHex())+"|"+s.prompt;
+    key+=QString("|%1|%2|%3|%4").arg(docs.size()).arg(currentIndex()).arg(handoffPending).arg(handoffNote);
+    for(const auto &d:docs)
+        key+=QString("|%1%2:%3:%4").arg(d.applyPending).arg(d.scriptPending).arg(d.state.revision)
+            .arg(QString::fromLatin1(d.state.appliedSha256.left(8).toHex()));
+    return key;
+}
+
+void EditorWorkspace::presentSession(bool force)
+{
+    // A hidden Editor presents when it is shown again (showEvent).
+    if(!isVisible()) { sessionStale=true; return; }
+    const QString inputs=sessionInputs(sessionNow());
+    if(!force && !sessionStale && inputs==sessionPresented) return;
+    REFRESH_PROBE("EditorWorkspace::presentSession");
+    sessionStale=false;
+    sessionPresented=inputs;
     refreshLiveRelation();
     refreshBreakpoints();
     refreshSessionHints(currentIndex());
     refreshInspector();
-    pumpCommands();
     refreshStatus();
+}
+
+void EditorWorkspace::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    if(sessionStale) presentSession(false);
 }
 
 void EditorWorkspace::refreshRunButtons()
 {
+    REFRESH_PROBE("EditorWorkspace::refreshRunButtons");
     const SessionView s=sessionNow();
     const int i=currentIndex();
+    // D-260: Apply, Run procedure and Run selection read the same caret state.
+    runStateMemo.reset();
+    if(i>=0) {
+        const int caret=docs[i].editor->caretLine();
+        runStateMemo=RunStateMemo{i,caret,runStateAt(i,caret)};
+    }
+    const auto clearMemo=qScopeGuard([this] { runStateMemo.reset(); });
     // Ribbon buttons follow the 5.8 table for the current document.
+    // D-260: a tool-tip write sends ToolTipChange and restyles the button
+    // even when the text is the same, so write only what changed.
     auto enable=[&](const QString &id,const RunAvailability &a) {
-        if(auto b=ribbonButtons.value(id)) { b->setEnabled(a.enabled); b->setToolTip(a.enabled?a.label:a.reason); }
+        if(auto b=ribbonButtons.value(id)) {
+            if(b->isEnabled()!=a.enabled) b->setEnabled(a.enabled);
+            const QString tip=a.enabled?a.label:a.reason;
+            if(b->toolTip()!=tip) b->setToolTip(tip);
+        }
     };
     // QA-018: the buttons that act on the current document are disabled,
     // with the reason, while no document is open (ribbonAction returns
@@ -2544,8 +2690,9 @@ void EditorWorkspace::refreshRunButtons()
     } else for(const char *id:{"editor.apply","editor.run_procedure","editor.run_selection"})
         enable(id,{false,{},QStringLiteral("no document")});
     if(auto b=ribbonButtons.value("editor.stop")) {
-        b->setEnabled(s.engine && s.busy);
-        b->setToolTip(s.busy?QStringLiteral("Stop the running command"):QStringLiteral("nothing is running"));
+        if(b->isEnabled()!=(s.engine && s.busy)) b->setEnabled(s.engine && s.busy);
+        const QString tip=s.busy?QStringLiteral("Stop the running command"):QStringLiteral("nothing is running");
+        if(b->toolTip()!=tip) b->setToolTip(tip);
     }
 }
 
@@ -2806,7 +2953,7 @@ QString EditorWorkspace::previewCaption() const
     if(!s.modelPresent) return QStringLiteral("No model loaded");
     if(docs[i].state.path!=s.loadedPath && indexOfPath(s.loadedPath)!=i)
         return QStringLiteral("Live model %1 \u00b7 different source file").arg(QFileInfo(s.loadedPath).fileName());
-    if(!s.loadedSha.isEmpty() && DocumentState::sha256(docs[i].state.toBytes(docs[i].editor->text()))==s.loadedSha)
+    if(!s.loadedSha.isEmpty() && textSha(i)==s.loadedSha)
         return QStringLiteral("synced \u00b7 rev %1").arg(s.revision);
     if(!s.loadedSha.isEmpty())
         return docs[i].state.appliedSha256.isEmpty() ? QStringLiteral("last loaded \u00b7 text differs")

@@ -86,6 +86,38 @@ static struct {
   size_t queued_bytes;
 } bridge;
 
+/* Run progress (D-259).  evaltree.c reports each counted repeat ("g 500",
+   "{ g 10; r } 5") as it begins, completes a pass and ends; the key is the
+   address of the loop's done counter on the evaluation stack.  The nest is
+   bookkeeping only: it is read on the interpreter owner when a provisional
+   frame goes out and never changes what the interpreter does.  A loop left
+   by an error or a break never reports its end, so a loop that begins at or
+   below a recorded key drops that stale entry first. */
+#define BRIDGE_REPEAT_DEPTH 8
+static struct { const void *key; long done,count; } repeat_nest[BRIDGE_REPEAT_DEPTH];
+static int repeat_depth,repeat_overflow;
+static long repeat_loops;
+void bridge_repeat(int op,const void *key,long n)
+{
+  int i;
+  if(op==0) {
+    while(repeat_depth>0 && (const char *)repeat_nest[repeat_depth-1].key>=(const char *)key)
+      repeat_depth--;
+    if(repeat_depth==0) { repeat_loops++; repeat_overflow=0; }
+    if(repeat_depth>=BRIDGE_REPEAT_DEPTH) { repeat_overflow++; return; }
+    repeat_nest[repeat_depth].key=key;
+    repeat_nest[repeat_depth].done=0;
+    repeat_nest[repeat_depth].count=n;
+    repeat_depth++;
+    return;
+  }
+  for(i=repeat_depth-1;i>=0;i--) if(repeat_nest[i].key==key) break;
+  if(i<0) return;
+  if(op==1) { repeat_nest[i].done=n; repeat_depth=i+1; }
+  else repeat_depth=i;
+}
+static void repeat_reset(void) { repeat_depth=0; repeat_overflow=0; repeat_loops=0; }
+
 static uint64_t now_ms(void)
 {
 #ifdef WIN32
@@ -135,6 +167,7 @@ static void start_locked(void)
   bridge.active=1; bridge.ready=0; bridge.error=0;
   bridge.cancel_pending=bridge.cancelled=0; bridge.execution++;
   bridge.live_ms=now_ms(); bridge.live_cost=0;
+  repeat_reset();
   j=event_locked("command_started",1);
   cJSON_AddStringToObject(body(j),"state","RUNNING"); emit_locked(j);
 }
@@ -2049,7 +2082,32 @@ static void send_geometry_locked(int provisional)
   add_count(p,"chunk_count",(long)count);
   add_count(p,"byte_count",(long)geom_snap.size);
   cJSON_AddStringToObject(p,"encoding",geom_snap.constraint_preview?GEOM_CONSTRAINT_ENCODING:GEOM_ENCODING);
-  if(provisional) cJSON_AddBoolToObject(p,"provisional",1);
+  if(provisional) {
+    cJSON *g;
+    cJSON_AddBoolToObject(p,"provisional",1);
+    /* D-259: where the running execution is.  The energy and scale are the
+       globals iterate() last stored, the same numbers its console line
+       prints; they are provisional like the frame, and the state route
+       stays the authority at the boundary. */
+    g=cJSON_AddObjectToObject(p,"progress");
+    add_real(g,"energy",web.total_energy);
+    add_real(g,"scale",web.scale);
+    if(repeat_depth>0) {
+      REAL fraction=0,share=1;
+      int i;
+      for(i=0;i<repeat_depth;i++) {
+        if(repeat_nest[i].count<=0) break;
+        share/=(REAL)repeat_nest[i].count;
+        fraction+=share*(REAL)repeat_nest[i].done;
+      }
+      if(fraction>1) fraction=1;
+      add_count(g,"loop",repeat_loops);
+      add_count(g,"done",repeat_nest[0].done);
+      add_count(g,"count",repeat_nest[0].count);
+      add_count(g,"depth",(long)repeat_depth);
+      add_real(g,"fraction",fraction);
+    }
+  }
   geometry_manifest(p);
   emit_locked(j);
   for(index=0,offset=0;index<count;index++,offset+=EVG_CHUNK_MAX) {

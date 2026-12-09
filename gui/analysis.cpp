@@ -6,6 +6,7 @@
 // registry form dispatched through the same command route as the console.
 #include "theme.h"
 #include "shell.h"
+#include "refreshprobe.h"
 #include "actions.h"
 #include "engine.h"
 #include "responsive.h"
@@ -312,9 +313,10 @@ bool Shell::runAnalysisAction(const QString &id,const QMap<QString,QString> &val
 void Shell::renderAnalysis()
 {
     if(!analysisDock) return;
+    REFRESH_PROBE("Shell::renderAnalysis");
     struct ResponsivePanel {
         QScrollArea *scroll;
-        ~ResponsivePanel(){if(scroll)Responsive::tame(scroll->widget(),scroll->viewport());}
+        ~ResponsivePanel(){REFRESH_PROBE("Responsive::tame (Analysis)");if(scroll)Responsive::tame(scroll->widget(),scroll->viewport());}
     } responsivePanel{qobject_cast<QScrollArea *>(analysisDock->widget())};
     analysisRefreshing=true;
     const bool have=engine && engine->haveState &&

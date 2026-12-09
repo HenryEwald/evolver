@@ -3,6 +3,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "refreshprobe.h"
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDockWidget>
@@ -194,6 +195,7 @@ QWidget *Shell::buildSessionFilesPanel()
 void Shell::renderSessionFiles()
 {
     if(!filesDock) return;
+    REFRESH_PROBE("Shell::renderSessionFiles");
     const bool ready=engine && !engine->failed && !engine->finished && engine->ready &&
         !engine->busy() && engine->inputContext().isEmpty();
     auto scope=filesDock->findChild<QComboBox *>("filesReadScope");

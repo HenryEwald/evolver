@@ -8,6 +8,7 @@
 #include "theme.h"
 #include "engine.h"
 #include "shell.h"
+#include "refreshprobe.h"
 #include "researchpanel.h"
 #include "criticalpanel.h"
 #include "constraintview.h"
@@ -566,6 +567,7 @@ void Shell::buildActionMenus()
 void Shell::refreshActionAvailability()
 {
     if(registryActions.isEmpty()) return;
+    REFRESH_PROBE("Shell::refreshActionAvailability");
     const auto values=publishedValues();
     const bool have=haveEngineState();
     // D-154: state and command-status callbacks can refresh the same owner

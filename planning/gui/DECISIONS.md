@@ -5901,3 +5901,151 @@ mockup `mockup.html`, the cards in `tasks.md` and the prompts in
   `tools.csv` and guides together. Protocol v1 is unchanged.
 
 Not yet built (Tasks 1-25).
+
+## D-259 - Running pill progress ring and run details (2026-12-07)
+
+Approved by the user on 2026-12-07 from the mockup at
+https://claude.ai/artifact/6xbGRxEaYFwbXF8rpAA86y ("build and implement it").
+
+- **Engine.** `evaltree.c` reports each counted repeat (`g 500`,
+  `{ g 10; r } 5`) to `bridge_repeat` as it begins, completes a pass and ends,
+  keyed by the address of the loop's done counter on the evaluation stack.
+  The nest is bookkeeping only; CLI builds compile the hook away. A loop left
+  by an error or a break drops out when a later loop begins at or below its
+  key, and `command_started` resets the nest.
+- **Protocol.** Provisional `geometry_begin` payloads (D-204) carry an optional
+  `progress` object: `energy` and `scale` (the globals iterate() last stored,
+  the numbers its console line prints) and, inside a counted repeat, `loop`
+  (ordinal of the execution's outermost counted repeat), `done`, `count`
+  (outermost loop), `depth` and `fraction` (completed share of the whole
+  nest). All decimal strings. No message family, required field or encoding
+  changed, so protocol v1 stands. A new family was not an option: v1 rejects
+  unknown families. Progress therefore needs autodisplay; with it off the
+  engine sends no live frames and the pill says so.
+- **GUI.** `Engine::liveProgress` keeps the newest object of the running
+  execution and clears at `command_started` and `command_finished`.
+  `tutorial/runprogress.cpp` (unit-tested) times the published fraction on
+  the GUI clock: rate over the last 10 s once it spans 1 s, time left in the
+  current counted repeat. The running pill draws a green stroke clockwise
+  from the top centre of its border in proportion to `fraction`, shows the
+  percent, and expands upward (arrow or click on its text) into the estimate,
+  clock time, done/count and rate, the command, live energy and scale with
+  their trend, and a note that final numbers come at the boundary.
+- **Outside lessons** (same day, user request): the shell shows the same
+  pill (`runPill`, shellfeedback.cpp) for any command still running after
+  600 ms, with Stop as the ordinary stopAction, unless a lesson shows its own
+  (`Player::showsOwnPill`). Like the other feedback overlays it is off in
+  verify routes; `--verify-live-geometry` turns overlays on to check it.
+- **Not built from the mockup.** Named script stages: the engine does not
+  know a procedure's later commands in advance, so a script with several
+  counted repeats shows the current loop's number and estimate only.
+- **Unchanged.** The state route remains the authority; Stop is the ordinary
+  Stop; the D-252 "Stop (k/n)" label still waits for solver count keys in the
+  state snapshot.
+
+## D-260 - Workflow transitions run on notifications; presentation is keyed (2026-12-09)
+
+Latency audit section 2. Counts in `ide-binding-latency` showed the 100 ms
+`workflowRefresh` timer doing all of `updateWorkflow` 45-46 times per five idle
+seconds (79-89 ms of GUI time), with Files rendered twice per tick, the
+checkpoint store listed every tick, and, in the Editor, 900 Editor ribbon
+tool-tip writes per five idle seconds. Each `setToolTip` sends ToolTipChange
+and restyles the button even when the text is unchanged. During a shared
+Project 5 Open, four refresh passes rewrote the same 19 ribbon tool tips
+(`openChosenFile` directly twice, and through `dispatch` and the engine status
+callback once each), about 500 writes and 120 ms of `refreshStatus`.
+
+- **Transitions.** `Shell::updateWorkflow` runs only the ordered transitions:
+  the Editor's pending Apply and queued commands, held Stop, prompt plans,
+  workspace load, recovery scan, checkpoint, restore, autosave, crash
+  detection and program runs. Every engine notification that can change
+  them calls it (submit, status, command finished, state, prompts, Stop).
+  `Engine::executionStarted` is a new client hook on `command_started`, which
+  publishes no status text; protocol v1 and the engine are unchanged.
+- **Wakeups.** The 100 ms poll is gone. A single-shot `workflowRefresh` timer
+  is armed only while something waits on time: a held Stop, a prompt plan, a
+  workspace load, a checkpoint or restore (deadline), a program run, engine
+  startup and the first recovery scan (100 ms); the next autosave (its due
+  time); the exposed Checkpoints panel (500 ms, to notice external store
+  changes). An idle window does nothing.
+- **Presentation.** `presentWorkflow` renders the status label, dot, progress,
+  model actions, Stop/Force, placeholder, design status and feedback only when
+  `workflowInputs` changed. Files renders once per changed `filesInputs`; a
+  hidden Files dock is marked stale and renders when exposed. Checkpoints
+  renders when `checkpointInputs` change or while exposed. Direct calls to
+  `renderFiles`/`renderCheckpoints` from transitions still render at once.
+  Dock tab restyling runs on dock layout signals, not on every refresh.
+- **Editor.** `EditorWorkspace::sessionChanged` always runs the transitions
+  and presents (live relation, breakpoints, hints, Inspector, status, ribbon)
+  once per changed `sessionInputs`, and only while shown; a hidden Editor
+  presents on `showEvent`. Ribbon, Apply-and-open, agent dock, checkpoint and
+  design status tool tips are written only when their text changes. One
+  status pass computes the caret's run state once.
+- **Unchanged.** D-149 control identities and D-154 availability reuse stand.
+  History, diagnostics, solver samples, tutorial outcomes and the Editor's
+  pending Apply still receive every notification while their panels are
+  hidden. Draft text, selection, focus and scroll are not touched by the
+  keying, because nothing is rebuilt when the inputs are equal.
+- **Audit section 3, first row.** `beginEditorBinding` reuses the Editor
+  worker's `FeIndex` (`EditorWorkspace::indexOfBytes`) when the document at
+  the loaded path is a datafile whose current text hashes to the loaded
+  bytes' SHA-256. Otherwise it decodes and indexes as before.
+
+`refreshprobe.h` keeps call counts and inclusive time for these functions.
+The probes count only; `ide-binding-latency` reports them for the Open, two
+idle and one typed-command window. Evidence:
+`planning/gui/validation/latency-section2/checks.txt`.
+
+## D-261 - Styler line-state checkpoints and a two-part index delivery (2026-12-09)
+
+Latency audit section 3, rows 2 and 4, for the synchronous Open and the index
+arrival. Counts first: during a shared Project 5 Open, `FeStyler::stateBefore`
+lexed from line 0 ten times (73,820 lines, 66 ms) because unstyled lines had
+no stored state. The first paint styled to EOF, because an unstyled line never
+matched its stored state, so styling never stopped. On arrival, `showIndex`
+restyled the whole document and rebuilt the outline on the GUI thread (34 ms).
+
+- **Lexer state.** `FeStyler` keeps each line's packed end state (and whether
+  the line starts a section) in a table correct for a leading run of lines.
+  `FeEditor` connects `SCN_MODIFIED` first and truncates the run at the first
+  changed line on every insert or delete; a view given another document
+  (split view) starts again. `stateBefore`, `lexedLine` and `styleText` lex
+  forward from the end of the run, so a text is lexed from line 0 at most once
+  and an edit relexes from its first changed line. `styleText` styles only the
+  requested lines. It no longer stores `SCI_SETLINESTATE` or continues until a
+  stored state matches: Scintilla restyles lines past its end-styled mark when
+  they are needed. Between an edit and the next paint, `stateBefore` now
+  returns states of the new text (before, lines past the edit could be stale).
+- **Large files (IDE-9).** `foldElementSections` reads the element section
+  starts from the table its `SCI_COLOURISE` pass filled, with no second lex.
+  The initial folded view is unchanged.
+- **Equivalence.** Styles, fold levels and states per line are byte-identical
+  before and after on mound.fe, the Project 5 plug and the 50k fixture, fresh
+  and after edits, undo, redo and a second view (114,936 rows).
+- **Index delivery.** One build runs per document; a request during a build is
+  queued once and starts with the text as it is when the build ends. The
+  worker posts the `FeIndex` and lint first, then an `IndexView` (semantic
+  spans, fold summaries, outline tree) of the same revision. A view is applied
+  only to the index of its revision. Until it arrives, the previous spans,
+  summaries and outline stay. `FeStyler::applySemantic` restyles only the
+  styled lines whose spans changed. The outline keeps its rows when tree and
+  scheme are unchanged. Run lines stay on the GUI thread (0.1 ms with the
+  checkpoints). Superseded results are dropped as before. Closing a document
+  during a build is safe, because the result is addressed by a `QPointer` to
+  its editor. Workspace destruction still waits for running builds.
+- **Binding.** `Shell::syncEditorDatafile` does not start the binding while
+  `EditorWorkspace::indexPending` reports that the worker is indexing the open
+  datafile whose text hashes to the loaded bytes. `indexSettled`, called when
+  an index is accepted or a build ends, retries. `indexOfBytes` is unchanged.
+  Without this, the faster Open let the engine finish first and the binding
+  indexed the file again on the GUI thread (71-76 ms).
+- **Unchanged.** D-260 transitions and keyed presentation; protocol v1; `src/`;
+  IDE-8 bytes (the text path is untouched).
+
+Results: Open return 103-121 to 53-55 ms, first paint 120-136 to 69-74 ms,
+no interval over 100 ms (was one per run), heartbeat max 56-62 ms. Idle
+windows unchanged. Large-file open 176 to 151 ms. Still open: completion
+builds a full index on the GUI thread when a large file has none (240 ms per
+letter), the minimap lexes the whole document on tab activation, and the
+outline rows cost 14-17 ms on arrival. Evidence:
+`planning/gui/validation/latency-section3/checks.txt`.

@@ -8,6 +8,7 @@
 // ActionForm, a View QAction), so it carries the same generator and is refused
 // for the same reasons, in the same words.
 #include "shell.h"
+#include "refreshprobe.h"
 #include "actions.h"
 #include "engine.h"
 #include "modeltree.h"
@@ -53,6 +54,7 @@ QMenu *viewSubmenu(QMenuBar *bar,const QString &title)
 void Shell::renderModelTree()
 {
     if(!modelTree) return;
+    REFRESH_PROBE("Shell::renderModelTree");
     const auto values=publishedValues();
     QVector<NamedView> views;
     if(viewport && viewport->presentation.home) {

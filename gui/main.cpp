@@ -55,6 +55,7 @@ int verifyIdeNavigation(Shell &,Engine &,const QString &);
 int verifyIdeDiagnostics(Shell &,Engine &,const QString &);
 int verifyIdeSession(Shell &,Engine &,const QString &);
 int verifyIdePreview(Shell &,Engine &,const QString &);
+int verifyIdeBindingLatency(Shell &,Engine &,const QString &);
 int verifyIdeMath(Shell &,Engine &,const QString &);
 int verifyIdePortSelectors(Shell &,Engine &,const QString &,const QString &);
 int verifyIdePortTransformDefinitions(Shell &,Engine &,const QString &,const QString &);
@@ -170,7 +171,7 @@ int main(int argc, char **argv)
     // This route exercises persistent controls in a private settings store.
     // --verify-layout compares Reset layout with the startup layout, which a
     // user's saved layout would otherwise decide.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-ui-sweep" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview" || QString::fromLocal8Bit(argv[i])=="--verify-layout") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-ui-sweep" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-binding-latency" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview" || QString::fromLocal8Bit(argv[i])=="--verify-layout") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -268,6 +269,7 @@ int main(int argc, char **argv)
         QString verifyIdePortChromeDir;
         QString verifyIdePortDefinitionsDir;
         QString verifyLiveGeometryDir;
+        QString verifyIdeBindingLatencyDir;
         QString verifyConstraintSurfacesDir;
         QStringList verifying;
         QString verifyDesignStartDir;
@@ -373,6 +375,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-ide-diagnostics") verifyIdeDiagnosticsDir=value;
             else if(option=="--verify-ide-session") verifyIdeSessionDir=value;
             else if(option=="--verify-ide-preview") verifyIdePreviewDir=value;
+            else if(option=="--verify-ide-binding-latency") verifyIdeBindingLatencyDir=value;
             else if(option=="--verify-ide-math") verifyIdeMathDir=value;
             else if(option=="--verify-ide-port-selectors") verifyIdePortSelectorsDir=value;
             else if(option=="--verify-ide-port-transform-definitions") verifyIdePortTransformDefinitionsDir=value;
@@ -650,6 +653,9 @@ int main(int argc, char **argv)
         if(!verifyIdeNavigationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeNavigationDir] { app.exit(verifyIdeNavigation(shell,*engine,verifyIdeNavigationDir)); });
         if(!verifyIdeDiagnosticsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeDiagnosticsDir] { app.exit(verifyIdeDiagnostics(shell,*engine,verifyIdeDiagnosticsDir)); });
         if(!verifyIdePreviewDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdePreviewDir] { app.exit(verifyIdePreview(shell,*engine,verifyIdePreviewDir)); });
+        if(!verifyIdeBindingLatencyDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeBindingLatencyDir] {
+            app.exit(verifyIdeBindingLatency(shell,*engine,verifyIdeBindingLatencyDir));
+        });
         if(!verifyIdeSessionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeSessionDir] { app.exit(verifyIdeSession(shell,*engine,verifyIdeSessionDir)); });
         if(!verifyIdeMathDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeMathDir] { app.exit(verifyIdeMath(shell,*engine,verifyIdeMathDir)); });
         if(!verifyIdePortSelectorsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyIdePortSelectorsDir,executable] { app.exit(verifyIdePortSelectors(shell,*shell.engine,executable,verifyIdePortSelectorsDir)); });

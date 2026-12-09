@@ -274,6 +274,16 @@ set(EVOLVER_TUTORIAL_FILES tutorials/common.json tutorials/evolve-first-run.json
     tutorials/p5-elliptic/fixtures/p5-enddrop-exercise.fe)   # overlay coach, Problem 5
 qt_add_resources(evolver-gui tutorials PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
 qt_add_resources(evolver-gui-unit tutorials-unit PREFIX "/tutorials" BASE tutorials FILES ${EVOLVER_TUTORIAL_FILES})
+# AAE 518 Project 5 course: the lesson and the five submitted datafiles it practises on,
+# bundled from research/aae518-project5 so Help > Tutorials lists it.
+set(EVOLVER_P5_COURSE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../research/aae518-project5)
+qt_add_resources(evolver-gui tutorials-p5-course PREFIX "/tutorials/aae518-project5" BASE ${EVOLVER_P5_COURSE_DIR}
+    FILES ${EVOLVER_P5_COURSE_DIR}/project5-lesson.json
+    ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_plug.fe
+    ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_enddrop.fe
+    ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.1_th40_sleeve.fe
+    ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR1.5_th40_sleeve.fe
+    ${EVOLVER_P5_COURSE_DIR}/submission/p5_AR3.0_th40_plug.fe)
 target_sources(evolver-gui-unit PRIVATE fluid/commandhandles.cpp fluid/designsketchscene.cpp tests/test_commandhandles.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
 
@@ -570,3 +580,7 @@ target_sources(evolver-gui PRIVATE appearancedialog.cpp)
 target_sources(evolver-gui PRIVATE motionwidgets.cpp)
 target_sources(evolver-gui PRIVATE feedback.cpp shellfeedback.cpp)
 target_sources(evolver-gui PRIVATE motionstyle.cpp verify_motion.cpp)
+
+# D-259: the running pill's progress ring and run details.
+target_sources(evolver-gui PRIVATE tutorial/runprogress.cpp)
+target_sources(evolver-gui-unit PRIVATE tutorial/runprogress.cpp tests/test_runprogress.cpp)

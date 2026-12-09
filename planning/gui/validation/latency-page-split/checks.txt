@@ -1,0 +1,118 @@
+Latency audit section 1, step 1: per-page cost split (2026-12-09)
+
+Working tree at 4846e200 with the uncommitted section 1 client changes, plus
+unrelated Editor, D-259 and Project 5 work. Native Release GUI, Qt 6.8.3,
+MinGW GCC 13.1, NVIDIA GeForce RTX 5070 Laptop GPU. Engine bin/evolver-engine.exe
+(SHA-256 da0fdbeed6246614..., unchanged; src/ is unchanged by this step).
+Fixture: research/aae518-project5/submission/p5_AR1.5_th40_plug.fe, 858 binding pages.
+
+Method
+- Engine: a throwaway TDM-GCC build (build-native-270-timing, compiled with
+  -DEVOLVER_BRIDGE_TIMING) logged QueryPerformanceCounter stamps per page reply:
+  query receipt, owner wake, snapshot phases (fixed fields, add_display, the
+  first bridge_snapshot_budget print, detail lists, element_page
+  delete/budget/re-add, emit print) and writer send completion. It also logged
+  bytes per reply, entries, budget drops and bridge_json_bytes calls.
+  probe-bridge.patch is that diff. src/bridge.c was restored byte for byte
+  (SHA-256 64dbf828...) and the instrumented tree was deleted.
+- Client: temporary probes in gui/engine.cpp (probe-engine.patch) timed the
+  socket readAll, evg_feed, evg_parse (cJSON validation), cJSON print + QString,
+  QJsonDocument::fromJson and the binding callback, with the same counter.
+  A temporary qApp event filter traced every event to attribute heartbeat stalls.
+  All client probes were removed (gui/engine.cpp SHA-256 09869075..., unchanged).
+- Same machine clock on both sides, so the stamps align across processes.
+
+Finding 1: the 15 ms per page was the route's wait, not the bridge or the client.
+The ide-binding-latency route waited with QTest::qWait(5). qWait runs one
+processEvents pass and then sleeps. On Windows the sleep rounds up to the
+15.6 ms scheduler tick, so each reply sat in the socket until the sleep ended.
+
+Per-page phases, ms, 858 pages (split-qwait-probe.txt, split-eventloop-probe.txt)
+                               qWait route          real event loop
+phase                          median   mean        median   mean
+client send (serialize)        0.069    0.076       0.037    0.039
+client send -> engine receipt  0.090    0.097       0.049    0.053
+owner wake                     0.013    0.015       0.009    0.010
+engine snapshot total          0.391    0.408       0.359    0.376
+  of which emit print          0.091    0.095       0.089    0.091
+  of which bridge_json_bytes   0.119    0.126       0.115    0.119
+writer send                    0.054    0.062       0.039    0.042
+engine sent -> client readyRead 14.849  13.319       0.032    0.147
+evg_parse (cJSON validation)   0.192    0.205       0.180    0.188
+cJSON print + QString          0.075    0.079       0.071    0.074
+QJsonDocument::fromJson        0.142    0.150       0.124    0.130
+binding callback               0.064    0.079       0.052    0.062
+page frame -> next request     0.602    0.829       0.515    0.589
+walk, first request -> last page   12,645 ms            1,048 ms
+Reply size 24.4-25.9 KB, 8.41 rows per page, one budget drop per page
+(the 2,048-token frame ceiling binds, not the byte budget).
+
+Real per-page cycle about 1.2 ms: engine about 0.5 ms (receipt, snapshot,
+send), client about 0.6 ms (parse 0.19, print 0.07, Qt parse 0.13, callback
+0.06, deferral to the next pump), transit about 0.15 ms mean. Neither side
+dominates. The compact profile would cut the walk by roughly an order of
+magnitude, but the walk no longer blocks the GUI.
+
+Route change kept: ide-binding-latency now waits in a QEventLoop with a 5 ms
+precise poll timer. It also reports intervals over 50 ms with start/end times
+and the page walk window.
+
+Five serial uninstrumented repeats, fresh -Out each (routes-r1-r5.txt)
+(regressions.ps1 -Build build-gui-main -Engine bin/evolver-engine.exe
+ -Routes ide-binding-latency -Parallel 1 -Retry 0)
+
+run  open  paint  ready  index  bound  walk        pages  rows/page  page cb  state cb      hb p50/p95/p99/max  >50  >100
+r1   190   256    417    294    1447   419-1441    858    8.41       51 ms    1 in 15.3 ms  10/18/103/191       3    3
+r2   310   369    528    408    1549   530-1544    858    8.41       51 ms    1 in 13.8 ms  10/13/97/311        3    2
+r3   184   243    403    279    1506   404-1501    858    8.41       55 ms    1 in 13.2 ms  9/16/95/184         3    1
+r4   190   248    424    287    1518   425-1513    858    8.41       54 ms    1 in 14.9 ms  9/16/96/190         3    2
+r5   190   252    424    290    1617   426-1612    858    8.41       56 ms    1 in 13.8 ms  10/13/99/191        4    2
+All five PASS: 7219 rows; 1290/1290 vertices, 3608/3608 edges, 2320/2320
+facets, 1/1 body; edge ends 3608/3608, facet vertices 2320/2320; 2 geometry
+callbacks.
+
+Before (latency-binding-pages/checks.txt, same client code, qWait route):
+bound 13,010-13,430 ms, heartbeat p50 15 ms. After the route fix: bound
+1,447-1,617 ms, walk 1,014-1,186 ms (1.2-1.4 ms per page), heartbeat p50 9-10 ms.
+The audit's 13.2 s pre-section-1 baseline was measured with the same kind of
+wait, so its open-to-bound time also contains the sleep. Its 7.7-7.9 s of state
+callbacks were real GUI work. A real-event-loop measurement of the old client
+was not taken.
+
+Finding 2: the heartbeat intervals over 100 ms come before paging starts.
+Each run has three intervals over 50 ms before the walk:
+- 0 to 184-311 ms: the synchronous openChosenFile. The event trace shows the
+  Editor ribbon and tab-row actions re-setting their tool tips four times
+  (ToolTipChange on ribbon_editor_save_all/apply/run_procedure, about 6 ms per
+  button per pass), plus Scintilla and style setup. Audit sections 2 and 3.
+- Open return to 279-408 ms: first paint and layout. A queued call into
+  ideWorkspace (20 ms), an ideInspector tool-tip pass (20 ms) and the project
+  tree (12 ms). The heartbeat timer is starved by about 2,000 posted layout,
+  paint and polish events. Audit sections 2 and 3.
+- 305-426 ms to engine ready: Shell::beginEditorBinding. A temporary timer
+  measured 93.4 ms of a 102 ms interval. The cost is DocumentState decode plus
+  a full FeIndex::build and faceLoop on the GUI thread, after the workflow
+  status labels update. Audit section 3, first and fifth rows.
+- During the walk, one 98 ms interval in r5 (1220-1318 ms) ends at the time
+  the probe runs saw the second mid-walk state and geometry publication (2
+  geometry callbacks per open). This is probably the geometry decode and scene
+  install (audit section 5, client geometry). It was not confirmed.
+
+Decision: the remaining page cost is small compared with the GUI stalls
+(walk about 1.0 s with the GUI responsive, heartbeat p95 13-18 ms; the three
+stalls each block the GUI for 95-311 ms). Neither engine packing nor client
+decode dominates, so this step does not add the compact binding profile or the
+single-decode change. Next: audit section 2. Section 3's binding-start FeIndex
+build (93 ms) and Open's repeated tool-tip refresh are the largest single
+stalls measured here.
+
+Other validation on the same build
+- regressions.ps1, serial (build-gui-main/latency-split-regressions): ide-preview
+  40/40, model-tree 61/61, analysis 42/42, ide-session 59/59, mcp-equivalence
+  57/57, live-geometry 32/32. selection 89/90 on the first run ("the rebuilt
+  field keeps the typed text, caret and focus, and sends nothing"), then 90/90
+  on two serial reruns. Recorded as FIX-003 (intermittent).
+- ctest --test-dir build-gui-main -R '^gui-unit$' with the pinned kit on PATH:
+  PASS (233 s).
+- cmake -P scripts/smoke.cmake: passed (bin/evolver.exe, unchanged).
+- Package/installer: not rebuilt. Recorded package hashes stay stale.

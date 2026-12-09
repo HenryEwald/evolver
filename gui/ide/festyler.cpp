@@ -1,11 +1,15 @@
 // Editor workspace (D-238): see festyler.h.
 #include "ide/festyler.h"
 
+#include "refreshprobe.h"
+
 #include <Qsci/qsciscintilla.h>
+
+#include <algorithm>
 
 namespace Ide {
 namespace {
-constexpr int stateSet=1<<30;    // marks a stored LineState (Header with no flags packs to 0)
+constexpr int sectionBit=1<<30;  // the line starts a section (LineState::pack uses bits 0-28)
 
 // UTF-16 column -> UTF-8 byte offset within the line (identity for ASCII).
 QVector<int> byteOffsets(const QString &text)
@@ -70,14 +74,86 @@ void FeStyler::applyPalette(const SyntaxPalette &p,const QFont &font)
     }
 }
 
+// D-261: the checkpoints belong to one Scintilla document; a view that is
+// given another document (the split view) starts again from line 0.
+void FeStyler::syncDocument() const
+{
+    const long now=editor()?long(editor()->SendScintilla(QsciScintillaBase::SCI_GETDOCPOINTER)):0;
+    if(now!=document) { document=now; valid=0; ends.clear(); }
+}
+
+void FeStyler::textChangedFrom(int line)
+{
+    syncDocument();
+    if(line<valid) { valid=qMax(0,line); ends.resize(valid); }
+}
+
+void FeStyler::record(int line,const LexedLine &l) const
+{
+    const int packed=l.end.pack()|(l.sectionLine?sectionBit:0);
+    if(line<valid) ends[line]=packed;
+    else if(line==valid) { ends.append(packed); ++valid; }
+}
+
+void FeStyler::lexThrough(int line) const
+{
+    if(!editor()) return;
+    line=qMin(line,editor()->lines()-1);
+    if(line<valid) return;
+    REFRESH_PROBE("FeStyler::lexThrough");
+    RefreshProbe::add(valid==0?"FeStyler::lexThrough from line 0":"FeStyler::lexThrough from a checkpoint");
+    RefreshProbe::add("FeStyler::lexThrough lines lexed",line+1-valid);
+    LineState s=valid>0?LineState::unpack(ends[valid-1]&~sectionBit):lexer.initialState();
+    ends.reserve(line+1);
+    for(int i=valid;i<=line;++i) {
+        const LexedLine l=lexer.lexLine(stripEol(editor()->text(i)),s);
+        record(i,l);
+        s=l.end;
+    }
+}
+
 LineState FeStyler::stateBefore(int line) const
 {
     if(line<=0 || !editor()) return lexer.initialState();
-    const int stored=int(editor()->SendScintilla(QsciScintillaBase::SCI_GETLINESTATE,line-1));
-    if(stored&stateSet) return LineState::unpack(stored&~stateSet);
-    LineState s=lexer.initialState();       // not styled yet: lex from the top
-    for(int i=0;i<line;++i) s=lexer.lexLine(stripEol(editor()->text(i)),s).end;
-    return s;
+    syncDocument();
+    lexThrough(line-1);
+    return LineState::unpack(ends[line-1]&~sectionBit);
+}
+
+QVector<int> FeStyler::elementSectionLines() const
+{
+    QVector<int> out;
+    if(!editor()) return out;
+    syncDocument();
+    lexThrough(editor()->lines()-1);
+    for(int line=0;line<valid;++line)
+        if((ends[line]&sectionBit) && FeLexer::isElementRegion(LineState::unpack(ends[line]&~sectionBit).region)) out<<line;
+    return out;
+}
+
+int FeStyler::applySemantic(QHash<int,QVector<SemanticSpan>> spans)
+{
+    QVector<int> changed;
+    for(auto it=semantic.cbegin();it!=semantic.cend();++it) if(spans.value(it.key())!=it.value()) changed<<it.key();
+    for(auto it=spans.cbegin();it!=spans.cend();++it) if(!semantic.contains(it.key())) changed<<it.key();
+    semantic=std::move(spans);
+    auto *ed=editor();
+    if(!ed || changed.isEmpty()) return 0;
+    std::sort(changed.begin(),changed.end());
+    // Lines before the end-styled mark are fully styled; a later line is
+    // styled with the new spans when Scintilla first needs it.
+    const long endStyled=long(ed->SendScintilla(QsciScintillaBase::SCI_GETENDSTYLED));
+    const int styled=int(ed->SendScintilla(QsciScintillaBase::SCI_LINEFROMPOSITION,endStyled));
+    int restyled=0;
+    for(const int line:changed) {
+        if(line<0 || line>=styled) continue;
+        const QString text=stripEol(ed->text(line));
+        styleLine(line,text,lexer.lexLine(text,stateBefore(line)),long(ed->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,line)));
+        ++restyled;
+    }
+    // styleLine moved the mark to the last line it styled; put it back.
+    if(restyled) ed->SendScintilla(QsciScintillaBase::SCI_STARTSTYLING,(unsigned long)endStyled);
+    return restyled;
 }
 
 LexedLine FeStyler::lexedLine(int line) const
@@ -124,6 +200,7 @@ void FeStyler::styleLine(int lineNumber,const QString &text,const LexedLine &l,l
 
 void FeStyler::styleText(int start,int end)
 {
+    REFRESH_PROBE("FeStyler::styleText");
     auto *ed=editor(); if(!ed) return;
     const int first=int(ed->SendScintilla(QsciScintillaBase::SCI_LINEFROMPOSITION,long(start)));
     const int last=int(ed->SendScintilla(QsciScintillaBase::SCI_LINEFROMPOSITION,long(end)));
@@ -131,7 +208,8 @@ void FeStyler::styleText(int start,int end)
     LineState state=stateBefore(first);
     int prevLevel=first>0?int(ed->SendScintilla(QsciScintillaBase::SCI_GETFOLDLEVEL,first-1))&QsciScintillaBase::SC_FOLDLEVELNUMBERMASK:
                           QsciScintillaBase::SC_FOLDLEVELBASE;
-    for(int line=first;line<lines;++line) {
+    RefreshProbe::add("FeStyler::styleText lines",qMax(0,qMin(last,lines-1)-first+1));
+    for(int line=first;line<lines && line<=last;++line) {
         const QString text=stripEol(ed->text(line));
         const auto l=lexer.lexLine(text,state);
         styleLine(line,text,l,ed->SendScintilla(QsciScintillaBase::SCI_POSITIONFROMLINE,line));
@@ -148,11 +226,8 @@ void FeStyler::styleText(int start,int end)
         ed->SendScintilla(QsciScintillaBase::SCI_SETFOLDLEVEL,line,
                           long(level|(header?QsciScintillaBase::SC_FOLDLEVELHEADERFLAG:0)));
         prevLevel=header?level+1:level;
-        const int old=int(ed->SendScintilla(QsciScintillaBase::SCI_GETLINESTATE,line));
-        const int now=l.end.pack()|stateSet;
-        ed->SendScintilla(QsciScintillaBase::SCI_SETLINESTATE,line,long(now));
+        record(line,l);
         state=l.end;
-        if(line>=last && old==now) break;
     }
 }
 

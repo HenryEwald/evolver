@@ -63,6 +63,13 @@ FeEditor::FeEditor(bool script,QWidget *parent) : QsciScintilla(parent)
     setUtf8(true); setEolMode(EolUnix);
     lexerObject=new FeStyler(script,this);
     setLexer(lexerObject);
+    // D-261: an edit invalidates the styler's line-state checkpoints from its
+    // first changed line. Connected first, so later SCN_MODIFIED handlers
+    // already read states of the new text.
+    connect(this,&QsciScintillaBase::SCN_MODIFIED,this,[this](int position,int type,const char *,int,int,int,int,int,int,int) {
+        if(type & (SB::SC_MOD_INSERTTEXT|SB::SC_MOD_DELETETEXT))
+            lexerObject->textChangedFrom(int(SendScintilla(SB::SCI_LINEFROMPOSITION,(unsigned long)position)));
+    });
     setIndentationsUseTabs(false); setIndentationWidth(4); setTabWidth(4); setAutoIndent(false);
     setBraceMatching(SloppyBraceMatch); setCaretLineVisible(true);
     // Multi-cursor (Task 3): typing into every caret, paste into each, and
@@ -261,6 +268,22 @@ bool FeEditor::hasRunMark(int line) const
 // a procedure redefined since the breakpoint was set (protocol 21ax).
 void FeEditor::setBreakpoints(const QVector<QPair<int,bool>> &marks)
 {
+    // The session refresh calls this ten times a second. Leave the markers
+    // (and the margin) alone when they already show these marks, wherever
+    // edits have moved them.
+    {
+        QVector<QPair<int,bool>> want;
+        for(const auto &m:marks) if(m.first>=0 && m.first<lines()) want.append(m);
+        std::sort(want.begin(),want.end());
+        want.erase(std::unique(want.begin(),want.end(),[](const auto &a,const auto &b) { return a.first==b.first; }),want.end());
+        QVector<QPair<int,bool>> have;
+        const unsigned mask=(1u<<BreakpointMark)|(1u<<BreakpointInactiveMark);
+        for(int line=markerFindNext(0,mask);line>=0;line=markerFindNext(line+1,mask))
+            have.append({line,bool(markersAtLine(line)&(1u<<BreakpointMark))});
+        bool tipsMatch=markerTips.size()==want.size();
+        for(const auto &m:want) if(!tipsMatch || !markerTips.contains(m.first)) { tipsMatch=false; break; }
+        if(have==want && tipsMatch) return;
+    }
     SendScintilla(SB::SCI_MARKERDELETEALL,long(BreakpointMark));
     SendScintilla(SB::SCI_MARKERDELETEALL,long(BreakpointInactiveMark));
     markerTips.clear();
@@ -349,6 +372,8 @@ void FeEditor::updateChangeBar()
 
 void FeEditor::setHints(const QVector<InlayHint> &hints)
 {
+    // The session refresh sets the hints ten times a second; repaint only on a change.
+    if(hints==inlay) return;
     inlay=hints; viewport()->update();
 }
 

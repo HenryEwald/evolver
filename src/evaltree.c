@@ -941,24 +941,27 @@ REAL eval (
           node += node->op1.skipsize; /* skip loop */
           gocount = 1;
         }
+        else bridge_repeat(0,stacktop,gocount); /* run progress (D-259) */
         break;
 
       case REPEAT_NODE:
       { struct treenode *rnode = node + node->left;
        
         stacktop[0] += 1;
+        bridge_repeat(1,stacktop,(long)stacktop[0]);
         gocount = (int)(stacktop[-1] - stacktop[0]);
 #if defined(MAC_APP) || defined(MAC_CW)
         break_check();
 #endif
         if ( breakflag  ) 
-        { stacktop -= 2; breakflag = 0; break; }
+        { bridge_repeat(2,stacktop,0); stacktop -= 2; breakflag = 0; break; }
         if ( (gocount > 0) && !breakflag )
           { node = rnode;  /* do again */
              /* loop increment will step over REPEAT_INIT_ node */
           }
         else 
-        { stacktop -= 2; /* pop gocount and total count */
+        { bridge_repeat(2,stacktop,0);
+          stacktop -= 2; /* pop gocount and total count */
           gocount = 1;   /* so prints as 1 when no count given */
         }
       }

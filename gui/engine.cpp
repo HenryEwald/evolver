@@ -24,6 +24,12 @@ Engine::Engine(QObject *parent) : QObject(parent)
     frameTimer.setInterval(100);
     connect(&frameTimer,&QTimer::timeout,this,[this] {
         if(!evg_tick(&decoder,milliseconds())) failure("Control frame deadline exceeded");
+        // Legacy protocol errors need not carry a request ID. Bound the wait
+        // without guessing which outstanding read an untagged error refused.
+        if(bindingPagePending() && bindingPageDeadline.hasExpired(5000)) {
+            expiredBindingRequests.insert(transientElementRequest);
+            finishBindingPage();
+        }
     });
     connect(&server,&QTcpServer::newConnection,this,[this] {
         if(socket) { server.nextPendingConnection()->deleteLater(); return; }
@@ -192,13 +198,25 @@ bool Engine::queryState()
 bool Engine::queryElements(const QJsonObject &elements,bool retainReply)
 {
     if(failed || finished || stopping || active || cancelRequested ||
-        !ready || !context.isEmpty()) return false;
+        !ready || !context.isEmpty() || bindingPagePending() ||
+        (!retainReply && (!haveState || stateGeneration!=generation))) return false;
     ++request;
-    if(!retainReply) transientElementRequest=request;
+    if(!retainReply) {
+        transientElementRequest=request;
+        bindingGeneration=stateGeneration;
+        bindingRevision=stateRevision;
+        bindingPageDeadline.start();
+    }
     send("query_state",QJsonObject{{"elements",elements}},
         {{"request_id",QString::number(request)},
          {"model_generation",QString::number(generation)}});
     return true;
+}
+void Engine::finishBindingPage(const QJsonObject &page)
+{
+    if(!bindingPagePending()) return;
+    bindingPageDeadline.invalidate();
+    if(bindingPageReceived) bindingPageReceived(page);
 }
 bool Engine::queryNumericalState()
 {
@@ -241,6 +259,7 @@ void Engine::stop()
 {
     if(finished || stopping) return;
     stopping=true; ready=false; context.clear();
+    finishBindingPage();
     if(status) status("SHUTTING_DOWN: awaiting C owner boundary");
     send("shutdown",{}); closing.start(5000);
 }
@@ -248,6 +267,7 @@ void Engine::failure(const QString &reason)
 {
     if(failed) return;
     failed=true; ready=false; context.clear(); startup.stop(); frameTimer.stop();
+    finishBindingPage();
     if(status) status("FAILED: "+reason);
     if(output) output("[Session interrupted: "+reason+"]");
     server.close(); if(socket) socket->abort();
@@ -300,16 +320,20 @@ bool Engine::event(const cJSON *j)
     if(str(j,"session_id")!=session || id(j,"sequence")!=++receiveSequence) return false;
     const auto type=str(j,"message_type");
     const cJSON *p=cJSON_GetObjectItemCaseSensitive(j,"payload");
+    const auto replyRequest=id(j,"request_id");
+    if(type=="state_snapshot" && expiredBindingRequests.remove(replyRequest)) {
+        ++staleStates;
+        return true;
+    }
     // D-234: private query replies are delivered below, not accumulated in
     // the desktop's ordinary event evidence on every read-only MCP call.
     const bool numericalReply=type=="state_snapshot" &&
-        ((numericalRequest && id(j,"request_id")==numericalRequest) ||
+        ((numericalRequest && replyRequest==numericalRequest) ||
          cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(p,"values"),"detail_profile"));
-    // Editor binding can walk the whole mesh. Keep its pages in the state
-    // reader only, so this background read cannot exhaust session evidence.
+    // Editor binding can walk the whole mesh. Its budgeted pages do not
+    // replace the ordinary publication or consume session evidence.
     const bool transientElementReply=type=="state_snapshot" && transientElementRequest &&
-        id(j,"request_id")==transientElementRequest;
-    if(transientElementReply) transientElementRequest=0;
+        replyRequest==transientElementRequest;
     const bool retain=!numericalReply && !transientElementReply;
     if(retain && records.size()>=10000) { failure("Session event retention limit reached"); return false; }
     char *raw=cJSON_PrintUnformatted(j);
@@ -327,6 +351,7 @@ bool Engine::event(const cJSON *j)
     if(type=="state_invalidated") {
         const auto g=id(j,"model_generation"); if(g<generation) return false;
         if(g>generation) {
+            expiredBindingRequests.clear();
             stateRevision=0; haveState=false; stateValues={};
             // A replaced model invalidates its geometry and its revisions too.
             discardGeometry(); haveGeometry=false; geometryBytes.clear();
@@ -334,7 +359,11 @@ bool Engine::event(const cJSON *j)
             geometryGeneration=g;
             if(geometryChanged) geometryChanged();
         }
-        generation=g; return true;
+        generation=g;
+        if(bindingPagePending() &&
+           (g!=bindingGeneration || id(j,"state_revision")!=bindingRevision))
+            finishBindingPage();
+        return true;
     }
     if(type=="state_snapshot") {
         const auto g=id(j,"model_generation"),revision=id(j,"state_revision");
@@ -350,11 +379,33 @@ bool Engine::event(const cJSON *j)
         }
         // A late or unsolicited profile response cannot replace normal state.
         if(values.contains("detail_profile")) { ++staleStates; return true; }
+        const auto page=values.value("element_page").toObject();
         if(staleSnapshot(g,revision,generation,stateRevision,haveState)) {
-            ++staleStates; return true;
+            ++staleStates;
+            if(transientElementReply) finishBindingPage();
+            return true;
+        }
+        if(transientElementReply) {
+            if(haveState && g==stateGeneration && revision==stateRevision &&
+               values.value("model_present")==stateValues.value("model_present")) {
+                if(bindingPagePending() && g==bindingGeneration && revision==bindingRevision) {
+                    // The owner answers reads in order. A completed newer
+                    // read retires any older reads the owner never answered.
+                    expiredBindingRequests.clear();
+                    if(!page.isEmpty()) ++bindingPages;
+                    finishBindingPage(page);
+                } else finishBindingPage();
+                return true;
+            }
+            // A newer boundary still needs to reconcile the model. Its page
+            // cannot contribute to the walk that requested an older revision.
+            auto boundaryValues=values;
+            boundaryValues.remove("element_page");
+            stateValues=boundaryValues;
+        } else {
+            stateValues=values;
         }
         stateName=payload.value("state").toString();
-        stateValues=values;
         stateFormat=payload.value("real_format").toObject();
         stateGeneration=g; stateRevision=revision; haveState=true;
         // An element page is only ever the answer to the query that asked for
@@ -363,12 +414,13 @@ bool Engine::event(const cJSON *j)
         if(haveElementPage && elementPageGeneration!=g) {
             elementPage=QJsonObject(); haveElementPage=false;
         }
-        if(stateValues.contains("element_page")) {
-            elementPage=stateValues.value("element_page").toObject();
+        if(!transientElementReply && values.contains("element_page")) {
+            elementPage=page;
             elementPageGeneration=g; elementPageRevision=revision;
             haveElementPage=true; ++elementPages;
         }
         if(stateChanged) stateChanged();
+        if(transientElementReply) finishBindingPage();
         return true;
     }
     if(type=="protocol_error") {
@@ -380,18 +432,23 @@ bool Engine::event(const cJSON *j)
         }
         if(output) output("[Engine refused a request: "+lastProtocolError+"]\n");
         if(status) status("Request refused: "+lastProtocolError);
+        if(transientElementRequest && replyRequest==transientElementRequest)
+            finishBindingPage();
         return true;
     }
     if(type=="command_started") {
         if(active || id(j,"request_id")!=request || id(j,"model_generation")!=generation ||
             id(j,"execution_id")<=execution) return false;
-        execution=id(j,"execution_id"); active=true; ready=false; return true;
+        execution=id(j,"execution_id"); active=true; ready=false; liveProgress=QJsonObject();
+        finishBindingPage();
+        if(executionStarted) executionStarted();
+        return true;
     }
     if(type=="command_finished") {
         if(!active || id(j,"request_id")!=request || id(j,"execution_id")!=execution ||
             id(j,"model_generation")!=generation) return false;
         if(cancelObserved && str(p,"outcome")!="cancelled") return false;
-        active=false; cancelRequested=cancelObserved=false;
+        active=false; cancelRequested=cancelObserved=false; liveProgress=QJsonObject();
         context.clear(); boundary=str(p,"boundary"); ready=boundary=="READY_MAIN" && !stopping;
         const auto result="[execution "+QString::number(execution)+" completed: "+
             str(p,"outcome")+" at "+boundary+"]";
@@ -439,6 +496,13 @@ bool Engine::event(const cJSON *j)
         const auto chunks=str(p,"chunk_count").toULongLong();
         const auto size=str(p,"byte_count").toULongLong();
         if(pending) return false; // overlapping transactions are terminal
+        // D-259: a running execution's progress, read before the stale-frame
+        // checks because it describes the execution, not the picture.
+        if(active && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(p,"provisional"))) {
+            const auto progress=QJsonDocument::fromJson(record.toUtf8())
+                .object().value("payload").toObject().value("progress");
+            if(progress.isObject()) { liveProgress=progress.toObject(); ++liveProgressFrames; }
+        }
         if(!chunks || chunks>EVG_CHUNKS_MAX || size<chunks ||
             size>EVG_GEOMETRY_MAX || size>chunks*EVG_CHUNK_MAX) return false;
         if(g!=generation || (haveGeometry && g==geometryGeneration &&
@@ -523,6 +587,7 @@ void Engine::finalize()
     if(outputPending || errorPending) return;
     finished=true; ready=false;
     startup.stop(); closing.stop(); frameTimer.stop();
+    finishBindingPage();
     if((!ack && boundary!="STOPPED") || childCode || childStatus!=QProcess::NormalExit) {
         failed=true;
         // 21ad: with -x or -w the engine ends itself at the first error or

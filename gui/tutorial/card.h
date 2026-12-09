@@ -19,6 +19,7 @@
 
 class QLabel;
 class QProgressBar;
+class QScrollArea;
 class QPushButton;
 class QToolButton;
 class QVBoxLayout;
@@ -50,6 +51,9 @@ public:
     void setHelp(const QStringList &labels);   // up to three link buttons
     // 360 dp by default, clamped to 300-420.
     void setCardWidth(int dp);
+    // The tallest the card may be (the window's height less a margin). A
+    // body taller than that scrolls between the fixed header and footer.
+    void fitHeight(int limit);
 
     std::function<void()> onPrimary, onBack, onMap, onPause;
     std::function<void(int)> onHelp;
@@ -83,7 +87,9 @@ private:
     QProgressBar *progress_ = nullptr;
     QLabel *icon_ = nullptr, *step_ = nullptr, *title_ = nullptr, *text_ = nullptr, *feedbackLabel_ = nullptr;
     QToolButton *map_ = nullptr, *pause_ = nullptr;
-    QWidget *header_ = nullptr;
+    QWidget *header_ = nullptr, *body_ = nullptr, *foot_ = nullptr;
+    QScrollArea *scroll_ = nullptr;
+    int limit_ = 0;
     QVBoxLayout *slot_ = nullptr;
     QPointer<QWidget> activity_;
     QPushButton *back_ = nullptr, *primary_ = nullptr;

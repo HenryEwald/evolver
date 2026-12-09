@@ -8,6 +8,7 @@
 #include <QStringDecoder>
 #include <QJsonObject>
 #include <QList>
+#include <QSet>
 #include <functional>
 extern "C" {
 #include "protocol/protocol.h"
@@ -59,6 +60,11 @@ public:
     // (D-042); an engine that does not know the field simply answers without
     // one, and `elementPage` stays empty.
     bool queryElements(const QJsonObject &request,bool retainReply=true);
+    // Background binding has its own delivery. An empty page ends a read
+    // that could not supply entries at the requested boundary.
+    bool bindingPagePending() const { return bindingPageDeadline.isValid(); }
+    std::function<void(const QJsonObject &)> bindingPageReceived;
+    quint64 bindingPages=0;
     QJsonObject elementPage;
     quint64 elementPageGeneration=0,elementPageRevision=0,elementPages=0;
     bool haveElementPage=false;
@@ -70,6 +76,9 @@ public:
     quint64 stateGeneration=0,stateRevision=0,staleStates=0;
     bool haveState=false;
     std::function<void()> stateChanged;
+    // D-260: command_started, which publishes no state and no status text;
+    // the workflow controls follow it without polling.
+    std::function<void()> executionStarted;
     // Geometry snapshots (phase 08). Receipt and transaction validation only:
     // the engine owns the capture, and this holds the last complete snapshot
     // it committed. Nothing here renders or edits geometry; the viewport and
@@ -85,6 +94,12 @@ public:
     // of a successful execution arrives at its boundary without the mark.
     bool geometryProvisional=false;
     quint64 provisionalSnapshots=0,geometryStateRevision=0;
+    // D-259: the optional `progress` object of the newest provisional frame
+    // of the running execution (energy, scale and, inside a counted repeat,
+    // loop, done, count, depth and fraction, all decimal strings). Empty when
+    // no execution runs or the engine sent none. Provisional, like the frame.
+    QJsonObject liveProgress;
+    quint64 liveProgressFrames=0;
     std::function<void()> geometryChanged;
     bool ready=false, finished=false, failed=false;
     // Busy and input-needed are the engine's own condition, not a guess made
@@ -126,7 +141,10 @@ private:
     evg_decoder decoder;
     quint64 sendSequence=0,receiveSequence=0,request=0,execution=0,generation=0,prompt=0;
     quint64 numericalRequest=0,numericalGeneration=0,numericalRevision=0;
-    quint64 transientElementRequest=0;
+    void finishBindingPage(const QJsonObject &page={});
+    QElapsedTimer bindingPageDeadline;
+    quint64 transientElementRequest=0,bindingGeneration=0,bindingRevision=0;
+    QSet<quint64> expiredBindingRequests;
     QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;

@@ -628,6 +628,12 @@ void Player::close()
     renderCard();
 }
 
+bool Player::showsOwnPill() const
+{
+    if (pill_ && pill_->isVisible()) return true;
+    return coachMode() && cardOpen_ && session_.state() == Session::State::Active;
+}
+
 bool Player::active() const
 {
     return session_.state() == Session::State::Active || session_.state() == Session::State::Paused
@@ -913,6 +919,7 @@ void Player::commandSent(const QString &origin, const QString &command)
         runCommand_ = command;
         runToken_ = session_.token();
         runStart_ = clock_.elapsed();
+        runProgress_.reset();
         runTimer_->start();
     }
     const auto *s = session_.currentStep();

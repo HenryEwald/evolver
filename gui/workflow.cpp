@@ -7,9 +7,11 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "refreshprobe.h"
 #include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "ide/programrunner.h"
 #include "actions.h"
 #include "engine.h"
@@ -251,14 +253,33 @@ void Shell::buildWorkflow()
     recentModels=workflowSettings().value("recentModels").toStringList();
     rebuildRecent();
 
-    // command_started and command_finished are engine events, not GUI signals,
-    // and the busy window between submitting and starting is real. A small
-    // periodic refresh keeps the controls truthful without asking the engine
-    // anything, which a state-changing poll would do (D-008).
-    auto refresh=new QTimer(this);
-    refresh->setObjectName("workflowRefresh");
-    connect(refresh,&QTimer::timeout,this,&Shell::updateWorkflow);
-    refresh->start(100);
+    // D-260: the engine's own notifications (submit, command_started,
+    // command_finished, prompts, Stop, state) drive updateWorkflow. This
+    // single-shot wakeup serves only what waits on time; scheduleWorkflowWake
+    // arms it. It never asks the engine anything (D-008).
+    workflowWake=new QTimer(this);
+    workflowWake->setObjectName("workflowRefresh");
+    workflowWake->setSingleShot(true);
+    connect(workflowWake,&QTimer::timeout,this,[this] { REFRESH_PROBE("workflowRefresh wake"); updateWorkflow(); });
+    connect(this,&QMainWindow::tabifiedDockWidgetActivated,this,&Shell::queueDockTabs);
+}
+
+// Dock tabs are recreated by tabify and restoreState; restyle them once per
+// layout change instead of on every refresh.
+void Shell::queueDockTabs()
+{
+    if(dockTabsQueued) return;
+    dockTabsQueued=true;
+    QTimer::singleShot(0,this,[this] { syncDockTabs(); });
+}
+
+void Shell::watchDockTabs(QDockWidget *dock)
+{
+    if(!dock || dock->property("dockTabsWatched").toBool()) return;
+    dock->setProperty("dockTabsWatched",true);
+    connect(dock,&QDockWidget::dockLocationChanged,this,&Shell::queueDockTabs);
+    connect(dock,&QDockWidget::topLevelChanged,this,&Shell::queueDockTabs);
+    connect(dock,&QDockWidget::visibilityChanged,this,&Shell::queueDockTabs);
 }
 
 void Shell::requestStop()
@@ -318,6 +339,8 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     }
     // 21ae: output after another command is not that help request's text.
     outputTap=nullptr;
+    REFRESH_PROBE("Shell::dispatch");
+    RefreshProbe::add("Shell::dispatch from "+origin.left(40));   // which caller sent it (an idle window should show none)
     if(!engine->submit(command)) {
         transcript->appendPlainText("["+origin+" not sent: the engine is busy, "
             "waiting for a prompt answer, or unavailable | "+command+"]");
@@ -478,6 +501,7 @@ void Shell::pumpStop()
 
 void Shell::refreshDesignStatus()
 {
+    REFRESH_PROBE("Shell::refreshDesignStatus");
     if (!appliedModelLabel || !designLifecycleChip) return;
     appliedModelLabel->setVisible(designMode);
     designLifecycleChip->setVisible(designMode);
@@ -487,8 +511,10 @@ void Shell::refreshDesignStatus()
     appliedModelLabel->setText("Applied: " + (loadedModelPath.isEmpty() ? QString("none") : QFileInfo(loadedModelPath).fileName()));
     const auto appliedStyle=QString("color: %1;").arg(tokens.mutedText.name());
     if(appliedModelLabel->styleSheet()!=appliedStyle)appliedModelLabel->setStyleSheet(appliedStyle);
+    // D-260: a tool-tip write restyles the widget even when unchanged.
+    const auto tip=[](QWidget *w,const QString &text) { if(w && w->toolTip()!=text) w->setToolTip(text); };
     designLifecycleChip->setText(Fluid::stageLabel(stage));
-    designLifecycleChip->setToolTip(Fluid::nextStep(facts).reason);
+    tip(designLifecycleChip,Fluid::nextStep(facts).reason);
     QColor colour = tokens.warning;
     if (stage == Fluid::DesignStage::Applied || stage == Fluid::DesignStage::Reported)
         colour = tokens.finish;
@@ -504,30 +530,21 @@ void Shell::refreshDesignStatus()
         bool ok = false;
         const double value = exact.toDouble(&ok);
         energyLabel->setText("Energy " + (exact.isEmpty() ? QString("-") : designMode && ok ? QString::number(value, 'g', 10) : exact));
-        energyLabel->setToolTip(prefix + "Energy " + (exact.isEmpty() ? QString("-") : exact));
+        tip(energyLabel,prefix + "Energy " + (exact.isEmpty() ? QString("-") : exact));
     }
-    if (residualLabel) residualLabel->setToolTip(prefix + residualLabel->text());
-    if (countsLabel) countsLabel->setToolTip(prefix + countsLabel->text());
+    if (residualLabel) tip(residualLabel,prefix + residualLabel->text());
+    if (countsLabel) tip(countsLabel,prefix + countsLabel->text());
 }
 
 void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
-    if(viewport->sectionChanged)viewport->sectionChanged();
+    REFRESH_PROBE("Shell::updateWorkflow");
+    // D-260: transitions first, immediate and in their original order. Each
+    // is idempotent, so a repeated notification for the same boundary does
+    // nothing new. The Editor's pending Apply and queued commands are
+    // transitions too; its presentation is keyed inside sessionChanged.
     if(editorWorkspace && editorMode) editorWorkspace->sessionChanged();   // D-238 Task 27: Run group and Stop
-    // Phase 22: tabbed dock titles scroll instead of eliding to "I..."; the
-    // layout check found them unreadable at every scale factor.
-    const auto docks=findChildren<QDockWidget *>();
-    for(auto *tabs : findChildren<QTabBar *>(Qt::FindDirectChildrenOnly)) {
-        if(tabs->elideMode()!=Qt::ElideNone) { tabs->setElideMode(Qt::ElideNone); tabs->setUsesScrollButtons(true); }
-        // Qt owns the dock tabs. Keep their public presentation in sync when
-        // a group is recreated by restoreState/tabify; identities stay objectName.
-        for(int i=0;i<tabs->count();++i)for(auto dock:docks)if(tabs->tabText(i)==dock->windowTitle()) {
-            if(tabs->tabIcon(i).cacheKey()!=dock->windowIcon().cacheKey())tabs->setTabIcon(i,dock->windowIcon());
-            if(tabs->tabToolTip(i)!=dock->toolTip())tabs->setTabToolTip(i,dock->toolTip());
-            break;
-        }
-    }
     pumpStop();
     // Phase 19: an export that goes through the engine's own output menu is
     // waiting on a prompt the engine publishes, and a loaded workspace is
@@ -542,40 +559,6 @@ void Shell::updateWorkflow()
     pumpCheckpoint();
     pumpRestore();
     pumpAutosave();
-    const bool live=engine && !engine->failed && !engine->finished;
-    const QString context=live?engine->inputContext():QString();
-    const bool prompting=live && !context.isEmpty();
-    const bool ready=live && engine->ready && !prompting;
-    const bool busy=live && engine->busy() && !prompting;
-    const bool stopping=live && engine->stopPending();
-    const bool model=ready && engine->haveState &&
-        engine->stateValues.value("model_present").toBool();
-    renderSessionFiles();
-
-    // An input line that has been submitted but whose command_started has not
-    // arrived yet is already busy: the engine owns it and will not take
-    // another. Before the first published snapshot the session is still
-    // starting, which is a different thing from running.
-    const bool working=busy || (live && !ready && !prompting && engine->haveState);
-    QString state;
-    if(!engine) state="No engine";
-    else if(engine->failed) state="Failed";
-    else if(engine->finished) state="Stopped";
-    else if(stopping) state="Stopping - waiting for a safe point";
-    else if(prompting) state="Input needed ("+context+")";
-    else if(working) state="Running";
-    else if(ready) state="Ready";
-    else state="Starting";
-    stateLabel->setText(state);
-    if(auto dot=findChild<QLabel *>("engineStateDot")) {
-        auto palette=dot->palette();const auto &tokens=Theme::tokens(Theme::current());
-        palette.setColor(QPalette::WindowText,stopping||prompting?tokens.warning:working?tokens.accent:ready?tokens.axisY:tokens.error);
-        dot->setPalette(palette);dot->setAccessibleName("Engine state: "+state);
-    }
-    // A submitted execution is already Running, even before command_started.
-    // Show immediately; a short command can finish between periodic refreshes.
-    if(auto progress=findChild<QProgressBar *>("busyIndicator"))progress->setVisible(live && (working || engine->busy()));
-    stateLabel->setAccessibleName("Engine state: "+state);
     // An engine that died takes the session with it. The recovery record is
     // already unclean on disk, so what is offered here is the choice, never an
     // automatic restore of something the user may not want.
@@ -599,37 +582,191 @@ void Shell::updateWorkflow()
         if(workspaceChrome && !designMode && !editorMode) workspaceChrome->openPanel(checkpointDock);
     }
     if(engine && engine->ready && crashNoted && !recoveryPending) crashNoted=false;
-    renderCheckpoints();
-
-    for(auto action : modelActions) {
-        if(!action) continue;
-        const bool isOpen=action->objectName()=="openModelAction" ||
-                          action->objectName()=="recentModelsMenu";
-        // Open is also the answer to the startup file-name prompt; every other
-        // model action waits for a main-command boundary and a loaded model.
-        action->setEnabled(isOpen?(ready || context=="file_name"):model);
-    }
-    if(stopAction) stopAction->setEnabled(seedSweepRunning() || (working && !stopping && !stopRequest));
-    if(forceAction) forceAction->setEnabled(stopping);
-    if(runCount) runCount->setEnabled(model);
-    renderFiles();
-    refreshActionAvailability();
-    // The console itself is never disabled: answering a prompt is exactly what
-    // it is for, and a visible usable console is a phase-06 recovery property.
     // V13: a program Run (ProgramRunner, D-238 Task 30) waits on a pre-run checkpoint here.
     if(programRunner) programRunner->pump();
-    if(input) input->setPlaceholderText(prompting?
-        "Input needed ("+context+") - this line answers the engine's prompt":
-        ready?"Enter an Evolver command":
-        live?"Engine busy - Stop is available":"Engine unavailable");
-    if(!engine || !engine->haveState ||
-       !engine->stateValues.value("model_present").toBool()) {
-        if(energyLabel) energyLabel->setText("Energy -");
-        if(residualLabel) residualLabel->setText("Volume residual -");
-        if(countsLabel) countsLabel->setText("V/E/F -");
+    presentWorkflow();
+    scheduleWorkflowWake();
+}
+
+// D-260: everything the workflow controls display, in one string. Equal
+// inputs mean the controls already show them.
+QString Shell::workflowInputs() const
+{
+    QString key;
+    if(engine) {
+        key=QString("%1|%2%3%4%5%6|%7|%8|%9")
+            .arg(quintptr(engine)).arg(engine->failed).arg(engine->finished).arg(engine->ready)
+            .arg(engine->busy()).arg(engine->stopPending()).arg(engine->inputContext())
+            .arg(engine->stateGeneration).arg(engine->stateRevision);
+        key+=QString("|%1%2").arg(engine->haveState).arg(engine->haveState && engine->stateValues.value("model_present").toBool());
     }
-    refreshDesignStatus();
-    refreshFeedback();   // D-252: busy line, Stop label, skeleton rows
+    key+=QString("|%1%2%3%4%5%6%7%8|%9").arg(stopRequest).arg(seedSweepRunning()).arg(crashNoted)
+        .arg(recoveryPending).arg(checkpointPending).arg(restorePending).arg(designMode).arg(editorMode)
+        .arg(loadedModelPath);
+    key+=QString("|%1|%2|%3|%4").arg(int(Theme::current())).arg(elementQueryInFlight)
+        .arg(historyRecords.size()).arg(registryActions.size());
+    return key;
+}
+
+void Shell::presentWorkflow()
+{
+    const QString inputs=workflowInputs();
+    // Files and Checkpoints are keyed separately below; everything else in
+    // this function is a pure view of workflowInputs.
+    const bool changed=inputs!=workflowPresented;
+    if(changed) {
+        REFRESH_PROBE("Shell::presentWorkflow");
+        workflowPresented=inputs;
+        if(viewport->sectionChanged)viewport->sectionChanged();
+        syncDockTabs();
+        const bool live=engine && !engine->failed && !engine->finished;
+        const QString context=live?engine->inputContext():QString();
+        const bool prompting=live && !context.isEmpty();
+        const bool ready=live && engine->ready && !prompting;
+        const bool busy=live && engine->busy() && !prompting;
+        const bool stopping=live && engine->stopPending();
+        const bool model=ready && engine->haveState &&
+            engine->stateValues.value("model_present").toBool();
+        // An input line that has been submitted but whose command_started has not
+        // arrived yet is already busy: the engine owns it and will not take
+        // another. Before the first published snapshot the session is still
+        // starting, which is a different thing from running.
+        const bool working=busy || (live && !ready && !prompting && engine->haveState);
+        QString state;
+        if(!engine) state="No engine";
+        else if(engine->failed) state="Failed";
+        else if(engine->finished) state="Stopped";
+        else if(stopping) state="Stopping - waiting for a safe point";
+        else if(prompting) state="Input needed ("+context+")";
+        else if(working) state="Running";
+        else if(ready) state="Ready";
+        else state="Starting";
+        stateLabel->setText(state);
+        if(auto dot=findChild<QLabel *>("engineStateDot")) {
+            auto palette=dot->palette();const auto &tokens=Theme::tokens(Theme::current());
+            palette.setColor(QPalette::WindowText,stopping||prompting?tokens.warning:working?tokens.accent:ready?tokens.axisY:tokens.error);
+            dot->setPalette(palette);dot->setAccessibleName("Engine state: "+state);
+        }
+        // A submitted execution is already Running, even before command_started.
+        // Show immediately; a short command can finish between notifications.
+        if(auto progress=findChild<QProgressBar *>("busyIndicator"))progress->setVisible(live && (working || engine->busy()));
+        stateLabel->setAccessibleName("Engine state: "+state);
+        for(auto action : modelActions) {
+            if(!action) continue;
+            const bool isOpen=action->objectName()=="openModelAction" ||
+                              action->objectName()=="recentModelsMenu";
+            // Open is also the answer to the startup file-name prompt; every other
+            // model action waits for a main-command boundary and a loaded model.
+            action->setEnabled(isOpen?(ready || context=="file_name"):model);
+        }
+        if(stopAction) stopAction->setEnabled(seedSweepRunning() || (working && !stopping && !stopRequest));
+        if(forceAction) forceAction->setEnabled(stopping);
+        if(runCount) runCount->setEnabled(model);
+        refreshActionAvailability();
+        // The console itself is never disabled: answering a prompt is exactly what
+        // it is for, and a visible usable console is a phase-06 recovery property.
+        if(input) input->setPlaceholderText(prompting?
+            "Input needed ("+context+") - this line answers the engine's prompt":
+            ready?"Enter an Evolver command":
+            live?"Engine busy - Stop is available":"Engine unavailable");
+        if(!engine || !engine->haveState ||
+           !engine->stateValues.value("model_present").toBool()) {
+            if(energyLabel) energyLabel->setText("Energy -");
+            if(residualLabel) residualLabel->setText("Volume residual -");
+            if(countsLabel) countsLabel->setText("V/E/F -");
+        }
+        refreshDesignStatus();
+        refreshFeedback();   // D-252: busy line, Stop label, skeleton rows
+    }
+    // Files: once per changed input set; a hidden dock waits for exposure.
+    if(filesDock) {
+        const QString files=filesInputs();
+        if(files!=filesPresented || filesStale) {
+            if(filesDock->isVisible()) renderFiles();
+            else filesStale=true;
+        }
+    }
+    // Checkpoints: once per changed input set. While the panel is exposed its
+    // own render also notices a changed store on the scheduled wakeup.
+    if(checkpointDock) {
+        const QString checkpoints=checkpointInputs();
+        if(checkpoints!=checkpointsPresented || checkpointDock->isVisible()) {
+            checkpointsPresented=checkpoints;
+            renderCheckpoints();
+        }
+    }
+}
+
+// D-260: the inputs renderFiles and renderSessionFiles display that change
+// outside their own controls' signals.
+QString Shell::filesInputs() const
+{
+    QString key;
+    if(engine) key=QString("%1|%2%3%4%5|%6|%7|%8|%9")
+        .arg(quintptr(engine)).arg(engine->failed).arg(engine->finished).arg(engine->ready)
+        .arg(engine->busy()).arg(engine->inputContext()).arg(engine->stateRevision)
+        .arg(engine->stateGeneration).arg(engine->childProcessId())+"|"+engine->options.join(' ');
+    const int sourceIndex=editorWorkspace?editorWorkspace->currentIndex():-1;
+    if(sourceIndex>=0) if(auto editor=editorWorkspace->editorAt(sourceIndex))
+        key+=QString("|%1%2").arg(editor->isModified()).arg(editorWorkspace->pathAt(sourceIndex));
+    key+=QString("|%1|%2|%3").arg(designUndo.isClean()).arg(promptPlanName).arg(workspaceNote);
+    key+="|"+QStringList{lastSnapshotPath,designPath,lastWorkspacePath,lastExportPath,lastExportFormat,
+                         lastImagePath,lastScriptPath,loadedModelPath}.join('|');
+    return key;
+}
+
+QString Shell::checkpointInputs() const
+{
+    QString key=QString("%1%2%3|%4|%5|%6")
+        .arg(checkpointPending).arg(restorePending).arg(recoveryPending)
+        .arg(checkpointNote).arg(restoreReport.note).arg(recoveryNote);
+    if(engine) key+=QString("|%1|%2%3%4%5|%6|%7")
+        .arg(quintptr(engine)).arg(engine->failed).arg(engine->finished).arg(engine->ready)
+        .arg(engine->busy()).arg(engine->inputContext()).arg(engine->stateRevision);
+    return key;
+}
+
+// Phase 22: tabbed dock titles scroll instead of eliding to "I..."; the
+// layout check found them unreadable at every scale factor. Qt owns the dock
+// tabs, so keep their public presentation in sync when a group is recreated
+// by restoreState/tabify; identities stay objectName.
+void Shell::syncDockTabs()
+{
+    dockTabsQueued=false;
+    const auto docks=findChildren<QDockWidget *>();
+    for(auto dock:docks) watchDockTabs(dock);
+    for(auto *tabs : findChildren<QTabBar *>(Qt::FindDirectChildrenOnly)) {
+        if(tabs->elideMode()!=Qt::ElideNone) { tabs->setElideMode(Qt::ElideNone); tabs->setUsesScrollButtons(true); }
+        for(int i=0;i<tabs->count();++i)for(auto dock:docks)if(tabs->tabText(i)==dock->windowTitle()) {
+            if(tabs->tabIcon(i).cacheKey()!=dock->windowIcon().cacheKey())tabs->setTabIcon(i,dock->windowIcon());
+            if(tabs->tabToolTip(i)!=dock->toolTip())tabs->setTabToolTip(i,dock->toolTip());
+            break;
+        }
+    }
+}
+
+// D-260: the workflow no longer polls. Engine notifications, dispatch and
+// the controls that change workflow inputs call updateWorkflow; this wakes
+// it only while something is waiting on time: a held Stop, a prompt plan,
+// a workspace load, a checkpoint or restore and its deadline, a program run,
+// engine startup, the next autosave, and the exposed Checkpoints store.
+void Shell::scheduleWorkflowWake()
+{
+    if(!workflowWake) return;
+    const bool live=engine && !engine->failed && !engine->finished;
+    qint64 delay=-1;
+    const auto soon=[&](qint64 ms) { if(delay<0 || ms<delay) delay=ms; };
+    if(stopRequest || !promptPlan.isEmpty() || !pendingWorkspace.isEmpty() ||
+       checkpointPending || restorePending || (programRunner && programRunner->running()) ||
+       (live && !engine->haveState) || (engine && !recoveryScanned)) soon(100);
+    if(autosaveEnabled && live && engine->haveState && autosaveLast.isValid() &&
+       engine->stateRevision>autosaveRevision) {
+        const qint64 due=autosaveLast.msecsTo(QDateTime::currentDateTimeUtc());
+        soon(qMax<qint64>(100,qint64(qMax(1,autosaveIntervalSeconds))*1000-due+20));
+    }
+    if(checkpointDock && checkpointDock->isVisible()) soon(500);
+    if(delay<0) { workflowWake->stop(); return; }
+    if(!workflowWake->isActive() || workflowWake->remainingTime()>delay) workflowWake->start(int(qMin<qint64>(delay,INT_MAX)));
 }
 
 void Shell::recordHistory(const QString &command,const QString &origin)

@@ -129,6 +129,7 @@ ide-navigation
 ide-diagnostics
 ide-session
 ide-preview
+ide-binding-latency
 ide-port-legacy-energies
 ide-port-physical-settings
 ide-math

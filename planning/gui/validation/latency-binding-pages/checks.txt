@@ -1,0 +1,68 @@
+Latency audit section 1: dedicated binding-page delivery (2026-12-09)
+
+Working tree at 4846e200 with uncommitted section 1 client changes (gui/engine.cpp,
+gui/engine.h, gui/inspector.cpp, gui/shell.cpp, gui/authorbinding.cpp and the
+ide-binding-latency route in gui/verify_ide_preview.cpp), plus unrelated Editor
+and D-259 work. Protocol v1 and the C engine are unchanged.
+Native Release GUI, Qt 6.8.3, MinGW GCC 13.1, NVIDIA GeForce RTX 5070 Laptop GPU.
+bin/evolver-gui.exe sha256 9b309a2b2a8d63c6..., bin/evolver-gui-unit.exe 171c4f559baa6cc2...,
+bin/evolver-engine.exe da0fdbeed6246614... (same engine as the audit baseline).
+Both GUI executables match build-gui-main/gui/bin byte for byte (cmp).
+
+ide-binding-latency, five serial repeats, fresh -Out each
+(regressions.ps1 -Build build-gui-main -Engine bin/evolver-engine.exe -Parallel 1 -Retry 0)
+
+run  open  paint  ready  index  bound    pages  rows/page  page cb  state cb      hb p50/p95/p99/max  >50  >100
+r1   188   257    438    300    13088    858    8.41       71 ms    1 in 17.0 ms  15/18/18/188        3    3
+r2   195   257    424    295    13430    858    8.41       85 ms    1 in 15.1 ms  15/18/20/195        3    2
+r3   187   255    437    296    13010    858    8.41       73 ms    1 in 16.3 ms  15/18/19/188        3    3
+r4   179   244    413    283    13072    858    8.41       70 ms    1 in 15.1 ms  15/18/19/179        3    3
+r5   180   246    422    287    13191    858    8.41       77 ms    1 in 16.2 ms  15/18/19/180        3    3
+(times in ms from the openChosenFile call; hb = 10 ms precise heartbeat interval)
+
+All five: PASS. 7219 rows bound; 1290/1290 vertices, 3608/3608 edges,
+2320/2320 facets, 1/1 body; edge ends agree 3608/3608, facet vertices 2320/2320.
+Geometry callbacks 2 per run.
+
+Baseline (audit, two successful runs): 858 page replies, 859 state callbacks,
+13,171-13,289 ms to bind, 7,748-7,870 ms in state callbacks, max heartbeat
+191/235 ms, 2/3 intervals over 100 ms.
+
+Comparison
+- State callbacks: 859 -> 1 per open; callback time 7.7-7.9 s -> 15-17 ms state
+  plus 70-85 ms binding-page delivery. Pages no longer render unrelated panels.
+- Time to bound: 13,010-13,430 ms, unchanged within run-to-run spread. Freeing the
+  GUI thread did not shorten the walk. About 15.2 ms per page remains outside the
+  Qt callbacks: engine snapshot and budgeted packing in add_element_page, the
+  socket, and client frame decoding/JSON parsing before the callback. The
+  engine wait is event-driven (condition variable, TCP_NODELAY), so no fixed
+  sleep sets this interval.
+- Heartbeat p50 is 15 ms against a 10 ms timer, so each page still costs the GUI
+  thread roughly 5 ms outside the measured callbacks (frame decode and parse,
+  audit section 5).
+
+Remaining first-paint and heartbeat stall (separate from binding)
+- The longest interval in every run (179-195 ms) equals the openChosenFile return
+  time (179-195 ms): the synchronous Open, before first editable paint at
+  244-257 ms. This is the audit section 3 Open path, not page delivery.
+- Two further intervals over 100 ms per run (one in r2) remain unattributed;
+  they fall between Open and engine ready (413-438 ms) or later in the walk.
+
+Other validation on the same build
+- regressions.ps1, serial: ide-preview 40/40 (browser priority, dirty tab,
+  refine, reload, tab close during paging), selection 90/90, model-tree 61/61,
+  analysis 42/42, ide-session 59/59, mcp-equivalence 57/57, live-geometry 32/32
+  (run 3146 ms, 14 live frames drawn, longest gap 40 ms).
+- ctest --test-dir build-gui-main -R '^gui-unit$': PASS (273 s) with the pinned
+  kit on PATH. The same command without C:/Qt/6.8.3/mingw_64/bin and
+  C:/Qt/Tools/mingw1310_64/bin on PATH fails at launch with 0xc0000135.
+- git diff --check: clean (only LF/CRLF notices).
+- Package/installer: NOT rebuilt. Recorded package hashes are stale for the new
+  GUI executables.
+
+Decision: investigate the compact binding profile next (audit section 1, third
+bullet) before section 2. Round trips, not Qt callbacks, now set the 13 s. First
+split the ~15 ms per page between engine snapshot/packing and client decode, with
+timestamps on the same 858 pages. If the engine side dominates, the compact
+profile (more rows per reply, no full state) is the lever. If client decode
+dominates, also take the section 5 single-decode change.

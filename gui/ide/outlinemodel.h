@@ -14,6 +14,11 @@ struct OutlineNode {
     int symbol=-1;           // index into FeIndex::symbols, -1 for a group or a setting
     int errors=0;            // import errors inside the node
     QVector<OutlineNode> children;
+    bool operator==(const OutlineNode &o) const {
+        return icon==o.icon && name==o.name && detail==o.detail && line==o.line && column==o.column &&
+               endLine==o.endLine && symbol==o.symbol && errors==o.errors && children==o.children;
+    }
+    bool operator!=(const OutlineNode &o) const { return !(*this==o); }
 };
 
 // Declarations (parameters, settings, macros, constraints, boundaries,

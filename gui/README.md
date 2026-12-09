@@ -2440,7 +2440,9 @@ is the layer over the window (scrim with a cutout, ring, tags, edge marker;
 Dim, Block or None; a hotspot quiz captures clicks), `tutorial/card.cpp` the
 card, `tutorial/lessonmap.cpp` the lesson map and the pill, and
 `tutorial/playercard.cpp` the player's presentation of the same session the
-Lesson panel shows. Placement and the settle check are pure geometry in
+Lesson panel shows. The running pill draws a progress ring and expands into
+run details from the optional `progress` object on live frames
+(`tutorial/runprogress.cpp`, D-259). Placement and the settle check are pure geometry in
 `tutorial/coachplace.cpp`. Window > Tutorial panel (`tutorials/presentation`)
 switches to the dock.
 

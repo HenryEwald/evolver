@@ -1710,6 +1710,21 @@
               "type": "boolean",
               "$comment": "Optional D-204 live frame: published while the execution is still running, with the pre-boundary state_revision. Absent on the final boundary frame."
             },
+            "progress": {
+              "type": "object",
+              "$comment": "Optional D-259 run progress, only on provisional frames. energy and scale always; loop, done, count, depth and fraction only inside a counted repeat. All decimal strings.",
+              "properties": {
+                "energy": {"type": "string"},
+                "scale": {"type": "string"},
+                "loop": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                "done": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                "count": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                "depth": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$"},
+                "fraction": {"type": "string"}
+              },
+              "required": ["energy", "scale"],
+              "additionalProperties": true
+            },
             "$comment": "manifest is frozen in phase 08 for encoding evolver-primitives-v1 (D-026): it names the coordinate space and every transformation graphgen already applied, so the client repeats none of them. protocol.c requires it for that encoding. evolver-primitives-v2 (phase 17, D-056) is the same manifest and the same edge record with a 240-byte facet record that additionally carries each corner's packed source edge ID; the manifest declares every record size, so a reader validates the sizes it was told and rejects, rather than misreads, a layout it cannot decode.",
             "manifest": {
               "type": "object",

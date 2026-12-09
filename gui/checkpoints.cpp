@@ -25,6 +25,7 @@
 // engine dump at all is rejected and named; it is never partially applied.
 #include "theme.h"
 #include "shell.h"
+#include "refreshprobe.h"
 #include "workspacechrome.h"
 #include "responsive.h"
 #include "actions.h"
@@ -941,6 +942,7 @@ void Shell::buildCheckpointsPanel()
 void Shell::renderCheckpoints()
 {
     if(!checkpointDock) return;
+    REFRESH_PROBE("Shell::renderCheckpoints");
     auto status=checkpointDock->findChild<QLabel *>("checkpointStatus");
     auto list=checkpointDock->findChild<QListWidget *>("checkpointList");
     auto recovery=checkpointDock->findChild<QGroupBox *>("checkpointRecovery");
@@ -976,9 +978,10 @@ void Shell::renderCheckpoints()
         engine->stateValues.value("model_present").toBool();
     if(createButton) {
         createButton->setEnabled(model && !checkpointPending && !restorePending);
-        createButton->setToolTip(model?
+        const QString tip=model?
             QString("Runs the engine's own `dump` and records what it was taken from"):
-            QString("A checkpoint needs a loaded model at a ready engine boundary"));
+            QString("A checkpoint needs a loaded model at a ready engine boundary");
+        if(createButton->toolTip()!=tip) createButton->setToolTip(tip);   // D-260
     }
     if(restoreButton)
         restoreButton->setEnabled(ready && !checkpointPending && !restorePending &&
@@ -986,8 +989,8 @@ void Shell::renderCheckpoints()
     }
 
     // Rebuilding the list reads and hashes every dump in the store, so it
-    // happens only when the store changed: this render runs on the ordinary
-    // 100 ms workflow tick.
+    // happens only when the store changed. D-260: while the panel is exposed
+    // the workflow wakes every 500 ms to notice an external change.
     QString key;
     {
         QDir directory(checkpointDirectory());

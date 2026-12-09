@@ -1,0 +1,60 @@
+Temporary probes on the pre-change code (step 1). Same build as section 2 plus finer probes.
+===== ide-binding-latency, before (s3probe-a)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 117 ms, first editable paint 172 ms, engine ready 330 ms, index ready 292 ms, binding 1545 ms
+Heartbeat p50/p95/p99/max 10/16/58/118 ms, over 50 ms 3, over 100 ms 2
+Intervals over 50 ms (start-end ms) 0-118, 118-233, 234-292; page walk 331-1541 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 60.8338 ms, state callbacks 1 in 15.9053 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1545 ms): EditorWorkspace::indexReady 1 in 36.3 ms; EditorWorkspace::openChosenFile 1 in 117.3 ms; EditorWorkspace::openFile 2 in 81.1 ms; EditorWorkspace::presentSession 4 in 30.3 ms; EditorWorkspace::procedureAt 16 in 0.1 ms; EditorWorkspace::refreshLiveRelation 6 in 7.8 ms; EditorWorkspace::refreshProblems 4 in 31.1 ms; EditorWorkspace::refreshRunButtons 11 in 23.0 ms; EditorWorkspace::refreshStatus 11 in 65.0 ms; EditorWorkspace::runLines 1 in 0.0 ms; EditorWorkspace::sessionChanged 7 in 30.4 ms; EditorWorkspace::showIndex 2 in 34.4 ms; FeEditor::updateChangeBar 2 in 2.6 ms; FeStyler::stateBefore 46 in 66.3 ms; FeStyler::stateBefore lex from top 10 in 0.0 ms; FeStyler::stateBefore lines lexed 73820 in 0.0 ms; FeStyler::stateBefore stored hit 34 in 0.0 ms; FeStyler::styleText 2 in 27.7 ms; FeStyler::styleText lines 14766 in 0.0 ms; Minimap::rebuildBars 1 in 7.8 ms; Minimap::setEditor 1 in 7.8 ms; Responsive::tame (Analysis) 1 in 0.6 ms; Shell::beginEditorBinding 1 in 17.4 ms; Shell::beginEditorBinding shared index 1 in 0.0 ms; Shell::dispatch 1 in 31.8 ms; Shell::presentWorkflow 5 in 4.1 ms; Shell::refreshActionAvailability 6 in 0.9 ms; Shell::refreshDesignStatus 6 in 0.5 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 1.0 ms; Shell::renderCheckpoints 4 in 1.8 ms; Shell::renderModelTree 2 in 0.4 ms; Shell::updateWorkflow 5 in 36.3 ms; engine commandFinished 1 in 18.4 ms; engine executionStarted 1 in 2.2 ms; engine geometryChanged 2 in 1.0 ms; engine stateChanged 1 in 15.9 ms; engine status 2 in 33.0 ms; openFile adopt 1 in 58.2 ms; openFile new FeEditor 1 in 0.7 ms; openFile read+decode 1 in 3.9 ms; openFile setSavedText 1 in 1.8 ms; openFile setText 1 in 1.1 ms; showIndex fold hints 1 in 2.0 ms; showIndex inspector 1 in 0.5 ms; showIndex outline 1 in 21.6 ms; showIndex recolor 1 in 9.9 ms; showIndex runLines 1 in 0.0 ms; showIndex sessionHints 1 in 0.0 ms; showIndex spans 1 in 0.2 ms
+  tool-tip changes 325, Editor ribbon/tab-row 8
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 5 idePreviewView <- (no probe); 4 idePreviewView <- EditorWorkspace::presentSession; 4 checkpointExactPaths <- Shell::renderCheckpoints; 4 ideDebugWhereami <- EditorWorkspace::presentSession; 4 ideInspectorExplore <- EditorWorkspace::presentSession
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5004 ms): none
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, five idle seconds in Evolve (5000 ms): none
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (158 ms): EditorWorkspace::sessionChanged 2 in 0.0 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::dispatch 1 in 3.5 ms; Shell::presentWorkflow 5 in 3.1 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.1 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.7 ms; Shell::renderModelTree 2 in 0.2 ms; Shell::updateWorkflow 5 in 5.0 ms; engine commandFinished 1 in 0.3 ms; engine executionStarted 1 in 1.3 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 9.9 ms; engine status 2 in 3.7 ms
+  tool-tip changes 288, Editor ribbon/tab-row 0
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 4 consoleInput <- (no probe); 4 sectionHudButton <- Shell::presentWorkflow; 4 checkpointExactPaths <- Shell::renderCheckpoints; 3 tutorialPillExpand <- Shell::refreshFeedback; 2 solver_stopAction <- Shell::presentWorkflow
+PASS Project 5 source counts, topology and dedicated page delivery
+===== ide-editor large-file part, before (s3probe-e)
+PASS the index arrives for the current revision (277 ms)
+PASS it is in large-file mode (opened in 176 ms)
+MEASURED large-file openFile return 176 ms (176 ms): EditorWorkspace::openFile 1 in 176.4 ms; EditorWorkspace::procedureAt 2 in 0.0 ms; EditorWorkspace::refreshProblems 1 in 15.0 ms; EditorWorkspace::refreshRunButtons 2 in 9.6 ms; EditorWorkspace::refreshStatus 2 in 10.2 ms; EditorWorkspace::showIndex 1 in 0.1 ms; FeEditor::updateChangeBar 1 in 6.6 ms; FeStyler::stateBefore 7 in 0.0 ms; FeStyler::stateBefore stored hit 6 in 0.0 ms; FeStyler::styleText 1 in 67.8 ms; FeStyler::styleText lines 50005 in 0.0 ms; Minimap::rebuildBars 1 in 14.9 ms; Minimap::setEditor 1 in 14.9 ms; foldElementSections 1 in 89.0 ms; openFile adopt 1 in 128.2 ms; openFile new FeEditor 1 in 0.7 ms; openFile read+decode 1 in 10.7 ms; openFile setSavedText 1 in 10.1 ms; openFile setText 1 in 4.1 ms
+MEASURED large-file keypress near EOF, key return 259 ms, repainted (274 ms): EditorWorkspace::procedureAt 2 in 0.0 ms; EditorWorkspace::refreshRunButtons 2 in 9.3 ms; EditorWorkspace::refreshStatus 2 in 9.6 ms; FeStyler::stateBefore 7 in 0.0 ms; FeStyler::stateBefore stored hit 7 in 0.0 ms; FeStyler::styleText 1 in 0.0 ms; FeStyler::styleText lines 5 in 0.0 ms
+MEASURED large-file 600 ms after the EOF keypress (600 ms): EditorWorkspace::refreshLiveRelation 1 in 0.8 ms; EditorWorkspace::refreshProblems 1 in 0.1 ms; FeEditor::updateChangeBar 1 in 5.6 ms; FeStyler::stateBefore 1 in 0.0 ms; FeStyler::stateBefore stored hit 1 in 0.0 ms; Minimap::rebuildBars 1 in 15.5 ms
+PASS Outline refresh builds the index on request (434 ms), still without hints
+===== ide-binding-latency after step 2 only (s3probe-b)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 52 ms, first editable paint 93 ms, engine ready 228 ms, index ready 184 ms, binding 1231 ms
+Heartbeat p50/p95/p99/max 10/11/52/78 ms, over 50 ms 3, over 100 ms 0
+Intervals over 50 ms (start-end ms) 0-52, 52-130, 131-183; page walk 229-1226 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 58.5341 ms, state callbacks 1 in 12.2851 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1231 ms): EditorWorkspace::indexReady 1 in 40.5 ms; EditorWorkspace::openChosenFile 1 in 52.5 ms; EditorWorkspace::openFile 2 in 45.8 ms; EditorWorkspace::presentSession 4 in 3.2 ms; EditorWorkspace::procedureAt 14 in 0.1 ms; EditorWorkspace::refreshLiveRelation 5 in 1.1 ms; EditorWorkspace::refreshProblems 3 in 11.7 ms; EditorWorkspace::refreshRunButtons 9 in 2.9 ms; EditorWorkspace::refreshStatus 9 in 10.1 ms; EditorWorkspace::runLines 1 in 0.0 ms; EditorWorkspace::sessionChanged 7 in 3.3 ms; EditorWorkspace::showIndex 2 in 38.8 ms; FeEditor::updateChangeBar 2 in 2.5 ms; FeStyler::lexThrough 1 in 5.9 ms; FeStyler::lexThrough from line 0 1 in 0.0 ms; FeStyler::lexThrough lines lexed 7382 in 0.0 ms; FeStyler::stateBefore 39 in 6.0 ms; FeStyler::styleText 2 in 18.2 ms; FeStyler::styleText lines 7417 in 0.0 ms; Minimap::rebuildBars 1 in 6.7 ms; Minimap::setEditor 1 in 6.7 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 14.8 ms; Shell::beginEditorBinding shared index 1 in 0.0 ms; Shell::dispatch 1 in 4.3 ms; Shell::presentWorkflow 5 in 3.4 ms; Shell::refreshActionAvailability 6 in 0.7 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.1 ms; Shell::renderAnalysis 1 in 0.8 ms; Shell::renderCheckpoints 4 in 1.5 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::updateWorkflow 5 in 8.4 ms; engine commandFinished 1 in 15.6 ms; engine executionStarted 1 in 1.9 ms; engine geometryChanged 2 in 1.0 ms; engine stateChanged 1 in 12.3 ms; engine status 2 in 5.9 ms; openFile adopt 1 in 21.6 ms; openFile new FeEditor 1 in 0.6 ms; openFile read+decode 1 in 3.7 ms; openFile setSavedText 1 in 1.5 ms; openFile setText 1 in 0.8 ms; showIndex fold hints 1 in 1.9 ms; showIndex inspector 1 in 0.6 ms; showIndex outline 1 in 17.9 ms; showIndex recolor 1 in 18.1 ms; showIndex runLines 1 in 0.0 ms; showIndex sessionHints 1 in 0.0 ms; showIndex spans 1 in 0.3 ms
+===== ide-binding-latency after step 3, view in the same message as the index (s3probe-e/f, race lost)
+Open return 69 ms, first editable paint 85 ms, engine ready 243 ms, index ready 277 ms, binding 1310 ms
+Heartbeat p50/p95/p99/max 9/13/54/100 ms, over 50 ms 3, over 100 ms 0
+Intervals over 50 ms (start-end ms) 0-69, 70-124, 144-244; page walk 261-1306 ms
+ Shell::beginEditorBinding 1 in 92.4 ms
+ Shell::beginEditorBinding FeIndex::build 1 in 75.8 ms
+Open return 71 ms, first editable paint 86 ms, engine ready 231 ms, index ready 264 ms, binding 1300 ms
+Heartbeat p50/p95/p99/max 9/12/54/91 ms, over 50 ms 3, over 100 ms 0
+Intervals over 50 ms (start-end ms) 0-71, 141-232, 1231-1285; page walk 248-1295 ms
+ Shell::beginEditorBinding 1 in 85.8 ms
+ Shell::beginEditorBinding FeIndex::build 1 in 70.1 ms
+===== ide-editor large-file part, after (s3ed-new)
+PASS the index arrives for the current revision (258 ms)
+PASS it is in large-file mode (opened in 151 ms)
+MEASURED large-file openFile return 151 ms (151 ms): EditorWorkspace::openFile 1 in 151.9 ms; EditorWorkspace::refreshRunButtons 2 in 9.3 ms; EditorWorkspace::refreshStatus 2 in 9.9 ms; EditorWorkspace::showIndex 1 in 0.1 ms; FeStyler::styleText 1 in 59.8 ms; FeStyler::styleText lines 50005 in 0.0 ms
+MEASURED large-file keypress near EOF, key return 258 ms, repainted (273 ms): EditorWorkspace::refreshRunButtons 2 in 8.9 ms; EditorWorkspace::refreshStatus 2 in 9.2 ms; EditorWorkspace::triggerCompletion 1 in 246.1 ms; FeStyler::styleText 1 in 0.0 ms; FeStyler::styleText lines 5 in 0.0 ms; triggerCompletion builds FeIndex on GUI thread 1 in 0.0 ms
+MEASURED large-file 600 ms after the EOF keypress (607 ms): EditorWorkspace::refreshLiveRelation 1 in 0.7 ms
+PASS Outline refresh builds the index on request (292 ms), still without hints
+===== ide-editor on the old bin/evolver-gui.exe (section 2 build)
+PASS the index arrives for the current revision (287 ms)
+PASS it is in large-file mode (opened in 176 ms)
+PASS Outline refresh builds the index on request (403 ms), still without hints
+FAIL the Editor workspace with the History and Console docks fits a 911x512 window (81/82, same as new)

@@ -3,6 +3,7 @@
 // entering it hides the Explore docks the way Design does and restores them
 // on leaving.
 #include "shell.h"
+#include "refreshprobe.h"
 #include "workspacechrome.h"
 #include "ide/editorworkspace.h"
 #include "appearancedialog.h"
@@ -67,6 +68,7 @@ void Shell::buildEditorWorkspace()
         s.bodies=engine->stateValues.value("bodies").toArray();
         return s;
     };
+    editorWorkspace->indexSettled=[this] { syncEditorDatafile(); };
     editorWorkspace->openModelFile=[this](const QString &path,QString *why) {
         return openSharedDatafile(path,"Editor Open",why);
     };
@@ -229,6 +231,9 @@ void Shell::syncEditorDatafile()
     }
     if(!editorMode) return;
     if(authorBinding.documentId!=treeDatafile || authorBinding.generation!=treeDatafileGeneration) {
+        // D-261: the Editor's worker is indexing these exact bytes; bind when
+        // it lands (indexSettled) instead of indexing them again here.
+        if(editorWorkspace->indexPending(treeDatafile,modelLoadSha) && treeDatafile==loadedModelPath) return;
         beginEditorBinding(treeDatafileGeneration-1,treeDatafile);
     }
     updateAuthorBinding();
@@ -242,8 +247,19 @@ void Shell::syncEditorDatafile()
 void Shell::beginEditorBinding(quint64 fromGeneration,const QString &path)
 {
     if(path!=loadedModelPath || modelLoadBytes.isEmpty()) return;
-    const QString text=Ide::DocumentState::fromBytes(modelLoadBytes,path).text();
-    const Ide::FeIndex ix=Ide::FeIndex::build(text,path,false,0);
+    REFRESH_PROBE("Shell::beginEditorBinding");
+    // Latency audit section 3: the Editor's worker usually indexed these
+    // exact bytes already (same path, SHA-256 of the text equal to the
+    // loaded bytes, datafile rules). Otherwise decode and index them here.
+    std::shared_ptr<const Ide::FeIndex> shared=editorWorkspace?
+        editorWorkspace->indexOfBytes(path,modelLoadSha):nullptr;
+    if(shared) { REFRESH_PROBE("Shell::beginEditorBinding shared index"); }
+    else {
+        REFRESH_PROBE("Shell::beginEditorBinding FeIndex::build");
+        const QString text=Ide::DocumentState::fromBytes(modelLoadBytes,path).text();
+        shared=std::make_shared<const Ide::FeIndex>(Ide::FeIndex::build(text,path,false,0));
+    }
+    const Ide::FeIndex &ix=*shared;
     AuthorBinding binding;
     binding.documentId=path;
     binding.fromGeneration=fromGeneration;
@@ -275,7 +291,6 @@ void Shell::beginEditorBinding(quint64 fromGeneration,const QString &path)
         }
     }
     authorBinding=binding;
-    bindingQueryInFlight=false;
     renderAuthorBinding();
 }
 

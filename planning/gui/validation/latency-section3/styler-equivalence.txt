@@ -1,0 +1,52 @@
+Styler equivalence (step 2). A temporary EVOLVER_STYLE_DUMP hook (removed) wrote, for mound.fe,
+the Project 5 plug and the 50,000-line ide-editor fixture, every line's fold level, state before
+the line and style runs: A = fresh editor after SCI_COLOURISE 0..-1; B = an edit sequence with partial
+paints (open /* at line 3, close */ at 10, insert read + { at the middle, delete lines 1-5, undo x3,
+redo, a second view on the document editing { at line 2, undo), then a full colourise.
+Old styler build: 114936 per-line rows; new styler build: 114936 rows; cmp: identical.
+sha256 of the rows: old 9bc61f4712cfeb20, new 9bc61f4712cfeb20.
+
+stateBefore checked against a lex from the top (every line for A, every 97th line and the last for B),
+before any paint and between edits and paints. Columns: old styler | new styler.
+== mound.fe fresh full colourise, state mismatches (every line, no styling first) 0| 0
+mound.fe B after paint of 0-60: mismatches 0| mismatches 0
+mound.fe B open comment at 3, unstyled: 0| 0
+mound.fe B after paint: 0| 0
+mound.fe B close comment at 10: 0| 0
+mound.fe B read+brace at middle, unstyled: 1| 0
+mound.fe B after paint of middle: 0| 0
+mound.fe B delete 1-5: 0| 0
+mound.fe B undo: 0| 0
+mound.fe B two more undos: 0| 0
+mound.fe B redo: 0| 0
+mound.fe B second view on the document: 0| 0
+mound.fe B edit through second view, first view: 1, second: 1| first view: 0, second: 0
+== mound.fe B final: 80 lines, 0 differ from a fresh editor on the same text| 80 lines, 0 differ from a fresh editor on the same text
+== plug.fe fresh full colourise, state mismatches (every line, no styling first) 0| 0
+plug.fe B after paint of 0-60: mismatches 0| mismatches 0
+plug.fe B open comment at 3, unstyled: 77| 0
+plug.fe B after paint: 0| 0
+plug.fe B close comment at 10: 0| 0
+plug.fe B read+brace at middle, unstyled: 39| 0
+plug.fe B after paint of middle: 0| 0
+plug.fe B delete 1-5: 0| 0
+plug.fe B undo: 0| 0
+plug.fe B two more undos: 0| 0
+plug.fe B redo: 77| 0
+plug.fe B second view on the document: 77| 0
+plug.fe B edit through second view, first view: 77, second: 77| first view: 0, second: 0
+== plug.fe B final: 7383 lines, 0 differ from a fresh editor on the same text| 7383 lines, 0 differ from a fresh editor on the same text
+== large50k.fe fresh full colourise, state mismatches (every line, no styling first) 0| 0
+large50k.fe B after paint of 0-60: mismatches 0| mismatches 0
+large50k.fe B open comment at 3, unstyled: 516| 0
+large50k.fe B after paint: 0| 0
+large50k.fe B close comment at 10: 0| 0
+large50k.fe B read+brace at middle, unstyled: 259| 0
+large50k.fe B after paint of middle: 0| 0
+large50k.fe B delete 1-5: 0| 0
+large50k.fe B undo: 257| 0
+large50k.fe B two more undos: 0| 0
+large50k.fe B redo: 516| 0
+large50k.fe B second view on the document: 516| 0
+large50k.fe B edit through second view, first view: 516, second: 516| first view: 0, second: 0
+== large50k.fe B final: 50005 lines, 0 differ from a fresh editor on the same text| 50005 lines, 0 differ from a fresh editor on the same text

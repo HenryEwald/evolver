@@ -67,9 +67,12 @@ void buildAgentDock(Shell &shell)
     auto update=[&shell,dock,client,project,budgets,form,calls,pause,stop,revoke,chip,pauseAction,stopAction,revokeAction,questionKey,rowsKey] {
         const AgentLog empty; const auto &log=shell.automation?shell.automation->log():empty;
         const bool connected=!log.client.isEmpty();
+        // D-260: a tool-tip write sends ToolTipChange even when unchanged, and
+        // this runs every 200 ms.
+        const auto tip=[](QWidget *w,const QString &text) { if(w->toolTip()!=text) w->setToolTip(text); };
         client->setText("Client: "+(connected?log.client:QString("None"))); project->setText("Project: "+log.project);
         chip->setText("Agent "+QString(QChar(0x00b7))+" "+(connected?log.client:QString("None"))+" "+QChar(0x00b7)+" "+log.status());
-        chip->setAccessibleName(chip->text()); chip->setToolTip(chip->text());
+        chip->setAccessibleName(chip->text()); tip(chip,chip->text());
         chip->setText(chip->fontMetrics().elidedText(chip->text(),Qt::ElideRight,280));
         budgets[0]->setText(QString("Engines\n%1 / %2").arg(log.engines).arg(log.engineLimit));
         budgets[1]->setText(QString("Job hours\n%1 / %2").arg(log.hours,0,'g',4).arg(log.hourLimit));
@@ -78,9 +81,9 @@ void buildAgentDock(Shell &shell)
         for(auto tile:budgets) tile->setStyleSheet(QString("background:%1;color:%2;border:1px solid %3;border-radius:6px").arg(t.raised.name(),t.text.name(),t.border.name()));
         pause->setEnabled(connected); stop->setEnabled(connected && log.jobActive); revoke->setEnabled(shell.automation && shell.automation->listening());
         // Disabled controls name their condition (no agent attached, no job, Automation off).
-        pause->setToolTip(connected?QString("Pause or resume the attached agent"):QString("No agent is attached"));
-        stop->setToolTip(!connected?QString("No agent is attached"):log.jobActive?QString("Stop the agent's running job"):QString("The agent has no running job"));
-        revoke->setToolTip(revoke->isEnabled()?QString("Revoke agent access and stop listening"):QString("Automation is not listening (Preferences > Automation)"));
+        tip(pause,connected?QString("Pause or resume the attached agent"):QString("No agent is attached"));
+        tip(stop,!connected?QString("No agent is attached"):log.jobActive?QString("Stop the agent's running job"):QString("The agent has no running job"));
+        tip(revoke,revoke->isEnabled()?QString("Revoke agent access and stop listening"):QString("Automation is not listening (Preferences > Automation)"));
         pause->setChecked(log.paused); pause->setText(log.paused?"Resume":"Pause");
         pauseAction->setEnabled(connected); stopAction->setEnabled(connected && log.jobActive); revokeAction->setEnabled(revoke->isEnabled());
         if(*rowsKey!=log.rowsRevision) {

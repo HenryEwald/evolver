@@ -81,7 +81,8 @@ bool ShellWorkspace::busy() const
         running || querying || shell->engine->busy() ||
         (!shell->engine->ready && shell->engine->inputContext()!="file_name") ||
         (!shell->engine->inputContext().isEmpty() && shell->engine->inputContext()!="file_name") || shell->commandDialog ||
-        QApplication::activeModalWidget() || shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
+        QApplication::activeModalWidget() || shell->engine->bindingPagePending() ||
+        shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
 }
 qint64 ShellWorkspace::revision() const { return shell && shell->engine?static_cast<qint64>(shell->engine->stateRevision):-1; }
 qint64 ShellWorkspace::generation() const { return shell && shell->engine?static_cast<qint64>(shell->engine->stateGeneration):-1; }
