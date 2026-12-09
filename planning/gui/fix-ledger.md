@@ -192,3 +192,15 @@ copied here.
 - Workaround: use a specific constraint action (Horizontal, Coincident and so on)
 - Session: D-258 Task 5
 - Status: open
+
+### FIX-014: Editor ribbon Symbol, Element, Hints and Settings: buttons always disabled
+
+- Date: 2026-12-09
+- Build: source of branch agent-assist at 159b1c65 (found while writing D-258 Task 6 help text; not run)
+- Kind: unusable
+- Tried: read `ribbonGroups()`, `buildRibbon` and `refreshRunButtons` in `gui/ide/editorworkspace.cpp`
+- Observed: the four items carry a task number (19, 19, 12, 32), so `buildRibbon` disables them with the tooltip "<title> arrives in Task <n>", and the enable pass skips any item with a task number. Symbol (`openGoTo("@")`, Ctrl+Shift+O) and Element (`openGoTo("")`, Ctrl+P) already have working handlers in `ribbonAction`; Settings has a working menu on the activity bar; Hints has no handler at all
+- Expected: Symbol, Element and Settings enabled with their handlers (Settings opening the activity bar's menu); Hints either implemented or removed from the ribbon
+- Workaround: Ctrl+Shift+O, Ctrl+P and the activity bar's Settings button
+- Session: D-258 Task 6
+- Status: open

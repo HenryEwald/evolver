@@ -4,3 +4,6 @@
 # characters. Tasks 4-6 add their workspace when its text is done.
 evolve
 design
+editor
+research
+global

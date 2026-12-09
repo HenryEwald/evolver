@@ -199,6 +199,19 @@ and consent: `gui/agentdock.cpp`, `gui/consentdialog.cpp`, D-220.
 
 Checkpoint: user reviews samples of Tasks 4-6 before Task 7.
 
+Done (2026-12-09): all 88 `editor`, 20 `research` and 89 `global` entries
+have text, and the three workspaces are in `complete-workspaces.txt`. Main
+sources: `gui/user-guide.html` (editor, program, workspaces, console,
+appearance, agent-dock, automation, connect-agent, research-workspace,
+tutorials), checked against `gui/ide/editorworkspace.cpp` (`ribbonAction`,
+`buildSide`, `buildCentre`, `buildRight`, `activate`, `replaceInProject`),
+`gui/ide/findbar.cpp`, `gui/ide/searchpanel.cpp`, `gui/ide/problemspanel.cpp`,
+`gui/ide/renamepreview.cpp`, `gui/agentdock.cpp`, `gui/researchpanel.cpp`,
+`gui/shell.cpp`, `gui/session.cpp` and `gui/tutorial/*.cpp`. The RESEARCH
+ribbon buttons reuse the text of the `research.*` actions. FIX-014 records
+that the Editor ribbon's Symbol, Element, Hints and Settings buttons stay
+disabled; their entries say so and name the keyboard equivalent.
+
 ## Phase M2: hover card and F1
 
 ### Task 7: Help card widget and triggers

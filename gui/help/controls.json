@@ -30558,2366 +30558,4149 @@
       "object": "ideActivity",
       "workspace": "editor",
       "title": "Activity bar",
-      "short": "Switches the Editor side panel.",
-      "what": "TODO",
+      "short": "Switch the Editor side panel.",
+      "what": "The narrow bar at the left of the Editor: Files, Search, Outline, Bookmarks and Settings.",
       "sources": [
-        "TODO"
-      ]
+        "gui/ide/editorworkspace.cpp:ideActivity",
+        "gui/tutorial/lesson.cpp",
+        "gui/user-guide.html#editor"
+      ],
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.applyOpenEvolve",
       "object": "ideApplyOpenEvolve",
       "workspace": "editor",
       "title": "Apply and open Evolve",
-      "short": "Loads this document into the live engine.",
-      "what": "TODO",
+      "short": "Apply the datafile, then show Evolve once the engine holds it.",
+      "what": "Does the same Apply as F5 for a datafile, then shows Evolve once the engine holds this text.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideApplyOpenEvolve",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "If the Apply fails or you choose another workspace while it runs, you stay where you are and the status bar says why.",
+      "effects": [
+        "file",
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "editor.ribbon_editor_apply"
+      ],
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideActivity_Bookmarks",
       "object": "ideActivity_Bookmarks",
       "workspace": "editor",
       "title": "Bookmarks",
-      "short": "Bookmarks",
-      "what": "TODO",
+      "short": "Show the Bookmarks pane, the lines you marked with Ctrl+F2.",
+      "what": "Shows the Bookmarks pane, the lines you marked with Ctrl+F2.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:activate",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "One of Files, Outline and Bookmarks is checked at a time. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideActivity_Files",
       "object": "ideActivity_Files",
       "workspace": "editor",
       "title": "Files",
-      "short": "Files",
-      "what": "TODO",
+      "short": "Show the Project pane, the files of the project folder.",
+      "what": "Shows the Project pane, the files of the project folder.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:activate",
+        "gui/user-guide.html#editor"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "One of Files, Outline and Bookmarks is checked at a time. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideActivity_Outline",
       "object": "ideActivity_Outline",
       "workspace": "editor",
       "title": "Outline",
-      "short": "Outline",
-      "what": "TODO",
+      "short": "Show the Outline pane, the sections and declarations of the current document.",
+      "what": "Shows the Outline pane, the sections and declarations of the current document.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:activate",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "One of Files, Outline and Bookmarks is checked at a time. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideActivity_Search",
       "object": "ideActivity_Search",
       "workspace": "editor",
       "title": "Search",
-      "short": "Search",
-      "what": "TODO",
+      "short": "Search the project (Ctrl+Shift+F).",
+      "what": "Opens the Search tab of the bottom panel to search every project file.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:openProjectSearch",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "If one line of text is selected, it becomes the query. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+Shift+F",
+      "since": "D-258"
     },
     {
       "id": "editor.ideActivity_Settings",
       "object": "ideActivity_Settings",
       "workspace": "editor",
       "title": "Settings",
-      "short": "Settings",
-      "what": "TODO",
+      "short": "Open the Editor settings menu.",
+      "what": "Opens a menu with Minimap, Split view, Math view and Appearance.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:activate",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.appearancePreferencesAction"
+      ],
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideBookmarks/",
       "object": "ideBookmarks/",
       "workspace": "editor",
-      "title": "ideBookmarks/",
-      "short": "ideBookmarks/",
-      "what": "TODO",
+      "title": "Remove bookmark",
+      "short": "F2 in the Bookmarks list removes the selected bookmark.",
+      "what": "Removes the bookmark selected in the Bookmarks list.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:buildSide",
+        "gui/user-guide.html#editor"
       ],
       "shortcut": "F2",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Works while the list has focus. Activating a row jumps to its line instead. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideCrumb",
       "object": "ideCrumb",
       "workspace": "editor",
-      "title": "ideCrumb",
-      "short": "ideCrumb",
-      "what": "TODO",
+      "title": "Breadcrumb",
+      "short": "Where the caret is: file, section and block; click for a menu.",
+      "what": "A part of the breadcrumb path above the editor: the file, then the section and block at the caret.",
       "sources": [
-        "TODO"
+        "gui/ide/breadcrumbbar.cpp:ideCrumb",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Each part opens a menu: the open files, or the neighbouring sections and blocks to jump to. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideDebugAbort",
       "object": "ideDebugAbort",
       "workspace": "editor",
       "title": "Abort command",
-      "short": "Abort command",
-      "what": "TODO",
+      "short": "Abort the command stopped at the Debug prompt.",
+      "what": "Abort the command stopped at the Debug prompt.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideDebugBar",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in the Console tab at the engine's Debug prompt. It runs the registry action Abort command.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "debug.abort"
+      ],
+      "manual": "../gui/user-guide.html#program",
+      "since": "D-258"
     },
     {
       "id": "editor.ideDebugContinue",
       "object": "ideDebugContinue",
       "workspace": "editor",
       "title": "Continue (q)",
-      "short": "Continue (q)",
-      "what": "TODO",
+      "short": "Leave the Debug prompt and continue the command.",
+      "what": "Leave the Debug prompt and continue the command.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideDebugBar",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in the Console tab at the engine's Debug prompt. It runs the registry action Continue (q).",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "debug.continue"
+      ],
+      "manual": "../gui/user-guide.html#program",
+      "since": "D-258"
     },
     {
       "id": "editor.ideDebugStep",
       "object": "ideDebugStep",
       "workspace": "editor",
       "title": "Step (n)",
-      "short": "Step (n)",
-      "what": "TODO",
+      "short": "Run the next line of the procedure, then stop again.",
+      "what": "Run the next line of the procedure, then stop again.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideDebugBar",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in the Console tab at the engine's Debug prompt. It runs the registry action Step (n).",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "debug.step"
+      ],
+      "manual": "../gui/user-guide.html#program",
+      "since": "D-258"
     },
     {
       "id": "editor.ideDebugWhereami",
       "object": "ideDebugWhereami",
       "workspace": "editor",
       "title": "Where am I",
-      "short": "Where am I",
-      "what": "TODO",
+      "short": "Print where the stopped procedure is.",
+      "what": "Print where the stopped procedure is.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideDebugBar",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in the Console tab at the engine's Debug prompt. It runs the registry action Where am I.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "debug.whereami"
+      ],
+      "manual": "../gui/user-guide.html#program",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindCase",
       "object": "ideFindCase",
       "workspace": "editor",
-      "title": "Aa",
-      "short": "Aa",
-      "what": "TODO",
+      "title": "Match case",
+      "short": "Match upper and lower case exactly.",
+      "what": "A find bar option: match upper and lower case exactly.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindCase",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A toggle; changing it updates the matches. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindClose",
       "object": "ideFindClose",
       "workspace": "editor",
       "title": "Close find",
-      "short": "Close find",
-      "what": "TODO",
+      "short": "Close the find bar (Esc).",
+      "what": "Closes the find bar and clears its highlights.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindClose",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Esc",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindHighlight",
       "object": "ideFindHighlight",
       "workspace": "editor",
-      "title": "highlight",
-      "short": "highlight",
-      "what": "TODO",
+      "title": "Highlight",
+      "short": "Highlight every match in the document.",
+      "what": "A find bar option: highlight every match in the document.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindHighlight",
+        "gui/user-guide.html#editor"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "A toggle; changing it updates the matches. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindNext",
       "object": "ideFindNext",
       "workspace": "editor",
       "title": "Next match",
-      "short": "Next match",
-      "what": "TODO",
+      "short": "Go to the next match (F3).",
+      "what": "Selects the next match.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindNext",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "F3",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindPrevious",
       "object": "ideFindPrevious",
       "workspace": "editor",
       "title": "Previous match",
-      "short": "Previous match",
-      "what": "TODO",
+      "short": "Go to the previous match (Shift+F3).",
+      "what": "Selects the previous match.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindPrevious",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Shift+F3",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindRegex",
       "object": "ideFindRegex",
       "workspace": "editor",
-      "title": ".*",
-      "short": ".*",
-      "what": "TODO",
+      "title": "Regular expression",
+      "short": "Treat the find text as a regular expression.",
+      "what": "A find bar option: treat the find text as a regular expression.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindRegex",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A toggle; changing it updates the matches. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindSelection",
       "object": "ideFindSelection",
       "workspace": "editor",
-      "title": "in selection",
-      "short": "in selection",
-      "what": "TODO",
+      "title": "In selection",
+      "short": "Find only in the selected lines.",
+      "what": "A find bar option: find only in the selected lines.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindSelection",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A toggle; changing it updates the matches. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindText",
       "object": "ideFindText",
       "workspace": "editor",
-      "title": "ideFindText",
-      "short": "ideFindText",
-      "what": "TODO",
+      "title": "Find text",
+      "short": "Text to find in the current document.",
+      "what": "The text or pattern the find bar looks for.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindText",
+        "gui/user-guide.html#editor"
       ],
-      "act": "set"
+      "act": "set",
+      "how": "Matches update as you type; Enter goes to the next one. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideFindWord",
       "object": "ideFindWord",
       "workspace": "editor",
-      "title": "ab",
-      "short": "ab",
-      "what": "TODO",
+      "title": "Whole word",
+      "short": "Match whole words only.",
+      "what": "A find bar option: match whole words only.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideFindWord",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A toggle; changing it updates the matches. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideGoToInput",
       "object": "ideGoToInput",
       "workspace": "editor",
-      "title": "ideGoToInput",
-      "short": "ideGoToInput",
-      "what": "TODO",
+      "title": "Go to anything",
+      "short": "Type a file, @symbol, face 7, :line, >command or ?topic.",
+      "what": "The input of Go to anything. A prefix chooses the kind: @ a symbol, : a line, > a command, ? a manual topic; an element such as face 7 or a file name needs none.",
       "sources": [
-        "TODO"
+        "gui/ide/gotobox.cpp:ideGoToInput",
+        "gui/user-guide.html#editor"
       ],
-      "act": "set"
+      "act": "set",
+      "how": "Enter or a click goes to the chosen row; Esc closes the box. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+P",
+      "since": "D-258"
     },
     {
       "id": "editor.ideInspectorExplore",
       "object": "ideInspectorExplore",
       "workspace": "editor",
       "title": "Select in Explore",
-      "short": "Select in Explore",
-      "what": "TODO",
+      "short": "Select the caret's element in the live model.",
+      "what": "Selects, in the Evolve view, the element whose row holds the caret.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideInspectorExplore",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Enabled only while the document is in sync with the session. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideInspectorReverse",
       "object": "ideInspectorReverse",
       "workspace": "editor",
       "title": "Reverse orientation",
-      "short": "Reverse orientation",
-      "what": "TODO",
+      "short": "Reverse the edge loop of the face at the caret.",
+      "what": "Reverses the orientation of the face row at the caret by reversing its edge loop in the text.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideInspectorReverse",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown for face rows. The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideOpenLiveSource",
       "object": "ideOpenLiveSource",
       "workspace": "editor",
       "title": "Open live source",
-      "short": "Open live source",
-      "what": "TODO",
+      "short": "Open the file the engine holds.",
+      "what": "Shown when the engine holds a file other than the current document. Opens that file, or shows it with its unsaved text if it is already open.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ideOpenLiveSource",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.idePreviewVertexNumbers",
       "object": "idePreviewVertexNumbers",
       "workspace": "editor",
       "title": "Vertex numbers",
-      "short": "Vertex numbers",
-      "what": "TODO",
+      "short": "Show or hide source vertex numbers in the Model preview.",
+      "what": "Shows or hides the datafile vertex labels on the last loaded model in the Model preview.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:idePreviewVertexNumbers",
+        "gui/user-guide.html#author"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideProblemsFilter_engine",
       "object": "ideProblemsFilter_engine",
       "workspace": "editor",
-      "title": "engine",
-      "short": "engine",
-      "what": "TODO",
+      "title": "Engine",
+      "short": "Show or hide problems the engine reported.",
+      "what": "A Problems source filter: when on, the messages from Validate or a failed run are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/problemspanel.cpp:ideProblemsFilter_",
+        "gui/user-guide.html#author"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All filters are on by default. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideProblemsFilter_errors",
       "object": "ideProblemsFilter_errors",
       "workspace": "editor",
-      "title": "errors",
-      "short": "errors",
-      "what": "TODO",
+      "title": "Errors",
+      "short": "Show or hide errors in Problems.",
+      "what": "A Problems filter: when on, errors are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/problemspanel.cpp:ideProblemsFilter_",
+        "gui/user-guide.html#author"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All filters are on by default. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideProblemsFilter_info",
       "object": "ideProblemsFilter_info",
       "workspace": "editor",
-      "title": "info",
-      "short": "info",
-      "what": "TODO",
+      "title": "Info",
+      "short": "Show or hide information messages in Problems.",
+      "what": "A Problems filter: when on, information messages are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/problemspanel.cpp:ideProblemsFilter_",
+        "gui/user-guide.html#author"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All filters are on by default. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideProblemsFilter_local",
       "object": "ideProblemsFilter_local",
       "workspace": "editor",
-      "title": "local",
-      "short": "local",
-      "what": "TODO",
+      "title": "Local",
+      "short": "Show or hide problems found by the Editor's own checks.",
+      "what": "A Problems source filter: when on, the problems the Editor finds while you type are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/problemspanel.cpp:ideProblemsFilter_",
+        "gui/ide/felint.cpp",
+        "gui/user-guide.html#author"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All filters are on by default. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideProblemsFilter_warnings",
       "object": "ideProblemsFilter_warnings",
       "workspace": "editor",
-      "title": "warnings",
-      "short": "warnings",
-      "what": "TODO",
+      "title": "Warnings",
+      "short": "Show or hide warnings in Problems.",
+      "what": "A Problems filter: when on, warnings are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/problemspanel.cpp:ideProblemsFilter_",
+        "gui/user-guide.html#author"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All filters are on by default. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ideRenameApply",
       "object": "ideRenameApply",
       "workspace": "editor",
-      "title": "Apply",
-      "short": "Apply",
-      "what": "TODO",
+      "title": "Apply rename",
+      "short": "Make the previewed rename or renumber.",
+      "what": "Applies every change listed in the Rename preview.",
       "sources": [
-        "TODO"
+        "gui/ide/renamepreview.cpp:ideRenameApply",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Disabled while the preview shows a refusal. The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideRenameCancel",
       "object": "ideRenameCancel",
       "workspace": "editor",
-      "title": "Cancel",
-      "short": "Cancel",
-      "what": "TODO",
+      "title": "Cancel rename",
+      "short": "Close the Rename preview without changes.",
+      "what": "Closes the Rename preview and changes nothing.",
       "sources": [
-        "TODO"
+        "gui/ide/renamepreview.cpp:ideRenameCancel",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideRenameName",
       "object": "ideRenameName",
       "workspace": "editor",
-      "title": "ideRenameName",
-      "short": "ideRenameName",
-      "what": "TODO",
+      "title": "New name",
+      "short": "New name or number for Rename (F2).",
+      "what": "The new name of the symbol, or the new number of the element, in the Rename preview.",
       "sources": [
-        "TODO"
+        "gui/ide/renamepreview.cpp:ideRenameName",
+        "gui/user-guide.html#editor"
       ],
-      "act": "set"
+      "act": "set",
+      "how": "The list below shows every change; a name that cannot be used shows why in red. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "F2",
+      "since": "D-258"
     },
     {
       "id": "editor.ideReplaceAll",
       "object": "ideReplaceAll",
       "workspace": "editor",
       "title": "Replace all",
-      "short": "Replace all",
-      "what": "TODO",
+      "short": "Replace every match in the document.",
+      "what": "Replaces every match in the current document.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideReplaceAll",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideReplaceOne",
       "object": "ideReplaceOne",
       "workspace": "editor",
       "title": "Replace",
-      "short": "Replace",
-      "what": "TODO",
+      "short": "Replace the current match.",
+      "what": "Replaces the selected match and moves to the next one.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideReplaceOne",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideReplaceText",
       "object": "ideReplaceText",
       "workspace": "editor",
-      "title": "ideReplaceText",
-      "short": "ideReplaceText",
-      "what": "TODO",
+      "title": "Replace with",
+      "short": "Replacement text for Replace and Replace all.",
+      "what": "The text that replaces each match.",
       "sources": [
-        "TODO"
+        "gui/ide/findbar.cpp:ideReplaceText",
+        "gui/user-guide.html#editor"
       ],
-      "act": "set"
+      "act": "set",
+      "how": "Typing here changes nothing until you press Replace or Replace all. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchCase",
       "object": "ideSearchCase",
       "workspace": "editor",
-      "title": "Aa",
-      "short": "Aa",
-      "what": "TODO",
+      "title": "Match case",
+      "short": "Match upper and lower case exactly.",
+      "what": "A project search option: match upper and lower case exactly.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchCase",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A toggle; changing it runs the search again. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchComments",
       "object": "ideSearchComments",
       "workspace": "editor",
-      "title": "comments",
-      "short": "comments",
-      "what": "TODO",
+      "title": "Comments",
+      "short": "Include comments in the project search.",
+      "what": "A scope of the project search: when on, matches in comments are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchComments",
+        "gui/user-guide.html#editor"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All scopes are on by default; changing one runs the search again. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchDeclarations",
       "object": "ideSearchDeclarations",
       "workspace": "editor",
-      "title": "declarations",
-      "short": "declarations",
-      "what": "TODO",
+      "title": "Declarations",
+      "short": "Include header declarations in the project search.",
+      "what": "A scope of the project search: when on, matches in header declarations are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchDeclarations",
+        "gui/user-guide.html#editor"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All scopes are on by default; changing one runs the search again. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchElements",
       "object": "ideSearchElements",
       "workspace": "editor",
-      "title": "elements",
-      "short": "elements",
-      "what": "TODO",
+      "title": "Elements",
+      "short": "Include element rows in the project search.",
+      "what": "A scope of the project search: when on, matches in element rows are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchElements",
+        "gui/user-guide.html#editor"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All scopes are on by default; changing one runs the search again. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchFiles",
       "object": "ideSearchFiles",
       "workspace": "editor",
-      "title": "ideSearchFiles",
-      "short": "ideSearchFiles",
-      "what": "TODO",
+      "title": "Files",
+      "short": "File patterns the project search reads.",
+      "what": "The file name patterns the project search reads, separated by spaces.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchFiles",
+        "gui/user-guide.html#editor"
       ],
-      "act": "set"
+      "act": "set",
+      "how": "Enter runs the search again. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "filter",
+          "meaning": "Default *.fe *.cmd."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchQuery",
       "object": "ideSearchQuery",
       "workspace": "editor",
-      "title": "ideSearchQuery",
-      "short": "ideSearchQuery",
-      "what": "TODO",
+      "title": "Search the project",
+      "short": "Text to search for in the project files.",
+      "what": "The text or pattern to search for in every project file and untitled document.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchQuery",
+        "gui/user-guide.html#editor"
       ],
-      "act": "set"
+      "act": "set",
+      "how": "Enter runs the search; results are listed by file. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+Shift+F",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchRead",
       "object": "ideSearchRead",
       "workspace": "editor",
-      "title": "read / .cmd",
-      "short": "read / .cmd",
-      "what": "TODO",
+      "title": "Read and scripts",
+      "short": "Include read section commands and .cmd scripts in the project search.",
+      "what": "A scope of the project search: when on, matches in read section commands and .cmd scripts are listed.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchRead",
+        "gui/user-guide.html#editor"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "All scopes are on by default; changing one runs the search again. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchRegex",
       "object": "ideSearchRegex",
       "workspace": "editor",
-      "title": ".*",
-      "short": ".*",
-      "what": "TODO",
+      "title": "Regular expression",
+      "short": "Treat the query as a regular expression.",
+      "what": "A project search option: treat the query as a regular expression.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchRegex",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A toggle; changing it runs the search again. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchReplace",
       "object": "ideSearchReplace",
       "workspace": "editor",
-      "title": "ideSearchReplace",
-      "short": "ideSearchReplace",
-      "what": "TODO",
+      "title": "Replace with",
+      "short": "Replacement text for project Replace all.",
+      "what": "The text that Replace all puts in place of each project match.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchReplace",
+        "gui/user-guide.html#editor"
       ],
-      "act": "set"
+      "act": "set",
+      "how": "Typing here only refreshes the preview. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchReplaceAll",
       "object": "ideSearchReplaceAll",
       "workspace": "editor",
-      "title": "Replace all",
-      "short": "Replace all",
-      "what": "TODO",
+      "title": "Replace all in project",
+      "short": "Replace every listed match in the project files.",
+      "what": "Replaces every listed match in every file of the results.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchReplaceAll",
+        "gui/ide/editorworkspace.cpp:replaceInProject",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Asks first. Open documents change as edits Editor Undo removes; closed files are written to disk at once. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ideSearchWord",
       "object": "ideSearchWord",
       "workspace": "editor",
-      "title": "ab",
-      "short": "ab",
-      "what": "TODO",
+      "title": "Whole word",
+      "short": "Match whole words only.",
+      "what": "A project search option: match whole words only.",
       "sources": [
-        "TODO"
+        "gui/ide/searchpanel.cpp:ideSearchWord",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A toggle; changing it runs the search again. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.problems",
       "object": "ideBottom",
       "workspace": "editor",
-      "title": "Problems",
-      "short": "Lists the local and engine diagnostics of the current document.",
-      "what": "TODO",
+      "title": "Bottom panel",
+      "short": "Problems, References, Engine output, Search and Console.",
+      "what": "The tabbed panel under the editor: Problems, References, Engine output, project Search and the Console.",
       "sources": [
-        "TODO"
-      ]
+        "gui/ide/editorworkspace.cpp:buildCentre",
+        "gui/ide/problemspanel.cpp",
+        "gui/user-guide.html#author"
+      ],
+      "how": "Activating a Problems or References row moves the caret to its line. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.projectTree",
       "object": "ideProjectTree",
       "workspace": "editor",
       "title": "Project",
-      "short": "Files beside the current document.",
-      "what": "TODO",
+      "short": "Files of the project folder; activate one to open it.",
+      "what": "Lists the .fe, .cmd and .txt files under the project folder.",
       "sources": [
-        "TODO"
-      ]
+        "gui/ide/editorworkspace.cpp:buildSide",
+        "gui/user-guide.html#editor"
+      ],
+      "how": "Double-click or Enter opens the file in an Editor tab. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbonCollapsed_Editor_Edit",
       "object": "ribbonCollapsed_Editor_Edit",
       "workspace": "editor",
-      "title": "Edit",
-      "short": "Edit",
-      "what": "TODO",
+      "title": "Editor > Edit",
+      "short": "Menu of the Edit group, folded for a narrow window.",
+      "what": "The Edit group of the Editor ribbon: Undo, Redo, Format, Renumber and Comment.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonCollapsed_Editor_",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow. Its menu holds the same commands, with the buttons' enabled state. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbonCollapsed_Editor_File",
       "object": "ribbonCollapsed_Editor_File",
       "workspace": "editor",
-      "title": "File",
-      "short": "File",
-      "what": "TODO",
+      "title": "Editor > File",
+      "short": "Menu of the File group, folded for a narrow window.",
+      "what": "The File group of the Editor ribbon: New, Open, Save and Save all.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonCollapsed_Editor_",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow. Its menu holds the same commands, with the buttons' enabled state. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbonCollapsed_Editor_Insert",
       "object": "ribbonCollapsed_Editor_Insert",
       "workspace": "editor",
-      "title": "Insert",
-      "short": "Insert",
-      "what": "TODO",
+      "title": "Editor > Insert",
+      "short": "Menu of the Insert group, folded for a narrow window.",
+      "what": "The Insert group of the Editor ribbon: Snippet, Constraint, Quantity and Elements.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonCollapsed_Editor_",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow. Its menu holds the same commands, with the buttons' enabled state. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbonCollapsed_Editor_Navigate",
       "object": "ribbonCollapsed_Editor_Navigate",
       "workspace": "editor",
-      "title": "Navigate",
-      "short": "Navigate",
-      "what": "TODO",
+      "title": "Editor > Navigate",
+      "short": "Menu of the Navigate group, folded for a narrow window.",
+      "what": "The Navigate group of the Editor ribbon: Find, Replace, Symbol, Element, Back and Forward.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonCollapsed_Editor_",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow. Its menu holds the same commands, with the buttons' enabled state. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbonCollapsed_Editor_Run",
       "object": "ribbonCollapsed_Editor_Run",
       "workspace": "editor",
-      "title": "Run",
-      "short": "Run",
-      "what": "TODO",
+      "title": "Editor > Run",
+      "short": "Menu of the Run group, folded for a narrow window.",
+      "what": "The Run group of the Editor ribbon: Validate, Apply, Run procedure, Run selection and Stop.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonCollapsed_Editor_",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow. Its menu holds the same commands, with the buttons' enabled state. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbonCollapsed_Editor_View",
       "object": "ribbonCollapsed_Editor_View",
       "workspace": "editor",
-      "title": "View",
-      "short": "View",
-      "what": "TODO",
+      "title": "Editor > View",
+      "short": "Menu of the View group, folded for a narrow window.",
+      "what": "The View group of the Editor ribbon: Split, Minimap, Math, Hints and Settings.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonCollapsed_Editor_",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow. Its menu holds the same commands, with the buttons' enabled state. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbonPage_Editor",
       "object": "ribbonPage_Editor",
       "workspace": "editor",
-      "title": "QWidget",
-      "short": "QWidget",
-      "what": "TODO",
+      "title": "Editor ribbon",
+      "short": "The Editor's ribbon of File, Edit, Navigate, Insert, Run and View.",
+      "what": "The ribbon row of the Editor workspace.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:buildRibbon",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It holds the Editor commands in six groups. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_apply",
       "object": "ribbon_editor_apply",
       "workspace": "editor",
       "title": "Apply",
-      "short": "Apply",
-      "what": "TODO",
+      "short": "Save and load the document into the session (F5).",
+      "what": "Saves the datafile and loads it into the session engine. For a .cmd script it is Run script: it saves the file and reads it in the session.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/programrunner.cpp",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A datafile is loaded through the same path as File > Open model; a script is sent as read \"file.cmd\". Engine output appears in the console and engine errors in Problems.",
+      "effects": [
+        "file",
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "editor.applyOpenEvolve"
+      ],
+      "manual": "../gui/user-guide.html#program",
+      "shortcut": "F5",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_back",
       "object": "ribbon_editor_back",
       "workspace": "editor",
       "title": "Back",
-      "short": "Back",
-      "what": "TODO",
+      "short": "Go back to the previous caret place (Alt+Left).",
+      "what": "Moves the caret back to where it was before the last jump, such as Go to definition.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Alt+Left",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_comment",
       "object": "ribbon_editor_comment",
       "workspace": "editor",
       "title": "Comment",
-      "short": "Comment",
-      "what": "TODO",
+      "short": "Toggle a // comment on the current lines (Ctrl+/).",
+      "what": "Adds or removes a // line comment on the caret line or the selected lines.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "when": "Shift+Alt+A toggles a /* */ block comment instead.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+/",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_constraint",
       "object": "ribbon_editor_constraint",
       "workspace": "editor",
       "title": "Constraint",
-      "short": "Constraint",
-      "what": "TODO",
+      "short": "Insert a constraint block.",
+      "what": "Inserts a numbered constraint declaration snippet at the caret.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/snippets.cpp",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The snippet's stops are filled with Tab. The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_element",
       "object": "ribbon_editor_element",
       "workspace": "editor",
       "title": "Element",
-      "short": "Element",
-      "what": "TODO",
+      "short": "Go to anything (Ctrl+P); button not enabled yet.",
+      "what": "Meant to open Go to anything: files, symbols, elements such as face 7, lines, commands and manual topics.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonGroups",
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/gotobox.cpp",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The ribbon button is still disabled with the tooltip \"Element arrives in Task 19\". Ctrl+P opens the same box. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+P",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_elements",
       "object": "ribbon_editor_elements",
       "workspace": "editor",
       "title": "Elements",
-      "short": "Elements",
-      "what": "TODO",
+      "short": "Insert vertex, edge, face or body rows.",
+      "what": "Opens a menu of the element row snippets (vertices, edges, faces, bodies); the chosen one is inserted at the caret.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/snippets.cpp",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_find",
       "object": "ribbon_editor_find",
       "workspace": "editor",
       "title": "Find",
-      "short": "Find",
-      "what": "TODO",
+      "short": "Find text in the current document (Ctrl+F).",
+      "what": "Opens the find bar above the editor.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/findbar.cpp",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Matches are highlighted as you type; F3 and Shift+F3 move between them. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+F",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_format",
       "object": "ribbon_editor_format",
       "workspace": "editor",
       "title": "Format",
-      "short": "Format",
-      "what": "TODO",
+      "short": "Format the document, or the selection (Shift+Alt+F).",
+      "what": "Lines up the datafile text: it changes only spaces at the start of a line and between the fields of element rows. With text selected it formats only the selected lines.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/feformat.cpp",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It refuses any result whose tokens differ from the input. The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "when": "Ctrl+K Ctrl+F formats the selection from the keyboard.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Shift+Alt+F",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_forward",
       "object": "ribbon_editor_forward",
       "workspace": "editor",
-      "title": "Fwd",
-      "short": "Fwd",
-      "what": "TODO",
+      "title": "Forward",
+      "short": "Go forward again after Back (Alt+Right).",
+      "what": "Moves the caret forward to the place Back left.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Alt+Right",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_hints",
       "object": "ribbon_editor_hints",
       "workspace": "editor",
       "title": "Hints",
-      "short": "Hints",
-      "what": "TODO",
+      "short": "Session hints; the button is not enabled yet.",
+      "what": "A placeholder for Editor hints.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonGroups",
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The ribbon button is disabled with the tooltip \"Hints arrives in Task 12\" and has no handler. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_math",
       "object": "ribbon_editor_math",
       "workspace": "editor",
       "title": "Math",
-      "short": "Math",
-      "what": "TODO",
+      "short": "Choose how expressions show as typeset math.",
+      "what": "Opens the math view menu: Off, Rendered with raw text at the caret, or Rendered editing.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/mathedit.cpp",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Ctrl+Alt+M turns the math view off, or back on in the last mode. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+Alt+M",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_minimap",
       "object": "ribbon_editor_minimap",
       "workspace": "editor",
       "title": "Minimap",
-      "short": "Minimap",
-      "what": "TODO",
+      "short": "Show or hide the minimap at the right of the editor.",
+      "what": "Turns the minimap, a narrow overview of the whole document, on or off. The choice is remembered.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:setMinimapShown",
+        "gui/ide/minimap.cpp",
+        "gui/user-guide.html#editor"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_new",
       "object": "ribbon_editor_new",
       "workspace": "editor",
       "title": "New",
-      "short": "New",
-      "what": "TODO",
+      "short": "Open a new, untitled document (Ctrl+N).",
+      "what": "Opens an empty, untitled document in a new Editor tab.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This Editor ribbon button creates the tab only; Save asks for a file name. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "shortcut": "Ctrl+N",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_open",
       "object": "ribbon_editor_open",
       "workspace": "editor",
       "title": "Open",
-      "short": "Open",
-      "what": "TODO",
+      "short": "Open a .fe or .cmd file in the Editor (Ctrl+O).",
+      "what": "Opens a datafile (.fe) or script (.cmd) in an Editor tab.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This Editor ribbon button asks for the file. The file is opened as text only; the session model does not change. Nothing is sent to the engine.",
+      "when": "Use Apply afterwards to load the file into the session.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "shortcut": "Ctrl+O",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_quantity",
       "object": "ribbon_editor_quantity",
       "workspace": "editor",
       "title": "Quantity",
-      "short": "Quantity",
-      "what": "TODO",
+      "short": "Insert a named quantity snippet.",
+      "what": "Opens a menu of the quantity snippets; the chosen one is inserted at the caret.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/snippets.cpp",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_redo",
       "object": "ribbon_editor_redo",
       "workspace": "editor",
       "title": "Redo",
-      "short": "Redo",
-      "what": "TODO",
+      "short": "Redo the next edit of this document (Ctrl+Y).",
+      "what": "Redoes the text edit that Undo last removed from the current document.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Editor Redo is the document's own; Ctrl+Shift+Z does the same. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+Y",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_renumber",
       "object": "ribbon_editor_renumber",
       "workspace": "editor",
       "title": "Renumber",
-      "short": "Renumber",
-      "what": "TODO",
+      "short": "Renumber the element section at the caret 1 to N.",
+      "what": "Renumbers the vertices, edges, faces or bodies of the section at the caret as 1 to N, and updates the rows that refer to them.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:renumberSectionAtCaret",
+        "gui/ide/ferename.cpp",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Opens a preview of every change first; Apply in the preview makes one text edit that one Editor Undo removes. With the caret outside an element section, the status bar says so. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_replace",
       "object": "ribbon_editor_replace",
       "workspace": "editor",
       "title": "Replace",
-      "short": "Replace",
-      "what": "TODO",
+      "short": "Find and replace in the current document (Ctrl+H).",
+      "what": "Opens the find bar with its Replace row.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/findbar.cpp",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Replace and Replace all change the text as edits that Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+H",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_run_procedure",
       "object": "ribbon_editor_run_procedure",
       "workspace": "editor",
-      "title": "Run proc",
-      "short": "Run proc",
-      "what": "TODO",
+      "title": "Run procedure",
+      "short": "Run the procedure at the caret in the session (Ctrl+F5).",
+      "what": "Runs the procedure whose definition holds the caret in the session engine.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/programrunner.cpp",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Sends the procedure name as a command. If the session does not hold this text yet, it applies the document first. Disabled with \"put the caret on a procedure line\" when the caret is not in one.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "manual": "../gui/user-guide.html#program",
+      "shortcut": "Ctrl+F5",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_run_selection",
       "object": "ribbon_editor_run_selection",
       "workspace": "editor",
-      "title": "Run sel.",
-      "short": "Run sel.",
-      "what": "TODO",
+      "title": "Run selection",
+      "short": "Run the selection or current line in the session (Ctrl+Enter).",
+      "what": "Sends the selected text, or the caret line, to the session engine as commands.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:runSelection",
+        "gui/ide/programrunner.cpp",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Output appears in the console; an engine error is listed in Problems on the line that failed.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "manual": "../gui/user-guide.html#program",
+      "shortcut": "Ctrl+Enter",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_save",
       "object": "ribbon_editor_save",
       "workspace": "editor",
       "title": "Save",
-      "short": "Save",
-      "what": "TODO",
+      "short": "Save the current document (Ctrl+S).",
+      "what": "Writes the current document to its file, keeping its encoding and newline style byte for byte.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This Editor ribbon button asks for a name when the document is untitled. Disabled while no document is open. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+S",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_save_all",
       "object": "ribbon_editor_save_all",
       "workspace": "editor",
       "title": "Save all",
-      "short": "Save all",
-      "what": "TODO",
+      "short": "Save every open document (Ctrl+Shift+S).",
+      "what": "Writes every open Editor document that has unsaved changes.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This Editor ribbon button reports in the status bar any document it could not save. Disabled while no document is open. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+Shift+S",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_settings",
       "object": "ribbon_editor_settings",
       "workspace": "editor",
       "title": "Settings",
-      "short": "Settings",
-      "what": "TODO",
+      "short": "Editor settings; use the Settings button of the activity bar.",
+      "what": "A placeholder for the Editor settings menu.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonGroups",
+        "gui/ide/editorworkspace.cpp:activate",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The ribbon button is disabled with the tooltip \"Settings arrives in Task 32\". The Settings button in the activity bar opens the menu (Minimap, Split view, Math view, Appearance). Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "editor.ideActivity_Settings"
+      ],
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_snippet",
       "object": "ribbon_editor_snippet",
       "workspace": "editor",
       "title": "Snippet",
-      "short": "Snippet",
-      "what": "TODO",
+      "short": "Insert a snippet from the full list.",
+      "what": "Opens a menu of every snippet; the chosen one is inserted at the caret.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/snippets.cpp",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A snippet has stops you move between with Tab; Esc leaves it. The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_split",
       "object": "ribbon_editor_split",
       "workspace": "editor",
       "title": "Split",
-      "short": "Split",
-      "what": "TODO",
+      "short": "Show the document in a second pane beside the first.",
+      "what": "Turns the split view on or off. The second pane shows the same document, so edits in one appear in the other.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:setSplit",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine. Disabled while no document is open.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_stop",
       "object": "ribbon_editor_stop",
       "workspace": "editor",
       "title": "Stop",
-      "short": "Stop",
-      "what": "TODO",
+      "short": "Stop the running engine command.",
+      "what": "Stops the command the engine is running, as Stop in Evolve does.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#program"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Sends a cancel request; the engine stops at its next safe point.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.stop"
+      ],
+      "manual": "../gui/user-guide.html#program",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_symbol",
       "object": "ribbon_editor_symbol",
       "workspace": "editor",
       "title": "Symbol",
-      "short": "Symbol",
-      "what": "TODO",
+      "short": "Go to a symbol in this file (Ctrl+Shift+O); button not enabled yet.",
+      "what": "Meant to open Go to anything listing the named symbols of the current file.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonGroups",
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/ide/editorworkspace.cpp:editorCommands",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The ribbon button is still disabled with the tooltip \"Symbol arrives in Task 19\". Ctrl+Shift+O opens the same list. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+Shift+O",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_undo",
       "object": "ribbon_editor_undo",
       "workspace": "editor",
       "title": "Undo",
-      "short": "Undo",
-      "what": "TODO",
+      "short": "Undo the last edit of this document (Ctrl+Z).",
+      "what": "Undoes the last text edit of the current document.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:ribbonAction",
+        "gui/user-guide.html#editor"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Editor Undo is the document's own. It does not undo the simulation or the Design workspace. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#editor",
+      "shortcut": "Ctrl+Z",
+      "since": "D-258"
     },
     {
       "id": "editor.ribbon_editor_validate",
       "object": "ribbon_editor_validate",
       "workspace": "editor",
       "title": "Validate",
-      "short": "Validate",
-      "what": "TODO",
+      "short": "Check the document in a throwaway preview engine (Ctrl+Shift+V).",
+      "what": "Loads the document's bytes in a disposable preview engine and lists what that engine reports in Problems.",
       "sources": [
-        "TODO"
+        "gui/ide/editorworkspace.cpp:validateNow",
+        "gui/user-guide.html#author"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It never loads the session. Validate also runs 1.2 s after you stop typing. Disabled while no document is open.",
+      "when": "Use before Apply to see engine errors and warnings without touching the live model.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "shortcut": "Ctrl+Shift+V",
+      "since": "D-258"
     },
     {
       "id": "editor.tabs",
       "object": "ideTabs",
       "workspace": "editor",
       "title": "Documents",
-      "short": "The open source documents.",
-      "what": "TODO",
+      "short": "Tabs of the open Editor documents.",
+      "what": "One tab per open document; the close button on a tab closes it.",
       "sources": [
-        "TODO"
-      ]
+        "gui/ide/editorworkspace.cpp:buildCentre",
+        "gui/user-guide.html#author"
+      ],
+      "how": "Closing a document with unsaved changes asks first. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#author",
+      "since": "D-258"
     },
     {
       "id": "research.researchApprove",
       "object": "researchApprove",
       "workspace": "research",
       "title": "Approve selected review",
-      "short": "Approve selected review",
-      "what": "TODO",
+      "short": "Record your approval of the selected review gate.",
+      "what": "Records your identity and the UTC time as the review of the selected target.",
       "sources": [
-        "TODO"
+        "gui/researchpanel.cpp:approveReview",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Only targets with a review gate accept it; numerical status still comes from recorded evidence. It writes research.json. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.researchFilter",
       "object": "researchFilter",
       "workspace": "research",
-      "title": "researchFilter",
-      "short": "researchFilter",
-      "what": "TODO",
+      "title": "Tool filter",
+      "short": "Show all targets, or only Evolver or MATLAB ones.",
+      "what": "Filters the scoreboard by the tool of each target: All, Evolver or MATLAB.",
       "sources": [
-        "TODO"
+        "gui/researchpanel.cpp:researchFilter",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "select"
+      "act": "select",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.researchLedger",
       "object": "researchLedger",
       "workspace": "research",
       "title": "Open ledger",
-      "short": "Open ledger",
-      "what": "TODO",
+      "short": "Open the project's run index (runs/ledger.csv).",
+      "what": "Opens runs/ledger.csv, the index of recorded runs, in its system program.",
       "sources": [
-        "TODO"
+        "gui/researchpanel.cpp:researchLedger",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.researchRun",
       "object": "researchRun",
       "workspace": "research",
       "title": "Run selected with agent",
-      "short": "Run selected with agent",
-      "what": "TODO",
+      "short": "Copy a work prompt for the selected target to the agent.",
+      "what": "Copies a prompt for the selected research target to the clipboard and shows it in the Agent dock.",
       "sources": [
-        "TODO"
+        "gui/researchpanel.cpp:runSelected",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Send the prompt to your agent to begin. Nothing is sent to the engine or the agent by this button.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "agent.dock"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.researchSaveDiscrepancy",
       "object": "researchSaveDiscrepancy",
       "workspace": "research",
       "title": "Save discrepancy status",
-      "short": "Save discrepancy status",
-      "what": "TODO",
+      "short": "Save the edited status of the selected discrepancy.",
+      "what": "Saves the status you typed in the selected Discrepancies row to the project file.",
       "sources": [
-        "TODO"
+        "gui/researchpanel.cpp:saveDiscrepancy",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Edit the Status cell first, then choose this. It writes research.json. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonCollapsed_RESEARCH_AGENT",
       "object": "ribbonCollapsed_RESEARCH_AGENT",
       "workspace": "research",
-      "title": "AGENT",
-      "short": "AGENT",
-      "what": "TODO",
+      "title": "RESEARCH > AGENT",
+      "short": "Menu of the AGENT group, folded for a narrow window.",
+      "what": "The AGENT group of the RESEARCH task: Connect an agent and the Agent dock.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonCollapsed_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow; it opens a menu with the group's tools. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonCollapsed_RESEARCH_PROJECT",
       "object": "ribbonCollapsed_RESEARCH_PROJECT",
       "workspace": "research",
-      "title": "PROJECT",
-      "short": "PROJECT",
-      "what": "TODO",
+      "title": "RESEARCH > PROJECT",
+      "short": "Menu of the PROJECT group, folded for a narrow window.",
+      "what": "The PROJECT group of the RESEARCH task: New, Open and Manifest.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonCollapsed_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow; it opens a menu with the group's tools. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonCollapsed_RESEARCH_REPLICATION",
       "object": "ribbonCollapsed_RESEARCH_REPLICATION",
       "workspace": "research",
-      "title": "REPLICATION",
-      "short": "REPLICATION",
-      "what": "TODO",
+      "title": "RESEARCH > REPLICATION",
+      "short": "Menu of the REPLICATION group, folded for a narrow window.",
+      "what": "The REPLICATION group of the RESEARCH task: Scoreboard, Figures and Discrepancies.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonCollapsed_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow; it opens a menu with the group's tools. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonCollapsed_RESEARCH_REPORT",
       "object": "ribbonCollapsed_RESEARCH_REPORT",
       "workspace": "research",
-      "title": "REPORT",
-      "short": "REPORT",
-      "what": "TODO",
+      "title": "RESEARCH > REPORT",
+      "short": "Menu of the REPORT group, folded for a narrow window.",
+      "what": "The REPORT group of the RESEARCH task: Build report.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonCollapsed_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Shown in place of the group when the window is too narrow; it opens a menu with the group's tools. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonGroupLabel_RESEARCH_AGENT",
       "object": "ribbonGroupLabel_RESEARCH_AGENT",
       "workspace": "research",
-      "title": "AGENT",
-      "short": "AGENT",
-      "what": "TODO",
+      "title": "RESEARCH > AGENT",
+      "short": "Menu of the AGENT group's tools.",
+      "what": "The AGENT group of the RESEARCH task: Connect an agent and the Agent dock.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonGroupLabel_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The group caption opens a menu with the same tools as the buttons above it. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonGroupLabel_RESEARCH_PROJECT",
       "object": "ribbonGroupLabel_RESEARCH_PROJECT",
       "workspace": "research",
-      "title": "PROJECT",
-      "short": "PROJECT",
-      "what": "TODO",
+      "title": "RESEARCH > PROJECT",
+      "short": "Menu of the PROJECT group's tools.",
+      "what": "The PROJECT group of the RESEARCH task: New, Open and Manifest.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonGroupLabel_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The group caption opens a menu with the same tools as the buttons above it. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonGroupLabel_RESEARCH_REPLICATION",
       "object": "ribbonGroupLabel_RESEARCH_REPLICATION",
       "workspace": "research",
-      "title": "REPLICATION",
-      "short": "REPLICATION",
-      "what": "TODO",
+      "title": "RESEARCH > REPLICATION",
+      "short": "Menu of the REPLICATION group's tools.",
+      "what": "The REPLICATION group of the RESEARCH task: Scoreboard, Figures and Discrepancies.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonGroupLabel_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The group caption opens a menu with the same tools as the buttons above it. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbonGroupLabel_RESEARCH_REPORT",
       "object": "ribbonGroupLabel_RESEARCH_REPORT",
       "workspace": "research",
-      "title": "REPORT",
-      "short": "REPORT",
-      "what": "TODO",
+      "title": "RESEARCH > REPORT",
+      "short": "Menu of the REPORT group's tools.",
+      "what": "The REPORT group of the RESEARCH task: Build report.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbonGroupLabel_",
+        "gui/actions.cpp:research.",
+        "gui/user-guide.html#research-workspace"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The group caption opens a menu with the same tools as the buttons above it. Opening the menu sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbon_research_discrepancies",
       "object": "ribbon_research_discrepancies",
       "workspace": "research",
       "title": "Discrepancies",
-      "short": "Discrepancies",
-      "what": "TODO",
+      "short": "Go to the discrepancy list of the project.",
+      "what": "Moves the focus to the project's discrepancy list, where a discrepancy status can be edited and saved.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/user-guide.html#research-workspace",
+        "gui/researchpanel.cpp"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This RESEARCH ribbon button runs Discrepancies. Focus only; Save discrepancy status writes the change. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "research.discrepancies"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbon_research_figures",
       "object": "ribbon_research_figures",
       "workspace": "research",
       "title": "Figures",
-      "short": "Figures",
-      "what": "TODO",
+      "short": "Review the selected target's figures and trace approval.",
+      "what": "Opens the Figures panel for the selected target: its published crop, trace overlay and replication image.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/user-guide.html#research-workspace",
+        "gui/researchpanel.cpp"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This RESEARCH ribbon button runs Figures. Approve trace records your user name, UTC time and file hashes; Reject clears the approval. Nothing is sent to the engine.",
+      "when": "Select a scoreboard target first.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "research.figures"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbon_research_manifest",
       "object": "ribbon_research_manifest",
       "workspace": "research",
       "title": "Manifest",
-      "short": "Manifest",
-      "what": "TODO",
+      "short": "Open the project file research.json in its system editor.",
+      "what": "Opens the open project's research.json in the system editor.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/user-guide.html#research-workspace",
+        "gui/researchpanel.cpp"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This RESEARCH ribbon button runs Manifest. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "research.manifest"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbon_research_new",
       "object": "ribbon_research_new",
       "workspace": "research",
-      "title": "New",
-      "short": "New",
-      "what": "TODO",
+      "title": "New project",
+      "short": "Create a research project in an empty folder.",
+      "what": "Creates a research project (research.json) in an empty folder you choose and opens it.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/user-guide.html#research-workspace",
+        "gui/researchpanel.cpp"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This RESEARCH ribbon button runs New project. Uses the same project_create tool as MCP. A folder that is not empty is refused. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "research.new"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbon_research_open",
       "object": "ribbon_research_open",
       "workspace": "research",
-      "title": "Open",
-      "short": "Open",
-      "what": "TODO",
+      "title": "Open project",
+      "short": "Open a research project folder.",
+      "what": "Opens a folder containing research.json and shows its scoreboard.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/user-guide.html#research-workspace",
+        "gui/researchpanel.cpp"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This RESEARCH ribbon button runs Open project. Nothing is sent to the engine. The dock reloads changes made by agents or other tools.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "research.open"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbon_research_report",
       "object": "ribbon_research_report",
       "workspace": "research",
       "title": "Build report",
-      "short": "Build report",
-      "what": "TODO",
+      "short": "Build the shared research report.",
+      "what": "Builds reports/replication.md for the open project with the same report_build tool as MCP.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/user-guide.html#research-workspace",
+        "gui/researchpanel.cpp"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This RESEARCH ribbon button runs Build report. Asks before replacing an existing report. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "research.report"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "research.ribbon_research_workspace",
       "object": "ribbon_research_workspace",
       "workspace": "research",
       "title": "Scoreboard",
-      "short": "Scoreboard",
-      "what": "TODO",
+      "short": "Show the scoreboard of targets, results, gates and status.",
+      "what": "Shows the research scoreboard: published references, recorded results, gates and status, filtered by Evolver or MATLAB.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/user-guide.html#research-workspace",
+        "gui/researchpanel.cpp"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "This RESEARCH ribbon button runs Scoreboard. Nothing is sent to the engine. Run selected with agent copies a prompt for the selected target to the Agent dock.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "research.workspace"
+      ],
+      "manual": "../gui/user-guide.html#research-workspace",
+      "since": "D-258"
     },
     {
       "id": "agent.pause",
       "object": "agent.pause",
       "workspace": "global",
       "title": "Pause agent",
-      "short": "Control the attached agent from the Agent dock.",
-      "what": "TODO",
+      "short": "Pause or resume the attached agent's new calls.",
+      "what": "Pauses the attached agent, or resumes it when paused.",
       "sources": [
-        "TODO"
+        "gui/agentdock.cpp:agent.pause",
+        "gui/actions.cpp:agent.pause",
+        "gui/user-guide.html#agent-dock"
       ],
       "manual": "../gui/user-guide.html#agent-dock",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Pause queues new agent calls until Resume; cancellation calls stay available. Disabled with \"No agent is attached\" while none is. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-258"
     },
     {
       "id": "agent.revoke",
       "object": "agent.revoke",
       "workspace": "global",
       "title": "Revoke agent",
-      "short": "Control the attached agent from the Agent dock.",
-      "what": "TODO",
+      "short": "Disconnect the agent and stop listening for clients.",
+      "what": "Revokes the agent's access to this window.",
       "sources": [
-        "TODO"
+        "gui/agentdock.cpp:agent.revoke",
+        "gui/actions.cpp:agent.revoke",
+        "gui/user-guide.html#agent-dock"
       ],
       "manual": "../gui/user-guide.html#agent-dock",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Disconnects the client, removes discovery and cancels agent work. The user engine stays open. Disabled while Automation is not listening.",
+      "when": "Use to end an agent session at once. Enable attachment again in Preferences > Automation to allow a new one.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-258"
     },
     {
       "id": "agent.stop",
       "object": "agent.stop",
       "workspace": "global",
       "title": "Stop agent job",
-      "short": "Control the attached agent from the Agent dock.",
-      "what": "TODO",
+      "short": "Cancel the agent's newest unfinished job.",
+      "what": "Stops the agent job submitted last that has not finished.",
       "sources": [
-        "TODO"
+        "gui/agentdock.cpp:agent.stop",
+        "gui/actions.cpp:agent.stop",
+        "gui/user-guide.html#agent-dock"
       ],
       "manual": "../gui/user-guide.html#agent-dock",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Cancels the most recently submitted unfinished agent job. Disabled while no agent is attached or it has no running job.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-258"
     },
     {
       "id": "automation.preferences",
       "object": "automation.preferences",
       "workspace": "global",
       "title": "Automation",
-      "short": "Configure agent attachment, consent and project budgets.",
-      "what": "TODO",
+      "short": "Enable agent attachment and set its folders and limits.",
+      "what": "Opens Preferences > Automation: attachment on or off (off by default), project folders, and private-engine, job-hour, disk and sweep-point limits.",
       "sources": [
-        "TODO"
+        "gui/actionshell.cpp:automation.preferences",
+        "gui/actions.cpp:automation.preferences",
+        "gui/user-guide.html#automation"
       ],
       "manual": "../gui/user-guide.html#automation",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The first project folder is writable and the others read-only. An agent cannot change these preferences through MCP. Nothing is sent to the engine.",
+      "when": "Use before connecting an agent to this window, or to revoke access by turning attachment off.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-258"
     },
     {
       "id": "global./shortcut",
       "object": "/shortcut",
       "workspace": "global",
-      "title": "/shortcut",
-      "short": "/shortcut",
-      "what": "TODO",
+      "title": "Scroll console to end",
+      "short": "Ctrl+End jumps the console to its last line.",
+      "what": "Scrolls the console to its newest output, wherever the focus is in the console.",
       "sources": [
-        "TODO"
+        "gui/feedback.cpp",
+        "gui/user-guide.html#appearance"
       ],
       "shortcut": "Ctrl+End",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#appearance",
+      "since": "D-258"
     },
     {
       "id": "global.ScrollLeftButton",
       "object": "ScrollLeftButton",
       "workspace": "global",
-      "title": "Scroll Left",
-      "short": "Scroll Left",
-      "what": "TODO",
+      "title": "Scroll tabs left",
+      "short": "Show more tabs to the left.",
+      "what": "The arrow at the end of a tab row that has more tabs than fit; it scrolls the tabs to the left.",
       "sources": [
-        "TODO"
+        "gui/verify_visualfixes.cpp",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "global.ScrollRightButton",
       "object": "ScrollRightButton",
       "workspace": "global",
-      "title": "Scroll Right",
-      "short": "Scroll Right",
-      "what": "TODO",
+      "title": "Scroll tabs right",
+      "short": "Show more tabs to the right.",
+      "what": "The arrow at the end of a tab row that has more tabs than fit; it scrolls the tabs to the right.",
       "sources": [
-        "TODO"
+        "gui/verify_visualfixes.cpp",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "global.actionSearchAction",
       "object": "actionSearchAction",
       "workspace": "global",
       "title": "Search actions",
-      "short": "Search actions",
-      "what": "TODO",
+      "short": "Find an operation by name, command or keyword (Ctrl+Shift+A).",
+      "what": "Opens action search, a list of every operation you can filter by name, command or keyword.",
       "sources": [
-        "TODO"
+        "gui/actionshell.cpp:actionSearchAction",
+        "gui/user-guide.html#workspaces"
       ],
       "shortcut": "Ctrl+Shift+A",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Choosing an operation runs it, or opens its form when it needs values. Opening the search sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "search.actions"
+      ],
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "global.actionSearchField",
       "object": "actionSearchField",
       "workspace": "global",
-      "title": "Search actions",
-      "short": "Search actions",
-      "what": "TODO",
+      "title": "Search actions field",
+      "short": "Find an operation by name, command or keyword (Ctrl+Shift+A).",
+      "what": "The Search actions field on the Evolve toolbar.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:actionSearchField",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It opens action search. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "search.actions"
+      ],
+      "manual": "../gui/user-guide.html#workspaces",
+      "shortcut": "Ctrl+Shift+A",
+      "since": "D-258"
     },
     {
       "id": "global.agentChip",
       "object": "agentChip",
       "workspace": "global",
-      "title": "Agent · None · disconnected",
-      "short": "Agent · None · disconnected",
-      "what": "TODO",
+      "title": "Agent chip",
+      "short": "Agent status: client and state; click to open the Agent dock.",
+      "what": "Shows the attached agent client (or None) and its status, at the right of the menu bar.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:agentChip",
+        "gui/agentdock.cpp:buildAgentDock",
+        "gui/user-guide.html#agent-dock"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Clicking it opens the Agent dock. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "agent.dock"
+      ],
+      "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
     },
     {
       "id": "global.agentDock",
       "object": "agentDock",
       "workspace": "global",
-      "title": "Agent",
-      "short": "Agent",
-      "what": "TODO",
+      "title": "Agent dock",
+      "short": "Consent, budgets, questions and recent calls of the attached agent.",
+      "what": "Shows the consented client, project, engine, job-hour and disk budgets, pending questions and the latest 500 completed calls.",
       "sources": [
-        "TODO"
-      ]
+        "gui/agentdock.cpp:buildAgentDock",
+        "gui/user-guide.html#agent-dock"
+      ],
+      "how": "Accept, Decline or Cancel answers a question. Pause, Stop job and Revoke are at the bottom. Showing it sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "agent.dock"
+      ],
+      "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
     },
     {
       "id": "global.agentPause",
       "object": "agentPause",
       "workspace": "global",
       "title": "Pause",
-      "short": "Pause",
-      "what": "TODO",
+      "short": "Pause or resume the attached agent's new calls.",
+      "what": "The Agent dock button for Pause agent; it reads Resume while paused.",
       "sources": [
-        "TODO"
+        "gui/agentdock.cpp:agentPause",
+        "gui/user-guide.html#agent-dock"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Pause queues new agent calls until Resume; cancellation calls stay available. Disabled with \"No agent is attached\" while none is. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "agent.pause"
+      ],
+      "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
     },
     {
       "id": "global.agentRevoke",
       "object": "agentRevoke",
       "workspace": "global",
       "title": "Revoke",
-      "short": "Revoke",
-      "what": "TODO",
+      "short": "Disconnect the agent and stop listening for clients.",
+      "what": "The Agent dock button for Revoke agent.",
       "sources": [
-        "TODO"
+        "gui/agentdock.cpp:agentRevoke",
+        "gui/user-guide.html#agent-dock"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Disconnects the client, removes discovery and cancels agent work. The user engine stays open. Disabled while Automation is not listening.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "agent.revoke"
+      ],
+      "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
     },
     {
       "id": "global.agentStop",
       "object": "agentStop",
       "workspace": "global",
       "title": "Stop job",
-      "short": "Stop job",
-      "what": "TODO",
+      "short": "Cancel the agent's newest unfinished job.",
+      "what": "The Agent dock button for Stop agent job.",
       "sources": [
-        "TODO"
+        "gui/agentdock.cpp:agentStop",
+        "gui/user-guide.html#agent-dock"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Cancels the most recently submitted unfinished agent job. Disabled while no agent is attached or it has no running job.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "agent.stop"
+      ],
+      "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
     },
     {
       "id": "global.aiKeyAction",
       "object": "aiKeyAction",
       "workspace": "global",
       "title": "AI help key",
-      "short": "AI help key",
-      "what": "TODO",
+      "short": "Set the Gemini API key used by help <question>.",
+      "what": "Sets the Google Gemini API key that the console's help <question> uses.",
       "sources": [
-        "TODO"
+        "gui/session.cpp:aiKeyAction",
+        "gui/user-guide.html#console"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The key is stored in your user settings; the GEMINI_API_KEY environment variable also works. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#console",
+      "since": "D-258"
     },
     {
       "id": "global.appearancePreferencesAction",
       "object": "appearancePreferencesAction",
       "workspace": "global",
       "title": "Appearance",
-      "short": "Appearance",
-      "what": "TODO",
+      "short": "Set interface motion: System default, Full, Reduced or Off.",
+      "what": "Opens Preferences > Appearance, which sets Interface motion.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:appearancePreferencesAction",
+        "gui/user-guide.html#appearance"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Full animates selection marks, panels and the camera; Reduced keeps short fades; Off makes every change at once. The setting is saved for your account. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#appearance",
+      "since": "D-258"
     },
     {
       "id": "global.browserCollapse",
       "object": "browserCollapse",
       "workspace": "global",
       "title": "Collapse Browser",
-      "short": "Collapse Browser",
-      "what": "TODO",
+      "short": "Fold or unfold the Design Browser.",
+      "what": "Collapses the Browser overlay of the Design workspace to its header, or expands it again.",
       "sources": [
-        "TODO"
+        "gui/fluid/browseroverlay.cpp:browserCollapse",
+        "gui/user-guide.html#fluid-design"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "While folded the same button reads Expand Browser. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
     },
     {
       "id": "global.exitAction",
       "object": "exitAction",
       "workspace": "global",
       "title": "Exit",
-      "short": "Exit",
-      "what": "TODO",
+      "short": "Close the window and end the engine.",
+      "what": "Closes the application.",
       "sources": [
-        "TODO"
+        "gui/session.cpp:exitAction",
+        "gui/user-guide.html#start"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Asks before unsaved documents are lost, then ends the engine with its own quit and closes the window.",
+      "effects": [
+        "mesh"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#start",
+      "since": "D-258"
     },
     {
       "id": "global.helpInfoLabel",
       "object": "helpInfoLabel",
       "workspace": "global",
-      "title": "Surface Evolver desktop - Evolve, Editor and Design workspaces",
-      "short": "Surface Evolver desktop - Evolve, Editor and Design workspaces",
-      "what": "TODO",
+      "title": "About this window",
+      "short": "Names the desktop app and its workspaces; not a command.",
+      "what": "A disabled Help menu row that names the application and its Evolve, Editor and Design workspaces.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:helpInfoLabel",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It does nothing when chosen. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "global.noticeHistoryButton",
       "object": "noticeHistoryButton",
       "workspace": "global",
       "title": "Notices",
-      "short": "Notices",
-      "what": "TODO",
+      "short": "List the last 20 notices.",
+      "what": "The status bar button that lists the last 20 notices shown at the lower right of the viewport.",
       "sources": [
-        "TODO"
+        "gui/feedback.cpp:noticeHistoryButton",
+        "gui/user-guide.html#appearance"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Opens a menu. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#appearance",
+      "since": "D-258"
     },
     {
       "id": "global.propertiesCollapse",
       "object": "propertiesCollapse",
       "workspace": "global",
       "title": "Collapse Properties",
-      "short": "Collapse Properties",
-      "what": "TODO",
+      "short": "Fold the Design Properties dock to a narrow rail.",
+      "what": "Collapses the Properties dock of the Design workspace to a narrow rail at the right edge.",
       "sources": [
-        "TODO"
+        "gui/fluid/designworkspace.cpp:propertiesCollapse",
+        "gui/user-guide.html#fluid-design"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The PROPERTIES rail brings it back. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.propertiesExpand"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
     },
     {
       "id": "global.propertiesExpand",
       "object": "propertiesExpand",
       "workspace": "global",
-      "title": "PROPERTIES",
-      "short": "PROPERTIES",
-      "what": "TODO",
+      "title": "Expand Properties",
+      "short": "Open the folded Design Properties dock again.",
+      "what": "The vertical PROPERTIES rail shown while the Properties dock is collapsed.",
       "sources": [
-        "TODO"
+        "gui/fluid/designworkspace.cpp:propertiesExpand",
+        "gui/user-guide.html#fluid-design"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Clicking it expands the dock. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.propertiesCollapse"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
     },
     {
       "id": "global.resetLayoutAction",
       "object": "resetLayoutAction",
       "workspace": "global",
       "title": "Reset layout",
-      "short": "Reset layout",
-      "what": "TODO",
+      "short": "Put the panels back in their default places (Ctrl+Alt+L).",
+      "what": "Restores the default arrangement and sizes of the window's panels.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:resetLayoutAction",
+        "gui/user-guide.html#workspaces"
       ],
       "shortcut": "Ctrl+Alt+L",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "global.ribbon_agent_dock",
       "object": "ribbon_agent_dock",
       "workspace": "global",
       "title": "Agent",
-      "short": "Agent",
-      "what": "TODO",
+      "short": "Open the Agent dock.",
+      "what": "This RESEARCH ribbon button opens the Agent dock.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/actions.cpp:agent.dock",
+        "gui/user-guide.html#agent-dock"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Showing it sends nothing to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "agent.dock"
+      ],
+      "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
     },
     {
       "id": "global.ribbon_help_connect_agent",
       "object": "ribbon_help_connect_agent",
       "workspace": "global",
       "title": "Connect an agent",
-      "short": "Connect an agent",
-      "what": "TODO",
+      "short": "Show how to connect an MCP agent to this installation.",
+      "what": "This RESEARCH ribbon button shows the server, engine and project paths and a Claude Desktop configuration to copy into the client.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:ribbon_",
+        "gui/researchpanel.cpp:help.connect_agent",
+        "gui/user-guide.html#connect-agent"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Test connection starts the selected server with --version and shows its versions. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "help.connect_agent"
+      ],
+      "manual": "../gui/user-guide.html#connect-agent",
+      "since": "D-258"
     },
     {
       "id": "global.ribbon_redo",
       "object": "ribbon_redo",
       "workspace": "global",
       "title": "Design redo",
-      "short": "Design redo",
-      "what": "TODO",
+      "short": "Redo the next Design edit (quick-access button).",
+      "what": "The quick-access Redo button of the Design ribbon. It runs Design redo.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:quickActions",
+        "gui/user-guide.html#fluid-design"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Design Redo never changes the engine model. Nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.redo"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
     },
     {
       "id": "global.ribbon_save",
       "object": "ribbon_save",
       "workspace": "global",
       "title": "Save design",
-      "short": "Save design",
-      "what": "TODO",
+      "short": "Save the Design document (quick-access button).",
+      "what": "The quick-access Save button at the left of the Design ribbon. It runs Save design.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:quickActions",
+        "gui/actions.cpp:design.save",
+        "gui/user-guide.html#fluid-design"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Writes the design file. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "design.save"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
     },
     {
       "id": "global.ribbon_undo",
       "object": "ribbon_undo",
       "workspace": "global",
       "title": "Design undo",
-      "short": "Design undo",
-      "what": "TODO",
+      "short": "Undo the last Design edit (quick-access button).",
+      "what": "The quick-access Undo button of the Design ribbon. It runs Design undo.",
       "sources": [
-        "TODO"
+        "gui/ribbon.cpp:quickActions",
+        "gui/user-guide.html#fluid-design"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Design Undo never changes the engine model. Nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.undo"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
     },
     {
       "id": "global.themeScheme0",
       "object": "themeScheme0",
       "workspace": "global",
-      "title": "System",
-      "short": "System",
-      "what": "TODO",
+      "title": "Theme: System",
+      "short": "System colour scheme for the whole window.",
+      "what": "Preferences > Theme > System: the window follows the operating system's light or dark setting.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:themeScheme",
+        "gui/user-guide.html#appearance"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The window crossfades to the new scheme and the choice is saved. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#appearance",
+      "since": "D-258"
     },
     {
       "id": "global.themeScheme1",
       "object": "themeScheme1",
       "workspace": "global",
-      "title": "Dark",
-      "short": "Dark",
-      "what": "TODO",
+      "title": "Theme: Dark",
+      "short": "Dark colour scheme for the whole window.",
+      "what": "Preferences > Theme > Dark: the window uses the dark colour scheme.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:themeScheme",
+        "gui/user-guide.html#appearance"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The window crossfades to the new scheme and the choice is saved. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#appearance",
+      "since": "D-258"
     },
     {
       "id": "global.themeScheme2",
       "object": "themeScheme2",
       "workspace": "global",
-      "title": "Light",
-      "short": "Light",
-      "what": "TODO",
+      "title": "Theme: Light",
+      "short": "Light colour scheme for the whole window.",
+      "what": "Preferences > Theme > Light: the window uses the light colour scheme.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:themeScheme",
+        "gui/user-guide.html#appearance"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The window crossfades to the new scheme and the choice is saved. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#appearance",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialAuthorCatalog",
       "object": "tutorialAuthorCatalog",
       "workspace": "global",
       "title": "Author catalog",
-      "short": "Author catalog",
-      "what": "TODO",
+      "short": "List the controls, events and checks a lesson may use.",
+      "what": "Help > Tutorials > Author catalog: lists the controls, events and checks a lesson may use.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialAuthorCatalog",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialBack",
       "object": "tutorialBack",
       "workspace": "global",
       "title": "Back",
-      "short": "Back",
-      "what": "TODO",
+      "short": "Review an earlier step without repeating it.",
+      "what": "Shows the previous step for review. Nothing you did is undone.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialBack",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCardBack",
       "object": "tutorialCardBack",
       "workspace": "global",
       "title": "Back",
-      "short": "Back",
-      "what": "TODO",
+      "short": "Review an earlier step, or the previous tour stop.",
+      "what": "The coach card's Back: in a tour it goes one stop back, otherwise it shows the previous step for review.",
       "sources": [
-        "TODO"
+        "gui/tutorial/card.cpp:tutorialCardBack",
+        "gui/tutorial/playercard.cpp",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCardHelp0",
       "object": "tutorialCardHelp0",
       "workspace": "global",
-      "title": "tutorialCardHelp0",
-      "short": "tutorialCardHelp0",
-      "what": "TODO",
+      "title": "Card help 1",
+      "short": "Help stage: Hint, Manual, Show me or Show solution.",
+      "what": "One of up to three help buttons in the card footer. In order they offer Hint (or Another hint), Manual, Show me, Check again, and Show solution or Reveal answer.",
       "sources": [
-        "TODO"
+        "gui/tutorial/card.cpp:tutorialCardHelp",
+        "gui/tutorial/playercard.cpp",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Using a help stage marks the step as done with help in the closing recap. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCardHelp1",
       "object": "tutorialCardHelp1",
       "workspace": "global",
-      "title": "tutorialCardHelp1",
-      "short": "tutorialCardHelp1",
-      "what": "TODO",
+      "title": "Card help 2",
+      "short": "Help stage: Hint, Manual, Show me or Show solution.",
+      "what": "One of up to three help buttons in the card footer. In order they offer Hint (or Another hint), Manual, Show me, Check again, and Show solution or Reveal answer.",
       "sources": [
-        "TODO"
+        "gui/tutorial/card.cpp:tutorialCardHelp",
+        "gui/tutorial/playercard.cpp",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Using a help stage marks the step as done with help in the closing recap. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCardHelp2",
       "object": "tutorialCardHelp2",
       "workspace": "global",
-      "title": "tutorialCardHelp2",
-      "short": "tutorialCardHelp2",
-      "what": "TODO",
+      "title": "Card help 3",
+      "short": "Help stage: Hint, Manual, Show me or Show solution.",
+      "what": "One of up to three help buttons in the card footer. In order they offer Hint (or Another hint), Manual, Show me, Check again, and Show solution or Reveal answer.",
       "sources": [
-        "TODO"
+        "gui/tutorial/card.cpp:tutorialCardHelp",
+        "gui/tutorial/playercard.cpp",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Using a help stage marks the step as done with help in the closing recap. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCardMap",
       "object": "tutorialCardMap",
       "workspace": "global",
-      "title": "☰",
-      "short": "☰",
-      "what": "TODO",
+      "title": "Lesson map",
+      "short": "Open the lesson map.",
+      "what": "Opens the lesson map, which lists the steps by workspace and opens any earlier one for review.",
       "sources": [
-        "TODO"
+        "gui/tutorial/card.cpp:tutorialCardMap",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCardPause",
       "object": "tutorialCardPause",
       "workspace": "global",
-      "title": "❚❚",
-      "short": "❚❚",
-      "what": "TODO",
+      "title": "Pause",
+      "short": "Shrink the card to a pill and pause the lesson (Esc).",
+      "what": "Pauses the lesson and shrinks the coach card to a pill in the lower right corner with Resume.",
       "sources": [
-        "TODO"
+        "gui/tutorial/card.cpp:tutorialCardPause",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "shortcut": "Esc",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCardPrimary",
       "object": "tutorialCardPrimary",
       "workspace": "global",
-      "title": "tutorialCardPrimary",
-      "short": "tutorialCardPrimary",
-      "what": "TODO",
+      "title": "Card main action",
+      "short": "The coach card's main button: Start, Next, Check answer and so on.",
+      "what": "The filled button of the coach card. Its text names what it does on this step, such as Start, Next, Check answer, Record prediction, Go to a workspace or Finish.",
       "sources": [
-        "TODO"
+        "gui/tutorial/card.cpp:tutorialCardPrimary",
+        "gui/tutorial/playercard.cpp",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Enter in the card presses it. It never presses a control of the lesson for you. As Start or Open the practice model it loads the lesson's practice model into the session; a check uses a disposable engine.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialCheck",
       "object": "tutorialCheck",
       "workspace": "global",
       "title": "Check answer",
-      "short": "Check answer",
-      "what": "TODO",
+      "short": "Check the blanks of the Editor exercise.",
+      "what": "Checks the blanks of the practice datafile. Empty blanks are named first, then answers that are not right yet.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialCheck",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Some answers are checked by loading your text in a separate, disposable engine; the live model never changes. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialContextButton",
       "object": "tutorialContextButton",
       "workspace": "global",
-      "title": "tutorialContextButton",
-      "short": "tutorialContextButton",
-      "what": "TODO",
+      "title": "Context action",
+      "short": "Show target, open a workspace or a practice copy.",
+      "what": "Shown when the step cannot go on as things are. Its text says what it does: Show target, Open a workspace, Open the practice model, Open a fresh practice copy or Return to the current step.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialContextButton",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Opening a practice model loads it into the session; the other choices change only the view.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialContinue",
       "object": "tutorialContinue",
       "workspace": "global",
       "title": "Continue",
-      "short": "Continue",
-      "what": "TODO",
+      "short": "Finish a reading step and go to the next step.",
+      "what": "Moves on from a reading step to the next step of the lesson.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialContinue",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialDock",
       "object": "tutorialDock",
       "workspace": "global",
-      "title": "Tutorial",
-      "short": "Tutorial",
-      "what": "TODO",
+      "title": "Tutorial panel",
+      "short": "The lesson shown in a dock instead of the coach card.",
+      "what": "The Tutorial dock: the lesson's step, instruction, explanations and controls.",
       "sources": [
-        "TODO"
-      ]
+        "gui/tutorial/player.cpp:tutorialDock",
+        "gui/user-guide.html#tutorials"
+      ],
+      "how": "Window > Tutorial panel shows it. Every control of the window stays usable. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialExit",
       "object": "tutorialExit",
       "workspace": "global",
       "title": "Exit",
-      "short": "Exit",
-      "what": "TODO",
+      "short": "Close the lesson; it keeps your place.",
+      "what": "Closes the lesson. Reopening it offers Resume at the saved step.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialExit",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialFocusShortcut",
       "object": "tutorialFocusShortcut",
       "workspace": "global",
-      "title": "tutorialFocusShortcut",
-      "short": "tutorialFocusShortcut",
-      "what": "TODO",
+      "title": "Focus tutorial",
+      "short": "Ctrl+Alt+T moves the focus into the coach card or panel.",
+      "what": "Moves the keyboard focus into the coach card (or the Tutorial panel), to the next thing to do.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialFocusShortcut",
+        "gui/user-guide.html#tutorials"
       ],
       "shortcut": "Ctrl+Alt+T",
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Enter then runs the card's main action, Alt+Left goes back and Esc pauses. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialHint",
       "object": "tutorialHint",
       "workspace": "global",
       "title": "Hint",
-      "short": "Hint",
-      "what": "TODO",
+      "short": "Give one clue for this step.",
+      "what": "Shows the next hint for the step, one at a time.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialHint",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The step counts as done with help in the recap. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialManual",
       "object": "tutorialManual",
       "workspace": "global",
       "title": "Manual",
-      "short": "Manual",
-      "what": "TODO",
+      "short": "Open the manual page for this step.",
+      "what": "Opens the page of the manual that the step names.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialManual",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The step counts as done with help in the recap. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialMapClose",
       "object": "tutorialMapClose",
       "workspace": "global",
-      "title": "✕",
-      "short": "✕",
-      "what": "TODO",
+      "title": "Close map",
+      "short": "Close the lesson map.",
+      "what": "Closes the lesson map.",
       "sources": [
-        "TODO"
+        "gui/tutorial/lessonmap.cpp:tutorialMapClose",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialNextBlank",
       "object": "tutorialNextBlank",
       "workspace": "global",
       "title": "Next blank",
-      "short": "Next blank",
-      "what": "TODO",
+      "short": "Select the next blank in the practice copy (F8).",
+      "what": "Selects the next blank in the Editor exercise; Shift+F8 goes back.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialNextBlank",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "shortcut": "F8",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.aae518-project5",
       "object": "tutorialOpen.aae518-project5",
       "workspace": "global",
-      "title": "Project 5 course: liquid in an elliptic tube, from datafile to physics",
-      "short": "Project 5 course: liquid in an elliptic tube, from datafile to physics",
-      "what": "TODO",
+      "title": "Project 5 course",
+      "short": "Open the lesson: Project 5 course",
+      "what": "Help > Tutorials: opens the bundled lesson \"Project 5 course\". Learn the zero-gravity capillary problem, read the submitted plug datafile line by line, run it, and solve and interpret all five Project 5 cases.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.design-tour",
       "object": "tutorialOpen.design-tour",
       "workspace": "global",
       "title": "Tour of the Design workspace",
-      "short": "Tour of the Design workspace",
-      "what": "TODO",
+      "short": "Open the lesson: Tour of the Design workspace",
+      "what": "Help > Tutorials: opens the bundled lesson \"Tour of the Design workspace\". Find the parts of Design that build a fluid model.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.editor-first-datafile",
       "object": "tutorialOpen.editor-first-datafile",
       "workspace": "global",
       "title": "Complete a cube datafile",
-      "short": "Complete a cube datafile",
-      "what": "TODO",
+      "short": "Open the lesson: Complete a cube datafile",
+      "what": "Help > Tutorials: opens the bundled lesson \"Complete a cube datafile\". Fill in two blanks in a practice datafile and check it with a disposable engine.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.editor-repair",
       "object": "tutorialOpen.editor-repair",
       "workspace": "global",
       "title": "Diagnose and repair a datafile",
-      "short": "Diagnose and repair a datafile",
-      "what": "TODO",
+      "short": "Open the lesson: Diagnose and repair a datafile",
+      "what": "Help > Tutorials: opens the bundled lesson \"Diagnose and repair a datafile\". Find a broken vertex reference with the Problems list, fix it, and recheck it in a disposable engine.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.evolve-first-run",
       "object": "tutorialOpen.evolve-first-run",
       "workspace": "global",
       "title": "First run in Evolve",
-      "short": "First run in Evolve",
-      "what": "TODO",
+      "short": "Open the lesson: First run in Evolve",
+      "what": "Help > Tutorials: opens the bundled lesson \"First run in Evolve\". Load a practice cube, take one iteration and run ten more.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.evolve-predict",
       "object": "tutorialOpen.evolve-predict",
       "workspace": "global",
       "title": "Predict, run, explain",
-      "short": "Predict, run, explain",
-      "what": "TODO",
+      "short": "Open the lesson: Predict, run, explain",
+      "what": "Help > Tutorials: opens the bundled lesson \"Predict, run, explain\". Predict how the energy of a practice cube changes, run it, and compare with what the engine reports.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.evolve-transfer",
       "object": "tutorialOpen.evolve-transfer",
       "workspace": "global",
       "title": "Refine and run on your own",
-      "short": "Refine and run on your own",
-      "what": "TODO",
+      "short": "Open the lesson: Refine and run on your own",
+      "what": "Help > Tutorials: opens the bundled lesson \"Refine and run on your own\". Refine and run a cube with guidance, then repeat it on a fresh cube with the labels hidden.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.p5-elliptic",
       "object": "tutorialOpen.p5-elliptic",
       "workspace": "global",
       "title": "Problem 5: an end drop in an elliptic tube",
-      "short": "Problem 5: an end drop in an elliptic tube",
-      "what": "TODO",
+      "short": "Open the lesson: Problem 5: an end drop in an elliptic tube",
+      "what": "Help > Tutorials: opens the bundled lesson \"Problem 5: an end drop in an elliptic tube\". Set up the AR 1.5, 40 degree elliptic tube, complete its datafile, solve the end drop at V* = 0.5 and check it against the Problem 5 report.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpen.tube-first-step",
       "object": "tutorialOpen.tube-first-step",
       "workspace": "global",
       "title": "From design to first iteration",
-      "short": "From design to first iteration",
-      "what": "TODO",
+      "short": "Open the lesson: From design to first iteration",
+      "what": "Help > Tutorials: opens the bundled lesson \"From design to first iteration\". Take a tube design through Design, Editor and Evolve, and run its first iteration.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpen",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The card shows what the lesson teaches and needs; Start begins it. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialOpenFile",
       "object": "tutorialOpenFile",
       "workspace": "global",
       "title": "Open lesson file",
-      "short": "Open lesson file",
-      "what": "TODO",
+      "short": "Open a lesson file of your own.",
+      "what": "Help > Tutorials > Open lesson file: opens a lesson JSON file.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialOpenFile",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPanelAction",
       "object": "tutorialPanelAction",
       "workspace": "global",
       "title": "Tutorial panel",
-      "short": "Tutorial panel",
-      "what": "TODO",
+      "short": "Show the lesson in the Tutorial dock instead of the card.",
+      "what": "Window > Tutorial panel: shows the lesson in the Tutorial dock instead of the coach card.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialPanelAction",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.tutorialDock"
+      ],
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPause",
       "object": "tutorialPause",
       "workspace": "global",
       "title": "Pause",
-      "short": "Pause",
-      "what": "TODO",
+      "short": "Stop the lesson listening for actions until you resume.",
+      "what": "Pauses the lesson: it stops listening for your actions until you resume it.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPause",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPillAction",
       "object": "tutorialPillAction",
       "workspace": "global",
-      "title": "tutorialPillAction",
-      "short": "tutorialPillAction",
-      "what": "TODO",
+      "title": "Pill action",
+      "short": "Stop the running command, or Resume the paused lesson.",
+      "what": "The button of the pill in the lower right corner. While a command runs it is Stop, the ordinary Stop; while the lesson is paused it is Resume.",
       "sources": [
-        "TODO"
+        "gui/tutorial/lessonmap.cpp:tutorialPillAction",
+        "gui/tutorial/playercard.cpp",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Stop sends a cancel request to the engine; Resume sends nothing.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPillExpand",
       "object": "tutorialPillExpand",
       "workspace": "global",
       "title": "Show run details",
-      "short": "Show run details",
-      "what": "TODO",
+      "short": "Show time left, iterations, energy and scale of the run.",
+      "what": "Expands the pill: estimated time left and finish time, iterations done of the total, the command, and the live energy and scale.",
       "sources": [
-        "TODO"
+        "gui/tutorial/lessonmap.cpp:tutorialPillExpand",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Live values come from display frames, so with autodisplay off only the elapsed time shows. It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPredictRecord",
       "object": "tutorialPredictRecord",
       "workspace": "global",
       "title": "Record prediction",
-      "short": "Record prediction",
-      "what": "TODO",
+      "short": "Record your prediction before the run.",
+      "what": "Records the direction you chose. A run before you record a prediction does not count.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPredictRecord",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPredictRetry",
       "object": "tutorialPredictRetry",
       "workspace": "global",
       "title": "Predict again",
-      "short": "Predict again",
-      "what": "TODO",
+      "short": "Make a new prediction and run once more.",
+      "what": "Clears the recorded prediction so you can choose again and run once more.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPredictRetry",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPredict_decrease",
       "object": "tutorialPredict_decrease",
       "workspace": "global",
       "title": "It decreases",
-      "short": "It decreases",
-      "what": "TODO",
+      "short": "Prediction: the quantity decreases.",
+      "what": "One of the prediction choices of a Predict, run, explain step.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPredict_",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "select"
+      "act": "select",
+      "how": "Choosing it records nothing until Record prediction. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPredict_increase",
       "object": "tutorialPredict_increase",
       "workspace": "global",
       "title": "It increases",
-      "short": "It increases",
-      "what": "TODO",
+      "short": "Prediction: the quantity increases.",
+      "what": "One of the prediction choices of a Predict, run, explain step.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPredict_",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "select"
+      "act": "select",
+      "how": "Choosing it records nothing until Record prediction. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPredict_unchanged",
       "object": "tutorialPredict_unchanged",
       "workspace": "global",
       "title": "It stays the same",
-      "short": "It stays the same",
-      "what": "TODO",
+      "short": "Prediction: the quantity stays the same.",
+      "what": "One of the prediction choices of a Predict, run, explain step.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPredict_",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "select"
+      "act": "select",
+      "how": "Choosing it records nothing until Record prediction. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPreviewStart",
       "object": "tutorialPreviewStart",
       "workspace": "global",
       "title": "Preview from this step",
-      "short": "Preview from this step",
-      "what": "TODO",
+      "short": "Start the lesson at the chosen step, without saving progress.",
+      "what": "Starts the lesson at the chosen step with the lesson's practice files.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPreviewStart",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A preview saves no progress.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialPreviewStep",
       "object": "tutorialPreviewStep",
       "workspace": "global",
       "title": "Step to preview",
-      "short": "Step to preview",
-      "what": "TODO",
+      "short": "The step a lesson preview starts from.",
+      "what": "Chooses the step that Preview from this step starts at.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialPreviewStep",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "select"
+      "act": "select",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialQuizCheck",
       "object": "tutorialQuizCheck",
       "workspace": "global",
       "title": "Check",
-      "short": "Check",
-      "what": "TODO",
+      "short": "Check your quiz answer.",
+      "what": "Checks the answer of the quiz in the Tutorial panel. A wrong answer says why.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialQuizCheck",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialRestore",
       "object": "tutorialRestore",
       "workspace": "global",
       "title": "Restore the exercise in a fresh copy",
-      "short": "Restore the exercise in a fresh copy",
-      "what": "TODO",
+      "short": "Open a fresh copy when an edit removed a blank.",
+      "what": "Opens a fresh practice copy of the exercise. Your current document keeps its text.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialRestore",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialResume",
       "object": "tutorialResume",
       "workspace": "global",
       "title": "Resume",
-      "short": "Resume",
-      "what": "TODO",
+      "short": "Resume the lesson at the saved step.",
+      "what": "Resumes the lesson at the step where you left it, as long as the lesson file has not changed.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialResume",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialShowProblem",
       "object": "tutorialShowProblem",
       "workspace": "global",
       "title": "Show the problem",
-      "short": "Show the problem",
-      "what": "TODO",
+      "short": "Select the engine's message in Problems and go to its line.",
+      "what": "In a repair lesson, selects the Problems entry for the fault and moves to its line.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialShowProblem",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialSolution",
       "object": "tutorialSolution",
       "workspace": "global",
       "title": "Show solution",
-      "short": "Show solution",
-      "what": "TODO",
+      "short": "Show the answer for this step.",
+      "what": "Shows the step's solution.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialSolution",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The step counts as done with the solution in the recap. The tutorial player never acts for you. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialStart",
       "object": "tutorialStart",
       "workspace": "global",
       "title": "Start",
-      "short": "Start",
-      "what": "TODO",
+      "short": "Begin the lesson.",
+      "what": "Begins the lesson. A lesson with a practice model first loads a fresh copy of that model into the session.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialStart",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The practice model is loaded through the same route as File > Open model.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialTagsToggle",
       "object": "tutorialTagsToggle",
       "workspace": "global",
       "title": "Show explanation tags",
-      "short": "Show explanation tags",
-      "what": "TODO",
+      "short": "Show or hide the explanation tags beside controls.",
+      "what": "Shows or hides the short explanation tags the step attaches to controls. When cleared, only their numbers stay.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialTagsToggle",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "It changes only the view. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialTryCheck",
       "object": "tutorialTryCheck",
       "workspace": "global",
       "title": "Check my result",
-      "short": "Check my result",
-      "what": "TODO",
+      "short": "Measure your result against the step's goal.",
+      "what": "Shows each measured value, read from what the engine published and from your Design document, with Pass or Not yet.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialTryCheck",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "A value the engine has not recalculated cannot be checked, and the card says so. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialTryRetry",
       "object": "tutorialTryRetry",
       "workspace": "global",
       "title": "Retry",
-      "short": "Retry",
-      "what": "TODO",
+      "short": "Open a fresh copy of the starting model and try again.",
+      "what": "After Not yet, opens a fresh copy of the lesson's starting model from its checkpoint.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialTryRetry",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "The fresh copy is loaded into the session.",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialValidate",
       "object": "tutorialValidate",
       "workspace": "global",
       "title": "Validate again",
-      "short": "Validate again",
-      "what": "TODO",
+      "short": "Reread and check the lesson file after you save it.",
+      "what": "Rereads the lesson file and lists its problems again.",
       "sources": [
-        "TODO"
+        "gui/tutorial/player.cpp:tutorialValidate",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.tutorialValidatePreview",
       "object": "tutorialValidatePreview",
       "workspace": "global",
       "title": "Validate and preview lesson",
-      "short": "Validate and preview lesson",
-      "what": "TODO",
+      "short": "Check a lesson file and preview it (for authors).",
+      "what": "Checks a lesson file and lists each problem with its file, module, step and field.",
       "sources": [
-        "TODO"
+        "gui/tutorial/tutorialshell.cpp:tutorialValidatePreview",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Preview from a chosen step uses the lesson's practice files and saves no progress. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     },
     {
       "id": "global.workspaceToolbarSpacer",
       "object": "workspaceToolbarSpacer",
       "workspace": "global",
-      "title": "QWidget",
-      "short": "QWidget",
-      "what": "TODO",
+      "title": "Toolbar spacer",
+      "short": "Empty space that right-aligns the window tools.",
+      "what": "Blank space on the Evolve toolbar that pushes Search actions and the window and engine tools to the right.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:workspaceToolbarSpacer",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It does nothing when clicked. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "search.actions",
       "object": "ribbonSearch",
       "workspace": "global",
       "title": "Search actions",
-      "short": "Finds any operation by name (Ctrl+Shift+A).",
-      "what": "TODO",
+      "short": "Find an operation by name, command or keyword (Ctrl+Shift+A).",
+      "what": "The search box at the right of the menu bar.",
       "sources": [
-        "TODO"
+        "gui/shell.cpp:ribbonSearch",
+        "gui/tutorial/lesson.cpp",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "It opens action search. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.actionSearchAction"
+      ],
+      "manual": "../gui/user-guide.html#workspaces",
+      "shortcut": "Ctrl+Shift+A",
+      "since": "D-258"
     },
     {
       "id": "workspace.bar",
       "object": "workspaceBar",
       "workspace": "global",
       "title": "Workspace bar",
-      "short": "Switches between Evolve, Editor and Design.",
-      "what": "TODO",
+      "short": "Switch between Evolve, Editor and Design.",
+      "what": "The bar under the menu bar that chooses the workspace. Its other end names the model the engine holds.",
       "sources": [
-        "TODO"
-      ]
+        "gui/workspacebar.cpp:workspaceBar",
+        "gui/tutorial/lesson.cpp",
+        "gui/user-guide.html#workspaces"
+      ],
+      "how": "Switching workspaces sends no engine command. Arrow keys move between the buttons and Enter opens one.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "workspace.design",
       "object": "workspaceDesign",
       "workspace": "global",
       "title": "Design",
-      "short": "Opens the Design workspace.",
-      "what": "TODO",
+      "short": "Open the Design workspace.",
+      "what": "Opens the Design workspace: fluid designs built from sketches and features.",
       "sources": [
-        "TODO"
+        "gui/workspacebar.cpp:objectNames",
+        "gui/tutorial/lesson.cpp",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "Switching sends no engine command; each workspace keeps its own unsaved work. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "workspace.editor",
       "object": "workspaceEditor",
       "workspace": "global",
       "title": "Editor",
-      "short": "Opens the Editor workspace.",
-      "what": "TODO",
+      "short": "Open the Editor workspace.",
+      "what": "Opens the Editor workspace: datafiles and scripts as text.",
       "sources": [
-        "TODO"
+        "gui/workspacebar.cpp:objectNames",
+        "gui/tutorial/lesson.cpp",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "Switching sends no engine command; each workspace keeps its own unsaved work. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "workspace.evolve",
       "object": "workspaceEvolve",
       "workspace": "global",
       "title": "Evolve",
-      "short": "Opens the Evolve workspace.",
-      "what": "TODO",
+      "short": "Open the Evolve workspace.",
+      "what": "Opens the Evolve workspace: the live surface, the run controls, the console and the panels.",
       "sources": [
-        "TODO"
+        "gui/workspacebar.cpp:objectNames",
+        "gui/tutorial/lesson.cpp",
+        "gui/user-guide.html#workspaces"
       ],
-      "act": "toggle"
+      "act": "toggle",
+      "how": "Switching sends no engine command; each workspace keeps its own unsaved work. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#workspaces",
+      "since": "D-258"
     },
     {
       "id": "workspace.lessonChip",
       "object": "workspaceLessonChip",
       "workspace": "global",
       "title": "Lesson chip",
-      "short": "Shows the open lesson and its progress in every workspace; opens the lesson map.",
-      "what": "TODO",
+      "short": "The open lesson and its progress; click for the lesson map.",
+      "what": "Shows the open lesson and how many of its steps are done, in every workspace.",
       "sources": [
-        "TODO"
+        "gui/workspacebar.cpp:workspaceLessonChip",
+        "gui/tutorial/lesson.cpp",
+        "gui/user-guide.html#tutorials"
       ],
-      "act": "trigger"
+      "act": "trigger",
+      "how": "Clicking it opens the lesson map, which lists the steps by workspace and opens any earlier one for review. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
     }
   ]
 }
