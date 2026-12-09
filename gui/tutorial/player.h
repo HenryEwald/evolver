@@ -12,6 +12,7 @@
 #include "tutorial/exercise.h"
 #include "tutorial/practice.h"
 #include "tutorial/coachplace.h"
+#include "tutorial/runprogress.h"
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QMetaObject>
@@ -99,6 +100,11 @@ public:
         std::function<QString(const QString &target, const QPoint &windowPos)> regionAt;
         // A value of the open Design document (designvalue.h), for design: criteria.
         std::function<std::optional<QString>(const QString &path)> designValue;
+        // D-259: the running execution's live progress (the engine's
+        // optional `progress` object on provisional frames) and a counter
+        // that moves with each frame that carried one.
+        std::function<QJsonObject()> liveProgress;
+        std::function<quint64()> liveProgressFrames;
     };
 
     explicit Player(Host host, QObject *parent = nullptr);
@@ -220,6 +226,9 @@ public:
     Pill *pill() const { return pill_; }
     void toggleMap();
     bool runningPill() const { return runningPill_; }
+    // D-259: the lesson shows its own pill (a coach card is open on an
+    // active step, or the pill is up), so the shell's run pill stays hidden.
+    bool showsOwnPill() const;
     // A target in a floating panel is ringed by a coach layer in that
     // panel's own window (object name tutorialFloatOverlay).
     Coach *floatingCoach() const;
@@ -381,6 +390,7 @@ private:
     LessonMap *map_ = nullptr;
     Pill *pill_ = nullptr;
     QTimer *runTimer_ = nullptr, *runTick_ = nullptr;
+    RunProgress runProgress_;   // D-259: the running pill's progress and estimate
     QString runCommand_;
     qint64 runStart_ = 0;
     bool runningPill_ = false;

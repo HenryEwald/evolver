@@ -164,22 +164,45 @@ void Shell::buildSelectionPanel()
 // and refuses a second, so they queue here rather than race.
 void Shell::pumpElementQueries()
 {
-    if (elementQueryInFlight || agentQueryInFlight || !engine) return;
+    if (elementQueryInFlight || agentQueryInFlight || !engine || engine->bindingPagePending()) return;
     if (elementQueue.isEmpty()) {
         // 21b: the Author binding's pages wait behind the selection's own.
         if (authorBinding.state != AuthorBinding::State::Paging) return;
-        if (!engine->queryElements(QJsonObject{
+        engine->queryElements(QJsonObject{
                 {"type", elementTypeWord(authorBinding.pagingType)},
                 {"offset", QString::number(authorBinding.pagingOffset)},
-                {"limit", "200"}},false)) return;
-        elementQueryInFlight = true;
-        bindingQueryInFlight = true;
+                {"limit", "200"}},false);
         return;
     }
     if (!engine->queryElements(elementQueue.first())) return;
     elementQueue.removeFirst();
     elementQueryInFlight = true;
     refreshFeedback();   // D-252 S14: skeleton rows if the read is slow
+}
+
+void Shell::receiveBindingPage(const QJsonObject &page)
+{
+    auto &binding=authorBinding;
+    if(binding.state==AuthorBinding::State::Paging) {
+        if(engine->failed || engine->finished)
+            invalidateAuthorBinding("the engine stopped during source binding");
+        else if(engine->haveState && binding.generation==engine->stateGeneration && engine->ready) {
+            bool offsetOk=false;
+            const auto offset=page.value("offset").toString().toULongLong(&offsetOk);
+            const bool advances=!page.value("more").toBool() ||
+                page.value("next_offset").toString().toULongLong()>binding.pagingOffset;
+            if(offsetOk && offset==binding.pagingOffset && advances &&
+               page.value("type").toString()==elementTypeWord(binding.pagingType) &&
+               page.value("model_present").toBool() && page.value("elements").isArray() &&
+               !page.value("by_id").toBool()) {
+                binding.refusals=0;
+                consumeAuthorBindingPage(page);
+            } else if(++binding.refusals>5)
+                invalidateAuthorBinding("the engine did not answer the element page queries");
+        }
+    }
+    // Defer the next read so input can queue a selection between pages.
+    QTimer::singleShot(0,this,[this] { pumpElementQueries(); });
 }
 
 bool Shell::requestElementPage(int type, quint64 offset)
@@ -311,7 +334,6 @@ void Shell::applyElementPage()
                        " no longer names anything");
         elementQueue.clear();
         elementQueryInFlight = false;
-        bindingQueryInFlight = false;
         browsePage = QJsonObject();
         renderBrowser();
         return;
@@ -320,10 +342,7 @@ void Shell::applyElementPage()
         elementPagesApplied = engine->elementPages;
         elementQueryInFlight = false;
         const auto page = engine->elementPage;
-        if (bindingQueryInFlight) {
-            bindingQueryInFlight = false;
-            consumeAuthorBindingPage(page);
-        } else if (page.value("by_id").toBool()) {
+        if (page.value("by_id").toBool()) {
             const auto entry = elementEntry(page, selection.packedId);
             if (!selection.isSet()) {
                 // The selection went away while the answer was in flight.
@@ -368,13 +387,6 @@ void Shell::applyElementPage()
     } else if (engine->ready) {
         // No page arrived with this snapshot, so nothing is in flight.
         elementQueryInFlight = false;
-        if (bindingQueryInFlight) {
-            // The engine refused or dropped the binding's page; ask again a
-            // bounded number of times, then say so.
-            bindingQueryInFlight = false;
-            if (++authorBinding.refusals > 5)
-                invalidateAuthorBinding("the engine did not answer the element page queries");
-        }
     }
     // A revision move has to be reconfirmed before anything is edited.
     if (selection.isSet() && engine->haveState && !selectionStale &&

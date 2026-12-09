@@ -4,10 +4,18 @@
 // transitions from every origin, and a failed command opens the error banner.
 // None of them sends anything or delays Shell::dispatch.
 #include "shell.h"
+#include "refreshprobe.h"
 #include "engine.h"
 #include "feedback.h"
 #include "viewport.h"
 #include "workspacebar.h"
+#include "tutorial/lessonmap.h"
+#include "tutorial/player.h"
+#include "tutorial/runprogress.h"
+#include <QAction>
+#include <QElapsedTimer>
+#include <QRegularExpression>
+#include <QTimer>
 #include <QAbstractScrollArea>
 #include <QDockWidget>
 #include <QJsonObject>
@@ -17,6 +25,57 @@
 #include <QStatusBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+// D-259: the run pill outside lessons. It reuses the lesson's Pill (ring,
+// details, Stop) and reads the same optional live progress; Stop is the
+// ordinary stopAction.
+class RunPillHost : public QObject
+{
+public:
+    explicit RunPillHost(QMainWindow *window) : QObject(window)
+    {
+        pill=new Tutorial::Pill(window,"runPill");
+        timer.setInterval(250);
+    }
+    Tutorial::Pill *pill=nullptr;
+    QTimer timer;
+    QElapsedTimer since;
+    Tutorial::RunProgress progress;
+    QString command;
+};
+
+QFrame *Shell::runPillWidget() const
+{
+    return runPill?runPill->pill:nullptr;
+}
+
+void Shell::refreshRunPill()
+{
+    if(!runPill) return;
+    auto &r=*runPill;
+    const bool live=engine && !engine->failed && !engine->finished;
+    const bool working=live && engine->busy() && engine->inputContext().isEmpty();
+    if(!working) {
+        r.since.invalidate(); r.timer.stop();
+        r.pill->setDetail(std::nullopt); r.pill->setExpanded(false); r.pill->hide();
+        return;
+    }
+    if(!r.since.isValid()) {
+        r.since.start(); r.progress.reset();
+        r.command=historyRecords.isEmpty()?QString():historyRecords.last().command;
+        r.timer.start();
+    }
+    // Shown after 600 ms, like the lesson's pill (D-251), and never beside it.
+    if(!Feedback::overlaysEnabled() || (tutorial && tutorial->showsOwnPill()) || r.since.elapsed()<600) {
+        r.pill->hide();
+        return;
+    }
+    r.progress.sample(r.since.elapsed(),engine->liveProgressFrames,engine->liveProgress);
+    const QString word=r.command.trimmed().section(QRegularExpression("[\\s;(]"),0,0);
+    r.pill->setDetail(Tutorial::Pill::detailFor(r.progress,r.command));
+    r.pill->present(QString("Running %1 · %2").arg(word.isEmpty()?QString("command"):word,
+                    Tutorial::clockText(r.since.elapsed()/1000)),"Stop",true);
+}
 
 void Shell::statusLine(const QString &text,int timeout)
 {
@@ -42,6 +101,9 @@ void Shell::buildFeedback()
     notices=new NoticeHost(this,viewport);
     statusBar()->addPermanentWidget(notices->historyButton(statusBar()));
     if(workspaceBar) busyLine=new BusyLine(workspaceBar);
+    runPill=new RunPillHost(this);
+    connect(&runPill->timer,&QTimer::timeout,this,[this] { refreshRunPill(); });
+    runPill->pill->onAction=[this] { if(stopAction && stopAction->isEnabled()) stopAction->trigger(); };
     // The banner sits in the header under the workspace bar, so it pushes the
     // work area down and never covers the viewport.
     if(auto header=menuWidget(); header && header->layout()) {
@@ -60,9 +122,11 @@ void Shell::buildFeedback()
 
 void Shell::refreshFeedback()
 {
+    REFRESH_PROBE("Shell::refreshFeedback");
     const bool live=engine && !engine->failed && !engine->finished;
     const bool working=live && engine->busy() && engine->inputContext().isEmpty();
     if(busyLine) busyLine->setBusy(working);
+    refreshRunPill();
     // D-252 S7: Stop names the published count only when the engine
     // publishes one (optional solver keys); otherwise it reads Stop and the
     // busy line is the only progress shown.
@@ -71,5 +135,5 @@ void Shell::refreshFeedback()
         const auto label=Feedback::stopLabel(count);
         if(stopAction->text()!=label) stopAction->setText(label);
     }
-    if(inspectorSkeleton) inspectorSkeleton->pending(elementQueryInFlight && !bindingQueryInFlight);
+    if(inspectorSkeleton) inspectorSkeleton->pending(elementQueryInFlight);
 }

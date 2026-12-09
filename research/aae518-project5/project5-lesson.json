@@ -1,0 +1,1749 @@
+{
+  "format_version": 2,
+  "kind": "evolver-tutorial",
+  "id": "aae518-project5-course",
+  "title": "Project 5 course: liquid in an elliptic tube, from datafile to physics",
+  "summary": "Learn the zero-gravity capillary problem, read every section of the submitted plug datafile line by line, run it, and then solve and interpret all five Project 5 cases.",
+  "objective": "Explain the energy, constraints, quantities, mesh records and driver of a Project 5 datafile; run it in Evolve; check E*, V* and P* against independent physics; and judge which results are trustworthy.",
+  "requires": "Start loads a practice copy of the AR 1.5 plug into the live engine and later steps open practice copies in the Editor. Save any live work first. The five submitted datafiles are bundled with the lesson; the Editor steps open them from research/aae518-project5/submission in your checkout. Plan on two to three hours; each solve takes one to several minutes.",
+  "result": "A completed and repaired copy of the plug datafile, five before-and-after reports, and a physical interpretation of the plug pressure, end drop, sleeve neck and sharp-ended plug.",
+  "practice": {
+    "model": "submission/p5_AR1.5_th40_plug.fe"
+  },
+  "checkpoints": {
+    "plug": "submission/p5_AR1.5_th40_plug.fe",
+    "drop": "submission/p5_AR1.5_th40_enddrop.fe",
+    "roundSleeve": "submission/p5_AR1.1_th40_sleeve.fe",
+    "flatSleeve": "submission/p5_AR1.5_th40_sleeve.fe",
+    "sharpPlug": "submission/p5_AR3.0_th40_plug.fe"
+  },
+  "modules": [
+    "part0",
+    "part1",
+    "part2",
+    "part3",
+    "part4",
+    "part5",
+    "part6",
+    "part7",
+    "recap"
+  ],
+  "library": {
+    "part0": {
+      "title": "Part 0 · The physics and the scales",
+      "steps": [
+        "welcome",
+        "problem",
+        "youngDupre",
+        "lref",
+        "lrefMeaning",
+        "howToRun"
+      ]
+    },
+    "part1": {
+      "title": "Part 1 · A first measurement in Evolve",
+      "steps": [
+        "evolveTour",
+        "seed",
+        "hotspotRim",
+        "energyBudget",
+        "targetVolume"
+      ]
+    },
+    "part2": {
+      "title": "Part 2 · The header of the datafile",
+      "steps": [
+        "anatomyOpen",
+        "editorTour",
+        "headerComment",
+        "headerKeywords",
+        "symmetricContent",
+        "parameters",
+        "volumeOverwrite"
+      ]
+    },
+    "part3": {
+      "title": "Part 3 · The wall, the integrals and the quantities",
+      "steps": [
+        "normals",
+        "wallConstraint",
+        "wallValue",
+        "convexGap",
+        "wallContent",
+        "guardConstraint",
+        "methodsIntro",
+        "stokesWetted",
+        "pinMoment",
+        "quantities",
+        "physicsBlanks"
+      ]
+    },
+    "part4": {
+      "title": "Part 4 · The mesh records",
+      "steps": [
+        "vertices",
+        "wall",
+        "edges",
+        "faces",
+        "orientation",
+        "bodies",
+        "repair"
+      ]
+    },
+    "part5": {
+      "title": "Part 5 · The driver commands",
+      "steps": [
+        "readSection",
+        "ramp",
+        "rampWhy",
+        "meshOps",
+        "chordQuiz",
+        "convergeLoop",
+        "reportProc",
+        "helpers"
+      ]
+    },
+    "part6": {
+      "title": "Part 6 · Run and check the plug",
+      "steps": [
+        "predictEnergy",
+        "predictArea",
+        "apply",
+        "solvePlug",
+        "readReport",
+        "pressure",
+        "prismNumber",
+        "prismError"
+      ]
+    },
+    "part7": {
+      "title": "Part 7 · Four more cases and extensions",
+      "steps": [
+        "openDrop",
+        "solveDrop",
+        "dropBudget",
+        "openRound",
+        "solveRound",
+        "openFlat",
+        "solveFlat",
+        "neckQuiz",
+        "openSharp",
+        "solveSharp",
+        "sharpPrism",
+        "tipRadius",
+        "compare",
+        "continuation",
+        "slope",
+        "stability"
+      ]
+    },
+    "welcome": {
+      "kind": "read",
+      "title": "What this course covers",
+      "text": "Project 5 asks which shape a fixed volume of liquid takes in a long tube of elliptic cross-section with no gravity. The team submitted five Surface Evolver datafiles: a plug, an end drop and a sleeve at AR 1.5, a sleeve at AR 1.1, and a plug at AR 3. You will work in seven parts: (0) the physics, (1) a first measurement in Evolve, (2) the datafile header, (3) the wall, the integrals and the quantities, (4) the mesh records, (5) the driver commands, (6) running and checking the plug, and (7) the other four cases and extensions. Each part ends with a check of your understanding.",
+      "success": "The lesson chip in the workspace bar opens the lesson map. You can review any step you have done. Esc pauses; Ctrl+Alt+T returns focus to the card."
+    },
+    "problem": {
+      "kind": "read",
+      "title": "The physical problem",
+      "text": "A liquid of volume V sits in a straight tube along z whose wall is the ellipse x²/a² + y²/b² = 1. Gravity is zero, so surface tension σ alone sets the shape. Take σ = 1. The liquid has two kinds of boundary: a free surface against gas, and a wetted patch of wall. At equilibrium the free surface has constant mean curvature (Young–Laplace: Δp = σ(κ₁ + κ₂)), and it meets the wall at the contact angle θ = 40° (Young's law). Surface Evolver finds such shapes by minimizing energy at fixed volume rather than by solving the differential equation.",
+      "hints": [
+        "With zero gravity the Bond number ρgL²/σ is zero, so pressure is the same everywhere in the liquid and the mean curvature is constant."
+      ],
+      "success": "Keep this picture: a constant-curvature free surface, a contact line on the wall, and a fixed volume. Every later section of the datafile implements one of these three ideas."
+    },
+    "youngDupre": {
+      "kind": "quiz",
+      "title": "Why the energy has a −cos θ term",
+      "text": "The energy in every Project 5 file is E = A_free − cos θ · A_wet (with σ = 1). Wetting wall area replaces a solid–gas interface with a solid–liquid one.",
+      "quiz": {
+        "type": "single",
+        "question": "By Young's law σ_SG − σ_SL = σ cos θ. What is the energy change per unit of newly wetted wall?",
+        "choices": [
+          {
+            "text": "σ_SL − σ_SG = −σ cos θ",
+            "correct": true
+          },
+          {
+            "text": "σ_SG − σ_SL = +σ cos θ",
+            "feedback": "That is the energy released, with the sign reversed. The new solid–liquid interface costs σ_SL and the lost solid–gas interface saves σ_SG."
+          },
+          {
+            "text": "σ, the same as free surface",
+            "feedback": "Wall area is not liquid–gas interface. Its cost depends on the solid's two interfacial tensions."
+          }
+        ],
+        "explanation": "At θ = 40°, cos θ = 0.766, so each unit of wetted wall lowers the energy by 0.766. Wetting is favourable whenever θ < 90°. Minimizing A_free − cos θ · A_wet reproduces Young's contact angle as a natural boundary condition."
+      },
+      "manual": {
+        "page": "energies.htm",
+        "label": "the energies page"
+      }
+    },
+    "lref": {
+      "kind": "quiz",
+      "title": "The length scale Lref",
+      "text": "Every tube has perimeter 2π, so a and b change with AR. To compare tubes, the files report dimensionless values with Lref = √(a·b): V* = V/Lref³, E* = E/Lref², P* = P·Lref. For AR 1.5, a = 1.18809 and b = 0.79206.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What is Lref for AR 1.5?",
+        "answer": 0.97007,
+        "tolerance": 0.0005,
+        "feedback": [
+          {
+            "value": 0.94103,
+            "tolerance": 0.0005,
+            "text": "That is a·b. Lref is its square root."
+          },
+          {
+            "value": 0.99008,
+            "tolerance": 0.0005,
+            "text": "That is (a+b)/2. Lref is the geometric mean, √(a·b)."
+          }
+        ]
+      }
+    },
+    "lrefMeaning": {
+      "kind": "quiz",
+      "title": "What Lref measures",
+      "text": "The ellipse encloses area π·a·b.",
+      "quiz": {
+        "type": "single",
+        "question": "Which circle has radius Lref = √(a·b)?",
+        "choices": [
+          {
+            "text": "The circle with the same cross-sectional area as the tube",
+            "correct": true
+          },
+          {
+            "text": "The circle with the same perimeter as the tube",
+            "feedback": "Every tube has perimeter 2π, so that circle has radius 1 for every AR."
+          },
+          {
+            "text": "The circle inscribed in the ellipse",
+            "feedback": "The inscribed circle has radius b."
+          }
+        ],
+        "explanation": "π·Lref² = π·a·b. So V* = 3 means three 'equal-area-radius cubes' of liquid in every tube, which makes volumes comparable across AR."
+      }
+    },
+    "howToRun": {
+      "kind": "read",
+      "title": "Two ways to run a Project 5 file",
+      "text": "Command line: `evolver p5_AR1.5_th40_plug.fe`, then at Enter command: type quiet on, fluid_solve, report. Desktop: in Editor open the file and choose Apply and open Evolve; then type the same three commands into the Evolve console. The datafile loads the mesh and defines fluid_solve and report; nothing evolves until you call them. In this course you will use the desktop path, which lets you read the source and watch the mesh at the same time.",
+      "hints": [
+        "The header comment of each file (lines 20–27) repeats this recipe, so the file documents its own use."
+      ],
+      "success": "Next you will meet the Evolve workspace with the plug already loaded by Start."
+    },
+    "evolveTour": {
+      "kind": "tour",
+      "workspace": "Evolve",
+      "title": "The Evolve workspace",
+      "text": "Six stops through the controls you will use for every solve.",
+      "stops": [
+        {
+          "target": "evolve.viewport",
+          "title": "Viewport",
+          "text": "The live mesh the engine published. Drag to rotate, wheel to zoom. Only the free surface is drawn; the wall is never meshed."
+        },
+        {
+          "target": "evolve.modelTree",
+          "title": "Model tree",
+          "text": "Lists the body, constraints 1 and 2, and the four named quantities you will read in the source."
+        },
+        {
+          "target": "evolve.inspector",
+          "title": "Inspector",
+          "text": "Published values: total energy, free area, body volume and pressure, and parameters such as th, aa and bb."
+        },
+        {
+          "target": "evolve.consoleInput",
+          "title": "Command input",
+          "text": "Type an engine command and press Enter. report, fluid_solve, converge and goto_vstar are all typed here."
+        },
+        {
+          "target": "evolve.history",
+          "title": "History",
+          "text": "Every command you send, in order. Use it to reproduce a run exactly."
+        },
+        {
+          "target": "evolve.run",
+          "title": "Run",
+          "text": "Runs the iteration count beside it, the same as typing go n. Step (F10) runs one iteration. Stop (Shift+F5) interrupts a long command safely."
+        }
+      ]
+    },
+    "seed": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Measure the starting plug",
+      "text": "Type report and press Enter. Record all four output lines: facets and contact edges; V*, E*, P*; free area*, wetted area*, contact length*; and the prism-law P*. Then rotate the mesh. You should see two separate menisci. They bound one liquid body; the wall between their rims is implicit.",
+      "solution": "report",
+      "try": {
+        "goal": "Read the seed before moving it.",
+        "checkpoint": "plug",
+        "criteria": [
+          {
+            "label": "Seed energy",
+            "value": "total_energy / (parameters[aa].value*parameters[bb].value)",
+            "equals": 1.54625,
+            "tolerance": 0.001,
+            "wrong": "E* is {value}. If you already ran commands, choose Retry from the checkpoint."
+          },
+          {
+            "label": "Printed report",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*report\\s*$"
+          }
+        ]
+      },
+      "success": "Expected seed: 2320 facets, 256 contact edges, V* = 2.99865, E* = 1.54625, P* = 0. P* is zero because no iteration has computed the volume multiplier yet. Ignore seed pressure."
+    },
+    "hotspotRim": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "scrim": "block",
+      "title": "Find a contact line",
+      "text": "The rim of each meniscus is where liquid, gas and wall meet. Rotate first if both menisci overlap.",
+      "quiz": {
+        "type": "hotspot",
+        "target": "evolve.viewport",
+        "question": "Click a contact line.",
+        "regions": [
+          {
+            "id": "contact-line",
+            "correct": true
+          },
+          {
+            "id": "free-surface",
+            "feedback": "That is a meniscus facet. Move to its outer rim, where it touches the wall."
+          },
+          {
+            "id": "wall",
+            "feedback": "The wall is not meshed here. Click the rim edge of a meniscus."
+          }
+        ],
+        "explanation": "Rim edges lie on constraint 1, the wall. They carry the wetting, wetted-area and contact-length integrals. The seed has 256 of them, 128 per meniscus."
+      }
+    },
+    "energyBudget": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Rebuild E* from the areas",
+      "text": "Your seed report printed free area* = 6.28050 and wetted area* = 6.18363. Use E* ≈ A*_free − cos(40°)·A*_wet with cos 40° = 0.76604.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What value does the formula give?",
+        "answer": 1.54357,
+        "tolerance": 0.0005,
+        "feedback": [
+          {
+            "value": 12.464,
+            "tolerance": 0.01,
+            "text": "The wetted term is subtracted, not added."
+          },
+          {
+            "value": 0.09687,
+            "tolerance": 0.001,
+            "text": "Multiply the wetted area by cos 40° before subtracting."
+          }
+        ]
+      },
+      "success": "The report printed E* = 1.54625. The 0.00268 difference is the gap energy of the convex wall (Part 3). It shrinks to about 0.0003 after refinement, because shorter rim edges cut less across the curved wall."
+    },
+    "targetVolume": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Absolute volume of V* = 3",
+      "text": "fluid_solve drives the body to volume_Water = vstar·Lref³ in model units. Lref = 0.97007.",
+      "quiz": {
+        "type": "numeric",
+        "question": "What absolute volume corresponds to V* = 3 at AR 1.5?",
+        "answer": 2.73862,
+        "tolerance": 0.0005,
+        "feedback": [
+          {
+            "value": 2.91021,
+            "tolerance": 0.0005,
+            "text": "That is 3·Lref. Volume scales with Lref cubed."
+          }
+        ]
+      },
+      "success": "The seed body starts at 2.73738, a little short. fluid_solve ramps the target from 2.73738 to 2.73862 in ten steps. Type print body[1].target and print volume_Water to see both."
+    },
+    "anatomyOpen": {
+      "kind": "blank",
+      "title": "Open the plug source and fill in the case",
+      "text": "A practice copy of the plug opens in the Editor with three slots left empty. Read the header comment on lines 1–38 (Ctrl+G jumps to a line). Then fill the slot on line 39 (the surface model), line 45 (the contact angle in degrees) and line 7348 (the starting V*). Choose Check answer.",
+      "target": "blank:rep",
+      "exercise": {
+        "document": "submission/p5_AR1.5_th40_plug.fe",
+        "edits": [
+          {
+            "find": "^soapfilm$",
+            "replace": "{{blank:rep}}"
+          },
+          {
+            "find": "^parameter th = 40",
+            "replace": "parameter th = {{blank:th}}"
+          },
+          {
+            "find": "^vstar := 3;",
+            "replace": "vstar := {{blank:vstar}};"
+          }
+        ],
+        "explanation": "These three words choose the model and the case. Everything else in the file follows from them and from aa and bb.",
+        "blanks": [
+          {
+            "id": "rep",
+            "label": "Surface model (line 39)",
+            "choices": [
+              "string",
+              "soapfilm",
+              "simplex"
+            ],
+            "check": {
+              "type": "token",
+              "accept": [
+                "soapfilm"
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "string",
+                "text": "string is a 1-D model of curves. The liquid surface here is 2-D."
+              },
+              {
+                "answer": "simplex",
+                "text": "simplex stores n-dimensional simplices without edges. This file lists edges and triangular faces."
+              }
+            ],
+            "explanation": "soapfilm: the surface is made of triangles with edges and facetedges.",
+            "solution": "soapfilm"
+          },
+          {
+            "id": "th",
+            "label": "Contact angle (line 45)",
+            "check": {
+              "type": "integer",
+              "accept": [
+                40
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "0.698",
+                "text": "The parameter is in degrees. The integrands convert with th*pi/180."
+              }
+            ],
+            "solution": "40"
+          },
+          {
+            "id": "vstar",
+            "label": "Starting V* (line 7348)",
+            "check": {
+              "type": "integer",
+              "accept": [
+                3
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "2.737",
+                "text": "That is the absolute seed volume. vstar is dimensionless."
+              }
+            ],
+            "solution": "3"
+          }
+        ],
+        "engine": [
+          {
+            "value": "counts.facets",
+            "equals": 2320,
+            "tolerance": 0,
+            "wrong": "The engine loaded {value} facets."
+          },
+          {
+            "value": "parameters[th].value",
+            "equals": 40,
+            "tolerance": 0
+          }
+        ]
+      },
+      "hints": [
+        "Line 2 names the case: plug, AR 1.5, contact angle 40 deg, V* = 3.",
+        "Line 39 is one of Evolver's three representations."
+      ],
+      "manual": {
+        "page": "datafile.htm#datafile header",
+        "label": "the datafile header"
+      },
+      "complete": "exercise.passed"
+    },
+    "editorTour": {
+      "kind": "tour",
+      "workspace": "Editor",
+      "title": "The Editor workspace",
+      "text": "Three stops through the Editor you will read the source in.",
+      "stops": [
+        {
+          "target": "editor.tabs",
+          "title": "Documents",
+          "text": "Your practice copy is open here. Ctrl+O opens another file, such as the other four cases in research/aae518-project5/submission; each opens in its own tab."
+        },
+        {
+          "target": "editor.activity",
+          "title": "Activity bar",
+          "text": "Switches the side panel: project files beside the current document, search (Ctrl+Shift+F) and outline."
+        },
+        {
+          "target": "editor.applyOpenEvolve",
+          "title": "Apply and open Evolve",
+          "text": "Loads this document into the live engine and shows Evolve. It starts from the source mesh, discarding the live state."
+        }
+      ]
+    },
+    "headerComment": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:9",
+      "title": "Lines 1–38: the file documents itself",
+      "text": "Lines 1–7 state the case and the physics: tube x²/aa² + y²/bb² = 1 along z, perimeter 2π, unit surface tension, energy = free area − cos θ · wetted area + gap energy, and the scales Lref, V*, E*, P*. Lines 9–18 list the model pieces you will read in Part 3: constraint 1 (the wall), constraint 2 (a guard), wetting, and pin_axis. Lines 20–27 are the run recipe. Lines 29–37 are an optional stability probe. Line 38 records the seed mesh length 0.2.",
+      "success": "Everything after // on a line is a comment. Evolver ignores it, but it is the fastest way to learn what a file does."
+    },
+    "headerKeywords": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:39",
+      "title": "Lines 39–43: model keywords",
+      "text": "soapfilm: a 2-D surface of triangles in 3-D. linear: each facet is flat, with vertices only at corners (quadratic would add edge midpoints). integral_order_1d 8: Gaussian quadrature order for edge integrals, which matters because the wall integrands vary along each rim edge. integral_order_2d 2: quadrature order for facet integrals such as pin_axis. symmetric_content: compute body volume as (1/3)∮ r·n dA instead of the default ∮ z dx dy.",
+      "manual": {
+        "page": "datafile.htm#symmetric_content",
+        "label": "symmetric_content"
+      },
+      "hints": [
+        "Ask which surface encloses the liquid body, and which part of it Evolver can see."
+      ]
+    },
+    "symmetricContent": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Why symmetric_content?",
+      "text": "The body is closed by the free surface and by a strip of wall. Only the free surface is meshed. The wall's share of the volume must come from somewhere else (constraint 1's content integral, line 60).",
+      "quiz": {
+        "type": "single",
+        "question": "Why choose the symmetric form (1/3)∮ r·n dA?",
+        "choices": [
+          {
+            "text": "On the wall, r·n = NX·x + NY·y has a simple closed form, so the wall's share is easy to write as a rim integral.",
+            "correct": true
+          },
+          {
+            "text": "It makes the solve faster.",
+            "feedback": "Both forms cost about the same. The choice is about which integrand the wall contribution needs."
+          },
+          {
+            "text": "It is required for linear models.",
+            "feedback": "Linear models work with either content form."
+          }
+        ],
+        "explanation": "The wall normal has no z-component, so r·n depends only on x and y. The content integrand on line 60 is built from that expression."
+      }
+    },
+    "parameters": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:45",
+      "title": "Lines 45–51: parameters and constants",
+      "text": "parameter declares a named value you can change at run time (th := 60) and that integrands may use. th = 40 is the angle in degrees. aa and bb are the semi-axes, chosen so the perimeter is 2π with aa/bb = 1.5. volume_Water is a placeholder volume. gravity_constant 0 switches off gravity energy. gap_constant 1 sets the weight of the convex-wall gap energy (line 59).",
+      "hints": [
+        "aa is along x and bb along y, so the major-axis tips are at (±aa, 0)."
+      ],
+      "manual": {
+        "page": "datafile.htm#datafile variables",
+        "label": "parameters"
+      }
+    },
+    "volumeOverwrite": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Which volume line wins?",
+      "text": "Line 48 says parameter volume_Water = 3. Line 7349, inside the read section, says volume_Water := vstar*Lref^3.",
+      "quiz": {
+        "type": "single",
+        "question": "You want a fresh solve at V* = 4. What do you edit?",
+        "choices": [
+          {
+            "text": "vstar on line 7348",
+            "correct": true
+          },
+          {
+            "text": "volume_Water on line 48",
+            "feedback": "The read section runs after the parameters are read, and line 7349 overwrites volume_Water."
+          },
+          {
+            "text": "The volume on the body line (7313)",
+            "feedback": "That is the seed's starting target. fluid_solve ramps from it to volume_Water."
+          }
+        ],
+        "explanation": "Commands after read run when the file loads, in order. So line 7349 replaces volume_Water with vstar·Lref³. In a live session, use goto_vstar(4) instead (Part 5)."
+      }
+    },
+    "normals": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:53",
+      "title": "Lines 53–57: the wall normal as macros",
+      "text": "#define makes a text macro. The gradient of x²/aa² + y²/bb² is proportional to (x/aa², y/bb², 0). NN is its length and (NX, NY) is the unit outward normal of the wall. The tiny constant 7e-25 stops √0 on the axis, where the formula is never used physically but may be evaluated. The normal has no z-component: the wall is a straight cylinder.",
+      "manual": {
+        "page": "datafile.htm#macros",
+        "label": "macros"
+      }
+    },
+    "wallConstraint": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:59",
+      "title": "Line 59: the wall as a level set",
+      "text": "constraint 1 formula: bb·(1 − √((x/aa)² + (y/bb)²)) = 0. It is zero exactly on the ellipse. A vertex placed on constraint 1 is projected back onto that surface after every move, so it can slide along the wall but never leave it. Rim vertices are on constraint 1, which is how the contact line stays on the wall without any wall triangles. The factor bb makes the formula approximately the distance to the wall near the minor axis.",
+      "manual": {
+        "page": "constrnt.htm#level set constraints",
+        "label": "level-set constraints"
+      }
+    },
+    "wallValue": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Inside or outside?",
+      "text": "Evaluate the wall formula bb·(1 − √((x/aa)² + (y/bb)²)) at the tube axis, x = y = 0, for AR 1.5 (bb = 0.79206).",
+      "quiz": {
+        "type": "numeric",
+        "question": "Value at the axis:",
+        "answer": 0.79206,
+        "tolerance": 0.0005,
+        "feedback": [
+          {
+            "value": 0,
+            "tolerance": 0.0001,
+            "text": "Zero is the wall. The axis is inside the tube."
+          },
+          {
+            "value": -0.79206,
+            "tolerance": 0.0005,
+            "text": "Check the sign: 1 − √0 = 1."
+          }
+        ]
+      },
+      "success": "Positive inside, zero on the wall, negative outside. Line 64 reuses this sign to keep the free surface inside."
+    },
+    "convexGap": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:59",
+      "title": "convex and the gap energy",
+      "text": "A rim edge is a straight chord between two wall points, but the wall curves away between them. Without care the surface could cut corners and gain volume or wetted area for free. The keyword convex adds a gap energy, gap_constant times an estimate of the area between each chord and the wall. It penalizes long chords and vanishes as the rim is refined. You measured it already: 0.00268 at the seed.",
+      "manual": {
+        "page": "constrnt.htm#convex constraint",
+        "label": "convex constraints"
+      },
+      "success": "The gap energy is a numerical device, not physics. A converged answer must have a gap energy much smaller than the energy differences you want to resolve."
+    },
+    "wallContent": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:60",
+      "title": "Lines 60–63: the wall's share of volume",
+      "text": "content: c1, c2, c3 is a vector field integrated along every rim edge on constraint 1. Its line integral is designed by Stokes' theorem to equal the wall's part of (1/3)∬ r·n dA, the strip of wall that the mesh omits. Evolver adds it to the volume of the adjacent body. The field is s·(−NY, NX, 0) with s = z·(NX·x + NY·y)/3: a tangent to the wall, around the tube, weighted by z and by r·n on the wall.",
+      "hints": [
+        "Stokes: the flux of curl G through a wall patch equals the circulation of G around its boundary. The boundary of the wetted strip is the pair of rims."
+      ],
+      "success": "So V_body = (1/3)∮_free r·n dA + ∮_rim content. Without lines 60–63, the reported volume would miss the wall strip and the plug would be the wrong size."
+    },
+    "guardConstraint": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:64",
+      "title": "Line 64: a one-sided guard",
+      "text": "constraint 2 has the same formula, but nonnegative makes it an inequality: a vertex on it must stay where the formula is ≥ 0, inside the tube, and is free otherwise. Every interior vertex, edge and face carries constraint 2. It does nothing while the surface is inside, and stops a vertex crossing the wall during a large step or refinement. Faces carry it too, so vertices created by refining a face inherit it.",
+      "manual": {
+        "page": "constrnt.htm#one-sided constraints",
+        "label": "one-sided constraints"
+      }
+    },
+    "methodsIntro": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:66",
+      "title": "Lines 66–81: method instances",
+      "text": "A method_instance names one calculation. edge_vector_integral integrates a vector field q = (q1, q2, q3) along edges: ∫ q · dl. edge_length sums edge lengths. facet_vector_integral integrates the flux ∬ q · n dA over facets. A method computes nothing until edges or faces list it (Part 4). wetting_inst and wetted_area_inst use the same field (NY·z, −NX·z, 0); wetting_inst multiplies it by −cos θ.",
+      "manual": {
+        "page": "quants.htm#method instances",
+        "label": "method instances"
+      }
+    },
+    "stokesWetted": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Why the rim integral equals wetted area",
+      "text": "Let F = (NY·z, −NX·z, 0). Its curl is (NX, NY, …). The wall's unit normal is (NX, NY, 0).",
+      "quiz": {
+        "type": "single",
+        "question": "What is curl F · n on the wall, and what does Stokes' theorem then give?",
+        "choices": [
+          {
+            "text": "NX² + NY² = 1, so ∮_rim F · dl = the wetted wall area",
+            "correct": true
+          },
+          {
+            "text": "0, so the integral measures nothing",
+            "feedback": "Compute the x and y components of the curl: ∂Fz/∂y − ∂Fy/∂z = NX and ∂Fx/∂z − ∂Fz/∂x = NY."
+          },
+          {
+            "text": "z, so it measures the first moment of the area",
+            "feedback": "The z-dependence cancels in the x and y components of the curl."
+          }
+        ],
+        "explanation": "Because curl F · n = 1 on the wall, the flux of curl F through the wetted patch is its area. Stokes converts that into a line integral along the rims, which are meshed. This is how a wall that is never meshed still contributes −cos θ · A_wet to the energy."
+      }
+    },
+    "pinMoment": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:77",
+      "title": "Lines 77–81: pinning the liquid in z",
+      "text": "pin_axis_inst integrates the flux of (0, 0, z²/2) through every face. By the divergence theorem, the flux through the whole closed body is ∭ ∂(z²/2)/∂z dV = ∭ z dV, the first moment of volume. On the wall n has no z-component, so the wall adds nothing and the free-surface facets alone give the exact moment. Fixing it fixes the liquid's centroid in z. The tube is infinite, so without it the liquid could drift along z at no energy cost.",
+      "hints": [
+        "A drifting mode is a zero eigenvalue of the Hessian. Removing it also matters for the stability probe."
+      ]
+    },
+    "quantities": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:83",
+      "title": "Lines 83–86: quantities give methods a role",
+      "text": "A quantity collects method instances and says what to do with the sum. energy: add it to the total energy that is minimized (wetting). info_only: compute it for reporting only (wetted_area, contact_length). fixed = value: a constraint, held by a Lagrange multiplier just like a body volume (pin_axis = 0). So E = free area (always counted for soapfilm) + wetting + gap energy, at fixed body volume and fixed first moment.",
+      "manual": {
+        "page": "quants.htm#named quantities",
+        "label": "named quantities"
+      },
+      "success": "The pressure P that report prints is the Lagrange multiplier of the volume constraint: P = dE/dV at equilibrium."
+    },
+    "physicsBlanks": {
+      "kind": "blank",
+      "title": "Rebuild the physics lines",
+      "text": "A new practice copy opens with six slots: line 51 (gap weight), line 59 (wall kind), line 64 (guard kind), line 81 (pin integrand), line 83 (wetting role) and line 86 (pin role). Choose each answer from its drop-down, then Check answer. The disposable engine loads your file.",
+      "target": "blank:gap",
+      "exercise": {
+        "document": "submission/p5_AR1.5_th40_plug.fe",
+        "edits": [
+          {
+            "find": "^gap_constant 1$",
+            "replace": "gap_constant {{blank:gap}}"
+          },
+          {
+            "find": "^constraint 1 convex formula",
+            "replace": "constraint 1 {{blank:wallkind}} formula"
+          },
+          {
+            "find": "^constraint 2 nonnegative formula",
+            "replace": "constraint 2 {{blank:guard}} formula"
+          },
+          {
+            "find": "^q3: z\\^2/2$",
+            "replace": "q3: {{blank:pinq3}}"
+          },
+          {
+            "find": "^quantity wetting energy method",
+            "replace": "quantity wetting {{blank:wetmode}} method"
+          },
+          {
+            "find": "^quantity pin_axis fixed = 0 method",
+            "replace": "quantity pin_axis {{blank:pinmode}} = 0 method"
+          }
+        ],
+        "explanation": "You have rebuilt every line that turns the geometry into physics: the wall, its guard, the gap weight, wetting energy, and the pinned moment.",
+        "blanks": [
+          {
+            "id": "gap",
+            "label": "gap_constant (line 51)",
+            "choices": [
+              "0",
+              "1"
+            ],
+            "check": {
+              "type": "token",
+              "accept": [
+                "1"
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "0",
+                "text": "With weight 0 the rim chords could cut across the curved wall at no cost."
+              }
+            ],
+            "solution": "1"
+          },
+          {
+            "id": "wallkind",
+            "label": "Wall constraint kind (line 59)",
+            "choices": [
+              "convex",
+              "nonnegative",
+              "nonpositive"
+            ],
+            "check": {
+              "type": "token",
+              "accept": [
+                "convex"
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "nonnegative",
+                "text": "That would let rim vertices leave the wall. The contact line must stay on it, so it is an equality, with the convex gap energy."
+              },
+              {
+                "answer": "nonpositive",
+                "text": "That would keep vertices outside the tube."
+              }
+            ],
+            "solution": "convex"
+          },
+          {
+            "id": "guard",
+            "label": "Guard constraint kind (line 64)",
+            "choices": [
+              "convex",
+              "nonnegative",
+              "nonpositive"
+            ],
+            "check": {
+              "type": "token",
+              "accept": [
+                "nonnegative"
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "convex",
+                "text": "A convex equality would pin every interior vertex to the wall."
+              },
+              {
+                "answer": "nonpositive",
+                "text": "The formula is positive inside. nonpositive would push the surface outside the tube."
+              }
+            ],
+            "solution": "nonnegative"
+          },
+          {
+            "id": "pinq3",
+            "label": "pin_axis integrand q3 (line 81)",
+            "choices": [
+              "z",
+              "z^2/2",
+              "z^3/3"
+            ],
+            "check": {
+              "type": "token",
+              "accept": [
+                "z^2/2"
+              ],
+              "whitespace": "ignore"
+            },
+            "feedback": [
+              {
+                "answer": "z",
+                "text": "∂z/∂z = 1, so the flux of (0,0,z) gives the volume, not its first moment."
+              },
+              {
+                "answer": "z^3/3",
+                "text": "That gives ∭ z² dV, a second moment."
+              }
+            ],
+            "solution": "z^2/2"
+          },
+          {
+            "id": "wetmode",
+            "label": "wetting role (line 83)",
+            "choices": [
+              "energy",
+              "info_only",
+              "fixed"
+            ],
+            "check": {
+              "type": "token",
+              "accept": [
+                "energy"
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "info_only",
+                "text": "Then wetting would be reported but would not shape the liquid: the contact angle would be 90°."
+              },
+              {
+                "answer": "fixed",
+                "text": "fixed needs a value and would hold the wetting energy constant instead of minimizing it."
+              }
+            ],
+            "solution": "energy"
+          },
+          {
+            "id": "pinmode",
+            "label": "pin_axis role (line 86)",
+            "choices": [
+              "energy",
+              "info_only",
+              "fixed"
+            ],
+            "check": {
+              "type": "token",
+              "accept": [
+                "fixed"
+              ]
+            },
+            "feedback": [
+              {
+                "answer": "energy",
+                "text": "Minimizing the first moment would push the liquid toward −z without limit."
+              },
+              {
+                "answer": "info_only",
+                "text": "Then the liquid could drift along the tube."
+              }
+            ],
+            "solution": "fixed"
+          }
+        ],
+        "engine": [
+          {
+            "value": "counts.facets",
+            "equals": 2320,
+            "tolerance": 0,
+            "wrong": "The engine loaded {value} facets."
+          },
+          {
+            "value": "parameters[th].value",
+            "equals": 40,
+            "tolerance": 0
+          }
+        ]
+      },
+      "hints": [
+        "Ask of each line: must the vertex stay exactly on it, or only on one side?",
+        "For q3, apply the divergence theorem: you want ∂q3/∂z = z."
+      ],
+      "manual": {
+        "page": "quants.htm#fixed quantity",
+        "label": "fixed quantities"
+      },
+      "complete": "exercise.passed"
+    },
+    "vertices": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:606",
+      "title": "Lines 88–1379: vertices",
+      "text": "Each row is: id, x, y, z, then attributes. Line 89, vertex 1, is (0, 0, −0.463) on constraint 2: the centre of the left meniscus. Line 606, vertex 518, is (1.18809, 0, −0.463) on constraint 1: x = aa exactly, the major-axis tip of the wall, a rim vertex. The seed has 1291 vertices; 256 are on the wall, 128 on each rim.",
+      "manual": {
+        "page": "datafile.htm#vertices section",
+        "label": "the vertices section"
+      }
+    },
+    "wall": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Place an interior vertex",
+      "text": "A free-surface vertex needs room to move inside the ellipse as the plug relaxes.",
+      "quiz": {
+        "type": "single",
+        "question": "Which assignment gives it that freedom while keeping it inside?",
+        "choices": [
+          {
+            "text": "constraint 1",
+            "feedback": "The equality would force the vertex onto the wall."
+          },
+          {
+            "text": "constraint 2",
+            "correct": true
+          },
+          {
+            "text": "fixed",
+            "feedback": "A fixed vertex would keep its position."
+          }
+        ],
+        "explanation": "The nonnegative formula permits the whole interior. Equality at the contact line lets the rim slide on the wall."
+      }
+    },
+    "edges": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:2816",
+      "title": "Lines 1380–4989: edges",
+      "text": "Each row is: id, tail vertex, head vertex, attributes. Line 1381, edge 1, runs from vertex 1 to 3 on constraint 2. Line 2816, edge 1436, runs from 518 to 519 on constraint 1 and lists method wetting_inst, wetted_area_inst and contact_length_inst. Only rim edges carry those methods, so the three integrals are taken along the contact lines only. Refinement passes the methods to child edges.",
+      "manual": {
+        "page": "datafile.htm#edges section",
+        "label": "the edges section"
+      }
+    },
+    "faces": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:4992",
+      "title": "Lines 4990–7311: faces",
+      "text": "Each row is: id, then a closed loop of edge ids, then attributes. A minus sign means 'walk this edge from head to tail'. Line 4991, face 1, is 1 2 3. Line 4992, face 2, is 4 5 −1. The loop order sets the face's orientation and its normal by the right-hand rule. Every face lists method pin_axis_inst and constraint 2.",
+      "manual": {
+        "page": "datafile.htm#faces section",
+        "label": "the faces section"
+      }
+    },
+    "orientation": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Walk around the second triangle",
+      "text": "Face 2 lists 4, 5, −1. Edge 4 goes from vertex 1 to 4 (line 1384). Edge 5 goes from 4 to 3. Edge 1 is stored from 1 to 3.",
+      "quiz": {
+        "type": "single",
+        "question": "How do you walk the last edge to close face 2?",
+        "choices": [
+          {
+            "text": "Vertex 3 to vertex 1",
+            "correct": true
+          },
+          {
+            "text": "Vertex 1 to vertex 3",
+            "feedback": "After edge 5 you are at vertex 3. Read the minus sign on edge 1."
+          }
+        ],
+        "explanation": "The loop is 1 → 4 → 3 → 1. Face 1 walks the shared edge 1 forward (1 → 3) and face 2 walks it backward, so the two normals point the same way. Orientation sets the signs of the volume, the pin_axis flux and the rim integrals."
+      }
+    },
+    "bodies": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:7312",
+      "title": "Lines 7312–7313: the body",
+      "text": "Body 1 lists all 2320 faces, oriented with normals pointing out of the liquid. volume 2.73738 makes the volume a constraint with that target; its Lagrange multiplier is the pressure. volconst 0 would add a constant to the computed volume. The body's volume is the free-surface integral plus the wall content from constraint 1.",
+      "manual": {
+        "page": "datafile.htm#bodies section",
+        "label": "the bodies section"
+      },
+      "success": "You have now read every kind of record in the mesh: vertex positions with constraints, edges with rim methods, oriented faces, and one body."
+    },
+    "repair": {
+      "kind": "repair",
+      "title": "Repair a broken face",
+      "text": "A third practice copy opens with one authored fault in the faces section. Choose Show the problem: it opens the Problems list at the bottom of the Editor, which shows the Editor's checks and the preview engine's messages, and jumps to the faulty line. Read the edge loop, fix it, and choose Check repair.",
+      "exercise": {
+        "document": "submission/p5_AR1.5_th40_plug.fe",
+        "edits": [
+          {
+            "find": "^2  4  5  -1  constraint 2",
+            "replace": "2  4  5  1  constraint 2"
+          }
+        ],
+        "repair": {
+          "problem": "Inconsistency in face 2",
+          "explanation": "Error 2112: the loop must be closed head to tail. After 4 then 5 you stand at vertex 3, but edge 1 walked forward starts at vertex 1."
+        },
+        "engine": [
+          {
+            "value": "counts.facets",
+            "equals": 2320,
+            "tolerance": 0,
+            "wrong": "The engine loaded {value} facets."
+          }
+        ]
+      },
+      "hints": [
+        "Walk the loop: edge 4 is 1 → 4, edge 5 is 4 → 3. Where must the third edge start?",
+        "Edge 1 is stored 1 → 3. To go 3 → 1 you walk it backward."
+      ],
+      "solution": "Line 4992 must read: 2  4  5  -1  constraint 2  method pin_axis_inst",
+      "manual": {
+        "page": "datafile.htm#faces section",
+        "label": "the faces section"
+      },
+      "complete": "exercise.passed"
+    },
+    "readSection": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:7316",
+      "title": "Line 7316: the read section",
+      "text": "read ends the geometry. Everything after it is command language, run once when the file loads. name := { … } defines a new command that runs only when you type its name (fluid_solve, report, converge, finer). A bare assignment such as Lref := sqrt(aa*bb) (line 7347) runs immediately. procedure goto_vstar(real vt) defines a command with an argument. Semicolons separate commands; braces group them.",
+      "manual": {
+        "page": "datafile.htm#read section",
+        "label": "the read section"
+      }
+    },
+    "ramp": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:7321",
+      "title": "Lines 7318–7325: ramp the volume",
+      "text": "Line 7319 sets the gap weight. Line 7320 makes kk a local variable. Lines 7321–7324 loop ten times: each pass moves the body target a tenth of the way from the seed volume 2.73738 toward volume_Water, then runs go 5 (five gradient iterations). breakflag == 0 lets Stop end the loop cleanly. Line 7325 re-fixes pin_axis at whatever small value it reached, so later steps do not fight a tiny drift.",
+      "manual": {
+        "page": "commands.htm#procedure",
+        "label": "commands and procedures"
+      }
+    },
+    "rampWhy": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Why ramp in ten steps?",
+      "text": "The seed is 0.05% short of the target here, but in the end drop and sleeves the seed may be farther off, and the same driver is used for all five files.",
+      "quiz": {
+        "type": "single",
+        "question": "What does stepping the volume target achieve?",
+        "choices": [
+          {
+            "text": "Each step asks the coarse mesh for a small change, so the shape follows a smooth path instead of tangling",
+            "correct": true
+          },
+          {
+            "text": "It is required because Evolver cannot change a volume target",
+            "feedback": "A single assignment to body[1].target works; it just makes a large jump."
+          },
+          {
+            "text": "It measures the pressure at ten volumes",
+            "feedback": "Nothing is printed inside the loop."
+          }
+        ],
+        "explanation": "This is continuation: a sequence of nearby equilibria. goto_vstar uses the same idea with steps of at most 0.1 in V*."
+      }
+    },
+    "meshOps": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:7327",
+      "title": "Lines 7326–7339: refine where it matters",
+      "text": "conj_grad on: conjugate-gradient descent, faster for many vertices. Line 7327 splits only rim edges, adding resolution where the wall integrals live. go 300 relaxes. 'u' equiangulates (swaps diagonals for better triangles). Line 7330 splits interior chords whose two ends are on the wall. 'V' averages vertex positions. 'r' refines the whole mesh. edgeweed 0.0001 and areaweed 1e-08 remove degenerate edges and facets. Quoted letters such as 'r' always mean the built-in command, even if a letter is redefined.",
+      "manual": {
+        "page": "commands.htm#refine",
+        "label": "refine"
+      },
+      "hints": [
+        "Count the whole-mesh refines: the plug and sleeves do one ('r' at line 7333). The smaller end-drop seed does two."
+      ]
+    },
+    "chordQuiz": {
+      "kind": "quiz",
+      "workspace": "Editor",
+      "title": "Which edges does line 7330 split?",
+      "text": "refine edge ee where not on_constraint 1 and ee.vertex[1].on_constraint 1 and ee.vertex[2].on_constraint 1",
+      "quiz": {
+        "type": "single",
+        "question": "Which edges match?",
+        "choices": [
+          {
+            "text": "Interior edges that join two rim vertices, cutting a short-cut across the free surface",
+            "correct": true
+          },
+          {
+            "text": "Rim edges on the wall",
+            "feedback": "not on_constraint 1 excludes rim edges."
+          },
+          {
+            "text": "All edges with one end on the wall",
+            "feedback": "Both ends must be on constraint 1."
+          }
+        ],
+        "explanation": "Such an edge pins a free-surface triangle flat against the rim. Splitting it creates a midpoint on constraint 2 that can move into the liquid and form the meniscus near the contact line."
+      }
+    },
+    "convergeLoop": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:7342",
+      "title": "Lines 7340–7344: converge and finish",
+      "text": "conj_grad off returns to plain gradient descent. go 40 settles. Line 7342 is a do-while loop: store total_energy, run one iteration g, repeat while fewer than 4000 steps and the energy changed by more than 1e-8 and Stop was not pressed. Lines 7343–7344 confirm the gap weight and take five final steps.",
+      "success": "A small energy change per step means the descent has slowed, not that the mesh is fine enough. Mesh convergence needs a refinement study (finer, Part 7)."
+    },
+    "reportProc": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:7351",
+      "title": "Lines 7351–7357: report",
+      "text": "Line 1: facet_count and count(edge where on_constraint 1, 1), the number of rim edges. Line 2: V* = body[1].volume/Lref³, E* = total_energy/Lref², P* = body[1].pressure·Lref. Line 3: free area* = total_area/Lref², wetted area* = wetted_area.value/Lref², contact length* = contact_length.value/Lref. Line 4: the prism-law prediction P* = −cos θ · 2π/(π·Lref²) · Lref, an independent long-plug check.",
+      "manual": {
+        "page": "commands.htm#printf",
+        "label": "printf"
+      }
+    },
+    "helpers": {
+      "kind": "read",
+      "workspace": "Editor",
+      "target": "editor.line:7359",
+      "title": "Lines 7359–7382: converge, finer, goto_vstar",
+      "text": "converge: conjugate gradient until |ΔE| ≤ 1e-9 (max 6000 steps), then 20 plain steps. Use it to relax further without re-running the ramp. finer: r; u; V; converge; report, one more refinement level for a resolution check. goto_vstar(vt): reads the current V*, takes ceil(|vt − V*|/0.1) equal steps to vt, calls converge at each, prints step lines, then report. It follows one shape branch to a new volume.",
+      "success": "Call fluid_solve once per fresh seed. Calling it again on a solved mesh repeats the ramp and adds more refinement. Use converge, finer or goto_vstar on a solved mesh."
+    },
+    "predictEnergy": {
+      "kind": "predict",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Predict five iterations: energy",
+      "text": "The live engine still holds the seed plug from Start. Record your prediction, then type go 5 in the console (or set Run count to 5 and choose Run).",
+      "predict": {
+        "value": "total_energy",
+        "label": "Total energy",
+        "question": "After five iterations, the total energy will…",
+        "choices": [
+          "decrease",
+          "increase",
+          "unchanged"
+        ],
+        "tolerance": 1e-09,
+        "run": "engine.runSucceeded",
+        "explain": {
+          "decrease": "Each iteration moves vertices down the energy gradient while the volume and pin_axis constraints hold. The CLI replay falls from 1.455 to 1.042 in model units."
+        },
+        "discussion": "Gradient descent with constraints can only lower the energy, apart from a small rise when a constraint is first enforced. Predict again."
+      },
+      "hints": [
+        "What does each iteration of go do to the energy?"
+      ],
+      "solution": "It decreases.",
+      "complete": "prediction.explained"
+    },
+    "predictArea": {
+      "kind": "predict",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Predict five iterations: free area",
+      "text": "A fresh seed is loaded when you choose Predict again; otherwise continue from the current mesh. Record your prediction for the free-surface area, then run go 5 again.",
+      "predict": {
+        "value": "total_area",
+        "label": "Free-surface area",
+        "question": "After five more iterations, the free-surface area will…",
+        "choices": [
+          "decrease",
+          "increase",
+          "unchanged"
+        ],
+        "tolerance": 1e-09,
+        "run": "engine.runSucceeded",
+        "explain": {
+          "increase": "The energy fell but the free area rose. The menisci bulge and the rims slide outward, wetting more wall; at 40° each unit of wetted wall saves 0.766, which pays for the extra free surface.",
+          "decrease": "On this mesh the free area fell during these iterations. Compare the wetted area* in a report before and after: the two areas trade against each other through −cos θ."
+        },
+        "discussion": "Energy is not area here. Wetting the wall lowers energy at θ < 90°. Run report and compare free and wetted areas."
+      },
+      "hints": [
+        "The energy is A_free − 0.766·A_wet. Which term does the seed improve most easily?"
+      ],
+      "solution": "From the seed it increases: free area 5.910 → 6.057 while wetted area grows faster.",
+      "complete": "prediction.explained"
+    },
+    "apply": {
+      "kind": "action",
+      "workspace": "Editor",
+      "target": "editor.applyOpenEvolve",
+      "complete": "evolve.appliedPracticeShown",
+      "title": "Run the file you repaired",
+      "text": "Go to the Editor. With your repaired practice copy selected, choose Apply and open Evolve. This reloads the engine from that source: the seed mesh again, defined by the file you have just read line by line.",
+      "success": "Your repaired copy is now the live model. Everything that follows runs code you have read."
+    },
+    "solvePlug": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Solve the plug",
+      "text": "Send quiet on (suppresses per-iteration lines), then fluid_solve. Wait until the busy indicator clears; it takes one to three minutes. Watch the menisci settle. Then send report and record all four lines.",
+      "solution": "fluid_solve",
+      "try": {
+        "goal": "A relaxed AR 1.5 plug at V* = 3.",
+        "checkpoint": "plug",
+        "criteria": [
+          {
+            "label": "Refined mesh",
+            "value": "counts.facets",
+            "above": 9000,
+            "wrong": "The engine has {value} facets. Check the case and run fluid_solve from its seed."
+          },
+          {
+            "label": "Printed report",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*report\\s*$"
+          },
+          {
+            "label": "V* near 3",
+            "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5",
+            "equals": 3,
+            "tolerance": 0.001
+          },
+          {
+            "label": "Plug energy",
+            "value": "total_energy / (parameters[aa].value*parameters[bb].value)",
+            "equals": 0.47961,
+            "tolerance": 0.002,
+            "source": "Submission slide 31, AR 1.5 plug."
+          }
+        ]
+      },
+      "success": "Reference replay: facets 10298, contact edges 1018; V* = 3.0000, E* = 0.47963, P* = −1.57757; free area* = 7.68705, wetted area* = 9.40900, contact length* = 13.09200; prism-law P* = −1.57936."
+    },
+    "readReport": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Read the solved report",
+      "text": "Compare the solved report with your seed report.",
+      "quiz": {
+        "type": "multi",
+        "question": "Which statements are supported by the two reports?",
+        "choices": [
+          {
+            "text": "E* fell from 1.546 to about 0.480.",
+            "correct": true
+          },
+          {
+            "text": "Wetted area* grew from 6.18 to about 9.41: the rims moved apart along the wall.",
+            "correct": true
+          },
+          {
+            "text": "The rim now has about four times as many edges, so the wall integrals are more accurate.",
+            "correct": true
+          },
+          {
+            "text": "Free area* fell, which is why the energy fell.",
+            "feedback": "Free area* rose from 6.28 to 7.69. The energy fell because wetting grew more."
+          },
+          {
+            "text": "V* = 3 proves the mesh is converged.",
+            "feedback": "V* is a constraint the solver enforces. It says nothing about resolution."
+          }
+        ],
+        "explanation": "Check: 7.68705 − 0.76604 × 9.40900 = 0.47934. The remaining 0.0003 is the gap energy, now about nine times smaller than at the seed."
+      }
+    },
+    "pressure": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Why the plug pressure is negative",
+      "text": "Imagine lengthening a long plug by dz while its menisci keep their shape. It gains liquid volume A dz and wets an additional wall area S dz, where A is the cross-section area and S the perimeter.",
+      "quiz": {
+        "type": "single",
+        "question": "Why does the prism law predict negative pressure here?",
+        "choices": [
+          {
+            "text": "Wetting the extra wall lowers the energy at 40°, so adding volume lowers E: P = dE/dV < 0.",
+            "correct": true
+          },
+          {
+            "text": "Gravity pulls the liquid downward.",
+            "feedback": "gravity_constant is zero."
+          },
+          {
+            "text": "The volume becomes negative.",
+            "feedback": "Volume grows by the positive cross-sectional area times dz."
+          }
+        ],
+        "explanation": "dE = −cos θ · S dz and dV = A dz, so P = −cos θ · S/A. A negative pressure means the menisci are concave toward the gas: the liquid pulls on them. Both menisci curve the same way, which is why a wetting plug in a tube is stable."
+      }
+    },
+    "prismNumber": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Compute the prism-law pressure",
+      "text": "S = 2π, A = π·a·b = π·Lref², so P = −cos θ · 2/Lref² and P* = P·Lref = −2 cos θ / Lref. Use cos 40° = 0.76604 and Lref = 0.97007.",
+      "quiz": {
+        "type": "numeric",
+        "question": "Prism-law P* for AR 1.5:",
+        "answer": -1.57936,
+        "tolerance": 0.002,
+        "feedback": [
+          {
+            "value": 1.57936,
+            "tolerance": 0.002,
+            "text": "Check the sign: wetting makes dE/dV negative."
+          },
+          {
+            "value": -1.62807,
+            "tolerance": 0.002,
+            "text": "That is P in model units. Multiply by Lref to get P*."
+          }
+        ]
+      },
+      "success": "It matches line 4 of the report. This number knows nothing about the mesh, so it is an independent check of the solver."
+    },
+    "prismError": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "How close is the solve?",
+      "text": "Measured P* = −1.57757 (reference replay); prism law −1.57936.",
+      "quiz": {
+        "type": "numeric",
+        "question": "Relative difference, in percent:",
+        "answer": 0.113,
+        "tolerance": 0.02,
+        "units": "%",
+        "feedback": [
+          {
+            "value": 0.00178,
+            "tolerance": 0.0002,
+            "text": "That is the absolute difference. Divide by 1.57936 and multiply by 100."
+          }
+        ]
+      },
+      "success": "0.11% is small. The plug is long enough that its middle is a prism, and the mesh resolves the rims. This pressure is credible. Remember this number for the AR 3 plug."
+    },
+    "openDrop": {
+      "kind": "action",
+      "workspace": "Editor",
+      "target": "editor.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Change the topology: the end drop",
+      "text": "In Editor press Ctrl+O and open p5_AR1.5_th40_enddrop.fe from research/aae518-project5/submission in your checkout. Read line 2. Ctrl+G 1693 shows its fluid_solve: the same driver with a second round of refine and go 300 (lines 1703–1709) because the seed is small. Choose Apply and open Evolve. Find the single patch attached near a major-axis tip.",
+      "hints": [
+        "'End' refers to the end of the ellipse's major axis, not the end of the tube."
+      ]
+    },
+    "solveDrop": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Measure an end drop",
+      "text": "Send report and record the seed. Send quiet on, run fluid_solve, then send report again. Find the single contact line: the drop has one rim, which closes around a wetted patch of wall.",
+      "solution": "fluid_solve",
+      "try": {
+        "goal": "Solve the end drop at V* = 0.5.",
+        "checkpoint": "drop",
+        "criteria": [
+          {
+            "label": "Refined mesh",
+            "value": "counts.facets",
+            "above": 8000,
+            "wrong": "The engine has {value} facets. Check the case and run fluid_solve from its seed."
+          },
+          {
+            "label": "V* near 0.5",
+            "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5",
+            "equals": 0.5,
+            "tolerance": 0.001
+          },
+          {
+            "label": "End-drop energy",
+            "value": "total_energy / (parameters[aa].value*parameters[bb].value)",
+            "equals": 0.29354,
+            "tolerance": 0.002,
+            "source": "Submission slide 31, AR 1.5 end drop."
+          }
+        ]
+      },
+      "success": "Reference: seed 508 facets, 68 rim edges, E* ≈ 0.910. Solved: E* = 0.29354, P* = −0.0290, free area* ≈ 2.635, wetted area* ≈ 3.057. Moving the drop along z changes neither area, which is why pin_axis is still needed."
+    },
+    "dropBudget": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "The end drop's energy budget",
+      "text": "During the solve, free area* rose from 2.02182 to 2.63515 (cost +0.6133). Wetted area* rose from 1.45315 to 3.05680.",
+      "quiz": {
+        "type": "numeric",
+        "question": "How much energy* did the extra wetting save (a positive number)?",
+        "answer": 1.2285,
+        "tolerance": 0.003,
+        "feedback": [
+          {
+            "value": 1.60365,
+            "tolerance": 0.003,
+            "text": "That is the change in wetted area. Multiply by cos 40°."
+          }
+        ]
+      },
+      "success": "Net: +0.6133 − 1.2285 ≈ −0.615, plus a small gap-energy change, gives the observed −0.617. The drop spreads along the wall because wetting at 40° pays for more free surface. Its pressure is near zero: its free surface is almost a zero-mean-curvature saddle."
+    },
+    "openRound": {
+      "kind": "action",
+      "workspace": "Editor",
+      "target": "editor.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "A sleeve in a nearly round tube",
+      "text": "Open p5_AR1.1_th40_sleeve.fe from research/aae518-project5/submission with Ctrl+O. Lines 46–47: aa = 1.04703, bb = 0.95184. Line 48 and line 14978: V* = 2. Choose Apply and open Evolve. Look along z: a collar of liquid lines the wall around a central gas passage, with two rims.",
+      "hints": [
+        "A sleeve wets all the way around the tube, so each rim is a closed loop around the axis."
+      ]
+    },
+    "solveRound": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Record the round sleeve",
+      "text": "Send report, quiet on, fluid_solve and report in order, waiting for each. This mesh is large; allow several minutes. Sketch the opening and record V*, E*, P* and contact length*. Keep this sketch for the next case.",
+      "solution": "fluid_solve",
+      "try": {
+        "goal": "Solve the nearly round sleeve.",
+        "checkpoint": "roundSleeve",
+        "criteria": [
+          {
+            "label": "Refined mesh",
+            "value": "counts.facets",
+            "above": 18000,
+            "wrong": "The engine has {value} facets. Check the case and run fluid_solve from its seed."
+          },
+          {
+            "label": "AR near 1.1",
+            "value": "parameters[aa].value / parameters[bb].value",
+            "equals": 1.1,
+            "tolerance": 1e-05
+          },
+          {
+            "label": "V* near 2",
+            "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5",
+            "equals": 2,
+            "tolerance": 0.001
+          }
+        ]
+      },
+      "success": "Team 5 reported E* = 1.01906, P* = −0.50911; a fresh replay gave E* = 1.00970. Sleeve energies varied by about 0.01 between near-identical runs, so treat the third decimal with care."
+    },
+    "openFlat": {
+      "kind": "action",
+      "workspace": "Editor",
+      "target": "editor.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Flatten the sleeve to AR 1.5",
+      "text": "Open p5_AR1.5_th40_sleeve.fe from research/aae518-project5/submission. Line 2 already warns: 'pinches off into two end drops'. Check that th and vstar match the previous case; only aa and bb changed. Choose Apply and open Evolve. Predict where the liquid will collect as the sleeve thins.",
+      "hints": [
+        "Wall curvature is highest at the major-axis tips. Liquid at θ < 90° collects where the wall bends most."
+      ]
+    },
+    "solveFlat": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Inspect the neck",
+      "text": "Send report, quiet on, fluid_solve and report. Rotate and inspect the mesh near both major-axis tips and on the flat sides between them. Record any remaining thin connection and how many triangles span it.",
+      "solution": "fluid_solve",
+      "try": {
+        "goal": "Solve the flatter sleeve and inspect its geometry.",
+        "checkpoint": "flatSleeve",
+        "criteria": [
+          {
+            "label": "Refined mesh",
+            "value": "counts.facets",
+            "above": 19000,
+            "wrong": "The engine has {value} facets. Check the case and run fluid_solve from its seed."
+          },
+          {
+            "label": "AR near 1.5",
+            "value": "parameters[aa].value / parameters[bb].value",
+            "equals": 1.5,
+            "tolerance": 1e-05
+          },
+          {
+            "label": "V* near 2",
+            "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5",
+            "equals": 2,
+            "tolerance": 0.001
+          }
+        ]
+      },
+      "success": "Team 5: E* = 1.03414, P* = −0.79355; a replay gave 1.03986. The liquid drains off the flat sides toward both tips."
+    },
+    "neckQuiz": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "What the energy cannot tell you",
+      "text": "Your flat sleeve shows a thin neck on the flat sides. The submission says it pinches into two end drops.",
+      "quiz": {
+        "type": "single",
+        "question": "Which statement is right?",
+        "choices": [
+          {
+            "text": "Surface Evolver cannot change topology on its own; a thinning neck stays connected by a few triangles, so the reported E* describes a nearly pinched sleeve, not two drops.",
+            "correct": true
+          },
+          {
+            "text": "If E* is lower than the round sleeve's, the neck has pinched.",
+            "feedback": "E* is measured in different tubes and says nothing about connectivity."
+          },
+          {
+            "text": "The neck proves the sleeve is the lowest-energy shape.",
+            "feedback": "A thinning neck is evidence the sleeve is losing to another shape."
+          }
+        ],
+        "explanation": "To compare with the pinched state, solve one end drop at V*/2 in the same tube and double its energy: 2·E_drop(V/2). Inspect geometry before trusting a number."
+      }
+    },
+    "openSharp": {
+      "kind": "action",
+      "workspace": "Editor",
+      "target": "editor.applyOpenEvolve",
+      "complete": "evolve.appliedDocumentShown",
+      "title": "Back to the plug, at AR 3",
+      "text": "Open p5_AR3.0_th40_plug.fe from research/aae518-project5/submission. Line 2: 'mesh-limited at the sharp ends'. aa = 1.41038, bb = 0.47013. Same θ and V* as your first plug. Choose Apply and open Evolve.",
+      "hints": [
+        "Use your AR 1.5 plug report as the comparison."
+      ]
+    },
+    "solveSharp": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Detect a mesh-limited result",
+      "text": "Send report, quiet on, fluid_solve and report. Zoom into the two sharp ends of the ellipse and look for long rim edges and folded or sliver triangles. Record P* and the prism-law P*.",
+      "solution": "fluid_solve",
+      "try": {
+        "goal": "Reach V* = 3 in the sharper tube.",
+        "checkpoint": "sharpPlug",
+        "criteria": [
+          {
+            "label": "Refined mesh",
+            "value": "counts.facets",
+            "above": 10000,
+            "wrong": "The engine has {value} facets. Check the case and run fluid_solve from its seed."
+          },
+          {
+            "label": "AR near 3",
+            "value": "parameters[aa].value / parameters[bb].value",
+            "equals": 3,
+            "tolerance": 1e-05
+          },
+          {
+            "label": "V* near 3",
+            "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5",
+            "equals": 3,
+            "tolerance": 0.001
+          }
+        ]
+      },
+      "success": "Replay: E* = −1.39262, P* = −1.44683. Team 5: E* = −1.41144. The negative E* means wetting dominates: this plug wets much more wall than it exposes free surface."
+    },
+    "sharpPrism": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Prism law at AR 3",
+      "text": "For AR 3, Lref = √(1.41038 × 0.47013) = 0.81428.",
+      "quiz": {
+        "type": "numeric",
+        "question": "Prism-law P* = −2 cos 40° / Lref:",
+        "answer": -1.88152,
+        "tolerance": 0.002
+      },
+      "success": "Measured −1.44683 differs by 0.435, about 23%, against 0.11% at AR 1.5. Both solves reached V* = 3. The volume constraint being met does not make the result accurate."
+    },
+    "tipRadius": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Why the sharp ends are hard",
+      "text": "An ellipse's radius of curvature at a major-axis tip is b²/a. The seed mesh length is 0.2 (line 38).",
+      "quiz": {
+        "type": "numeric",
+        "question": "Tip radius of curvature at AR 3 (a = 1.41038, b = 0.47013):",
+        "answer": 0.15671,
+        "tolerance": 0.001,
+        "feedback": [
+          {
+            "value": 0.52806,
+            "tolerance": 0.001,
+            "text": "That is the AR 1.5 tip radius. Use the AR 3 axes."
+          },
+          {
+            "value": 4.231,
+            "tolerance": 0.01,
+            "text": "That is a²/b, the radius at the minor-axis ends."
+          }
+        ]
+      },
+      "success": "The tip radius 0.157 is smaller than the seed edge length 0.2, so the first rim chords cut straight across the tip. At AR 1.5 the tip radius is 0.528. Test the hypothesis with finer: if P* moves toward −1.882 and E* changes by more than your tie band, the AR 3 ranking is unresolved. A short plug whose menisci interact would also violate the prism assumption, so check the plug's length too."
+    },
+    "compare": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Design a fair energy comparison",
+      "text": "Your AR 1.5 plug (V* = 3) and end drop (V* = 0.5) started at different volumes.",
+      "quiz": {
+        "type": "single",
+        "question": "Which experiment tests which shape costs less energy at the same conditions?",
+        "choices": [
+          {
+            "text": "Choose the smallest E* in the five reports.",
+            "feedback": "The five rows mix volumes and tube shapes."
+          },
+          {
+            "text": "Continue both branches to the same V* at fixed AR and θ. Check each mesh and compare E*.",
+            "correct": true
+          },
+          {
+            "text": "Use the prism-law pressure to rank all shapes.",
+            "feedback": "That pressure describes the long-plug branch only."
+          }
+        ],
+        "explanation": "goto_vstar(vt) steps volume and relaxes the current branch. The project compares like conditions and treats |ΔE*| < 0.02 as a tie. Team 5 reports a drop–plug crossover near V* = 4.2 at AR 1.5 and 40°."
+      }
+    },
+    "continuation": {
+      "kind": "try",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Follow the plug branch to V* = 3.2",
+      "text": "Choose Retry from the checkpoint if the live model is not the AR 1.5 plug. Send quiet on and fluid_solve, then report. Now send goto_vstar(3.2). It prints a step line per 0.1 or less of V*, then a report. Record E* at V* = 3.2.",
+      "solution": "goto_vstar(3.2)",
+      "try": {
+        "goal": "The relaxed AR 1.5 plug, continued to V* = 3.2.",
+        "checkpoint": "plug",
+        "criteria": [
+          {
+            "label": "AR near 1.5",
+            "value": "parameters[aa].value / parameters[bb].value",
+            "equals": 1.5,
+            "tolerance": 1e-05
+          },
+          {
+            "label": "Ran goto_vstar",
+            "event": "engine.commandSucceeded",
+            "command": "^\\s*goto_vstar\\s*\\("
+          },
+          {
+            "label": "V* near 3.2",
+            "value": "bodies[1].volume / (parameters[aa].value*parameters[bb].value)^1.5",
+            "equals": 3.2,
+            "tolerance": 0.001
+          }
+        ]
+      },
+      "success": "Replay: steps at V* = 3.0667, 3.1333, 3.2000; final E* = 0.16391, P* = −1.57465."
+    },
+    "slope": {
+      "kind": "quiz",
+      "workspace": "Evolve",
+      "title": "Pressure from two energies",
+      "text": "E* = 0.47963 at V* = 3.0 and 0.16391 at V* = 3.2 on the same branch.",
+      "quiz": {
+        "type": "numeric",
+        "question": "Estimate dE*/dV* by the finite difference:",
+        "answer": -1.5786,
+        "tolerance": 0.003,
+        "feedback": [
+          {
+            "value": 1.5786,
+            "tolerance": 0.003,
+            "text": "Energy fell as volume rose, so the slope is negative."
+          }
+        ]
+      },
+      "success": "−1.5786 lies between the two measured P* values, −1.57757 and −1.57465. The multiplier printed as P* really is dE/dV: you have verified the meaning of pressure from energies alone."
+    },
+    "stability": {
+      "kind": "read",
+      "workspace": "Evolve",
+      "target": "evolve.consoleInput",
+      "title": "Optional: probe stability (header lines 29–37)",
+      "text": "On a solved plug, send one at a time: convert_to_quantities, k 0, go 5, eigenprobe 0, ritz(-1e-3, 6), k 1, converge, report. k 0 switches the gap energy off for the second-derivative (Hessian) work, as the header instructs; assigning gap_constant := 0 alone leaves it on. eigenprobe 0 counts Hessian eigenvalues below, at and above zero. A negative eigenvalue is a direction that lowers the energy: an unstable shape. ritz lists the lowest modes. k 1 and converge restore the solve conditions.",
+      "manual": {
+        "page": "eigentut.htm",
+        "label": "the eigenvalue tutorial"
+      },
+      "success": "Team 5 found no negative eigenvalues for the AR 1.5 plug. pin_axis matters here: without it, sliding along z would add a zero eigenvalue."
+    },
+    "recap": {
+      "kind": "recap",
+      "title": "From source to physics",
+      "text": "You can now read a Project 5 datafile end to end: the header keywords, the wall as a level set with a convex gap energy, wall volume and wetting turned into rim integrals by Stokes, a fixed first moment, oriented mesh records, and a driver that ramps, refines and converges. Use your reports to explain why the AR 1.5 plug pressure is credible (0.11% from the prism law, rims resolved) and why the AR 3 result and the flat-sleeve neck need refinement or geometry checks before ranking. research/aae518-project5/README.md has the full results tables and more extension exercises."
+    }
+  }
+}

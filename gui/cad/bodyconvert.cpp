@@ -505,7 +505,7 @@ std::optional<Fluid::Sketch> meridianProfile(const RefData &d, const BodyClass &
         if (std::fabs(r - axisCoordinate) < 1e-9 * extent)
             r = axisCoordinate;
     }
-    // FIX-005: a line within round-off of axis-parallel (a shell) or of
+    // FIX-012: a line within round-off of axis-parallel (a shell) or of
     // axis-normal (a lid) is exactly so, so it revolves into a cylinder or a
     // plane, not a cone with a vanishing slope (k 1e-9, apex 50 km away).
     // Each arc's ends are first put on one circle, as the sketch solver would

@@ -266,7 +266,7 @@ UNIT_SUITE(bodyConvertTrough)
     u.check(floating.warnings.join(' ').contains("the liquid Drop does not touch Converted wall"), "a drop touching no wall is warned about: " + floating.warnings.join("; "));
 }
 
-// FIX-005: Fill tank fills the converted vessel (a Revolve wall). The fill
+// FIX-012: Fill tank fills the converted vessel (a Revolve wall). The fill
 // follows the wall's own profile, so the volume between two heights in the
 // R 60 shell is pi R^2 dh, and generation wets the dish, the R 12 knuckle
 // (a torus, through its profile) and the shell with no untouched wall.

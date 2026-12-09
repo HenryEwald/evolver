@@ -1,0 +1,18 @@
+#pragma once
+// TEMPORARY latency probe for audit section 1 step 1. Remove before closing.
+#include <QVector>
+#include <QPair>
+#include <QtGlobal>
+struct LatencyProbe {
+    bool on=false;
+    struct Read { qint64 t,readNs,feedNs,bytes; };
+    struct Frame { qint64 t,parseNs,printNs,fromJsonNs,callbackNs,bytes; quint64 request; int transient; };
+    struct Send { qint64 t,sendNs; quint64 request; };
+    QVector<Read> reads;
+    QVector<Frame> frames;
+    QVector<Send> sends;
+    QVector<QPair<qint64,qint64>> bindingBuilds;
+};
+extern LatencyProbe latencyProbe;
+qint64 latencyProbeTicks();
+qint64 latencyProbeFrequency();

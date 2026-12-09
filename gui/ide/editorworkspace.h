@@ -22,6 +22,7 @@
 #include <QJsonArray>
 #include <QPointer>
 #include <QWidget>
+#include <optional>
 #include <functional>
 #include <memory>
 
@@ -47,6 +48,7 @@ namespace Ide {
 
 class FeEditor;
 class FeIndex;
+struct IndexView;
 class OutlinePanel;
 class BreadcrumbBar;
 class CompletionPopup;
@@ -93,6 +95,15 @@ public:
     // Task 12: the index of the document's current revision, or null while
     // one is being built (IDE-3b).
     const FeIndex *indexAt(int index) const;
+    // Latency audit section 3: the worker's index of the open datafile at
+    // `path` when its current text is exactly the bytes hashed by `sha`
+    // (SHA-256), so a consumer of those bytes can share it; null otherwise.
+    std::shared_ptr<const FeIndex> indexOfBytes(const QString &path,const QByteArray &sha) const;
+    // D-261: the worker is still indexing the open datafile at `path`, whose
+    // current text hashes to `sha`; indexOfBytes will share it once it lands.
+    bool indexPending(const QString &path,const QByteArray &sha) const;
+    // Called when an index build ends or its index is accepted.
+    std::function<void()> indexSettled;
     void reindexNow(int index);                 // skips the 250 ms debounce
     // Task 14: writing help of a document, for the routes.
     CompletionPopup *completionPopup(int index) const;
@@ -255,14 +266,30 @@ public:
 
 protected:
     bool eventFilter(QObject *,QEvent *) override;
+    void showEvent(QShowEvent *) override;
 
 private:
+    // D-260: sessionChanged runs the pending Apply and queued commands every
+    // time, and presents the session (live relation, breakpoints, hints,
+    // Inspector, status, ribbon) once per changed input set, while shown.
+    QString sessionInputs(const SessionView &) const;
+    void presentSession(bool force);
+    QString sessionPresented;
+    bool sessionStale=true;
+    // D-260: one status pass computes the caret's run state once; the text
+    // and session cannot change inside the pass. Valid only while set.
+    struct RunStateMemo { int index=-1, line=-1; RunState state; };
+    mutable std::optional<RunStateMemo> runStateMemo;
     struct Doc {
         FeEditor *editor=nullptr;
         DocumentState state;
         QString title;           // untitled name
         bool untitled=false;
         std::shared_ptr<const FeIndex> index;    // last result that matched its revision
+        std::shared_ptr<const IndexView> view;   // D-261: built with `index` on the worker
+        // D-261: one index build per document at a time, and at most one
+        // queued behind it for the text as it is when the build finishes.
+        bool indexRunning=false, indexQueued=false;
         QTimer *indexTimer=nullptr;
         CompletionPopup *popup=nullptr;
         StructureHelp *structure=nullptr;
@@ -285,7 +312,13 @@ private:
         quint64 applyEngine=0, applyBefore=0, appliedEngine=0;
         QByteArray applySha;
         QString thenRun;
+        // SHA-256 of toBytes(editor text), kept for one revision. The session
+        // refresh compares it with the saved and applied hashes many times a
+        // second; recomputing it each time stalls on a large file.
+        mutable quint64 shaRevision=~quint64(0);
+        mutable QByteArray shaOfText;
     };
+    QByteArray textSha(int index) const;
     QVector<Doc> docs;
     QWidget *ribbonWidget=nullptr;
     QTabBar *tabs=nullptr;
@@ -353,6 +386,8 @@ private:
     int indexOfEditor(const FeEditor *) const;
     void runIndex(FeEditor *);
     void indexReady(FeEditor *,std::shared_ptr<const FeIndex>,std::shared_ptr<const QVector<LintIssue>>);
+    void viewReady(FeEditor *,std::shared_ptr<const IndexView>);
+    void applyView(int index);                  // D-261: spans, fold summaries and outline of the index
     ProblemsPanel *problems=nullptr;
     EngineOutputView *engineText=nullptr;
     QWidget *consolePage=nullptr;                  // Task 27: the Console tab, hosting Shell's console

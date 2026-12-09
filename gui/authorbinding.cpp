@@ -97,6 +97,7 @@ void Shell::updateAuthorBinding()
             return;
         }
         binding.generation=generation;
+        binding.topologyRevision=engine->stateRevision;
         binding.counts=counts;
         binding.meshCounts=mesh;
         binding.state=AuthorBinding::State::Paging;
@@ -111,6 +112,14 @@ void Shell::updateAuthorBinding()
                                             "bound only to the model Apply loaded").arg(binding.generation).arg(generation));
             return;
         }
+        if(!engine->stateValues.value("model_present").toBool()) {
+            invalidateAuthorBinding("the engine no longer has the loaded model");
+            return;
+        }
+        // Read replies at a checked revision may have different optional
+        // fields because they spend part of the snapshot budget on a page.
+        if(engine->stateRevision==binding.topologyRevision) return;
+        binding.topologyRevision=engine->stateRevision;
         if(!sameCounts(counts,binding.counts) || mesh!=binding.meshCounts)
             invalidateAuthorBinding(QString("the engine's topology changed at revision %1 (element counts or mesh "
                                             "operation counters moved: refine, delete, pop, equiangulation or "
@@ -169,6 +178,7 @@ void Shell::consumeAuthorBindingPage(const QJsonObject &page)
     }
     if(page.value("more").toBool()) {
         binding.pagingOffset=page.value("next_offset").toString().toULongLong();
+        return;
     } else if(binding.pagingType<ElementKey::Body) {
         ++binding.pagingType;
         binding.pagingOffset=0;

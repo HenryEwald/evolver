@@ -1,0 +1,131 @@
+Latency audit section 2: workflow transitions split from widget refresh,
+plus section 3 first row (shared FeIndex in beginEditorBinding) (2026-12-09)
+
+Working tree at 4846e200 with the uncommitted section 1 and page-split changes,
+plus unrelated Editor, D-259 and Project 5 work. Native Release GUI, Qt 6.8.3,
+MinGW GCC 13.1 (build-gui-main), NVIDIA GeForce RTX 5070 Laptop GPU. Engine
+bin/evolver-engine.exe unchanged (SHA-256 da0fdbeed6246614...); src/ and
+protocol v1 unchanged. Final GUI SHA-256 043a8ff1899571d2..., gui-unit
+5484a55d4c2c7171... Decision D-260.
+
+Method
+- gui/refreshprobe.h: REFRESH_PROBE counts calls and inclusive time and keeps
+  a stack of open probes. Probes sit in updateWorkflow, presentWorkflow,
+  renderSessionFiles, renderFiles, renderCheckpoints, refreshActionAvailability,
+  refreshDesignStatus, refreshFeedback, renderAnalysis (+ its Responsive::tame),
+  renderModelTree, beginEditorBinding, EditorWorkspace::sessionChanged /
+  presentSession / refreshStatus / refreshRunButtons / refreshLiveRelation /
+  openChosenFile, Shell::dispatch and the engine callbacks. They only count.
+- ide-binding-latency (gui/verify_ide_preview.cpp) now also reports counts for
+  four windows: the shared Open to bound (the timed window), five idle seconds
+  in Editor, five idle seconds in Evolve, and one typed command (`g 5` entered
+  in the console, submit to ready). A qApp event filter counts ToolTipChange
+  events and, for Editor ribbon/tab-row buttons, which probe stack caused them.
+- "Before" = the same probes on the pre-change workflow (counts-before.txt,
+  three runs). "After" = five serial timing runs (routes-r1-r5.txt).
+- Temporary finer probes (runStateAt/stateBefore, FeIndex::build split) and a
+  prompt-plan trace were used during the work and removed.
+
+Where the four ribbon tool-tip passes in openChosenFile came from (before)
+Each pass rewrote 19 Editor ribbon tool tips, about 6 ms per button per pass
+while the new document was unpolished:
+  2 x openChosenFile > refreshStatus > refreshRunButtons (38 changes)
+  1 x openChosenFile > Shell::dispatch > updateWorkflow > sessionChanged > refreshStatus > refreshRunButtons (19)
+  1 x openChosenFile > Shell::dispatch > engine status > updateWorkflow > sessionChanged > refreshStatus > refreshRunButtons (19)
+plus 11-13 workflowRefresh ticks (247 changes) and 4 engine-callback passes
+during the rest of the Open. QWidget::setToolTip sends ToolTipChange even for
+equal text, so every pass restyled every button.
+
+Call counts, calls (ms inclusive). Before = 3 runs, after = 5 runs.
+Window / function                  before                 after
+Shared Open to bound
+  updateWorkflow                   15-17 (98-104)          5 (31-35)
+  workflowRefresh 100 ms ticks     11-13 (20-24)           0
+  EditorWorkspace::sessionChanged  17-19 (76-78)           7; presents 4 (26-30)
+  EditorWorkspace::refreshStatus   24-26 (120-124)         9-11 (54-69)
+  refreshRunButtons                24-26 (71-75)           9-11 (20-22)
+  renderSessionFiles               30-34                   0 (Files hidden in Editor)
+  renderFiles                      15-17                   0
+  renderCheckpoints                15-17                   4
+  refreshActionAvailability        16-18                   6
+  renderAnalysis + tame            1 + 1                   1 + 1
+  renderModelTree                  2                       2
+  beginEditorBinding               1 (90-95)               1 (14-16), shared index 5/5
+  openChosenFile                   1 (173-194)             1 (104-122)
+  ToolTipChange total / ribbon     982-1046 / 473-513      325 / 8
+Five idle seconds in Editor
+  updateWorkflow (all ticks)       45-46 (85-89)           0
+  sessionChanged                   45-46                   0
+  refreshStatus/refreshRunButtons  45-46                   0-2 (Editor-local, not workflow)
+  renderSessionFiles / renderFiles 90-92 / 45-46           0 / 0
+  renderCheckpoints                45-46 (21-23)           0
+  ToolTipChange total / ribbon     1540-1572 / 900-920     0 / 0
+Five idle seconds in Evolve
+  updateWorkflow (all ticks)       45-46 (77-81)           0
+  renderSessionFiles / renderFiles 90-92 / 45-46           0 / 0
+  renderCheckpoints                45-46 (23-24)           0
+  ToolTipChange total              505-514                 0 (agent dock 200 ms timer had 100)
+One typed command in Evolve (g 5, submit to ready, 156-175 ms)
+  updateWorkflow                   5-6, 1-2 of them ticks  5, all notifications
+  presentWorkflow                  -                       5
+  Editor sessionChanged (hidden)   2, both present         2, none present
+  renderSessionFiles / renderFiles 10-12 / 5-6             0 / 0 (Files dock hidden)
+  renderCheckpoints                5-6                     4
+  refreshActionAvailability        6-7                     6
+  renderAnalysis + tame, tree      1 + 1, 2                1 + 1, 2
+  ToolTipChange total / ribbon     374-383 / 40            288 / 0
+
+Five serial timing runs, fresh -Out each
+(regressions.ps1 -Build build-gui-main -Engine bin/evolver-engine.exe
+ -Routes ide-binding-latency -Parallel 1 -Retry 0 -Out build-gui-main/latency-section2-r<N>)
+
+run  open  paint  ready  index  bound  walk        pages  hb p50/p95/p99/max  >50  >100  intervals over 50 ms
+r1   119   135    273    239    1354   274-1334    858    10/16/52/119        3    1     0-119, 119-186, 187-239
+r2   103   120    256    225    1231   258-1226    858    10/10/51/104        3    1     0-104, 104-173, 174-225
+r3   108   126    277    244    1357   278-1353    858    9/15/60/109         3    1     0-109, 110-184, 184-244
+r4   105   120    254    222    1231   255-1226    858    10/11/50/105        2    1     0-105, 106-172
+r5   121   136    273    240    1278   274-1274    858    10/13/50/122        2    1     0-122, 122-189
+All five PASS: 7219 rows, 8.41 rows/page; 1290/1290 vertices, 3608/3608 edges,
+2320/2320 facets, 1/1 body; edge ends 3608/3608, facet vertices 2320/2320;
+1 state callback, 2 geometry callbacks.
+
+Against latency-page-split/checks.txt (same route, before section 2):
+  open return     184-310 ms  ->  103-121 ms
+  first paint     243-369 ms  ->  120-136 ms
+  engine ready    403-528 ms  ->  254-277 ms
+  bound         1447-1617 ms  -> 1231-1357 ms
+  walk          1014-1186 ms  ->  968-1075 ms
+  hb p99          95-103 ms   ->   50-60 ms;  max 184-311 -> 104-122 ms
+  over 100 ms     1-3 per run ->  1 per run (the synchronous Open)
+  over 50 ms      3-4 per run ->  2-3 per run
+The beginEditorBinding stall (93 ms, 305-426 ms) is gone: it now takes 14-16 ms
+and reuses the worker index in every run. The remaining intervals are
+(1) the synchronous Open, 103-122 ms: openFile and Scintilla setup about 70 ms
+    and four Editor session presentations about 26-30 ms, most of it
+    FeStyler::stateBefore lexing unstyled lines from the top (audit section 3,
+    second row); (2) first paint/layout, 66-75 ms; (3) in three runs the index
+    arrival (showIndex on the GUI thread), about 50-60 ms, ending at index ready
+    (audit section 3, fourth row). No run showed the mid-walk interval near
+    100 ms that r5 of the page-split runs had. In try6 a 96 ms interval at
+    761-857 ms during the walk appeared once with 0.9 ms of geometry callbacks;
+    its cause is not identified.
+
+Regression routes on the section 2 build, serial
+(-Out build-gui-main/latency-section2-regressions and latency-section2-reg-head)
+  workflow 66/66, console 58/58, checkpoints 113/113, ide-session 59/59,
+  ide-preview 40/40, selection 90/90 (first run), model-tree 61/61,
+  analysis 42/42, mcp-equivalence 57/57, live-geometry 32/32,
+  session-files 70/70, startup 170/170, agent 41/41.
+  files 83/85 with that long -Out path, 85/85 with -Out build-gui-main/s2f.
+    The Softimage answer limit is 95 bytes of path; the pre-change GUI fails
+    the same two checks under the same long path (FIX-004).
+  visual-fixes 509/511: VF-24 narrow analysis/display horizontal scroll. The
+    pre-change GUI fails the same two checks (FIX-005).
+Wider non-serial set, -Parallel 3 (-Out build-gui-main/s2wide): state,
+  actions, evolution, session, external-io, ide-writing, ide-navigation,
+  ide-diagnostics, design-start, design-datafile, design-save-follow,
+  fluid-sweep, automation, critical-point, tutorial, ide-port-runtime-commands
+  all PASS. ide-port-file-commands 25/27, the same two failures on the
+  pre-change GUI (FIX-006).
+Not run: ide-editor, ide-math, ide-port-debugger (FIX-002, not gates), qa-*
+and the other serial focus routes (desktop interference).

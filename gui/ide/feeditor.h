@@ -27,6 +27,7 @@ struct DiagnosticMark { int severity=0; Range range; bool squiggle=true; };   //
 struct InlayHint {
     enum class Kind { Plain, Live, Error, Fold };
     int line=0; QString text; Kind kind=Kind::Plain;
+    bool operator==(const InlayHint &o) const { return line==o.line && kind==o.kind && text==o.text; }
 };
 
 class FeEditor : public QsciScintilla {

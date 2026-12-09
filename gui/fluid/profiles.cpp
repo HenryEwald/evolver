@@ -573,7 +573,7 @@ std::optional<double> upToDistance(const FluidDesign &d, const Feature &f, const
 }
 }
 namespace {
-// FIX-005: the liquid a Revolve wall holds below a fill height. The wall's
+// FIX-012: the liquid a Revolve wall holds below a fill height. The wall's
 // open chain runs from its lower end, which must be on the axis, up to the
 // first point at the fill height; the free surface goes across to the axis
 // and the axis back down. Each kept piece is the wall's own line, arc or
@@ -638,7 +638,7 @@ std::optional<Segments> fillLoop(Segments chain,QPointF origin,QPointF axis,doub
 std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Evaluator &e,QStringList *errors){
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)errors->append(f.name+": "+why);return {};};
     const Sketch *original=nullptr;for(const auto &s:d.sketches)if(s.id==f.sketch)original=&s;if(!original)return fail("missing sketch");Sketch sketch=*original;
-    // FIX-005: a fill of a Revolve wall reads the wall's open chain.
+    // FIX-012: a fill of a Revolve wall reads the wall's open chain.
     const Feature *fillHost=nullptr;
     if(f.kind==FeatureKind::Revolve&&f.dims.contains("fill_of")){
         fillHost=d.feature(f.dims.value("fill_of"));

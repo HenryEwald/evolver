@@ -16,7 +16,7 @@ const Sketch *sketchById(const FluidDesign &d, const Id &id)
     }
     return nullptr;
 }
-// FIX-005: a full Revolve wall (a converted vessel) fills like a tank.
+// FIX-012: a full Revolve wall (a converted vessel) fills like a tank.
 bool isTank(const Feature &f)
 {
     return f.kind == FeatureKind::CylinderTank || f.kind == FeatureKind::BoxTank || (f.kind == FeatureKind::Revolve && fillableWall(f));

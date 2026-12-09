@@ -1,0 +1,35 @@
+== r1
+Open return 190 ms, first editable paint 256 ms, engine ready 417 ms, index ready 294 ms, binding 1447 ms
+Heartbeat p50/p95/p99/max 10/18/103/191 ms, over 50 ms 3, over 100 ms 3
+Intervals over 50 ms (start-end ms) 0-191, 191-294, 314-418; page walk 419-1441 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 51.258 ms, state callbacks 1 in 15.2565 ms, geometry callbacks 2
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+PASS Project 5 source counts, topology and dedicated page delivery
+== r2
+Open return 310 ms, first editable paint 369 ms, engine ready 528 ms, index ready 408 ms, binding 1549 ms
+Heartbeat p50/p95/p99/max 10/13/97/311 ms, over 50 ms 3, over 100 ms 2
+Intervals over 50 ms (start-end ms) 0-311, 311-408, 425-529; page walk 530-1544 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 51.3747 ms, state callbacks 1 in 13.8298 ms, geometry callbacks 2
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+PASS Project 5 source counts, topology and dedicated page delivery
+== r3
+Open return 184 ms, first editable paint 243 ms, engine ready 403 ms, index ready 279 ms, binding 1506 ms
+Heartbeat p50/p95/p99/max 9/16/95/184 ms, over 50 ms 3, over 100 ms 1
+Intervals over 50 ms (start-end ms) 0-184, 184-279, 305-404; page walk 404-1501 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 54.8559 ms, state callbacks 1 in 13.2233 ms, geometry callbacks 2
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+PASS Project 5 source counts, topology and dedicated page delivery
+== r4
+Open return 190 ms, first editable paint 248 ms, engine ready 424 ms, index ready 287 ms, binding 1518 ms
+Heartbeat p50/p95/p99/max 9/16/96/190 ms, over 50 ms 3, over 100 ms 2
+Intervals over 50 ms (start-end ms) 0-190, 191-287, 311-424; page walk 425-1513 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 54.0839 ms, state callbacks 1 in 14.887 ms, geometry callbacks 2
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+PASS Project 5 source counts, topology and dedicated page delivery
+== r5
+Open return 190 ms, first editable paint 252 ms, engine ready 424 ms, index ready 290 ms, binding 1617 ms
+Heartbeat p50/p95/p99/max 10/13/99/191 ms, over 50 ms 4, over 100 ms 2
+Intervals over 50 ms (start-end ms) 0-191, 191-290, 314-426, 1220-1318; page walk 426-1612 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 55.7744 ms, state callbacks 1 in 13.8463 ms, geometry callbacks 2
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+PASS Project 5 source counts, topology and dedicated page delivery

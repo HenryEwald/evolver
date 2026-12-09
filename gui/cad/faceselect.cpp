@@ -111,7 +111,7 @@ QVector<QVector<QPointF>> referenceSection(const RefData &data, const Placement 
         faces[i].surface = placed[i].face.surface;
     // Weld at a millionth of the placed box diagonal.
     const Fluid::Vec3 lo = Cad::place(place, data.report.boxMin), hi = Cad::place(place, data.report.boxMax);
-    // Only exact (B-rep) faces snap: a mesh fit can be ambiguous on thin walls (FIX-002).
+    // Only exact (B-rep) faces snap: a mesh fit can be ambiguous on thin walls (FIX-009).
     return toPlane(sectionMesh(mesh, faces, frame, 1e-6 * Fluid::norm(hi - lo), false), frame);
 }
 

@@ -215,7 +215,7 @@ public:
         c.score = c.area / std::pow(1.1, typeRank(type));
         return c;
     }
-    // FIX-002: a short extrusion (two vertex rings) also fits a sphere centred
+    // FIX-009: a short extrusion (two vertex rings) also fits a sphere centred
     // at mid-thickness. Its triangle normals are all perpendicular to the
     // extrusion direction, which a sphere's never are: the region is ruled,
     // and the cylinder fit must win. Smallest eigenvalue of the area-weighted

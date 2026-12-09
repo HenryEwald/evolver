@@ -10,6 +10,7 @@
 #include "ide/breadcrumbbar.h"
 #include "ide/feindex.h"
 #include "ide/minimap.h"
+#include "refreshprobe.h"
 #include "theme.h"
 
 #include <QApplication>
@@ -389,16 +390,42 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         lines<<QStringLiteral("edges")<<QStringLiteral("1  1 2")<<QString();
         const QString big=QDir(temp.path()).filePath("large.fe");
         { QFile f(big); f.open(QIODevice::WriteOnly); f.write(lines.join('\n').toUtf8()); }
+        // Latency audit section 3: probe counts for the large-file Open and a keypress near EOF.
+        const auto probeCounts=[&](const QString &window,qint64 ms) {
+            QStringList names=RefreshProbe::counts().keys(); names.sort();
+            QStringList rows;
+            for(const auto &name:names) {
+                const auto c=RefreshProbe::counts().value(name);
+                rows<<QString("%1 %2 in %3 ms").arg(name).arg(c.calls).arg(c.ns/1e6,0,'f',1);
+            }
+            note(QString("large-file %1 (%2 ms): %3").arg(window).arg(ms).arg(rows.join("; ")));
+        };
+        RefreshProbe::reset();
         QElapsedTimer opening; opening.start();
         check(ws->openFile(big,&why),"opens the 50,000-line file "+why);
+        const auto openReturn=opening.elapsed();
         const int bi=ws->currentIndex(); FeEditor *be=ws->currentEditor();
         check(ws->largeFileMode(bi),QString("it is in large-file mode (opened in %1 ms)").arg(opening.elapsed()));
+        probeCounts(QString("openFile return %1 ms").arg(openReturn),opening.elapsed());
         QTest::qWait(600);
         check(label("ideStatusLanguage").contains("large file"),"the status bar says large file: "+label("ideStatusLanguage"));
         check(!ws->indexAt(bi),"the index does not run on open");
         check(be && be->SendScintilla(SB::SCI_GETLINEVISIBLE,1L) && !be->SendScintilla(SB::SCI_GETLINEVISIBLE,2L) &&
               !be->SendScintilla(SB::SCI_GETLINEVISIBLE,50001L),"the element sections start folded");
         check(be && be->hints().isEmpty(),"no inlay hints in large-file mode");
+        {
+            be->setCursorPosition(50000,0); be->ensureLineVisible(50000); QTest::qWait(200);
+            RefreshProbe::reset();
+            QElapsedTimer key; key.start();
+            QTest::keyClicks(be,"x");
+            const auto keyReturn=key.elapsed();
+            be->viewport()->repaint();
+            probeCounts(QString("keypress near EOF, key return %1 ms, repainted").arg(keyReturn),key.elapsed());
+            RefreshProbe::reset();
+            QElapsedTimer later; later.start(); QTest::qWait(600);
+            probeCounts("600 ms after the EOF keypress",later.elapsed());
+            be->undo(); be->setCursorPosition(0,0); QTest::qWait(100);
+        }
         be->setCursorPosition(0,0); QTest::keyClicks(be,"x"); QTest::qWait(600);
         check(!ws->indexAt(bi),"an edit does not start the index");
         be->undo();

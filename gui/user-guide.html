@@ -1765,7 +1765,16 @@ steps by workspace and opens any earlier one for review. Pause (or Esc in the
 card) shrinks the card to a pill in the lower right corner with Resume. While a
 command you sent is still running after a moment, the card also becomes a pill
 with the elapsed time and Stop, which is the ordinary Stop; the card returns
-when the command finishes. Window &gt; Tutorial panel shows the lesson in the
+when the command finishes. For a counted repeat such as <code>g 500</code>, a
+green line fills the pill's border clockwise from the top as the iterations
+complete, and the pill shows the percent. Click the pill's text or its arrow to
+expand it: it shows the estimated time left and clock time of the finish (from
+the rate over the last 10 seconds), iterations done of the total, the command,
+and the live energy and scale with their trend. Live values come from the
+display frames, so with autodisplay off the pill shows elapsed time only; final
+numbers arrive when the run ends. A script with several counted repeats shows
+the current one. The same pill appears in the lower right corner for any
+command that is still running after a moment, in a lesson or not. Window &gt; Tutorial panel shows the lesson in the
 Tutorial dock instead of the card.</p>
 <p>Each step rings one control and can attach short explanation tags to
 others. The Tutorial panel lists the same explanations, numbered, so a crowded tag that

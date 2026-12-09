@@ -163,16 +163,28 @@ void Coach::applyInput()
     // scrim and lets those inside the cutout reach the control below.
     const bool block = policy_ == ScrimPolicy::Block;
     setAttribute(Qt::WA_TransparentForMouseEvents, !block && !capture_);
+    QRect cut;
     if (capture_) {
         clearMask();   // the cutout too: a hotspot click is answered, not forwarded
     } else if (block) {
         QRegion region(rect());
         // The cutout is the target itself (2 px in from the ring's line, so
         // the ring stays painted inside the mask).
-        if (!shown_.isNull()) region -= QRegion(shown_.adjusted(Pad - 2, Pad - 2, 2 - Pad, 2 - Pad));
+        if (!shown_.isNull()) {
+            cut = shown_.adjusted(Pad - 2, Pad - 2, 2 - Pad, 2 - Pad);
+            region -= QRegion(cut);
+        }
         setMask(region);
     } else {
         clearMask();
+    }
+    // FIX: a gliding ring left copies of itself over the target. Pixels this
+    // layer painted where the new cutout now is lie outside its mask, so its
+    // own repaint never clears them; repaint the window there instead.
+    if (cut != maskedCut_) {
+        const QRect stale = maskedCut_.isNull() ? cut : cut.isNull() ? maskedCut_ : maskedCut_.united(cut);
+        maskedCut_ = cut;
+        if (parentWidget() && isVisible() && !stale.isNull()) parentWidget()->update(stale);
     }
 }
 
@@ -261,14 +273,21 @@ void Coach::paintEvent(QPaintEvent *)
         const QColor base = palette().color(QPalette::Shadow).toHsl();
         QColor shade = QColor::fromHsl(qMax(0, base.hslHue()), base.hslSaturation(), qMin(base.lightness(), 12));
         shade.setAlphaF(qBound(0.0, alpha_, 1.0));
-        QPainterPath path;
-        path.addRect(QRectF(rect()));
-        if (!shown_.isNull()) {
-            QPainterPath hole;
-            hole.addRoundedRect(QRectF(shown_), 12, 12);
-            path = path.subtracted(hole);
+        // The path is kept: this layer repaints whenever a widget under it
+        // does, and the boolean subtraction is the costly part.
+        if (scrimFor_ != shown_ || scrimSize_ != size() || scrimPath_.isEmpty()) {
+            QPainterPath path;
+            path.addRect(QRectF(rect()));
+            if (!shown_.isNull()) {
+                QPainterPath hole;
+                hole.addRoundedRect(QRectF(shown_), 12, 12);
+                path = path.subtracted(hole);
+            }
+            scrimPath_ = path;
+            scrimFor_ = shown_;
+            scrimSize_ = size();
         }
-        p.fillPath(path, shade);
+        p.fillPath(scrimPath_, shade);
     }
     if (!shown_.isNull()) drawRing(p, QRectF(shown_), accent, true);
     if (edgeShown_) {

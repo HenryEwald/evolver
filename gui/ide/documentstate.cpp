@@ -84,11 +84,20 @@ DocumentState DocumentState::fromBytes(const QByteArray &bytes,const QString &pa
 
 QByteArray DocumentState::toBytes(const QString &text) const
 {
-    const auto lines=text.split(u'\n');
+    // One encoder for the whole text: each line is complete, so no state
+    // carries over between lines.
+    QStringEncoder e(enc==Encoding::System?QStringEncoder::System:
+                     enc==Encoding::Latin1?QStringEncoder::Latin1:QStringEncoder::Utf8);
     QByteArray out; if(enc==Encoding::Utf8Bom) out=bom;
-    for(int i=0;i<lines.size();++i) {
-        out+=encode(lines[i],enc);
-        if(i+1<lines.size()) out+=i<endings.size()?endings[i]:majority;
+    out.reserve(out.size()+text.size()+text.size()/16+16);
+    const QStringView all(text);
+    qsizetype start=0;
+    for(qsizetype i=0;;++i) {
+        const qsizetype nl=all.indexOf(u'\n',start);
+        out+=QByteArray(e.encode(all.mid(start,(nl<0?all.size():nl)-start)));
+        if(nl<0) break;
+        out+=i<endings.size()?endings[i]:majority;
+        start=nl+1;
     }
     return out;
 }

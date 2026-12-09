@@ -1,0 +1,93 @@
+Windows GUI latency measurements, 2026-12-09
+See ../../gui-latency-audit.md for source paths, timing definitions and reproduction.
+Local raw route directories and temporary probe sources: build-gui-main/lag-audit-1796835061200059400/
+Temporary GUI relinks used the same Release production objects. Only verification functions changed.
+
+ide-editor-1
+FAIL the Editor workspace with the History and Console docks fits a 911x512 window
+MEASURED open to editor 9 ms
+PASS it is in large-file mode (opened in 315 ms)
+PASS Outline refresh builds the index on request (767 ms), still without hints
+ROUTE FAIL
+
+ide-editor-2
+FAIL the Editor workspace with the History and Console docks fits a 911x512 window
+MEASURED open to editor 6 ms
+PASS it is in large-file mode (opened in 160 ms)
+PASS Outline refresh builds the index on request (419 ms), still without hints
+ROUTE FAIL
+
+live-geometry-1
+renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+run 4247 ms, live frames received 19, drawn while busy 19, longest event-loop gap 63 ms
+RESULT PASS
+
+live-geometry-2
+renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+run 2663 ms, live frames received 12, drawn while busy 12, longest event-loop gap 40 ms
+RESULT PASS
+
+fluid-sweep-1
+PASS three values and two starts arrive exactly once
+Final energy GUI 0.26686624870876924 typed 0.26686624870876924 CLI 0.26686624870876924
+RESULT PASS
+
+fluid-sweep-2
+PASS three values and two starts arrive exactly once
+Final energy GUI 0.26686624870876924 typed 0.26686624870876924 CLI 0.26686624870876924
+RESULT PASS
+
+trace-1
+open_return_ms=189
+editor-open-through-binding wall_ms=13289 n=637 max_interval_ms=191 over100=2 states=859 sum_state_ms=7870 max_state_ms=23 geoms=2 sum_geom_ms=0 max_geom_ms=0
+ ready=1 finished=0 failed=0 context= binding Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+page_replies=858 bound=1
+go-50 wall_ms=994 n=88 max_interval_ms=22 over100=0 states=1 sum_state_ms=10 max_state_ms=10 geoms=5 sum_geom_ms=0 max_geom_ms=0
+final_energy=0.68349662429575542
+
+trace-2
+open_return_ms=234
+editor-open-through-binding wall_ms=13171 n=636 max_interval_ms=235 over100=3 states=859 sum_state_ms=7748 max_state_ms=29 geoms=2 sum_geom_ms=0 max_geom_ms=0
+ ready=1 finished=0 failed=0 context= binding Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+page_replies=858 bound=1
+go-50 wall_ms=970 n=88 max_interval_ms=22 over100=0 states=1 sum_state_ms=10 max_state_ms=10 geoms=5 sum_geom_ms=1 max_geom_ms=1
+final_energy=0.68349662429575542
+
+targets-1
+editor-open-through-binding wall_ms=14760 n=591 max_interval_ms=202 over100=4 states=859 sum_state_ms=9109 max_state_ms=19 geoms=2 sum_geom_ms=0 max_geom_ms=0
+three-targets wall_ms=738 n=64 max_interval_ms=22 over100=0 states=1 sum_state_ms=9 max_state_ms=9 geoms=4 sum_geom_ms=0 max_geom_ms=0
+outcome=ok reports=3
+final_energy=0.73304767471023968
+
+targets-2
+editor-open-through-binding wall_ms=15150 n=592 max_interval_ms=240 over100=3 states=859 sum_state_ms=9419 max_state_ms=19 geoms=2 sum_geom_ms=0 max_geom_ms=0
+three-targets wall_ms=724 n=66 max_interval_ms=22 over100=0 states=1 sum_state_ms=14 max_state_ms=14 geoms=4 sum_geom_ms=0 max_geom_ms=0
+outcome=ok reports=3
+final_energy=0.73304767471023968
+
+sweepProbe-1
+TIMING wall=5555 n=388 max=164 over100=1
+RESULT PASS
+
+sweepProbe-2
+TIMING wall=5644 n=393 max=154 over100=1
+RESULT PASS
+
+sweepDetail-1
+CLICK ms=116 last panel designStudyDock 53 ms exposed 1
+late beat at 149 interval 149 rows 0 last panel designStudyDock 53 ms exposed 1
+TIMING wall=6731 n=495 max=149 over100=1
+RESULT PASS
+
+sweepDetail-2
+CLICK ms=115 last panel designStudyDock 58 ms exposed 1
+late beat at 153 interval 153 rows 0 last panel designStudyDock 58 ms exposed 1
+TIMING wall=6363 n=460 max=153 over100=1
+RESULT PASS
+
+Exploratory runs
+plug-1 timed out after 90 s waiting for binding. The final binding message reported a topology change at revision 2. Excluded from completed-run results.
+plug-2 completed binding in 13191 ms. 858 page replies and 859 state callbacks.
+targetProbe-1 and targetProbe-2 rejected the exploratory loop command. Their command timings do not describe a completed sweep. targetProbe-1 also recorded a 724 ms Open heartbeat interval during a slower workspace entry.
+targets-1 and targets-2 used the three explicit target assignments recorded in the audit. Each produced three report lines. A fresh CLI replay printed final energy 0.733047674710240.
+The first external log sampler stopped on a console encoding error. The native ide-editor-1 route still wrote its complete checks.txt, including the same layout failure as ide-editor-2.

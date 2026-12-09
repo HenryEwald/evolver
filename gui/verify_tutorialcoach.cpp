@@ -260,7 +260,25 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
           "after 600 ms the card collapses to \"" + pill->text() + "\"");
     QTest::qWait(1100);
     note("pill after a second: " + pill->text());
+    // D-259: go 1000000 is a counted repeat, so the live frames publish its
+    // fraction: the ring is drawn and grows, and the arrow opens the details.
+    check(wait([&] { return pill->ringShown() && pill->ringFraction() > 0; }, 8000),
+          QString("the pill draws the progress ring (fraction %1)").arg(pill->ringFraction(), 0, 'g', 6));
+    const double ringBefore = pill->ringFraction();
+    check(wait([&] { return pill->ringFraction() > ringBefore; }, 8000), "the ring grows as the run advances");
+    const QRect collapsed = pill->geometry();
+    check(pill->expandButton()->isVisible() && !pill->expanded(), "a running pill offers its details collapsed");
     Verify::captureWindow(&shell, out, "running-pill");
+    QTest::mouseClick(pill->expandButton(), Qt::LeftButton);
+    const QRect opened = pill->geometry();
+    check(pill->expanded() && opened.width() == Tutorial::Pill::ExpandedWidth && opened.height() > collapsed.height()
+              && shell.width() - opened.right() - 1 == 18 && shell.height() - opened.bottom() - 1 == 18,
+          "the arrow expands the pill upward from its corner (" + rect(collapsed) + " to " + rect(opened) + ")");
+    check(wait([&] { return pill->detailText().contains("/ 1000000") && pill->detailText().contains("left"); }, 8000),
+          "the details show the count and an estimate: " + pill->detailText());
+    Verify::captureWindow(&shell, out, "running-pill-expanded");
+    QTest::mouseClick(pill->expandButton(), Qt::LeftButton);
+    check(!pill->expanded() && pill->geometry().height() == collapsed.height(), "the arrow collapses the details again");
     QTest::mouseClick(pill->actionButton(), Qt::LeftButton);
     check(wait(settled, 60000) && wait([&] { return !player->runningPill() && card->isVisible(); }, 5000),
           "Stop on the pill stops the run and the card returns");

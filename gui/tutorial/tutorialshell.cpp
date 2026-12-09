@@ -144,6 +144,10 @@ void Shell::buildTutorials(QMenu *help)
     };
     host.regionAt = [this](const QString &target, const QPoint &windowPos) { return tutorialRegionAt(target, windowPos); };
     host.designValue = [this](const QString &path) { return Tutorial::designValue(design, path); };
+    // D-259: the running pill reads the live progress the engine's
+    // provisional frames carry; it requests nothing.
+    host.liveProgress = [this] { return engine ? engine->liveProgress : QJsonObject(); };
+    host.liveProgressFrames = [this] { return engine ? engine->liveProgressFrames : quint64(0); };
     tutorial = new Tutorial::Player(host, this);
     // D-251: the coach card is the default presentation; Window > Tutorial
     // panel shows the lesson in the dock instead (for authors, screen-reader
@@ -188,6 +192,14 @@ void Shell::buildTutorials(QMenu *help)
         const auto lesson = Tutorial::load(path, nullptr);
         auto a = menu->addAction(lesson.valid() ? lesson.title : QString("Problem 5"));
         a->setObjectName("tutorialOpen.p5-elliptic");
+        if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
+        connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
+    }
+    {   // AAE 518 Project 5 course, bundled from research/aae518-project5 with its five datafiles.
+        const QString path = ":/tutorials/aae518-project5/project5-lesson.json";
+        const auto lesson = Tutorial::load(path, nullptr);
+        auto a = menu->addAction(lesson.valid() ? lesson.title : QString("Project 5 course"));
+        a->setObjectName("tutorialOpen.aae518-project5");
         if (!lesson.summary.isEmpty()) a->setToolTip(lesson.summary);
         connect(a, &QAction::triggered, this, [this, path] { openTutorial(path); });
     }

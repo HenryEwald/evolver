@@ -16,6 +16,7 @@
 // screenshot and the history script are client documents.
 #include "theme.h"
 #include "shell.h"
+#include "refreshprobe.h"
 #include "workspacechrome.h"
 #include "responsive.h"
 #include "actions.h"
@@ -835,6 +836,8 @@ void Shell::buildFilesPanel()
     filesDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea,filesDock);
     if(inspectorDock) { tabifyDockWidget(inspectorDock,filesDock); inspectorDock->raise(); }
+    // D-260: the workflow presents a hidden Files dock when it is exposed.
+    connect(filesDock,&QDockWidget::visibilityChanged,this,[this](bool visible) { if(visible && filesStale) renderFiles(); });
 
     // The File menu reaches the same routes, so a menu item and a panel button
     // cannot disagree about which of the four kinds of save they perform.
@@ -870,6 +873,9 @@ void Shell::buildFilesPanel()
 void Shell::renderFiles()
 {
     if(!filesDock) return;
+    REFRESH_PROBE("Shell::renderFiles");
+    filesStale=false;
+    filesPresented=filesInputs();
     renderSessionFiles();
     renderExternalPanel();
     auto status=filesDock->findChild<QLabel *>("filesStatus");

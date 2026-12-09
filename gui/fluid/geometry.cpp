@@ -200,7 +200,7 @@ std::optional<Feature> tankFill(const FluidDesign &d,const Id &id,const Id &flui
     if(!tank||!fillableWall(*tank))return refuse("Choose an unsuppressed tank wall or a full Revolve wall");
     if(!material||material->ambient)return refuse("Choose a liquid fluid");
     if (tank->kind == FeatureKind::Revolve) {
-        // FIX-005: the liquid follows the wall's own profile up to the fill
+        // FIX-012: the liquid follows the wall's own profile up to the fill
         // height (profiles.cpp), so every wetted face lies on a wall face.
         Feature fill = *tank;
         fill.id = Authoring::newAuthorId();

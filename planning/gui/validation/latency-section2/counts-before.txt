@@ -1,0 +1,114 @@
+===== before-r1 (probes only, pre-change workflow; build-gui-main/latency-section2-before-r1)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 173 ms, first editable paint 233 ms, engine ready 394 ms, index ready 271 ms, binding 1575 ms
+Heartbeat p50/p95/p99/max 10/23/97/173 ms, over 50 ms 4, over 100 ms 1
+Intervals over 50 ms (start-end ms) 0-173, 174-271, 295-395, 1481-1533; page walk 395-1570 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 56.4528 ms, state callbacks 1 in 14.5627 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1575 ms): EditorWorkspace::openChosenFile 1 in 173.2 ms; EditorWorkspace::refreshLiveRelation 19 in 13.8 ms; EditorWorkspace::refreshRunButtons 26 in 72.3 ms; EditorWorkspace::refreshStatus 26 in 121.5 ms; EditorWorkspace::sessionChanged 19 in 77.9 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 90.4 ms; Shell::dispatch 1 in 77.2 ms; Shell::refreshActionAvailability 18 in 0.9 ms; Shell::refreshDesignStatus 18 in 1.3 ms; Shell::refreshFeedback 18 in 0.2 ms; Shell::renderAnalysis 1 in 0.8 ms; Shell::renderCheckpoints 17 in 7.3 ms; Shell::renderFiles 17 in 4.4 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::renderSessionFiles 34 in 1.2 ms; Shell::updateWorkflow 17 in 104.0 ms; engine commandFinished 1 in 92.0 ms; engine geometryChanged 2 in 1.3 ms; engine stateChanged 1 in 14.6 ms; engine status 2 in 41.7 ms; workflowRefresh timer 13 in 24.2 ms
+  tool-tip changes 1046, Editor ribbon/tab-row 513
+    38 from EditorWorkspace::openChosenFile > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from EditorWorkspace::openChosenFile > Shell::dispatch > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    95 from EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    13 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    247 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5000 ms): EditorWorkspace::refreshLiveRelation 45 in 1.6 ms; EditorWorkspace::refreshRunButtons 45 in 2.3 ms; EditorWorkspace::refreshStatus 45 in 5.5 ms; EditorWorkspace::sessionChanged 45 in 11.6 ms; Shell::refreshActionAvailability 45 in 0.3 ms; Shell::refreshDesignStatus 45 in 4.1 ms; Shell::refreshFeedback 45 in 0.4 ms; Shell::renderCheckpoints 45 in 21.3 ms; Shell::renderFiles 45 in 12.4 ms; Shell::renderSessionFiles 90 in 3.2 ms; Shell::updateWorkflow 45 in 84.9 ms; workflowRefresh timer 45 in 84.9 ms
+  tool-tip changes 1540, Editor ribbon/tab-row 900
+    45 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    855 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+Refresh counts, five idle seconds in Evolve (5000 ms): Shell::refreshActionAvailability 46 in 0.2 ms; Shell::refreshDesignStatus 46 in 3.5 ms; Shell::refreshFeedback 46 in 0.5 ms; Shell::renderCheckpoints 46 in 22.8 ms; Shell::renderFiles 46 in 12.8 ms; Shell::renderSessionFiles 92 in 3.6 ms; Shell::updateWorkflow 46 in 79.3 ms; workflowRefresh timer 46 in 79.3 ms
+  tool-tip changes 510, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (160 ms): EditorWorkspace::refreshLiveRelation 2 in 0.0 ms; EditorWorkspace::refreshRunButtons 2 in 0.1 ms; EditorWorkspace::refreshStatus 2 in 0.2 ms; EditorWorkspace::sessionChanged 2 in 0.4 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::dispatch 1 in 3.7 ms; Shell::refreshActionAvailability 7 in 0.8 ms; Shell::refreshDesignStatus 7 in 0.5 ms; Shell::refreshFeedback 7 in 0.1 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 6 in 2.7 ms; Shell::renderFiles 6 in 1.5 ms; Shell::renderModelTree 2 in 0.2 ms; Shell::renderSessionFiles 12 in 0.4 ms; Shell::updateWorkflow 6 in 8.3 ms; engine commandFinished 1 in 0.5 ms; engine geometryChanged 1 in 0.5 ms; engine stateChanged 1 in 10.7 ms; engine status 2 in 4.1 ms; workflowRefresh timer 2 in 3.2 ms
+  tool-tip changes 383, Editor ribbon/tab-row 40
+    1 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+PASS Project 5 source counts, topology and dedicated page delivery
+===== before-r2 (probes only, pre-change workflow; build-gui-main/latency-section2-before-r2)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 193 ms, first editable paint 253 ms, engine ready 412 ms, index ready 289 ms, binding 1453 ms
+Heartbeat p50/p95/p99/max 10/13/95/194 ms, over 50 ms 3, over 100 ms 2
+Intervals over 50 ms (start-end ms) 0-194, 194-289, 304-412; page walk 413-1448 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 52.5008 ms, state callbacks 1 in 13.2874 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1453 ms): EditorWorkspace::openChosenFile 1 in 193.5 ms; EditorWorkspace::refreshLiveRelation 18 in 13.3 ms; EditorWorkspace::refreshRunButtons 25 in 74.7 ms; EditorWorkspace::refreshStatus 25 in 123.8 ms; EditorWorkspace::sessionChanged 18 in 77.3 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 92.3 ms; Shell::dispatch 1 in 77.0 ms; Shell::refreshActionAvailability 17 in 0.8 ms; Shell::refreshDesignStatus 17 in 1.2 ms; Shell::refreshFeedback 17 in 0.1 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 16 in 6.6 ms; Shell::renderFiles 16 in 4.2 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::renderSessionFiles 32 in 1.0 ms; Shell::updateWorkflow 16 in 100.4 ms; engine commandFinished 1 in 93.9 ms; engine geometryChanged 2 in 1.3 ms; engine stateChanged 1 in 13.3 ms; engine status 2 in 41.4 ms; workflowRefresh timer 12 in 20.8 ms
+  tool-tip changes 1010, Editor ribbon/tab-row 493
+    38 from EditorWorkspace::openChosenFile > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from EditorWorkspace::openChosenFile > Shell::dispatch > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    95 from EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    12 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    228 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5000 ms): EditorWorkspace::refreshLiveRelation 46 in 1.6 ms; EditorWorkspace::refreshRunButtons 46 in 2.3 ms; EditorWorkspace::refreshStatus 46 in 5.8 ms; EditorWorkspace::sessionChanged 46 in 12.2 ms; Shell::refreshActionAvailability 46 in 0.3 ms; Shell::refreshDesignStatus 46 in 3.9 ms; Shell::refreshFeedback 46 in 0.4 ms; Shell::renderCheckpoints 46 in 23.1 ms; Shell::renderFiles 46 in 12.7 ms; Shell::renderSessionFiles 92 in 3.2 ms; Shell::updateWorkflow 46 in 86.6 ms; workflowRefresh timer 46 in 86.6 ms
+  tool-tip changes 1572, Editor ribbon/tab-row 920
+    46 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    874 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+Refresh counts, five idle seconds in Evolve (5000 ms): Shell::refreshActionAvailability 45 in 0.2 ms; Shell::refreshDesignStatus 45 in 3.5 ms; Shell::refreshFeedback 45 in 0.4 ms; Shell::renderCheckpoints 45 in 22.8 ms; Shell::renderFiles 45 in 12.0 ms; Shell::renderSessionFiles 90 in 3.5 ms; Shell::updateWorkflow 45 in 77.5 ms; workflowRefresh timer 45 in 77.5 ms
+  tool-tip changes 505, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (158 ms): EditorWorkspace::refreshLiveRelation 2 in 0.0 ms; EditorWorkspace::refreshRunButtons 2 in 0.1 ms; EditorWorkspace::refreshStatus 2 in 0.3 ms; EditorWorkspace::sessionChanged 2 in 0.5 ms; Responsive::tame (Analysis) 1 in 0.6 ms; Shell::dispatch 1 in 4.3 ms; Shell::refreshActionAvailability 7 in 0.7 ms; Shell::refreshDesignStatus 7 in 0.5 ms; Shell::refreshFeedback 7 in 0.1 ms; Shell::renderAnalysis 1 in 1.1 ms; Shell::renderCheckpoints 6 in 2.4 ms; Shell::renderFiles 6 in 1.5 ms; Shell::renderModelTree 2 in 0.4 ms; Shell::renderSessionFiles 12 in 0.4 ms; Shell::updateWorkflow 6 in 7.5 ms; engine commandFinished 1 in 0.6 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 10.3 ms; engine status 2 in 4.2 ms; workflowRefresh timer 2 in 2.2 ms
+  tool-tip changes 383, Editor ribbon/tab-row 40
+    1 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+PASS Project 5 source counts, topology and dedicated page delivery
+===== before-r3 (probes only, pre-change workflow; build-gui-main/latency-section2-before-r3)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 180 ms, first editable paint 241 ms, engine ready 408 ms, index ready 281 ms, binding 1461 ms
+Heartbeat p50/p95/p99/max 10/13/100/180 ms, over 50 ms 3, over 100 ms 2
+Intervals over 50 ms (start-end ms) 0-180, 181-281, 306-409; page walk 409-1457 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 52.023 ms, state callbacks 1 in 14.9495 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1461 ms): EditorWorkspace::openChosenFile 1 in 180.0 ms; EditorWorkspace::refreshLiveRelation 17 in 13.4 ms; EditorWorkspace::refreshRunButtons 24 in 71.2 ms; EditorWorkspace::refreshStatus 24 in 119.6 ms; EditorWorkspace::sessionChanged 17 in 75.7 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 95.4 ms; Shell::dispatch 1 in 75.6 ms; Shell::refreshActionAvailability 16 in 0.8 ms; Shell::refreshDesignStatus 16 in 1.1 ms; Shell::refreshFeedback 16 in 0.1 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 15 in 6.4 ms; Shell::renderFiles 15 in 4.1 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::renderSessionFiles 30 in 1.0 ms; Shell::updateWorkflow 15 in 98.1 ms; engine commandFinished 1 in 96.8 ms; engine geometryChanged 2 in 1.4 ms; engine stateChanged 1 in 14.9 ms; engine status 2 in 41.1 ms; workflowRefresh timer 11 in 19.8 ms
+  tool-tip changes 982, Editor ribbon/tab-row 473
+    38 from EditorWorkspace::openChosenFile > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from EditorWorkspace::openChosenFile > Shell::dispatch > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    95 from EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    11 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    209 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5004 ms): EditorWorkspace::refreshLiveRelation 46 in 1.6 ms; EditorWorkspace::refreshRunButtons 46 in 2.2 ms; EditorWorkspace::refreshStatus 46 in 6.6 ms; EditorWorkspace::sessionChanged 46 in 13.1 ms; Shell::refreshActionAvailability 46 in 0.2 ms; Shell::refreshDesignStatus 46 in 3.5 ms; Shell::refreshFeedback 46 in 0.4 ms; Shell::renderCheckpoints 46 in 22.8 ms; Shell::renderFiles 46 in 12.3 ms; Shell::renderSessionFiles 92 in 3.3 ms; Shell::updateWorkflow 46 in 89.2 ms; workflowRefresh timer 46 in 89.3 ms
+  tool-tip changes 1572, Editor ribbon/tab-row 920
+    46 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    874 from workflowRefresh timer > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+Refresh counts, five idle seconds in Evolve (5000 ms): Shell::refreshActionAvailability 46 in 0.3 ms; Shell::refreshDesignStatus 46 in 3.7 ms; Shell::refreshFeedback 46 in 0.4 ms; Shell::renderCheckpoints 46 in 24.1 ms; Shell::renderFiles 46 in 12.3 ms; Shell::renderSessionFiles 92 in 3.6 ms; Shell::updateWorkflow 46 in 81.3 ms; workflowRefresh timer 46 in 81.3 ms
+  tool-tip changes 514, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (156 ms): EditorWorkspace::refreshLiveRelation 2 in 0.1 ms; EditorWorkspace::refreshRunButtons 2 in 0.1 ms; EditorWorkspace::refreshStatus 2 in 0.2 ms; EditorWorkspace::sessionChanged 2 in 0.5 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::dispatch 1 in 3.6 ms; Shell::refreshActionAvailability 6 in 0.7 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 1.1 ms; Shell::renderCheckpoints 5 in 2.2 ms; Shell::renderFiles 5 in 1.2 ms; Shell::renderModelTree 2 in 0.4 ms; Shell::renderSessionFiles 10 in 0.3 ms; Shell::updateWorkflow 5 in 7.0 ms; engine commandFinished 1 in 0.5 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 10.7 ms; engine status 2 in 4.5 ms; workflowRefresh timer 1 in 1.6 ms
+  tool-tip changes 374, Editor ribbon/tab-row 40
+    1 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine commandFinished > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshLiveRelation
+    19 from engine stateChanged > EditorWorkspace::sessionChanged > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+PASS Project 5 source counts, topology and dedicated page delivery

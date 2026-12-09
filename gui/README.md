@@ -1682,7 +1682,7 @@ follow the chosen tank. Plates serve as baffle walls where liquid faces touch
 them exactly. Fully wetted corners contribute fixed content, wetting and
 gravity integrals; a moving contact line reaching a wall corner is refused.
 Fill tank also fills a 360 degree Revolve wall of an open profile, such as a
-vessel made by Convert body (FIX-005). The liquid is a Revolve feature on the
+vessel made by Convert body (FIX-012). The liquid is a Revolve feature on the
 wall's sketch (`fill_of`, `fill_height`, `fill_fraction`) whose profile is
 the wall's chain from its bottom on the axis up to the fill height, closed by
 the free surface and the axis, so every wetted face lies on a wall face.
@@ -2503,7 +2503,9 @@ is the layer over the window (scrim with a cutout, ring, tags, edge marker;
 Dim, Block or None; a hotspot quiz captures clicks), `tutorial/card.cpp` the
 card, `tutorial/lessonmap.cpp` the lesson map and the pill, and
 `tutorial/playercard.cpp` the player's presentation of the same session the
-Lesson panel shows. Placement and the settle check are pure geometry in
+Lesson panel shows. The running pill draws a progress ring and expands into
+run details from the optional `progress` object on live frames
+(`tutorial/runprogress.cpp`, D-259). Placement and the settle check are pure geometry in
 `tutorial/coachplace.cpp`. Window > Tutorial panel (`tutorials/presentation`)
 switches to the dock.
 

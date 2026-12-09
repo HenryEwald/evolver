@@ -337,7 +337,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             if(face.surface.type==SurfaceType::Freeform)continue;
             const bool prism=face.surface.type==SurfaceType::Prism;
             const bool curved=face.surface.type!=SurfaceType::Plane;
-            const bool profiled=face.surface.type==SurfaceType::Revolved||face.surface.type==SurfaceType::Torus;   // FIX-005: wetted through the face profile
+            const bool profiled=face.surface.type==SurfaceType::Revolved||face.surface.type==SurfaceType::Torus;   // FIX-012: wetted through the face profile
             if(prism) {
                 if(!face.surface.prism||!wf.surface.prism||face.surface.prism->host!=wall.feature||
                    wf.surface.prism->host!=wall.feature||face.outwardAway==wf.outwardAway)continue;
@@ -350,7 +350,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             } else {
                 if(face.outwardAway==wf.outwardAway||std::fabs(face.surface.radius-wf.surface.radius)>tolerance)continue;
                 auto delta=face.surface.point-wf.surface.point;
-                // FIX-005: a torus (an arc off the axis, such as a vessel
+                // FIX-012: a torus (an arc off the axis, such as a vessel
                 // knuckle) is wetted through its profile, as a Level-set wall.
                 if(face.surface.type==SurfaceType::Torus&&(norm(delta)>tolerance||std::fabs(face.surface.minor-wf.surface.minor)>tolerance))continue;
                 if(face.surface.type==SurfaceType::Torus&&d.feature(wall.feature)->wallSurface=="exact"){out.errors.append("torus walls need the Level-set representation: "+d.feature(wall.feature)->name);continue;}
@@ -697,7 +697,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         const auto content = c.content;
         const auto wet = c.wet;
         const auto grav = c.gravity;
-        // FIX-005: a revolved face's one loop is its patch boundary, which runs
+        // FIX-012: a revolved face's one loop is its patch boundary, which runs
         // counterclockwise in (u, v); it is positive about the outward normal
         // when du x dv is. The tank charts below are two rings instead.
         int patchSign=0;

@@ -5,7 +5,7 @@
 // tolerance) and the cavity volumes. With the CAD import component the STEP
 // vessel (0.005 mm display accuracy) is converted the same way and its cavity
 // volume must be within 0.1 % of the source. The converted vessel is then
-// half filled with Fill tank (FIX-005, zero gravity); Checks shows 0 issues,
+// half filled with Fill tank (FIX-012, zero gravity); Checks shows 0 issues,
 // Generate leaves no wall out of the model, and
 // Preview, Apply and a solve run in the real engine. Captures at 100% and,
 // in a child process, at QT_SCALE_FACTOR 2. Real window off the desktop;
@@ -214,7 +214,7 @@ int verifyCadBody(Shell &shell, Engine &engine, const QString &directory)
         log << "SKIP vessel.step: evolver-cadimport is not beside evolver-gui\n";
     }
 
-    // FIX-005: the converted vessel filled to half its height through the
+    // FIX-012: the converted vessel filled to half its height through the
     // Fluid setup panel's Fill tank form, zero gravity; the liquid follows
     // the wall's profile and wets the dish, the knuckle and the shell.
     // Checks, Generate (no wall left out), Preview, Apply, solve.

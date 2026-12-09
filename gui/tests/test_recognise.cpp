@@ -237,7 +237,7 @@ UNIT_SUITE(recogniseDeterministic)
     }
 }
 
-// FIX-002: the bracket extruded 10 mm (two vertex rings) gives cylinders for
+// FIX-009: the bracket extruded 10 mm (two vertex rings) gives cylinders for
 // its R 30 and R 14 arcs, not spheres centred at mid-thickness.
 UNIT_SUITE(recogniseThinExtrusion)
 {

@@ -12,6 +12,7 @@
 // focus. It sends nothing to the engine.
 #include "tutorial/placement.h"
 #include <QList>
+#include <QPainterPath>
 #include <QPointer>
 #include <QRect>
 #include <QString>
@@ -93,6 +94,11 @@ private:
 
     QPointer<QWidget> window_;
     QRect primary_, dock_, shown_;
+    // The cutout the input mask last left out of this layer, and the scrim
+    // path built for a given ring and size (rebuilt only when they change).
+    QRect maskedCut_, scrimFor_;
+    QSize scrimSize_;
+    QPainterPath scrimPath_;
     QList<QRect> controls_;
     QList<Ring> rings_;
     QList<Note> notes_;

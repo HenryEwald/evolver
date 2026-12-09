@@ -1,0 +1,110 @@
+===== r1 (build-gui-main/latency-section2-r1)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 119 ms, first editable paint 135 ms, engine ready 273 ms, index ready 239 ms, binding 1354 ms
+Heartbeat p50/p95/p99/max 10/16/52/119 ms, over 50 ms 3, over 100 ms 1
+Intervals over 50 ms (start-end ms) 0-119, 119-186, 187-239; page walk 274-1334 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 57.6745 ms, state callbacks 1 in 12.8297 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1354 ms): EditorWorkspace::openChosenFile 1 in 119.4 ms; EditorWorkspace::presentSession 4 in 28.1 ms; EditorWorkspace::refreshLiveRelation 5 in 6.9 ms; EditorWorkspace::refreshRunButtons 11 in 20.5 ms; EditorWorkspace::refreshStatus 11 in 58.5 ms; EditorWorkspace::sessionChanged 7 in 28.2 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 15.9 ms; Shell::beginEditorBinding shared index 1 in 0.0 ms; Shell::dispatch 1 in 30.6 ms; Shell::presentWorkflow 5 in 4.3 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.5 ms; Shell::renderModelTree 2 in 0.4 ms; Shell::updateWorkflow 5 in 34.0 ms; engine commandFinished 1 in 16.9 ms; engine executionStarted 1 in 1.9 ms; engine geometryChanged 2 in 0.9 ms; engine stateChanged 1 in 12.8 ms; engine status 2 in 31.9 ms
+  tool-tip changes 325, Editor ribbon/tab-row 8
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 6 idePreviewView <- (no probe); 4 idePreviewView <- EditorWorkspace::presentSession; 4 ideInspectorExplore <- EditorWorkspace::presentSession; 4 ideDebugWhereami <- EditorWorkspace::presentSession; 4 checkpointExactPaths <- Shell::renderCheckpoints
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5000 ms): EditorWorkspace::refreshLiveRelation 1 in 0.0 ms
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, five idle seconds in Evolve (5000 ms): none
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (163 ms): EditorWorkspace::sessionChanged 2 in 0.0 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::dispatch 1 in 2.9 ms; Shell::presentWorkflow 5 in 3.1 ms; Shell::refreshActionAvailability 6 in 1.0 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.1 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.9 ms; Shell::renderModelTree 2 in 0.2 ms; Shell::updateWorkflow 5 in 5.1 ms; engine commandFinished 1 in 0.3 ms; engine executionStarted 1 in 1.4 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 9.9 ms; engine status 2 in 3.7 ms
+  tool-tip changes 288, Editor ribbon/tab-row 0
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 4 consoleInput <- (no probe); 4 sectionHudButton <- Shell::presentWorkflow; 4 checkpointExactPaths <- Shell::renderCheckpoints; 3 tutorialPillExpand <- Shell::refreshFeedback; 2 solver_stopAction <- Shell::presentWorkflow
+PASS Project 5 source counts, topology and dedicated page delivery
+===== r2 (build-gui-main/latency-section2-r2)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 103 ms, first editable paint 120 ms, engine ready 256 ms, index ready 225 ms, binding 1231 ms
+Heartbeat p50/p95/p99/max 10/10/51/104 ms, over 50 ms 3, over 100 ms 1
+Intervals over 50 ms (start-end ms) 0-104, 104-173, 174-225; page walk 258-1226 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 52.5977 ms, state callbacks 1 in 12.3431 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1231 ms): EditorWorkspace::openChosenFile 1 in 103.8 ms; EditorWorkspace::presentSession 4 in 28.1 ms; EditorWorkspace::refreshLiveRelation 5 in 7.4 ms; EditorWorkspace::refreshRunButtons 9 in 21.6 ms; EditorWorkspace::refreshStatus 9 in 57.7 ms; EditorWorkspace::sessionChanged 7 in 28.3 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 14.9 ms; Shell::beginEditorBinding shared index 1 in 0.0 ms; Shell::dispatch 1 in 29.5 ms; Shell::presentWorkflow 5 in 3.5 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.5 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::updateWorkflow 5 in 33.4 ms; engine commandFinished 1 in 15.9 ms; engine executionStarted 1 in 2.2 ms; engine geometryChanged 2 in 0.9 ms; engine stateChanged 1 in 12.3 ms; engine status 2 in 30.6 ms
+  tool-tip changes 325, Editor ribbon/tab-row 8
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 6 idePreviewView <- (no probe); 4 idePreviewView <- EditorWorkspace::presentSession; 4 ideInspectorExplore <- EditorWorkspace::presentSession; 4 ideDebugWhereami <- EditorWorkspace::presentSession; 4 checkpointExactPaths <- Shell::renderCheckpoints
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5000 ms): EditorWorkspace::refreshLiveRelation 1 in 0.1 ms; EditorWorkspace::refreshRunButtons 2 in 0.1 ms; EditorWorkspace::refreshStatus 2 in 0.3 ms
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, five idle seconds in Evolve (5000 ms): none
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (171 ms): EditorWorkspace::sessionChanged 2 in 0.0 ms; Responsive::tame (Analysis) 1 in 1.7 ms; Shell::dispatch 1 in 3.3 ms; Shell::presentWorkflow 5 in 3.3 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.6 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 2.1 ms; Shell::renderCheckpoints 4 in 2.8 ms; Shell::renderModelTree 2 in 0.2 ms; Shell::updateWorkflow 5 in 6.3 ms; engine commandFinished 1 in 0.3 ms; engine executionStarted 1 in 1.4 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 12.0 ms; engine status 2 in 4.9 ms
+  tool-tip changes 288, Editor ribbon/tab-row 0
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 4 consoleInput <- (no probe); 4 sectionHudButton <- Shell::presentWorkflow; 4 checkpointExactPaths <- Shell::renderCheckpoints; 3 tutorialPillExpand <- Shell::refreshFeedback; 2 solver_stopAction <- Shell::presentWorkflow
+PASS Project 5 source counts, topology and dedicated page delivery
+===== r3 (build-gui-main/latency-section2-r3)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 108 ms, first editable paint 126 ms, engine ready 277 ms, index ready 244 ms, binding 1357 ms
+Heartbeat p50/p95/p99/max 9/15/60/109 ms, over 50 ms 3, over 100 ms 1
+Intervals over 50 ms (start-end ms) 0-109, 110-184, 184-244; page walk 278-1353 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 55.4924 ms, state callbacks 1 in 15.2375 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1357 ms): EditorWorkspace::openChosenFile 1 in 108.0 ms; EditorWorkspace::presentSession 4 in 30.2 ms; EditorWorkspace::refreshLiveRelation 5 in 7.3 ms; EditorWorkspace::refreshRunButtons 11 in 20.9 ms; EditorWorkspace::refreshStatus 11 in 57.7 ms; EditorWorkspace::sessionChanged 7 in 30.2 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 15.0 ms; Shell::beginEditorBinding shared index 1 in 0.0 ms; Shell::dispatch 1 in 30.5 ms; Shell::presentWorkflow 5 in 3.6 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.5 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.5 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::updateWorkflow 5 in 35.4 ms; engine commandFinished 1 in 15.9 ms; engine executionStarted 1 in 1.9 ms; engine geometryChanged 2 in 1.9 ms; engine stateChanged 1 in 15.2 ms; engine status 2 in 31.7 ms
+  tool-tip changes 325, Editor ribbon/tab-row 8
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 6 idePreviewView <- (no probe); 4 idePreviewView <- EditorWorkspace::presentSession; 4 ideInspectorExplore <- EditorWorkspace::presentSession; 4 ideDebugWhereami <- EditorWorkspace::presentSession; 4 checkpointExactPaths <- Shell::renderCheckpoints
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5002 ms): EditorWorkspace::refreshLiveRelation 1 in 0.0 ms
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, five idle seconds in Evolve (5000 ms): none
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (175 ms): EditorWorkspace::sessionChanged 2 in 0.0 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::dispatch 1 in 3.1 ms; Shell::presentWorkflow 5 in 3.2 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.1 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.8 ms; Shell::renderModelTree 2 in 0.2 ms; Shell::updateWorkflow 5 in 5.1 ms; engine commandFinished 1 in 0.3 ms; engine executionStarted 1 in 1.3 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 9.4 ms; engine status 2 in 3.7 ms
+  tool-tip changes 288, Editor ribbon/tab-row 0
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 4 consoleInput <- (no probe); 4 sectionHudButton <- Shell::presentWorkflow; 4 checkpointExactPaths <- Shell::renderCheckpoints; 3 tutorialPillExpand <- Shell::refreshFeedback; 2 solver_stopAction <- Shell::presentWorkflow
+PASS Project 5 source counts, topology and dedicated page delivery
+===== r4 (build-gui-main/latency-section2-r4)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 105 ms, first editable paint 120 ms, engine ready 254 ms, index ready 222 ms, binding 1231 ms
+Heartbeat p50/p95/p99/max 10/11/50/105 ms, over 50 ms 2, over 100 ms 1
+Intervals over 50 ms (start-end ms) 0-105, 106-172; page walk 255-1226 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 52.5409 ms, state callbacks 1 in 13.9298 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1231 ms): EditorWorkspace::openChosenFile 1 in 105.0 ms; EditorWorkspace::presentSession 4 in 25.7 ms; EditorWorkspace::refreshLiveRelation 5 in 6.6 ms; EditorWorkspace::refreshRunButtons 9 in 19.6 ms; EditorWorkspace::refreshStatus 9 in 54.3 ms; EditorWorkspace::sessionChanged 7 in 25.8 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 14.4 ms; Shell::beginEditorBinding shared index 1 in 0.0 ms; Shell::dispatch 1 in 27.2 ms; Shell::presentWorkflow 5 in 3.6 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.5 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::updateWorkflow 5 in 30.9 ms; engine commandFinished 1 in 15.3 ms; engine executionStarted 1 in 1.9 ms; engine geometryChanged 2 in 0.9 ms; engine stateChanged 1 in 13.9 ms; engine status 2 in 28.3 ms
+  tool-tip changes 325, Editor ribbon/tab-row 8
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 6 idePreviewView <- (no probe); 4 idePreviewView <- EditorWorkspace::presentSession; 4 ideInspectorExplore <- EditorWorkspace::presentSession; 4 ideDebugWhereami <- EditorWorkspace::presentSession; 4 checkpointExactPaths <- Shell::renderCheckpoints
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5003 ms): EditorWorkspace::refreshLiveRelation 1 in 0.0 ms; EditorWorkspace::refreshRunButtons 2 in 0.1 ms; EditorWorkspace::refreshStatus 2 in 0.3 ms
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, five idle seconds in Evolve (5000 ms): none
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (162 ms): EditorWorkspace::sessionChanged 2 in 0.0 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::dispatch 1 in 3.4 ms; Shell::presentWorkflow 5 in 3.4 ms; Shell::refreshActionAvailability 6 in 0.8 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.1 ms; Shell::renderAnalysis 1 in 0.9 ms; Shell::renderCheckpoints 4 in 1.8 ms; Shell::renderModelTree 2 in 0.2 ms; Shell::updateWorkflow 5 in 5.3 ms; engine commandFinished 1 in 0.3 ms; engine executionStarted 1 in 1.5 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 9.2 ms; engine status 2 in 4.0 ms
+  tool-tip changes 288, Editor ribbon/tab-row 0
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 4 consoleInput <- (no probe); 4 sectionHudButton <- Shell::presentWorkflow; 4 checkpointExactPaths <- Shell::renderCheckpoints; 3 tutorialPillExpand <- Shell::refreshFeedback; 2 solver_stopAction <- Shell::presentWorkflow
+PASS Project 5 source counts, topology and dedicated page delivery
+===== r5 (build-gui-main/latency-section2-r5)
+Renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2
+Open return 121 ms, first editable paint 136 ms, engine ready 273 ms, index ready 240 ms, binding 1278 ms
+Heartbeat p50/p95/p99/max 10/13/50/122 ms, over 50 ms 2, over 100 ms 1
+Intervals over 50 ms (start-end ms) 0-122, 122-189; page walk 274-1274 ms
+Binding pages 858, rows 7219, rows/page 8.41375, binding callbacks 53.026 ms, state callbacks 1 in 12.46 ms, geometry callbacks 2
+Refresh counts, shared Open to bound (1278 ms): EditorWorkspace::openChosenFile 1 in 121.5 ms; EditorWorkspace::presentSession 4 in 29.5 ms; EditorWorkspace::refreshLiveRelation 5 in 7.0 ms; EditorWorkspace::refreshRunButtons 10 in 20.8 ms; EditorWorkspace::refreshStatus 10 in 68.6 ms; EditorWorkspace::sessionChanged 7 in 29.6 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::beginEditorBinding 1 in 15.1 ms; Shell::beginEditorBinding shared index 1 in 0.0 ms; Shell::dispatch 1 in 31.0 ms; Shell::presentWorkflow 5 in 3.6 ms; Shell::refreshActionAvailability 6 in 0.7 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 0.8 ms; Shell::renderCheckpoints 4 in 1.5 ms; Shell::renderModelTree 2 in 0.3 ms; Shell::updateWorkflow 5 in 34.8 ms; engine commandFinished 1 in 15.9 ms; engine executionStarted 1 in 1.9 ms; engine geometryChanged 2 in 1.0 ms; engine stateChanged 1 in 12.5 ms; engine status 2 in 32.3 ms
+  tool-tip changes 325, Editor ribbon/tab-row 8
+    1 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from EditorWorkspace::openChosenFile > Shell::dispatch > engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+    1 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshLiveRelation
+    3 from engine status > Shell::updateWorkflow > EditorWorkspace::sessionChanged > EditorWorkspace::presentSession > EditorWorkspace::refreshStatus > EditorWorkspace::refreshRunButtons
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 6 idePreviewView <- (no probe); 4 idePreviewView <- EditorWorkspace::presentSession; 4 ideInspectorExplore <- EditorWorkspace::presentSession; 4 ideDebugWhereami <- EditorWorkspace::presentSession; 4 checkpointExactPaths <- Shell::renderCheckpoints
+Bound to generation 2 (revision 1): 1290 of 1290 vertices, 3608 of 3608 edges, 2320 of 2320 facets, 1 of 1 bodies; edge ends agree 3608 of 3608, facet vertices 2320 of 2320. Selecting one author element selects its engine element.
+Refresh counts, five idle seconds in Editor (5000 ms): EditorWorkspace::refreshLiveRelation 1 in 0.0 ms; EditorWorkspace::refreshRunButtons 1 in 0.1 ms; EditorWorkspace::refreshStatus 1 in 0.1 ms
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, five idle seconds in Evolve (5000 ms): none
+  tool-tip changes 0, Editor ribbon/tab-row 0
+Refresh counts, one typed command in Evolve, g 5, finished (161 ms): EditorWorkspace::sessionChanged 2 in 0.0 ms; Responsive::tame (Analysis) 1 in 0.5 ms; Shell::dispatch 1 in 3.7 ms; Shell::presentWorkflow 5 in 3.5 ms; Shell::refreshActionAvailability 6 in 0.7 ms; Shell::refreshDesignStatus 6 in 0.4 ms; Shell::refreshFeedback 6 in 0.0 ms; Shell::renderAnalysis 1 in 0.8 ms; Shell::renderCheckpoints 4 in 1.9 ms; Shell::renderModelTree 2 in 0.2 ms; Shell::updateWorkflow 5 in 5.5 ms; engine commandFinished 1 in 0.3 ms; engine executionStarted 1 in 1.3 ms; engine geometryChanged 1 in 0.6 ms; engine stateChanged 1 in 8.9 ms; engine status 2 in 4.1 ms
+  tool-tip changes 288, Editor ribbon/tab-row 0
+  most tool-tip changes: 12 QToolButton <- Shell::presentWorkflow; 4 consoleInput <- (no probe); 4 sectionHudButton <- Shell::presentWorkflow; 4 checkpointExactPaths <- Shell::renderCheckpoints; 3 tutorialPillExpand <- Shell::refreshFeedback; 2 solver_stopAction <- Shell::presentWorkflow
+PASS Project 5 source counts, topology and dedicated page delivery

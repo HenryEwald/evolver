@@ -8,6 +8,7 @@
 #include <QSet>
 #include <QTreeView>
 #include <functional>
+#include <optional>
 
 class QStandardItem;
 class QStandardItemModel;
@@ -24,6 +25,7 @@ public:
 private:
     QStandardItemModel *model=nullptr;
     QVector<OutlineNode> nodes;
+    std::optional<Theme::Scheme> shownScheme;  // of the rows in the model (D-261)
     QSet<QString> expandedKeys, collapsedKeys;  // the user's choices, kept across refreshes
     bool rebuilding=false;
     void addNode(QStandardItem *parent,const OutlineNode &,const QString &key,Theme::Scheme,int depth);

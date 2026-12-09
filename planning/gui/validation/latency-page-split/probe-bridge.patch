@@ -1,0 +1,157 @@
+--- backup/bridge.c.orig	2026-12-09 12:55:28.197938700 -0500
++++ bridge.c.timing	2026-12-09 12:57:03.894757600 -0500
+@@ -85,6 +85,17 @@
+   unsigned head,count;
+   size_t queued_bytes;
+ } bridge;
++#ifdef EVOLVER_BRIDGE_TIMING
++/* THROWAWAY latency probe: never in a shipped engine. */
++static long long bt_now(void){LARGE_INTEGER t;QueryPerformanceCounter(&t);return t.QuadPart;}
++static FILE *bt_file; static int bt_on;
++static long long bt_recv,bt_wake,bt_m[8],bt_entry,bt_keep,bt_bytes_t;
++static long bt_bytes_calls,bt_drops,bt_entries;
++static char *bt_line[128];
++#define BT(x) x
++#else
++#define BT(x)
++#endif
+ 
+ /* Run progress (D-259).  evaltree.c reports each counted repeat ("g 500",
+    "{ g 10; r } 5") as it begins, completes a pass and ends; the key is the
+@@ -141,6 +152,15 @@
+   const char *type=evg_string(j,"message_type");
+   int ordinary=type && !strcmp(type,"state_invalidated");
+   cJSON_Delete(j);
++#ifdef EVOLVER_BRIDGE_TIMING
++  if(bt_on && s) {
++    char *line=(char *)malloc(512); long long te=bt_now();
++    snprintf(line,512,"%llu,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%lld,%ld,%ld,%ld,%lu",
++      (unsigned long long)bridge.query_request,bt_recv,bt_wake,bt_m[0],bt_m[1],bt_m[2],bt_m[3],bt_m[4],bt_m[5],bt_m[6],bt_m[7],te,
++      bt_entry,bt_keep,bt_bytes_t,bt_bytes_calls,bt_drops,bt_entries,(unsigned long)n);
++    bt_line[(bridge.head+bridge.count)%128]=line; bt_on=0;
++  }
++#endif
+   if(!s || n>EVG_CONTROL_MAX || bridge.count==128 ||
+       bridge.queued_bytes+n>4*1024*1024 ||
+       (ordinary && (bridge.count>=112 || bridge.queued_bytes+n>4*1024*1024-65536))) {
+@@ -225,9 +245,11 @@
+ }
+ static long bridge_json_bytes(const cJSON *j)
+ {
++  BT(long long t0=bt_now();)
+   char *text=cJSON_PrintUnformatted(j);
+   long count=text?(long)strlen(text):(long)EVG_CONTROL_MAX;
+   cJSON_free(text);
++  BT(bt_bytes_t+=bt_now()-t0; bt_bytes_calls++;)
+   return count;
+ }
+ static void bridge_snapshot_budget(const cJSON *j,
+@@ -1180,6 +1202,7 @@
+   while(entry && entry->next) entry=entry->next;
+   if(entry && bridge_spend(budget,bridge_json_tokens(entry),
+                                   bridge_json_bytes(entry)+1)) return 1;
++  BT(bt_drops++;)
+   if(entry) {
+     cJSON_DetachItemViaPointer(list,entry);
+     cJSON_Delete(entry);
+@@ -1244,8 +1267,11 @@
+       ord<=web.skel[type].max_ord && listed<limit;ord++) {
+     element_id id=get_ordinal_id(type,ord);
+     if(!valid_id(id)) continue;   /* a freed slot is skipped, never renumbered */
++    BT(long long t0=bt_now();)
+     add_element_entry(list,type,id);
+-    if(!bridge_keep_entry(list,budget)) break;
++    BT(long long t1=bt_now(); bt_entry+=t1-t0;)
++    if(!bridge_keep_entry(list,budget)) { BT(bt_keep+=bt_now()-t1;) break; }
++    BT(bt_keep+=bt_now()-t1; bt_entries++;)
+     listed++;
+   }
+   add_count(page,"listed",(long)listed);
+@@ -1792,6 +1818,7 @@
+   int loaded=!strcmp(state,"READY_MAIN") || !strcmp(state,"READY_GRAPHICS");
+   budget.tokens=BRIDGE_LIST_TOKENS; budget.bytes=BRIDGE_LIST_BYTES;
+   budget.truncated=0;
++  BT(bt_on=query && bridge.query_element_type>=0; if(bt_on){bt_m[0]=bt_now();bt_entry=bt_keep=bt_bytes_t=0;bt_bytes_calls=bt_drops=bt_entries=0;})
+   j=event_locked("state_snapshot",0);
+   evg_add_uint(j,"model_generation",bridge.generation);
+   evg_add_uint(j,"state_revision",bridge.revision);
+@@ -1859,7 +1886,9 @@
+       if(page) bridge_spend(&budget,bridge_json_tokens(page)+33,
+                                        bridge_json_bytes(page)+513);
+     }
++    BT(if(bt_on) bt_m[1]=bt_now();)
+     if(!numerical) add_display(values,loaded,&budget);
++    BT(if(bt_on) bt_m[2]=bt_now();)
+   }
+   add_capabilities(values,loaded);
+   if(system_result_known)
+@@ -1892,7 +1921,9 @@
+   /* Measure the complete fixed snapshot, not a stale estimate of its
+      overhead. Reserve the six list containers/counters, truncation flag
+      and slack for the page metadata before spending on detail entries. */
++  BT(if(bt_on) bt_m[3]=bt_now();)
+   bridge_snapshot_budget(j,&budget,64);
++  BT(if(bt_on) bt_m[4]=bt_now();)
+   if(loaded) {
+     add_bodies(values,&budget);
+     add_parameters(values,&budget);
+@@ -1903,12 +1934,15 @@
+   }
+   /* An element page is published only in answer to the query that asked for
+      one, never on an ordinary boundary snapshot. */
++  BT(if(bt_on) bt_m[5]=bt_now();)
+   if(query) {
+     cJSON_DeleteItemFromObjectCaseSensitive(values,"element_page");
+     bridge_snapshot_budget(j,&budget,2);
++    BT(if(bt_on) bt_m[6]=bt_now();)
+     add_element_page(values,loaded,&budget);
+   }
+   cJSON_AddBoolToObject(values,"detail_truncated",budget.truncated);
++  BT(if(bt_on) bt_m[7]=bt_now();)
+   emit_locked(j);
+ }
+ /* ---- Geometry snapshots (phase 08) ---------------------------------------
+@@ -2287,7 +2321,7 @@
+       else {
+         bridge.request=bridge.query_request=r;
+         bridge.query_numerical=cJSON_GetObjectItemCaseSensitive(p,"detail_profile")!=NULL;
+-        bridge.query_pending=1; WAKE();
++        bridge.query_pending=1; BT(bt_recv=bt_now();) WAKE();
+       }
+     } else if(!strcmp(type,"prompt_reply")) {
+       text=evg_string(p,"text"); context=evg_string(p,"input_context");
+@@ -2347,12 +2381,25 @@
+     while(!bridge.count && !bridge.failed && !bridge.closing) WAIT();
+     if(bridge.failed || (!bridge.count && bridge.closing)) { UNLOCK(); break; }
+     s=bridge.queue[bridge.head]; n=bridge.qlen[bridge.head];
+-    kind=bridge.qkind[bridge.head]; bridge.head=(bridge.head+1)%128;
++    kind=bridge.qkind[bridge.head];
++    BT(char *btl=bt_line[bridge.head]; bt_line[bridge.head]=NULL;)
++    bridge.head=(bridge.head+1)%128;
+     bridge.count--; bridge.queued_bytes-=n;
+     WAKE(); /* release a producer waiting for queue room */
+     UNLOCK();
+     evg_header(h,kind,(uint32_t)n);
+     ok=send_bytes(h,sizeof(h)) && send_bytes(s,n); cJSON_free(s);
++#ifdef EVOLVER_BRIDGE_TIMING
++    if(btl) {
++      if(!bt_file && getenv("EVOLVER_BRIDGE_TIMING_LOG")) {
++        LARGE_INTEGER f; QueryPerformanceFrequency(&f);
++        bt_file=fopen(getenv("EVOLVER_BRIDGE_TIMING_LOG"),"a");
++        if(bt_file) fprintf(bt_file,"#freq %lld\nrequest,recv,wake,start,fixed,display,lists_fixed,budget1,lists,budget2,page,emitted,entry_ticks,keep_ticks,bytes_ticks,bytes_calls,drops,entries,frame_bytes,sent\n",f.QuadPart);
++      }
++      if(bt_file) { fprintf(bt_file,"%s,%lld\n",btl,bt_now()); fflush(bt_file); }
++      free(btl);
++    }
++#endif
+     if(!ok) { LOCK(); fail_locked(); UNLOCK(); break; }
+   }
+   THREAD_RETURN;
+@@ -2587,6 +2634,7 @@
+     /* The owner is idle at its declared boundary: answering here cannot
+        perturb an execution, and the reply carries the query request ID. */
+     bridge.query_pending=0;
++    BT(bt_wake=bt_now();)
+     snapshot_locked(bridge.boundary?bridge.boundary:"READY_MAIN",
+         bridge.query_request);
+     bridge.query_request=0;

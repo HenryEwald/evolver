@@ -477,7 +477,7 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
         check(unchanged(b) && shell.historyRecords.size() == engineHistory, "the section changes no document, Undo or engine state");
         capture("section");
         ribbonClick("viewport.section");
-        check(shell.designSectionPanel && !shell.designSectionPanel->section().on, "INSPECT Section turns the section off again");   // FIX-003
+        check(shell.designSectionPanel && !shell.designSectionPanel->section().on, "INSPECT Section turns the section off again");   // FIX-010
     }
 
     // History bar: a click reopens the feature in edit mode.

@@ -23,8 +23,8 @@ Deviations
 - Card test says the bracket fits "6 lines"; the bracket fixture (bracket.dxf, plan mockup) has 5.
 - Fitting is greedy longest-run (line or arc) instead of recursive split at the largest error; arcs
   need four points, edges of at most 40 degrees and sagittas within twice the tolerance.
-- Section to sketch snaps only exact (STEP/IGES) faces; mesh fits are ambiguous on thin walls (FIX-002).
+- Section to sketch snaps only exact (STEP/IGES) faces; mesh fits are ambiguous on thin walls (FIX-009).
 - Plane from face: Convert face > Construction plane (Task 10) makes a named plane the dialog lists;
   no separate design.plane_from_face action.
 - Captures: the Design camera ignores the isometric preset, so views stay edge-on (cosmetic).
-Recorded for fixing: FIX-002.
+Recorded for fixing: FIX-009.

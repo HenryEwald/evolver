@@ -17,6 +17,7 @@
 #include <QEasingCurve>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLocale>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPushButton>
@@ -25,9 +26,12 @@
 #include <QRadioButton>
 #include <QSettings>
 #include <QTextDocument>
+#include <QTime>
 #include <QTimer>
 #include <QVariantAnimation>
 #include <QVBoxLayout>
+
+#include <cmath>
 
 namespace Tutorial {
 
@@ -151,7 +155,7 @@ void Player::buildCard()
         render();
     });
     runTick_ = new QTimer(this);
-    runTick_->setInterval(1000);
+    runTick_->setInterval(250);   // D-259: the progress ring moves smoothly
     connect(runTick_, &QTimer::timeout, this, [this] { renderPill(); });
     settleTimer_ = new QTimer(this);
     settleTimer_->setInterval(16);
@@ -217,6 +221,7 @@ void Player::moveCard(const QPoint &to)
 void Player::placeCardNow(bool force)
 {
     if (!card_ || !card_->isVisible()) return;
+    card_->fitHeight(host_.window->height() - 24);   // the same 12 px margin placeCard keeps
     card_->adjustSize();
     const QSize size(card_->width(), card_->hasHeightForWidth() ? card_->heightForWidth(card_->width()) : card_->sizeHint().height());
     if (card_->height() != size.height()) card_->resize(size);
@@ -330,7 +335,12 @@ void Player::renderPill()
         const QString word = runCommand_.trimmed().section(QRegularExpression("[\\s;(]"), 0, 0);
         pill_->present(QString("Running %1 \u00B7 %2:%3").arg(word).arg(s / 60).arg(s % 60, 2, 10, QChar('0')),
                        "Stop", true);
+        // D-259: the published progress of the run, timed on the GUI clock.
+        if (host_.liveProgress && host_.liveProgressFrames)
+            runProgress_.sample(clock_.elapsed(), host_.liveProgressFrames(), host_.liveProgress());
+        pill_->setDetail(Pill::detailFor(runProgress_, runCommand_));
     } else {
+        pill_->setDetail(std::nullopt);
         pill_->present(QString("Paused \u00B7 Step %1 of %2").arg(session_.current() + 1).arg(session_.lesson().steps.size()),
                        "Resume", false);
     }

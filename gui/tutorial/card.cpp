@@ -8,16 +8,20 @@
 #include <QComboBox>
 #include <QEvent>
 #include <QFontDatabase>
-#include <QGraphicsDropShadowEffect>
+#include <QGraphicsEffect>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QRegularExpression>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QTextEdit>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -40,6 +44,98 @@ QColor mix(const QColor &a, const QColor &b, double t)
     return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t,
                             a.blueF() + (b.blueF() - a.blueF()) * t);
 }
+// The card's drop shadow. QGraphicsDropShadowEffect blurs again on every
+// draw, and the card is drawn again whenever a widget under it repaints (a
+// caret, the console, the viewport while it runs), which made the whole
+// window slow while a lesson was open. The shadow of a rounded card depends
+// only on its size, so it is blurred once per size and kept.
+class CardShadow : public QGraphicsEffect
+{
+public:
+    CardShadow(const QColor &color, QObject *parent) : QGraphicsEffect(parent), color_(color) {}
+    void setColor(const QColor &c)
+    {
+        if (c == color_) return;
+        color_ = c;
+        cache_ = QPixmap();
+        update();
+    }
+    QRectF boundingRectFor(const QRectF &r) const override
+    {
+        return r.adjusted(-Blur, -Blur + Offset, Blur, Blur + Offset).united(r);
+    }
+
+protected:
+    void draw(QPainter *p) override
+    {
+        QPoint offset;
+        const QPixmap source = sourcePixmap(Qt::LogicalCoordinates, &offset, QGraphicsEffect::NoPad);
+        if (source.isNull()) return;
+        const qreal dpr = source.devicePixelRatio();
+        const QSize size = (QSizeF(source.size()) / dpr).toSize();
+        if (cache_.isNull() || cacheFor_ != size || !qFuzzyCompare(cacheDpr_, dpr)) {
+            cache_ = makeShadow(size, dpr);
+            cacheFor_ = size;
+            cacheDpr_ = dpr;
+        }
+        p->drawPixmap(offset + QPoint(-Blur, -Blur + Offset), cache_);
+        p->drawPixmap(offset, source);
+    }
+
+private:
+    static constexpr int Blur = 20, Offset = 12;   // as the old effect: radius 40, offset (0, 12)
+    QPixmap makeShadow(const QSize &size, qreal dpr) const
+    {
+        const QSize full = ((QSizeF(size) + QSizeF(2 * Blur, 2 * Blur)) * dpr).toSize();
+        QImage alpha(full, QImage::Format_Alpha8);
+        alpha.fill(0);
+        {
+            QPainter q(&alpha);
+            q.setRenderHint(QPainter::Antialiasing);
+            q.setPen(Qt::NoPen);
+            q.setBrush(Qt::black);
+            q.drawRoundedRect(QRectF(Blur * dpr, Blur * dpr, size.width() * dpr, size.height() * dpr), 16 * dpr, 16 * dpr);
+        }
+        // Three box blurs each way approximate a Gaussian of the old radius.
+        const int r = qMax(1, int(Blur * dpr / 3));
+        for (int pass = 0; pass < 3; ++pass) {
+            boxBlur(alpha, r, true);
+            boxBlur(alpha, r, false);
+        }
+        QImage out(full, QImage::Format_ARGB32_Premultiplied);
+        out.fill(Qt::transparent);
+        {
+            QPainter q(&out);
+            q.drawImage(0, 0, alpha);   // an Alpha8 image paints as black at its alpha
+            q.setCompositionMode(QPainter::CompositionMode_SourceIn);
+            q.fillRect(out.rect(), color_);
+        }
+        QPixmap pm = QPixmap::fromImage(out);
+        pm.setDevicePixelRatio(dpr);
+        return pm;
+    }
+    static void boxBlur(QImage &img, int r, bool horizontal)
+    {
+        const int w = img.width(), h = img.height();
+        const int lines = horizontal ? h : w, len = horizontal ? w : h;
+        QVector<uchar> line(len);
+        for (int l = 0; l < lines; ++l) {
+            auto at = [&](int i) -> uchar & { return horizontal ? img.scanLine(l)[i] : img.scanLine(i)[l]; };
+            for (int i = 0; i < len; ++i) line[i] = at(i);
+            int sum = 0;
+            for (int i = -r; i <= r; ++i) sum += line[qBound(0, i, len - 1)];
+            for (int i = 0; i < len; ++i) {
+                at(i) = uchar(sum / (2 * r + 1));
+                sum += line[qMin(i + r + 1, len - 1)] - line[qMax(i - r, 0)];
+            }
+        }
+    }
+    QColor color_;
+    QPixmap cache_;
+    QSize cacheFor_;
+    qreal cacheDpr_ = 1;
+};
+
 bool isTextField(QObject *o)
 {
     return qobject_cast<QLineEdit *>(o) || qobject_cast<QTextEdit *>(o) || qobject_cast<QPlainTextEdit *>(o)
@@ -123,8 +219,11 @@ Card::Card(QWidget *window) : QFrame(window)
     icon_->installEventFilter(this);
     v->addWidget(header_);
 
-    auto *body = new QWidget;
-    auto *b = new QVBoxLayout(body);
+    // The body scrolls when the step is taller than the window allows
+    // (fitHeight); the header and footer stay in view.
+    body_ = new QWidget;
+    body_->setObjectName("tutorialCardBody");
+    auto *b = new QVBoxLayout(body_);
     b->setContentsMargins(18, 10, 18, 4);
     b->setSpacing(10);
     title_ = new QLabel;
@@ -153,9 +252,20 @@ Card::Card(QWidget *window) : QFrame(window)
     feedbackLabel_->setAccessibleName("Feedback");
     feedbackLabel_->hide();
     b->addWidget(feedbackLabel_);
-    v->addWidget(body);
+    scroll_ = new QScrollArea;
+    scroll_->setObjectName("tutorialCardScroll");
+    scroll_->setFrameShape(QFrame::NoFrame);
+    scroll_->setWidgetResizable(true);
+    scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scroll_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scroll_->setWidget(body_);
+    scroll_->viewport()->setAutoFillBackground(false);
+    body_->setAutoFillBackground(false);
+    v->addWidget(scroll_);
 
-    auto *foot = new QHBoxLayout;
+    foot_ = new QWidget;
+    foot_->setObjectName("tutorialCardFooter");
+    auto *foot = new QHBoxLayout(foot_);
     foot->setContentsMargins(18, 12, 18, 18);
     foot->setSpacing(8);
     back_ = new QPushButton("Back");
@@ -177,7 +287,7 @@ Card::Card(QWidget *window) : QFrame(window)
     primary_ = new QPushButton;
     primary_->setObjectName("tutorialCardPrimary");
     foot->addWidget(primary_);
-    v->addLayout(foot);
+    v->addWidget(foot_);
 
     connect(primary_, &QPushButton::clicked, this, [this] {
         if (onPrimary) onPrimary();
@@ -192,11 +302,7 @@ Card::Card(QWidget *window) : QFrame(window)
         if (onPause) onPause();
     });
 
-    auto *shadow = new QGraphicsDropShadowEffect(this);
-    shadow->setBlurRadius(40);
-    shadow->setOffset(0, 12);
-    shadow->setColor(withAlpha(palette().color(QPalette::Shadow), 0.55));
-    setGraphicsEffect(shadow);
+    setGraphicsEffect(new CardShadow(withAlpha(palette().color(QPalette::Shadow), 0.55), this));
     setCardWidth(360);
     restyle();
     // Keys pressed on any of the card's controls (and the activity's).
@@ -241,6 +347,7 @@ void Card::setText(const QString &t)
 void Card::setActivity(QWidget *w)
 {
     if (activity_ == w) return;
+    scroll_->verticalScrollBar()->setValue(0);   // a new step starts at its top
     if (activity_) {
         // Out of the layout now, so the card's size is right in this frame.
         activity_->hide();
@@ -299,6 +406,26 @@ void Card::setHelp(const QStringList &labels)
 void Card::setCardWidth(int dp)
 {
     setFixedWidth(qBound(300, dp <= 0 ? 360 : dp, 420));
+    if (limit_ > 0) fitHeight(limit_);
+}
+
+void Card::fitHeight(int limit)
+{
+    // FIX: a long step (text, a quiz with long choices) grew the card past
+    // the window, which cut off its bottom and its buttons. The body's
+    // height for the card's width is used up to what the window leaves after
+    // the header, the footer and the progress bar; past that it scrolls.
+    limit_ = limit;
+    if (auto *l = layout()) l->activate();
+    const int width = qMax(1, this->width() - 2);
+    auto natural = [&](int w) {
+        return body_->hasHeightForWidth() ? body_->heightForWidth(w) : body_->sizeHint().height();
+    };
+    const int chrome = 2 + progress_->height() + header_->sizeHint().height() + foot_->sizeHint().height();
+    int want = natural(width);
+    const int room = limit > 0 ? limit - chrome : want;
+    if (want > room) want = qMax(qMin(room, natural(width - scroll_->verticalScrollBar()->sizeHint().width())), 80);
+    if (scroll_->height() != want || scroll_->minimumHeight() != want) scroll_->setFixedHeight(want);
 }
 
 void Card::changeEvent(QEvent *e)
@@ -333,6 +460,8 @@ void Card::restyle()
                           "QProgressBar#tutorialCardProgress { background: %3; border: none; border-top-left-radius: 15px;"
                           " border-top-right-radius: 15px; }"
                           "QProgressBar#tutorialCardProgress::chunk { background: %4; }"
+                          "QScrollArea#tutorialCardScroll, QScrollArea#tutorialCardScroll > QWidget,"
+                          " QWidget#tutorialCardBody { background: transparent; border: none; }"
                           "QLabel#tutorialCardStep, QLabel#tutorialCardIcon { color: %4; }"
                           "QLabel#tutorialCardText { color: %5; }"
                           "QLabel#tutorialCardFeedback { background: %6; border: 1px solid %7; border-radius: 9px;"
@@ -348,6 +477,8 @@ void Card::restyle()
                            rgba(withAlpha(muted, 0.6)))
                       .arg(rgba(accent2));
     setStyleSheet(css);
+    if (auto *shadow = dynamic_cast<CardShadow *>(graphicsEffect()))
+        shadow->setColor(withAlpha(p.color(QPalette::Shadow), 0.55));
     styling_ = false;
 }
 

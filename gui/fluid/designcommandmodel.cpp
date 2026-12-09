@@ -354,7 +354,7 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         break;
     case CommandKind::FillTank: {
         const Feature *tank = d.feature(c.feature);
-        // FIX-005: editing a Revolve wall's fill starts from its values.
+        // FIX-012: editing a Revolve wall's fill starts from its values.
         const Feature *fill = d.feature(c.edited);
         const bool refill = fill && fill->dims.contains("fill_of");
         const FluidSpec *liquid = refill ? d.fluid(fill->fluid) : nullptr;

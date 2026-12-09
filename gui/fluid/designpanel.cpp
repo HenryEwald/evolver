@@ -1370,7 +1370,7 @@ bool Shell::openCommandEdit(const Fluid::Id &feature)
         propertiesDock->raise();
         return true;
     }
-    // FIX-005: a Revolve wall's fill edits with Fill tank, not Revolve.
+    // FIX-012: a Revolve wall's fill edits with Fill tank, not Revolve.
     if(f->kind==Fluid::FeatureKind::Revolve&&f->dims.contains("fill_of")){
         Fluid::CommandContext context;
         context.edited=feature;
@@ -1392,7 +1392,7 @@ bool Shell::showPlaceFluid()
     const auto hosts=Fluid::placeFluidHosts(design);
     Fluid::Id host=hosts.contains(designSelection)?designSelection:hosts.size()==1?hosts.first():Fluid::Id();
     if(hosts.isEmpty()) {
-        // FIX-005: a converted round vessel is a Revolve wall, which Fill tank fills.
+        // FIX-012: a converted round vessel is a Revolve wall, which Fill tank fills.
         const bool revolve=std::any_of(design.features.cbegin(),design.features.cend(),[](const Fluid::Feature &f){return f.kind==Fluid::FeatureKind::Revolve&&Fluid::fillableWall(f);});
         notify(revolve?"Place fluid needs a closed vessel or Tube wall; fill a Revolve wall with Fill tank":"Place fluid needs a closed vessel or Tube wall");
         return false;
