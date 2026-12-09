@@ -19,6 +19,35 @@
 #include <QDialog>
 #include <QEvent>
 #include <QLineEdit>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include "actions.h"
+#include "tutorial/lesson.h"
+
+// D-258 Task 2: --dump-help-seed FILE writes the action registry and the
+// tutorial target catalog as JSON for scripts/help/seed-controls.py. It runs
+// before any window is built and exits.
+static int dumpHelpSeed(const QString &path)
+{
+    QJsonArray actions, targets;
+    for (const ActionSpec &a : Actions::all())
+        actions.append(QJsonObject{
+            {"id", a.id}, {"title", a.title}, {"menu", a.menu}, {"summary", a.summary},
+            {"letter", a.letter}, {"commandTemplate", a.commandTemplate},
+            {"manualFile", a.manualFile}, {"manualAnchor", a.manualAnchor},
+            {"ribbonTab", a.ribbonTab}, {"coverageRow", a.coverageRow}});
+    for (const Tutorial::TargetInfo &t : Tutorial::targets())
+        targets.append(QJsonObject{
+            {"id", t.id}, {"workspace", t.workspace}, {"objectName", t.objectName},
+            {"label", t.label}, {"description", t.description}, {"dock", t.dock}});
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return 2;
+    f.write(QJsonDocument(QJsonObject{{"actions", actions}, {"targets", targets}})
+                .toJson(QJsonDocument::Indented));
+    return f.error() == QFile::NoError ? 0 : 2;
+}
 
 // Real-window verification still uses production controls. Qt centres modal
 // dialogs on the desktop when their parent is outside its available screen.
@@ -162,6 +191,9 @@ int main(int argc, char **argv)
     format.setSwapInterval(0);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
+    for (int i = 1; i + 1 < argc; ++i)
+        if (QString::fromLocal8Bit(argv[i]) == "--dump-help-seed")
+            return dumpHelpSeed(QString::fromLocal8Bit(argv[i + 1]));
     {
         // The window and taskbar icon; the executable's own icon is evolver.rc.
         QIcon icon;
