@@ -1,4 +1,7 @@
 #include "assist/chatqueue.h"
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
 #include <QTimer>
 
 namespace Assist {
@@ -40,8 +43,36 @@ QJsonObject ChatMessage::toJson() const
 
 ChatQueue::ChatQueue(QObject *parent) : QObject(parent) {}
 
+QString ChatQueue::transcriptPath() const
+{
+    if (transcriptFolder.isEmpty() || session_.isEmpty()) return {};
+    return QDir(transcriptFolder).filePath(session_ + ".jsonl");
+}
+
+void ChatQueue::endSession()
+{
+    messages_.clear();
+    pending_.clear();
+    session_.clear();
+}
+
+// One line per message or reply part; a streamed reply is the
+// concatenation of its parts' text, in file order.
+void ChatQueue::record(const ChatMessage &m, const QString &part)
+{
+    if (transcriptFolder.isEmpty()) return;
+    QJsonObject line = m.toJson();
+    line["text"] = part;
+    if (!QDir().mkpath(transcriptFolder)) return;
+    QFile file(transcriptPath());
+    if (file.open(QIODevice::Append))
+        file.write(QJsonDocument(line).toJson(QJsonDocument::Compact) + '\n');
+}
+
 void ChatQueue::append(const ChatMessage &m)
 {
+    if (session_.isEmpty()) session_ = "chat-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz");
+    record(m, m.text);
     messages_.append(m);
     if (messages_.size() > HistoryLimit) messages_.remove(0, messages_.size() - HistoryLimit);
     if (messageAdded) messageAdded(m);
@@ -100,6 +131,7 @@ QString ChatQueue::postAgent(const QString &text, const QString &replyId, bool f
             if (m.text.size() + text.size() > ReplyLimit) return fail("reply " + replyId + " would exceed 64000 characters");
             m.text += text;
             m.final = final;
+            record(m, text);
             if (agentPartUpdated) agentPartUpdated(replyId);
             return replyId;
         }

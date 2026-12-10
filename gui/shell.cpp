@@ -21,6 +21,7 @@
 #include "help/helpfilter.h"
 #include "assist/reportdialog.h"
 #include "assist/agentoverlay.h"
+#include "assist/chatpanel.h"
 #include "assist/chatqueue.h"
 #include "viewport.h"
 #include "snapshot.h"
@@ -50,6 +51,7 @@
 #include "docktitle.h"
 #include <QApplication>
 #include <QSettings>
+#include <QStandardPaths>
 #include "viewporthud.h"
 #include <QTemporaryDir>
 #include <QVBoxLayout>
@@ -1128,11 +1130,14 @@ void Shell::attachEngine(Engine *controller)
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
         for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
+        // D-258 Tasks 13-14: the chat exists before the Agent dock shows it.
+        chat=new Assist::ChatQueue(this);
+        chat->transcriptFolder=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)+"/SurfaceEvolver/automation/chat";
         buildAgentDock(*this);
         for(const auto &id:{"agent.dock","agent.stop","agent.pause","agent.revoke"})
             registryActions.insert(id,findChild<QAction *>(id));
         // D-258 Task 7: control help on hover, F1 and the context menu. Ask
-        // agent shows the Agent dock until the chat (Task 14) takes the id.
+        // agent opens the Chat tab with the control as context (Task 14).
         controlHelp=new Help::HelpFilter(this);
         controlHelp->workspace=[this] {
             switch(workspace()) {
@@ -1141,9 +1146,7 @@ void Shell::attachEngine(Engine *controller)
             default: return QString("evolve");
             }
         };
-        controlHelp->onAskAgent=[this](const QString &) {
-            if(auto dock=findChild<QDockWidget *>("agentDock")) { dock->show(); dock->raise(); }
-        };
+        controlHelp->onAskAgent=[this](const QString &id) { Assist::askAgentAbout(*this,id); };
         // D-258 Task 10: Report broken writes a user entry to the fix ledger.
         controlHelp->onReportBroken=[this](const QString &id) {
             const auto *entry=Help::find(id);
@@ -1159,7 +1162,6 @@ void Shell::attachEngine(Engine *controller)
         overlayHost.featureRect=[this](const QString &name) { return tutorialFeatureRect(name); };
         overlayHost.editor=[this]() -> Ide::FeEditor * { return editorWorkspace?editorWorkspace->currentEditor():nullptr; };
         agentOverlay=new Assist::AgentOverlay(overlayHost);
-        chat=new Assist::ChatQueue(this);
         auto preferences=menuBar()->addMenu("&Preferences");
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");

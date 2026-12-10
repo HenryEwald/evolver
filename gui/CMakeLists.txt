@@ -499,6 +499,8 @@ target_sources(evolver-gui PRIVATE assist/agentoverlay.cpp)
 target_sources(evolver-gui PRIVATE assist/assisthostimpl.cpp verify_agentoverlay.cpp)
 # D-258 Task 13: chat queue, chat_wait and chat_reply.
 target_sources(evolver-gui-unit PRIVATE tests/test_chatqueue.cpp)
+# D-258 Task 14: the Agent dock's Chat tab.
+target_sources(evolver-gui PRIVATE assist/chatpanel.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)

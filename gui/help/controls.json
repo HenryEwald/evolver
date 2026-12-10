@@ -21845,8 +21845,8 @@
       "object": "agent.dock",
       "workspace": "design",
       "title": "Agent",
-      "short": "Open the Agent dock: consent, budgets, questions and recent calls.",
-      "what": "Opens the Agent dock. It shows the consented client, project, engine, job-hour and disk budgets, pending questions and the latest 500 completed calls.",
+      "short": "Open the Agent dock: chat, recent calls, questions and budgets.",
+      "what": "Opens the Agent dock. It shows the consented client and project, a Chat tab, the latest 500 completed calls, pending questions and the engine, job-hour and disk budgets.",
       "sources": [
         "gui/user-guide.html#agent-dock",
         "gui/agentdock.cpp"
@@ -33038,6 +33038,287 @@
       "since": "D-258"
     },
     {
+      "id": "global.agentChat",
+      "object": "agentChat",
+      "workspace": "global",
+      "title": "Chat",
+      "short": "Talk with the attached agent about what you see.",
+      "what": "The Chat tab: your messages and the agent's replies, the context chips, the message box and End chat.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChat",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Type a message and press Enter. The agent reads it with chat_wait and answers in a bubble. Nothing is sent to the engine.",
+      "when": "Use to ask the agent to explain a control, a result or a datafile line.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatInput"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatBanner",
+      "object": "agentChatBanner",
+      "workspace": "global",
+      "title": "Agent is not listening",
+      "short": "Shown while no agent is waiting for chat messages.",
+      "what": "Says that no attached agent has called chat_wait in the last 30 seconds.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatBanner",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Your messages still queue and the agent reads them, oldest first, when it next calls chat_wait. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatChip_control",
+      "object": "agentChatChip_control",
+      "workspace": "global",
+      "title": "Control chip",
+      "short": "The control you asked about; click to leave it out.",
+      "what": "Names the control whose help card's Ask agent opened the chat.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatChip_control",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Click it to leave this item out of the next message; it returns after you send. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatContext"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatChip_editor",
+      "object": "agentChatChip_editor",
+      "workspace": "global",
+      "title": "Editor chip",
+      "short": "The Editor file and lines sent with the next message; click to leave it out.",
+      "what": "Names the file open in the Editor and the selected lines, when the Editor workspace is shown.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatChip_editor",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Click it to leave this item out of the next message; it returns after you send. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatContext"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatChip_lesson",
+      "object": "agentChatChip_lesson",
+      "workspace": "global",
+      "title": "Lesson chip",
+      "short": "The running lesson and step sent with the next message; click to leave it out.",
+      "what": "Names the tutorial lesson that is running; the message carries its id and current step.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatChip_lesson",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Click it to leave this item out of the next message; it returns after you send. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatContext"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatChip_selection",
+      "object": "agentChatChip_selection",
+      "workspace": "global",
+      "title": "Selection chip",
+      "short": "The selected element sent with the next message; click to leave it out.",
+      "what": "Names the element selected in the viewport.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatChip_selection",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Click it to leave this item out of the next message; it returns after you send. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatContext"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatChip_workspace",
+      "object": "agentChatChip_workspace",
+      "workspace": "global",
+      "title": "Workspace chip",
+      "short": "The workspace sent with the next message; click to leave it out.",
+      "what": "Names the workspace you are in (Evolve, Design, Editor or Research).",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatChip_workspace",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Click it to leave this item out of the next message; it returns after you send. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatContext"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatContext",
+      "object": "agentChatContext",
+      "workspace": "global",
+      "title": "Message context",
+      "short": "What the next message tells the agent about your view.",
+      "what": "Chips for the workspace, the selection, the Editor file and lines, the running lesson and the control you asked about.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatContext",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Click it to leave this item out of the next message; it returns after you send. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatEnd",
+      "object": "agentChatEnd",
+      "workspace": "global",
+      "title": "End chat",
+      "short": "End this chat and start a new transcript.",
+      "what": "Clears the chat, drops unread messages and closes the transcript file.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatEnd",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "The transcript stays in the automation data folder under chat. Disabled while the chat is empty. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatInput",
+      "object": "agentChatInput",
+      "workspace": "global",
+      "title": "Message",
+      "short": "Type a message to the agent; Enter sends, Shift+Enter adds a line.",
+      "what": "The message box of the Chat tab, up to 16000 characters.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatInput",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Enter sends the message with the context chips shown; Shift+Enter starts a new line. Nothing is sent to the engine.",
+      "act": "set",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatSend"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatSend",
+      "object": "agentChatSend",
+      "workspace": "global",
+      "title": "Send",
+      "short": "Send the message to the agent.",
+      "what": "Sends the message box text with the context chips shown.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatSend",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "The message waits in the chat until the agent calls chat_wait. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentChatInput"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatStatus",
+      "object": "agentChatStatus",
+      "workspace": "global",
+      "title": "Chat status",
+      "short": "Why the last message or link did not go through.",
+      "what": "Shows a short reason when a message is too long or a link cannot be opened.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatStatus",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "It clears when the next message is sent. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentChatTranscript",
+      "object": "agentChatTranscript",
+      "workspace": "global",
+      "title": "Chat transcript",
+      "short": "Your messages and the agent's replies.",
+      "what": "Shows the chat as bubbles; the agent's replies are formatted text and may arrive in parts.",
+      "sources": [
+        "gui/assist/chatpanel.cpp:agentChatTranscript",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "A control link rings that control in the agent overlay; a line link opens the file at that line in the Editor. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#agent-chat",
+      "since": "D-258"
+    },
+    {
       "id": "global.agentChip",
       "object": "agentChip",
       "workspace": "global",
@@ -33066,13 +33347,13 @@
       "object": "agentDock",
       "workspace": "global",
       "title": "Agent dock",
-      "short": "Consent, budgets, questions and recent calls of the attached agent.",
-      "what": "Shows the consented client, project, engine, job-hour and disk budgets, pending questions and the latest 500 completed calls.",
+      "short": "Chat, recent calls, questions and budgets of the attached agent.",
+      "what": "Shows the consented client and project above four tabs: Chat, Activity (the latest 500 completed calls), Questions (pending agent questions) and Budget (engine, job-hour and disk budgets).",
       "sources": [
         "gui/agentdock.cpp:buildAgentDock",
         "gui/user-guide.html#agent-dock"
       ],
-      "how": "Accept, Decline or Cancel answers a question. Pause, Stop job and Revoke are at the bottom. Showing it sends nothing to the engine.",
+      "how": "Chat sends messages to the agent; Accept, Decline or Cancel answers a question. Pause, Stop job and Revoke are at the bottom. Showing it sends nothing to the engine.",
       "effects": [
         "none"
       ],
@@ -33104,6 +33385,28 @@
         "agent.pause"
       ],
       "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentQuestions",
+      "object": "agentQuestions",
+      "workspace": "global",
+      "title": "Agent questions",
+      "short": "Questions the agent is waiting for you to answer.",
+      "what": "The Questions tab: one card per pending question, with its fields.",
+      "sources": [
+        "gui/agentdock.cpp:agentQuestions",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Accept, Decline or Cancel answers a question. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentDock"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
       "since": "D-258"
     },
     {
@@ -33150,6 +33453,29 @@
         "agent.stop"
       ],
       "manual": "../gui/user-guide.html#agent-dock",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentTabs",
+      "object": "agentTabs",
+      "workspace": "global",
+      "title": "Agent dock tabs",
+      "short": "Chat, Activity, Questions and Budget of the attached agent.",
+      "what": "Switches the Agent dock between the chat, the recent calls, the agent's pending questions and the budget tiles.",
+      "sources": [
+        "gui/agentdock.cpp:agentTabs",
+        "gui/user-guide.html#agent-chat"
+      ],
+      "how": "Click a tab. A new agent question opens the Questions tab, whose title shows the number pending. Nothing is sent to the engine.",
+      "act": "select",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentDock"
+      ],
+      "manual": "../gui/user-guide.html#agent-chat",
       "since": "D-258"
     },
     {

@@ -19,11 +19,18 @@
 //   6. The dynamic forms evolve.inspector:KEY and editor.range:FROM-TO
 //      resolve; a workspace switch clears the overlay.
 //   7. manual_lookup returns a doc/*.htm section of at most 4000 characters.
+//   8. Task 14: the Agent dock's Chat tab. Ask agent opens it with the
+//      control as a chip; Send queues the message with its context;
+//      chat_wait takes it; chat_reply parts stream into one bubble; a target
+//      link rings the control; End chat clears the chat and leaves the
+//      transcript (in the route's folder).
 #include "engine.h"
 #include "shell.h"
 #include "assist/agentoverlay.h"
 #include "assist/assisthostimpl.h"
+#include "assist/chatqueue.h"
 #include "help/controlhelp.h"
+#include "help/helpfilter.h"
 #include "mcp/assisthost.h"
 #include "mcp/jsonrpc.h"
 #include "mcp/mcpserver.h"
@@ -35,7 +42,14 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QDockWidget>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QTabWidget>
+#include <QTextBrowser>
 #include <QTextStream>
+#include <QToolButton>
 #include <QWindow>
 #include <QtTest/QTest>
 
@@ -308,6 +322,61 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     }
     check(sawTruncated, "a long section is cut to exactly 4000 characters and marked truncated");
     check(call("manual_lookup", {{"query", "zzqqxxnotakeyword"}}).value("isError").toBool(), "an unknown keyword is an error");
+
+    // 8. The Chat tab (Task 14).
+    Assist::ChatQueue *chat = shell.chat;
+    auto *tabs = shell.findChild<QTabWidget *>("agentTabs");
+    check(chat && tabs && tabs->count() == 4 && tabs->tabText(0) == "Chat" && tabs->tabText(1) == "Activity"
+              && tabs->tabText(2) == "Questions" && tabs->tabText(3) == "Budget",
+          "the Agent dock has Chat, Activity, Questions and Budget tabs");
+    if (!chat || !tabs) return finish();
+    chat->transcriptFolder = out.filePath("chat");
+    const QString askId = structured(call("ui_snapshot", {})).value("controls").toArray().first().toObject().value("id").toString();
+    shell.controlHelp->onAskAgent(askId);
+    QTest::qWait(700);
+    auto *dock = shell.findChild<QDockWidget *>("agentDock");
+    auto *panel = shell.findChild<QWidget *>("agentChat");
+    auto *controlChip = shell.findChild<QToolButton *>("agentChatChip_control");
+    auto *banner = shell.findChild<QLabel *>("agentChatBanner");
+    check(dock && dock->isVisible() && tabs->currentWidget() == panel && controlChip && controlChip->isVisible()
+              && banner && banner->isVisible(),
+          "Ask agent on " + askId + " opens the Chat tab with a Control chip; the banner says the agent is not listening");
+    auto *input = shell.findChild<QPlainTextEdit *>("agentChatInput");
+    auto *sendButton = shell.findChild<QPushButton *>("agentChatSend");
+    auto *endButton = shell.findChild<QPushButton *>("agentChatEnd");
+    if (!input || !sendButton || !endButton) { check(false, "chat input, Send and End chat exist"); return finish(); }
+    input->setPlainText("What does this control do?");
+    sendButton->click();
+    QTest::qWait(100);
+    const auto *sent = chat->messages().isEmpty() ? nullptr : &chat->messages().last();
+    check(sent && sent->author == "user" && sent->context.fromControl == askId && sent->context.workspace == "evolve"
+              && input->toPlainText().isEmpty() && chat->unread() == 1,
+          "Send queues the message with the workspace and control context and clears the box");
+    const QJsonObject taken = structured(call("chat_wait", {{"wait_s", 0}}));
+    check(taken.value("text") == "What does this control do?"
+              && taken.value("context").toObject().value("from_control") == askId,
+          "chat_wait returns the message with from_control");
+    const QJsonObject part = structured(call("chat_reply", {{"text", "It is [this control](evolver-target:" + askId + "). "}, {"final", false}}));
+    call("chat_reply", {{"text", "Press it to **run** it.\n\n- one\n- two"}, {"reply_id", part.value("reply_id")}});
+    QTest::qWait(700);
+    auto *view = shell.findChild<QTextBrowser *>("agentChatTranscript");
+    const QString shown = view ? view->toPlainText() : QString();
+    check(chat->messages().size() == 2 && shown.contains("What does this control do?") && shown.contains("It is this control. Press it to run it.")
+              && !shown.contains("**") && banner->isHidden(),
+          "both reply parts render as one markdown bubble and the banner hides while the agent listens");
+    Verify::captureWindow(window, out, "chat");
+    if (view) emit view->anchorClicked(QUrl("evolver-target:" + askId));
+    QTest::qWait(300);
+    check(!overlay->items().isEmpty() && overlay->items().first().id == askId, "a target link rings the control in the agent overlay");
+    call("ui_clear", {});
+    const QString transcript = chat->transcriptPath();
+    endButton->click();
+    QTest::qWait(100);
+    QFile saved(transcript);
+    const int savedLines = saved.open(QIODevice::ReadOnly) ? saved.readAll().count('\n') : 0;
+    check(chat->messages().isEmpty() && view && view->toPlainText().trimmed().isEmpty() && savedLines == 3
+              && transcript.startsWith(out.filePath("chat")),
+          QString("End chat clears the chat; the transcript keeps %1 lines in the route folder").arg(savedLines));
 
     return finish();
 }

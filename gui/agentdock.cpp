@@ -5,6 +5,7 @@
 #include "docktitle.h"
 #include "theme.h"
 #include "assist/agentoverlay.h"
+#include "assist/chatpanel.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
@@ -15,6 +16,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -23,20 +25,29 @@
 void buildAgentDock(Shell &shell)
 {
     auto dock=new QDockWidget("Agent",&shell); dock->setObjectName("agentDock");
+    // D-258 Task 14: Chat, Activity, Questions and Budget tabs under the
+    // client and project lines.
     auto body=new QWidget; auto layout=new QVBoxLayout(body);
-    layout->setContentsMargins(12,12,12,12); layout->setSpacing(8);
+    layout->setContentsMargins(12,12,12,0); layout->setSpacing(8);
     auto client=new QLabel; client->setObjectName("agentClient"); client->setWordWrap(true); layout->addWidget(client);
     auto project=new QLabel; project->setObjectName("agentProject"); project->setWordWrap(true); layout->addWidget(project);
-    auto tiles=new QHBoxLayout; layout->addLayout(tiles);
+    auto tabs=new QTabWidget; tabs->setObjectName("agentTabs"); tabs->setDocumentMode(true); layout->addWidget(tabs,1);
+    tabs->addTab(Assist::buildChatPanel(shell),"Chat");
+    auto budgetPage=new QWidget; auto budgetLayout=new QVBoxLayout(budgetPage); budgetLayout->setContentsMargins(0,8,0,0);
+    auto tiles=new QHBoxLayout; budgetLayout->addLayout(tiles); budgetLayout->addStretch(1);
     QVector<QLabel *> budgets;
     for(const auto &name:{"Engines","Job hours","Disk GB"}) {
         auto tile=new QLabel; tile->setObjectName("agentBudget"+QString(name).remove(' '));
         tile->setWordWrap(true); tile->setMargin(8); tiles->addWidget(tile,1); budgets.append(tile);
     }
-    auto questions=new QWidget; auto form=new QVBoxLayout(questions); form->setContentsMargins(0,0,0,0);
-    layout->addWidget(questions);
+    auto questions=new QWidget; auto form=new QVBoxLayout(questions); form->setContentsMargins(0,8,0,0);
+    auto questionPage=new QScrollArea; questionPage->setObjectName("agentQuestions"); questionPage->setWidgetResizable(true);
+    questionPage->setFrameShape(QFrame::NoFrame);
+    auto questionBody=new QWidget; auto questionLayout=new QVBoxLayout(questionBody); questionLayout->setContentsMargins(0,0,0,0);
+    questionLayout->addWidget(questions); questionLayout->addStretch(1); questionPage->setWidget(questionBody);
     auto calls=new QListWidget; calls->setObjectName("agentCalls"); calls->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    calls->setWordWrap(true); layout->addWidget(calls,1);
+    calls->setWordWrap(true);
+    tabs->addTab(calls,"Activity"); tabs->addTab(questionPage,"Questions"); tabs->addTab(budgetPage,"Budget");
     auto controls=new QHBoxLayout; controls->setContentsMargins(12,8,12,12);
     auto pause=new QPushButton("Pause"); pause->setObjectName("agentPause"); pause->setCheckable(true);
     auto stop=new QPushButton("Stop job"); stop->setObjectName("agentStop");
@@ -45,9 +56,8 @@ void buildAgentDock(Shell &shell)
     Theme::setRole(pause,"command","square"); Theme::setRole(stop,"caution","octagon-x"); Theme::setRole(revoke,"caution","x");
     for(auto button:{pause,stop,revoke}) controls->addWidget(button);
     controls->addStretch(1);
-    auto scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(body);
     auto frame=new QWidget; auto frameLayout=new QVBoxLayout(frame); frameLayout->setContentsMargins(0,0,0,0);
-    frameLayout->addWidget(scroll,1); frameLayout->addLayout(controls); dock->setWidget(frame);
+    frameLayout->addWidget(body,1); frameLayout->addLayout(controls); dock->setWidget(frame);
     DockTitle::install(dock); shell.addDockWidget(Qt::RightDockWidgetArea,dock); dock->hide();
     auto chip=shell.findChild<QToolButton *>("agentChip");
     QObject::connect(chip,&QToolButton::clicked,dock,[dock] { dock->show(); dock->raise(); });
@@ -68,7 +78,7 @@ void buildAgentDock(Shell &shell)
     client->setTextFormat(Qt::PlainText); project->setTextFormat(Qt::PlainText);
     auto rowsKey=std::make_shared<quint64>(~quint64(0));
     auto questionKey=std::make_shared<QJsonArray>();
-    auto update=[&shell,dock,client,project,budgets,form,calls,pause,stop,revoke,chip,pauseAction,stopAction,revokeAction,questionKey,rowsKey] {
+    auto update=[&shell,dock,client,project,budgets,form,calls,pause,stop,revoke,chip,pauseAction,stopAction,revokeAction,questionKey,rowsKey,tabs,questionPage] {
         const AgentLog empty; const auto &log=shell.automation?shell.automation->log():empty;
         const bool connected=!log.client.isEmpty();
         // D-260: a tool-tip write sends ToolTipChange even when unchanged, and
@@ -95,6 +105,9 @@ void buildAgentDock(Shell &shell)
         for(const auto &row:log.rows) calls->addItem(row.time.toLocalTime().toString("HH:mm:ss")+"  "+row.tool+"  "+row.arguments+"\n"+row.outcome+"  "+QString::number(row.milliseconds)+" ms");
         }
         if(log.questions==*questionKey) return;
+        // A new question shows its tab; the agent waits for the answer.
+        if(log.questions.size()>questionKey->size()) tabs->setCurrentWidget(questionPage);
+        tabs->setTabText(tabs->indexOf(questionPage),log.questions.isEmpty()?QString("Questions"):QString("Questions (%1)").arg(log.questions.size()));
         *questionKey=log.questions;
         while(auto item=form->takeAt(0)) { if(item->widget()) item->widget()->deleteLater(); delete item; }
         for(const auto &value:log.questions) {

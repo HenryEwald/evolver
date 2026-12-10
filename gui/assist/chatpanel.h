@@ -1,0 +1,16 @@
+#pragma once
+// D-258 Task 14: the Agent dock's Chat tab over Shell::chat (plan section
+// 4.3). Bubbles render the agent's markdown; evolver-target: links ring the
+// control in the agent overlay and evolver-line: links open the Editor.
+#include <QString>
+
+class QWidget;
+class Shell;
+
+namespace Assist {
+QWidget *buildChatPanel(Shell &);
+// Ask agent on a help card: show the Chat tab with that control as context.
+void askAgentAbout(Shell &, const QString &helpId);
+// The handler behind a bubble link; false for a link it does not know.
+bool openChatLink(Shell &, const QString &url);
+}

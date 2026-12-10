@@ -1678,12 +1678,29 @@ arrows adds a display-only direction schematic through the shared overlay
 layout, with uniform and gradient layers drawn separately. It changes no
 Design data. Each field edit is one Design Undo entry.</p>
 <a name="agent-dock"></a><h2 id="agent-dock">Agent dock</h2>
-<p>The Agent chip opens the dock with the consented client, project, engine,
-job-hour and disk budgets, pending questions and the latest 500 completed calls.
+<p>The Agent chip opens the dock with the consented client and project above
+four tabs: <b>Chat</b>, <b>Activity</b> (the latest 500 completed calls),
+<b>Questions</b> (pending agent questions) and <b>Budget</b> (engine, job-hour
+and disk budgets). A new question opens the Questions tab.
 Accept, Decline or Cancel each question. Pause queues new calls until Resume;
 cancellation calls remain available. Stop job cancels the most recently submitted
 unfinished agent job. Revoke disconnects the client, removes discovery and cancels
 agent work while preserving the user engine.</p>
+<a name="agent-chat"></a><h3 id="agent-chat">Chat with the agent</h3>
+<p>Type in the Chat tab and press Enter to send; Shift+Enter starts a new line.
+<b>Ask agent</b> on a control's help card opens the chat with that control
+attached. Chips above the message box show what the message tells the agent:
+the workspace, the selected element, the Editor file and selected lines, the
+running lesson and the control you asked about. Click a chip to leave it out
+of the next message.</p>
+<p>The agent reads messages in order when it calls <code>chat_wait</code>;
+while it is not waiting, a banner says <i>Agent is not listening</i> and your
+messages queue. Replies may arrive in parts. A control link in a reply rings
+that control on screen; a line link opens the file at that line in the
+Editor. <b>End chat</b> clears the chat and starts a new transcript. Each chat
+is saved as one JSON line per message in the <code>chat</code> folder of the
+automation data folder (<code>%LOCALAPPDATA%\SurfaceEvolver\automation\chat</code>)
+and is sent nowhere but to the attached client.</p>
 <a name="automation"></a><h2 id="automation">Agent consent and Automation preferences</h2>
 <p>In a consented attached session, <code>viewport_capture</code> saves the
 current settled viewport as a PNG and a named camera view in a JSON sidecar.

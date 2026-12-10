@@ -5,6 +5,9 @@
 #include "mcp/mcpserver.h"
 #include "mcp/tools_assist.h"
 #include <QEventLoop>
+#include <QFile>
+#include <QJsonDocument>
+#include <QTemporaryDir>
 #include <QJsonArray>
 #include <QTimer>
 
@@ -150,4 +153,30 @@ UNIT_SUITE(chatQueue)
     const auto answer = parseMessage(out.lines.last());
     u.check(answer.id == 1 && answer.result.toObject().value("structuredContent").toObject().value("id") == fifth,
             "chat_wait over the server returns the oldest unread message");
+
+    // Task 14: the transcript, one JSON line per message or reply part.
+    QTemporaryDir folder;
+    Assist::ChatQueue t;
+    u.check(t.session().isEmpty() && t.transcriptPath().isEmpty(), "no session before the first message");
+    t.transcriptFolder = folder.filePath("chat");
+    t.postUser("Hi", context);
+    const QString session = t.session(), path = t.transcriptPath();
+    const QString part = t.postAgent("One ", {}, false);
+    t.postAgent("two", part, true);
+    QFile file(path);
+    QList<QByteArray> rows;
+    if (file.open(QIODevice::ReadOnly)) rows = file.readAll().split('\n');
+    file.close();
+    if (!rows.isEmpty() && rows.last().isEmpty()) rows.removeLast();
+    const auto row = [&](int i) { return QJsonDocument::fromJson(rows.value(i)).object(); };
+    u.check(session.startsWith("chat-") && path.endsWith(session + ".jsonl") && rows.size() == 3, "three transcript lines in <session>.jsonl");
+    u.check(row(0).value("author") == "user" && row(0).value("context").toObject().value("workspace") == "editor"
+                && row(1).value("text") == "One " && row(2).value("text") == "two" && row(2).value("final") == true
+                && row(2).value("reply_id") == part,
+            "the transcript holds the user's context and each reply part");
+    t.postUser("unread", {});
+    t.endSession();
+    u.check(t.messages().isEmpty() && t.unread() == 0 && t.session().isEmpty(), "End chat clears the messages and unread queue");
+    t.postUser("again", {});
+    u.check(!t.session().isEmpty() && t.transcriptPath() != path, "the next message starts a new transcript");
 }

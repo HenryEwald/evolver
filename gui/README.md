@@ -1689,8 +1689,8 @@ keeps its standard menu); the viewport and Model tree menus add it through
 `HelpFilter::addHelpItem`. The card is a frameless child of the control's
 window, placed with the coach's `Tutorial::placeCard` beside the control,
 fades (and slides in Full) by Interface motion, and has Open manual, Copy
-command, Report broken (shown once Task 10 connects it) and Ask agent (shows
-the Agent dock until the chat takes the id). The gate is `--verify-control-help`: synthetic Enter plus the filter's timer, posted F1 and Escape, the context menu item, the card against the catalog, placement clear of the control, the footer callbacks and Interface motion, in this window and in child runs at 150% and 200%.
+command, Report broken (shown once Task 10 connects it) and Ask agent (opens
+the Agent dock's Chat tab with the control attached, Task 14). The gate is `--verify-control-help`: synthetic Enter plus the filter's timer, posted F1 and Escape, the context menu item, the card against the catalog, placement clear of the control, the footer callbacks and Interface motion, in this window and in child runs at 150% and 200%.
 
 ## FM4 containers and multiple fluids
 
@@ -2295,7 +2295,16 @@ registry action is GUI-local and cannot be executed through MCP `action_run`.
 with isolated settings; it supplements the required Task51 attachment gate.
 
 Agent dock (Task41): the ribbon Agent chip opens client/project, budget usage,
-pending questions and bounded call history. Pause queues admission, Stop job
+pending questions and bounded call history. Since D-258 Task 14 these sit in
+Chat, Activity, Questions and Budget tabs; a new question opens its tab. Chat
+(`gui/assist/chatpanel.cpp` over `Assist::ChatQueue`) sends messages with
+removable context chips (workspace, selection, Editor file and lines, lesson,
+asked-about control); the agent takes them with `chat_wait` and answers with
+`chat_reply`, whose parts stream into one markdown bubble. `evolver-target:`
+links ring the control in the agent overlay and `evolver-line:FILE:LINE` opens
+the Editor. Each chat is a JSON-lines transcript in
+`<automation data>/chat/`; End chat starts a new one. `--verify-agent-overlay`
+checks the tab. Pause queues admission, Stop job
 cancels the latest unfinished job, and Revoke removes agent access.
 `--verify-agent DIR` extends the authenticated Automation gate with the dock,
 question input, queue pause/resume, call log and Revoke controls. It uses

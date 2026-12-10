@@ -1,0 +1,324 @@
+#include "assist/chatpanel.h"
+#include "assist/agentoverlay.h"
+#include "assist/chatqueue.h"
+#include "help/controlhelp.h"
+#include "help/helpfilter.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "shell.h"
+#include "theme.h"
+#include "tutorial/player.h"
+#include <QDesktopServices>
+#include <QDockWidget>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QSet>
+#include <QTabWidget>
+#include <QTextBrowser>
+#include <QTextFrame>
+#include <QTimer>
+#include <QToolButton>
+#include <QUrl>
+#include <QVBoxLayout>
+#include <memory>
+
+namespace Assist {
+namespace {
+
+// Enter sends; Shift+Enter is a new line.
+class EnterSends : public QObject
+{
+public:
+    EnterSends(QObject *parent, std::function<void()> send) : QObject(parent), send_(std::move(send)) {}
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if (e->type() != QEvent::KeyPress) return false;
+        auto *k = static_cast<QKeyEvent *>(e);
+        if ((k->key() != Qt::Key_Return && k->key() != Qt::Key_Enter) || (k->modifiers() & Qt::ShiftModifier)) return false;
+        send_();
+        return true;
+    }
+
+private:
+    std::function<void()> send_;
+};
+
+// One chip per context field: key, label and value.
+struct Chip { QString key, label, value; };
+
+QString currentWorkspace(Shell &shell)
+{
+    if (shell.controlHelp && shell.controlHelp->workspace) return shell.controlHelp->workspace();
+    switch (shell.workspace()) {
+    case Shell::Workspace::Design: return "design";
+    case Shell::Workspace::Editor: return "editor";
+    default: return "evolve";
+    }
+}
+
+// The context the next message would carry, before the user drops chips.
+ChatContext gather(Shell &shell, const QString &fromControl, QVector<Chip> *chips)
+{
+    ChatContext c;
+    c.workspace = currentWorkspace(shell);
+    chips->append({"workspace", "Workspace", c.workspace});
+    if (shell.selection.isSet()) {
+        c.selection = shell.selectionSummary();
+        chips->append({"selection", "Selection", c.selection});
+    }
+    if (c.workspace == "editor" && shell.editorWorkspace && shell.editorWorkspace->currentIndex() >= 0) {
+        c.editorFile = shell.editorWorkspace->pathAt(shell.editorWorkspace->currentIndex());
+        QString value = QFileInfo(c.editorFile).fileName();
+        int lineFrom = -1, indexFrom = -1, lineTo = -1, indexTo = -1;
+        if (auto *e = shell.editorWorkspace->currentEditor()) e->getSelection(&lineFrom, &indexFrom, &lineTo, &indexTo);
+        if (lineFrom >= 0) {
+            c.editorFrom = lineFrom + 1;
+            c.editorTo = lineTo + 1;
+            value += c.editorFrom == c.editorTo ? QString(" line %1").arg(c.editorFrom)
+                                                : QString(" lines %1-%2").arg(c.editorFrom).arg(c.editorTo);
+        }
+        if (!c.editorFile.isEmpty()) chips->append({"editor", "Editor", value});
+    }
+    if (shell.tutorial && shell.tutorial->active()) {
+        const auto &session = shell.tutorial->session();
+        c.lesson = session.lesson().id;
+        if (const auto *step = session.currentStep()) c.step = step->instanceId;
+        chips->append({"lesson", "Lesson", session.lesson().title.isEmpty() ? c.lesson : session.lesson().title});
+    }
+    if (!fromControl.isEmpty()) {
+        c.fromControl = fromControl;
+        const auto *entry = Help::find(fromControl);
+        chips->append({"control", "Control", entry ? entry->title : fromControl});
+    }
+    return c;
+}
+
+void drop(ChatContext &c, const QSet<QString> &dropped)
+{
+    if (dropped.contains("workspace")) c.workspace.clear();
+    if (dropped.contains("selection")) c.selection.clear();
+    if (dropped.contains("editor")) { c.editorFile.clear(); c.editorFrom = c.editorTo = -1; }
+    if (dropped.contains("lesson")) { c.lesson.clear(); c.step.clear(); }
+    if (dropped.contains("control")) c.fromControl.clear();
+}
+
+void render(QTextBrowser *view, const ChatQueue &chat)
+{
+    const auto &t = Theme::tokens(Theme::current());
+    QScrollBar *bar = view->verticalScrollBar();
+    const bool atEnd = bar->value() >= bar->maximum() - 4;
+    QTextDocument *doc = view->document();
+    doc->clear();
+    QTextCursor c(doc);
+    for (const auto &m : chat.messages()) {
+        QTextFrameFormat frame;
+        frame.setBorder(1);
+        frame.setBorderBrush(m.author == "agent" ? t.agentAccent : t.border);
+        frame.setBorderStyle(QTextFrameFormat::BorderStyle_Solid);
+        frame.setBackground(m.author == "user" ? t.raised : t.panel);
+        frame.setPadding(6);
+        frame.setTopMargin(4);
+        frame.setBottomMargin(4);
+        if (m.author == "user") frame.setLeftMargin(32);
+        else frame.setRightMargin(32);
+        c.insertFrame(frame);
+        QTextCharFormat head;
+        head.setFontWeight(QFont::Bold);
+        head.setForeground(t.mutedText);
+        const QString who = m.author == "user" ? "You" : m.author == "agent" ? "Agent" : "Evolver";
+        c.insertText(who + "  " + m.time.toLocalTime().toString("HH:mm"), head);
+        c.insertBlock();
+        c.setCharFormat(QTextCharFormat());
+        // The user's words stay plain text; the agent's are markdown without
+        // raw HTML.
+        if (m.author == "user") c.insertText(m.text);
+        else c.insertMarkdown(m.text, QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectGitHub | QTextDocument::MarkdownNoHTML));
+        if (!m.final) c.insertText(QString(QChar(0x2026)));
+        c = doc->rootFrame()->lastCursorPosition();
+    }
+    if (atEnd) bar->setValue(bar->maximum());
+}
+
+}
+
+bool openChatLink(Shell &shell, const QString &url)
+{
+    if (url.startsWith("evolver-target:")) {
+        const QString id = QUrl::fromPercentEncoding(url.mid(15).toUtf8()).trimmed();
+        if (id.isEmpty() || !shell.agentOverlay) return false;
+        shell.agentOverlay->highlight({id}, {});
+        return true;
+    }
+    if (url.startsWith("evolver-line:")) {
+        // evolver-line:FILE:LINE, with a 1-based line; a relative file is
+        // taken beside the Editor's current file.
+        const QString rest = QUrl::fromPercentEncoding(url.mid(13).toUtf8());
+        const int colon = rest.lastIndexOf(':');
+        bool ok = false;
+        const int line = colon > 0 ? rest.mid(colon + 1).toInt(&ok) : 0;
+        QString file = colon > 0 ? rest.left(colon) : rest;
+        if (!ok || line < 1 || file.isEmpty() || !shell.editorWorkspace) return false;
+        if (QFileInfo(file).isRelative() && shell.editorWorkspace->currentIndex() >= 0)
+            file = QFileInfo(shell.editorWorkspace->pathAt(shell.editorWorkspace->currentIndex())).dir().filePath(file);
+        shell.selectWorkspace(Shell::Workspace::Editor);
+        return shell.editorWorkspace->jumpTo(QFileInfo(file).absoluteFilePath(), line - 1, 0);
+    }
+    const QUrl u(url);
+    if (u.scheme() == "https" || u.scheme() == "http") return QDesktopServices::openUrl(u);
+    return false;
+}
+
+QWidget *buildChatPanel(Shell &shell)
+{
+    auto *panel = new QWidget;
+    panel->setObjectName("agentChat");
+    auto *layout = new QVBoxLayout(panel);
+    layout->setContentsMargins(0, 8, 0, 0);
+    layout->setSpacing(6);
+    auto *banner = new QLabel("Agent is not listening. Messages wait until the agent calls chat_wait.");
+    banner->setObjectName("agentChatBanner");
+    banner->setWordWrap(true);
+    banner->setMargin(6);
+    layout->addWidget(banner);
+    auto *view = new QTextBrowser;
+    view->setObjectName("agentChatTranscript");
+    view->setOpenLinks(false);
+    view->setOpenExternalLinks(false);
+    layout->addWidget(view, 1);
+    auto *chips = new QWidget;
+    chips->setObjectName("agentChatContext");
+    auto *chipRow = new QHBoxLayout(chips);
+    chipRow->setContentsMargins(0, 0, 0, 0);
+    chipRow->setSpacing(4);
+    layout->addWidget(chips);
+    auto *input = new QPlainTextEdit;
+    input->setObjectName("agentChatInput");
+    input->setPlaceholderText("Ask the agent (Enter sends, Shift+Enter for a new line)");
+    input->setTabChangesFocus(true);
+    input->setFixedHeight(input->fontMetrics().lineSpacing() * 3 + 12);
+    layout->addWidget(input);
+    auto *buttons = new QHBoxLayout;
+    auto *status = new QLabel;
+    status->setObjectName("agentChatStatus");
+    status->setWordWrap(true);
+    auto *send = new QPushButton("Send");
+    send->setObjectName("agentChatSend");
+    auto *end = new QPushButton("End chat");
+    end->setObjectName("agentChatEnd");
+    Theme::setRole(send, "primary");
+    Theme::setRole(end, "command", "square");
+    buttons->addWidget(status, 1);
+    buttons->addWidget(end);
+    buttons->addWidget(send);
+    layout->addLayout(buttons);
+
+    auto *chat = shell.chat;
+    if (!chat) {
+        panel->setEnabled(false);
+        return panel;
+    }
+    // Chips dropped for the next message; cleared when it is sent.
+    auto dropped = std::make_shared<QSet<QString>>();
+    auto chipsKey = std::make_shared<QString>("-");
+    auto refreshChips = [&shell, panel, chips, chipRow, dropped, chipsKey] {
+        QVector<Chip> list;
+        gather(shell, panel->property("fromControl").toString(), &list);
+        QString key;
+        for (const auto &c : list)
+            if (!dropped->contains(c.key)) key += c.key + '=' + c.value + '\n';
+        if (key == *chipsKey) return;
+        *chipsKey = key;
+        while (auto *item = chipRow->takeAt(0)) {
+            if (item->widget()) item->widget()->deleteLater();
+            delete item;
+        }
+        for (const auto &c : list) {
+            if (dropped->contains(c.key)) continue;
+            auto *chip = new QToolButton;
+            chip->setObjectName("agentChatChip_" + c.key);
+            const QString text = c.label + ": " + c.value;
+            chip->setText(chip->fontMetrics().elidedText(text, Qt::ElideMiddle, 180) + "  " + QChar(0x00d7));
+            chip->setToolTip(text + "\nClick to leave this out of the next message");
+            chip->setAccessibleName("Remove " + text);
+            const auto &t = Theme::tokens(Theme::current());
+            chip->setStyleSheet(QString("QToolButton{background:%1;color:%2;border:1px solid %3;border-radius:10px;padding:1px 8px}")
+                                    .arg(t.raised.name(), t.text.name(), t.border.name()));
+            QObject::connect(chip, &QToolButton::clicked, chips, [dropped, chipsKey, key = c.key, chip] {
+                dropped->insert(key);
+                chip->hide();
+            });
+            chipRow->addWidget(chip);
+        }
+        chipRow->addStretch(1);
+    };
+    auto refresh = [chat, banner, end] {
+        const bool listening = chat->agentListening();
+        banner->setVisible(!listening);
+        const auto &t = Theme::tokens(Theme::current());
+        banner->setStyleSheet(QString("background:%1;color:%2;border:1px solid %3;border-radius:6px")
+                                  .arg(t.raised.name(), t.text.name(), t.warning.name()));
+        end->setEnabled(!chat->messages().isEmpty());
+        end->setToolTip(end->isEnabled() ? QString("End this chat and start a new transcript") : QString("The chat is empty"));
+    };
+    auto sendNow = [&shell, chat, panel, input, status, dropped, chipsKey, refreshChips] {
+        const QString text = input->toPlainText();
+        if (text.trimmed().isEmpty()) return;
+        if (text.size() > ChatQueue::TextLimit) {
+            status->setText(QString("The message is longer than %1 characters.").arg(ChatQueue::TextLimit));
+            return;
+        }
+        QVector<Chip> list;
+        ChatContext context = gather(shell, panel->property("fromControl").toString(), &list);
+        drop(context, *dropped);
+        if (chat->postUser(text, context).isEmpty()) return;
+        input->clear();
+        status->clear();
+        dropped->clear();
+        panel->setProperty("fromControl", QString());
+        *chipsKey = "-";
+        refreshChips();
+    };
+    input->installEventFilter(new EnterSends(input, sendNow));
+    QObject::connect(send, &QPushButton::clicked, panel, sendNow);
+    QObject::connect(end, &QPushButton::clicked, panel, [chat, view, panel, dropped, chipsKey, refreshChips, refresh] {
+        chat->endSession();
+        dropped->clear();
+        panel->setProperty("fromControl", QString());
+        *chipsKey = "-";
+        render(view, *chat);
+        refreshChips();
+        refresh();
+    });
+    QObject::connect(view, &QTextBrowser::anchorClicked, panel, [&shell, status](const QUrl &url) {
+        if (!openChatLink(shell, url.toString())) status->setText("Cannot open " + url.toString());
+    });
+    chat->messageAdded = [view, chat, refresh](const ChatMessage &) { render(view, *chat); refresh(); };
+    chat->agentPartUpdated = [view, chat](const QString &) { render(view, *chat); };
+    auto *timer = new QTimer(panel);
+    timer->setInterval(500);
+    QObject::connect(timer, &QTimer::timeout, panel, [refresh, refreshChips] { refresh(); refreshChips(); });
+    timer->start();
+    render(view, *chat);
+    refresh();
+    refreshChips();
+    return panel;
+}
+
+void askAgentAbout(Shell &shell, const QString &helpId)
+{
+    auto *dock = shell.findChild<QDockWidget *>("agentDock");
+    auto *panel = shell.findChild<QWidget *>("agentChat");
+    if (!dock || !panel) return;
+    dock->show();
+    dock->raise();
+    if (auto *tabs = shell.findChild<QTabWidget *>("agentTabs")) tabs->setCurrentWidget(panel);
+    panel->setProperty("fromControl", helpId);
+    if (auto *input = panel->findChild<QPlainTextEdit *>("agentChatInput")) input->setFocus();
+}
+
+}

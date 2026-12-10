@@ -57,6 +57,15 @@ public:
     // is skipped.
     void wait(int ms, std::function<bool()> cancelled, std::function<void(std::optional<ChatMessage>)> done);
 
+    // D-258 Task 14: one chat session per transcript. With transcriptFolder
+    // set, every message and reply part is appended as one JSON line to
+    // <transcriptFolder>/<session>.jsonl; the session starts with its first
+    // message. endSession (End chat) clears the messages and unread queue.
+    QString transcriptFolder;
+    QString session() const { return session_; }
+    QString transcriptPath() const;
+    void endSession();
+
     // The Agent dock (Task 14) listens to these; the attached server sets
     // notifyAgent to send notifications/evolver/chat.
     std::function<void(const ChatMessage &)> messageAdded;
@@ -71,6 +80,8 @@ private:
         std::function<void(std::optional<ChatMessage>)> done;
     };
     void append(const ChatMessage &);
+    void record(const ChatMessage &, const QString &part);
+    QString session_;
     QVector<ChatMessage> messages_;
     QVector<QString> pending_;
     QVector<Waiter> waiters_;
