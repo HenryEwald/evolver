@@ -1,0 +1,153 @@
+#include "unit.h"
+#include "assist/chatqueue.h"
+#include "mcp/assisthost.h"
+#include "mcp/jsonrpc.h"
+#include "mcp/mcpserver.h"
+#include "mcp/tools_assist.h"
+#include <QEventLoop>
+#include <QJsonArray>
+#include <QTimer>
+
+// D-258 Task 13: the chat queue, chat_wait and chat_reply over a fake host,
+// and notifications/evolver/chat through a server with a fake transport.
+UNIT_SUITE(chatQueue)
+{
+    using namespace Mcp;
+    struct Fake : AssistHost {
+        Assist::ChatQueue queue;
+        QJsonObject snapshot(int) override { return {}; }
+        QJsonObject describe(const QStringList &) override { return {}; }
+        QJsonObject highlight(const QStringList &, bool, int) override { return {}; }
+        QJsonObject callout(const QString &, const QString &, const QString &, const QString &, int) override { return {}; }
+        void clear(int) override {}
+        QJsonObject manual(const QString &, int) override { return {}; }
+        Assist::ChatQueue *chat() override { return &queue; }
+    } fake;
+    struct NoChat : Fake {
+        Assist::ChatQueue *chat() override { return nullptr; }
+    } noChat;
+    auto &q = fake.queue;
+
+    // The queue itself.
+    u.check(!q.agentListening(), "no agent is listening before a chat_wait");
+    u.check(q.postUser("  ", {}).isEmpty() && q.postUser(QString(16001, 'x'), {}).isEmpty(), "blank or long user text is refused");
+    Assist::ChatContext context;
+    context.workspace = "editor";
+    context.editorFile = "cube.fe";
+    context.editorFrom = 10;
+    context.editorTo = 20;
+    context.fromControl = "evolve.toolbar.refine";
+    context.consent = "explain";
+    QStringList added;
+    q.messageAdded = [&](const Assist::ChatMessage &m) { added << m.id; };
+    const QString first = q.postUser("Why is this red?", context);
+    const QString second = q.postUser("And this?", {});
+    u.check(!first.isEmpty() && second != first && q.unread() == 2 && added == QStringList{first, second},
+            "user messages queue unread and are announced");
+    const auto json = q.find(first)->toJson();
+    const auto ctx = json.value("context").toObject();
+    u.check(ctx.value("workspace") == "editor" && ctx.value("from_control") == "evolve.toolbar.refine"
+                && ctx.value("editor").toObject() == QJsonObject{{"file", "cube.fe"}, {"from", 10}, {"to", 20}}
+                && !ctx.contains("lesson") && json.value("consent") == "explain",
+            "context JSON carries the filled fields and the consent level");
+    u.check(q.find(second)->toJson().value("consent") == "ask", "consent defaults to ask");
+
+    QString why;
+    const QString reply = q.postAgent("Part one. ", {}, false, &why);
+    u.check(!reply.isEmpty() && why.isEmpty(), "an agent reply starts without a reply id");
+    QStringList updated;
+    q.agentPartUpdated = [&](const QString &id) { updated << id; };
+    const int count = q.messages().size();
+    u.check(q.postAgent("Part two.", reply, true) == reply && q.messages().size() == count
+                && q.messages().last().text == "Part one. Part two." && q.messages().last().final && updated == QStringList{reply},
+            "parts with the same reply id stream into one message");
+    u.check(q.postAgent("More", reply, true, &why).isEmpty() && why.contains("final"), "a final reply takes no more parts");
+    u.check(q.postAgent("x", "r999", true, &why).isEmpty() && why.contains("unknown"), "an unknown reply id is refused");
+
+    // The tools.
+    ToolRegistry tools, headless, missing;
+    for (auto *r : {&tools, &headless, &missing}) r->setEnabledToolsets({"assist"});
+    registerAssistTools(tools, &fake);
+    registerAssistTools(headless, nullptr);
+    registerAssistTools(missing, &noChat);
+    auto run = [](ToolRegistry &r, const QString &name, const QJsonObject &args, ToolContext ctx = {}) {
+        ToolResult out;
+        bool replied = false;
+        r.find(name)->handler(args, ctx, [&](const ToolResult &x) { out = x; replied = true; });
+        if (!replied) out.summary = "<pending>";
+        return out;
+    };
+    u.check(run(headless, "chat_wait", {}).structured.value("error") == "requires an attached GUI session"
+                && run(missing, "chat_reply", {{"text", "t"}}).structured.value("error") == "requires an attached GUI session",
+            "no host or no chat: requires an attached GUI session");
+    u.check(tools.find("chat_wait")->readOnly && !tools.find("chat_reply")->readOnly, "read-only flags");
+    u.check(run(tools, "chat_wait", {{"wait_s", 21}}).isError && run(tools, "chat_wait", {{"wait_s", -1}}).isError,
+            "wait_s outside 0 to 20 is refused");
+
+    auto got = run(tools, "chat_wait", {{"wait_s", 0}});
+    u.check(!got.isError && got.structured.value("idle") == false && got.structured.value("id") == first
+                && got.structured.value("text") == "Why is this red?" && got.structured.value("unread") == 1
+                && got.structured.value("consent") == "explain" && !got.structured.contains("author"),
+            "chat_wait returns the oldest unread message with context");
+    u.check(q.agentListening(), "a chat_wait marks the agent as listening");
+    got = run(tools, "chat_wait", {{"wait_s", 0}});
+    u.check(got.structured.value("id") == second && got.structured.value("unread") == 0, "messages are taken in order");
+    got = run(tools, "chat_wait", {{"wait_s", 0}});
+    u.check(got.structured == QJsonObject{{"idle", true}} && !got.isError, "an empty queue with wait_s 0 is idle at once");
+
+    // A pending wait takes the next message as it is posted.
+    ToolResult late;
+    bool lateDone = false;
+    tools.find("chat_wait")->handler({{"wait_s", 20}}, {}, [&](const ToolResult &x) { late = x; lateDone = true; });
+    u.check(!lateDone, "chat_wait waits while the queue is empty");
+    const QString third = q.postUser("Now?", {});
+    u.check(lateDone && late.structured.value("id") == third && q.unread() == 0, "a posted message wakes the waiting call");
+
+    // A cancelled wait is skipped; a timed-out wait returns idle.
+    bool cancelled = false, cancelledDone = false;
+    ToolContext cancelContext;
+    cancelContext.cancelled = [&] { return cancelled; };
+    tools.find("chat_wait")->handler({{"wait_s", 20}}, cancelContext, [&](const ToolResult &) { cancelledDone = true; });
+    cancelled = true;
+    const QString fourth = q.postUser("Still there?", {});
+    u.check(!cancelledDone && q.unread() == 1, "a cancelled wait never replies and leaves the message unread");
+    u.check(q.takeNextUser()->id == fourth, "takeNextUser returns the skipped message");
+    ToolResult timed;
+    QEventLoop loop;
+    tools.find("chat_wait")->handler({{"wait_s", 0.05}}, {}, [&](const ToolResult &x) { timed = x; loop.quit(); });
+    QTimer::singleShot(3000, &loop, &QEventLoop::quit);
+    loop.exec();
+    u.check(timed.structured == QJsonObject{{"idle", true}}, "a wait that times out returns idle");
+
+    auto posted = run(tools, "chat_reply", {{"text", "See [Refine](evolver-target:evolve.toolbar.refine)."}, {"final", false}});
+    const QString rid = posted.structured.value("reply_id").toString();
+    u.check(!posted.isError && !rid.isEmpty() && posted.structured.value("final") == false && posted.structured.value("listening") == true,
+            "chat_reply opens a reply and reports listening");
+    u.check(!run(tools, "chat_reply", {{"text", " Done."}, {"reply_id", rid}}).isError
+                && q.messages().last().text.endsWith("). Done.") && q.messages().last().final,
+            "a second part closes the reply (final defaults to true)");
+    u.check(run(tools, "chat_reply", {{"text", ""}}).isError && run(tools, "chat_reply", {{"text", QString(16001, 'x')}}).isError,
+            "empty or long reply text is refused");
+    u.check(run(tools, "chat_reply", {{"text", "x"}, {"reply_id", rid}}).isError, "a part for a final reply is an error");
+
+    // notifications/evolver/chat through the server, with a fake transport.
+    struct Out : Transport {
+        QVector<QByteArray> lines;
+        void send(const QByteArray &line) override { lines.append(line); }
+    } out;
+    ResourceRegistry resources;
+    PromptRegistry prompts;
+    McpServer server(tools, resources, prompts, out);
+    q.notifyAgent = [&](const Assist::ChatMessage &m, int unread) {
+        server.notify("notifications/evolver/chat", {{"id", m.id}, {"unread", unread}});
+    };
+    const QString fifth = q.postUser("Hello?", {});
+    const auto note = parseMessage(out.lines.value(0));
+    u.check(out.lines.size() == 1 && note.kind == RpcMessage::Notification && note.method == "notifications/evolver/chat"
+                && note.params.value("id") == fifth && note.params.value("unread") == 1,
+            "each user message sends notifications/evolver/chat with the unread count");
+    server.receive(encodeRequest(1, "tools/call", {{"name", "chat_wait"}, {"arguments", QJsonObject{{"wait_s", 0}}}}));
+    const auto answer = parseMessage(out.lines.last());
+    u.check(answer.id == 1 && answer.result.toObject().value("structuredContent").toObject().value("id") == fifth,
+            "chat_wait over the server returns the oldest unread message");
+}

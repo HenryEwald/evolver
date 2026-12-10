@@ -1,6 +1,7 @@
 #include "automation.h"
 #include "automationhost.h"
 #include "assist/assisthostimpl.h"
+#include "assist/chatqueue.h"
 #include "mcp/assisthost.h"
 #include "consentdialog.h"
 #include "shellworkspace.h"
@@ -93,6 +94,10 @@ bool AutomationRuntime::start(QString *error)
     s.host.serverCreated=[this](Mcp::McpServer &server) {
         auto &s=*state; s.server=&server; s.queued=0;
         s.workspace.reset(new ShellWorkspace(s.shell,s.sessions,server,s.host.client()));
+        // D-258 Task 13: a hint for clients that listen; chat_wait stays the source of truth.
+        if(auto *chat=s.assist->chat()) chat->notifyAgent=[target=QPointer<Mcp::McpServer>(&server)](const Assist::ChatMessage &m,int unread) {
+            if(target) target->notify("notifications/evolver/chat",{{"id",m.id},{"unread",unread}});
+        };
         const auto previous=server.beforeTool;
         server.beforeTool=[this,previous](const QString &tool,const QJsonObject &args,Mcp::ToolContext ctx,std::function<void(QString)> next) {
             auto &s=*state;

@@ -21,6 +21,7 @@
 #include "help/helpfilter.h"
 #include "assist/reportdialog.h"
 #include "assist/agentoverlay.h"
+#include "assist/chatqueue.h"
 #include "viewport.h"
 #include "snapshot.h"
 #include "engine.h"
@@ -1158,6 +1159,7 @@ void Shell::attachEngine(Engine *controller)
         overlayHost.featureRect=[this](const QString &name) { return tutorialFeatureRect(name); };
         overlayHost.editor=[this]() -> Ide::FeEditor * { return editorWorkspace?editorWorkspace->currentEditor():nullptr; };
         agentOverlay=new Assist::AgentOverlay(overlayHost);
+        chat=new Assist::ChatQueue(this);
         auto preferences=menuBar()->addMenu("&Preferences");
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");

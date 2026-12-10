@@ -51,13 +51,14 @@ UNIT_SUITE(assistTools)
         r.find(name)->handler(args, ToolContext{}, [&](const ToolResult &x) { out = x; });
         return out;
     };
-    const QStringList names{"ui_snapshot", "ui_describe", "ui_highlight", "ui_callout", "ui_clear", "manual_lookup"};
+    const QStringList names{"ui_snapshot", "ui_describe", "ui_highlight", "ui_callout", "ui_clear", "manual_lookup",
+                            "chat_wait", "chat_reply"};
     bool registered = true, headless = true;
     for (const auto &n : names) {
         registered &= tools.find(n) && tools.find(n)->toolset == "assist";
         headless &= run(none, n, {}).structured.value("error") == "requires an attached GUI session";
     }
-    u.check(registered && tools.listJson().size() == 6, "six tools in the assist toolset");
+    u.check(registered && tools.listJson().size() == 8, "eight tools in the assist toolset");
     u.check(headless, "no host: every tool requires an attached GUI session");
     u.check(tools.find("ui_snapshot")->readOnly && tools.find("ui_describe")->readOnly && tools.find("manual_lookup")->readOnly
                 && !tools.find("ui_highlight")->readOnly, "read-only flags");

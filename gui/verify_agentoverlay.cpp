@@ -124,7 +124,8 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     rpc("initialize", {{"protocolVersion", "2025-11-25"}, {"clientInfo", QJsonObject{{"name", "overlay-route"}, {"version", "1"}}}});
     QStringList listed;
     for (const auto &t : rpc("tools/list", {}).value("tools").toArray()) listed << t.toObject().value("name").toString();
-    check(listed == names, "tools/list has the six assist tools: " + listed.join(", "));
+    // Task 13 adds chat_wait and chat_reply; --verify-agent-chat checks them.
+    check(listed == names + QStringList{"chat_wait", "chat_reply"}, "tools/list has the assist tools: " + listed.join(", "));
 
     // 2. ui_snapshot.
     QElapsedTimer clock;

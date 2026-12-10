@@ -15,6 +15,8 @@ void McpServer::log(const QString &level,const QString &logger,const QJsonValue 
     const int rank=levels().indexOf(level);
     if(rank>=logLevel) transport.send(encodeNotification("notifications/message",{{"level",level},{"logger",logger},{"data",data}}));
 }
+// D-258 Task 13: host hints such as notifications/evolver/chat.
+void McpServer::notify(const QString &method,const QJsonObject &params) { transport.send(encodeNotification(method,params)); }
 void McpServer::receive(const QByteArray &line)
 {
     const auto m=parseMessage(line);

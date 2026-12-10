@@ -12,6 +12,7 @@ public:
     McpServer(ToolRegistry &,ResourceRegistry &,PromptRegistry &,Transport &,QObject *parent=nullptr);
     void receive(const QByteArray &line);
     void log(const QString &level,const QString &logger,const QJsonValue &data);
+    void notify(const QString &method,const QJsonObject &params);
     QString negotiatedVersion() const { return version; }
     QString clientName() const { return client; }
     // GUI hosts may defer admission without blocking the event loop.

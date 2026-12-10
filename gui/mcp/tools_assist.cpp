@@ -1,16 +1,19 @@
 #include "tools_assist.h"
 #include "assisthost.h"
 #include "schema.h"
+#include "assist/chatqueue.h"
+#include <cmath>
 
 // D-258 Task 12: the agent reads the visible interface and the help catalog,
 // points with the agent overlay and reads the local manual (plan section 5).
-// None of these tools changes the model, the design or a file.
+// None of these tools changes the model, the design or a file. Task 13 adds
+// chat_wait and chat_reply over the host's chat queue (plan section 4.3).
 namespace Mcp {
 namespace {
 const QString NoGui = "requires an attached GUI session";
 ToolResult failure(const QString &why) { return {{{"error", why}}, why, {}, true}; }
 constexpr int SnapshotLimit = 200, DescribeLimit = 50, HighlightLimit = 20, ManualLimit = 4000;
-constexpr int DelayLimit = 600000, TitleLimit = 80, TextLimit = 600;
+constexpr int DelayLimit = 600000, TitleLimit = 80, TextLimit = 600, ChatWaitLimit = 20, ChatWaitDefault = 15;
 
 QJsonObject stringArray(const QString &description)
 {
@@ -178,6 +181,52 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
         r["uri"] = "evolver://manual/" + r.value("file").toString();
         reply({r, QString("%1#%2: %3 characters%4").arg(r.value("file").toString(), r.value("anchor").toString())
                       .arg(r.value("text").toString().size()).arg(r.value("truncated").toBool() ? " (truncated)" : ""), {}, false});
+    });
+    ToolSpec wait;
+    wait.name = "chat_wait";
+    wait.description = "Wait up to wait_s seconds for the user's next chat message, with its context and consent level; "
+                       "returns idle:true when none arrives. Call it again after each reply to keep listening.";
+    wait.readOnly = true;
+    wait.inputSchema = objectSchema({{"wait_s", prop("number", "Seconds to wait, 0 to 20 (default 15)")}}, {});
+    wait.outputSchema = objectSchema({{"idle", prop("boolean", {})}, {"id", prop("string", {})}, {"text", prop("string", {})},
+                                      {"time", prop("string", {})}, {"context", prop("object", {})},
+                                      {"consent", enumProp({"explain", "ask", "edit"}, {})}, {"unread", prop("integer", {})}},
+                                     {"idle"});
+    add(tools, wait, host, [host](const QJsonObject &a, ToolContext ctx, ToolReply reply) {
+        auto *chat = host->chat();
+        if (!chat) { reply(failure(NoGui)); return; }
+        const double seconds = a.value("wait_s").toDouble(ChatWaitDefault);
+        if (!std::isfinite(seconds) || seconds < 0 || seconds > ChatWaitLimit) { reply(failure("wait_s must be 0 to 20")); return; }
+        chat->wait(int(seconds * 1000), ctx.cancelled, [chat, reply](std::optional<Assist::ChatMessage> m) {
+            if (!m) { reply({{{"idle", true}}, "No chat message; call chat_wait again to keep listening", {}, false}); return; }
+            QJsonObject r = m->toJson();
+            r.remove("author");
+            r["idle"] = false;
+            r["unread"] = chat->unread();
+            reply({r, QString("Message %1 from the user (%2 characters, consent %3)%4").arg(m->id).arg(m->text.size())
+                          .arg(r.value("consent").toString(), chat->unread() ? QString("; %1 more unread").arg(chat->unread()) : QString()),
+                   {}, false});
+        });
+    });
+
+    ToolSpec chatReply;
+    chatReply.name = "chat_reply";
+    chatReply.description = "Post markdown to the user's chat; [label](evolver-target:ID) links highlight a control and "
+                            "[label](evolver-line:FILE:LINE) links open the Editor. Pass the returned reply_id with final:false parts to stream one bubble.";
+    chatReply.inputSchema = objectSchema({{"text", prop("string", "Markdown, at most 16000 characters")},
+                                          {"reply_id", prop("string", "Continue this open reply; omit to start a new one")},
+                                          {"final", prop("boolean", "This part ends the reply (default true)")}}, {"text"});
+    chatReply.outputSchema = objectSchema({{"reply_id", prop("string", {})}, {"final", prop("boolean", {})},
+                                           {"listening", prop("boolean", {})}}, {"reply_id", "final", "listening"});
+    add(tools, chatReply, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+        auto *chat = host->chat();
+        if (!chat) { reply(failure(NoGui)); return; }
+        QString why;
+        const bool final = a.value("final").toBool(true);
+        const QString id = chat->postAgent(a.value("text").toString(), a.value("reply_id").toString(), final, &why);
+        if (id.isEmpty()) { reply(failure(why)); return; }
+        reply({{{"reply_id", id}, {"final", final}, {"listening", chat->agentListening()}},
+               QString("Reply %1 %2").arg(id, final ? "posted" : "open; send more parts with this reply_id"), {}, false});
     });
 }
 }

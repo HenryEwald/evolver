@@ -26,7 +26,7 @@ namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
 namespace Help { class HelpFilter; }
-namespace Assist { class AgentOverlay; }
+namespace Assist { class AgentOverlay; class ChatQueue; }
 class QStackedWidget;
 class ConsoleInput;
 class PlaceFluidPanel;
@@ -920,6 +920,9 @@ public:
     // D-258 Task 11: the agent's rings and callouts; cleared on a workspace
     // switch and on Revoke.
     Assist::AgentOverlay *agentOverlay=nullptr;
+    // D-258 Task 13: the chat with the attached agent (chat_wait, chat_reply);
+    // the Agent dock's Chat tab shows it (Task 14).
+    Assist::ChatQueue *chat=nullptr;
 
     QDockWidget *historyDock=nullptr;
     QListWidget *historyList=nullptr;

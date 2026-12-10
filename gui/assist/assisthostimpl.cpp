@@ -1,5 +1,6 @@
 #include "assist/assisthostimpl.h"
 #include "assist/agentoverlay.h"
+#include "assist/chatqueue.h"
 #include "actions.h"
 #include "help/controlhelp.h"
 #include "help/helpfilter.h"
@@ -146,6 +147,8 @@ public:
         const QString text = manual_.section(*t, limit, &truncated);
         return {{"file", t->file}, {"anchor", t->anchor}, {"title", t->title}, {"text", text}, {"truncated", truncated}};
     }
+
+    ChatQueue *chat() override { return shell_.chat; }
 
 private:
     QString workspace() const
