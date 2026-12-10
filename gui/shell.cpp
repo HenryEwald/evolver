@@ -16,7 +16,10 @@
 #include "fluid/seedsweeprunner.h"
 #include "actions.h"
 #include "help/coveragedialog.h"
+#include "help/helpcard.h"
+#include "help/controlhelp.h"
 #include "help/helpfilter.h"
+#include "assist/reportdialog.h"
 #include "viewport.h"
 #include "snapshot.h"
 #include "engine.h"
@@ -1138,6 +1141,14 @@ void Shell::attachEngine(Engine *controller)
         };
         controlHelp->onAskAgent=[this](const QString &) {
             if(auto dock=findChild<QDockWidget *>("agentDock")) { dock->show(); dock->raise(); }
+        };
+        // D-258 Task 10: Report broken writes a user entry to the fix ledger.
+        controlHelp->onReportBroken=[this](const QString &id) {
+            const auto *entry=Help::find(id);
+            if(auto card=controlHelp->card()) card->dismiss();
+            QString path;
+            const QString fix=reportBroken(this,id,entry?entry->title:id,&path);
+            if(!fix.isEmpty()) statusBar()->showMessage("Recorded "+fix+" in "+QDir::toNativeSeparators(path),8000);
         };
         qApp->installEventFilter(controlHelp);
         auto preferences=menuBar()->addMenu("&Preferences");

@@ -5,6 +5,7 @@ class QSettings;
 struct AutomationPreferences {
     bool allowAttach=false,askNewClients=true,askOverwrite=true,askOverBudget=true,askSolve=false;
     QStringList projectFolders;
+    QString fixLedger; // D-258 Task 10: empty is defaultFixLedgerPath()
     Mcp::Budget budget=Mcp::defaultBudget();
     bool validate(QString *error) const;
 };

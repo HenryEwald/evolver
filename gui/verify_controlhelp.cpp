@@ -29,7 +29,10 @@
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QClipboard>
+#include <QComboBox>
 #include <QContextMenuEvent>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -41,6 +44,7 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
 #include <QTextStream>
@@ -285,6 +289,35 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     // 7. Footer.
     QString asked, reported, opened;
     const auto askBefore = filter->onAskAgent;
+    const auto reportBefore = filter->onReportBroken;
+    // D-258 Task 10: Shell's Report broken opens the ledger dialog for the
+    // control. The dialog is cancelled, so the user's ledger is not written.
+    check(bool(reportBefore), "Shell connects Report broken");
+    QString dialogTarget;
+    bool dialogReady = false;
+    QTimer reportPoll;
+    reportPoll.setInterval(20);
+    QObject::connect(&reportPoll, &QTimer::timeout, &shell, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog || dialog->objectName() != "reportBroken") return;
+        auto *target = dialog->findChild<QLabel *>("reportTarget");
+        auto *observed = dialog->findChild<QPlainTextEdit *>("reportObserved");
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        auto *ok = buttons ? buttons->button(QDialogButtonBox::Ok) : nullptr;
+        dialogTarget = target ? target->text() : QString();
+        const bool disabledEmpty = ok && !ok->isEnabled();
+        if (observed) observed->setPlainText("route check");
+        dialogReady = disabledEmpty && ok && ok->isEnabled() && dialog->findChild<QComboBox *>("reportKind");
+        reportPoll.stop();
+        dialog->reject();
+    });
+    if (reportBefore) {
+        reportPoll.start();
+        reportBefore(entry->id);
+        reportPoll.stop();
+    }
+    check(dialogTarget == entry->id && dialogReady,
+          "Report broken opens the ledger dialog for the control; Record waits for what happened: " + dialogTarget);
     filter->onAskAgent = [&](const QString &id) { asked = id; };
     filter->onReportBroken = [&](const QString &id) { reported = id; };
     filter->openUrl = [&](const QString &url) { opened = url; return true; };
@@ -319,6 +352,7 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     filter->showHelp(control, false);
     check(!button("helpCardReport")->isVisibleTo(card), "Report broken is hidden while nothing handles it");
     card->dismiss();
+    filter->onReportBroken = reportBefore;
     QTest::qWait(100);
 
     // 8. Motion.

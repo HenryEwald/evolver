@@ -5,6 +5,7 @@
 #include "tools_actions.h"
 #include "tools_design.h"
 #include "tools_cad.h"
+#include "tools_issues.h"
 #include "tools_study.h"
 #include "jobs.h"
 #include "sweepplan.h"
@@ -53,6 +54,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerActionTools(tools,sessions);
     Mcp::registerDesignTools(tools,sessions);
     Mcp::registerCadTools(tools,sessions);   // D-259 Task 29
+    Mcp::registerIssueTools(tools,sessions);   // D-258 Task 10
     Mcp::registerStudyTools(tools,sessions,pool,jobs);
     Mcp::registerJobTools(tools,jobs);
     Mcp::registerSweepTools(tools,sessions,pool,jobs);

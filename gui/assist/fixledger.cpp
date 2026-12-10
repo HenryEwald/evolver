@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSettings>
 #include <QStandardPaths>
 
 namespace {
@@ -195,5 +196,18 @@ QString defaultFixLedgerPath(const QString &from)
             return dir.filePath("planning/gui/fix-ledger.md");
         if (!dir.cdUp()) break;
     }
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/automation/fix-ledger.md";
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/SurfaceEvolver/automation/fix-ledger.md";
+}
+
+QString configuredFixLedgerPath()
+{
+    QSettings settings(QSettings::defaultFormat(), QSettings::UserScope, "SurfaceEvolver", "evolver-gui");
+    const QString chosen = settings.value("automation/fixLedger").toString();
+    return chosen.isEmpty() ? defaultFixLedgerPath() : chosen;
+}
+
+QString fixLedgerBuild()
+{
+    const QFileInfo exe(QCoreApplication::applicationFilePath());
+    return exe.fileName() + " built " + exe.lastModified().date().toString(Qt::ISODate);
 }

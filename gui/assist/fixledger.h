@@ -41,5 +41,10 @@ private:
 // The ledger of a repository checkout, <root>/planning/gui/fix-ledger.md,
 // where <root> is the first folder above `from` (default: the executable's
 // folder) that holds planning/gui/DECISIONS.md. Otherwise fix-ledger.md in
-// the automation data folder.
+// the automation data folder, which the desktop and evolver-mcp share.
 QString defaultFixLedgerPath(const QString &from = QString());
+// D-258 Task 10: the path chosen in Preferences > Automation (setting
+// automation/fixLedger of evolver-gui, read by both hosts), else the default.
+QString configuredFixLedgerPath();
+// "<executable> built <date>" for an entry's Build line.
+QString fixLedgerBuild();

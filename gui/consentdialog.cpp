@@ -1,12 +1,15 @@
 #include "theme.h"
 #include "consentdialog.h"
 #include "responsive.h"
+#include "assist/fixledger.h"
 #include <QCheckBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include <QDir>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QGuiApplication>
 #include <QLabel>
 #include <QMessageBox>
@@ -64,6 +67,18 @@ bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preference
     auto *overwrite=check("automationAskOverwrite","Ask before explicit overwrite requests",preferences->askOverwrite);
     auto *over=check("automationAskOverBudget","Ask before going over budget",true); over->setEnabled(false); over->setToolTip("Limits remain enforced until you change the budget here.");
     auto *solve=check("automationAskSolve","Ask before each solve, sweep, console command or action",preferences->askSolve);
+    // D-258 Task 10: where issue_record and Report broken write.
+    QString ledger=preferences->fixLedger;
+    auto *ledgerPath=plain(QDir::toNativeSeparators(ledger.isEmpty()?defaultFixLedgerPath():ledger),"automationFixLedger");
+    auto *ledgerChange=new QPushButton("Change..."); ledgerChange->setObjectName("automationFixLedgerChange"); Theme::setRole(ledgerChange,"command","folder-open");
+    auto *ledgerDefault=new QPushButton("Default"); ledgerDefault->setObjectName("automationFixLedgerDefault"); Theme::setRole(ledgerDefault,"command");
+    auto *ledgerButtons=new QHBoxLayout; ledgerButtons->addWidget(ledgerChange); ledgerButtons->addWidget(ledgerDefault); ledgerButtons->addStretch();
+    form->addRow("Fix ledger",ledgerPath); form->addRow(ledgerButtons);
+    QObject::connect(ledgerChange,&QPushButton::clicked,&dialog,[&] {
+        const auto path=QFileDialog::getSaveFileName(&dialog,"Fix ledger",ledger.isEmpty()?defaultFixLedgerPath():ledger,"Markdown (*.md)",nullptr,QFileDialog::DontConfirmOverwrite);
+        if(!path.isEmpty()) { ledger=path; ledgerPath->setText(QDir::toNativeSeparators(path)); }
+    });
+    QObject::connect(ledgerDefault,&QPushButton::clicked,&dialog,[&] { ledger.clear(); ledgerPath->setText(QDir::toNativeSeparators(defaultFixLedgerPath())); });
     form->addRow(plain("Private worker engines use the process sandbox. Agents cannot change these preferences or the allowed folders through the tool catalog."));
     auto *buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel); outer->addWidget(buttons); Theme::styleButtonBox(buttons);
     QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
@@ -71,7 +86,7 @@ bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preference
         auto next=*preferences; next.allowAttach=allow->isChecked(); next.projectFolders.clear();
         for(auto path:folders->toPlainText().split('\n',Qt::SkipEmptyParts)) { path=path.trimmed(); if(!path.isEmpty()) next.projectFolders.append(path); }
         next.budget.engines=engines->value(); next.budget.jobHours=hours->value(); next.budget.diskGb=disk->value(); next.budget.sweepPoints=points->value();
-        next.askOverwrite=overwrite->isChecked(); next.askSolve=solve->isChecked(); next.askNewClients=true; next.askOverBudget=true;
+        next.fixLedger=ledger; next.askOverwrite=overwrite->isChecked(); next.askSolve=solve->isChecked(); next.askNewClients=true; next.askOverBudget=true;
         QString why; if(!next.validate(&why)) { QMessageBox::warning(&dialog,"Automation",why); return; }
         *preferences=next; dialog.accept();
     });

@@ -1,9 +1,14 @@
-// D-258 Task 9: fix ledger numbering, duplicates, round trip and sessions.
+// D-258 Tasks 9-10: fix ledger numbering, duplicates, round trip, sessions
+// and the issue tools.
 #include "unit.h"
 #include "assist/fixledger.h"
+#include "mcp/enginepool.h"
+#include "mcp/sessions.h"
+#include "mcp/tools_issues.h"
 
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QTemporaryDir>
 
 namespace {
@@ -114,4 +119,49 @@ UNIT_SUITE(fixLedger)
             == QDir::cleanPath(tmp.filePath("repo/planning/gui/fix-ledger.md")), "repository checkout ledger");
     u.check(defaultFixLedgerPath(tmp.filePath("ledger")).endsWith("/automation/fix-ledger.md"),
             "outside a checkout the data folder ledger");
+}
+
+// D-258 Task 10: issue_record and issue_list write and read the same ledger.
+UNIT_SUITE(issueTools)
+{
+    using namespace Mcp;
+    QTemporaryDir tmp;
+    Policy policy;
+    policy.addRoot(tmp.path(), true);
+    EnginePool pool(policy, []() -> HeadlessWorkspace * { return nullptr; });
+    SessionManager sessions(pool, policy, tmp.path());
+    sessions.clientName = "unit-agent";
+    const QString path = tmp.filePath("fix-ledger.md");
+    sessions.setProperty("fixLedgerPath", path);
+    ToolRegistry tools;
+    registerIssueTools(tools, sessions);
+    auto call = [&](const QString &name, const QJsonObject &args) {
+        ToolResult out;
+        tools.find(name)->handler(args, ToolContext{}, [&](const ToolResult &r) { out = r; });
+        return out;
+    };
+    u.check(tools.find("issue_record") && tools.find("issue_list") && tools.find("issue_list")->readOnly
+            && tools.find("issue_record")->toolset == "core", "both tools registered in core");
+    const QJsonObject report{{"target", "design_solve"}, {"kind", "broken"}, {"observed", "Error 1043"},
+                             {"tried", "design_solve with defaults"}, {"error_text", "Error 1043: bad"}};
+    auto first = call("issue_record", report);
+    u.check(!first.isError && first.structured["id"] == "FIX-001" && !first.structured["existing"].toBool()
+            && first.structured["path"] == path, "issue_record returns the new id and the ledger path");
+    auto second = call("issue_record", report);
+    u.check(!second.isError && second.structured["id"] == "FIX-001" && second.structured["existing"].toBool(),
+            "a repeat report adds to the open entry");
+    const FixEntry e = FixLedger(path).entries().value(0);
+    u.check(e.session == "agent (unit-agent)" && e.build.contains(" built ") && e.errorText == "Error 1043: bad"
+            && e.seenAgain.size() == 1, "session, build and error text are recorded");
+    u.check(call("issue_record", QJsonObject{{"target", "x"}, {"kind", "cosmetic"}, {"observed", "y"}}).isError,
+            "unknown kind is an error");
+    u.check(call("issue_record", QJsonObject{{"target", "x"}, {"kind", "broken"}, {"observed", QString(2001, 'y')}}).isError,
+            "fields over 2000 characters are refused");
+    auto listed = call("issue_list", {});
+    u.check(!listed.isError && listed.structured["entries"].toArray().size() == 1
+            && listed.structured["entries"].toArray()[0].toObject()["target"] == "design_solve", "issue_list lists open entries");
+    u.check(call("issue_list", QJsonObject{{"status", "fixed"}}).structured["entries"].toArray().isEmpty()
+            && call("issue_list", QJsonObject{{"status", "all"}}).structured["entries"].toArray().size() == 1,
+            "status filter");
+    u.check(call("issue_list", QJsonObject{{"status", "closed"}}).isError, "unknown status is an error");
 }

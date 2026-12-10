@@ -469,6 +469,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/interaction.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interactive.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
+list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D-258 Tasks 9-10
 target_sources(evolver-gui PRIVATE agentlog.cpp agentdock.cpp verify_agent.cpp
     automationpreferences.cpp consentdialog.cpp automation.cpp verify_automation.cpp)
 target_sources(evolver-gui-unit PRIVATE agentlog.cpp tests/test_agentlog.cpp
@@ -486,9 +487,10 @@ target_sources(evolver-gui PRIVATE help/helpcard.cpp help/helpfilter.cpp verify_
 target_sources(evolver-gui-unit PRIVATE tests/test_controlhelp_lint.cpp)
 set_source_files_properties(tests/test_controlhelp_lint.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
-# D-258 Task 9: the fix ledger.
-target_sources(evolver-gui PRIVATE assist/fixledger.cpp)
-target_sources(evolver-gui-unit PRIVATE assist/fixledger.cpp tests/test_fixledger.cpp)
+# D-258 Task 9: the fix ledger (its class is in EVOLVER_MCP_SOURCES).
+target_sources(evolver-gui-unit PRIVATE tests/test_fixledger.cpp)
+# D-258 Task 10: Report broken on the help card.
+target_sources(evolver-gui PRIVATE assist/reportdialog.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdiscovery.cpp)

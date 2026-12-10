@@ -15,6 +15,7 @@ AutomationPreferences readAutomationPreferences(QSettings &s)
 {
     AutomationPreferences p; s.beginGroup("automation");
     p.allowAttach=s.value("allowAttach",false).toBool(); p.projectFolders=s.value("projectFolders").toStringList();
+    p.fixLedger=s.value("fixLedger").toString();
     p.askOverwrite=s.value("askOverwrite",true).toBool(); p.askSolve=s.value("askSolve",false).toBool();
     // MR7/MR8: new-client consent and over-budget permission are mandatory.
     p.askNewClients=true; p.askOverBudget=true;
@@ -30,6 +31,7 @@ bool writeAutomationPreferences(QSettings &s,const AutomationPreferences &p,QStr
     if(!p.validate(error)) return false;
     s.beginGroup("automation");
     s.setValue("allowAttach",p.allowAttach); s.setValue("projectFolders",p.projectFolders);
+    if(p.fixLedger.isEmpty()) s.remove("fixLedger"); else s.setValue("fixLedger",p.fixLedger);
     s.setValue("askNewClients",true); s.setValue("askOverBudget",true);
     s.setValue("askOverwrite",p.askOverwrite); s.setValue("askSolve",p.askSolve);
     s.setValue("engines",p.budget.engines); s.setValue("jobHours",p.budget.jobHours);
