@@ -20,6 +20,7 @@
 #include "help/controlhelp.h"
 #include "help/helpfilter.h"
 #include "assist/reportdialog.h"
+#include "assist/agentoverlay.h"
 #include "viewport.h"
 #include "snapshot.h"
 #include "engine.h"
@@ -1151,6 +1152,12 @@ void Shell::attachEngine(Engine *controller)
             if(!fix.isEmpty()) statusBar()->showMessage("Recorded "+fix+" in "+QDir::toNativeSeparators(path),8000);
         };
         qApp->installEventFilter(controlHelp);
+        Assist::AgentOverlay::Host overlayHost;
+        overlayHost.window=this;
+        overlayHost.workspace=controlHelp->workspace;
+        overlayHost.featureRect=[this](const QString &name) { return tutorialFeatureRect(name); };
+        overlayHost.editor=[this]() -> Ide::FeEditor * { return editorWorkspace?editorWorkspace->currentEditor():nullptr; };
+        agentOverlay=new Assist::AgentOverlay(overlayHost);
         auto preferences=menuBar()->addMenu("&Preferences");
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");

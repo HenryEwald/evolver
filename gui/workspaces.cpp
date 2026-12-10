@@ -22,6 +22,7 @@
 #include "workspacechrome.h"
 #include "announce.h"
 #include "motionwidgets.h"
+#include "assist/agentoverlay.h"
 #include <QApplication>
 #include <QDir>
 #include <QDockWidget>
@@ -91,6 +92,9 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         if(target==Workspace::Design) setDesignMode(true);
     },Motion::Standard,false,QPoint(),QRect(0,header,width(),qMax(0,height()-header)));
     lastWorkspaceReason=reason;
+    // D-258 Task 11: the agent's rings belong to the workspace left; the
+    // agent highlights again if it still means them.
+    if(agentOverlay) agentOverlay->clear();
     // D-244 stage 5: a choice of the user's own outranks a pending Apply and
     // open Evolve; the request then applies and stays where the user went.
     if(reason==WorkspaceReason::User) ++navigationEpoch;

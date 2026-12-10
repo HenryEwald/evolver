@@ -18,7 +18,8 @@ struct Tokens {
     QColor window, panel, raised, border, text, mutedText, accent, selection, hover, warning, error,
            viewportTop, viewportBottom, gridMinor, gridMajor, axisX, axisY, axisZ, frontTint, backTint,
            edgeBare, edgeFixed, edgeConstraint, edgeBoundary, edgeSingle, edgeTriple, finish,
-           cautionText;   // D-253: destructive text; `error` is only 4.3:1 as text on a Dark panel
+           cautionText,   // D-253: destructive text; `error` is only 4.3:1 as text on a Dark panel
+           agentAccent;   // D-258: the agent overlay's rings and callouts (violet, apart from the tutorial)
 };
 const Tokens &tokens(Scheme);
 Scheme current();                         // follows QStyleHints::colorScheme() unless overridden

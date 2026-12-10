@@ -26,6 +26,7 @@ namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
 namespace Help { class HelpFilter; }
+namespace Assist { class AgentOverlay; }
 class QStackedWidget;
 class ConsoleInput;
 class PlaceFluidPanel;
@@ -916,6 +917,9 @@ public:
     void installContextMenus();
     // D-258 Task 7: short tooltip, hover card, F1 and "Help on this control".
     Help::HelpFilter *controlHelp=nullptr;
+    // D-258 Task 11: the agent's rings and callouts; cleared on a workspace
+    // switch and on Revoke.
+    Assist::AgentOverlay *agentOverlay=nullptr;
 
     QDockWidget *historyDock=nullptr;
     QListWidget *historyList=nullptr;

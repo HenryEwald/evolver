@@ -4,6 +4,7 @@
 #include "shell.h"
 #include "docktitle.h"
 #include "theme.h"
+#include "assist/agentoverlay.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
@@ -57,7 +58,10 @@ void buildAgentDock(Shell &shell)
     action("agent.dock","Agent",[dock] { dock->show(); dock->raise(); });
     auto pauseAction=action("agent.pause","Pause agent",[&shell] { if(shell.automation) shell.automation->setPaused(!shell.automation->log().paused); });
     auto stopAction=action("agent.stop","Stop agent job",[&shell] { if(shell.automation) shell.automation->stopJob(); });
-    auto revokeAction=action("agent.revoke","Revoke agent",[&shell] { if(shell.automation) shell.automation->revoke(); });
+    auto revokeAction=action("agent.revoke","Revoke agent",[&shell] {
+        if(shell.automation) shell.automation->revoke();
+        if(shell.agentOverlay) shell.agentOverlay->clear();
+    });
     QObject::connect(pause,&QPushButton::clicked,pauseAction,&QAction::trigger);
     QObject::connect(stop,&QPushButton::clicked,stopAction,&QAction::trigger);
     QObject::connect(revoke,&QPushButton::clicked,revokeAction,&QAction::trigger);
