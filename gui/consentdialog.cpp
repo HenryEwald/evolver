@@ -3,6 +3,7 @@
 #include "responsive.h"
 #include "assist/fixledger.h"
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -27,13 +28,25 @@ static void fit(QDialog &dialog,QWidget *parent,int width,int height)
     dialog.resize(qMin(width,qMax(320,area.width()-64)),qMin(height,qMax(300,area.height()-80)));
     if(parent && parent->window()->x()<-1000) dialog.move(parent->window()->pos()+QPoint(24,24));
 }
-AgentConsent askAgentConsent(QWidget *parent,const QString &client,qint64 pid,const QString &project,std::optional<bool> external)
+// D-258 Task 15: the "Agent may" level, stored as explain|ask|edit.
+static QComboBox *consentCombo(const char *name,const QString &level)
+{
+    auto *combo=new QComboBox; combo->setObjectName(name);
+    combo->addItem("Only explain","explain"); combo->addItem("Ask before each change","ask"); combo->addItem("Change things this session","edit");
+    const int at=combo->findData(level); combo->setCurrentIndex(at<0?1:at);
+    combo->setToolTip("Only explain: the agent changes nothing. Ask: the agent changes things only through a plan you approve. Change things: the agent may change things without a plan; each change still shows.");
+    return combo;
+}
+AgentConsent askAgentConsent(QWidget *parent,const QString &client,qint64 pid,const QString &project,std::optional<bool> external,QString *assistConsent)
 {
     QDialog dialog(parent); dialog.setObjectName("agentConsent"); dialog.setWindowTitle("Allow agent connection?");
     auto *layout=new QVBoxLayout(&dialog); auto *form=new QFormLayout;
     form->addRow("Client",plain(client,"agentConsentClient"));
     form->addRow("Relay process",plain(pid>0?QString::number(pid):QString("Unknown"),"agentConsentPid"));
-    form->addRow("Project",plain(project,"agentConsentProject")); layout->addLayout(form);
+    form->addRow("Project",plain(project,"agentConsentProject"));
+    QComboBox *level=assistConsent?consentCombo("agentConsentLevel",*assistConsent):nullptr;
+    if(level) form->addRow("Agent may",level);
+    layout->addLayout(form);
     layout->addWidget(plain("Can run console commands in this window, edit its Design document with Undo, and run private studies inside the project budget. The connection has no Preferences or folder-permission tools."));
     layout->addWidget(plain("Private workers cannot start external programs. This window keeps its current engine permissions."));
     layout->addWidget(plain(!external?"This engine has not published its external-program permission.":*external?"This engine allows external programs in console commands.":"This engine refuses external programs.","agentConsentScope"));
@@ -43,8 +56,10 @@ AgentConsent askAgentConsent(QWidget *parent,const QString &client,qint64 pid,co
     QObject::connect(deny,&QPushButton::clicked,&dialog,[&] { dialog.done(0); });
     QObject::connect(once,&QPushButton::clicked,&dialog,[&] { dialog.done(1); });
     QObject::connect(session,&QPushButton::clicked,&dialog,[&] { dialog.done(2); });
-    layout->addWidget(buttons); Responsive::tame(&dialog,&dialog); fit(dialog,parent,580,370);
-    return static_cast<AgentConsent>(dialog.exec());
+    layout->addWidget(buttons); Responsive::tame(&dialog,&dialog); fit(dialog,parent,580,level?410:370);
+    const auto choice=static_cast<AgentConsent>(dialog.exec());
+    if(level && choice!=AgentConsent::Deny) *assistConsent=level->currentData().toString();
+    return choice;
 }
 bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preferences)
 {
@@ -67,6 +82,7 @@ bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preference
     auto *overwrite=check("automationAskOverwrite","Ask before explicit overwrite requests",preferences->askOverwrite);
     auto *over=check("automationAskOverBudget","Ask before going over budget",true); over->setEnabled(false); over->setToolTip("Limits remain enforced until you change the budget here.");
     auto *solve=check("automationAskSolve","Ask before each solve, sweep, console command or action",preferences->askSolve);
+    auto *consent=consentCombo("automationAssistConsent",preferences->assistConsent); form->addRow("Agent may",consent);
     // D-258 Task 10: where issue_record and Report broken write.
     QString ledger=preferences->fixLedger;
     auto *ledgerPath=plain(QDir::toNativeSeparators(ledger.isEmpty()?defaultFixLedgerPath():ledger),"automationFixLedger");
@@ -86,7 +102,7 @@ bool editAutomationPreferences(QWidget *parent,AutomationPreferences *preference
         auto next=*preferences; next.allowAttach=allow->isChecked(); next.projectFolders.clear();
         for(auto path:folders->toPlainText().split('\n',Qt::SkipEmptyParts)) { path=path.trimmed(); if(!path.isEmpty()) next.projectFolders.append(path); }
         next.budget.engines=engines->value(); next.budget.jobHours=hours->value(); next.budget.diskGb=disk->value(); next.budget.sweepPoints=points->value();
-        next.fixLedger=ledger; next.askOverwrite=overwrite->isChecked(); next.askSolve=solve->isChecked(); next.askNewClients=true; next.askOverBudget=true;
+        next.fixLedger=ledger; next.askOverwrite=overwrite->isChecked(); next.askSolve=solve->isChecked(); next.assistConsent=consent->currentData().toString(); next.askNewClients=true; next.askOverBudget=true;
         QString why; if(!next.validate(&why)) { QMessageBox::warning(&dialog,"Automation",why); return; }
         *preferences=next; dialog.accept();
     });

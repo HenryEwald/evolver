@@ -3,9 +3,11 @@
 #include <QFileInfo>
 #include <QSettings>
 #include <cmath>
+bool validAssistConsent(const QString &level) { return level=="explain" || level=="ask" || level=="edit"; }
 bool AutomationPreferences::validate(QString *error) const
 {
     error->clear();
+    if(!validAssistConsent(assistConsent)) { *error="Agent consent must be explain, ask or edit."; return false; }
     if(budget.engines<1 || budget.engines>64 || budget.sweepPoints<1 || !std::isfinite(budget.jobHours) || budget.jobHours<=0 || !std::isfinite(budget.diskGb) || budget.diskGb<=0) { *error="Budget values must be finite and positive (1..64 engines)."; return false; }
     if(allowAttach && projectFolders.isEmpty()) { *error="Choose an existing project folder before allowing attachment."; return false; }
     if(allowAttach) for(const auto &path:projectFolders) if(!QFileInfo(path).isAbsolute() || !QFileInfo(path).isDir() || QFileInfo(path).canonicalFilePath().isEmpty()) { *error="Project folder must be an existing absolute directory: "+path; return false; }
@@ -16,6 +18,8 @@ AutomationPreferences readAutomationPreferences(QSettings &s)
     AutomationPreferences p; s.beginGroup("automation");
     p.allowAttach=s.value("allowAttach",false).toBool(); p.projectFolders=s.value("projectFolders").toStringList();
     p.fixLedger=s.value("fixLedger").toString();
+    // An unknown stored level falls back to Ask, never to Edit.
+    const auto consent=s.value("assistConsent","ask").toString(); p.assistConsent=validAssistConsent(consent)?consent:QString("ask");
     p.askOverwrite=s.value("askOverwrite",true).toBool(); p.askSolve=s.value("askSolve",false).toBool();
     // MR7/MR8: new-client consent and over-budget permission are mandatory.
     p.askNewClients=true; p.askOverBudget=true;
@@ -32,6 +36,7 @@ bool writeAutomationPreferences(QSettings &s,const AutomationPreferences &p,QStr
     s.beginGroup("automation");
     s.setValue("allowAttach",p.allowAttach); s.setValue("projectFolders",p.projectFolders);
     if(p.fixLedger.isEmpty()) s.remove("fixLedger"); else s.setValue("fixLedger",p.fixLedger);
+    s.setValue("assistConsent",p.assistConsent);
     s.setValue("askNewClients",true); s.setValue("askOverBudget",true);
     s.setValue("askOverwrite",p.askOverwrite); s.setValue("askSolve",p.askSolve);
     s.setValue("engines",p.budget.engines); s.setValue("jobHours",p.budget.jobHours);

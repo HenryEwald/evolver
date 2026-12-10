@@ -33343,6 +33343,99 @@
       "since": "D-258"
     },
     {
+      "id": "global.agentConsentAsk",
+      "object": "agentConsentAsk",
+      "workspace": "global",
+      "title": "Ask",
+      "short": "Ask before each change: the agent changes things through approved plans.",
+      "what": "The default. A change runs only when a plan you approved covers it.",
+      "sources": [
+        "gui/agentdock.cpp:agentConsentAsk",
+        "gui/user-guide.html#agent-consent"
+      ],
+      "how": "Click it to set the level; it is saved with the Automation preferences and kept for the next start. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentConsentLevel"
+      ],
+      "manual": "../gui/user-guide.html#agent-consent",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentConsentEdit",
+      "object": "agentConsentEdit",
+      "workspace": "global",
+      "title": "Edit",
+      "short": "Change things this session: no plan needed; each change still shows.",
+      "what": "The agent may change things without a plan; each call still appears in the Activity tab.",
+      "sources": [
+        "gui/agentdock.cpp:agentConsentEdit",
+        "gui/user-guide.html#agent-consent"
+      ],
+      "how": "Click it to set the level; it is saved with the Automation preferences and kept for the next start. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentConsentLevel"
+      ],
+      "manual": "../gui/user-guide.html#agent-consent",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentConsentExplain",
+      "object": "agentConsentExplain",
+      "workspace": "global",
+      "title": "Explain",
+      "short": "Only explain: the agent changes nothing.",
+      "what": "The agent answers and points at controls, but every change it tries is refused with a reason.",
+      "sources": [
+        "gui/agentdock.cpp:agentConsentExplain",
+        "gui/user-guide.html#agent-consent"
+      ],
+      "how": "Click it to set the level; it is saved with the Automation preferences and kept for the next start. Nothing is sent to the engine.",
+      "act": "trigger",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentConsentLevel"
+      ],
+      "manual": "../gui/user-guide.html#agent-consent",
+      "since": "D-258"
+    },
+    {
+      "id": "global.agentConsentLevel",
+      "object": "agentConsentLevel",
+      "workspace": "global",
+      "title": "Agent may",
+      "short": "How far the attached agent may change things: Explain, Ask or Edit.",
+      "what": "Three choices for the agent consent level; the same setting as Agent may in the consent dialog and Preferences > Automation.",
+      "sources": [
+        "gui/agentdock.cpp:agentConsentLevel",
+        "gui/user-guide.html#agent-consent"
+      ],
+      "how": "Click it to set the level; it is saved with the Automation preferences and kept for the next start. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "global.agentConsentExplain",
+        "global.agentConsentAsk",
+        "global.agentConsentEdit"
+      ],
+      "manual": "../gui/user-guide.html#agent-consent",
+      "since": "D-258"
+    },
+    {
       "id": "global.agentDock",
       "object": "agentDock",
       "workspace": "global",

@@ -1,12 +1,14 @@
 #include "agentdock.h"
 #include "agentlog.h"
 #include "automation.h"
+#include "automationpreferences.h"
 #include "shell.h"
 #include "docktitle.h"
 #include "theme.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatpanel.h"
 #include <QAction>
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
@@ -16,11 +18,27 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSettings>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <cmath>
+
+QString assistConsent(const Shell &shell)
+{
+    const auto level=shell.property("assistConsent").toString();
+    if(validAssistConsent(level)) return level;
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    return readAutomationPreferences(settings).assistConsent;
+}
+bool setAssistConsent(Shell &shell,const QString &level,QString *error)
+{
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto preferences=readAutomationPreferences(settings); preferences.assistConsent=level;
+    if(!writeAutomationPreferences(settings,preferences,error)) return false;
+    shell.setProperty("assistConsent",level); return true;
+}
 
 void buildAgentDock(Shell &shell)
 {
@@ -31,6 +49,29 @@ void buildAgentDock(Shell &shell)
     layout->setContentsMargins(12,12,12,0); layout->setSpacing(8);
     auto client=new QLabel; client->setObjectName("agentClient"); client->setWordWrap(true); layout->addWidget(client);
     auto project=new QLabel; project->setObjectName("agentProject"); project->setWordWrap(true); layout->addWidget(project);
+    // D-258 Task 15: the consent level, the same preference as Automation's "Agent may".
+    auto consent=new QWidget; consent->setObjectName("agentConsentLevel"); auto consentLayout=new QHBoxLayout(consent);
+    consentLayout->setContentsMargins(0,0,0,0); consentLayout->setSpacing(4);
+    auto consentLabel=new QLabel("Agent may:"); consentLayout->addWidget(consentLabel);
+    auto consentGroup=new QButtonGroup(consent); consentGroup->setExclusive(true);
+    const struct { const char *level,*name,*text,*tip; } levels[]={
+        {"explain","agentConsentExplain","Explain","Only explain: the agent changes nothing"},
+        {"ask","agentConsentAsk","Ask","Ask before each change: the agent changes things only through a plan you approve"},
+        {"edit","agentConsentEdit","Edit","Change things this session: no plan needed; each change still shows"}};
+    for(const auto &l:levels) {
+        auto button=new QToolButton; button->setObjectName(l.name); button->setText(l.text); button->setToolTip(l.tip);
+        button->setCheckable(true); button->setProperty("level",QString(l.level)); Theme::setRole(button,"segment");
+        consentGroup->addButton(button); consentLayout->addWidget(button);
+    }
+    consentLayout->addStretch(1); layout->addWidget(consent);
+    shell.setProperty("assistConsent",assistConsent(shell));
+    QObject::connect(consentGroup,&QButtonGroup::buttonClicked,&shell,[&shell,consentGroup](QAbstractButton *button) {
+        QString why; const auto level=button->property("level").toString();
+        if(setAssistConsent(shell,level,&why)) return;
+        // The other Automation preferences failed validation; show the stored level.
+        shell.setProperty("automationError",why);
+        for(auto b:consentGroup->buttons()) b->setChecked(b->property("level")==assistConsent(shell));
+    });
     auto tabs=new QTabWidget; tabs->setObjectName("agentTabs"); tabs->setDocumentMode(true); layout->addWidget(tabs,1);
     tabs->addTab(Assist::buildChatPanel(shell),"Chat");
     auto budgetPage=new QWidget; auto budgetLayout=new QVBoxLayout(budgetPage); budgetLayout->setContentsMargins(0,8,0,0);
@@ -78,7 +119,7 @@ void buildAgentDock(Shell &shell)
     client->setTextFormat(Qt::PlainText); project->setTextFormat(Qt::PlainText);
     auto rowsKey=std::make_shared<quint64>(~quint64(0));
     auto questionKey=std::make_shared<QJsonArray>();
-    auto update=[&shell,dock,client,project,budgets,form,calls,pause,stop,revoke,chip,pauseAction,stopAction,revokeAction,questionKey,rowsKey,tabs,questionPage] {
+    auto update=[&shell,dock,client,project,budgets,form,calls,pause,stop,revoke,chip,pauseAction,stopAction,revokeAction,questionKey,rowsKey,tabs,questionPage,consentGroup] {
         const AgentLog empty; const auto &log=shell.automation?shell.automation->log():empty;
         const bool connected=!log.client.isEmpty();
         // D-260: a tool-tip write sends ToolTipChange even when unchanged, and
@@ -99,6 +140,8 @@ void buildAgentDock(Shell &shell)
         tip(stop,!connected?QString("No agent is attached"):log.jobActive?QString("Stop the agent's running job"):QString("The agent has no running job"));
         tip(revoke,revoke->isEnabled()?QString("Revoke agent access and stop listening"):QString("Automation is not listening (Preferences > Automation)"));
         pause->setChecked(log.paused); pause->setText(log.paused?"Resume":"Pause");
+        const auto level=shell.property("assistConsent").toString();
+        for(auto b:consentGroup->buttons()) if(b->property("level")==level && !b->isChecked()) b->setChecked(true);
         pauseAction->setEnabled(connected); stopAction->setEnabled(connected && log.jobActive); revokeAction->setEnabled(revoke->isEnabled());
         if(*rowsKey!=log.rowsRevision) {
         *rowsKey=log.rowsRevision; calls->clear();

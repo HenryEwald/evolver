@@ -1701,6 +1701,14 @@ Editor. <b>End chat</b> clears the chat and starts a new transcript. Each chat
 is saved as one JSON line per message in the <code>chat</code> folder of the
 automation data folder (<code>%LOCALAPPDATA%\SurfaceEvolver\automation\chat</code>)
 and is sent nowhere but to the attached client.</p>
+<a name="agent-consent"></a><h3 id="agent-consent">What the agent may change</h3>
+<p><b>Agent may</b> in the Agent dock sets how far the agent may go. <b>Explain</b>
+(Only explain): the agent answers and points at controls but changes nothing.
+<b>Ask</b> (Ask before each change, the default): the agent changes things only
+through a plan you approve. <b>Edit</b> (Change things this session): the agent
+may change things without a plan; each change still shows in Activity. The same
+setting is in the consent dialog and in Preferences &gt; Automation, and it is
+kept for the next start. Every message you send tells the agent the current level.</p>
 <a name="automation"></a><h2 id="automation">Agent consent and Automation preferences</h2>
 <p>In a consented attached session, <code>viewport_capture</code> saves the
 current settled viewport as a PNG and a named camera view in a JSON sidecar.

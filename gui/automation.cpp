@@ -3,6 +3,7 @@
 #include "assist/assisthostimpl.h"
 #include "assist/chatqueue.h"
 #include "mcp/assisthost.h"
+#include "agentdock.h"
 #include "consentdialog.h"
 #include "shellworkspace.h"
 #include "shell.h"
@@ -177,8 +178,11 @@ bool AutomationRuntime::start(QString *error)
             const auto value=s.shell.engine->stateValues.value("capabilities").toObject().value("external_processes");
             if(value.isBool()) external=value.toBool();
         }
-        const auto choice=askAgentConsent(&s.shell,name,s.host.relayPid(),s.sessions.project,external);
+        // D-258 Task 15: the dialog also sets the "Agent may" level.
+        auto level=assistConsent(s.shell); const auto before=level;
+        const auto choice=askAgentConsent(&s.shell,name,s.host.relayPid(),s.sessions.project,external,&level);
         if(choice==AgentConsent::Session) s.remembered.insert(name);
+        QString why; if(level!=before && !setAssistConsent(s.shell,level,&why)) s.shell.setProperty("automationError",why);
         return choice!=AgentConsent::Deny;
     },error,s.shell.property("automationDiscoveryDirectory").toString());
 }
@@ -201,6 +205,6 @@ void Shell::showAutomationPreferences()
     QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); auto preferences=readAutomationPreferences(settings);
     if(!editAutomationPreferences(this,&preferences)) return;
     QString why;
-    if(writeAutomationPreferences(settings,preferences,&why)) configureAutomation();
+    if(writeAutomationPreferences(settings,preferences,&why)) { setProperty("assistConsent",preferences.assistConsent); configureAutomation(); }
     else setProperty("automationError",why);
 }

@@ -1,5 +1,7 @@
 #include "unit.h"
 #include "automationpreferences.h"
+#include "assist/consentgate.h"
+#include "mcp/toolregistry.h"
 #include <QSettings>
 #include <QTemporaryDir>
 #include <limits>
@@ -23,4 +25,35 @@ UNIT_SUITE(automationPreferences)
     p.budget.engines=65; u.check(!writeAutomationPreferences(settings,p,&why),"unsupported engine count is refused before writing");
     p.budget.engines=3; p.budget.jobHours=std::numeric_limits<double>::infinity(); u.check(!p.validate(&why),"nonfinite compute budget is refused");
     u.check(!settings.contains("allowAttach") && settings.contains("automation/allowAttach"),"settings are scoped under automation");
+    // D-258 Task 15: the "Agent may" level.
+    p.budget.jobHours=1.5; u.check(readAutomationPreferences(settings).assistConsent=="ask","agent consent defaults to ask");
+    p.assistConsent="edit"; u.check(writeAutomationPreferences(settings,p,&why),"edit consent saves");
+    { QSettings reopened(directory.filePath("automation.ini"),QSettings::IniFormat);
+      u.check(readAutomationPreferences(reopened).assistConsent=="edit" && reopened.value("automation/assistConsent")=="edit","consent persists under automation/assistConsent"); }
+    p.assistConsent="always"; u.check(!p.validate(&why) && why.contains("consent"),"unknown consent level is refused before writing");
+    settings.setValue("automation/assistConsent","always");
+    u.check(readAutomationPreferences(settings).assistConsent=="ask","an invalid stored level falls back to ask, never edit");
+}
+UNIT_SUITE(consentGate)
+{
+    using Assist::ConsentGate;
+    QString level="explain";
+    Mcp::ToolRegistry registry; registry.setEnabledToolsets({"assist"});
+    Mcp::ToolSpec read; read.name="ui_snapshot"; read.toolset="assist"; read.readOnly=true; registry.add(read);
+    Mcp::ToolSpec write; write.name="ui_act"; write.toolset="assist"; registry.add(write);
+    ConsentGate gate([&level] { return level; },ConsentGate::changesFrom(registry));
+    const QJsonObject act{{"target","design.plate"},{"action","trigger"}};
+    u.check(gate.check("ui_snapshot",{},{}).allowed,"read-only tools pass at every level");
+    auto d=gate.check("ui_act",act,{}); u.check(!d.allowed && d.reason.contains("Only explain"),"explain refuses a change with a reason");
+    level="ask"; d=gate.check("ui_act",act,{});
+    u.check(!d.allowed && d.reason.contains("ui_plan_propose"),"ask without a plan names ui_plan_propose");
+    u.check(!gate.check("ui_act",act,"p1").allowed,"ask refuses an unapproved plan");
+    gate.approvePlan("p1",{{"ui_act",QJsonObject{{"target","design.plate"}}}});
+    u.check(gate.hasPlan("p1") && gate.check("ui_act",act,"p1").allowed,"an approved plan step covers its call");
+    d=gate.check("ui_act",QJsonObject{{"target","design.wall"},{"action","trigger"}},"p1");
+    u.check(!d.allowed && d.reason.contains("no approved step"),"a plan does not cover other arguments");
+    u.check(!gate.check("engine_command",{},"p1").allowed,"unknown tools count as changing");
+    level="edit"; u.check(gate.check("ui_act",act,{}).allowed,"edit allows changes without a plan");
+    level="bogus"; u.check(!gate.check("ui_act",act,{}).allowed,"an unknown level counts as ask");
+    gate.clearPlans(); level="ask"; u.check(!gate.hasPlan("p1") && !gate.check("ui_act",act,"p1").allowed,"clearPlans forgets approvals");
 }

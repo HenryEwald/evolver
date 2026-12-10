@@ -54,6 +54,8 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
         dialog->findChild<QCheckBox *>("automationAllowAttach")->setChecked(true);
         dialog->findChild<QCheckBox *>("automationAskSolve")->setChecked(true);
         dialog->findChild<QPlainTextEdit *>("automationProjectFolders")->setPlainText(project);
+        auto *level=dialog->findChild<QComboBox *>("automationAssistConsent");
+        if(level) level->setCurrentIndex(level->findData("edit"));
         preferencesDriven=true; controls.stop(); dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
     }); controls.start(); preferences->trigger(); controls.stop();
     check(preferencesDriven && shell.automation && shell.automation->listening(),"production preferences enable listener");
@@ -61,10 +63,13 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); const auto persisted=readAutomationPreferences(settings);
     check(settings.format()==QSettings::IniFormat && settings.fileName().startsWith(QDir(directory).absolutePath()),"verification settings are files inside this route output");
     check(persisted.allowAttach && persisted.askSolve && persisted.projectFolders==QStringList{project},"automation settings persist in isolated store");
+    // D-258 Task 15: a fresh settings object stands in for a restart.
+    auto storedConsent=[] { QSettings fresh(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); return readAutomationPreferences(fresh).assistConsent; };
+    check(persisted.assistConsent=="edit" && storedConsent()=="edit" && shell.property("assistConsent")=="edit","Agent may level from Preferences persists across a restart");
     const auto records=Mcp::discoverAgents(discovery); check(records.size()==1,"enabled GUI publishes private discovery");
     if(records.size()!=1) return 1;
     const auto record=records[0];
-    int dialogCount=0; QString choice="agentConsentDeny"; bool labels=true;
+    int dialogCount=0; QString choice="agentConsentDeny"; bool labels=true,levelShown=true;
     QTimer consent; consent.setInterval(20);
     QObject::connect(&consent,&QTimer::timeout,&shell,[&] {
         auto *dialog=shell.findChild<QDialog *>("agentConsent"); if(!dialog || !dialog->isVisible()) return;
@@ -72,6 +77,9 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
         labels&=dialog->findChild<QLabel *>("agentConsentClient")->text()=="route-client" &&
             dialog->findChild<QLabel *>("agentConsentPid")->text()==QString::number(QCoreApplication::applicationPid()) &&
             dialog->findChild<QLabel *>("agentConsentProject")->text()==project && dialog->x()<0;
+        auto *level=dialog->findChild<QComboBox *>("agentConsentLevel");
+        levelShown&=level && level->currentData()=="edit" && level->count()==3;
+        if(level && choice=="agentConsentSession") level->setCurrentIndex(level->findData("explain"));
         dialog->findChild<QPushButton *>(choice)->click();
     }); consent.start();
     auto attach=[&](QLocalSocket &socket) {
@@ -87,6 +95,7 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     { QLocalSocket socket; check(attach(socket) && dialogCount==3,"reconnect after Allow once asks again; Allow for session accepted"); close(socket); }
     QLocalSocket socket; check(attach(socket) && dialogCount==3 && labels,"session consent reuses named grant and dialog shows OS PID/project off desktop");
     consent.stop();
+    check(levelShown && storedConsent()=="explain" && shell.property("assistConsent")=="explain","consent dialog shows Agent may and stores the level chosen with Allow");
     int id=1;
     auto rpc=[&](const QString &method,const QJsonObject &params) {
         const int request=id++; send(socket,{{"jsonrpc","2.0"},{"id",request},{"method",method},{"params",params}});
@@ -138,6 +147,10 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
         chip->click(); check(wait([&] { return dock->isVisible() && chip->text().contains("route-client"); }),"chip opens dock and displays consented client");
         check(dock->findChild<QLabel *>("agentProject")->text().contains(project),"project line matches active project");
         check(dock->findChildren<QLabel *>(QRegularExpression("agentBudget.*")).size()==3,"three budget usage tiles");
+        auto consentButton=[&](const char *name) { return dock->findChild<QToolButton *>(name); };
+        check(consentButton("agentConsentExplain") && consentButton("agentConsentExplain")->isChecked() && !consentButton("agentConsentEdit")->isChecked(),"dock Agent may control shows the stored level");
+        if(auto ask=consentButton("agentConsentAsk")) ask->click();
+        check(storedConsent()=="ask" && shell.property("assistConsent")=="ask" && consentButton("agentConsentAsk")->isChecked(),"dock Agent may control writes the same preference");
         auto pendingQuestion=tool("ui_ask",{{"question","Agent dock question"},{"options",QJsonArray{"keep","discard"}}}).value("structuredContent").toObject();
         const auto dockQuestion=pendingQuestion.value("question_id").toString();
         check(wait([&] { return dock->findChild<QWidget *>(dockQuestion)!=nullptr; }),"pending question creates production input");

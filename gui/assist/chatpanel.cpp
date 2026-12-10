@@ -1,4 +1,5 @@
 #include "assist/chatpanel.h"
+#include "agentdock.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
 #include "help/controlhelp.h"
@@ -65,6 +66,7 @@ QString currentWorkspace(Shell &shell)
 ChatContext gather(Shell &shell, const QString &fromControl, QVector<Chip> *chips)
 {
     ChatContext c;
+    c.consent = assistConsent(shell);  // D-258 Task 15: not a chip; the user sets it in the dock
     c.workspace = currentWorkspace(shell);
     chips->append({"workspace", "Workspace", c.workspace});
     if (shell.selection.isSet()) {
