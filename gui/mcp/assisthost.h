@@ -1,0 +1,36 @@
+#pragma once
+// D-258 Task 12: what the assist tools need from an attached GUI.
+//
+// The GUI implements this (gui/assist/assisthostimpl.cpp) over the control
+// help catalog, the agent overlay and the local manual. The headless host
+// has none, and every assist tool then answers "requires an attached GUI
+// session". Everything here runs on the GUI thread and changes nothing but
+// the overlay.
+#include <QJsonObject>
+#include <QStringList>
+
+namespace Mcp {
+
+class AssistHost
+{
+public:
+    virtual ~AssistHost() = default;
+    // {workspace, controls[{id, label, enabled, disabled_reason?, value?,
+    // region}], truncated}: exposed controls of the current workspace, at
+    // most `limit`, in catalog order.
+    virtual QJsonObject snapshot(int limit) = 0;
+    // {entries[catalog entry + where, visible], unknown[]}.
+    virtual QJsonObject describe(const QStringList &ids) = 0;
+    // {targets[{id, number, visible, where}]}, or {unknown[]} with the
+    // overlay unchanged when an id is neither a catalog id nor a dynamic form.
+    virtual QJsonObject highlight(const QStringList &ids, bool numbered, int afterMs) = 0;
+    // {id, number, visible, where}, or {unknown[]} as for highlight.
+    virtual QJsonObject callout(const QString &id, const QString &title, const QString &text,
+                                const QString &placement, int afterMs) = 0;
+    virtual void clear(int afterMs) = 0;
+    // {file, anchor, title, text, truncated} for a keyword, command or
+    // "file.htm#anchor"; empty when the manual has no such topic.
+    virtual QJsonObject manual(const QString &query, int limit) = 0;
+};
+
+}

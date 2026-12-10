@@ -1,0 +1,312 @@
+// D-258 Task 12: the assist tools against the real agent overlay in a real
+// window with the real engine. The tools are called through an in-process
+// McpServer (JSON-RPC lines, as a relay client sends them); no OS input and
+// no automation attach.
+//
+//   1. Without a GUI host every assist tool answers "requires an attached GUI
+//      session".
+//   2. ui_snapshot lists at most 200 exposed catalog controls of the current
+//      workspace, each with a nine-region position; limit truncates; a
+//      disabled control carries a reason.
+//   3. ui_describe returns catalog entries with where they are; unknown ids
+//      are listed.
+//   4. ui_highlight draws numbered rings and tags on the targets; one target
+//      is the primary ring; a target in another workspace resolves to where
+//      it lives and draws nothing; an unknown id is refused and leaves the
+//      overlay as it was.
+//   5. ui_callout adds a note with the highlight's number; ui_clear clears
+//      after after_ms and at once.
+//   6. The dynamic forms evolve.inspector:KEY and editor.range:FROM-TO
+//      resolve; a workspace switch clears the overlay.
+//   7. manual_lookup returns a doc/*.htm section of at most 4000 characters.
+#include "engine.h"
+#include "shell.h"
+#include "assist/agentoverlay.h"
+#include "assist/assisthostimpl.h"
+#include "help/controlhelp.h"
+#include "mcp/assisthost.h"
+#include "mcp/jsonrpc.h"
+#include "mcp/mcpserver.h"
+#include "mcp/tools_assist.h"
+#include "tutorial/coach.h"
+#include "verifycapture.h"
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QTextStream>
+#include <QWindow>
+#include <QtTest/QTest>
+
+namespace {
+struct Lines : Mcp::Transport {
+    QVector<QByteArray> lines;
+    void send(const QByteArray &line) override { lines.append(line); }
+};
+} // namespace
+
+int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
+{
+    QDir().mkpath(directory);
+    const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if (!checks.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
+    QTextStream log(&checks);
+    bool passed = true;
+    int number = 0;
+    auto check = [&](bool ok, const QString &name) {
+        log << (ok ? "PASS " : "FAIL ") << ++number << ". " << name << '\n';
+        log.flush();
+        passed &= ok;
+    };
+    auto note = [&](const QString &text) {
+        log << "     " << text << '\n';
+        log.flush();
+    };
+    auto wait = [&](auto condition, int limit = 30000) {
+        QElapsedTimer t;
+        t.start();
+        while (!condition() && t.elapsed() < limit) QTest::qWait(20);
+        return condition();
+    };
+    auto finish = [&] {
+        log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
+        log.flush();
+        return passed ? 0 : 1;
+    };
+
+    check(wait([&] { return engine.ready && !engine.busy() && engine.haveState; }), "real engine ready with the start model");
+    shell.resize(1600, 960);
+    QTest::qWait(400);
+    check(shell.isVisible() && shell.windowHandle() && shell.windowHandle()->isExposed(), "real Qt window exposed");
+    Assist::AgentOverlay *overlay = shell.agentOverlay;
+    check(overlay != nullptr, "Shell owns the agent overlay");
+    if (!overlay) return finish();
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    QTest::qWait(300);
+
+    const QStringList names{"ui_snapshot", "ui_describe", "ui_highlight", "ui_callout", "ui_clear", "manual_lookup"};
+
+    // 1. The headless host: no AssistHost.
+    {
+        Mcp::ToolRegistry headless;
+        headless.setEnabledToolsets({"assist"});
+        Mcp::registerAssistTools(headless, nullptr);
+        bool all = true;
+        for (const auto &name : names) {
+            const auto *t = headless.find(name);
+            Mcp::ToolResult r;
+            if (t) t->handler({}, Mcp::ToolContext{}, [&](const Mcp::ToolResult &x) { r = x; });
+            all &= t && r.isError && r.structured.value("error") == "requires an attached GUI session";
+        }
+        check(all, "without a GUI host each of the six tools answers \"requires an attached GUI session\"");
+    }
+
+    // The in-process server over the real GUI host.
+    auto host = Assist::makeAssistHost(shell);
+    Mcp::ToolRegistry tools;
+    Mcp::ResourceRegistry resources;
+    Mcp::PromptRegistry prompts;
+    tools.setEnabledToolsets({"assist"});
+    Mcp::registerAssistTools(tools, host.get());
+    Lines lines;
+    Mcp::McpServer server(tools, resources, prompts, lines);
+    int id = 1;
+    auto rpc = [&](const QString &method, const QJsonObject &params) {
+        server.receive(Mcp::encodeRequest(id++, method, params));
+        return lines.lines.isEmpty() ? QJsonObject() : Mcp::parseMessage(lines.lines.last()).result.toObject();
+    };
+    auto call = [&](const QString &name, const QJsonObject &args) {
+        return rpc("tools/call", {{"name", name}, {"arguments", args}});
+    };
+    auto structured = [](const QJsonObject &r) { return r.value("structuredContent").toObject(); };
+    rpc("initialize", {{"protocolVersion", "2025-11-25"}, {"clientInfo", QJsonObject{{"name", "overlay-route"}, {"version", "1"}}}});
+    QStringList listed;
+    for (const auto &t : rpc("tools/list", {}).value("tools").toArray()) listed << t.toObject().value("name").toString();
+    check(listed == names, "tools/list has the six assist tools: " + listed.join(", "));
+
+    // 2. ui_snapshot.
+    QElapsedTimer clock;
+    clock.start();
+    auto snap = call("ui_snapshot", {});
+    const qint64 snapMs = clock.elapsed();
+    const QJsonObject s = structured(snap);
+    const QJsonArray controls = s.value("controls").toArray();
+    note(QString("snapshot: %1 controls in %2 ms, truncated %3").arg(controls.size()).arg(snapMs).arg(s.value("truncated").toBool()));
+    check(!snap.value("isError").toBool() && s.value("workspace") == "evolve" && controls.size() >= 10 && controls.size() <= 200,
+          QString("ui_snapshot lists %1 Evolve controls (10 to 200)").arg(controls.size()));
+    check(snapMs < 3000, QString("ui_snapshot answers in %1 ms (under 3000)").arg(snapMs));
+    const QStringList regions{"top-left", "top-center", "top-right", "middle-left", "center", "middle-right",
+                              "bottom-left", "bottom-center", "bottom-right"};
+    bool fields = true, known = true, inWorkspace = true, reasons = true;
+    int disabled = 0;
+    QSet<QString> seenRegions, seenIds;
+    QStringList visibleIds;
+    for (const auto &v : controls) {
+        const QJsonObject c = v.toObject();
+        const QString cid = c.value("id").toString();
+        fields &= !cid.isEmpty() && !c.value("label").toString().isEmpty() && c.value("enabled").isBool()
+                  && regions.contains(c.value("region").toString()) && !seenIds.contains(cid);
+        seenIds.insert(cid);
+        seenRegions.insert(c.value("region").toString());
+        const auto *e = Help::find(cid);
+        known &= e && e->title == c.value("label").toString();
+        inWorkspace &= e && (e->workspace == "evolve" || e->workspace == "global");
+        if (!c.value("enabled").toBool()) {
+            ++disabled;
+            reasons &= !c.value("disabled_reason").toString().isEmpty();
+        }
+        if (e && overlay->resolve(cid).visible) visibleIds << cid;
+    }
+    check(fields, "each control has a unique id, label, enabled flag and one of the nine regions");
+    check(known && inWorkspace, "each id is a catalog id of the Evolve or global workspace, labelled with its title");
+    check(seenRegions.size() >= 3, QString("controls lie in %1 different regions").arg(seenRegions.size()));
+    note(QString("%1 disabled controls").arg(disabled));
+    check(reasons, "every disabled control carries a disabled_reason");
+    check(visibleIds.size() == controls.size(), "every listed control resolves as visible");
+    bool values = false;
+    for (const auto &v : controls)
+        if (v.toObject().contains("value")) values = true;
+    check(values, "controls with a state report a value");
+    const QJsonObject five = structured(call("ui_snapshot", {{"limit", 5}}));
+    check(five.value("controls").toArray().size() == 5 && five.value("truncated").toBool(), "limit 5 returns 5 controls, truncated");
+    check(call("ui_snapshot", {{"limit", 201}}).value("isError").toBool(), "limit 201 is refused");
+
+    // 3. ui_describe.
+    const QStringList three = visibleIds.mid(0, 3);
+    auto described = structured(call("ui_describe", {{"ids", QJsonArray::fromStringList(three + QStringList{"no.such.control"})}}));
+    const QJsonArray entries = described.value("entries").toArray();
+    bool describedOk = entries.size() == three.size();
+    for (int i = 0; describedOk && i < entries.size(); ++i) {
+        const QJsonObject e = entries[i].toObject();
+        describedOk = e.value("id") == three[i] && e.value("title") == Help::find(three[i])->title
+                      && !e.value("what").toString().isEmpty() && e.value("visible").toBool() && e.value("where").toString().startsWith("Evolve");
+    }
+    check(three.size() == 3 && describedOk, "ui_describe returns the entries in order with what, where and visible");
+    check(described.value("unknown").toArray() == QJsonArray{"no.such.control"}, "an unknown id is listed in unknown");
+
+    // 4. ui_highlight.
+    auto *window = static_cast<QWidget *>(&shell);
+    auto hl = call("ui_highlight", {{"ids", QJsonArray::fromStringList(three)}, {"numbered", true}});
+    auto *layer = overlay->layer(window);
+    QList<int> ringNumbers, noteNumbers;
+    if (layer)
+        for (const auto &r : layer->rings()) ringNumbers << r.number;
+    if (layer)
+        for (const auto &n : layer->notes()) noteNumbers << n.number;
+    check(!hl.value("isError").toBool() && layer && layer->isVisible() && layer->objectName() == "agentOverlay",
+          "ui_highlight shows the agent overlay layer");
+    check(ringNumbers == QList<int>{1, 2, 3} && noteNumbers == QList<int>{1, 2, 3},
+          "three numbered rings 1, 2, 3 with tags");
+    bool ringsMatch = layer && layer->rings().size() == 3;
+    for (int i = 0; ringsMatch && i < 3; ++i) ringsMatch = layer->rings()[i].rect == overlay->resolve(three[i]).rect && !layer->rings()[i].primary;
+    check(ringsMatch, "each ring lies on its control's rectangle; none is primary");
+    bool tagged = layer && layer->notes().size() == 3;
+    for (int i = 0; tagged && i < 3; ++i) tagged = layer->notes()[i].label == Help::find(three[i])->title;
+    check(tagged, "each tag carries the control's catalog title");
+    Verify::captureWindow(window, out, "highlight-numbered");
+    call("ui_highlight", {{"ids", QJsonArray{three[0]}}});
+    check(layer && layer->rings().size() == 1 && layer->rings()[0].primary && layer->notes().isEmpty(),
+          "a single unnumbered highlight is the primary ring");
+
+    // A target that lives in another workspace: one whose control exists
+    // (where names its panel) when there is one, else any Design entry.
+    QString hidden;
+    for (const auto &e : Help::catalog()) {
+        if (e.workspace != "design" || overlay->resolve(e.id).visible) continue;
+        if (hidden.isEmpty()) hidden = e.id;
+        if (overlay->resolve(e.id).widget) {
+            hidden = e.id;
+            break;
+        }
+    }
+    const QJsonArray targets = structured(call("ui_highlight", {{"ids", QJsonArray{three[0], hidden}}, {"numbered", true}}))
+                                   .value("targets").toArray();
+    const QJsonObject hiddenTarget = targets.size() == 2 ? targets[1].toObject() : QJsonObject();
+    note("hidden target " + hidden + " where \"" + hiddenTarget.value("where").toString() + "\"");
+    check(!hidden.isEmpty() && !hiddenTarget.value("visible").toBool() && hiddenTarget.value("where").toString().startsWith("Design"),
+          "a Design control seen from Evolve is not visible and says it lives in Design");
+    check(layer && layer->rings().size() == 1 && layer->rings()[0].number == 1 && overlay->items().size() == 2,
+          "only the visible target is drawn; both stay in the overlay");
+    const auto itemsBefore = overlay->items().size();
+    auto refused = call("ui_highlight", {{"ids", QJsonArray{three[1], "no.such.control"}}});
+    check(refused.value("isError").toBool() && structured(refused).value("unknown").toArray() == QJsonArray{"no.such.control"}
+              && overlay->items().size() == itemsBefore && overlay->items()[0].id == three[0],
+          "an unknown id is refused and the overlay stays as it was");
+    check(call("ui_highlight", {{"ids", QJsonArray{}}}).value("isError").toBool(), "an empty id list is refused");
+
+    // 5. ui_callout and ui_clear.
+    call("ui_highlight", {{"ids", QJsonArray::fromStringList(three)}, {"numbered", true}});
+    const QJsonObject co = structured(call("ui_callout", {{"id", three[1]}, {"title", "Step two"}, {"text", "Press this next."}, {"placement", "below"}}));
+    bool noteShown = false;
+    if (layer)
+        for (const auto &n : layer->notes())
+            if (n.text == "Press this next." && n.label == "Step two" && n.number == 2 && n.placement == "below") noteShown = true;
+    check(co.value("number") == 2 && co.value("visible").toBool() && noteShown, "ui_callout adds a note numbered as its highlight (2)");
+    const QJsonObject loose = structured(call("ui_callout", {{"id", visibleIds.value(3)}, {"text", "Also here."}}));
+    check(loose.value("number") == 4, "a callout on an unhighlighted control takes the next free number (4)");
+    check(call("ui_callout", {{"id", three[0]}, {"text", QString(601, 'x')}}).value("isError").toBool(),
+          "callout text over 600 characters is refused");
+    Verify::captureWindow(window, out, "callout");
+    call("ui_highlight", {{"ids", QJsonArray{three[2]}}});
+    check(overlay->items().size() == 3, "a new highlight replaces the rings and keeps both callouts");
+    auto delayed = call("ui_clear", {{"after_ms", 300}});
+    check(!delayed.value("isError").toBool() && overlay->clearPending() && !overlay->items().isEmpty(), "ui_clear after_ms 300 is pending");
+    check(wait([&] { return overlay->items().isEmpty(); }, 3000) && layer && !layer->isVisible(), "the overlay clears after the delay");
+    call("ui_highlight", {{"ids", QJsonArray{three[0]}}, {"after_ms", 300}});
+    check(overlay->clearPending() && wait([&] { return overlay->items().isEmpty(); }, 3000), "ui_highlight after_ms clears later");
+    call("ui_highlight", {{"ids", QJsonArray{three[0]}}});
+    call("ui_clear", {});
+    check(overlay->items().isEmpty() && layer && !layer->isVisible(), "ui_clear clears at once");
+    check(call("ui_clear", {{"after_ms", 600001}}).value("isError").toBool(), "after_ms over 600000 is refused");
+
+    // 6. Dynamic forms and the workspace switch.
+    const auto inspector = structured(call("ui_highlight", {{"ids", QJsonArray{"evolve.inspector:Total energy"}}})).value("targets").toArray();
+    const QJsonObject energy = inspector.isEmpty() ? QJsonObject() : inspector.at(0).toObject();
+    note("evolve.inspector:Total energy where \"" + energy.value("where").toString() + "\" visible " + (energy.value("visible").toBool() ? "yes" : "no"));
+    check(energy.value("where").toString().startsWith("Evolve"), "evolve.inspector:Total energy resolves in Evolve");
+    shell.selectWorkspace(Shell::Workspace::Design);
+    QTest::qWait(300);
+    check(overlay->items().isEmpty(), "switching to Design clears the overlay");
+    const QJsonObject designSnap = structured(call("ui_snapshot", {}));
+    bool designIds = designSnap.value("controls").toArray().size() > 0;
+    for (const auto &v : designSnap.value("controls").toArray()) {
+        const auto *e = Help::find(v.toObject().value("id").toString());
+        designIds &= e && (e->workspace == "design" || e->workspace == "global");
+    }
+    check(designSnap.value("workspace") == "design" && designIds,
+          QString("ui_snapshot in Design lists %1 Design and global controls").arg(designSnap.value("controls").toArray().size()));
+    shell.selectWorkspace(Shell::Workspace::Editor);
+    QTest::qWait(300);
+    const QJsonObject range = structured(call("ui_highlight", {{"ids", QJsonArray{"editor.range:1-3"}}})).value("targets").toArray().first().toObject();
+    check(range.value("where") == "Editor", "editor.range:1-3 resolves to the Editor");
+    call("ui_clear", {});
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    QTest::qWait(300);
+
+    // 7. manual_lookup.
+    const QJsonObject refine = structured(call("manual_lookup", {{"query", "refine"}}));
+    note("refine: " + refine.value("file").toString() + "#" + refine.value("anchor").toString() + ", "
+         + QString::number(refine.value("text").toString().size()) + " characters");
+    check(refine.value("file").toString().endsWith(".htm") && refine.value("text").toString().size() > 40
+              && refine.value("text").toString().size() <= 4000 && !refine.value("text").toString().contains('<')
+              && refine.value("uri").toString().startsWith("evolver://manual/"),
+          "manual_lookup refine returns a plain-text section of at most 4000 characters");
+    const QJsonObject anchored = structured(call("manual_lookup", {{"query", "elements.htm#facet area"}}));
+    check(anchored.value("file") == "elements.htm" && anchored.value("anchor").toString().compare("facet area", Qt::CaseInsensitive) == 0,
+          "manual_lookup accepts page#anchor");
+    bool sawTruncated = false;
+    for (const QString q : {"quantities", "toggle", "commands", "datafile", "constraints", "named quantities"}) {
+        const QJsonObject r = structured(call("manual_lookup", {{"query", q}}));
+        if (r.value("truncated").toBool()) {
+            sawTruncated = r.value("text").toString().size() == 4000;
+            note("truncated section: " + q);
+            break;
+        }
+    }
+    check(sawTruncated, "a long section is cut to exactly 4000 characters and marked truncated");
+    check(call("manual_lookup", {{"query", "zzqqxxnotakeyword"}}).value("isError").toBool(), "an unknown keyword is an error");
+
+    return finish();
+}

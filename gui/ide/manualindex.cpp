@@ -103,6 +103,33 @@ ManualIndex ManualIndex::load(const QString &docDir)
     return ix;
 }
 
+QString ManualIndex::section(const Topic &t,int limit,bool *truncated) const
+{
+    if(truncated) *truncated=false;
+    const QString html=readHtml(QDir(dir).filePath(t.file));
+    static const QRegularExpression anchor(QStringLiteral("<a\\s+[^>]*name\\s*=\\s*\"?([^\">]+)\"?[^>]*>|\\bid\\s*=\\s*\"([^\"]+)\""),
+                                         QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression heading(QStringLiteral("<h[1-4][\\s>]"),QRegularExpression::CaseInsensitiveOption);
+    int start=-1;
+    for(auto it=anchor.globalMatch(html);it.hasNext();) {
+        const auto m=it.next();
+        const QString name=(m.captured(1).isEmpty()?m.captured(2):m.captured(1)).trimmed();
+        if(name.compare(t.anchor,Qt::CaseInsensitive)==0) { start=int(m.capturedEnd()); break; }
+    }
+    if(start<0) return t.text;
+    int stop=int(html.size());
+    for(auto it=heading.globalMatch(html,start);it.hasNext();) {
+        const int at=int(it.next().capturedStart());
+        if(!plainText(html.mid(start,at-start)).isEmpty()) { stop=at; break; }
+    }
+    QString text=plainText(html.mid(start,stop-start));
+    if(text.size()>limit) {
+        text=text.left(limit-1)+QChar(0x2026);
+        if(truncated) *truncated=true;
+    }
+    return text;
+}
+
 const Topic *ManualIndex::topic(const QString &file,const QString &anchorName) const
 {
     const int i=byFileAnchor.value((file+u'#'+anchorName).toLower(),-1);

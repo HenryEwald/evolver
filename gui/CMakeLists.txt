@@ -470,6 +470,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/interactive.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
 list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D-258 Tasks 9-10
+list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12
 target_sources(evolver-gui PRIVATE agentlog.cpp agentdock.cpp verify_agent.cpp
     automationpreferences.cpp consentdialog.cpp automation.cpp verify_automation.cpp)
 target_sources(evolver-gui-unit PRIVATE agentlog.cpp tests/test_agentlog.cpp
@@ -493,6 +494,9 @@ target_sources(evolver-gui-unit PRIVATE tests/test_fixledger.cpp)
 target_sources(evolver-gui PRIVATE assist/reportdialog.cpp)
 # D-258 Task 11: the agent overlay.
 target_sources(evolver-gui PRIVATE assist/agentoverlay.cpp)
+# D-258 Task 12: the GUI's assist host and route --verify-agent-overlay.
+target_sources(evolver-gui PRIVATE assist/assisthostimpl.cpp verify_agentoverlay.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdiscovery.cpp)

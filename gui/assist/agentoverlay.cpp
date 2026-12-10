@@ -6,6 +6,8 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QDockWidget>
+#include <QHash>
+#include <QSet>
 #include <QMenu>
 #include <QStackedWidget>
 #include <QTabWidget>
@@ -203,6 +205,51 @@ AgentOverlay::Resolved AgentOverlay::resolve(const QString &id) const
     if (c && exposed) r.rect = windowRect(c);
     r.visible = !r.rect.isEmpty();
     return r;
+}
+
+QList<QPair<const Help::Entry *, AgentOverlay::Resolved>> AgentOverlay::exposedEntries(const QString &workspace) const
+{
+    // Index the exposed widgets once, by object name and by the names
+    // matchesAction accepts for the action a widget shows, then look each
+    // entry's object up in the same order as findControl.
+    QList<QPair<const Help::Entry *, Resolved>> out;
+    QWidget *w = host_.window;
+    if (!w) return out;
+    QHash<QString, QWidget *> byName, byAction;
+    auto addAction = [&](QAction *a, QWidget *c) {
+        QStringList keys{a->objectName()};
+        if (keys[0].startsWith(QLatin1String("action_"))) keys << keys[0].mid(7);
+        for (const char *key : {"navigationId", "contextId"}) keys << a->property(key).toString();
+        for (const auto &k : keys)
+            if (!k.isEmpty() && !byAction.contains(k)) byAction.insert(k, c);
+    };
+    for (auto *c : w->findChildren<QWidget *>()) {
+        if (!exposedIn(c)) continue;
+        if (!c->objectName().isEmpty() && !byName.contains(c->objectName())) byName.insert(c->objectName(), c);
+        if (auto *b = qobject_cast<QToolButton *>(c); b && b->defaultAction()) addAction(b->defaultAction(), b);
+    }
+    for (auto *a : w->findChildren<QAction *>())
+        for (auto *o : a->associatedObjects()) {
+            QWidget *c = nullptr;
+            if (auto *bar = qobject_cast<QToolBar *>(o)) c = bar->widgetForAction(a);
+            else if (auto *ow = qobject_cast<QWidget *>(o); ow && !qobject_cast<QMenu *>(ow)) c = ow;
+            if (c && exposedIn(c)) addAction(a, c);
+        }
+    QSet<QWidget *> seen;
+    for (const auto &e : Help::catalog()) {
+        if (e.workspace != workspace && e.workspace != "global") continue;
+        QWidget *c = byName.value(e.object);
+        if (!c) c = byAction.value(e.object);
+        if (!c || seen.contains(c)) continue;
+        seen.insert(c);
+        Resolved r;
+        r.widget = c;
+        r.rect = windowRect(c);
+        r.where = whereOf(c, e.workspace);
+        r.visible = !r.rect.isEmpty();
+        if (r.visible) out.append({&e, r});
+    }
+    return out;
 }
 
 void AgentOverlay::highlight(const QStringList &ids, const QMap<QString, int> &numbers)

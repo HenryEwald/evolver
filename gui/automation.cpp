@@ -1,5 +1,7 @@
 #include "automation.h"
 #include "automationhost.h"
+#include "assist/assisthostimpl.h"
+#include "mcp/assisthost.h"
 #include "consentdialog.h"
 #include "shellworkspace.h"
 #include "shell.h"
@@ -20,6 +22,7 @@
 
 struct AutomationRuntime::State {
     Shell &shell; AutomationPreferences preferences;
+    std::unique_ptr<Mcp::AssistHost> assist;   // D-258 Task 12; outlives the tool handlers
     Mcp::Policy policy;
     Mcp::ToolRegistry tools; Mcp::ResourceRegistry resources; Mcp::PromptRegistry prompts;
     Mcp::EnginePool pool; Mcp::SessionManager sessions; Mcp::JobManager jobs;
@@ -45,7 +48,10 @@ struct AutomationRuntime::State {
         jobs.hourBudget=p.budget.jobHours;
         sessions.setProperty("mcpInteractiveHost",true);
         const auto cli=QDir(QFileInfo(s.engine?s.engine->executablePath():QString()).absolutePath()).filePath("evolver.exe");
-        Mcp::registerHostTools(tools,resources,sessions,pool,jobs,cli,root.filePath("doc"));
+        // D-258 Task 12: the attached GUI also serves the assist toolset.
+        assist=Assist::makeAssistHost(s);
+        tools.setEnabledToolsets({"core","design","jobs","research","physics","assist"});
+        Mcp::registerHostTools(tools,resources,sessions,pool,jobs,cli,root.filePath("doc"),assist.get());
         Mcp::registerPrompts(prompts);
     }
     QString key(const QString &tool,const QJsonObject &args) const {

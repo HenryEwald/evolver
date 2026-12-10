@@ -6,6 +6,7 @@
 #include "tools_design.h"
 #include "tools_cad.h"
 #include "tools_issues.h"
+#include "tools_assist.h"
 #include "tools_study.h"
 #include "jobs.h"
 #include "sweepplan.h"
@@ -41,7 +42,7 @@ void registerPrompts(PromptRegistry &prompts)
     add("gg-tank-setup",{},{"radius","body"},"Read evolver://guide/fluid-statics and evolver://guide/physics. Use acceleration_compute and scales_compute for references, design_new and design_edit for the tank, then design_generate and design_apply. Use engine results through results_get; record coefficient assumptions and respect the user's budget.");
     add("matlab-handoff",{},{"target"},"Read evolver://guide/research and evolver://guide/matlab-contract. Use target_get for fixed gates and MATLAB MCP run_matlab_file or run_matlab_test_file for execution. Keep scripts and result files in the research project, use figure_register for evidence and target_evaluate for status; leave overlay and review approvals to the user.");
 }
-void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli,const QString &docRoot)
+void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli,const QString &docRoot,AssistHost *assist)
 {
     sessions.charge=[&sessions,&jobs](const QString &tool,const QString &id,double seconds) {
         jobs.previousSeconds+=seconds;
@@ -55,6 +56,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerDesignTools(tools,sessions);
     Mcp::registerCadTools(tools,sessions);   // D-259 Task 29
     Mcp::registerIssueTools(tools,sessions);   // D-258 Task 10
+    Mcp::registerAssistTools(tools,assist);   // D-258 Task 12: errors without a GUI
     Mcp::registerStudyTools(tools,sessions,pool,jobs);
     Mcp::registerJobTools(tools,jobs);
     Mcp::registerSweepTools(tools,sessions,pool,jobs);

@@ -29,6 +29,7 @@
 #include <functional>
 
 class QWidget;
+namespace Help { struct Entry; }
 namespace Ide { class FeEditor; }
 namespace Tutorial { class Coach; }
 
@@ -61,6 +62,10 @@ public:
     ~AgentOverlay() override;
 
     Resolved resolve(const QString &id) const;
+    // Task 12 (ui_snapshot): the catalog entries of `workspace` and global
+    // whose control is exposed, at most one entry per widget, in catalog
+    // order. One pass over the window rather than a resolve per entry.
+    QList<QPair<const Help::Entry *, Resolved>> exposedEntries(const QString &workspace) const;
     // Replaces the highlighted set. A target with a number gets a numbered
     // marker and its catalog title as a tag; a single highlight is drawn as
     // the primary ring.

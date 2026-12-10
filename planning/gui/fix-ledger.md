@@ -230,3 +230,15 @@ copied here.
 - Workaround: none; the card shows what, how and the manual page
 - Session: D-258 Task 8
 - Status: open
+
+### FIX-017: agent overlay (`Assist::AgentOverlay`): markers clip at the window edge and tags cover neighbouring controls
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 12, branch agent-assist)
+- Kind: unusable
+- Tried: route `--verify-agent-overlay`: `ui_highlight` with `numbered` on the Display HUD buttons and the Console dock, then `ui_callout` on the console command field (evidence `callout.png` in the route output).
+- Observed: the number marker of a target at the window's left edge (the console command field) is drawn half outside the window. The numbered tags for the HUD buttons Constraint surfaces and Section plane are laid over the neighbouring HUD buttons, and the markers 1 and 2 overlap each other between them.
+- Expected: markers and tags stay inside the window and clear of other controls, as the tutorial coach's tag placement does with `setTagContext` (plan section 4.2).
+- Workaround: highlight without `numbered`, or one target at a time.
+- Session: agent (D-258 Task 12)
+- Status: open

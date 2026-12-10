@@ -170,6 +170,7 @@ int verifyTutorialPractice(Shell &,Engine &,const QString &);   // milestone 5: 
 int verifyTutorialAuthor(Shell &,Engine &,const QString &);     // milestone 5: a second author's lesson, keyboard only
 int verifyTutorialCoach(Shell &,Engine &,const QString &);      // D-251: the overlay coach card
 int verifyControlHelp(Shell &,Engine &,const QString &);        // D-258 Task 8: the control help card
+int verifyAgentOverlay(Shell &,Engine &,const QString &);       // D-258 Task 12: assist tools and the agent overlay
 int verifyTutorialP5(Shell &,Engine &,const QString &);         // D-251: the Problem 5 lesson
 
 int main(int argc, char **argv)
@@ -322,7 +323,7 @@ int main(int argc, char **argv)
         QString verifyCadReimportDir;   // D-259 Task 28
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
-        QString verifyMotionDir,verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir,verifyTutorialCoachDir,verifyControlHelpDir,verifyTutorialP5Dir;
+        QString verifyMotionDir,verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir,verifyTutorialCoachDir,verifyControlHelpDir,verifyAgentOverlayDir,verifyTutorialP5Dir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidWallsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -396,6 +397,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-tutorial-author") verifyTutorialAuthorDir = value;
             else if (option == "--verify-tutorial-coach") verifyTutorialCoachDir = value;
             else if (option == "--verify-control-help") verifyControlHelpDir = value;
+            else if (option == "--verify-agent-overlay") verifyAgentOverlayDir = value;
             else if (option == "--verify-tutorial-p5") verifyTutorialP5Dir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-visual-fixes") verifyVisualFixesDir=value;
@@ -661,6 +663,9 @@ int main(int argc, char **argv)
         });
         if (!verifyControlHelpDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyControlHelpDir] {
             app.exit(verifyControlHelp(shell, *engine, verifyControlHelpDir));
+        });
+        if (!verifyAgentOverlayDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyAgentOverlayDir] {
+            app.exit(verifyAgentOverlay(shell, *engine, verifyAgentOverlayDir));
         });
         if (!verifyTutorialP5Dir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialP5Dir] {
             app.exit(verifyTutorialP5(shell, *engine, verifyTutorialP5Dir));

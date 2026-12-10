@@ -22,6 +22,10 @@ public:
     int size() const { return int(topics.size()); }
     const QVector<Topic> &all() const { return topics; }   // Task 19: "?" in Go to anything
     QString directory() const { return dir; }
+    // D-258 Task 12 (manual_lookup): the topic's whole section as plain text,
+    // from its anchor to the next heading after some text, at most `limit`
+    // characters. `truncated` says whether the section was longer.
+    QString section(const Topic &,int limit,bool *truncated=nullptr) const;
 private:
     QString dir;
     QVector<Topic> topics;
