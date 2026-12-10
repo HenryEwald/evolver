@@ -486,6 +486,9 @@ target_sources(evolver-gui PRIVATE help/helpcard.cpp help/helpfilter.cpp verify_
 target_sources(evolver-gui-unit PRIVATE tests/test_controlhelp_lint.cpp)
 set_source_files_properties(tests/test_controlhelp_lint.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
+# D-258 Task 9: the fix ledger.
+target_sources(evolver-gui PRIVATE assist/fixledger.cpp)
+target_sources(evolver-gui-unit PRIVATE assist/fixledger.cpp tests/test_fixledger.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdiscovery.cpp)

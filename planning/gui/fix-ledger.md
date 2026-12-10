@@ -25,8 +25,10 @@ copied here.
 - Tried: <what was done, exact command or clicks>
 - Observed: <what happened, with exact error text>
 - Expected: <what should happen, and the source that says so>
+- Error text: <exact error message, when there is one; optional>
 - Workaround: <what was used instead, or none>
 - Session: <agent session or "user">
+- Seen again: <date>, <build>, <session> (one line per later report of the same target and symptom)
 - Status: open | fixed (<commit>, <validation link>)
 ```
 
