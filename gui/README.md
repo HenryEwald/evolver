@@ -2304,7 +2304,10 @@ asked-about control); the agent takes them with `chat_wait` and answers with
 links ring the control in the agent overlay and `evolver-line:FILE:LINE` opens
 the Editor. Each chat is a JSON-lines transcript in
 `<automation data>/chat/`; End chat starts a new one. `--verify-agent-overlay`
-checks the tab. Pause queues admission, Stop job
+checks the tab. Ask agent on a lesson's coach card or Lesson panel opens Chat with lesson and
+step chips; `tutorial_state` reads the step (quiz options without answers, the
+author's `agent_hints`) and `tutorial_note` marks it done with help (D-258
+Task 17). Pause queues admission, Stop job
 cancels the latest unfinished job, and Revoke removes agent access.
 `--verify-agent DIR` extends the authenticated Automation gate with the dock,
 question input, queue pause/resume, call log and Revoke controls. It uses

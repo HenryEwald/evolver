@@ -16,6 +16,10 @@
 //   9. A target in a floating Inspector is ringed in its own window.
 //  10. Keyboard only: Ctrl+Alt+T, Enter, Alt+Left, Esc.
 //  11. Scales: run again with QT_SCALE_FACTOR=1.5 and 2.
+//  12. D-258 Task 17: a stub ui_act path refuses the step's target, Continue,
+//      the card's main action and Check answer; tutorial_state reads the quiz
+//      without its answers; tutorial_note marks the step with help; Ask agent
+//      opens the Chat tab with lesson and step chips.
 #include "engine.h"
 #include "shell.h"
 #include "tutorial/card.h"
@@ -27,6 +31,14 @@
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "tutorial/exerciseview.h"
+#include "assist/assisthostimpl.h"
+#include "help/controlhelp.h"
+#include "mcp/assisthost.h"
+#include "mcp/toolregistry.h"
+#include "mcp/tools_assist.h"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QTabWidget>
 #include <QComboBox>
 #include <QApplication>
 #include <QDir>
@@ -217,6 +229,27 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
     check(!primary->isEnabled() && card->findChild<QLabel *>("tutorialCardWaiting")
               && card->findChild<QLabel *>("tutorialCardWaiting")->text().contains("Waiting for Step"),
           "the card waits for Step with its primary disabled");
+
+    // ---- 12. D-258 Task 17: the ui_act guard through a stub ui_act path --------
+    // The stub stands for Task 21's ui_act: it asks the lesson guard before it
+    // would operate the control and does nothing else.
+    auto assist = Assist::makeAssistHost(shell);
+    auto stubAct = [&](const QString &id) { return assist->lessonGuard(id); };
+    auto entryFor = [](const QString &target) -> QString {
+        const auto *t = Tutorial::findTarget(target);
+        const auto *e = t ? Help::findByObject(t->objectName) : nullptr;
+        return e ? e->id : QString();
+    };
+    const QString stepId = entryFor("evolve.step"), runId = entryFor("evolve.run");
+    check(!stepId.isEmpty() && stubAct(stepId).contains("target"), "ui_act refuses the step's completing target " + stepId
+                                                                     + ": " + stubAct(stepId));
+    check(!stubAct("global.tutorialContinue").isEmpty() && !stubAct("global.tutorialCardPrimary").isEmpty()
+              && !stubAct("global.tutorialCheck").isEmpty() && !stubAct("global.tutorialQuizCheck").isEmpty()
+              && !stubAct("global.tutorialTryCheck").isEmpty(),
+          "ui_act refuses Continue, the card's main action and Check answer during the lesson");
+    check(!runId.isEmpty() && stubAct(runId).isEmpty() && stubAct("global.tutorialHint").isEmpty(),
+          "ui_act may still operate " + runId + " and Hint, which do not complete the step");
+    check(player->session().current() == 1, "the guard checks complete nothing");
     if (stepButton) QTest::mouseClick(stepButton, Qt::LeftButton);
     check(wait(settled) && wait([&] { return player->session().current() == 2; }, 8000),
           "a click on the ringed Step under the scrim takes the step and completes it");
@@ -455,6 +488,61 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         return card->feedbackText();
     };
     check(choice(0) && choice(1) && primary->text() == "Check", "the single quiz shows its two choices and Check");
+
+    // ---- 12. D-258 Task 17: tutorial_state, tutorial_note and Ask agent --------
+    {
+        Mcp::ToolRegistry tools;
+        tools.setEnabledToolsets({"assist"});
+        Mcp::registerAssistTools(tools, assist.get());
+        auto callTool = [&](const QString &name, const QJsonObject &args) {
+            Mcp::ToolResult out;
+            tools.find(name)->handler(args, Mcp::ToolContext{}, [&](const Mcp::ToolResult &x) { out = x; });
+            return out;
+        };
+        const Mcp::ToolResult state = callTool("tutorial_state", {});
+        const QJsonObject st = state.structured, stepState = st.value("step").toObject(), quiz = stepState.value("quiz").toObject();
+        const QString dumped = QString::fromUtf8(QJsonDocument(st).toJson(QJsonDocument::Compact));
+        note(dumped);
+        check(!state.isError && st.value("active").toBool() && st.value("lesson").toObject().value("id") == "coach-quiz"
+                  && stepState.value("number") == 2 && stepState.value("kind") == "quiz"
+                  && quiz.value("prompt") == "What does Step run?"
+                  && quiz.value("options").toArray() == QJsonArray{"Ten iterations", "One iteration"},
+              "tutorial_state reads the lesson, step 2 (quiz), its prompt and options: " + state.summary);
+        check(!dumped.contains("correct") && !dumped.contains("Step is go 1") && !dumped.contains("That is Run"),
+              "tutorial_state leaves out the answer, the explanation and the choice feedback");
+        check(!player->agentGuard({}, "tutorialQuizChoice_1").isEmpty() && !stubAct("global.tutorialCardPrimary").isEmpty(),
+              "ui_act refuses a quiz choice and the card's Check");
+        const bool before = player->session().help(1).shown;
+        const Mcp::ToolResult noted = callTool("tutorial_note", {{"kind", "help_used"}});
+        check(!before && !noted.isError && player->session().help(1).shown && player->session().assisted(1),
+              "tutorial_note help_used marks the step with help, as Show me does: " + noted.summary);
+        check(callTool("tutorial_note", {{"kind", "other"}}).isError, "tutorial_note refuses an unknown kind");
+
+        auto *ask = card->askButton();
+        auto *panelAsk = player->dock()->findChild<QPushButton *>("tutorialAskAgent");
+        check(ask && ask->isVisible() && panelAsk && !panelAsk->isHidden(), "the card and the Lesson panel offer Ask agent");
+        auto *agentDock = shell.findChild<QDockWidget *>("agentDock");
+        const bool dockWasShown = agentDock && agentDock->isVisible();
+        if (ask) ask->click();
+        auto *tabs = shell.findChild<QTabWidget *>("agentTabs");
+        auto *chatPanel = shell.findChild<QWidget *>("agentChat");
+        auto chip = [&](const QString &key) {
+            for (auto *c : shell.findChildren<QToolButton *>("agentChatChip_" + key))
+                if (c->isVisible()) return c;
+            return static_cast<QToolButton *>(nullptr);
+        };
+        // The panel refreshes its chips on a timer: wait for the quiz step's chip.
+        check(wait([&] { return chip("lesson") && chip("step") && chip("step")->toolTip().contains("2. One answer"); }, 3000)
+                  && agentDock && agentDock->isVisible() && tabs
+                  && tabs->currentWidget() == chatPanel && chip("step")->toolTip().contains("2. One answer")
+                  && chip("lesson")->toolTip().contains("Coach quizzes"),
+              "Ask agent opens the Chat tab with Lesson and Step chips: "
+                  + (chip("step") ? chip("step")->toolTip().section('\n', 0, 0) : QString("(no step chip)")));
+        Verify::captureWindow(&shell, out, "ask-agent");
+        check(player->session().current() == 1, "Ask agent completes nothing");
+        if (agentDock && !dockWasShown) agentDock->hide();
+        rest();
+    }
     QString fb = answer({0});
     check(card->feedbackState() == Tutorial::Card::Feedback::TryAgain && fb.contains("That is Run with its count") && fb.contains("Try again"),
           "a wrong choice: Try again with its own feedback: " + fb);
@@ -502,9 +590,10 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
     check(wait([&] { return player->session().state() == Tutorial::Session::State::Finished; }, 2000), "the last quiz finishes the lesson");
     const QString recap = card->textLabel()->text();
     note("recap: " + QString(recap).replace("<br>", " | "));
-    check(recap.contains("One answer — independently, 2 tries") && recap.contains("Two answers — independently, 3 tries")
-              && recap.contains("Evolve 4/4 on your own"),
-          "the recap lists the tries and the per-workspace line");
+    // D-258 Task 17: tutorial_note marked the single quiz with help.
+    check(recap.contains("One answer — with help, 2 tries") && recap.contains("Two answers — independently, 3 tries")
+              && recap.contains("Evolve 4/4, one answer shown"),
+          "the recap lists the tries, the agent's help and the per-workspace line");
     Verify::captureWindow(&shell, out, "quiz-recap");
     QTest::mouseClick(primary, Qt::LeftButton);
 

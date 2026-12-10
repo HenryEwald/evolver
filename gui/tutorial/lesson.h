@@ -59,6 +59,9 @@ struct Step {
     CardHints card;
     QString scrim;
     TryDef tryIt;     // a try step's goal, criteria and checkpoint (kind "try")
+    // D-258 Task 17: an optional hint ladder an attached agent should prefer
+    // (tutorial_state returns it); never shown to the learner directly.
+    QStringList agentHints;
     // An answer step's Show solution reveals the answer (recap "revealed").
     bool answerStep() const { return exercise.present() || predict.present() || quiz.present(); }
 };

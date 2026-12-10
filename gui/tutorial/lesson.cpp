@@ -137,10 +137,14 @@ const QStringList &stepFields()
     static const QStringList l = {"id", "workspace", "title", "text", "target", "complete", "tag",
                                   "annotations", "hints", "hint", "solution", "success", "requires",
                                   "exercise", "feedback", "manual", "predict", "challenge",
-                                  "kind", "stops", "quiz", "card", "scrim", "try"};   // format version 2
+                                  "kind", "stops", "quiz", "card", "scrim", "try", "agent_hints"};   // format version 2
     return l;
 }
-const QStringList &version2StepFields() { static const QStringList l = {"kind", "stops", "quiz", "card", "scrim", "try"}; return l; }
+const QStringList &version2StepFields()
+{
+    static const QStringList l = {"kind", "stops", "quiz", "card", "scrim", "try", "agent_hints"};
+    return l;
+}
 
 QString inferKind(const Step &s)
 {
@@ -635,6 +639,16 @@ struct Loader {
         if (o.contains("scrim")) {
             s.scrim = o.value("scrim").toString();
             if (!scrimNames().contains(s.scrim)) fieldError("scrim", "must be dim, block or none");
+        }
+        // D-258 Task 17: the author's hint ladder for an attached agent.
+        if (o.contains("agent_hints")) {
+            const auto list = o.value("agent_hints");
+            bool good = list.isArray();
+            for (const auto h : list.toArray()) {
+                if (h.isString() && !h.toString().trimmed().isEmpty()) s.agentHints << h.toString();
+                else good = false;
+            }
+            if (!good) fieldError("agent_hints", "must be a list of non-empty strings");
         }
         // The kind matches what the step holds.
         const QString &k = s.kind;

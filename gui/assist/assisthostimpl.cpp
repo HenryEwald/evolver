@@ -7,6 +7,7 @@
 #include "ide/manualindex.h"
 #include "mcp/assisthost.h"
 #include "shell.h"
+#include "tutorial/player.h"
 #include <QAbstractButton>
 #include <QAbstractSlider>
 #include <QAbstractSpinBox>
@@ -149,6 +150,25 @@ public:
     }
 
     ChatQueue *chat() override { return shell_.chat; }
+
+    QJsonObject tutorialState() override
+    {
+        return shell_.tutorial ? shell_.tutorial->agentState() : QJsonObject{{"active", false}};
+    }
+
+    bool tutorialNote(const QString &kind, QString *why) override
+    {
+        if (kind != "help_used") { *why = "unknown kind \"" + kind + "\"; use help_used"; return false; }
+        if (!shell_.tutorial) { *why = "no lesson is running"; return false; }
+        return shell_.tutorial->noteHelpUsed(why);
+    }
+
+    QString lessonGuard(const QString &id) override
+    {
+        if (!shell_.tutorial) return {};
+        const auto *e = Help::find(id);
+        return shell_.tutorial->agentGuard(id, e ? e->object : QString());
+    }
 
 private:
     QString workspace() const

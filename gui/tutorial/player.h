@@ -274,6 +274,20 @@ public:
     void returnToCurrent();
     void revealTarget();
 
+    // D-258 Task 17: the attached agent. askAgent (set by the shell) opens
+    // the Chat tab with the lesson and step as context; while it is set the
+    // card and the Lesson panel show Ask agent. agentState is tutorial_state
+    // (plan section 4.6) with every quiz answer left out; {active:false}
+    // when no lesson runs. noteHelpUsed marks the step "with help", as Show
+    // me does. agentGuard is the reason an agent may not operate the control
+    // (catalog id and object name) during a running lesson: Continue, the
+    // card's main action, Check answer, quiz and prediction choices and the
+    // current step's completing target. Empty when it may.
+    std::function<void()> askAgent;
+    QJsonObject agentState() const;
+    bool noteHelpUsed(QString *why = nullptr);
+    QString agentGuard(const QString &helpId, const QString &objectName) const;
+
 private:
     void build();
     // Overlay coach presentation (playercard.cpp).
@@ -320,7 +334,8 @@ private:
     QListWidget *outline_ = nullptr, *notes_ = nullptr;
     QPushButton *startButton_ = nullptr, *resumeButton_ = nullptr, *contextButton_ = nullptr,
                 *backButton_ = nullptr, *continueButton_ = nullptr, *pauseButton_ = nullptr,
-                *hintButton_ = nullptr, *solutionButton_ = nullptr, *exitButton_ = nullptr;
+                *hintButton_ = nullptr, *solutionButton_ = nullptr, *exitButton_ = nullptr,
+                *askButton_ = nullptr;   // D-258 Task 17: Ask agent
     QCheckBox *tags_ = nullptr;
     // Milestone 5 dock widgets.
     QWidget *predictBox_ = nullptr, *challengeBox_ = nullptr, *authorBox_ = nullptr;

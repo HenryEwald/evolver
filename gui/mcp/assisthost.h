@@ -36,6 +36,18 @@ public:
     // D-258 Task 13: the chat behind chat_wait and chat_reply; null when the
     // host has no chat.
     virtual Assist::ChatQueue *chat() { return nullptr; }
+    // D-258 Task 17: the running lesson (Tutorial::Player::agentState:
+    // {active:false} when none), the help_used note (false with `why` when
+    // no step runs) and the reason the agent may not operate a control during
+    // a lesson (empty when it may; ui_act asks before every operation).
+    virtual QJsonObject tutorialState() { return {{"active", false}}; }
+    virtual bool tutorialNote(const QString &kind, QString *why)
+    {
+        Q_UNUSED(kind);
+        *why = "no lesson is running";
+        return false;
+    }
+    virtual QString lessonGuard(const QString &id) { Q_UNUSED(id); return {}; }
 };
 
 }

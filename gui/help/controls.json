@@ -33937,6 +33937,26 @@
       "since": "D-258"
     },
     {
+      "id": "global.tutorialAskAgent",
+      "object": "tutorialAskAgent",
+      "workspace": "global",
+      "title": "Ask agent",
+      "short": "Ask the attached agent about this lesson step in Chat.",
+      "what": "Opens the Chat tab of the Agent dock with the lesson and the current step as context chips.",
+      "sources": [
+        "gui/tutorial/player.cpp:tutorialAskAgent",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Shows the Agent dock's Chat tab; the next message carries the lesson and the step. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
+    },
+    {
       "id": "global.tutorialAuthorCatalog",
       "object": "tutorialAuthorCatalog",
       "workspace": "global",
@@ -33969,6 +33989,26 @@
       ],
       "act": "trigger",
       "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-258"
+    },
+    {
+      "id": "global.tutorialCardAskAgent",
+      "object": "tutorialCardAskAgent",
+      "workspace": "global",
+      "title": "Ask agent",
+      "short": "Ask the attached agent about this lesson step in Chat.",
+      "what": "The Ask button in the coach card's header. Opens the Chat tab of the Agent dock with the lesson and the current step as context chips.",
+      "sources": [
+        "gui/tutorial/card.cpp:tutorialCardAskAgent",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "trigger",
+      "how": "Shows the Agent dock's Chat tab; the next message carries the lesson and the step. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

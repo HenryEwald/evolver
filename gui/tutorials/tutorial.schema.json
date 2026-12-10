@@ -838,6 +838,14 @@
             "additionalProperties": false,
             "description": "One instruction and the event that completes it.",
             "properties": {
+                "agent_hints": {
+                    "description": "Format version 2: a hint ladder an attached agent should prefer, conceptual first. The learner never sees it directly.",
+                    "items": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
                 "annotations": {
                     "description": "Tags on catalog targets.",
                     "items": {

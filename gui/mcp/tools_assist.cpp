@@ -228,5 +228,40 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
         reply({{{"reply_id", id}, {"final", final}, {"listening", chat->agentListening()}},
                QString("Reply %1 %2").arg(id, final ? "posted" : "open; send more parts with this reply_id"), {}, false});
     });
+
+    // D-258 Task 17: tutorial feedback (plan section 4.6).
+    ToolSpec lesson;
+    lesson.name = "tutorial_state";
+    lesson.description = "The running lesson and its current step: kind, target, attempts, last outcome, checkpoints, the "
+                         "quiz prompt and options (never the answer) and the author's agent_hints, which you should prefer. "
+                         "Guide the learner; never complete the step for them.";
+    lesson.readOnly = lesson.idempotent = true;
+    lesson.inputSchema = objectSchema({}, {});
+    lesson.outputSchema = objectSchema({{"active", prop("boolean", {})}, {"lesson", prop("object", {})}, {"state", prop("string", {})},
+                                        {"steps", prop("integer", {})}, {"done", prop("integer", {})},
+                                        {"reviewing", prop("boolean", {})}, {"step", prop("object", {})},
+                                        {"checkpoints", prop("array", {})}}, {"active"});
+    add(tools, lesson, host, [host](const QJsonObject &, ToolContext, ToolReply reply) {
+        const QJsonObject r = host->tutorialState();
+        if (!r.value("active").toBool()) { reply({r, "No lesson is running", {}, false}); return; }
+        const QJsonObject step = r.value("step").toObject();
+        reply({r, QString("%1, step %2 of %3 (%4): %5").arg(r.value("lesson").toObject().value("title").toString())
+                      .arg(step.value("number").toInt()).arg(r.value("steps").toInt())
+                      .arg(step.value("kind").toString(), step.value("title").toString()), {}, false});
+    });
+
+    ToolSpec note;
+    note.name = "tutorial_note";
+    note.description = "Record that you helped the learner on the current lesson step (kind help_used); the recap then "
+                       "counts the step as done with help, as Show me does. Call it once you gave a real hint or answer.";
+    note.idempotent = true;
+    note.inputSchema = objectSchema({{"kind", enumProp({"help_used"}, "What happened")}}, {"kind"});
+    note.outputSchema = objectSchema({{"recorded", prop("boolean", {})}, {"step", prop("string", {})}}, {"recorded", "step"});
+    add(tools, note, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+        QString why;
+        if (!host->tutorialNote(a.value("kind").toString(), &why)) { reply(failure(why)); return; }
+        const QString step = host->tutorialState().value("step").toObject().value("id").toString();
+        reply({{{"recorded", true}, {"step", step}}, "Step " + step + " marked with help", {}, false});
+    });
 }
 }

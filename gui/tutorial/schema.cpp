@@ -206,6 +206,9 @@ QJsonObject schema()
         {"card", ref("card")},
         {"scrim", QJsonObject{{"enum", array(scrimNames())}, {"description", "Format version 2: dim (default), block or none."}}},
         {"try", ref("try")},
+        {"agent_hints", QJsonObject{{"type", "array"}, {"items", QJsonObject{{"type", "string"}, {"minLength", 1}}},
+                                    {"description", "Format version 2: a hint ladder an attached agent should prefer, "
+                                                    "conceptual first. The learner never sees it directly."}}},
         {"workspace", QJsonObject{{"enum", array(workspaceNames())}}},
         {"title", nonEmpty("The step's heading.")},
         {"text", nonEmpty("One instruction.")},

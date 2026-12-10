@@ -309,6 +309,13 @@ void Player::build()
     Theme::setRole(solutionButton_, "help", "eye");
     helpRow->addWidget(manualButton_);
     helpRow->addWidget(solutionButton_);
+    // D-258 Task 17: Ask agent opens the Chat tab with the lesson and step.
+    askButton_ = new QPushButton("Ask agent");
+    askButton_->setObjectName("tutorialAskAgent");
+    askButton_->setToolTip("Ask the attached agent about this step in the Agent dock's Chat tab");
+    Theme::setRole(askButton_, "help", "circle-help");
+    askButton_->hide();
+    helpRow->addWidget(askButton_);
     helpRow->addStretch();
     v->addLayout(helpRow);
     auto nav = new QHBoxLayout;
@@ -360,6 +367,7 @@ void Player::build()
     connect(exitButton_, &QPushButton::clicked, this, [this] { close(); });
     connect(hintButton_, &QPushButton::clicked, this, [this] { showHint(); });
     connect(solutionButton_, &QPushButton::clicked, this, [this] { showSolution(); });
+    connect(askButton_, &QPushButton::clicked, this, [this] { if (askAgent) askAgent(); });
     connect(outline_, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
         reviewStep(outline_->row(item));
     });
@@ -1575,6 +1583,7 @@ void Player::render()
     solutionButton_->setText(current && c->answerStep() ? "Reveal answer" : "Show solution");
     solutionButton_->setVisible(current && !c->solution.isEmpty());
     solutionButton_->setEnabled(current && !session_.solutionShown());
+    askButton_->setVisible(bool(askAgent) && (state == Session::State::Active || state == Session::State::Paused));
 
     const bool exerciseStep = current && c->exercise.present();
     const bool attached = exerciseStep && exercise_ && exercise_->alive();
@@ -2254,6 +2263,83 @@ bool Player::openManual()
 QStringList Player::recap() const
 {
     return recapLines(session_);
+}
+
+QJsonObject Player::agentState() const
+{
+    const auto *s = session_.currentStep();
+    if (!active() || !s) return {{"active", false}};
+    static const char *states[] = {"intro", "active", "paused", "finished", "exited"};
+    const int i = session_.current();
+    const StepHelp h = session_.help(i);
+    QJsonObject step{{"id", s->instanceId}, {"number", i + 1}, {"title", s->title}, {"kind", kindOf(*s)},
+                     {"workspace", s->workspace}, {"target", viewedTarget()}, {"complete", s->complete},
+                     {"attempts", h.attempts + h.retries}, {"hints_shown", session_.hintsShown()},
+                     {"with_help", session_.assisted(i) || h.shown}};
+    QString text = s->text;
+    if (!s->stops.isEmpty()) {
+        const auto &stop = s->stops.value(session_.stop());
+        step["stop"] = QJsonObject{{"number", session_.stop() + 1}, {"of", s->stops.size()}, {"title", stop.title}};
+        text = stop.text.isEmpty() ? text : stop.text;
+    }
+    step["text"] = text;
+    if (!s->agentHints.isEmpty()) step["agent_hints"] = QJsonArray::fromStringList(s->agentHints);
+    if (!s->tryIt.checkpoint.isEmpty()) step["checkpoint"] = s->tryIt.checkpoint;
+    // The quiz as the learner sees it: never which answer is correct, the
+    // numeric answer, the per-choice feedback or the explanation.
+    if (s->quiz.present()) {
+        QJsonObject quiz{{"type", s->quiz.type}, {"prompt", s->quiz.question}};
+        QJsonArray options;
+        for (const auto &c : s->quiz.choices) options.append(c.text);
+        for (const auto &r : s->quiz.regions) options.append(r.id);
+        if (!options.isEmpty()) quiz["options"] = options;
+        if (!s->quiz.units.isEmpty()) quiz["units"] = s->quiz.units;
+        if (s->quiz.type == "blank") quiz["text"] = s->quiz.text;
+        step["quiz"] = quiz;
+    }
+    const QString event = seen_.isEmpty() ? QString() : seen_.last().section('\t', 0, 0);
+    const bool passed = quizPassed_ || tryPassed_ || passed_ || predictionPassed_;
+    QString said = card_ && card_->isVisible() ? card_->feedbackText() : feedbackText_;
+    step["last_outcome"] = QJsonObject{{"event", event}, {"feedback", said}, {"passed", passed}};
+    QJsonArray checkpoints;
+    for (auto it = session_.lesson().checkpoints.cbegin(); it != session_.lesson().checkpoints.cend(); ++it)
+        checkpoints.append(it.key());
+    return {{"active", true}, {"lesson", QJsonObject{{"id", session_.lesson().id}, {"title", session_.lesson().title}}},
+            {"state", states[int(session_.state())]}, {"steps", session_.lesson().steps.size()},
+            {"done", session_.completedCount()}, {"reviewing", session_.reviewing()},
+            {"step", step}, {"checkpoints", checkpoints}};
+}
+
+bool Player::noteHelpUsed(QString *why)
+{
+    if (session_.state() != Session::State::Active || !session_.currentStep()) {
+        if (why) *why = "no lesson step is running";
+        return false;
+    }
+    session_.noteShown();   // as Show me (D-251): "with help" in the recap
+    saveProgress();
+    render();
+    return true;
+}
+
+QString Player::agentGuard(const QString &helpId, const QString &objectName) const
+{
+    const auto *s = session_.currentStep();
+    if (!s || (session_.state() != Session::State::Active && session_.state() != Session::State::Paused)) return {};
+    // The learner's own controls that move the lesson on (D-246).
+    static const QStringList moving = {"tutorialContinue", "tutorialCardPrimary", "tutorialCheck", "tutorialQuizCheck",
+                                       "tutorialTryCheck", "tutorialPredictRecord"};
+    const QString object = objectName.isEmpty() ? helpId.section('.', 1) : objectName;
+    if (moving.contains(object) || object.startsWith("tutorialQuizChoice") || object.startsWith("tutorialPredict_"))
+        return "the lesson's own control: the learner presses it";
+    // The step's completing target and the tour stop now ringed.
+    for (const QString &target : {s->target, viewedTarget()}) {
+        if (target.isEmpty()) continue;
+        if (helpId == target) return "the current lesson step's target: the learner operates it";
+        if (const auto *t = findTarget(target); t && !object.isEmpty() && t->objectName == object)
+            return "the current lesson step's target: the learner operates it";
+    }
+    return {};
 }
 
 } // namespace Tutorial

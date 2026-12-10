@@ -254,3 +254,15 @@ copied here.
 - Workaround: undock or enlarge the Agent dock, or scroll the transcript.
 - Session: agent (D-258 Task 16)
 - Status: open
+
+### FIX-019: Agent dock Chat tab: context chips squeeze to unreadable text when three or more are shown
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 17, branch agent-assist)
+- Kind: broken
+- Tried: route `--verify-tutorial-coach`: Ask agent on a running lesson opens the Chat tab with Workspace, Lesson and Step chips (evidence `ask-agent.png` in the route output).
+- Observed: with the Agent dock at its default width the chip row does not wrap; Qt shrinks each chip below its text, so they read "Worksp...lve", "Lesson...zes" and "Step: ...wer". In a wider run of the same route the chips read in full.
+- Expected: every chip shows its label and a readable value, wrapping to a second row when the dock is narrow (plan section 4.3).
+- Workaround: hover a chip for its tooltip, or widen the Agent dock.
+- Session: agent (D-258 Task 17)
+- Status: open

@@ -206,6 +206,10 @@ UNIT_SUITE(tutorialFormat2)
             "a hotspot quiz loads and blocks the scrim by default");
     l = loadOne(R"({"kind": "read", "title": "R", "text": "Read."})", &d);
     u.check(l.valid() && l.steps[0].complete == "continue", "a version 2 read step defaults to continue");
+    // D-258 Task 17: the agent's hint ladder.
+    l = loadOne(R"({"kind": "read", "title": "R", "text": "Read.", "agent_hints": ["Think of area.", "Count the faces."]})", &d);
+    u.check(l.valid() && l.steps[0].agentHints == QStringList{"Think of area.", "Count the faces."} && l.steps[0].hints.isEmpty(),
+            "a version 2 step loads agent_hints apart from its hints");
 
     // Each validation error.
     struct Case { const char *step, *field, *text, *name; int version; };
@@ -229,6 +233,9 @@ UNIT_SUITE(tutorialFormat2)
         {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "hotspot", "question": "q", "target": "evolve.viewport", "regions": [{"id": "wall"}, {"id": "free-surface"}]}})", "quiz.regions", "exactly one correct region", "hotspot with no correct region", 2},
         {R"({"kind": "quiz", "title": "T", "text": "x", "quiz": {"type": "essay", "question": "q"}})", "quiz.type", "single, multi, numeric, hotspot or blank", "an unknown quiz type", 2},
         {R"({"kind": "read", "title": "T", "text": "x", "scrim": "fog"})", "scrim", "dim, block or none", "an unknown scrim", 2},
+        {R"({"title": "T", "text": "x", "complete": "continue", "agent_hints": ["a"]})", "agent_hints", "needs format_version 2", "a version 1 file using agent_hints", 1},
+        {R"({"kind": "read", "title": "T", "text": "x", "agent_hints": ["a", ""]})", "agent_hints", "non-empty strings", "an empty agent hint", 2},
+        {R"({"kind": "read", "title": "T", "text": "x", "agent_hints": "a"})", "agent_hints", "non-empty strings", "agent_hints that is not a list", 2},
         {R"({"kind": "read", "title": "T", "text": "x", "card": {"placement": "middle"}})", "card.placement", "unknown placement", "an unknown card placement", 2},
         {R"({"kind": "read", "title": "T", "text": "x", "card": {"width": 600}})", "card.width", "300 to 420", "a card width out of range", 2},
         {R"({"kind": "read", "title": "T", "text": "x", "complete": "engine.stepSucceeded"})", "complete", "completes on \"continue\"", "a read step with an outcome event", 2},

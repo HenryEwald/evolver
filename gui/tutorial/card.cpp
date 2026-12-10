@@ -202,6 +202,15 @@ Card::Card(QWidget *window) : QFrame(window)
     mono.setLetterSpacing(QFont::PercentageSpacing, 112);
     step_->setFont(mono);
     h->addWidget(step_, 1);
+    // D-258 Task 17: Ask agent, shown while the player has an agent route.
+    ask_ = new QToolButton;
+    ask_->setObjectName("tutorialCardAskAgent");
+    ask_->setText("Ask");   // not "?": the quiz kind icon is one
+    ask_->setToolTip("Ask agent about this step");
+    ask_->setAccessibleName("Ask agent");
+    ask_->setAutoRaise(true);
+    ask_->hide();
+    h->addWidget(ask_);
     map_ = new QToolButton;
     map_->setObjectName("tutorialCardMap");
     map_->setText(QString::fromUtf8("☰"));   // ☰
@@ -301,6 +310,9 @@ Card::Card(QWidget *window) : QFrame(window)
     connect(pause_, &QToolButton::clicked, this, [this] {
         if (onPause) onPause();
     });
+    connect(ask_, &QToolButton::clicked, this, [this] {
+        if (onAskAgent) onAskAgent();
+    });
 
     setGraphicsEffect(new CardShadow(withAlpha(palette().color(QPalette::Shadow), 0.55), this));
     setCardWidth(360);
@@ -315,6 +327,11 @@ void Card::setPaused(bool paused)
     pause_->setText(paused ? QString::fromUtf8("▶") : QString::fromUtf8("❚❚"));
     pause_->setToolTip(paused ? "Resume" : "Pause (Esc)");
     pause_->setAccessibleName(paused ? "Resume" : "Pause");
+}
+
+void Card::setAskAgent(bool visible)
+{
+    ask_->setVisible(visible);
 }
 
 void Card::setStep(int number, int total, const QString &kind, double progress)

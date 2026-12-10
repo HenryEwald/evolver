@@ -18,6 +18,8 @@ ui_clear,assist,Agent overlay,gui/mcp/tools_assist.cpp
 manual_lookup,assist,Help > Manual,gui/mcp/tools_assist.cpp
 chat_wait,assist,Agent dock > Chat,gui/mcp/tools_assist.cpp
 chat_reply,assist,Agent dock > Chat,gui/mcp/tools_assist.cpp
+tutorial_state,assist,Tutorial coach card and Lesson panel,gui/mcp/tools_assist.cpp
+tutorial_note,assist,Tutorial recap,gui/mcp/tools_assist.cpp
 actions_list,advanced,Action search,gui/mcp/tools_actions.cpp
 action_run,advanced,ActionForm,gui/mcp/tools_actions.cpp
 viewport_capture,research,View saved views and screenshot,gui/mcp/tools_actions.cpp

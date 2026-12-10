@@ -132,6 +132,9 @@ void Player::buildCard()
         if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) togglePause();
     };
     card_->onMap = [this] { toggleMap(); };
+    card_->onAskAgent = [this] {
+        if (auto ask = askAgent) ask();
+    };
     map_ = new LessonMap(host_.window);
     map_->onRow = [this](int index) {
         if (index == session_.current()) returnToCurrent();
@@ -393,6 +396,7 @@ void Player::renderCard()
     const Step *c = session_.currentStep();
     const bool current = state == Session::State::Active && !session_.reviewing() && c;
     const QString kind = s ? kindOf(*s) : QString();
+    card_->setAskAgent(bool(askAgent) && running);   // D-258 Task 17
 
     // The activity widgets are built per step and updated in place, so a
     // choice or focus survives a redraw.

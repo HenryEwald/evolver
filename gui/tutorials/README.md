@@ -87,6 +87,7 @@ A library entry is either a step or a module with `"steps"`. Each item in
 | `quiz` | Version 2, `quiz`: a quiz in the coach card (see Format version 2). |
 | `card` | Version 2: hints for the coach card, `{placement, width}`. `placement` is `auto`, `right`, `below`, `left`, `above` or `inside-tr`; `width` 300-420. |
 | `scrim` | Version 2: `dim` (default), `block` (clicks outside the ringed target are swallowed; used for tours and hotspots) or `none`. |
+| `agent_hints` | Version 2, optional: a list of hints for an attached agent (D-258), conceptual first. The learner never sees them; `tutorial_state` returns them and the agent should prefer them to its own wording. |
 
 Unknown fields are errors, so a misspelt field is caught before the lesson starts.
 
@@ -120,7 +121,7 @@ learner.
 
 Version 2 (D-251) adds the coach card's activities. It is additive: every
 version 1 file keeps loading, and a version 1 file that uses a version 2 field
-(`kind`, `stops`, `quiz`, `card`, `scrim`) is refused with the field named and
+(`kind`, `stops`, `quiz`, `card`, `scrim`, `try`, `agent_hints`) is refused with the field named and
 "needs format_version 2". Module files keep their own version, so a version 2
 lesson can use the version 1 modules in `common.json`.
 
@@ -390,6 +391,18 @@ and notes retries after a wrong prediction or a failed try. A quiz answered in
 more than one try says how many. Show me counts as "with help". A last line
 sums up by workspace: "Design 2/2 on your own · Evolve 3/3, one hint". Progress
 saved by an older build reads as "with help".
+
+### Ask agent (D-258)
+
+The coach card's header and the Lesson panel have **Ask agent**. It opens the
+Chat tab of the Agent dock with the lesson and the step as context. An attached
+agent reads the step with `tutorial_state`: lesson and step, kind, target,
+attempts, last outcome, checkpoints, the quiz prompt and options (never which
+option is correct), and the step's `agent_hints`. When the agent gives real
+help it calls `tutorial_note` with `kind: "help_used"`, which counts as Show me
+in the recap. The agent never completes a step: it may not press Continue, the
+card's main action, Check answer, a quiz or prediction choice, or the step's
+own target while the lesson runs.
 
 ## Author tools
 

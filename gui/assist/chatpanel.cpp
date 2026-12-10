@@ -93,8 +93,11 @@ ChatContext gather(Shell &shell, const QString &fromControl, QVector<Chip> *chip
     if (shell.tutorial && shell.tutorial->active()) {
         const auto &session = shell.tutorial->session();
         c.lesson = session.lesson().id;
-        if (const auto *step = session.currentStep()) c.step = step->instanceId;
         chips->append({"lesson", "Lesson", session.lesson().title.isEmpty() ? c.lesson : session.lesson().title});
+        if (const auto *step = session.currentStep()) {
+            c.step = step->instanceId;
+            chips->append({"step", "Step", QString("%1. %2").arg(session.current() + 1).arg(step->title)});
+        }
     }
     if (!fromControl.isEmpty()) {
         c.fromControl = fromControl;
@@ -110,6 +113,7 @@ void drop(ChatContext &c, const QSet<QString> &dropped)
     if (dropped.contains("selection")) c.selection.clear();
     if (dropped.contains("editor")) { c.editorFile.clear(); c.editorFrom = c.editorTo = -1; }
     if (dropped.contains("lesson")) { c.lesson.clear(); c.step.clear(); }
+    if (dropped.contains("step")) c.step.clear();
     if (dropped.contains("control")) c.fromControl.clear();
 }
 
@@ -343,6 +347,12 @@ void askAgentAbout(Shell &shell, const QString &helpId)
     if (auto *tabs = shell.findChild<QTabWidget *>("agentTabs")) tabs->setCurrentWidget(panel);
     panel->setProperty("fromControl", helpId);
     if (auto *input = panel->findChild<QPlainTextEdit *>("agentChatInput")) input->setFocus();
+}
+
+void askAgentAboutLesson(Shell &shell)
+{
+    // The lesson and step chips come from the running lesson itself.
+    askAgentAbout(shell, QString());
 }
 
 }

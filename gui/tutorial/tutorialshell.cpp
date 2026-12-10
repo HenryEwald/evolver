@@ -3,6 +3,7 @@
 // model is opened through Shell::openModel, the same route as File > Open.
 #include "shell.h"
 #include "tutorial/player.h"
+#include "assist/chatpanel.h"
 #include "tutorial/catalogview.h"
 #include "tutorial/designvalue.h"
 #include "actions.h"
@@ -149,6 +150,8 @@ void Shell::buildTutorials(QMenu *help)
     host.liveProgress = [this] { return engine ? engine->liveProgress : QJsonObject(); };
     host.liveProgressFrames = [this] { return engine ? engine->liveProgressFrames : quint64(0); };
     tutorial = new Tutorial::Player(host, this);
+    // D-258 Task 17: Ask agent opens the Agent dock's Chat tab for the step.
+    tutorial->askAgent = [this] { Assist::askAgentAboutLesson(*this); };
     // D-251: the coach card is the default presentation; Window > Tutorial
     // panel shows the lesson in the dock instead (for authors, screen-reader
     // users and anyone who prefers it). It sits with the other panel toggles.
