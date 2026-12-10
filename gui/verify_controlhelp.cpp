@@ -1,0 +1,374 @@
+// D-258 Task 8: the control help card (Task 7) in a real window against the
+// real engine. No OS input: hover is a synthetic QEvent::Enter plus the
+// filter's own timer, F1 and Escape are QKeyEvents posted to the widget, and
+// buttons are pressed with QAbstractButton::click.
+//
+//   1. Hover: nothing before 800 ms, the card after; it closes after Leave.
+//   2. The short tooltip is the entry's `short`.
+//   3. The card's title, id line and sections match the catalog entry.
+//   4. The card lies inside the window and clear of its control.
+//   5. F1 on the focused control opens the card with focus in it; Escape
+//      closes it and gives focus back.
+//   6. A right click on a control with an entry offers "Help on this
+//      control"; a line edit keeps its standard items; the viewport menu
+//      helper adds the item. A shared object name resolves per workspace.
+//   7. Copy command puts the command on the clipboard (restored afterwards);
+//      Ask agent and Report broken call back with the id; Open manual hands
+//      over the local manual URL.
+//   8. Motion Off places the card in the same turn; Full animates it.
+//   9. Scales: the route runs itself again at QT_SCALE_FACTOR 1.5 and 2 and
+//      reads their results.
+#include "engine.h"
+#include "shell.h"
+#include "help/controlhelp.h"
+#include "help/helpcard.h"
+#include "help/helpfilter.h"
+#include "motion.h"
+#include "verifycapture.h"
+#include <QAbstractButton>
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QClipboard>
+#include <QContextMenuEvent>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QGraphicsOpacityEffect>
+#include <QHelpEvent>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLayout>
+#include <QLineEdit>
+#include <QMenu>
+#include <QProcess>
+#include <QPushButton>
+#include <QTextStream>
+#include <QTimer>
+#include <QToolButton>
+#include <QToolTip>
+#include <QUrl>
+#include <QWindow>
+#include <QtTest/QTest>
+
+namespace {
+constexpr const char *ChildVariable = "EVOLVER_CONTROL_HELP_SCALE_CHILD";
+
+QRect inWindow(QWidget *w)
+{
+    return QRect(w->mapTo(w->window(), QPoint(0, 0)), w->size());
+}
+
+QMenu *openMenu(const QString &name)
+{
+    for (QWidget *top : QApplication::topLevelWidgets())
+        if (auto menu = qobject_cast<QMenu *>(top); menu && menu->isVisible() && menu->objectName() == name)
+            return menu;
+    return nullptr;
+}
+} // namespace
+
+int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
+{
+    QDir().mkpath(directory);
+    const QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));
+    if (!checks.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
+    QTextStream log(&checks);
+    bool passed = true;
+    int number = 0;
+    auto check = [&](bool ok, const QString &name) {
+        log << (ok ? "PASS " : "FAIL ") << ++number << ". " << name << '\n';
+        log.flush();
+        passed &= ok;
+    };
+    auto note = [&](const QString &text) {
+        log << "     " << text << '\n';
+        log.flush();
+    };
+    auto wait = [&](auto condition, int limit = 30000) {
+        QElapsedTimer t;
+        t.start();
+        while (!condition() && t.elapsed() < limit) QTest::qWait(20);
+        return condition();
+    };
+    auto finish = [&] {
+        log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
+        log.flush();
+        return passed ? 0 : 1;
+    };
+    const bool child = qEnvironmentVariableIsSet(ChildVariable);
+
+    check(wait([&] { return engine.ready && !engine.busy() && engine.haveState; }), "real engine ready with the start model");
+    shell.resize(1600, 960);
+    QTest::qWait(400);
+    check(shell.isVisible() && shell.windowHandle() && shell.windowHandle()->isExposed(), "real Qt window exposed");
+    const QString scale = qEnvironmentVariable("QT_SCALE_FACTOR");
+    const qreal ratio = shell.devicePixelRatioF();
+    note(QString("device pixel ratio %1, QT_SCALE_FACTOR=%2").arg(ratio).arg(scale.isEmpty() ? QString("(unset)") : scale));
+    check(scale.isEmpty() || qAbs(ratio - scale.toDouble() * Verify::systemScale(&shell)) < 0.01,
+          "the window runs at the requested display scale");
+    Help::HelpFilter *filter = shell.controlHelp;
+    check(filter && filter->card() && Help::catalog().size() > 1000,
+          QString("help filter installed and the catalog loaded (%1 entries)").arg(Help::catalog().size()));
+    if (!filter || !filter->card()) return finish();
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    QTest::qWait(300);
+    Help::HelpCard *card = filter->card();
+
+    // The hover target: a visible button whose entry has a manual page,
+    // Refine first. Entries bound to widgets carry no engine command
+    // (FIX-016), so Copy command is checked on the Refine ribbon entry below.
+    // The Mesh panel is opened when nothing visible qualifies.
+    QWidget *control = nullptr;
+    const Help::Entry *entry = nullptr;
+    auto pick = [&] {
+        for (const QString &want : {QString("refine"), QString("meshRefineWhole"), QString()})
+            for (auto *b : shell.findChildren<QAbstractButton *>()) {
+                if (!b->isVisible() || b->window() != &shell || card->isAncestorOf(b)) continue;
+                const Help::Entry *e = filter->entryFor(b, false);
+                if (e && !e->manual.isEmpty() && !e->what.isEmpty() && (want.isEmpty() || e->object == want)) {
+                    control = b;
+                    entry = e;
+                    return;
+                }
+            }
+    };
+    int described = 0, buttons = 0;
+    QStringList missing;
+    for (auto *b : shell.findChildren<QAbstractButton *>())
+        if (b->isVisible() && b->window() == &shell && !card->isAncestorOf(b)) {
+            ++buttons;
+            const Help::Entry *e = filter->entryFor(b, false);
+            if (e) ++described;
+            else missing << b->objectName() + (qobject_cast<QToolButton *>(b) && static_cast<QToolButton *>(b)->defaultAction()
+                                                   ? "/" + static_cast<QToolButton *>(b)->defaultAction()->objectName() : QString());
+        }
+    note(QString("visible Evolve buttons with an entry: %1 of %2").arg(described).arg(buttons));
+    note("without an entry: " + missing.join(", "));
+    pick();
+    if (!control)
+        if (auto mesh = shell.findChild<QAbstractButton *>("panelSelector_mesh")) {
+            mesh->click();
+            QTest::qWait(400);
+            pick();
+        }
+    check(control && entry, "a visible Evolve control resolves to an entry: "
+                                + (entry ? entry->id + " on " + control->objectName() : QString("none")));
+    if (!control || !entry) return finish();
+
+    // 1. Hover.
+    Motion::setMode(Motion::Mode::Off);
+    const QPoint centre = control->rect().center();
+    QEnterEvent enter(centre, control->mapTo(&shell, centre), control->mapToGlobal(centre));
+    QApplication::sendEvent(control, &enter);
+    check(filter->pending() == control, "Enter starts the hover timer on the control");
+    QTest::qWait(500);
+    check(!card->isShowing(), "no card after 500 ms of hover");
+    check(wait([&] { return card->isShowing(); }, 1500) && card->entryId() == entry->id,
+          "the card opens after 800 ms of hover with the control's entry");
+    Verify::captureWindow(&shell, out, "card-hover");
+
+    // 3. Contents.
+    auto label = [&](const char *name) {
+        auto l = card->findChild<QLabel *>(name);
+        return l && l->isVisibleTo(card) ? l->text() : QString();
+    };
+    check(label("helpCardTitle") == entry->title, "title matches: " + entry->title);
+    check(label("helpCardMeta").startsWith(entry->id)
+              && (entry->command.isEmpty() || label("helpCardMeta").contains(entry->command)),
+          "id line names the id and command: " + label("helpCardMeta"));
+    check(label("helpCardText_what") == Help::HelpCard::richText(entry->what), "What it does matches the catalog");
+    check(label("helpCardText_how") == Help::HelpCard::richText(entry->how), "How it works matches the catalog");
+    check(label("helpCardText_when") == Help::HelpCard::richText(entry->when), "When to use matches the catalog");
+    bool relatedOk = entry->related.isEmpty() == label("helpCardText_related").isEmpty();
+    for (const QString &id : entry->related)
+        if (const Help::Entry *r = Help::find(id)) relatedOk &= label("helpCardText_related").contains(r->title.toHtmlEscaped());
+    check(relatedOk, "Related lists the related entries' titles");
+    check(Help::HelpCard::richText("Sends `r` & <b>") == "Sends <code>r</code> &amp; &lt;b&gt;",
+          "catalog text is escaped and backticks become code");
+
+    // 4. Placement.
+    const QRect cardRect = card->geometry(), controlRect = inWindow(control);
+    note("control " + QString("%1,%2 %3x%4").arg(controlRect.x()).arg(controlRect.y()).arg(controlRect.width()).arg(controlRect.height())
+         + ", card " + QString("%1,%2 %3x%4").arg(cardRect.x()).arg(cardRect.y()).arg(cardRect.width()).arg(cardRect.height()));
+    check(shell.rect().contains(cardRect), "the card lies inside the window");
+    check(!cardRect.intersects(controlRect), "the card does not cover its control");
+    bool labelsFit = true;
+    for (auto *b : card->findChildren<QPushButton *>())
+        if (b->isVisibleTo(card) && b->width() < b->sizeHint().width()) {
+            labelsFit = false;
+            note(QString("%1 is %2 px wide, needs %3").arg(b->objectName()).arg(b->width()).arg(b->sizeHint().width()));
+        }
+    check(labelsFit, "every footer label fits its button");
+    if (auto *body = card->findChild<QWidget *>("helpCardBody"))
+        check(body->height() >= body->layout()->totalHeightForWidth(body->width()) - 1
+                  && card->findChild<QWidget *>("helpCardScroll")->height() <= body->height() + 1,
+              QString("the body fills the card with no gap (body %1 px)").arg(body->height()));
+
+    // 1 (cont.). Leave closes it after the grace period.
+    QEvent leave(QEvent::Leave);
+    QApplication::sendEvent(control, &leave);
+    check(card->isShowing(), "the card stays during the leave grace");
+    check(wait([&] { return !card->isShowing() && !card->isVisible(); }, 2000), "the card closes after Leave");
+
+    // 2. Short tooltip.
+    QHelpEvent tip(QEvent::ToolTip, centre, control->mapToGlobal(centre));
+    QApplication::sendEvent(control, &tip);
+    const QString wantTip = entry->shortcut.isEmpty() ? entry->shortText : entry->shortText + " (" + entry->shortcut + ")";
+    check(wait([&] { return QToolTip::isVisible(); }, 1000) && QToolTip::text() == wantTip,
+          "the tooltip is the entry's short text: " + QToolTip::text());
+    QToolTip::hideText();
+
+    // 5. F1 and Escape.
+    control->setFocus(Qt::OtherFocusReason);
+    QCoreApplication::postEvent(control, new QKeyEvent(QEvent::KeyPress, Qt::Key_F1, Qt::NoModifier));
+    check(wait([&] { return card->isShowing(); }, 1000) && card->entryId() == entry->id, "F1 on the focused control opens its card");
+    check(card->isAncestorOf(shell.focusWidget()), "the card takes keyboard focus after F1");
+    if (QWidget *f = shell.focusWidget())
+        QCoreApplication::postEvent(f, new QKeyEvent(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier));
+    check(wait([&] { return !card->isShowing(); }, 1000), "Escape closes the card");
+    check(shell.focusWidget() == control, "focus returns to the control");
+
+    // 6. Context menu.
+    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, centre, control->mapToGlobal(centre));
+    QApplication::sendEvent(control, &rightClick);
+    QMenu *menu = nullptr;
+    check(wait([&] { return (menu = openMenu("controlHelpContextMenu")) != nullptr; }, 1000),
+          "right click on the control opens a menu");
+    QAction *help = menu ? menu->findChild<QAction *>("helpOnControlAction") : nullptr;
+    check(help && help->text() == "Help on this control", "the menu offers Help on this control");
+    if (help) help->trigger();
+    if (menu) menu->close();
+    check(wait([&] { return card->isShowing(); }, 1000) && card->entryId() == entry->id, "Help on this control opens the card");
+    Verify::captureWindow(&shell, out, "card-context");
+    card->dismiss();
+    QLineEdit *field = nullptr;
+    for (auto *e : shell.findChildren<QLineEdit *>())
+        if (e->isVisible() && e->window() == &shell && e->contextMenuPolicy() == Qt::DefaultContextMenu
+            && !qobject_cast<QAbstractSpinBox *>(e->parentWidget()) && filter->entryFor(e, false)) { field = e; break; }
+    if (field) {
+        note("line edit " + field->objectName() + " in " + (field->parentWidget() ? field->parentWidget()->metaObject()->className() : "none"));
+        // A menu run modally by the widget itself would block the route;
+        // close any popup still open after 3 s.
+        QTimer::singleShot(3000, &shell, [] { if (QWidget *p = QApplication::activePopupWidget()) p->close(); });
+        const QPoint at = field->rect().center();
+        QContextMenuEvent fieldClick(QContextMenuEvent::Mouse, at, field->mapToGlobal(at));
+        const bool taken = QApplication::sendEvent(field, &fieldClick);
+        note(QString("context event returned %1").arg(taken));
+        QMenu *fieldMenu = nullptr;
+        wait([&] { return (fieldMenu = openMenu("controlHelpContextMenu")) != nullptr; }, 1000);
+        int standard = 0;
+        if (fieldMenu) for (QAction *a : fieldMenu->actions()) if (!a->isSeparator() && a->objectName() != "helpOnControlAction") ++standard;
+        check(fieldMenu && fieldMenu->findChild<QAction *>("helpOnControlAction") && standard >= 4,
+              QString("a line edit (%1) keeps %2 standard items and adds the help item").arg(field->objectName()).arg(standard));
+        if (fieldMenu) fieldMenu->close();
+    } else {
+        check(false, "a visible line edit with an entry exists in Evolve");
+    }
+    {
+        QMenu viewportMenu;
+        check(filter->addHelpItem(&viewportMenu, shell.findChild<QWidget *>("modelViewport")) != nullptr,
+              "the viewport menu helper adds Help on this control");
+    }
+    QWidget *viewport = shell.findChild<QWidget *>("modelViewport");
+    const Help::Entry *evolveView = filter->entryFor(viewport, false);
+    shell.selectWorkspace(Shell::Workspace::Design);
+    QTest::qWait(300);
+    const Help::Entry *designView = filter->entryFor(viewport, false);
+    check(evolveView && designView && evolveView->workspace == "evolve" && designView->workspace == "design",
+          "modelViewport resolves per workspace: " + (evolveView ? evolveView->id : QString("none")) + ", "
+              + (designView ? designView->id : QString("none")));
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    QTest::qWait(300);
+
+    // 7. Footer.
+    QString asked, reported, opened;
+    const auto askBefore = filter->onAskAgent;
+    filter->onAskAgent = [&](const QString &id) { asked = id; };
+    filter->onReportBroken = [&](const QString &id) { reported = id; };
+    filter->openUrl = [&](const QString &url) { opened = url; return true; };
+    check(filter->showHelp(control, true) && card->isShowing(), "showHelp opens the card");
+    auto button = [&](const char *name) { return card->findChild<QPushButton *>(name); };
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    const QString savedClipboard = clipboard->text();
+    check(button("helpCardCopy") && button("helpCardCopy")->isEnabled() == !entry->command.isEmpty(),
+          "Copy command is enabled only when the entry has a command");
+    const Help::Entry *refine = Help::find("evolve.ribbon.refine");
+    if (refine) card->showFor(*refine, control, false);
+    if (button("helpCardCopy")) button("helpCardCopy")->click();
+    check(refine && !refine->command.isEmpty() && clipboard->text() == refine->command,
+          "Copy command puts " + (refine ? refine->command : QString()) + " on the clipboard");
+    clipboard->setText(savedClipboard);
+    filter->showHelp(control, true);
+    check(button("helpCardAsk") && button("helpCardAsk")->isVisibleTo(card), "Ask agent is shown");
+    if (button("helpCardAsk")) button("helpCardAsk")->click();
+    check(asked == entry->id, "Ask agent calls back with the id: " + asked);
+    check(button("helpCardReport") && button("helpCardReport")->isVisibleTo(card), "Report broken is shown once connected");
+    if (button("helpCardReport")) button("helpCardReport")->click();
+    check(reported == entry->id, "Report broken calls back with the id: " + reported);
+    if (button("helpCardManual")) button("helpCardManual")->click();
+    const QUrl manual(opened);
+    check(!opened.isEmpty() && manual.isLocalFile() && QFileInfo::exists(manual.toLocalFile())
+              && manual.fragment() == entry->manual.section('#', 1),
+          "Open manual hands over the installed page: " + opened);
+    card->dismiss();
+    filter->onAskAgent = askBefore;
+    filter->onReportBroken = nullptr;
+    filter->openUrl = nullptr;
+    filter->showHelp(control, false);
+    check(!button("helpCardReport")->isVisibleTo(card), "Report broken is hidden while nothing handles it");
+    card->dismiss();
+    QTest::qWait(100);
+
+    // 8. Motion.
+    filter->showHelp(control, false);
+    auto opacity = static_cast<QGraphicsOpacityEffect *>(card->graphicsEffect());
+    check(card->isVisible() && opacity && qFuzzyCompare(opacity->opacity(), 1.0) && !Motion::running(card, "helpCard"),
+          "motion Off: the card is in place in the same turn");
+    card->dismiss();
+    check(!card->isVisible(), "motion Off: the card hides in the same turn");
+    Motion::setMode(Motion::Mode::Full);
+    filter->showHelp(control, false);
+    check(Motion::running(card, "helpCard") != nullptr, "motion Full: the card fades in");
+    check(wait([&] { return !Motion::running(card, "helpCard"); }, 2000) && opacity && qFuzzyCompare(opacity->opacity(), 1.0)
+              && !card->geometry().intersects(inWindow(control)),
+          "motion Full: the card settles clear of its control");
+    card->dismiss();
+    wait([&] { return !card->isVisible(); }, 2000);
+    Motion::setMode(Motion::Mode::Off);
+
+    // 9. Scales, as child processes of this route.
+    if (!child) {
+        for (const QString &factor : {QString("1.5"), QString("2")}) {
+            const QString sub = out.filePath("scale-" + QString(factor).remove('.'));
+            QDir(sub).removeRecursively();
+            QStringList args = QCoreApplication::arguments().mid(1);
+            const int at = args.indexOf("--verify-control-help");
+            if (at < 0 || at + 1 >= args.size()) { check(false, "the route can restart itself at scale " + factor); continue; }
+            args[at + 1] = sub;
+            QProcess run;
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert("QT_SCALE_FACTOR", factor);
+            env.insert(ChildVariable, "1");
+            run.setProcessEnvironment(env);
+            run.setStandardOutputFile(QDir(sub).filePath("stdout.txt"));
+            run.setStandardErrorFile(QDir(sub).filePath("stderr.txt"));
+            QDir().mkpath(sub);
+            run.start(QCoreApplication::applicationFilePath(), args);
+            // Keep this window's event loop running: a blocked parent stalled
+            // the child's popup menus at 150% and 200%.
+            const bool done = run.waitForStarted(20000)
+                              && wait([&] { return run.state() == QProcess::NotRunning; }, 240000);
+            if (!done) run.kill();
+            QFile result(QDir(sub).filePath("checks.txt"));
+            QString text;
+            if (result.open(QIODevice::ReadOnly | QIODevice::Text)) text = QString::fromUtf8(result.readAll());
+            for (const QString &line : text.split('\n'))
+                if (line.startsWith("FAIL")) note("scale " + factor + ": " + line);
+            check(done && run.exitCode() == 0 && text.contains("RESULT PASS"),
+                  QString("scale %1: %2 checks pass in a child window").arg(factor).arg(text.count("\nPASS ") + text.startsWith("PASS ")));
+        }
+    }
+    return finish();
+}

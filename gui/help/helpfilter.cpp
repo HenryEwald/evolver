@@ -198,7 +198,7 @@ bool HelpFilter::eventFilter(QObject *object, QEvent *event)
         if (key->key() == Qt::Key_Escape && card_ && card_->isShowing()) {
             // Swallowed only when the card holds focus; otherwise a dialog
             // still sees its Escape.
-            const bool inside = card_->isAncestorOf(QApplication::focusWidget());
+            const bool inside = card_->isAncestorOf(card_->window()->focusWidget());
             card_->dismiss();
             return inside;
         }
@@ -210,9 +210,11 @@ bool HelpFilter::eventFilter(QObject *object, QEvent *event)
             open(*e, nullptr, true);
             return true;
         }
-        // Once per key press, at the widget that has focus. The Editor's
-        // text keeps F1 for the manual page at the caret.
-        if (w != QApplication::focusWidget() || w->inherits("QsciScintillaBase")) return false;
+        // Once per key press, at the widget that has focus in its window
+        // (not its parents as the event propagates). The Editor's text keeps
+        // F1 for the manual page at the caret.
+        QWidget *focus = w->window()->focusWidget();
+        if (w != (focus ? focus : w) || w->inherits("QsciScintillaBase")) return false;
         return showHelp(w, true);
     }
     default:

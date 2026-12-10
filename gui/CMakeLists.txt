@@ -482,7 +482,7 @@ qt_add_resources(evolver-gui-unit control-help-unit PREFIX "/help" BASE help FIL
 # D-258 Task 3: help lint and the Help > Control help coverage dialog.
 target_sources(evolver-gui PRIVATE help/coveragedialog.cpp)
 # D-258 Task 7: the help card and its triggers (hover, F1, context menu).
-target_sources(evolver-gui PRIVATE help/helpcard.cpp help/helpfilter.cpp)
+target_sources(evolver-gui PRIVATE help/helpcard.cpp help/helpfilter.cpp verify_controlhelp.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_controlhelp_lint.cpp)
 set_source_files_properties(tests/test_controlhelp_lint.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")

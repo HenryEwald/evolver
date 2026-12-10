@@ -216,3 +216,15 @@ copied here.
 - Workaround: none; compare the failure list against this entry
 - Session: D-258 Task 7
 - Status: open
+
+### FIX-016: control help catalog: widget entries have no command, toolbar Step, Run and Refine shadow the ribbon entries, `evolve.hud_` matches several buttons
+
+- Date: 2026-12-09
+- Build: `evolver-gui.exe` of D-258 Task 8 (build-cad, agent-assist after 8f788b8d)
+- Kind: unusable
+- Tried: `--verify-control-help`, which lists every visible Evolve button and the entry it resolves to (`HelpFilter::entryFor`)
+- Observed: none of the 46 visible Evolve buttons with an entry has a `command`. The toolbar's Step, Run and Refine resolve by object name to the tutorial-target entries `evolve.step`, `evolve.run` and `evolve.refine`, which have no command, so their card's Copy command is disabled; the entries that hold the commands (`evolve.ribbon.refine` with `'r'`, `evolve.ribbon.run` with `go {count}`, objects `mesh.refine` and `evolve.go`) are never reached from a widget. The Mesh panel's buttons (`evolve.meshRefineWhole` and the rest) also have a manual page but no command. Four viewport HUD buttons have no object name and resolve to `evolve.hud_` (object `hud_`), one entry for different buttons; six more Evolve buttons have no object name and no entry
+- Expected: every control that sends an engine command shows it on its card (plan section 4.1), and each object name names one control
+- Workaround: none; the card shows what, how and the manual page
+- Session: D-258 Task 8
+- Status: open

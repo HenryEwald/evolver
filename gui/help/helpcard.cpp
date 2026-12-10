@@ -11,7 +11,7 @@
 #include <QEvent>
 #include <QFontDatabase>
 #include <QGraphicsOpacityEffect>
-#include <QHBoxLayout>
+#include <QGridLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
@@ -85,22 +85,26 @@ HelpCard::HelpCard(QWidget *window) : QFrame(window)
 
     auto footer = new QWidget;
     footer->setObjectName("helpCardFooter");
-    auto footerLayout = new QHBoxLayout(footer);
+    // Two buttons per row: four full labels do not fit 340 px.
+    auto footerLayout = new QGridLayout(footer);
     footerLayout->setContentsMargins(12, 8, 12, 8);
     footerLayout->setSpacing(6);
+    int slot = 0;
     auto button = [&](const char *name, const QString &text, const QString &role, const QString &icon) {
         auto b = new QPushButton(text);
         b->setObjectName(name);
         b->setFocusPolicy(Qt::StrongFocus);
         Theme::setRole(b, role, icon);
-        footerLayout->addWidget(b);
+        footerLayout->addWidget(b, slot / 2, slot % 2, Qt::AlignLeft);
+        ++slot;
         return b;
     };
     manual_ = button("helpCardManual", "Open manual", "help", "book-open");
     copy_ = button("helpCardCopy", "Copy command", "command", "copy");
-    report_ = button("helpCardReport", "Report broken", "help", "triangle-alert");
     ask_ = button("helpCardAsk", "Ask agent", "help", "circle-help");
-    footerLayout->addStretch(1);
+    report_ = button("helpCardReport", "Report broken", "help", "triangle-alert");
+    footerLayout->setColumnStretch(0, 1);
+    footerLayout->setColumnStretch(1, 1);
     layout->addWidget(footer);
 
     connect(manual_, &QPushButton::clicked, this, [this] {
@@ -186,7 +190,6 @@ void HelpCard::showFor(const Entry &entry, QWidget *control, bool takeFocus)
         related << (r ? r->title : id).toHtmlEscaped();
     }
     addSection("Related", related.join(QString::fromUtf8(" · ")), "related");
-    bodyLayout_->addStretch(1);
 
     ActionSpec spec;
     spec.manualFile = entry.manual.section('#', 0, 0);
@@ -229,7 +232,7 @@ void HelpCard::dismiss()
 {
     if (!showing_) return;
     showing_ = false;
-    const bool hadFocus = focused_ || isAncestorOf(QApplication::focusWidget());
+    const bool hadFocus = focused_ || isAncestorOf(window()->focusWidget());
     focused_ = false;
     if (hadFocus && control_) control_->setFocus(Qt::OtherFocusReason);
     auto opacity = static_cast<QGraphicsOpacityEffect *>(graphicsEffect());
@@ -246,11 +249,13 @@ void HelpCard::place()
     QRect target;
     if (control_ && control_->isVisible())
         target = QRect(control_->mapTo(window, QPoint(0, 0)), control_->size());
-    // The body scrolls when the whole card would not fit the window.
-    body_->adjustSize();
-    const int chrome = sizeHint().height() - scroll_->sizeHint().height();
-    const int want = chrome + body_->sizeHint().height() + 2;
-    const int height = qMin(want, qMax(chrome + 60, bounds.height()));
+    // The body is as tall as its wrapped text at the card's width; it
+    // scrolls only when the whole card would not fit the window.
+    const int bodyHeight = bodyLayout_->totalHeightForWidth(width());
+    scroll_->setFixedHeight(bodyHeight);
+    const int want = layout()->totalHeightForWidth(width());
+    if (want > bounds.height()) scroll_->setFixedHeight(qMax(60, bodyHeight - (want - bounds.height())));
+    const int height = layout()->totalHeightForWidth(width());
     setFixedHeight(height);
     Tutorial::CardRequest request;
     request.bounds = bounds;

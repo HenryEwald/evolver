@@ -152,3 +152,4 @@ tutorial-coach
 tutorial-p5
 motion
 ui-sweep
+control-help

@@ -1690,7 +1690,7 @@ keeps its standard menu); the viewport and Model tree menus add it through
 window, placed with the coach's `Tutorial::placeCard` beside the control,
 fades (and slides in Full) by Interface motion, and has Open manual, Copy
 command, Report broken (shown once Task 10 connects it) and Ask agent (shows
-the Agent dock until the chat takes the id).
+the Agent dock until the chat takes the id). The gate is `--verify-control-help`: synthetic Enter plus the filter's timer, posted F1 and Escape, the context menu item, the card against the catalog, placement clear of the control, the footer callbacks and Interface motion, in this window and in child runs at 150% and 200%.
 
 ## FM4 containers and multiple fluids
 
