@@ -13,4 +13,9 @@ QWidget *buildChatPanel(Shell &);
 void askAgentAbout(Shell &, const QString &helpId);
 // The handler behind a bubble link; false for a link it does not know.
 bool openChatLink(Shell &, const QString &url);
+// D-258 Task 16: the summary Evolver posts on `event` (Revoke, session_close,
+// End chat) when the agent replied, or recorded fix ledger entries, after the
+// last summary; empty otherwise. It marks the ledger for the next summary.
+QString automaticSummary(Shell &, const QString &event);
+void postAutomaticSummary(Shell &, const QString &event);
 }

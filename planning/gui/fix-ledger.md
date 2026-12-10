@@ -242,3 +242,15 @@ copied here.
 - Workaround: highlight without `numbered`, or one target at a time.
 - Session: agent (D-258 Task 12)
 - Status: open
+
+### FIX-018: Agent dock Chat tab: the transcript shows about four lines at the default dock size
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 16, branch agent-assist)
+- Kind: unusable
+- Tried: route `--verify-agent-chat` in a 1600 x 960 window: the agent posted a reply and a session summary (evidence `summary.png` and `revoke.png` in the route output).
+- Observed: the client and project lines, the Agent may row, the context chips, a three-line message box and two button rows take most of the dock. The transcript (`agentChatTranscript`) is about 130 px tall, so only the last three or four lines of a summary are visible without scrolling.
+- Expected: the transcript gets most of the dock height, so a reply or a session summary can be read without scrolling (plan section 4.3).
+- Workaround: undock or enlarge the Agent dock, or scroll the transcript.
+- Session: agent (D-258 Task 16)
+- Status: open

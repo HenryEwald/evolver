@@ -38,6 +38,7 @@ QJsonObject ChatMessage::toJson() const
         o["consent"] = context.consent.isEmpty() ? QStringLiteral("ask") : context.consent;
     }
     if (author == "agent") { o["reply_id"] = replyId; o["final"] = final; }
+    if (summary) o["summary"] = true;
     return o;
 }
 
@@ -49,11 +50,29 @@ QString ChatQueue::transcriptPath() const
     return QDir(transcriptFolder).filePath(session_ + ".jsonl");
 }
 
-void ChatQueue::endSession()
+void ChatQueue::endSession(const QString &closingSummary)
 {
+    std::optional<ChatMessage> closing;
+    if (!closingSummary.isEmpty()) {
+        postSummary(closingSummary);
+        closing = messages_.last();
+    }
     messages_.clear();
     pending_.clear();
     session_.clear();
+    if (closing) messages_.append(*closing);
+}
+
+QString ChatQueue::postSummary(const QString &markdown)
+{
+    ChatMessage m;
+    m.id = QString("s%1").arg(++next_);
+    m.author = "system";
+    m.text = markdown;
+    m.summary = true;
+    m.time = QDateTime::currentDateTimeUtc();
+    append(m);
+    return m.id;
 }
 
 // One line per message or reply part; a streamed reply is the

@@ -1,7 +1,10 @@
 #include "automation.h"
 #include "automationhost.h"
 #include "assist/assisthostimpl.h"
+#include "assist/chatpanel.h"
 #include "assist/chatqueue.h"
+#include "assist/fixledger.h"
+#include "assist/sessionsummary.h"
 #include "mcp/assisthost.h"
 #include "agentdock.h"
 #include "consentdialog.h"
@@ -12,6 +15,7 @@
 #include "mcp/hosttools.h"
 #include "mcp/jobs.h"
 #include "mcp/sessions.h"
+#include "mcp/tools_issues.h"
 #include "mcp/schema.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -115,6 +119,7 @@ bool AutomationRuntime::start(QString *error)
         connect(&server,&Mcp::McpServer::callStarted,this,[this] { ++state->log.activeCalls; });
         connect(&server,&Mcp::McpServer::callObserved,this,[this](const QString &tool,const QJsonObject &args,const QString &outcome,qint64 ms) {
             state->log.activeCalls=qMax(0,state->log.activeCalls-1); state->log.append(tool,args,outcome,ms);
+            if(tool=="session_close" && outcome=="done") Assist::postAutomaticSummary(state->shell,"session_close");   // D-258 Task 16
         });
         connect(&server,&Mcp::McpServer::questionAnswered,this,[this](const QString &id,const QJsonObject &answer) {
             auto &s=*state; const auto key=s.tickets.take(id);
@@ -182,6 +187,8 @@ bool AutomationRuntime::start(QString *error)
         auto level=assistConsent(s.shell); const auto before=level;
         const auto choice=askAgentConsent(&s.shell,name,s.host.relayPid(),s.sessions.project,external,&level);
         if(choice==AgentConsent::Session) s.remembered.insert(name);
+        // D-258 Task 16: the session summary lists entries recorded from here on.
+        if(choice!=AgentConsent::Deny && s.shell.chat) s.shell.chat->ledgerMark=Assist::markLedger(FixLedger(Mcp::issueLedgerPath(s.sessions)));
         QString why; if(level!=before && !setAssistConsent(s.shell,level,&why)) s.shell.setProperty("automationError",why);
         return choice!=AgentConsent::Deny;
     },error,s.shell.property("automationDiscoveryDirectory").toString());

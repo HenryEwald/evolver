@@ -55,7 +55,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
     Mcp::registerActionTools(tools,sessions);
     Mcp::registerDesignTools(tools,sessions);
     Mcp::registerCadTools(tools,sessions);   // D-259 Task 29
-    Mcp::registerIssueTools(tools,sessions);   // D-258 Task 10
+    Mcp::registerIssueTools(tools,sessions,assist);   // D-258 Tasks 10, 16
     Mcp::registerAssistTools(tools,assist);   // D-258 Task 12: errors without a GUI
     Mcp::registerStudyTools(tools,sessions,pool,jobs);
     Mcp::registerJobTools(tools,jobs);

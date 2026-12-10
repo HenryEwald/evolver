@@ -2,10 +2,14 @@
 #include "agentdock.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
+#include "assist/sessionsummary.h"
+#include "automation.h"
 #include "help/controlhelp.h"
 #include "help/helpfilter.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "mcp/sessions.h"
+#include "mcp/tools_issues.h"
 #include "shell.h"
 #include "theme.h"
 #include "tutorial/player.h"
@@ -287,8 +291,8 @@ QWidget *buildChatPanel(Shell &shell)
     };
     input->installEventFilter(new EnterSends(input, sendNow));
     QObject::connect(send, &QPushButton::clicked, panel, sendNow);
-    QObject::connect(end, &QPushButton::clicked, panel, [chat, view, panel, dropped, chipsKey, refreshChips, refresh] {
-        chat->endSession();
+    QObject::connect(end, &QPushButton::clicked, panel, [&shell, chat, view, panel, dropped, chipsKey, refreshChips, refresh] {
+        chat->endSession(automaticSummary(shell, "End chat"));
         dropped->clear();
         panel->setProperty("fromControl", QString());
         *chipsKey = "-";
@@ -309,6 +313,24 @@ QWidget *buildChatPanel(Shell &shell)
     refresh();
     refreshChips();
     return panel;
+}
+
+QString automaticSummary(Shell &shell, const QString &event)
+{
+    auto *chat = shell.chat;
+    if (!chat || !shell.automation) return {};
+    auto &sessions = shell.automation->sessions();
+    const FixLedger ledger(Mcp::issueLedgerPath(sessions));
+    const auto recorded = recordedSince(ledger, Mcp::issueSession(sessions), chat->ledgerMark);
+    if (!agentSinceSummary(*chat) && recorded.isEmpty()) return {};
+    chat->ledgerMark = markLedger(ledger);
+    return summaryMarkdown({}, "Evolver posted this summary on " + event + " because the agent did not post one.", recorded);
+}
+
+void postAutomaticSummary(Shell &shell, const QString &event)
+{
+    const QString text = automaticSummary(shell, event);
+    if (!text.isEmpty()) shell.chat->postSummary(text);
 }
 
 void askAgentAbout(Shell &shell, const QString &helpId)

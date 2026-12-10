@@ -5,6 +5,7 @@
 // so the MCP tools and their unit tests link it without the GUI.
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QHash>
 #include <QJsonObject>
 #include <QObject>
 #include <QVector>
@@ -30,6 +31,7 @@ struct ChatMessage
     ChatContext context;
     QDateTime time;
     bool final = true;
+    bool summary = false;  // D-258 Task 16: a "system" session summary
     QJsonObject toJson() const;
 };
 
@@ -51,6 +53,11 @@ public:
     bool agentListening() const;
     const QVector<ChatMessage> &messages() const { return messages_; }
     const ChatMessage *find(const QString &id) const;
+    // D-258 Task 16: posts a session summary as a "system" message; returns
+    // its id (s<n>). ledgerMark is the fix ledger as it was after the last
+    // summary (Assist::markLedger), so the next one lists only newer entries.
+    QString postSummary(const QString &markdown);
+    QHash<QString, int> ledgerMark;
 
     // Calls done with the next unread user message, at once when one is
     // waiting, or with nothing after ms. A waiter whose call was cancelled
@@ -64,7 +71,9 @@ public:
     QString transcriptFolder;
     QString session() const { return session_; }
     QString transcriptPath() const;
-    void endSession();
+    // A non-empty closing summary is posted to the ending transcript and
+    // stays on view; the next message starts the new transcript.
+    void endSession(const QString &closingSummary = {});
 
     // The Agent dock (Task 14) listens to these; the attached server sets
     // notifyAgent to send notifications/evolver/chat.

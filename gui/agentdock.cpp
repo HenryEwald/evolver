@@ -110,6 +110,7 @@ void buildAgentDock(Shell &shell)
     auto pauseAction=action("agent.pause","Pause agent",[&shell] { if(shell.automation) shell.automation->setPaused(!shell.automation->log().paused); });
     auto stopAction=action("agent.stop","Stop agent job",[&shell] { if(shell.automation) shell.automation->stopJob(); });
     auto revokeAction=action("agent.revoke","Revoke agent",[&shell] {
+        Assist::postAutomaticSummary(shell,"Revoke");   // D-258 Task 16
         if(shell.automation) shell.automation->revoke();
         if(shell.agentOverlay) shell.agentOverlay->clear();
     });

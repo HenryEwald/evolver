@@ -473,6 +473,7 @@ list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12
 list(APPEND EVOLVER_MCP_SOURCES assist/chatqueue.cpp)   # D-258 Task 13
 list(APPEND EVOLVER_MCP_SOURCES assist/consentgate.cpp)   # D-258 Task 15
+list(APPEND EVOLVER_MCP_SOURCES assist/sessionsummary.cpp)   # D-258 Task 16
 target_sources(evolver-gui PRIVATE agentlog.cpp agentdock.cpp verify_agent.cpp
     automationpreferences.cpp consentdialog.cpp automation.cpp verify_automation.cpp)
 target_sources(evolver-gui-unit PRIVATE agentlog.cpp tests/test_agentlog.cpp
@@ -502,6 +503,8 @@ target_sources(evolver-gui PRIVATE assist/assisthostimpl.cpp verify_agentoverlay
 target_sources(evolver-gui-unit PRIVATE tests/test_chatqueue.cpp)
 # D-258 Task 14: the Agent dock's Chat tab.
 target_sources(evolver-gui PRIVATE assist/chatpanel.cpp)
+# D-258 Task 16: route --verify-agent-chat (session_summary is in tools_issues.cpp).
+target_sources(evolver-gui PRIVATE verify_agentchat.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)

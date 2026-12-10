@@ -1701,6 +1701,12 @@ Editor. <b>End chat</b> clears the chat and starts a new transcript. Each chat
 is saved as one JSON line per message in the <code>chat</code> folder of the
 automation data folder (<code>%LOCALAPPDATA%\SurfaceEvolver\automation\chat</code>)
 and is sent nowhere but to the attached client.</p>
+<p>When the agent is done it posts a <b>Session summary</b>: what it did and,
+under <b>Recorded for fixing</b>, each fix ledger entry it reported in this
+session (FIX number, control or tool, what went wrong), or <i>None</i>. If the
+agent replied but posted no summary, Evolver posts one when you press
+<b>End chat</b> or <b>Revoke</b>, or when the agent closes a session.
+End chat keeps that summary on view and saves it in the ended transcript.</p>
 <a name="agent-consent"></a><h3 id="agent-consent">What the agent may change</h3>
 <p><b>Agent may</b> in the Agent dock sets how far the agent may go. <b>Explain</b>
 (Only explain): the agent answers and points at controls but changes nothing.

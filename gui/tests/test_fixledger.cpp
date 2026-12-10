@@ -1,7 +1,10 @@
 // D-258 Tasks 9-10: fix ledger numbering, duplicates, round trip, sessions
 // and the issue tools.
 #include "unit.h"
+#include "assist/chatqueue.h"
 #include "assist/fixledger.h"
+#include "assist/sessionsummary.h"
+#include "mcp/assisthost.h"
 #include "mcp/enginepool.h"
 #include "mcp/sessions.h"
 #include "mcp/tools_issues.h"
@@ -164,4 +167,93 @@ UNIT_SUITE(issueTools)
             && call("issue_list", QJsonObject{{"status", "all"}}).structured["entries"].toArray().size() == 1,
             "status filter");
     u.check(call("issue_list", QJsonObject{{"status", "closed"}}).isError, "unknown status is an error");
+}
+
+// D-258 Task 16: session_summary posts the done list and the entries this
+// session recorded since the last summary; without a chat it returns text.
+UNIT_SUITE(sessionSummary)
+{
+    using namespace Mcp;
+    QTemporaryDir tmp;
+    Policy policy;
+    policy.addRoot(tmp.path(), true);
+    EnginePool pool(policy, []() -> HeadlessWorkspace * { return nullptr; });
+    SessionManager sessions(pool, policy, tmp.path());
+    sessions.clientName = "unit-agent";
+    const QString path = tmp.filePath("fix-ledger.md");
+    sessions.setProperty("fixLedgerPath", path);
+    struct Fake : AssistHost {
+        Assist::ChatQueue queue;
+        QJsonObject snapshot(int) override { return {}; }
+        QJsonObject describe(const QStringList &) override { return {}; }
+        QJsonObject highlight(const QStringList &, bool, int) override { return {}; }
+        QJsonObject callout(const QString &, const QString &, const QString &, const QString &, int) override { return {}; }
+        void clear(int) override {}
+        QJsonObject manual(const QString &, int) override { return {}; }
+        Assist::ChatQueue *chat() override { return &queue; }
+    } fake;
+    ToolRegistry tools, headless;
+    registerIssueTools(tools, sessions, &fake);
+    registerIssueTools(headless, sessions);
+    auto call = [](ToolRegistry &r, const QString &name, const QJsonObject &args) {
+        ToolResult out;
+        r.find(name)->handler(args, ToolContext{}, [&](const ToolResult &x) { out = x; });
+        return out;
+    };
+    const auto *spec = tools.find("session_summary");
+    u.check(spec && spec->toolset == "core" && !spec->readOnly, "session_summary is a core tool");
+
+    // Another session's entry and one from before the mark stay out.
+    FixLedger ledger(path);
+    QString why;
+    FixEntry other;
+    other.target = "design_solve"; other.kind = "broken"; other.observed = "Error 1043"; other.session = "user";
+    ledger.record(other, &why);
+    FixEntry earlier = other;
+    earlier.target = "ui_act"; earlier.observed = "nothing happened"; earlier.session = "agent (unit-agent)";
+    ledger.record(earlier, &why);
+    fake.queue.ledgerMark = Assist::markLedger(ledger);
+    call(tools, "issue_record", {{"target", "global.agentPause"}, {"kind", "unusable"}, {"observed", "Pause stays grey"}});
+
+    auto r = call(tools, "session_summary", {{"done", QJsonArray{"Explained the Pause button"}}, {"notes", "Try again later."}});
+    const QString text = r.structured["text"].toString();
+    u.check(!r.isError && r.structured["posted"].toBool() && r.structured["recorded"].toArray() == QJsonArray{"FIX-003"},
+            "the summary lists only this session's entry recorded since the mark");
+    u.check(text.startsWith("**Session summary**") && text.contains("- Explained the Pause button") && text.contains("Try again later.")
+                && text.contains("**Recorded for fixing**") && text.contains("- FIX-003 `global.agentPause`: Pause stays grey")
+                && !text.contains("FIX-001") && !text.contains("FIX-002"),
+            "done, notes and one line per recorded entry");
+    const auto &last = fake.queue.messages().last();
+    u.check(last.author == "system" && last.summary && last.text == text && last.toJson().value("summary").toBool(),
+            "the summary is a system bubble in the chat");
+    r = call(tools, "session_summary", {{"done", QJsonArray{}}});
+    u.check(r.structured["recorded"].toArray().isEmpty() && r.structured["text"].toString().contains("None")
+                && r.structured["text"].toString().contains("did not report"),
+            "a second summary shows None and says nothing was reported");
+    call(tools, "issue_record", {{"target", "ui_act"}, {"kind", "broken"}, {"observed", "nothing happened"}});
+    u.check(call(tools, "session_summary", {{"done", QJsonArray{"x"}}}).structured["recorded"].toArray() == QJsonArray{"FIX-002"},
+            "an entry seen again by this session is listed again");
+    QJsonArray many;
+    for (int i = 0; i < 41; ++i) many.append("step");
+    u.check(call(tools, "session_summary", {{"done", many}}).isError, "more than 40 done items is an error");
+    u.check(call(tools, "session_summary", {{"done", QJsonArray{""}}}).isError, "blank done items are an error");
+    u.check(call(tools, "session_summary", {{"done", QJsonArray{"x"}}, {"notes", QString(4001, 'n')}}).isError, "long notes are an error");
+    const int before = fake.queue.messages().size();
+    r = call(headless, "session_summary", {{"done", QJsonArray{"x"}}});
+    u.check(!r.isError && !r.structured["posted"].toBool() && r.structured["text"].toString().contains("**Session summary**")
+                && fake.queue.messages().size() == before,
+            "without a GUI chat the tool returns the text and posts nothing");
+
+    // Assist::agentSinceSummary and End chat's closing summary.
+    u.check(!Assist::agentSinceSummary(fake.queue), "no agent reply after the last summary");
+    fake.queue.postAgent("Hello", {}, true);
+    u.check(Assist::agentSinceSummary(fake.queue), "an agent reply after the summary needs a new one");
+    fake.queue.transcriptFolder = tmp.filePath("chat");
+    fake.queue.postUser("hi", {});
+    const QString transcript = fake.queue.transcriptPath();
+    fake.queue.endSession("**Session summary**\n\nclosing");
+    QFile file(transcript);
+    u.check(fake.queue.messages().size() == 1 && fake.queue.messages()[0].summary && fake.queue.session().isEmpty()
+                && file.open(QIODevice::ReadOnly) && file.readAll().contains("closing"),
+            "End chat's summary goes to the old transcript and stays on view");
 }
