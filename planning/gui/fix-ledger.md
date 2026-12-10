@@ -266,3 +266,15 @@ copied here.
 - Workaround: hover a chip for its tooltip, or widen the Agent dock.
 - Session: agent (D-258 Task 17)
 - Status: open
+
+### FIX-020: Editor find bar: match highlights use indicator 21, the error squiggle indicator
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 18, branch agent-assist)
+- Kind: broken
+- Tried: code reading while choosing a free indicator for agent marks: `gui/ide/findbar.cpp` sets `MatchIndicator=21`; `gui/ide/feeditor.h` reserves 21-23 for the error, warning and info squiggles (`DiagnosticIndicator=21`). Not reproduced in a running window.
+- Observed: `FindBar::setEditor` restyles indicator 21 as a yellow round box and clears indicator 21 over the whole document when the find bar leaves an editor; `FindBar` refreshes fill and clear the same indicator.
+- Expected: find matches use their own indicator, so error squiggles keep their wavy red style and survive Find (plan 5.7 problem indicators).
+- Workaround: edit or Validate after a find to redraw the problem squiggles.
+- Session: agent (D-258 Task 18)
+- Status: open

@@ -2307,7 +2307,10 @@ the Editor. Each chat is a JSON-lines transcript in
 checks the tab. Ask agent on a lesson's coach card or Lesson panel opens Chat with lesson and
 step chips; `tutorial_state` reads the step (quiz options without answers, the
 author's `agent_hints`) and `tutorial_note` marks it done with help (D-258
-Task 17). Pause queues admission, Stop job
+Task 17). `editor_get`, `editor_outline`, `editor_mark` and `editor_reveal`
+read an open Editor document and its outline, tag line ranges with numbered
+agent marks (label on hover; `ui_clear` removes them) and scroll a line into
+view without moving the caret (D-258 Task 18). Pause queues admission, Stop job
 cancels the latest unfinished job, and Revoke removes agent access.
 `--verify-agent DIR` extends the authenticated Automation gate with the dock,
 question input, queue pause/resume, call log and Revoke controls. It uses

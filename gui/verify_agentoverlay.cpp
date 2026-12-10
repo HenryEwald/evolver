@@ -24,6 +24,10 @@
 //      chat_wait takes it; chat_reply parts stream into one bubble; a target
 //      link rings the control; End chat clears the chat and leaves the
 //      transcript (in the route's folder).
+//   9. Task 18: editor_get reads lines, caret and open documents and pages
+//      long text; editor_outline lists the outline; editor_mark tags lines
+//      with numbered agent marks whose label shows on hover; editor_reveal
+//      scrolls a line into view and leaves the caret; ui_clear removes marks.
 #include "engine.h"
 #include "shell.h"
 #include "assist/agentoverlay.h"
@@ -31,12 +35,15 @@
 #include "assist/chatqueue.h"
 #include "help/controlhelp.h"
 #include "help/helpfilter.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "mcp/assisthost.h"
 #include "mcp/jsonrpc.h"
 #include "mcp/mcpserver.h"
 #include "mcp/tools_assist.h"
 #include "tutorial/coach.h"
 #include "verifycapture.h"
+#include <QApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -50,6 +57,7 @@
 #include <QTextBrowser>
 #include <QTextStream>
 #include <QToolButton>
+#include <QToolTip>
 #include <QWindow>
 #include <QtTest/QTest>
 
@@ -140,7 +148,9 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     for (const auto &t : rpc("tools/list", {}).value("tools").toArray()) listed << t.toObject().value("name").toString();
     // Task 13 adds chat_wait and chat_reply; --verify-agent-chat checks them.
     // Task 17 adds tutorial_state and tutorial_note; --verify-tutorial-coach checks them.
-    check(listed == names + QStringList{"chat_wait", "chat_reply", "tutorial_state", "tutorial_note"},
+    // Task 18 adds the Editor tools; section 9 checks them.
+    check(listed == names + QStringList{"chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
+                                        "editor_get", "editor_outline", "editor_mark", "editor_reveal"},
           "tools/list has the assist tools: " + listed.join(", "));
 
     // 2. ui_snapshot.
@@ -379,6 +389,91 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     check(chat->messages().isEmpty() && view && view->toPlainText().trimmed().isEmpty() && savedLines == 3
               && transcript.startsWith(out.filePath("chat")),
           QString("End chat clears the chat; the transcript keeps %1 lines in the route folder").arg(savedLines));
+
+    // 9. Task 18: editor_get, editor_outline, editor_mark and editor_reveal on
+    // a copy of fe/mound.fe.
+    auto *ws = shell.editorWorkspace;
+    const QString copy = out.filePath("mound.fe");
+    QFile::remove(copy);
+    QFile::copy(QDir::current().filePath("fe/mound.fe"), copy);
+    QFile::setPermissions(copy, QFile::ReadOwner | QFile::WriteOwner);
+    QString why;
+    check(ws && ws->openFile(copy, &why), "the Editor opens a copy of fe/mound.fe " + why);
+    if (!ws || !ws->currentEditor()) return finish();
+    shell.selectWorkspace(Shell::Workspace::Editor);
+    QTest::qWait(400);
+    auto *e = ws->currentEditor();
+    using SB = QsciScintillaBase;
+    e->setCursorPosition(4, 2);
+    const QJsonObject got = structured(call("editor_get", {{"from", 2}, {"to", 6}}));
+    QString expected;
+    for (int line = 1; line <= 5; ++line) expected += e->text(line);
+    const QJsonObject caret = got.value("caret").toObject();
+    check(got.value("name") == "mound.fe" && got.value("from") == 2 && got.value("to") == 6 && got.value("text") == expected
+              && !got.value("unsaved").toBool() && got.value("lines") == e->lines() && caret.value("line") == 5
+              && caret.value("column") == 3 && got.value("documents").toArray().contains("mound.fe"),
+          "editor_get returns lines 2-6, the line count, the caret and the open documents");
+    const QJsonObject cut = structured(call("editor_get", {{"limit", 200}}));
+    check(cut.value("truncated").toBool() && cut.value("text").toString().size() <= 200
+              && cut.value("next_from").toInt() == cut.value("to").toInt() + 1,
+          QString("editor_get cuts at a line end within 200 characters and names next_from %1").arg(cut.value("next_from").toInt()));
+    const QJsonObject missing = call("editor_get", {{"path", "nothing.fe"}});
+    check(missing.value("isError").toBool() && structured(missing).value("error").toString().contains("open: ")
+              && structured(missing).value("error").toString().contains("mound.fe"),
+          "a document that is not open is refused with the open names: " + structured(missing).value("error").toString());
+    const QJsonObject outline = structured(call("editor_outline", {}));
+    QStringList top;
+    bool lined = true;
+    for (const auto &v : outline.value("nodes").toArray()) {
+        top << v.toObject().value("name").toString();
+        lined &= v.toObject().value("line").toInt() >= 1 && v.toObject().value("end_line").toInt() <= e->lines() + 1;
+    }
+    note("outline: " + outline.value("shape").toString() + " | " + top.join(", "));
+    check(!top.isEmpty() && lined && !outline.value("shape").toString().isEmpty() && !outline.value("truncated").toBool(),
+          "editor_outline lists the top-level nodes with 1-based line ranges and the model shape");
+
+    const QJsonObject marked = structured(call("editor_mark", {{"marks", QJsonArray{
+        QJsonObject{{"from", 3}, {"to", 4}, {"label", "Parameters"}}, QJsonObject{{"from", 10}, {"label", "Vertices"}}}}}));
+    const long line3 = e->SendScintilla(SB::SCI_POSITIONFROMLINE, 2UL);
+    check(marked.value("marks").toArray().size() == 2 && (e->markersAtLine(2) & (1 << 9)) && (e->markersAtLine(9) & (1 << 10))
+              && e->SendScintilla(SB::SCI_INDICATORVALUEAT, 24UL, line3) != 0 && !e->isModified(),
+          "editor_mark tags lines 3 and 10 with markers 1 and 2 and the agent indicator; the text is unchanged");
+    e->SendScintilla(SB::SCI_SETFIRSTVISIBLELINE, 0UL);
+    QTest::qWait(200);
+    const int y = int(e->SendScintilla(SB::SCI_POINTYFROMPOSITION, 0UL, line3)) + 3;
+    QHelpEvent tip(QEvent::ToolTip, QPoint(8, y), e->viewport()->mapToGlobal(QPoint(8, y)));
+    QApplication::sendEvent(e->viewport(), &tip);
+    QTest::qWait(300);
+    check(tip.isAccepted() && QToolTip::text() == "1. Parameters", "hovering tag 1 shows \"1. Parameters\": " + QToolTip::text());
+    Verify::captureWindow(window, out, "editor-marks");
+    QToolTip::hideText();
+
+    int caretLine = 0, caretIndex = 0;
+    e->getCursorPosition(&caretLine, &caretIndex);
+    const int lastLine = e->lines() - 1;
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    QTest::qWait(300);
+    const QJsonObject revealed = structured(call("editor_reveal", {{"path", copy}, {"line", lastLine}}));
+    QTest::qWait(300);
+    int afterLine = -1, afterIndex = -1;
+    e->getCursorPosition(&afterLine, &afterIndex);
+    check(shell.workspace() == Shell::Workspace::Editor && revealed.value("visible").toBool() && afterLine == caretLine
+              && afterIndex == caretIndex && !overlay->items().isEmpty()
+              && overlay->items().first().id == QString("editor.range:%1-%1").arg(lastLine),
+          QString("editor_reveal shows the Editor, scrolls line %1 into view with a ring and leaves the caret").arg(lastLine));
+    Verify::captureWindow(window, out, "editor-reveal");
+
+    call("ui_clear", {});
+    check(e->markersAtLine(2) == 0 && e->SendScintilla(SB::SCI_INDICATORVALUEAT, 24UL, line3) == 0 && overlay->items().isEmpty(),
+          "ui_clear removes the agent marks with the overlay");
+    call("editor_mark", {{"marks", QJsonArray{QJsonObject{{"from", 3}, {"label", "a"}}}}});
+    call("ui_clear", {{"after_ms", 200}});
+    call("editor_mark", {{"marks", QJsonArray{QJsonObject{{"from", 5}, {"label", "b"}}}}});
+    QTest::qWait(500);
+    check((e->markersAtLine(4) & (1 << 9)) && !(e->markersAtLine(2) & (1 << 9)),
+          "a later editor_mark replaces the marks and cancels a delayed ui_clear");
+    call("editor_mark", {{"marks", QJsonArray{}}});
+    check(e->markersAtLine(4) == 0, "an empty marks array clears the marks");
 
     return finish();
 }

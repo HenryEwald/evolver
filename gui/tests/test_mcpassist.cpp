@@ -52,13 +52,14 @@ UNIT_SUITE(assistTools)
         return out;
     };
     const QStringList names{"ui_snapshot", "ui_describe", "ui_highlight", "ui_callout", "ui_clear", "manual_lookup",
-                            "chat_wait", "chat_reply", "tutorial_state", "tutorial_note"};
+                            "chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
+                            "editor_get", "editor_outline", "editor_mark", "editor_reveal"};
     bool registered = true, headless = true;
     for (const auto &n : names) {
         registered &= tools.find(n) && tools.find(n)->toolset == "assist";
         headless &= run(none, n, {}).structured.value("error") == "requires an attached GUI session";
     }
-    u.check(registered && tools.listJson().size() == 10, "ten tools in the assist toolset");
+    u.check(registered && tools.listJson().size() == 14, "fourteen tools in the assist toolset");
     u.check(headless, "no host: every tool requires an attached GUI session");
     u.check(tools.find("ui_snapshot")->readOnly && tools.find("ui_describe")->readOnly && tools.find("manual_lookup")->readOnly
                 && !tools.find("ui_highlight")->readOnly, "read-only flags");
@@ -69,6 +70,23 @@ UNIT_SUITE(assistTools)
     u.check(run(tools, "tutorial_note", {{"kind", "help_used"}}).isError
                 && run(tools, "tutorial_note", {{"kind", "help_used"}}).summary.contains("no lesson"),
             "tutorial_note without a running lesson is refused");
+    // D-258 Task 18: a host without an Editor, then the argument checks.
+    u.check(run(tools, "editor_get", {}).isError && run(tools, "editor_get", {}).summary == "the Editor is not available"
+                && tools.find("editor_get")->readOnly && tools.find("editor_outline")->readOnly
+                && !tools.find("editor_mark")->readOnly && !tools.find("editor_reveal")->readOnly,
+            "editor tools without an Editor are refused; get and outline are read-only");
+    u.check(run(tools, "editor_get", {{"from", 0}}).summary.contains("from must")
+                && run(tools, "editor_get", {{"from", 5}, {"to", 2}}).summary.contains("from must")
+                && run(tools, "editor_get", {{"limit", 60001}}).summary.contains("limit"),
+            "editor_get refuses bad line ranges and limits");
+    u.check(run(tools, "editor_outline", {{"depth", 5}}).summary.contains("depth"), "editor_outline depth is 1 to 4");
+    QJsonArray tenMarks;
+    for (int i = 0; i < 10; ++i) tenMarks.append(QJsonObject{{"from", i + 1}, {"label", "x"}});
+    u.check(run(tools, "editor_mark", {}).summary.contains("at most 9") && run(tools, "editor_mark", {{"marks", tenMarks}}).summary.contains("at most 9")
+                && run(tools, "editor_mark", {{"marks", QJsonArray{QJsonObject{{"from", 3}, {"to", 2}, {"label", "x"}}}}}).summary.contains("from at least")
+                && run(tools, "editor_mark", {{"marks", QJsonArray{QJsonObject{{"from", 1}, {"label", QString(81, 'x')}}}}}).summary.contains("label"),
+            "editor_mark refuses missing or ten marks, reversed ranges and long labels");
+    u.check(run(tools, "editor_reveal", {}).summary.contains("at least 1"), "editor_reveal needs a line");
     ToolRegistry defaults;
     registerAssistTools(defaults, &fake);
     u.check(!defaults.find("ui_snapshot"), "the assist toolset is off unless the host enables it");

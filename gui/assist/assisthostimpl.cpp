@@ -1,6 +1,7 @@
 #include "assist/assisthostimpl.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
+#include "assist/editorassist.h"
 #include "actions.h"
 #include "help/controlhelp.h"
 #include "help/helpfilter.h"
@@ -16,6 +17,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QTextDocumentFragment>
+#include <QTimer>
 
 namespace Assist {
 namespace {
@@ -131,6 +133,31 @@ public:
     void clear(int afterMs) override
     {
         if (shell_.agentOverlay) shell_.agentOverlay->clear(afterMs);
+        // A later editor_mark cancels a delayed clear, as a later highlight
+        // cancels the overlay's.
+        const int generation = ++*markGeneration_;
+        if (afterMs <= 0) clearEditorMarks(shell_);
+        else QTimer::singleShot(afterMs, &shell_, [shell = &shell_, latest = std::weak_ptr<int>(markGeneration_), generation] {
+            if (auto g = latest.lock(); g && *g == generation) clearEditorMarks(*shell);
+        });
+    }
+
+    QJsonObject editorGet(const QString &path, int from, int to, int limit) override
+    {
+        return Assist::editorGet(shell_, path, from, to, limit);
+    }
+    QJsonObject editorOutline(const QString &path, int depth, int limit) override
+    {
+        return Assist::editorOutline(shell_, path, depth, limit);
+    }
+    QJsonObject editorMark(const QString &path, const QJsonArray &marks) override
+    {
+        ++*markGeneration_;
+        return Assist::editorMark(shell_, path, marks);
+    }
+    QJsonObject editorReveal(const QString &path, int line, int column) override
+    {
+        return Assist::editorReveal(shell_, path, line, column);
     }
 
     QJsonObject manual(const QString &query, int limit) override
@@ -203,6 +230,7 @@ private:
     Shell &shell_;
     Ide::ManualIndex manual_;
     bool manualLoaded_ = false;
+    std::shared_ptr<int> markGeneration_ = std::make_shared<int>(0);   // a delayed clear holds it weakly
 };
 
 } // namespace

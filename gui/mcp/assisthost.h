@@ -6,6 +6,7 @@
 // has none, and every assist tool then answers "requires an attached GUI
 // session". Everything here runs on the GUI thread and changes nothing but
 // the overlay.
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QStringList>
 
@@ -48,6 +49,28 @@ public:
         return false;
     }
     virtual QString lessonGuard(const QString &id) { Q_UNUSED(id); return {}; }
+    // D-258 Task 18: the Editor (gui/assist/editorassist.h has the replies).
+    // Each returns {error} when it refuses; the default host has no Editor.
+    virtual QJsonObject editorGet(const QString &path, int from, int to, int limit)
+    {
+        Q_UNUSED(path); Q_UNUSED(from); Q_UNUSED(to); Q_UNUSED(limit);
+        return {{"error", "the Editor is not available"}};
+    }
+    virtual QJsonObject editorOutline(const QString &path, int depth, int limit)
+    {
+        Q_UNUSED(path); Q_UNUSED(depth); Q_UNUSED(limit);
+        return {{"error", "the Editor is not available"}};
+    }
+    virtual QJsonObject editorMark(const QString &path, const QJsonArray &marks)
+    {
+        Q_UNUSED(path); Q_UNUSED(marks);
+        return {{"error", "the Editor is not available"}};
+    }
+    virtual QJsonObject editorReveal(const QString &path, int line, int column)
+    {
+        Q_UNUSED(path); Q_UNUSED(line); Q_UNUSED(column);
+        return {{"error", "the Editor is not available"}};
+    }
 };
 
 }

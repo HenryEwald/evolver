@@ -14,6 +14,7 @@ const QString NoGui = "requires an attached GUI session";
 ToolResult failure(const QString &why) { return {{{"error", why}}, why, {}, true}; }
 constexpr int SnapshotLimit = 200, DescribeLimit = 50, HighlightLimit = 20, ManualLimit = 4000;
 constexpr int DelayLimit = 600000, TitleLimit = 80, TextLimit = 600, ChatWaitLimit = 20, ChatWaitDefault = 15;
+constexpr int EditorTextLimit = 60000, EditorTextDefault = 20000, OutlineLimit = 400, MarkLimit = 9;
 
 QJsonObject stringArray(const QString &description)
 {
@@ -152,7 +153,7 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
 
     ToolSpec clear;
     clear.name = "ui_clear";
-    clear.description = "Remove every agent overlay ring and callout, now or after after_ms.";
+    clear.description = "Remove every agent overlay ring and callout and the Editor's agent marks, now or after after_ms.";
     clear.idempotent = true;
     clear.inputSchema = objectSchema({{"after_ms", afterProp()}}, {});
     clear.outputSchema = objectSchema({{"cleared", prop("boolean", {})}, {"after_ms", prop("integer", {})}}, {"cleared", "after_ms"});
@@ -262,6 +263,100 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
         if (!host->tutorialNote(a.value("kind").toString(), &why)) { reply(failure(why)); return; }
         const QString step = host->tutorialState().value("step").toObject().value("id").toString();
         reply({{{"recorded", true}, {"step", step}}, "Step " + step + " marked with help", {}, false});
+    });
+
+    // D-258 Task 18: Editor help (plan section 4.5). Lines are 1-based; path
+    // names an open document (default: the current one).
+    const auto pathProp = prop("string", "Open Editor document: path or file name (default: the current document)");
+    ToolSpec get;
+    get.name = "editor_get";
+    get.description = "Text of an open Editor document (whole or lines from..to), with path, unsaved flag, selection, caret "
+                      "and the open documents. Long text is cut at a line end; continue from next_from.";
+    get.readOnly = get.idempotent = true;
+    get.inputSchema = objectSchema({{"path", pathProp}, {"from", prop("integer", "First line (default 1)")},
+                                    {"to", prop("integer", "Last line (default: the last)")},
+                                    {"limit", prop("integer", "At most this many characters (1 to 60000, default 20000)")}}, {});
+    get.outputSchema = objectSchema({{"path", prop("string", {})}, {"name", prop("string", {})}, {"unsaved", prop("boolean", {})},
+                                     {"lines", prop("integer", {})}, {"from", prop("integer", {})}, {"to", prop("integer", {})},
+                                     {"text", prop("string", {})}, {"truncated", prop("boolean", {})},
+                                     {"selection", prop("object", {})}, {"caret", prop("object", {})},
+                                     {"documents", prop("array", {})}},
+                                    {"path", "name", "unsaved", "lines", "from", "to", "text", "truncated", "caret", "documents"});
+    add(tools, get, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+        const double from = a.value("from").toDouble(1), to = a.value("to").toDouble(0);
+        const double limit = a.value("limit").toDouble(EditorTextDefault);
+        if (from < 1 || to < 0 || (to > 0 && to < from)) { reply(failure("from must be at least 1 and to at least from")); return; }
+        if (limit < 1 || limit > EditorTextLimit) { reply(failure("limit must be 1 to 60000")); return; }
+        const QJsonObject r = host->editorGet(a.value("path").toString().trimmed(), int(from), int(to), int(limit));
+        if (r.contains("error")) { reply(failure(r.value("error").toString())); return; }
+        reply({r, QString("%1, lines %2-%3 of %4%5%6").arg(r.value("name").toString()).arg(r.value("from").toInt())
+                      .arg(r.value("to").toInt()).arg(r.value("lines").toInt())
+                      .arg(r.value("unsaved").toBool() ? ", unsaved" : "")
+                      .arg(r.value("truncated").toBool() ? QString("; truncated, next_from %1").arg(r.value("next_from").toInt()) : QString()),
+               {}, false});
+    });
+
+    ToolSpec outline;
+    outline.name = "editor_outline";
+    outline.description = "Outline of an open Editor document as the Outline panel shows it: declarations, element sections "
+                          "with counts and errors, then read and its procedures, each with its line range.";
+    outline.readOnly = outline.idempotent = true;
+    outline.inputSchema = objectSchema({{"path", pathProp}, {"depth", prop("integer", "Levels to return (1 to 4, default 2)")}}, {});
+    outline.outputSchema = objectSchema({{"path", prop("string", {})}, {"name", prop("string", {})}, {"shape", prop("string", {})},
+                                         {"nodes", prop("array", {})}, {"truncated", prop("boolean", {})}},
+                                        {"path", "name", "shape", "nodes", "truncated"});
+    add(tools, outline, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+        const double depth = a.value("depth").toDouble(2);
+        if (depth < 1 || depth > 4) { reply(failure("depth must be 1 to 4")); return; }
+        const QJsonObject r = host->editorOutline(a.value("path").toString().trimmed(), int(depth), OutlineLimit);
+        if (r.contains("error")) { reply(failure(r.value("error").toString())); return; }
+        reply({r, QString("%1 (%2): %3 top-level nodes%4").arg(r.value("name").toString(), r.value("shape").toString())
+                      .arg(r.value("nodes").toArray().size()).arg(r.value("truncated").toBool() ? ", truncated" : ""), {}, false});
+    });
+
+    ToolSpec mark;
+    mark.name = "editor_mark";
+    mark.description = "Mark line ranges of an open Editor document with numbered agent tags (1 to 9) whose label shows on "
+                       "hover, replacing the document's earlier marks; an empty marks array clears them. Changes no text.";
+    mark.idempotent = true;
+    auto marksProp = prop("array", "At most 9 marks {from, to, label}; to defaults to from, label at most 80 characters");
+    marksProp["items"] = objectSchema({{"from", prop("integer", {})}, {"to", prop("integer", {})}, {"label", prop("string", {})}},
+                                      {"from", "label"});
+    mark.inputSchema = objectSchema({{"path", pathProp}, {"marks", marksProp}}, {"marks"});
+    mark.outputSchema = objectSchema({{"path", prop("string", {})}, {"name", prop("string", {})}, {"marks", prop("array", {})}},
+                                     {"path", "name", "marks"});
+    add(tools, mark, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+        const QJsonArray marks = a.value("marks").toArray();
+        if (!a.value("marks").isArray() || marks.size() > MarkLimit) { reply(failure("marks must be an array of at most 9")); return; }
+        for (const auto &v : marks) {
+            const QJsonObject m = v.toObject();
+            const double from = m.value("from").toDouble(0), to = m.value("to").toDouble(from);
+            const QString label = m.value("label").toString();
+            if (from < 1 || to < from) { reply(failure("each mark needs from at least 1 and to at least from")); return; }
+            if (label.trimmed().isEmpty() || label.size() > TitleLimit) { reply(failure("each label must be 1 to 80 characters")); return; }
+        }
+        const QJsonObject r = host->editorMark(a.value("path").toString().trimmed(), marks);
+        if (r.contains("error")) { reply(failure(r.value("error").toString())); return; }
+        reply({r, marks.isEmpty() ? "Agent marks cleared in " + r.value("name").toString()
+                                  : QString("%1 marks in %2").arg(marks.size()).arg(r.value("name").toString()), {}, false});
+    });
+
+    ToolSpec reveal;
+    reveal.name = "editor_reveal";
+    reveal.description = "Show the Editor and scroll a line of a document into view with a ring, opening the file if needed. "
+                         "The caret and focus stay where the user left them.";
+    reveal.idempotent = true;
+    reveal.inputSchema = objectSchema({{"path", prop("string", "Document path or open file name (default: the current document)")},
+                                       {"line", prop("integer", "Line")}, {"column", prop("integer", "Column (default 1)")}}, {"line"});
+    reveal.outputSchema = objectSchema({{"path", prop("string", {})}, {"name", prop("string", {})}, {"line", prop("integer", {})},
+                                        {"column", prop("integer", {})}, {"visible", prop("boolean", {})}},
+                                       {"path", "name", "line", "column", "visible"});
+    add(tools, reveal, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+        const double line = a.value("line").toDouble(0), column = a.value("column").toDouble(1);
+        if (line < 1 || column < 1) { reply(failure("line and column must be at least 1")); return; }
+        const QJsonObject r = host->editorReveal(a.value("path").toString().trimmed(), int(line), int(column));
+        if (r.contains("error")) { reply(failure(r.value("error").toString())); return; }
+        reply({r, QString("%1 line %2 shown").arg(r.value("name").toString()).arg(int(line)), {}, false});
     });
 }
 }

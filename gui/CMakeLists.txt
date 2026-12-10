@@ -505,6 +505,8 @@ target_sources(evolver-gui-unit PRIVATE tests/test_chatqueue.cpp)
 target_sources(evolver-gui PRIVATE assist/chatpanel.cpp)
 # D-258 Task 16: route --verify-agent-chat (session_summary is in tools_issues.cpp).
 target_sources(evolver-gui PRIVATE verify_agentchat.cpp)
+# D-258 Task 18: Editor help (editor_get, editor_outline, editor_mark, editor_reveal).
+target_sources(evolver-gui PRIVATE assist/editorassist.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
