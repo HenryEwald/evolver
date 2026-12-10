@@ -160,8 +160,10 @@ orientation) makes an ordinary text edit that one Undo removes. Files keep
 their encoding and newline style byte for byte. Editor Undo/Redo is the
 document's own; it does not undo the simulation or the Design workspace.
 When the window is too narrow for the whole Editor ribbon, its last groups
-fold into one menu button each (Run, View); the menu holds the same
-commands. While no document is open, the buttons that act on one (Save, Undo,
+fold into one menu button each (Run, View). In a folded View menu,
+<strong>Math</strong> opens its mode choices as a submenu. Short windows
+hide the group captions to leave more room for the document.
+While no document is open, the buttons that act on one (Save, Undo,
 Find, Insert, Validate, Split and the like) are disabled and their tooltip
 says "no document".</p>
 <p id="author">This walkthrough writes the unit cube that
@@ -195,6 +197,9 @@ is a warning here too.</li>
 into the session. Then run iterations from the ribbon or type
 <code>g 10</code> in the console.</li>
 </ol>
+<p>Set a breakpoint with <kbd>F9</kbd> on a procedure line. When the engine
+stops at the breakpoint, <strong>Where am I</strong> prints the call stack
+in the Console. The Debug prompt stays open for Step, Continue, or Abort.</p>
 <p><strong>Apply and open Evolve</strong>, at the right of the document tabs,
 does the same Apply for a datafile and then shows Evolve once the engine
 holds this text. If the Apply fails or you choose another workspace while it
@@ -737,6 +742,17 @@ Save view, Visual style, Perspective, Grid, Section and Copy view image.</p>
 moment a tooltip names it, for example "edge 7 - boundary - copy 2". Hover
 uses the same pick as a click and is off while dragging, in Design,
 and without a model.</p>
+<p id="control-help">Every button, field and list that has an entry in the
+control help shows a one-line tooltip at once. Keep the pointer on it for
+0.8 seconds, press <kbd>F1</kbd> while it has focus, or right-click it and
+choose <strong>Help on this control</strong> to open its help card: what the
+control does, how it works, when to use it, its inputs, the engine command it
+sends and related controls. The card opens beside the control, never over it,
+and follows Appearance &gt; Interface motion. Its footer opens the manual page,
+copies the command and asks the connected agent about the control.
+<kbd>Esc</kbd> or a click elsewhere closes it. In the Editor's text,
+<kbd>F1</kbd> still opens the manual page for the keyword at the caret.
+Help &gt; Control help shows how much of the catalog is finished.</p>
 <h2 id="fluid-multiphase">Containers and multiple fluids</h2>
 <p>In Design, open Fluid and choose a tank, a fluid, and a fill height or
 fraction. Fill tank creates a liquid matching the interior below the rim.

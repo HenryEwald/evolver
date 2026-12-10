@@ -13,6 +13,7 @@
 #include "engine.h"
 #include "modeltree.h"
 #include "viewport.h"
+#include "help/helpfilter.h"
 #include <QAction>
 #include <QClipboard>
 #include <QComboBox>
@@ -198,6 +199,7 @@ void Shell::showModelTreeMenu(const QPoint &at)
     else if(group=="procedures") open(item->data(0,kindRole).toString()=="procedure"?
                                       QString("Call procedure..."):QString("Show in Source symbols"),"treeProcedure");
     else if(group=="views") open("Restore view","treeRestoreView");
+    if(controlHelp) controlHelp->addHelpItem(&menu,modelTree);   // D-258 Task 7
     menu.exec(modelTree->viewport()->mapToGlobal(at));
 }
 
@@ -337,6 +339,7 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
         });
         copy->setObjectName("contextCopyViewImage");
     }
+    if(controlHelp) controlHelp->addHelpItem(&menu,viewport);   // D-258 Task 7
     menu.exec(global);
 }
 

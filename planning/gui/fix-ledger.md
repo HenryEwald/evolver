@@ -204,3 +204,15 @@ copied here.
 - Workaround: Ctrl+Shift+O, Ctrl+P and the activity bar's Settings button
 - Session: D-258 Task 6
 - Status: open
+
+### FIX-015: regression route `qa-pairwise`: 23 of 262 cases fail before and after D-258 Task 7
+
+- Date: 2026-12-09
+- Build: `evolver-gui.exe` of D-258 Task 6 (3d71b8ea, in `bin/`) and of Task 7 (build-cad); same result
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-cad -Routes qa-pairwise` (off-desktop, twice), then `--verify-qa-pairwise` with the Task 6 `bin/evolver-gui.exe`, full matrix and `QA_PAIRWISE_CASES` subsets
+- Observed: the same 23 cases fail in every full run. PW-preferences-001 "Preferences > Theme > Light | FAIL enabled control did nothing visible", then 17 more Preferences > Theme > Light cases "(submenu did not open)"; PW-editor-001 "FAIL warning: QObject::connect(QsciScintilla, QWidget): unique connections require a pointer to member function of a QObject subclass" and PW-editor-047..049 `ribbon_editor_find` "enabled control did nothing visible"; PW-view-030 View > Standard views > Top "(submenu did not open)". Run alone, PW-view-030, PW-editor-001 and PW-editor-047 pass; the Theme > Light cases fail alone too
+- Expected: every case passes (`gui/verify_qapairwise.cpp`)
+- Workaround: none; compare the failure list against this entry
+- Session: D-258 Task 7
+- Status: open

@@ -16,6 +16,7 @@
 #include "fluid/seedsweeprunner.h"
 #include "actions.h"
 #include "help/coveragedialog.h"
+#include "help/helpfilter.h"
 #include "viewport.h"
 #include "snapshot.h"
 #include "engine.h"
@@ -1125,6 +1126,20 @@ void Shell::attachEngine(Engine *controller)
         buildAgentDock(*this);
         for(const auto &id:{"agent.dock","agent.stop","agent.pause","agent.revoke"})
             registryActions.insert(id,findChild<QAction *>(id));
+        // D-258 Task 7: control help on hover, F1 and the context menu. Ask
+        // agent shows the Agent dock until the chat (Task 14) takes the id.
+        controlHelp=new Help::HelpFilter(this);
+        controlHelp->workspace=[this] {
+            switch(workspace()) {
+            case Workspace::Design: return QString("design");
+            case Workspace::Editor: return QString("editor");
+            default: return QString("evolve");
+            }
+        };
+        controlHelp->onAskAgent=[this](const QString &) {
+            if(auto dock=findChild<QDockWidget *>("agentDock")) { dock->show(); dock->raise(); }
+        };
+        qApp->installEventFilter(controlHelp);
         auto preferences=menuBar()->addMenu("&Preferences");
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");

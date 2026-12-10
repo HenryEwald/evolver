@@ -871,7 +871,8 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   `editor.math_edit`). The mode and the last mode are saved as `ide/math`
   and `ide/math_last` in `QSettings("SurfaceEvolver","evolver-gui")`;
   with no saved mode the view starts in Preview. The drop-down arrow has its
-  own strip right of the label. A
+  own strip right of the label. Math opens as a submenu when View folds.
+  On short windows the Editor ribbon hides the group captions. A
   `--verify-*` route starts Off and never reads or writes them
   (`--verify-ide-math` uses its own INI file). AltGr+M types its letter.
   Preview typesets the header expressions (`formula:`, `function:`,
@@ -1356,10 +1357,10 @@ the subcommand prompt answered in both engines.
 Program dock and runs it in the simulation. An independent p1 engine reads
 the same file. The route sets a breakpoint on pp's second printf block, on
 the file line it finds in the text, and calls qq. It checks that both
-engines stop at the same Debug prompt and that Step, Continue and Abort give
+engines stop at the same Debug prompt and that Step, Continue, Abort and Where am I give
 identical output, then checks exprint, Unset all, the inactive breakpoint
-after a re-Run, and alice. whereami and the single unset are refused, and
-their failures are demonstrated. A fresh p1 CLI prints every line.
+after a re-Run, and alice. The single unset is refused and its engine error is
+demonstrated. A fresh p1 CLI prints the same command output.
 
 `--verify-memory-diagnostics DIR` (21ay) drives Advanced Analysis > Memory
 and profiling diagnostics. Each form and the command typed in an independent
@@ -1673,6 +1674,23 @@ Hover runs the same `pickAt` as a click, at most once per painted frame, and is
 off while dragging, in Author and Design, and without a snapshot. `pickAt`
 forms its matrices once per call; the route measures its median on the
 98304-facet fixture against the 8 ms budget (`--verify-model-tree`).
+
+Control help (D-258 Task 7, `help/helpfilter.cpp`, `help/helpcard.cpp`): an
+application event filter installed by `Shell` resolves a widget to a catalog
+entry by object name, then by its QAction's id (`action_<id>` menu items,
+ribbon default actions, `navigationId`), preferring the current workspace's
+entry when two share an object name. Buttons, fields, spin boxes, combo boxes
+and sliders with an entry show the entry's `short` as their tooltip (a
+disabled control keeps its own tooltip, the engine's reason) and open the help
+card after 800 ms of hover. F1 opens it for the focused widget or its nearest
+described parent, or for the highlighted menu item; the Editor's text keeps its
+own F1. Right click on such a control adds "Help on this control" (a line edit
+keeps its standard menu); the viewport and Model tree menus add it through
+`HelpFilter::addHelpItem`. The card is a frameless child of the control's
+window, placed with the coach's `Tutorial::placeCard` beside the control,
+fades (and slides in Full) by Interface motion, and has Open manual, Copy
+command, Report broken (shown once Task 10 connects it) and Ask agent (shows
+the Agent dock until the chat takes the id).
 
 ## FM4 containers and multiple fluids
 

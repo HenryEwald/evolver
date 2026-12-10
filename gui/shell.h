@@ -25,6 +25,7 @@ namespace Authoring { class EditorDocument; class DisposableValidation; struct F
 namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
+namespace Help { class HelpFilter; }
 class QStackedWidget;
 class ConsoleInput;
 class PlaceFluidPanel;
@@ -913,6 +914,8 @@ public:
     static QStringList elementContextTypes(const QString &id);
     QPointer<QMenu> contextMenu;   // the menu on screen, for evidence
     void installContextMenus();
+    // D-258 Task 7: short tooltip, hover card, F1 and "Help on this control".
+    Help::HelpFilter *controlHelp=nullptr;
 
     QDockWidget *historyDock=nullptr;
     QListWidget *historyList=nullptr;
