@@ -290,3 +290,27 @@ copied here.
 - Workaround: search the manual (Help > Manual, or `manual_lookup`) for the word.
 - Session: agent (D-258 Task 19)
 - Status: open
+
+### FIX-022: design.checks: the Design Checks dock stays visible in the Evolve workspace
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 22, branch agent-assist)
+- Kind: unusable
+- Tried: `--verify-agent-drive`: Design > Checks (through `ui_act`), then switch to Evolve (screenshot `history-agent.png`)
+- Observed: the dock "Checks" with "No issues: the design can generate." stays docked in the Evolve right column, under the Agent dock, and takes its height
+- Expected: Design-only docks hide outside Design, as Properties does (gui/AGENTS.md, Fluid modeler; `designChecksDock` is created in `gui/fluid/checkspanel.cpp`)
+- Workaround: close the dock with its X
+- Session: agent (D-258 Task 22)
+- Status: open
+
+### FIX-023: evolve.ribbon.run: the agent pointer does not go to the visible Run button
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 22, branch agent-assist)
+- Kind: unusable
+- Tried: `--verify-agent-drive` section 4: `ui_act` `{target: evolve.ribbon.run, action: trigger, value: {count: 10}}` in Evolve
+- Observed: `go 10` runs and History shows `[agent]`, but the agent pointer stays on the Evolve workspace tab: the entry's object `evolve.go` resolves to no visible widget, so the action runs from the registry without moving the pointer; the toolbar Run button (object `runAction`, entry `evolve.run`) has no command (see FIX-016)
+- Expected: before each operation the pointer moves to the control the user would use (plan section 4.4)
+- Workaround: none; History and the Console show the command
+- Session: agent (D-258 Task 22)
+- Status: open

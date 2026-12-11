@@ -156,3 +156,4 @@ control-help
 agent-overlay
 agent-chat
 editor-assist
+agent-drive

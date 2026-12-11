@@ -512,6 +512,8 @@ target_sources(evolver-gui PRIVATE assist/editorassist.cpp)
 target_sources(evolver-gui PRIVATE assist/editorexplain.cpp verify_editorassist.cpp)
 # D-258 Task 21: ui_act and the agent's ghost pointer.
 target_sources(evolver-gui PRIVATE assist/agentdrive.cpp assist/ghostpointer.cpp)
+# D-258 Task 22: route --verify-agent-drive.
+target_sources(evolver-gui PRIVATE verify_agentdrive.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)

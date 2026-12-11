@@ -22089,6 +22089,384 @@
       "since": "D-258"
     },
     {
+      "id": "design.commandDialogCancel",
+      "object": "commandDialogCancel",
+      "workspace": "design",
+      "title": "Cancel",
+      "short": "Close the open command without changing the design.",
+      "what": "Closes the open Design command dialog and drops its preview.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandDialogCancel",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "trigger",
+      "how": "Changes nothing in the design. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandDialogOk",
+      "object": "commandDialogOk",
+      "workspace": "design",
+      "title": "OK",
+      "short": "Commit the open command as one Design Undo step.",
+      "what": "Commits the open Design command (a new feature, a Move, a Rotate and the others) with the values in its fields.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandDialogOk",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "trigger",
+      "how": "Refused with the reason under the fields when a value is invalid. A commit is one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_width",
+      "object": "commandField_width",
+      "workspace": "design",
+      "title": "Width",
+      "short": "Width of a Box, Plate or Box tank; previews until OK.",
+      "what": "Width of a Box, Plate or Box tank, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_width",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "width",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_depth",
+      "object": "commandField_depth",
+      "workspace": "design",
+      "title": "Depth",
+      "short": "Depth of a Box, Plate or Box tank; previews until OK.",
+      "what": "Depth of a Box, Plate or Box tank, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_depth",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "depth",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_height",
+      "object": "commandField_height",
+      "workspace": "design",
+      "title": "Height",
+      "short": "Height of a Box, Cylinder, Rod or tank; previews until OK.",
+      "what": "Height of a Box, Cylinder, Rod or tank, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_height",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "height",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_thickness",
+      "object": "commandField_thickness",
+      "workspace": "design",
+      "title": "Thickness",
+      "short": "Thickness of a Plate; previews until OK.",
+      "what": "Thickness of a Plate, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_thickness",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "thickness",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_radius",
+      "object": "commandField_radius",
+      "workspace": "design",
+      "title": "Radius",
+      "short": "Radius of a round feature or tank; previews until OK.",
+      "what": "Radius of a round feature or tank, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_radius",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "radius",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_wall",
+      "object": "commandField_wall",
+      "workspace": "design",
+      "title": "Wall thickness",
+      "short": "Wall thickness of a tank; previews until OK.",
+      "what": "Wall thickness of a tank, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_wall",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "wall",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_degrees",
+      "object": "commandField_degrees",
+      "workspace": "design",
+      "title": "Angle (degrees)",
+      "short": "Rotate angle in degrees; previews until OK.",
+      "what": "Rotate angle in degrees, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_degrees",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "degrees",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_axis_x",
+      "object": "commandField_axis_x",
+      "workspace": "design",
+      "title": "Axis X",
+      "short": "X component of the Rotate axis; previews until OK.",
+      "what": "X component of the Rotate axis, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_axis_x",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "axis_x",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_axis_y",
+      "object": "commandField_axis_y",
+      "workspace": "design",
+      "title": "Axis Y",
+      "short": "Y component of the Rotate axis; previews until OK.",
+      "what": "Y component of the Rotate axis, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_axis_y",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "axis_y",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_axis_z",
+      "object": "commandField_axis_z",
+      "workspace": "design",
+      "title": "Axis Z",
+      "short": "Z component of the Rotate axis; previews until OK.",
+      "what": "Z component of the Rotate axis, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_axis_z",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "axis_z",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_dx",
+      "object": "commandField_dx",
+      "workspace": "design",
+      "title": "Move X",
+      "short": "Move distance along X; previews until OK.",
+      "what": "Move distance along X, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_dx",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "dx",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_dy",
+      "object": "commandField_dy",
+      "workspace": "design",
+      "title": "Move Y",
+      "short": "Move distance along Y; previews until OK.",
+      "what": "Move distance along Y, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_dy",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "dy",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_dz",
+      "object": "commandField_dz",
+      "workspace": "design",
+      "title": "Move Z",
+      "short": "Move distance along Z; previews until OK.",
+      "what": "Move distance along Z, a field of the open Design command dialog. The view previews the change while you type.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_dz",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "dz",
+          "meaning": "An expression in design units; it may use design parameters."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
       "id": "design.contact_angles",
       "object": "design.contact_angles",
       "workspace": "design",
