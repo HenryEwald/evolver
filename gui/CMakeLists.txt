@@ -293,7 +293,7 @@ target_sources(evolver-gui PRIVATE workspacebar.cpp workspacechrome.cpp workspac
 target_sources(evolver-gui PRIVATE handoff.cpp)
 target_sources(evolver-gui-unit PRIVATE handoff.cpp tests/test_handoff.cpp)
 # D-244 stage 6: announcements and the visual, DPI and keyboard route.
-target_sources(evolver-gui PRIVATE announce.cpp verify_workspacevisual.cpp)
+target_sources(evolver-gui PRIVATE announce.cpp energytrace.cpp verify_workspacevisual.cpp verify_visualoverhaul.cpp)
 # Guided tutorials (planning/gui/tutorial-preview/tutorial-system-plan.md):
 # lesson loader, session, tag placement, native player and its route.
 # Milestone 3: Editor exercises (tutorial/exercise*.cpp) and their route.

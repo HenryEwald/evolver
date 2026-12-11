@@ -68,7 +68,7 @@ bool MotionStyle::fills(const QWidget *w)
     if (!w) return false;
     if (w->property("workspaceButton").toBool() || w->property("railRow").toBool() || w->property("stripButton").toBool())
         return true;
-    return qobject_cast<const QToolButton *>(w) && w->parentWidget() && w->parentWidget()->objectName() == "evolveDrawer";
+    return qobject_cast<const QToolButton *>(w) && w->parentWidget() && w->parentWidget()->objectName() == "evolveDrawerHeader";
 }
 
 double MotionStyle::hoverLevel(const QWidget *w) { return w ? level(w, HoverKey) : 0; }

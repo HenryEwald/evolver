@@ -13,7 +13,9 @@
 #include "console/consoleinput.h"
 #include "ide/completionpopup.h"
 #include "viewport.h"
+#include "workspacechrome.h"
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -113,15 +115,18 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
     shell.activateWindow();
     wait([&] { QTest::qWait(50); input->setFocus(); return input->hasFocus(); },5000);
 
+    check(hint->isHidden() && !input->accessibleDescription().isEmpty(),"idle hint has no row and the input exposes Console tips");
+
     // ---- ghost completion -----------------------------------------------------
     type("equi");
     check(input->ghost()=="angulate","typing equi shows the gray ghost 'angulate'");
-    check(hint->text().contains("Tab"),"the hint says Tab accepts ("+hint->text()+")");
+    check(hint->isVisible() && hint->text().contains("Tab"),"the hint says Tab accepts ("+hint->text()+")");
     input->grab().save(QDir(directory).filePath("ghost.png"));
     QTest::keyClick(input,Qt::Key_Tab);
     check(input->text()=="equiangulate" && input->hasFocus(),"Tab accepts the ghost and keeps focus");
     check(hint->text().startsWith("equiangulate - "),"the hint describes the command ("+hint->text()+")");
     input->clear();
+    check(hint->isHidden(),"clearing the draft removes the contextual row");
     QTest::keyClick(input,Qt::Key_Tab);
     check(!input->hasFocus(),"Tab on an empty line still moves focus");
 
@@ -236,6 +241,25 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
               shell.statusBar()->currentMessage()=="console review note",
               "a control's status note survives the command it sent finishing ("+shell.statusBar()->currentMessage()+")");
         shell.statusBar()->clearMessage();
+    }
+
+    {
+        auto *chrome=shell.workspaceChrome;
+        chrome->openDrawer(shell.consoleDock);
+        type("print 556677");
+        const auto draft=input->text();
+        auto *bar=shell.transcript->verticalScrollBar();
+        bar->setValue(0);
+        const auto records=shell.historyRecords.size();
+        QTest::mouseClick(chrome->selector("history"),Qt::LeftButton);
+        QTest::qWait(100);
+        const bool showedHistory=shell.historyDock->isVisible();
+        QTest::mouseClick(chrome->selector("console"),Qt::LeftButton);
+        QTest::qWait(100);
+        check(showedHistory && input->isVisible() && input->text()==draft && bar->value()==0 &&
+              shell.historyRecords.size()==records,
+              "drawer selectors keep the Console draft, transcript scroll and history");
+        input->clear();
     }
 
     // ---- History: scroll-back and the row menu ------------------------------------

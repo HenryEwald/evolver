@@ -119,6 +119,7 @@ void Shell::buildWorkflow()
     });
 
     runCount=new QSpinBox(bar);
+    runCount->setAlignment(Qt::AlignRight);
     runCount->setObjectName("runCount");
     runCount->setRange(1,100000);
     runCount->setValue(10);
@@ -800,7 +801,12 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     if(at>=0) text.truncate(at);
     item->setText(text+"  - "+outcome+" at "+boundary);
     const int record=item->data(historyRecordRole).toInt();
-    if(record>=0&&record<historyRecords.size())historyRecords[record].outcome=outcome;
+    if(record>=0&&record<historyRecords.size()) {
+        auto &finished=historyRecords[record];
+        finished.outcome=outcome;
+        if(finished.origin=="Run" && finished.command.startsWith("go "))
+            showConsoleRunResult(finished.command,outcome,boundary);
+    }
     historyPending=-1;
     if(historyAtEnd()) historyList->scrollToBottom();
 }

@@ -140,7 +140,9 @@ QWidget *Shell::buildSweepPanel()
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);table->verticalHeader()->setDefaultSectionSize(26);
     const QStringList units{"swept units","1","text","model length^3","model length","model length","model length","model length","model length","model length","model energy","count","count","text","audit status","Euler characteristic","count","count","count","relative error"};
+    const auto numericColumn=[](int column) { return column!=2 && column!=13 && column!=14; };
     for(int c=0;c<20;++c) {
+        if(numericColumn(c)) table->horizontalHeaderItem(c)->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
         table->setColumnWidth(c,c==14?140:c==13||c==2?96:72);
         table->horizontalHeaderItem(c)->setToolTip(table->horizontalHeaderItem(c)->text()+" ["+units[c]+"]");
     }
@@ -155,6 +157,7 @@ QWidget *Shell::buildSweepPanel()
         else for(int c=0;c<5;++c)values.append("—");
         for(int c=0;c<values.size();++c) {
             auto item=new QTableWidgetItem(values[c]);item->setToolTip(values[c]);
+            if(numericColumn(c)) item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             if(r.seam) {
                 const auto tone=state=="valid"?tokens.finish:incompleteSeamState(state)?tokens.warning:tokens.error;
                 item->setForeground(tone);if(state!="valid"){auto tint=tone;tint.setAlpha(18);item->setBackground(tint);}

@@ -12,6 +12,8 @@
 #include "actions.h"
 #include "engine.h"
 #include "modeltree.h"
+#include "theme.h"
+#include <QStyledItemDelegate>
 #include "viewport.h"
 #include "help/helpfilter.h"
 #include <QAction>
@@ -55,6 +57,31 @@ QMenu *viewSubmenu(QMenuBar *bar,const QString &title)
 void Shell::renderModelTree()
 {
     if(!modelTree) return;
+    if(!modelTree->property("modelTreeStyled").toBool()) {
+        class TreeDelegate : public QStyledItemDelegate {
+        public:
+            using QStyledItemDelegate::QStyledItemDelegate;
+        protected:
+            void initStyleOption(QStyleOptionViewItem *option,const QModelIndex &index) const override
+            {
+                QStyledItemDelegate::initStyleOption(option,index);
+                if(index.column()==1 && index.siblingAtColumn(0).data(kindRole)=="model" &&
+                   option->text.contains(", ")) option->text=option->text.section(", ",0,0);
+                if(index.column()!=0) return;
+                const auto kind=index.data(kindRole).toString();
+                if(kind=="model" && option->text.startsWith("Model: ")) option->text.remove(0,7);
+                if(kind=="group" || kind=="model") option->font.setWeight(QFont::DemiBold);
+                const QString icon=kind=="model"?"file-text":kind=="body"?"box":QString();
+                if(!icon.isEmpty()) {
+                    const auto role=option->state & QStyle::State_Selected?QPalette::HighlightedText:QPalette::Text;
+                    option->icon=Theme::icon(icon,option->palette.color(role));
+                    option->features|=QStyleOptionViewItem::HasDecoration;
+                }
+            }
+        };
+        modelTree->setItemDelegate(new TreeDelegate(modelTree));
+        modelTree->setProperty("modelTreeStyled",true);
+    }
     REFRESH_PROBE("Shell::renderModelTree");
     const auto values=publishedValues();
     QVector<NamedView> views;
@@ -86,14 +113,18 @@ void Shell::renderModelTree()
                 item=new QTreeWidgetItem;
                 item->setData(0,keyRole,n.key);
                 if(parent) parent->insertChild(i,item); else modelTree->insertTopLevelItem(i,item);
+                if(n.key=="bodies" || n.key=="elements") item->setExpanded(true);
             } else if((parent?parent->indexOfChild(item):modelTree->indexOfTopLevelItem(item))!=i) {
                 const bool expanded=item->isExpanded();
                 if(parent) parent->insertChild(i,parent->takeChild(parent->indexOfChild(item)));
                 else modelTree->insertTopLevelItem(i,modelTree->takeTopLevelItem(modelTree->indexOfTopLevelItem(item)));
                 item->setExpanded(expanded);
             }
-            if(item->text(0)!=n.text) item->setText(0,n.text);
+            if(item->text(0)!=n.text) { item->setText(0,n.text); item->setToolTip(0,n.text); }
             if(item->text(1)!=n.value) { item->setText(1,n.value); item->setToolTip(1,n.value); }
+            bool numeric=false;
+            n.value.toDouble(&numeric);
+            item->setTextAlignment(1,(numeric || n.kind=="group"?Qt::AlignRight:Qt::AlignLeft) | Qt::AlignVCenter);
             item->setData(0,kindRole,n.kind);
             apply(item,n.children);
         }
@@ -115,9 +146,10 @@ void Shell::activateModelTreeItem(const QString &key)
     else if(group=="parameters" && !name.isEmpty()) {
         raiseDock(modelPanelDock); focus(findChild<QLineEdit *>("modelParameter_"+name));
     } else if(group=="bodies" && !name.isEmpty()) {
+        const auto body=name.section('/',0,0);
         raiseDock(modelPanelDock);
-        auto field=findChild<QLineEdit *>("modelBodyTarget_"+name);
-        if(!field || !field->isEnabled()) field=findChild<QLineEdit *>("modelBodyPressure_"+name);
+        auto field=findChild<QLineEdit *>("modelBodyTarget_"+body);
+        if(!field || !field->isEnabled()) field=findChild<QLineEdit *>("modelBodyPressure_"+body);
         focus(field);
     } else if((group=="constraints" || group=="boundaries") && !name.isEmpty()) {
         raiseDock(modelPanelDock);

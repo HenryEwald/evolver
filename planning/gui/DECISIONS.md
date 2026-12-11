@@ -6087,3 +6087,63 @@ builds a full index on the GUI thread when a large file has none (240 ms per
 letter), the minimap lexes the whole document on tab activation, and the
 outline rows cost 14-17 ms on arrival. Evidence:
 `planning/gui/validation/latency-section3/checks.txt`.
+
+## D-262 - One-row menu header, dock-title drawer selectors and the Inspector energy trace (2026-12-10)
+
+The approved visual overhaul
+([plan](ui-polish-preview/implementation-plan.md), reference
+`ui-polish-preview/evolver-approval.html`) with the final review's two
+corrections: native icons stay visible, and the Console has no permanent
+help row. Presentation only; `src/`, the engine, protocol v1, the dispatcher
+and the project format are unchanged.
+
+- **Header.** The workspace bar moves into the `QMenuBar`'s left corner after
+  the application icon; Agent and Search actions take the right corner. The
+  menus are the same `QMenu` objects in the same order (File, Model, Evolve,
+  Mesh, View, Analysis, Scripts, Window, Help, Design, Preferences, then Edit
+  once Design has opened). `MenuBarFit` measures the row from font metrics and
+  shrinks Search to its icon first; past that, QMenuBar's own extension
+  button holds the trailing menus. The live model's name moves to Evolve's
+  action row, and the engine and lesson chips to the status bar. The chip's
+  own dot is hidden there, because `engineStateDot` already marks the state.
+  This replaces D-244's separate workspace row; D-244's rule that no saved
+  dock or toolbar state can move the selector still holds, since the corner
+  widget belongs to the menu bar.
+- **Type and numbers.** Segoe UI with tabular digits on Windows, set once in
+  `main.cpp`. Numeric labels and table cells are right-aligned;
+  `Responsive::alignNumericInput` right-aligns a field only while it holds a
+  literal, because the same fields accept expressions. The Editor's
+  monospace font is unchanged.
+- **Drawer and panels.** The Console and History selectors and the drawer
+  collapse control move from the `evolveDrawer` strip into the title of the
+  open drawer dock (`DockTitle::setLeadingWidget`). The widgets are moved,
+  not rebuilt, so drafts, transcript, scroll and selection survive a switch.
+  The open panel's title gets a collapse control; the Model tree gets a local
+  collapse and reopen control (also Window > Collapse model tree). Float,
+  Dock back and Close keep their own meaning. The Model tree's Value column
+  prefers 122 px (or a width the user drags), capped at one third of the
+  tree viewport to leave room for the names.
+- **Console hint.** The idle shortcut sentence is gone. The hint label shows
+  only contextual text (completion, lint, description) and is hidden when
+  empty. The same guidance is the input's tooltip and accessible description,
+  and Help > Console tips and `help console` are unchanged.
+- **Console Run result.** A successful toolbar Run at READY_MAIN shows its
+  command, exact published area, energy and scale, and completion boundary.
+  Full command output reveals the same transcript widget. A reader with a
+  selection or scrolled back stays in the transcript. New output brings it
+  forward. The summary does not infer an iteration count from the command.
+- **Energy trace** (`gui/energytrace.*`). Samples come only from published
+  `READY_MAIN` states: exact `total_energy` strings, keyed by state revision;
+  duplicate or older revisions are dropped; a new state generation clears the
+  trace; a change in `counts` marks a segment break. The axis is "Published
+  boundary samples", not iterations: `liveProgress` frames are not plotted,
+  because the plan forbids assuming a frame per iteration and provisional
+  points would need their own identity. 128 samples are kept (the baseline
+  and the newest 127). Plotting uses a scaled double; labels keep the exact
+  string.
+
+Discrepancies from the mockup, accepted: the trace is per published sample
+(one point per completed command), not a per-iteration curve; captures use
+the live default camera instead of an isometric override. Gate: `--verify-visual-overhaul` (route
+`visual-overhaul`), plus the extended `--verify-console`. Evidence:
+`planning/gui/validation/visual-overhaul/checks.txt`.

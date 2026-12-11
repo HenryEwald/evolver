@@ -1,0 +1,10 @@
+Surface Evolver 2.70a Windows package
+Qt 6.8.3, MinGW-w64 GCC 13.1.0, TDM-GCC 10.3, Inno Setup 6.7.3
+GUI build-gui-main, engine and CLI build-native-270, OCCT disabled
+installer bytes 36264960
+installer sha256 5f8f466a569d65e78344853562a0bf54bf45815ae97eb0504be885d71986377a
+staged files 204, staged bytes 109267431
+gui sha256 380e58ccca67116d4d20f35aca5c3c81610aec020ed6cdca522e8df416366152
+engine sha256 da0fdbeed62466144fd629d225541299ec9a66438469cc78d9067ba2133fc9ff
+cli sha256 6d469569abebbc92a709688f6a7a7df5dc8f1646e250d1557df4c2f14e6fbcc0
+Manifest verified against the staged files. The staged GUI matched bin/evolver-gui.exe with cmp. The scratch copy passed all 23 package checks with Windows-only PATH and EVOLVERPATH unset. The installer was built, and package testing ran from the staged files.

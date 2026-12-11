@@ -11,18 +11,30 @@
 DockTitle::DockTitle(QDockWidget *dock,const QString &icon) : QWidget(dock)
 {
     setObjectName("dockTitle");
-    auto row=new QHBoxLayout(this);row->setContentsMargins(6,2,2,2);row->setSpacing(4);
-    auto picture=new QLabel(this);picture->setProperty("themeIcon",icon);
+    row=new QHBoxLayout(this);row->setContentsMargins(6,2,2,2);row->setSpacing(4);
+    caption=new QWidget(this);
+    auto heading=new QHBoxLayout(caption);
+    heading->setContentsMargins(0,0,0,0);
+    auto picture=new QLabel(caption);picture->setProperty("themeIcon",icon);
     picture->setPixmap(Theme::icon(icon).pixmap(16,16));picture->setAttribute(Qt::WA_TransparentForMouseEvents);
-    row->addWidget(picture);
-    auto caption=new QLabel(dock->toolTip(),this);caption->setObjectName(dock->objectName()+"Caption");
-    caption->setMinimumWidth(0);caption->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);caption->setToolTip(dock->toolTip());
-    caption->setAttribute(Qt::WA_TransparentForMouseEvents);row->addWidget(caption,1);
+    heading->addWidget(picture);
+    auto label=new QLabel(dock->toolTip(),caption);label->setObjectName(dock->objectName()+"Caption");
+    label->setMinimumWidth(0);label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);label->setToolTip(dock->toolTip());
+    caption->setAttribute(Qt::WA_TransparentForMouseEvents);heading->addWidget(label,1);
+    row->addWidget(caption,1);
     for(bool floating:{true,false}) {
         auto a=new QAction(floating?"Float panel":"Close panel",this);
         Theme::themed(a,floating?"copy":"x");
         a->setToolTip(a->text());
-        auto b=new QToolButton(this);b->setDefaultAction(a);b->setAccessibleName(a->text());row->addWidget(b);
+        auto b=addControl(a,floating?"dockFloat":"dockClose");
+        if(floating) {
+            floatButton=b;
+            connect(dock,&QDockWidget::topLevelChanged,a,[a,b](bool detached) {
+                a->setText(detached?"Dock back":"Float panel");
+                a->setToolTip(a->text());
+                b->setAccessibleName(a->text());
+            });
+        } else closeButton=b;
         connect(a,&QAction::triggered,dock,[dock,floating]{
             if(!floating){dock->close();return;}
             const bool docking=dock->isFloating();
@@ -33,6 +45,41 @@ DockTitle::DockTitle(QDockWidget *dock,const QString &icon) : QWidget(dock)
             if(docking)QTimer::singleShot(0,dock,[dock]{if(!dock->isFloating()&&dock->isVisible())dock->raise();});
         });
     }
+}
+
+QToolButton *DockTitle::addControl(QAction *action,const QString &name)
+{
+    auto button=new QToolButton(this);
+    button->setObjectName(name);
+    button->setDefaultAction(action);
+    button->setAccessibleName(action->text());
+    button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::TabFocus);
+    row->addWidget(button);
+    return button;
+}
+
+void DockTitle::setLeadingWidget(QWidget *widget)
+{
+    if(leading==widget) return;
+    if(leading) row->removeWidget(leading);
+    leading=widget;
+    if(leading) row->insertWidget(0,leading,1);
+    syncTitle();
+}
+
+void DockTitle::setCompact(bool shown)
+{
+    compact=shown;
+    syncTitle();
+}
+
+void DockTitle::syncTitle()
+{
+    caption->setVisible(!compact && !leading);
+    floatButton->setVisible(!compact);
+    closeButton->setVisible(!compact);
 }
 
 void DockTitle::install(QDockWidget *dock)

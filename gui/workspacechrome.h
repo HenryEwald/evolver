@@ -91,6 +91,8 @@ private:
     bool isParked(QDockWidget *dock) const;
     void schedule();
     void refresh();
+    void positionDrawerHeader();
+    void setTreeCollapsed(bool collapsed);
     void fitRail();
     // On a short window or screen (Responsive::shortWindow, the threshold of
     // Design's compact ribbon) the rail's rows and margins tighten, so Evolve
@@ -113,8 +115,12 @@ private:
     Shell &shell;
     QWidget *railFrame=nullptr;
     QScrollArea *secondary=nullptr;
-    QToolBar *drawerBar=nullptr;
-    QToolButton *panelToggle=nullptr, *drawerToggle=nullptr;
+    QToolBar *drawerBar=nullptr, *drawerHost=nullptr;
+    class DockTitle *drawerTitle=nullptr;
+    QToolButton *drawerToggle=nullptr, *treeToggle=nullptr;
+    QAction *panelAction=nullptr, *treeAction=nullptr;
+    int treeWidth=230;
+    bool treeCollapsed=false;
     QList<class QAction *> stripActions;
     QHash<QString,QAbstractButton *> rows;
     QHash<QDockWidget *,quint64> openedAt;

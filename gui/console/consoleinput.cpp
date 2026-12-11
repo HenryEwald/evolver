@@ -294,7 +294,11 @@ void TranscriptHighlighter::highlightBlock(const QString &text)
     case Console::LineKind::Warning:
         format.setForeground(tokens.warning); break;
     case Console::LineKind::Note:
-        format.setForeground(tokens.mutedText); break;
+        if(text.startsWith("[execution ") && text.contains(" completed: ok at ")) {
+            format.setForeground(tokens.finish);
+            format.setFontWeight(QFont::DemiBold);
+        } else format.setForeground(tokens.mutedText);
+        break;
     case Console::LineKind::Assistant:
         format.setForeground(tokens.accent); format.setFontWeight(QFont::Bold);
         if(text.startsWith("[AI help -")) setCurrentBlockState(1);

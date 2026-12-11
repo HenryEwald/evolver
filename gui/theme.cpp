@@ -71,7 +71,7 @@ public:
         if (!b->property("role").toString().isEmpty()) return false;
         if (b->property("workspaceButton").toBool()) return true;
         const auto bar = qobject_cast<const QToolBar *>(b->parentWidget());
-        return bar && bar->objectName() == QLatin1String("evolveDrawer");
+        return bar && bar->objectName() == QLatin1String("evolveDrawerHeader");
     }
     void focusChanged(QWidget *, QWidget *now)
     {
@@ -328,6 +328,11 @@ void Theme::apply(QApplication &app)
     app.setStyleSheet(QString(
         "QToolTip { color: %1; background: %2; border: 1px solid %3; }"
         "QWidget#dockTitle { background: %2; }"
+        "QToolButton[inspectorSection=\"true\"] { text-align: left; font-weight: 600; background: %2; padding: 3px; }"
+        "QWidget#inspectorEnergyTrace { background: %2; border-radius: 4px; }"
+        "QTreeWidget#modelTree::item { padding: 2px 3px; }"
+        "QWidget#shellHeader { background: %2; }"
+        "QToolButton#ribbonSearch { background: %2; border: 1px solid %3; border-radius: 4px; }"
         "QToolButton { border-radius: 4px; padding: 4px; }"
         "QToolButton:hover { background: %3; }"
         "QToolButton:checked { background: %3; }"
@@ -356,9 +361,12 @@ void Theme::apply(QApplication &app)
         "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:hover { color: %1; background: transparent; }"
         "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:checked { color: %1; background: %11; }"
         "QWidget#workspaceBar QToolButton[workspaceButton=\"true\"]:focus { border: 1px solid %5; }"
-        "QWidget#workspaceBar QLabel[mutedText=\"true\"] { color: %4; }"
-        "QWidget#workspaceBar QLabel#workspaceLiveModel { border: 1px solid transparent; border-radius: 3px; padding: 0px 2px; }"
-        "QWidget#workspaceBar QLabel#workspaceLiveModel:focus { border-color: %5; }"
+        "QWidget#workspaceLiveModelRow QLabel[mutedText=\"true\"] { color: %4; }"
+        "QLabel#workspaceLiveModel { border: 1px solid transparent; border-radius: 3px; padding: 0px 2px; }"
+        "QLabel#workspaceLiveModel:focus { border-color: %5; }"
+        "QFrame#consoleRunSummary { background: %7; border: 1px solid %3; border-radius: 4px; }"
+        "QLabel#commandLabel, QLabel#consoleRunCommand { color: %5; }"
+        "QLabel#consoleRunOutcome { color: %6; font-weight: 600; }"
         // D-244: Evolve's panel rail and its Console/History strip. Selected
         // is a fill with an accent edge; keyboard focus is an accent border.
         "QFrame#evolvePanelRail { background: %7; border-left: 1px solid %3; }"
@@ -370,11 +378,11 @@ void Theme::apply(QApplication &app)
         "QPushButton[railRow=\"true\"]:checked { background: %11; border-left-color: %5; }"
         "QPushButton[railRow=\"true\"]:focus { border-color: %5; }"
         "QPushButton[railRow=\"true\"]:disabled { color: %4; }"
-        "QToolBar#evolveDrawer { background: %7; border-top: 1px solid %3; spacing: 4px; padding: 1px 4px; }"
-        "QToolBar#evolveDrawer QToolButton { padding: 3px 8px; color: %1; border: 1px solid transparent; border-top: 2px solid transparent; }"
-        "QToolBar#evolveDrawer QToolButton:hover { background: transparent; }"
-        "QToolBar#evolveDrawer QToolButton:checked { background: %11; border-top-color: %5; }"
-        "QToolBar#evolveDrawer QToolButton:focus { border-color: %5; }")
+        "QToolBar#evolveDrawerHeader { background: %7; border-top: 1px solid %3; spacing: 4px; padding: 1px 4px; }"
+        "QToolBar#evolveDrawerHeader QToolButton { padding: 3px 8px; color: %1; border: 1px solid transparent; border-top: 2px solid transparent; }"
+        "QToolBar#evolveDrawerHeader QToolButton:hover { background: transparent; }"
+        "QToolBar#evolveDrawerHeader QToolButton:checked { background: %11; border-top-color: %5; }"
+        "QToolBar#evolveDrawerHeader QToolButton:focus { border-color: %5; }")
         .arg(t.text.name()).arg(t.raised.name()).arg(t.border.name()).arg(t.mutedText.name())
         .arg(t.accent.name()).arg(t.finish.name()).arg(t.panel.name())
         .arg(t.mutedText.red()).arg(t.mutedText.green()).arg(t.mutedText.blue()).arg(selectedFill(current()).name())+
@@ -394,7 +402,7 @@ void Theme::apply(QApplication &app)
         // control's resting mark is hidden; at rest these rules never match.
         QString("QWidget#workspaceBar QToolButton[workspaceButton=\"true\"][motionTransit=\"true\"]:checked { background: transparent; }"
         "QPushButton[railRow=\"true\"][motionTransit=\"true\"]:checked { border-left-color: transparent; }"
-        "QToolBar#evolveDrawer QToolButton[motionTransit=\"true\"]:checked { border-top-color: transparent; }"
+        "QToolBar#evolveDrawerHeader QToolButton[motionTransit=\"true\"]:checked { border-top-color: transparent; }"
         "QTabBar#designRibbonTabs[motionTransit=\"true\"]::tab:selected { border-bottom-color: transparent; }"
         "QTabBar#designRibbonTabs[motionTransit=\"true\"][hasSketchTab=\"true\"]::tab:last:selected { border-bottom-color: transparent; }"));
     // Icons are rasterized with the current text colour; replace them on a live switch.

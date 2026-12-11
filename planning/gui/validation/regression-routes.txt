@@ -155,3 +155,4 @@ ui-sweep
 control-help
 agent-overlay
 agent-chat
+visual-overhaul

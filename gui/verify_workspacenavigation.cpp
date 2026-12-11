@@ -432,14 +432,17 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         }
         check(each,"one click on each rail row opens that panel and replaces the open one"+(misses.isEmpty()?QString():" (missed "+misses.join(", ")+")"));
         check(still,"the rail's rows keep their window coordinates while panels change");
-        auto panelToggle=shell.findChild<QToolButton *>("panelCollapse");
+        auto panelToggle=[&]() -> QToolButton * {
+            auto active=chrome->activePanel();
+            return active?active->findChild<QToolButton *>("panelCollapse"):nullptr;
+        };
         auto drawerToggle=shell.findChild<QToolButton *>("drawerCollapse");
         {
             // From a collapsed panel area and a collapsed drawer, one click
             // opens each primary panel and either drawer pane.
             QStringList missed;
             for(const auto &name : WorkspaceChrome::primaryPanels()) {
-                if(!chrome->panelCollapsed()) click(panelToggle);
+                if(!chrome->panelCollapsed()) click(panelToggle());
                 const bool collapsed=chrome->panelCollapsed();
                 if(!collapsed || !click(row(name)) || dockedOpen(panels)!=QStringList{name}) missed<<name;
             }
@@ -454,10 +457,14 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         // drawer, History.
         click(row("mesh"));
         Verify::captureWindow(&shell,out,"evolve-rail-mesh");
-        check(click(panelToggle) && chrome->panelCollapsed() && dockedOpen(panels).isEmpty() && row("mesh")->isVisible() && !row("mesh")->isChecked(),
+        check(click(panelToggle()) && chrome->panelCollapsed() && dockedOpen(panels).isEmpty() && row("mesh")->isVisible() && !row("mesh")->isChecked(),
               "Collapse panel hides the panel and leaves the rail's selectors");
         const int wideViewport=shell.viewport->width();
-        check(panelToggle && panelToggle->text()=="Show panel","the collapse control now reads Show panel");
+        auto drawerMenu=shell.findChild<QMenu *>("windowDrawerMenu");
+        const auto drawerActions=drawerMenu?drawerMenu->actions():QList<QAction *>{};
+        const auto showPanel=std::find_if(drawerActions.cbegin(),drawerActions.cend(),
+            [](QAction *action) { return action->text()=="Show panel"; });
+        check(showPanel!=drawerActions.cend(),"Window > Drawer offers Show panel");
         check(click(row("inspector")) && dockNamed("inspector")->isVisible() && dockedOpen(panels)==QStringList{"inspector"},
               "after collapse, one click on Inspector opens it");
         log<<"MEASURED viewport width collapsed "<<wideViewport<<" with Inspector "<<shell.viewport->width()<<'\n';
@@ -468,10 +475,14 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
               "after collapse, one click on History opens it");
         check(click(row("console")) && dockNamed("console")->isVisible() && dockNamed("history")->isHidden(),
               "one click on Console replaces History");
-        // Show panel brings back the panel that was collapsed.
+        // The local button disappears with the panel. Window > Drawer
+        // retains the action that restores the last open panel.
         click(row("evolution"));
-        click(panelToggle);
-        check(click(panelToggle) && dockedOpen(panels)==QStringList{"evolution"},"Show panel reopens the collapsed Evolution panel");
+        click(panelToggle());
+        const bool canShow=showPanel!=drawerActions.cend() && (*showPanel)->text()=="Show panel";
+        if(canShow) (*showPanel)->trigger();
+        QTest::qWait(150);
+        check(canShow && dockedOpen(panels)==QStringList{"evolution"},"Show panel reopens the collapsed Evolution panel");
         // Ctrl+L opens Console and puts the caret in its input, from a
         // collapsed drawer.
         click(drawerToggle);

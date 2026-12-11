@@ -9,6 +9,7 @@
 class QScrollArea;
 class QWidget;
 class QLabel;
+class QLineEdit;
 
 // D-211 / VA-02, VA-07, VA-08, VA-10, VA-12: panels fit the dock width.
 namespace Responsive {
@@ -52,6 +53,9 @@ private:
 void tame(QWidget *page, QWidget *widthSource);
 // Compact a long exact label; retain full tooltip, selection and Copy value.
 void exactText(QLabel *label, const QString &text);
+// These fields accept either a single number or an expression. Keep literal
+// values aligned while leaving expressions aligned like other source text.
+void alignNumericInput(QLineEdit *field);
 // Pixels by which the page is wider than the visible viewport (0 = fits).
 int overflow(const QScrollArea *scroll);
 // D-244 / QA-023: chrome goes compact on a window, or a screen, shorter than

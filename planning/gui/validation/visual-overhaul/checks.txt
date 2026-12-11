@@ -1,0 +1,91 @@
+Visual overhaul (D-262), 2026-12-10
+Native Windows Qt 6.8.3 / MinGW-w64 GCC 13.1.0 with the real 2.70a engine.
+Baseline executable: build-gui-main/evolver-gui-before-visual.exe.
+
+First regression matrix (25 routes)
+Passed: visual-overhaul 64/64, model-tree 61/61, evolution 97/97,
+live-geometry 32/32, ide-port-chrome 171/171, control-help 49/49,
+agent-chat 23/23, agent-overlay 61/61, tutorial 61/61, usability 69/69,
+qa-forms 11/11, shell 25/25, design-start 17/17.
+12 routes reported failures. GDB reproduced an access violation in
+Shell::renderState()::Rows::~Rows() when a disappearing Inspector section
+destroyed its child widgets. Guarded pointers let Qt ownership clear the
+leftover row references. Drawer animation retargets after moving the toolbar
+to its new title. Contextual hint visibility changes retain the reader's
+scroll position. Agent checks follow the tooltip and accessible status.
+
+After those fixes, before the Console mockup follow-up
+workflow 66/66, numeric-settings 218/218, fluid-results 206/206,
+fluid-sweep 49/49, agent 45/45, ide-port-physical-settings 28/28,
+ide-port-evolution-settings 16/16, console 61/61. Motion passed the drawer
+travel, retarget and Ctrl+End checks. Its long-command busy-line assertion
+failed on both executables (baseline 45/46 at 2 ms, updated 45/46 at 3 ms).
+
+Baseline comparisons
+- Design layout: baseline 162/170, updated 163/170. Both failed the 1366 and
+  1600 ribbon-collapse assertions, three Browser sizing assertions, and the
+  1.5 and 2 scale runs. The baseline also failed 911x512 with Console open.
+- Visual styles: both 232/234. The checked-in Design ribbon reference lacks
+  DPR 1.5 dark and light images.
+- Workspace navigation: the baseline completed 43 assertions before the
+  same fast-fail process exit as the first updated run.
+- Workspace visual: baseline 208/214 with Ctrl+L and keyboard-focus failures.
+  The first updated matrix had 229/231 with the Ctrl+L focus assertion failing
+  twice. Child-route counts varied with early termination.
+- Visual fixes: baseline 509/511 with form-level scrolling in narrow Analysis
+  and Display. The first updated comparison also exposed row height being
+  used as a proxy for wrapping and a check for the removed inline Search
+  shortcut. The follow-up checks wrapping at the caption width and verifies
+  the active Search shortcut and tooltip.
+
+Mockup and parity audit
+- Header, toolbar, rail, panel titles and one-dot engine status match the
+  approved arrangement where practical. Qt supplies the native menu overflow.
+  Controls keep the extra Float, Dock back and Close behavior.
+- The Console adds the command prompt glyph and the successful toolbar Run
+  result, with exact area, energy and scale strings. Full command output
+  opens the original selectable transcript. The result shows the execution
+  boundary. The mockup's iteration count would require a verified final
+  counter, so the requested count remains in the command echo. The idle
+  help row is hidden. History uses the existing replayable list with each
+  command, origin and outcome rather than the mockup's three columns.
+- Inspector leads with energy and residual. Engine text is in Engine details.
+  The trace plots published samples with the exact baseline and latest value.
+  The viewport retains the loaded camera and the existing HUD. The mockup
+  uses an isometric badge, an iteration axis and a percent-change label.
+- Editor and Design retain their workspace structures. Reviewed Editor
+  Inspector and Scintilla typography in the native captures and source.
+  Scintilla explicitly uses Cascadia Mono or Consolas for source and margins.
+  Editor Inspector's existing rich-text rows include tuples, source and
+  references. Numeric Editor routes exercised physical and evolutionary
+  settings. Design setup, Study sweep and Results were exercised through
+  design-layout, fluid-sweep and fluid-results.
+- Compared the toolbar and menu identities against the pre-change source and
+  the representative runtime checks. The action registry is byte-identical.
+  An exhaustive before-and-after inventory of dynamic actions and mnemonics
+  was unavailable. The workflow, Console, layout, and workspace gates cover
+  the principal launch, shortcut, selection and dispatch paths.
+
+Final mockup follow-up
+- Visual overhaul passed 68/68 at DPR 1 and 68/68 at DPR 2 from bin/evolver-gui.exe.
+  The DPR 2 run used settings copied from the baseline motion route, including
+  its saved Qt Design layout. The workspace-navigation gate also checks a
+  synthetic older all-tabs layout.
+- Captures: build-gui-main/approval-dpr-{1,2}/. Reviewed the post-Run dark
+  capture, the 820x540 light capture, and the Editor and Design captures.
+  The prompt glyph, exact summary, disclosure, disabled Stop glyphs and single
+  engine dot are visible. The narrow trace and lower Inspector rows scroll.
+- The first Console comparison left the transcript at scroll position 19/33
+  after switching workspaces. The summary correctly preserved the reader's
+  position. The final live-tail test scrolls to the end before Run and exercises
+  disclosure, including byte equality of the original transcript text.
+- Layout 13/13, workflow 66/66 and Console 61/61 after the Console follow-up.
+  Motion 45/46 and visual-fixes 509/511 retain the baseline failures above.
+- CTest gui-unit passed in 475.82 seconds. 399 suites, 11868 checks, 0 failed.
+- Rebuilt and copied evolver-gui.exe, evolver-gui-unit.exe and evolver-mcp.exe
+  to bin/. All three copies matched the build outputs with cmp.
+- Workspace navigation 180/180 after the gate was updated to reopen Evolution
+  through Window > Drawer > Show panel.
+- The 2.70a installer was staged. The scratch deployment passed 23/23 with
+  Windows-only PATH and no EVOLVERPATH. Manifest and bin GUI verified.
+  See package.txt for hashes.

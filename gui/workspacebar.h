@@ -1,8 +1,5 @@
 #pragma once
-// D-244: the fixed workspace bar under the native menu bar. Three labelled
-// buttons in the order Evolve, Editor, Design, and the live model's name at
-// the opposite end. It is part of the main window's menu widget, so no saved
-// dock or toolbar state can move, hide or reorder it.
+// The workspace selector occupies the left corner of the shared menu bar.
 #include <QLabel>
 #include <QWidget>
 #include <functional>
@@ -43,6 +40,7 @@ public:
     void setLiveModel(const QString &name,const QString &detail);
     QToolButton *button(int index) const;
     ElidedLabel *liveModel() const { return model; }
+    QWidget *liveModelWidget() const { return modelRow; }
     // D-252 S1: the pill that slides between the buttons on a change.
     SelectionIndicator *indicator() const { return pill; }
     // D-251: the open lesson's chip ("<title> · n/m" with a progress ring),
@@ -56,6 +54,7 @@ protected:
 private:
     void fitButtons();
     QToolButton *buttons[3]={};
+    QWidget *modelRow=nullptr;
     QLabel *caption=nullptr;
     QToolButton *chip=nullptr;
     ElidedLabel *model=nullptr;

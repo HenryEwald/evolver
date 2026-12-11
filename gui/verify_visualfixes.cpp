@@ -97,7 +97,8 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
                     if (auto item = form->itemAt(row, QFormLayout::LabelRole))
                         if (auto label = qobject_cast<QLabel *>(item->widget()); label && label->isVisible() && !label->text().contains(QChar(10))
                             && label->fontMetrics().horizontalAdvance(label->text()) + 2 <= Responsive::LabelMax
-                            && label->height() >= 3 * label->fontMetrics().lineSpacing() / 2)
+                            && label->wordWrap()
+                            && label->heightForWidth(label->width()) >= 3 * label->fontMetrics().lineSpacing() / 2)
                             wrapped << QString("%1 (%2x%3)").arg(label->text()).arg(label->width()).arg(label->height());
         check(page && wrapped.isEmpty(), name + " short form captions stay on one line" + (wrapped.isEmpty() ? QString() : ": " + wrapped.join(", ")));
     };
@@ -676,10 +677,9 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     }
     setTheme(1);
     log << "BLOCK VF-22\n";
-    // QA-019: below the width where every menu and the full search fit, the
-    // search drops its hint by design; VF-22 measures the full button at 1280 px
-    // (VF-21 left the window at 1000 px).
-    resizeTo(QSize(1280,800));
+    // D-262: the header button shows the caption at desktop widths. The
+    // shortcut stays in the tooltip and on the original action.
+    resizeTo(QSize(1600,900));
     class SearchPlacement : public QObject {
         bool eventFilter(QObject *object,QEvent *event) override {
             if(event->type()==QEvent::Show&&object->objectName()=="actionSearch")
@@ -691,10 +691,11 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     for(int scheme:{1,2})for(int workspace:{0,2}) {
         mode->setCurrentIndex(workspace);setTheme(scheme);QTest::qWait(100);
         auto search=shell.findChild<QToolButton *>("ribbonSearch");
-        auto text=shell.findChild<QLabel *>("ribbonSearchText"),hint=shell.findChild<QLabel *>("ribbonSearchHint");
+        auto shortcut=shell.findChild<QAction *>("actionSearchAction");
         const QString tag=QString::number(scheme)+" workspace "+QString::number(workspace);
-        check(text&&hint&&text->isVisible()&&hint->isVisible()&&!text->geometry().intersects(hint->geometry())&&
-            hint->geometry().left()-text->geometry().right()-1>=8,"VF-22 Search label and shortcut have >=8px gap theme "+tag);
+        check(search&&search->isVisible()&&search->text()=="Search actions"&&
+            search->toolTip().contains("Ctrl+Shift+A")&&shortcut&&
+            shortcut->shortcut()==QKeySequence("Ctrl+Shift+A"),"VF-22 Search keeps its caption and shortcut theme "+tag);
         check(search&&search->accessibleName()=="Search actions (Ctrl+Shift+A)","VF-22 Search accessible name theme "+tag);
         if(search)QTest::mouseClick(search,Qt::LeftButton);
         QTest::qWait(100);

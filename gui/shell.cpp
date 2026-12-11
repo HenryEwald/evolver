@@ -1,3 +1,7 @@
+#include "energytrace.h"
+#include "workspacebar.h"
+#include <QHeaderView>
+#include <QStyle>
 #include "shell.h"
 #include "refreshprobe.h"
 #include "appearancedialog.h"
@@ -72,53 +76,75 @@
 #include <QPushButton>
 
 namespace {
-// QA-019: the menu-bar corner (engine chip, Agent chip, action search) must
-// not push menus into the overflow extension. When the menus and the full
-// corner do not fit, the search button drops its shortcut hint, then its
-// label (icon only; the tooltip and accessible name keep both).
+// Leave permanent controls in the corners and let QMenuBar keep the original
+// menu actions, mnemonics and keyboard navigation when it overflows.
 class MenuBarFit : public QObject {
 public:
-    MenuBarFit(QMenuBar *bar,QWidget *corner,QToolButton *search,QLabel *text,QLabel *hint)
-        : QObject(bar),bar(bar),corner(corner),search(search),text(text),hint(hint) {
-            bar->installEventFilter(this);
-            // When even the icon-only corner leaves too little room (a very small
-            // window), Qt's overflow button stays; give it a themed, readable icon.
-            if(auto more=bar->findChild<QToolButton *>("qt_menubar_ext_button")) Theme::themed(more,"chevron-right");
-        }
-    void fit() {
-        int menus=0;
-        for(auto a : bar->actions()) if(a->isVisible()) menus=qMax(menus,bar->actionGeometry(a).right()+1);
-        // Corner width with every part shown, measured from the current layout.
-        const int saved=search->width();
-        const int full=corner->sizeHint().width()-saved+Full;
-        const int room=bar->width()-menus-8;
-        int level=0;
-        if(full>room) level=1;
-        if(full-hint->sizeHint().width()-8>room) level=2;
-        if(level==applied) return;
-        applied=level;
-        hint->setVisible(level==0);
-        text->setVisible(level<2);
-        search->setFixedWidth(level==0?Full:level==1?Full-hint->sizeHint().width()-8:IconOnly);
-        // QMenuBar places its corner widget only when the layout is redone.
-        bar->setCornerWidget(corner,Qt::TopRightCorner);
+    MenuBarFit(QMenuBar *bar,QToolButton *search) : QObject(bar),bar(bar),search(search) {
+        bar->installEventFilter(this);
     }
 protected:
     bool eventFilter(QObject *object,QEvent *event) override {
         switch(event->type()) {
         case QEvent::Resize: case QEvent::Show: case QEvent::ActionAdded: case QEvent::ActionChanged:
-        case QEvent::ActionRemoved: case QEvent::FontChange:
-            if(!queued) { queued=true; QTimer::singleShot(0,this,[this] { queued=false; fit(); }); }
+        case QEvent::ActionRemoved: case QEvent::FontChange: case QEvent::StyleChange:
+            if(!queued) {
+                queued=true;
+                QTimer::singleShot(0,this,[this] {
+                    queued=false;
+                    int needed=bar->cornerWidget(Qt::TopLeftCorner)->sizeHint().width();
+                    for(auto a:bar->actions())
+                        if(a->isVisible()) needed+=bar->fontMetrics().size(Qt::TextShowMnemonic,a->text()).width()+
+                            2*bar->style()->pixelMetric(QStyle::PM_MenuBarItemSpacing,nullptr,bar)+14;
+                    const int searchWidth=search->fontMetrics().horizontalAdvance(search->text())+40;
+                    auto *corner=bar->cornerWidget(Qt::TopRightCorner);
+                    needed+=corner->sizeHint().width()-search->sizeHint().width()+searchWidth+8;
+                    const bool compact=needed>bar->width();
+                    search->setToolButtonStyle(compact?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
+                    if(auto more=bar->findChild<QToolButton *>("qt_menubar_ext_button")) {
+                        more->setAccessibleName("More application menus");
+                        more->setToolTip("More application menus");
+                    }
+                });
+            }
             break;
         default: break;
         }
         return QObject::eventFilter(object,event);
     }
 private:
-    enum { Full=270, IconOnly=36 };
-    QMenuBar *bar; QWidget *corner; QToolButton *search; QLabel *text,*hint;
-    bool queued=false; int applied=0;
+    QMenuBar *bar;
+    QToolButton *search;
+    bool queued=false;
 };
+
+// The Value column keeps its preferred width until the dock gets narrow, then
+// yields so element names stay readable. A width the user dragged is kept
+// while it still fits.
+class TreeValueFit : public QObject {
+public:
+    TreeValueFit(QTreeWidget *view,int width) : QObject(view),tree(view),preferred(width) {
+        tree->viewport()->installEventFilter(this);
+        connect(tree->header(),&QHeaderView::sectionResized,this,[this](int section,int,int size) {
+            if(section==1 && !fitting) preferred=size;
+        });
+    }
+protected:
+    bool eventFilter(QObject *object,QEvent *event) override {
+        if(event->type()==QEvent::Resize) {
+            const int cap=tree->viewport()->width()/3;
+            fitting=true;
+            tree->header()->resizeSection(1,qMax(24,qMin(preferred,cap)));
+            fitting=false;
+        }
+        return QObject::eventFilter(object,event);
+    }
+private:
+    QTreeWidget *tree;
+    int preferred;
+    bool fitting=false;
+};
+
 }
 
 Shell::Shell()
@@ -158,6 +184,15 @@ Shell::Shell()
     modelTree = new QTreeWidget;
     modelTree->setObjectName("modelTree");
     modelTree->setColumnCount(2);
+    modelTree->setIndentation(13);
+    modelTree->setUniformRowHeights(true);
+    modelTree->setAlternatingRowColors(true);
+    modelTree->headerItem()->setTextAlignment(1,Qt::AlignRight | Qt::AlignVCenter);
+    modelTree->header()->setStretchLastSection(false);
+    modelTree->header()->setSectionResizeMode(0,QHeaderView::Stretch);
+    modelTree->header()->setSectionResizeMode(1,QHeaderView::Interactive);
+    modelTree->header()->resizeSection(1,122);
+    new TreeValueFit(modelTree,122);
     modelTree->setHeaderLabels({"Model","Value"});
     modelTree->setAccessibleName("Model tree");
     modelTree->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -165,16 +200,21 @@ Shell::Shell()
     renderModelTree();
     auto inspector = new QWidget;
     auto inspectorLayout = new QVBoxLayout(inspector);
-    auto header = new QFormLayout;
-    auto engineLabel=new QLabel("Disconnected");
-    engineLabel->setObjectName("engineLabel");
-    header->addRow("Engine:",engineLabel);
-    inspectorLayout->addLayout(header);
-    // The published-state rows are rebuilt from each snapshot, so they live in
-    // their own scrolled form; the engine row above survives the rebuild.
+    inspectorLayout->setContentsMargins(8,4,8,4);
+    inspectorLayout->setSpacing(4);
     auto stateValues = new QWidget;
     stateValues->setObjectName("inspectorValues");
     inspectorForm = new QFormLayout(stateValues);
+    inspectorForm->setProperty("compactNumericRows",true);
+    inspectorForm->setContentsMargins(0,2,0,2);
+    inspectorForm->setVerticalSpacing(4);
+    energyTrace=new EnergyTrace(stateValues);
+    energyTrace->hide();
+    auto engineLabel=new QLabel("Disconnected",stateValues);
+    engineLabel->setObjectName("engineLabel");
+    engineLabel->setWordWrap(true);
+    engineLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    inspectorForm->addRow(engineLabel);
     inspectorForm->addRow(new QLabel("No engine state published yet"));
     auto scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
@@ -219,12 +259,18 @@ Shell::Shell()
     input = consoleInput;
     input->setAccessibleName("Fixture console command input");
     input->setPlaceholderText("Type a command to test input — local echo only");
-    auto label = new QLabel("E&nter command (fixture):");
+    auto label = new QLabel(">");
     label->setObjectName("commandLabel");
+    label->setAccessibleName("Enter command");
     label->setBuddy(input);
+    auto *commandFocus=new QShortcut(QKeySequence(Qt::ALT|Qt::Key_N),console);
+    connect(commandFocus,&QShortcut::activated,input,[this] { input->setFocus(Qt::ShortcutFocusReason); });
     layout->addWidget(transcript);
-    layout->addWidget(label);
-    layout->addWidget(input);
+    auto prompt=new QHBoxLayout;
+    prompt->setContentsMargins(0,0,0,0);
+    prompt->addWidget(label);
+    prompt->addWidget(input,1);
+    layout->addLayout(prompt);
     // D-221: what the word at the cursor means, or what the check found.
     consoleHint = new QLabel;
     consoleHint->setObjectName("consoleHint");
@@ -285,6 +331,7 @@ Shell::Shell()
     tools->setObjectName("workspace");
     // QA-001: the toolbar shows the Window menu's own actions, so each
     // operation is one action with one shortcut and one menu item.
+    tools->addWidget(workspaceBar->liveModelWidget());
     tools->addAction(resetAction);
     tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
@@ -307,49 +354,38 @@ Shell::Shell()
     info->setObjectName("helpInfoLabel");   // attachEngine retitles this row by name
     auto corner = new QWidget(this);
     auto cornerLayout = new QHBoxLayout(corner);
-    cornerLayout->setContentsMargins(4, 0, 4, 0);
+    cornerLayout->setContentsMargins(4, 3, 4, 2);
     auto engineChip = new QLabel;
     engineChip->setObjectName("engineChip");
-    engineChip->setIndent(14);
+    // In the status bar the workflow's engineStateDot already marks the state,
+    // so the chip keeps its dot hidden instead of drawing a second one.
     auto chipLayout = new QHBoxLayout(engineChip);
     chipLayout->setContentsMargins(3, 0, 0, 0);
     auto engineDot = new QLabel;
     engineDot->setObjectName("engineDot");
     engineDot->setFixedSize(7, 7);
+    engineDot->hide();
     chipLayout->addWidget(engineDot, 0, Qt::AlignVCenter);
     chipLayout->addStretch();
-    cornerLayout->addWidget(engineChip);
+    statusBar()->addPermanentWidget(engineChip);
+    statusBar()->addPermanentWidget(workspaceBar->lessonChip());
     auto agentChip=new QToolButton; agentChip->setObjectName("agentChip"); agentChip->setAutoRaise(true);
     cornerLayout->addWidget(agentChip);
-    auto ribbonSearch = new QToolButton;
-    ribbonSearch->setObjectName("ribbonSearch");
-    ribbonSearch->setAutoRaise(true);
-    ribbonSearch->setFixedWidth(270);
-    ribbonSearch->setAccessibleName("Search actions (Ctrl+Shift+A)");
-    ribbonSearch->setToolTip("Search actions (Ctrl+Shift+A)");
-    auto searchLayout = new QHBoxLayout(ribbonSearch);
-    searchLayout->setContentsMargins(8, 0, 8, 0);
-    searchLayout->setSpacing(8);
-    auto searchIcon = new QLabel;
-    searchIcon->setObjectName("ribbonSearchIcon");
-    searchIcon->setProperty("themeIcon", "ev-search");
-    searchIcon->setPixmap(Theme::icon("ev-search").pixmap(16, 16));
-    auto searchText = new QLabel("Search actions");
-    searchText->setObjectName("ribbonSearchText");
-    auto searchHint = new QLabel("Ctrl+Shift+A");
-    searchHint->setObjectName("ribbonSearchHint");
-    // Disabled text is the muted token (Theme::apply), and follows a live switch.
-    searchHint->setEnabled(false);
-    for (auto label : {searchIcon, searchText, searchHint})
-        label->setAttribute(Qt::WA_TransparentForMouseEvents);
-    searchLayout->addWidget(searchIcon);
-    searchLayout->addWidget(searchText);
-    searchLayout->addStretch();
-    searchLayout->addWidget(searchHint);
-    connect(ribbonSearch, &QToolButton::clicked, this, &Shell::openActionSearch);
-    cornerLayout->addWidget(ribbonSearch);
-    menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
-    new MenuBarFit(menuBar(),corner,ribbonSearch,searchText,searchHint);
+    agentChip->setText("Agent");
+    agentChip->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    Theme::themed(agentChip,"bot");
+    auto search=new QToolButton(corner);
+    search->setObjectName("ribbonSearch");
+    search->setText("Search actions");
+    search->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    search->setAccessibleName("Search actions (Ctrl+Shift+A)");
+    search->setToolTip(search->accessibleName());
+    search->setProperty("searchField",true);
+    Theme::setRole(search,"help","search");
+    connect(search,&QToolButton::clicked,this,&Shell::openActionSearch);
+    cornerLayout->addWidget(search);
+    menuBar()->setCornerWidget(corner,Qt::TopRightCorner);
+    new MenuBarFit(menuBar(),search);
     // When each message appeared, so the engine status handler can let a
     // control's note stand for a while before clearing it.
     connect(statusBar(),&QStatusBar::messageChanged,this,[this](const QString &) {
@@ -477,89 +513,189 @@ void Shell::renderState()
         QWidget *page;
         ~ResponsiveState(){Responsive::tame(page,page->parentWidget());}
     } responsiveState{inspectorForm->parentWidget()};
+    Responsive::KeepTypedEdits keepEdits(inspectorForm->parentWidget(),
+        engine && engine->haveState?QString::number(engine->stateGeneration):QString());
     // D-154: retain matching label rows instead of destroying and recreating
     // their widgets at every revision. Every displayed string is refreshed.
     struct Rows {
-        QHash<QString,QPair<QWidget *,QWidget *>> old;
-        ~Rows(){for(const auto &r:old){delete r.first;delete r.second;}}
+        // A removed section can still own widgets taken from its inner form.
+        QHash<QString,QPair<QPointer<QWidget>,QPointer<QWidget>>> old;
+        ~Rows(){for(const auto &r:old){delete r.first.data();delete r.second.data();}}
     } rows;
-    while(inspectorForm->rowCount()) {
-        const auto r=inspectorForm->takeRow(0);
+    auto *engineLabel=findChild<QLabel *>("engineLabel");
+    auto collect=[&](QFormLayout *form) {
+      while(form->rowCount()) {
+        const auto r=form->takeRow(0);
         auto caption=r.labelItem?r.labelItem->widget():nullptr;
         auto field=r.fieldItem?r.fieldItem->widget():nullptr;
         const auto key=field?field->property("inspectorRowKey").toString():QString();
-        if(!key.isEmpty()) rows.old.insert(key,{caption,field});
+        if(field==energyTrace || field==engineLabel) field->hide();
+        else if(!key.isEmpty()) rows.old.insert(key,{caption,field});
         else {delete caption;delete field;}
         delete r.labelItem;delete r.fieldItem;
-    }
+      }
+    };
+    for(auto form:inspectorForm->parentWidget()->findChildren<QFormLayout *>())
+        if(form->property("inspectorSectionForm").toBool()) collect(form);
+    collect(inspectorForm);
     publishedParameters.clear();
     const bool have=engine && engine->haveState;
     // Capability filtering is one rule, applied to every registry-backed
     // control from the engine's own published capability map (phase 11).
     refreshActionAvailability();
     if(!have) {
+        inspectorForm->addRow(engineLabel);
+        engineLabel->show();
         inspectorForm->addRow(new QLabel("No engine state published yet"));
         return;
     }
     const auto values=engine->stateValues;
     const auto counts=values.value("counts").toObject();
-    auto row=[this,&rows](const QString &caption,const QString &value,const char *name) {
-        const QString key="label/"+caption;
+    auto form=inspectorForm;
+    auto row=[&rows,&form](const QString &caption,const QString &value,const char *name,bool numeric=true) {
+        const QString key="label/"+(name?QString::fromLatin1(name):caption+"/"+form->parentWidget()->objectName());
         const auto previous=rows.old.take(key);
         auto label=qobject_cast<QLabel *>(previous.second);
         auto title=qobject_cast<QLabel *>(previous.first);
         if(!label){delete previous.second;label=new QLabel;}
         if(!title){delete previous.first;title=new QLabel(caption);}
-        label->setText(value.isEmpty()?QString("-"):value);
-        label->setProperty("inspectorRowKey",key);
-        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        if(name) label->setObjectName(name);
-        inspectorForm->addRow(title,label);
-    };
-    row("State:",engine->stateName,"stateName");
-    auto engineDetails=[this,&rows] {
-        const auto previous=rows.old.take("engineDetails");
-        delete previous.first;
-        auto details=previous.second;
-        if(!details) {
-            details=new QWidget;details->setProperty("inspectorRowKey","engineDetails");
-            auto layout=new QVBoxLayout(details);layout->setContentsMargins(0,0,0,0);
-            auto toggle=new QToolButton;toggle->setObjectName("inspectorEngineDetailsToggle");
-            toggle->setText("Engine details");toggle->setCheckable(true);toggle->setArrowType(Qt::RightArrow);
-            toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);layout->addWidget(toggle);
-            auto body=new QWidget;auto form=new QFormLayout(body);layout->addWidget(body);body->hide();
-            auto revision=new QLabel;revision->setObjectName("stateRevision");revision->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            auto format=new QLabel;format->setObjectName("stateRealFormat");format->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            form->addRow("Generation / revision:",revision);form->addRow("Real format:",format);
-            connect(toggle,&QToolButton::toggled,body,[toggle,body](bool expanded) {
-                body->setVisible(expanded);toggle->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
-            });
+        const auto shown=value.isEmpty()?QString("-"):value;
+        if(numeric) {
+            label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            Responsive::exactText(label,shown);
+        } else {
+            label->setText(shown);
+            label->setTextInteractionFlags(Qt::TextSelectableByMouse);
         }
-        details->findChild<QLabel *>("stateRevision")->setText(QString::number(engine->stateGeneration)+" / "+QString::number(engine->stateRevision));
-        details->findChild<QLabel *>("stateRealFormat")->setText(engine->stateFormat.value("kind").toString()+", "+
-            engine->stateFormat.value("decimal_digits").toString()+" digits");
-        inspectorForm->addRow(details);
+        label->setProperty("inspectorRowKey",key);
+        if(name) label->setObjectName(name);
+        form->addRow(title,label);
+    };
+    auto section=[this,&rows](const QString &id,const QString &title,bool expanded=false) {
+        const auto previous=rows.old.take(id);
+        auto section=previous.second.data();
+        if(!section) {
+            section=new QWidget;
+            section->setProperty("inspectorRowKey",id);
+            auto layout=new QVBoxLayout(section);
+            layout->setContentsMargins(0,2,0,0);
+            layout->setSpacing(3);
+            auto toggle=new QToolButton(section);
+            toggle->setObjectName(id+"Toggle");
+            toggle->setProperty("inspectorSection",true);
+            toggle->setText(title);
+            toggle->setAccessibleName(title);
+            toggle->setAutoRaise(true);
+            toggle->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+            toggle->setCheckable(true);
+            toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            layout->addWidget(toggle);
+            auto body=new QWidget(section);
+            body->setObjectName(id+"Values");
+            auto fields=new QFormLayout(body);
+            fields->setObjectName("inspectorSectionForm");
+            fields->setProperty("inspectorSectionForm",true);
+            fields->setProperty("compactNumericRows",true);
+            fields->setContentsMargins(8,0,0,2);
+            fields->setVerticalSpacing(4);
+            layout->addWidget(body);
+            connect(toggle,&QToolButton::toggled,body,[toggle,body](bool open) {
+                body->setVisible(open);
+                toggle->setArrowType(open?Qt::DownArrow:Qt::RightArrow);
+            });
+            toggle->setChecked(expanded);
+            body->setVisible(expanded);
+            toggle->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
+        }
+        inspectorForm->addRow(section);
+        return section->findChild<QFormLayout *>("inspectorSectionForm");
+    };
+    auto engineDetails=[&] {
+        form=section("inspectorEngineDetails","Engine details");
+        form->addRow(engineLabel);
+        engineLabel->show();
+        row("State:",engine->stateName,"stateName",false);
+        row("Generation / revision:",QString::number(engine->stateGeneration)+" / "+
+            QString::number(engine->stateRevision),"stateRevision");
+        row("Real format:",engine->stateFormat.value("kind").toString()+", "+
+            engine->stateFormat.value("decimal_digits").toString()+" digits","stateRealFormat",false);
     };
     if(!values.value("model_present").toBool()) {
-        row("Model:",QString("none loaded"),"stateModel");
+        row("Model:","none loaded","stateModel",false);
         engineDetails();
         return;
     }
-    row("Representation:",values.value("representation").toString(),"stateRepresentation");
-    row("Model type:",values.value("model_type").toString(),"stateModelType");
+
+    row("Total energy:",values.value("total_energy").toString(),"stateEnergy");
+    const auto bodies=values.value("bodies").toArray();
+    const auto firstBody=bodies.isEmpty()?QJsonObject():bodies.first().toObject();
+    if(firstBody.value("fixed_volume").toBool()) {
+        // Preserve the existing Inspector residual calculation and precision.
+        const auto residual=firstBody.value("volume").toString().toDouble()-
+            firstBody.value("target_volume").toString().toDouble();
+        row("Volume residual:",QString::number(residual,'g',17),"stateBodyResidual");
+    }
+    inspectorForm->addRow(energyTrace);
+    energyTrace->show();
+    row("Total area:",values.value("total_area").toString(),"stateArea");
+    row("Scale:",values.value("scale").toString(),"stateScale");
+    row("Values recalculated:",values.value("values_stale").toBool()?
+        QString("no - run v or recalc to refresh"):QString("yes"),"stateStale",false);
+    for(int i=0;i<bodies.size() && i<8;++i) {
+        const auto b=bodies.at(i).toObject();
+        const auto ordinal=b.value("ordinal").toString();
+        form=section("inspectorBody"+ordinal,"Body "+ordinal,i==0);
+        row("Volume:",b.value("volume").toString(),i?nullptr:"stateBodyVolume");
+        row("Pressure:",b.value("pressure").toString(),i?nullptr:"stateBodyPressure");
+        if(b.value("fixed_volume").toBool()) {
+            // The one editable body property this phase needs: its volume
+            // target. Committing an unedited field sends nothing, exactly as
+            // the parameter fields do, so a display value can never be
+            // written back as if the user had typed it.
+            const auto published=b.value("target_volume").toString();
+            const auto key="body"+ordinal+".target";
+            publishedParameters.insert(key,published);
+            if(pendingEdits.value(key)==published) pendingEdits.remove(key);
+            const bool pending=pendingEdits.contains(key);
+            auto field=new QLineEdit(pending?pendingEdits.value(key):published);
+            field->setObjectName("bodyTarget_"+ordinal);
+            field->setAccessibleName("Body "+ordinal+" target volume");
+            if(!i) field->setProperty("firstBodyTarget",true);
+            connect(field,&QLineEdit::returnPressed,this,[this,key,ordinal,field] {
+                field->setModified(false);
+                const auto value=publishedParameters.value(key);
+                if(field->text()==value) {
+                    pendingEdits.remove(key);
+                    transcript->appendPlainText("[No change: body "+ordinal+
+                        " target is already "+value+
+                        " at published precision; no command sent]");
+                } else {
+                    pendingEdits.insert(key,field->text());
+                    dispatch("body["+ordinal+"].target := "+field->text(),"Inspector");
+                }
+                QTimer::singleShot(0,this,[this] { renderState(); });
+            });
+            field->setAlignment(Qt::AlignRight);
+            form->addRow(pending?"* Target volume:":"Target volume:",field);
+            if(i) {
+                const auto residual=b.value("volume").toString().toDouble()-published.toDouble();
+                row("Volume residual:",QString::number(residual,'g',17),nullptr);
+            }
+        }
+    }
+    form=section("inspectorTopology","Model and topology");
+    row("Representation:",values.value("representation").toString(),"stateRepresentation",false);
+    row("Model type:",values.value("model_type").toString(),"stateModelType",false);
     row("Space dimension:",values.value("space_dimension").toString(),"stateSpaceDimension");
+    if(values.contains("surface_dimension"))
+        row("Surface dimension:",values.value("surface_dimension").toString(),"stateSurfaceDimension");
     row("Vertices:",counts.value("vertices").toString(),"stateVertices");
     row("Edges:",counts.value("edges").toString(),"stateEdges");
     row("Facets:",counts.value("facets").toString(),"stateFacets");
     row("Bodies:",counts.value("bodies").toString(),"stateBodies");
     row("Facetedges:",counts.value("facetedges").toString(),"stateFacetedges");
-    engineDetails();
-    row("Total energy:",values.value("total_energy").toString(),"stateEnergy");
-    row("Total area:",values.value("total_area").toString(),"stateArea");
-    row("Scale:",values.value("scale").toString(),"stateScale");
-    row("Values recalculated:",values.value("values_stale").toBool()?
-        QString("no - run v or recalc to refresh"):QString("yes"),"stateStale");
     const auto parameters=values.value("parameters").toArray();
+    if(!parameters.isEmpty()) form=section("inspectorParameters","Parameters");
     for(int i=0;i<parameters.size() && i<24;++i) {
         const auto parameter=parameters.at(i).toObject();
         const auto name=parameter.value("name").toString();
@@ -575,6 +711,7 @@ void Shell::renderState()
         // Values are shown exactly as the engine published them, so committing
         // an unedited field sends nothing and cannot round a REAL.
         connect(field,&QLineEdit::returnPressed,this,[this,name,field] {
+            field->setModified(false);
             const auto value=publishedParameters.value(name);
             if(field->text()==value) {
                 pendingEdits.remove(name);
@@ -588,59 +725,20 @@ void Shell::renderState()
             }
             QTimer::singleShot(0,this,[this] { renderState(); });
         });
-        inspectorForm->addRow((pending?"* ":"")+name+
+        if(parameter.value("type").toString()!="string") field->setAlignment(Qt::AlignRight);
+        form->addRow((pending?"* ":"")+name+
             (parameter.value("optimizing").toBool()?" (optimizing):":":"),field);
     }
-    const auto bodies=values.value("bodies").toArray();
-    for(int i=0;i<bodies.size() && i<8;++i) {
-        const auto b=bodies.at(i).toObject();
-        row("Body "+b.value("ordinal").toString()+" volume:",
-            b.value("volume").toString(),i?nullptr:"stateBodyVolume");
-        row("Body "+b.value("ordinal").toString()+" pressure:",
-            b.value("pressure").toString(),i?nullptr:"stateBodyPressure");
-        if(b.value("fixed_volume").toBool()) {
-            // The one editable body property this phase needs: its volume
-            // target. Committing an unedited field sends nothing, exactly as
-            // the parameter fields do, so a display value can never be
-            // written back as if the user had typed it.
-            const auto ordinal=b.value("ordinal").toString();
-            const auto published=b.value("target_volume").toString();
-            const auto key="body"+ordinal+".target";
-            publishedParameters.insert(key,published);
-            if(pendingEdits.value(key)==published) pendingEdits.remove(key);
-            const bool pending=pendingEdits.contains(key);
-            auto field=new QLineEdit(pending?pendingEdits.value(key):published);
-            field->setObjectName("bodyTarget_"+ordinal);
-            field->setAccessibleName("Body "+ordinal+" target volume");
-            if(!i) field->setProperty("firstBodyTarget",true);
-            connect(field,&QLineEdit::returnPressed,this,[this,key,ordinal,field] {
-                const auto value=publishedParameters.value(key);
-                if(field->text()==value) {
-                    pendingEdits.remove(key);
-                    transcript->appendPlainText("[No change: body "+ordinal+
-                        " target is already "+value+
-                        " at published precision; no command sent]");
-                } else {
-                    pendingEdits.insert(key,field->text());
-                    dispatch("body["+ordinal+"].target := "+field->text(),"Inspector");
-                }
-                QTimer::singleShot(0,this,[this] { renderState(); });
-            });
-            inspectorForm->addRow((pending?"* Body ":"Body ")+ordinal+" target:",field);
-            const auto residual=b.value("volume").toString().toDouble()-
-                published.toDouble();
-            row("Body "+ordinal+" volume residual:",
-                QString::number(residual,'g',17),i?nullptr:"stateBodyResidual");
-        }
-    }
     const auto quantities=values.value("quantities").toArray();
+    if(!quantities.isEmpty()) form=section("inspectorQuantities","Quantities");
     for(int i=0;i<quantities.size() && i<8;++i) {
         const auto q=quantities.at(i).toObject();
         row("Quantity "+q.value("name").toString()+" ("+q.value("kind").toString()+"):",
             q.value("value").toString(),i?nullptr:"stateQuantityValue");
     }
+    engineDetails();
     if(values.value("detail_truncated").toBool())
-        row("Detail lists:",QString("truncated to fit one control frame"),"stateTruncated");
+        row("Detail lists:","truncated to fit one control frame","stateTruncated",false);
     statusBar()->setToolTip("Generation "+QString::number(engine->stateGeneration)+
         " revision "+QString::number(engine->stateRevision)+
         (pendingEdits.isEmpty()?QString():QString(" | %1 pending edit(s)")
@@ -751,6 +849,7 @@ void Shell::resetLayout()
 
 void Shell::attachEngine(Engine *controller)
 {
+    energyTrace->clear();
     automation.reset();
     QTimer::singleShot(0,this,[this] { configureAutomation(); });
     finishFluidSweep("engine replaced");
@@ -776,7 +875,6 @@ void Shell::attachEngine(Engine *controller)
     }
     engine=controller;
     refreshEngineChip();
-    findChild<QLabel *>("commandLabel")->setText("E&nter command:");
     findChild<QLabel *>("engineLabel")->setText(
         "Live console; authoritative state published at safe boundaries");
     setWindowTitle("Surface Evolver");
@@ -968,6 +1066,7 @@ void Shell::attachEngine(Engine *controller)
             if(editorPreview) editorPreview->clearSnapshot("Waiting for model geometry");
         }
         observeDatafileLoad();
+        energyTrace->observe(*engine);
         renderState();
         renderModelTree();
         // One plot sample per published boundary, then the panel is refreshed
@@ -1249,43 +1348,18 @@ void Shell::attachEngine(Engine *controller)
             }
         }
         if(auto tools=findChild<QToolBar *>("workspace")) {
-            // Rebuilt in its final order: a stretch (the last toolbar of a row
-            // takes the row's spare width), Search actions as a field, then the
-            // Window and Engine groups. An action this list does not name is
-            // kept, at the end.
+            // Keep the original toolbar and its actions for saved layouts.
             const QList<QAction *> before=tools->actions();
             const QStringList order={"","focusConsoleAction","resetLayoutAction","",
                                      "refreshStateAction","startupOptionsAction","restartEngineAction"};
             QList<QAction *> rest;
-            for(auto a:before)if(!a->isSeparator() && (a->objectName().isEmpty() || (!order.contains(a->objectName()) && a->objectName()!="actionSearchAction")))rest<<a;
-            for(auto a:before)tools->removeAction(a);
+            for(auto a:before)if(tools->widgetForAction(a)!=workspaceBar->liveModelWidget() && !a->isSeparator() && (a->objectName().isEmpty() || (!order.contains(a->objectName()) && a->objectName()!="actionSearchAction")))rest<<a;
+            for(auto a:before)
+                if(tools->widgetForAction(a)!=workspaceBar->liveModelWidget()) tools->removeAction(a);
             auto spacer=new QWidget(tools);
             spacer->setObjectName("workspaceToolbarSpacer");
             spacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
             tools->addWidget(spacer);
-            if(auto search=findChild<QAction *>("actionSearchAction")) {
-                auto field=new QPushButton(search->text(),tools);
-                field->setObjectName("actionSearchField");
-                field->setProperty("searchField",true);
-                // Left-aligned like a list row (D-253 measures its icon gap,
-                // not its centring), at its own width rather than stretched.
-                field->setProperty("listRow",true);
-                field->setAccessibleName(search->text());
-                field->setToolTip(search->toolTip());
-                Theme::setRole(field,"help","search");
-                field->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
-                auto chip=new QLabel(search->shortcut().toString(QKeySequence::NativeText),field);
-                chip->setObjectName("actionSearchShortcut");
-                chip->setProperty("shortcutChip",true);
-                chip->setAttribute(Qt::WA_TransparentForMouseEvents);
-                auto row=new QHBoxLayout(field);
-                row->setContentsMargins(0,0,5,0);
-                row->addStretch(1);
-                row->addWidget(chip,0,Qt::AlignVCenter);
-                connect(field,&QPushButton::clicked,search,&QAction::trigger);
-                connect(search,&QAction::changed,field,[field,search] { field->setEnabled(search->isEnabled()); });
-                tools->addWidget(field);
-            }
             for(const auto &name:order) {
                 if(name.isEmpty()) { tools->addSeparator(); continue; }
                 for(auto a:before)if(a->objectName()==name)tools->addAction(a);

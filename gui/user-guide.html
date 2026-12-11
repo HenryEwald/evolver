@@ -67,10 +67,16 @@ take longer than the GUI's acknowledgment. If a command needs a reply, use its
 displayed prompt; an unrelated model action cannot answer it.</p>
 
 <h2 id="workspaces">Workspaces: Evolve, Editor and Design</h2>
-<p>The bar under the menu bar chooses the workspace: <strong>Evolve</strong>,
-<strong>Editor</strong> or <strong>Design</strong>. At its other end is the
-name of the model the engine holds, in every workspace. Hover over the name,
-or give it keyboard focus, for its full path; <kbd>Ctrl+C</kbd> copies it.
+<p>The window header is one row. On the left, after the application icon,
+the workspace buttons choose <strong>Evolve</strong>, <strong>Editor</strong>
+or <strong>Design</strong>; the menus follow in their usual order, and
+<strong>Agent</strong> and <strong>Search actions</strong>
+(<kbd>Ctrl+Shift+A</kbd>) sit at the right. In a narrow window Search shows
+only its icon and the last menus move into the <strong>More application
+menus</strong> button (&raquo;); their mnemonics and shortcuts still work.
+Evolve's action row shows the name of the model the engine holds. Hover over
+the name, or give it keyboard focus, for its full path; <kbd>Ctrl+C</kbd>
+copies it. The engine state and the open lesson appear in the status bar.
 Opening a <code>.fe</code> datafile from Evolve, Editor or Design loads the
 session model and selects that source in Editor and Design. Switching
 workspaces sends no engine command. Editor keeps unsaved text in its open
@@ -93,14 +99,19 @@ of Apply and open Evolve.</p>
 Inspector, Evolution, Mesh and Selection, then Model, Display, Advanced
 Analysis, Files and Checkpoints in a list that scrolls on its own (on a
 short window the rows are tighter and the list keeps at least one row). One
-panel is open at a time and uses the full column height. The strip on the bottom
-edge chooses Console or History and collapses the panel or the drawer; the
-two selectors stay there when the drawer is collapsed, and one click opens
-either. Window &gt; Drawer lists the same actions. A floating panel stays
+panel is open at a time and uses the full column height. The open panel's
+title has a collapse button; choose the panel in the rail to reopen it. The
+Console and History selectors sit in the drawer's title with its collapse
+button, and stay there when the drawer is collapsed; one click opens either.
+Switching keeps your typed command, the transcript and the scroll position.
+The Model tree has its own collapse button, and while collapsed a reopen
+button. Window &gt; Drawer lists the drawer and panel actions, and Window
+&gt; Collapse model tree the tree's. A floating panel stays
 where it floats. A layout saved by an earlier version opens its current tab;
 <strong>Window &gt; Reset layout</strong> opens Inspector and Console and
-keeps the command history. Forms wrap as the panel narrows, and below
-360 px their labels sit above the fields; tables keep their own scroll bars.
+keeps the command history. General forms stack their labels below 360 px.
+Compact numeric forms keep labels and values together while the row fits.
+Tables keep their own scroll bars.
 Hover over a compact path or expression for its full text; Copy retains the
 exact text.</p>
 <p>The view cube and axis triad show orientation. View &gt; Standard views
@@ -336,9 +347,15 @@ with <code>vanetank.fe</code> loaded, type <code>swee</code> to find its
 already typed filters them. History is kept between sessions.</li>
 <li><b>Checks.</b> An orange spelling hint appears for an unrecognized command or name.
 A red wavy underline marks an unmatched bracket or an unterminated string. An orange underline marks an unclosed bracket, which
-makes the engine wait for more input. The line under the input explains the
-problem, or describes the word at the caret. A flagged line is still sent if
-you press Enter, because the engine decides what it accepts.</li>
+makes the engine wait for more input. A line under the input then explains
+the problem, or describes the word at the caret; it is hidden while there is
+nothing to say. A flagged line is still sent if you press Enter, because the
+engine decides what it accepts. The input's tooltip and Help &gt; Console tips
+keep the shortcuts at hand.</li>
+<li><b>Run results.</b> After a successful toolbar Run, the Console can show the
+command, final area, energy, scale and completion state. Choose
+<strong>Full command output</strong> to see the original transcript. If you
+are reading earlier output or have selected text, the transcript stays open.</li>
 <li><b>Colours.</b> Engine <code>ERROR</code> lines are red, <code>WARNING</code>
 lines are orange, and your sent commands are shown in bold.</li>
 <li><b>Scrolling back.</b> New output keeps the console at its end only

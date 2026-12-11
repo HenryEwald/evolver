@@ -2,16 +2,21 @@
 
 The Workflow and Workspace toolbars share one row in D-253 button roles
 (D-254): Open and Save, then Step, Run count, Run (the filled action), Stop,
-Force terminate and Refine on the left; Search actions (a field showing
-Ctrl+Shift+A), Focus console, Reset layout, Refresh state, Startup options and
-Restart engine right-aligned. All commands keep their shortcuts and menu paths. The bottom viewport HUD shares
+Force terminate, Refine and the live model's name on the left; Focus console,
+Reset layout, Refresh state, Startup options and Restart engine right-aligned.
+Search actions (Ctrl+Shift+A) sits at the right end of the menu header (D-262).
+All commands keep their shortcuts and menu paths. The bottom viewport HUD shares
 View-menu actions for Home, Fit, selection framing, standard views, perspective,
 style, lighting, section and display options. Its chevron collapses it; the
 preference is saved locally. Design uses its local camera.
 Preferences > Theme selects System, Dark or Light. Dock captions have Float and
 Close buttons; tabs use short labels with full-title tooltips. Status chips show
-engine state, published energy, volume residual, counts and uncommitted camera;
-an indeterminate indicator appears during an engine execution.
+engine state (Engine ready or busy), the open lesson, published energy, volume
+residual, counts and uncommitted camera; an indeterminate indicator appears
+during an engine execution. On Windows the interface font is Segoe UI with
+tabular digits. Numeric values in the Inspector, Evolve and Design forms and
+tables are right-aligned; fields that also accept an expression align right
+only while they hold a literal number.
 
 A plain launch (no `--model`, no `--verify-*` route) opens **Design** on an
 empty unsaved design while the engine waits at its start-up prompt with no
@@ -25,24 +30,43 @@ content. Dismiss hides it for the current application session. In a short
 viewport the card drops its one-line descriptions, and hides when even that
 does not fit. The empty History strip explains where new features will appear.
 
-The window header holds the native menu bar and a fixed workspace bar
-(`gui/workspacebar.*`, `Shell::selectWorkspace`, D-244): Evolve, Editor and
-Design, then the live model's file name, elided in the middle with the full
-path in its tooltip and accessible description. A switch sends no model
-command. Opening a `.fe` from any workspace loads one engine model and
+The window header is one row (D-262): the application icon and the workspace
+buttons Evolve, Editor and Design (`gui/workspacebar.*`,
+`Shell::selectWorkspace`, D-244) in the menu bar's left corner, the existing
+menus in their original order, then Agent and Search actions in the right
+corner. When the row is too narrow, Search shrinks to its icon and QMenuBar
+moves trailing menus into its native overflow button (accessible name "More
+application menus"); mnemonics and shortcuts still work. The live model's file
+name sits in Evolve's action row, elided in the middle with the full path in
+its tooltip and accessible description. A switch sends no model command. Opening a `.fe` from any workspace loads one engine model and
 selects its source in Editor and Design. Existing Editor buffers keep their
 edits. Unsaved Design work stays open until saved or explicitly discarded.
 In Evolve the right-hand docks are chosen from a labelled panel
 rail (`gui/workspacechrome.*`): Inspector, Evolution, Mesh and Selection,
 then Model, Display, Advanced Analysis, Files and Checkpoints in their own
 scrolling list; one docked panel is open at a time and the rest are parked,
-so no dock tab bar appears. The `evolveDrawer` strip on the bottom edge
-holds the Console and History selectors and the two collapse controls
-(also under Window > Drawer). Old layouts restore their current tab as the
-open panel; Reset layout opens Inspector and Console. Forms wrap at a
-300 px dock width and stack labels under 360 px; tables can scroll within
-their own frames. Compact paths
+so no dock tab bar appears. The Console and History selectors sit in the
+title of whichever of the two docks is open, together with the drawer
+collapse control; a switch keeps the same widgets, so drafts, transcript,
+scroll and selection survive. The open panel's title has its own collapse
+control and the rail reopens it. The Model tree has a local collapse control
+in its title and a reopen control while collapsed (also Window > Collapse
+model tree). The drawer and panel controls are also under Window > Drawer. The Inspector groups its rows under Body, Model and
+topology, Parameters and Engine details, and shows an **Energy trace**:
+energies from published boundary states only (initial state, each completed,
+stopped or failed command), plotted per sample with the exact baseline and
+latest strings. Duplicate or older revisions are ignored, a new model
+generation starts a new trace, and a topology change starts a new segment.
+The trace keeps 128 samples (the baseline and the newest). Old layouts restore their current tab as the
+open panel; Reset layout opens Inspector and Console. General forms stack
+labels under 360 px. Compact numeric forms keep labels and values on the same
+row while they fit and wrap long rows. Tables can scroll within their own
+frames. Compact paths
 and expressions retain their full tooltip and exact Copy text.
+
+After a successful toolbar Run, the Console shows the command, published
+area, energy, scale and completion boundary. **Full command output** opens
+the original transcript. Incoming output restores the live transcript.
 
 In Design, the footer's **Applied:** label identifies the engine's model,
 which can differ from the open document. The stage chip shows Empty, Not
