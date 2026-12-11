@@ -603,7 +603,13 @@ foreach(agent_guide_target IN ITEMS evolver-gui evolver-gui-unit evolver-mcp)
       PREFIX "/agent-guides" BASE "${PROJECT_SOURCE_DIR}/doc/agent"
       FILES "${PROJECT_SOURCE_DIR}/doc/agent/research.md"
             "${PROJECT_SOURCE_DIR}/doc/agent/fluid-statics.md"
-            "${PROJECT_SOURCE_DIR}/doc/agent/cad-import.md")
+            "${PROJECT_SOURCE_DIR}/doc/agent/cad-import.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/index.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/ui-assist.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/tutorials.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/editor.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/design.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/sketch-operations.md")
   endif()
 endforeach()
 if(TARGET evolver-mcp)

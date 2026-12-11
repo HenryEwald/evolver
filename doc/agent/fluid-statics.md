@@ -54,7 +54,7 @@ and ambient role. `design_get` includes compact sketch summaries.
 
 Different coaxial Plate groups must tile distinct uniformly spaced rays.
 Profiles can have finite axial ends and polygonal curved openings. Limits:
-128 points per sketch operation,48exposed segments per vane profile,16rays.
+128 points per sketch operation, 48 exposed segments per vane profile, 16 rays.
 Generator seed checks include the whole crossing rectangle. The physical field
 uses exposed polygon boundaries; triangulation seams are not openings. Curves
 are explicit chords, requiring geometry sensitivity alongside mesh convergence.
@@ -99,7 +99,11 @@ name `wall_contacts: "prism wall fields (CC-4)"` in their provenance.
 ## Solve and verify
 
 Apply the generated source through the shared workspace, then run the named
-solve schedule as a budgeted job. `results_get` and `moments_get` explicitly
+solve schedule as a budgeted job. Apply works from an idle live engine or from
+the startup file-name prompt, loads through the normal Open path and records
+the load in History (D-256). A busy engine refuses Apply; retry after the
+current operation ends. A failed Apply names the failing step and, for a file
+write, the destination and reason. `results_get` and `moments_get` explicitly
 report authoritative engine quantities with units and provenance. Missing or
 stale cells are null. Use `precision: "full"` for engine decimal strings;
 linked files retain full precision. First volume moments have SI units m^4,

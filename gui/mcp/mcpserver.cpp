@@ -49,7 +49,7 @@ void McpServer::receive(const QByteArray &line)
             const QJsonObject fixed{{"listChanged",false}};
             result(QJsonObject{{"protocolVersion",version},{"capabilities",QJsonObject{{"tools",fixed},{"resources",fixed},{"prompts",fixed},{"logging",QJsonObject{}}}},
                 {"serverInfo",QJsonObject{{"name",ServerName},{"title","Surface Evolver"},{"version",serverVersion()},{"catalogVersion",catalogVersion()}}},
-                {"instructions","Read evolver://guide/research for research workflow and provenance. Use explicit sessions and the documented project budget."}});
+                {"instructions",serverInstructions()}});
             emit initialized(client,info.value("version").toString());
         } else if(m.method=="ping") result(QJsonObject{});
         else if(m.method=="tools/list") result(QJsonObject{{"tools",tools.listJson()}});
