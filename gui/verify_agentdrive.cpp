@@ -13,13 +13,16 @@
 //   3. Editor: editor_propose shows a proposal; Accept changes the line and
 //      the poll says accepted after Check ran.
 //   4. Evolve: an approved plan runs ten iterations through the Run action;
-//      History lists the command tagged [agent].
+//      History lists the command tagged [agent]; the agent pointer went to
+//      the toolbar Run button (FIX-023) and the Design Checks dock stayed in
+//      Design (FIX-022).
 //   5. Esc in the middle of plan "Add Vane 4" ends and undoes its macro and
 //      the plan's later steps are refused.
 //   The OS cursor never moves.
 #include "engine.h"
 #include "shell.h"
 #include "assist/agentdrive.h"
+#include "assist/agentoverlay.h"
 #include "assist/assisthostimpl.h"
 #include "assist/chatqueue.h"
 #include "assist/ghostpointer.h"
@@ -265,6 +268,14 @@ int verifyAgentDrive(Shell &shell, Engine &engine, const QString &directory)
             agentRow = history->item(i)->text();
     check(failuresRun.isEmpty() && shell.workspace() == Shell::Workspace::Evolve && !agentRow.isEmpty(),
           "the approved plan sends go 10 through the Run action and History lists it tagged [agent]: " + agentRow);
+    // FIX-023: the pointer went to the toolbar Run button.
+    const auto runTarget = shell.agentOverlay->resolve("evolve.ribbon.run");
+    auto *ghost = Assist::ghostPointer(shell);
+    check(runTarget.visible && runTarget.widget && runTarget.widget->objectName() != "evolve.go" && ghost
+              && runTarget.rect.contains(ghost->tip()),
+          "evolve.ribbon.run resolves to the visible toolbar Run button and the agent pointer tip is on it");
+    // FIX-022: the Design Checks dock does not follow into Evolve.
+    check(checksDock && !checksDock->isVisible(), "the Design Checks dock is hidden in the Evolve workspace");
     Verify::captureWindow(&shell, out, "history-agent");
 
     // 5. Esc in the middle of plan "Add Vane 4".

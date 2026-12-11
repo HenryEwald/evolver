@@ -132,6 +132,9 @@ void Shell::buildWorkflow()
 
     auto runAction=bar->addAction("Run");
     runAction->setObjectName("runAction");
+    // FIX-023: the button runs the registry action evolve.go, so the agent
+    // overlay and the help card resolve evolve.ribbon.run (object evolve.go) to it.
+    runAction->setProperty("contextId","evolve.go");
     runAction->setShortcut(QKeySequence(Qt::Key_F5));
     runAction->setToolTip("Runs the registry action \"Run iterations\" with the "
                           "count beside it (F5)");

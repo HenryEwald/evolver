@@ -301,7 +301,7 @@ copied here.
 - Expected: Design-only docks hide outside Design, as Properties does (gui/AGENTS.md, Fluid modeler; `designChecksDock` is created in `gui/fluid/checkspanel.cpp`)
 - Workaround: close the dock with its X
 - Session: agent (D-258 Task 22)
-- Status: open
+- Status: fixed (D-258 Task 22 follow-up; `--verify-agent-drive` check 20)
 
 ### FIX-023: evolve.ribbon.run: the agent pointer does not go to the visible Run button
 
@@ -312,5 +312,17 @@ copied here.
 - Observed: `go 10` runs and History shows `[agent]`, but the agent pointer stays on the Evolve workspace tab: the entry's object `evolve.go` resolves to no visible widget, so the action runs from the registry without moving the pointer; the toolbar Run button (object `runAction`, entry `evolve.run`) has no command (see FIX-016)
 - Expected: before each operation the pointer moves to the control the user would use (plan section 4.4)
 - Workaround: none; History and the Console show the command
+- Session: agent (D-258 Task 22)
+- Status: fixed (D-258 Task 22 follow-up; `--verify-agent-drive` check 19)
+
+### FIX-024: workspace-navigation route: the process sometimes ends with exit -1073740286 (0xC0000602, fail fast)
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 22 follow-up, branch agent-assist)
+- Kind: broken
+- Tried: `regressions.ps1 -Routes design-workspace,workspace-navigation`, then `-Routes workspace-navigation` alone
+- Observed: the first run stopped after check 43 (43 of 43 passed so far) with exit -1073740286; the rerun passed 180/180 with exit 0. The same exit was seen before tutorial milestone 5 (planning/gui/tutorial-preview/windows-finalize-handoff.md)
+- Expected: the route finishes every time with exit 0
+- Workaround: rerun the route
 - Session: agent (D-258 Task 22)
 - Status: open

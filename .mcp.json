@@ -1,5 +1,17 @@
 {
   "mcpServers": {
+    "evolver-gui": {
+      "command": "bin/evolver-mcp.exe",
+      "args": [
+        "--mode",
+        "attach",
+        "--client",
+        "Claude Code"
+      ],
+      "env": {
+        "EVOLVERPATH": "fe;doc"
+      }
+    },
     "evolver": {
       "command": "build-mcp-s2b9/gui/bin/evolver-mcp.exe",
       "args": [

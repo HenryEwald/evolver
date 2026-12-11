@@ -1020,11 +1020,14 @@ void Shell::setDesignMode(bool on)
         propertiesDock->hide();
         for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock, designResearchDock})
             dock->hide();
+        // FIX-022: the Checks dock is created on first use, after this list.
+        if (auto checks = findChild<QDockWidget *>("designChecksDock")) checks->hide();
     }
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
             dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock || dock == designResearchDock
+            || dock->objectName() == "designChecksDock"
             || dock->property("workspaceIndependent").toBool())   // the Tutorial dock follows the learner
             continue;
         if(on) {
