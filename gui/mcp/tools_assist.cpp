@@ -422,5 +422,76 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
         QObject::connect(timer, &QTimer::timeout, timer, [finish] { finish(false); });
         timer->start();
     });
+
+    // D-258 Task 20: plan cards (plan section 4.4).
+    ToolSpec plan;
+    plan.name = "ui_plan_propose";
+    plan.description = "Show a plan card in the user's chat with numbered steps, each with the tool you will call and its resolved "
+                       "command; returns approved, edited (the user's text) or cancelled. Waits up to wait_s for the choice; "
+                       "poll a pending one with plan_id alone.";
+    auto stepProp = prop("array", "1 to 20 steps: {text, tool, command?, args?}; args are the arguments ui_act or another "
+                                  "tool must match, keys left out match any value");
+    stepProp["items"] = objectSchema({{"text", prop("string", "What the step does, at most 300 characters")},
+                                      {"tool", prop("string", "The tool you will call for it, such as ui_act")},
+                                      {"command", prop("string", "The resolved command or value, shown as code")},
+                                      {"args", prop("object", "Arguments that call must have")}}, {"text", "tool"});
+    plan.inputSchema = objectSchema({{"title", prop("string", "At most 80 characters")}, {"steps", stepProp},
+                                     {"plan_id", prop("string", "Poll this earlier plan instead of proposing one")},
+                                     {"wait_s", prop("number", "Seconds to wait for the choice, 0 to 20 (default 20)")}}, {});
+    plan.outputSchema = objectSchema({{"plan_id", prop("string", {})},
+                                      {"choice", enumProp({"pending", "approved", "edited", "cancelled"}, {})},
+                                      {"text", prop("string", "The user's edited plan, or why Evolver cancelled it")},
+                                      {"pending", prop("boolean", "No choice yet; poll with plan_id")}},
+                                     {"plan_id", "choice"});
+    add(tools, plan, host, [host](const QJsonObject &a, ToolContext ctx, ToolReply reply) {
+        auto *chat = host->chat();
+        if (!chat) { reply(failure(NoGui)); return; }
+        const double seconds = a.value("wait_s").toDouble(ProposeWaitDefault);
+        if (!std::isfinite(seconds) || seconds < 0 || seconds > ProposeWaitLimit) { reply(failure("wait_s must be 0 to 20")); return; }
+        auto &book = chat->plans;
+        QString id = a.value("plan_id").toString().trimmed();
+        if (id.isEmpty()) {
+            if (book.level && book.level() == "explain") {
+                reply(failure("The user set Agent may to Only explain, so no plan can run. Explain the change instead; "
+                              "the user can change the level in the Agent dock."));
+                return;
+            }
+            QVector<Assist::PlanItem> items;
+            QString why;
+            if (!Assist::PlanBook::parse(a.value("steps").toArray(), &items, &why)) { reply(failure(why)); return; }
+            id = book.propose(a.value("title").toString(), items, &why);
+            if (id.isEmpty()) { reply(failure(why)); return; }
+        } else if (!book.find(id)) {
+            reply(failure("unknown plan_id " + id));
+            return;
+        }
+        auto clock = std::make_shared<QElapsedTimer>();
+        clock->start();
+        auto *timer = new QTimer;
+        timer->setInterval(100);
+        auto finish = [chat, id, reply, clock, timer, ms = qint64(seconds * 1000), cancelled = ctx.cancelled](bool force) {
+            const auto *p = chat->plans.find(id);
+            if (!p) { timer->stop(); timer->deleteLater(); reply(failure("unknown plan_id " + id)); return true; }
+            if (p->choice == "pending" && !force && clock->elapsed() < ms && !cancelled()) return false;
+            timer->stop(); timer->deleteLater();
+            QJsonObject r = p->toJson();
+            QString text = QString("Plan %1: %2").arg(id, p->choice);
+            if (p->choice == "pending") {
+                r["pending"] = true;
+                text += "; call ui_plan_propose with plan_id to keep waiting";
+            } else if (p->choice == "edited") {
+                text += "; the user's changes are in text: propose a new plan";
+            } else if (p->choice == "approved") {
+                text += "; pass plan_id to each step's call";
+            } else if (!p->text.isEmpty()) {
+                text += " (" + p->text + ")";
+            }
+            reply({r, text, {}, false});
+            return true;
+        };
+        if (finish(seconds == 0)) return;
+        QObject::connect(timer, &QTimer::timeout, timer, [finish] { finish(false); });
+        timer->start();
+    });
 }
 }

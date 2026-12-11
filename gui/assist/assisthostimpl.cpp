@@ -3,6 +3,7 @@
 #include "assist/chatqueue.h"
 #include "assist/editorassist.h"
 #include "actions.h"
+#include "agentdock.h"
 #include "help/controlhelp.h"
 #include "help/helpfilter.h"
 #include "ide/manualindex.h"
@@ -60,7 +61,11 @@ QJsonValue valueOf(QWidget *c)
 class HostImpl : public Mcp::AssistHost
 {
 public:
-    explicit HostImpl(Shell &shell) : shell_(shell) {}
+    explicit HostImpl(Shell &shell) : shell_(shell)
+    {
+        // D-258 Task 20: ui_plan_propose and the gate read the dock's level.
+        if (shell.chat) shell.chat->plans.level = [&shell] { return assistConsent(shell); };
+    }
 
     QJsonObject snapshot(int limit) override
     {

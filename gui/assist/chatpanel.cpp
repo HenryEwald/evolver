@@ -17,11 +17,13 @@
 #include <QDesktopServices>
 #include <QDockWidget>
 #include <QFileInfo>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSet>
 #include <QTabWidget>
@@ -155,6 +157,162 @@ void render(QTextBrowser *view, const ChatQueue &chat)
     if (atEnd) bar->setValue(bar->maximum());
 }
 
+
+// D-258 Task 20: the newest plan as a card above the chips: title, numbered
+// steps with their resolved commands, and Approve and watch, Edit plan and
+// Cancel. A new plan shows the Chat tab. Returns what End chat calls to hide
+// the card until the next plan.
+std::function<void()> buildPlanCard(Shell &shell, ChatQueue &chat, QFrame *card)
+{
+    auto *box = new QVBoxLayout(card);
+    box->setContentsMargins(8, 6, 8, 6);
+    box->setSpacing(4);
+    auto *title = new QLabel;
+    title->setObjectName("agentPlanTitle");
+    title->setTextFormat(Qt::PlainText);
+    title->setWordWrap(true);
+    QFont bold = title->font();
+    bold.setBold(true);
+    title->setFont(bold);
+    box->addWidget(title);
+    auto *scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setMaximumHeight(220);
+    auto *steps = new QLabel;
+    steps->setObjectName("agentPlanSteps");
+    steps->setTextFormat(Qt::RichText);
+    steps->setWordWrap(true);
+    steps->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    steps->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    scroll->setWidget(steps);
+    steps->setAutoFillBackground(false);   // setWidget turns it on
+    scroll->viewport()->setAutoFillBackground(false);
+    box->addWidget(scroll);
+    auto *editor = new QPlainTextEdit;
+    editor->setObjectName("agentPlanEditor");
+    editor->setTabChangesFocus(true);
+    editor->setFixedHeight(editor->fontMetrics().lineSpacing() * 6 + 12);
+    editor->hide();
+    box->addWidget(editor);
+    auto *status = new QLabel;
+    status->setObjectName("agentPlanStatus");
+    status->setWordWrap(true);
+    box->addWidget(status);
+    auto *row = new QHBoxLayout;
+    auto *cancel = new QPushButton("Cancel");
+    cancel->setObjectName("agentPlanCancel");
+    auto *edit = new QPushButton("Edit plan");
+    edit->setObjectName("agentPlanEdit");
+    edit->setToolTip("Change the plan in your own words and send it back to the agent");
+    auto *send = new QPushButton("Send to agent");
+    send->setObjectName("agentPlanSend");
+    send->hide();
+    auto *approve = new QPushButton("Approve and watch");
+    approve->setObjectName("agentPlanApprove");
+    approve->setToolTip("Let the agent carry out these steps; each one shows where it acts");
+    Theme::setRole(approve, "primary");
+    Theme::setRole(edit, "command", "square");
+    Theme::setRole(send, "command", "square");
+    Theme::setRole(cancel, "command", "square");
+    row->addStretch(1);
+    row->addWidget(cancel);
+    row->addWidget(edit);
+    row->addWidget(send);
+    row->addWidget(approve);
+    box->addLayout(row);
+
+    // The plan on show and its choice, so a redraw keeps the user's edits.
+    auto shown = std::make_shared<QString>();
+    auto hidden = std::make_shared<QString>();
+    auto show = [&shell, &chat, card, title, scroll, steps, editor, status, cancel, edit, send, approve, shown, hidden] {
+        const Plan *p = chat.plans.current();
+        if (!p || p->id == *hidden) {
+            card->hide();
+            shown->clear();
+            return;
+        }
+        const QString key = p->id + '/' + p->choice;
+        if (key == *shown) return;
+        const bool fresh = !shown->startsWith(p->id + '/');
+        *shown = key;
+        const auto &t = Theme::tokens(Theme::current());
+        card->setStyleSheet(QString("QFrame#agentPlanCard{background:%1;border:1px solid %2;border-radius:6px}")
+                                .arg(t.panel.name(), t.agentAccent.name()));
+        title->setText("Plan: " + p->title);
+        QString html = "<ol style=\"margin-left:0px;-qt-list-indent:1\">";
+        for (const auto &item : p->items) {
+            html += "<li>" + item.text.toHtmlEscaped();
+            if (!item.command.isEmpty())
+                html += QString("<br><code style=\"background:%1\">%2</code>").arg(t.raised.name(), item.command.toHtmlEscaped());
+            html += "</li>";
+        }
+        steps->setText(html + "</ol>");
+        // As tall as the steps, up to 220 px; longer plans scroll.
+        const int width = qMax(100, (card->parentWidget() ? card->parentWidget()->width() : card->width()) - 40);
+        scroll->setFixedHeight(qMin(220, steps->heightForWidth(width) + 2));
+        const bool pending = p->choice == "pending";
+        if (fresh) editor->hide();
+        cancel->setVisible(pending);
+        edit->setVisible(pending && !editor->isVisible());
+        send->setVisible(pending && editor->isVisible());
+        approve->setVisible(pending && !editor->isVisible());
+        if (pending) status->setText(editor->isVisible() ? "Change the plan, then press Send to agent." : QString());
+        else {
+            editor->hide();
+            status->setText(p->choice == "approved" ? "Approved. The agent may now carry out these steps."
+                            : p->choice == "edited" ? "Your changes went to the agent."
+                                                    : "Cancelled.");
+        }
+        status->setVisible(!status->text().isEmpty());
+        card->show();
+        if (pending && fresh) {
+            if (auto *dock = shell.findChild<QDockWidget *>("agentDock")) {
+                dock->show();
+                dock->raise();
+                if (auto *tabs = shell.findChild<QTabWidget *>("agentTabs"))
+                    if (auto *panel = shell.findChild<QWidget *>("agentChat")) tabs->setCurrentWidget(panel);
+            }
+        }
+    };
+    chat.plans.changed = show;
+    auto decide = [&chat, status](const QString &choice, const QString &text) {
+        const Plan *p = chat.plans.current();
+        if (!p || !chat.plans.decide(p->id, choice, text)) {
+            status->setText("This plan is no longer waiting for you.");
+            status->show();
+        }
+    };
+    QObject::connect(approve, &QPushButton::clicked, card, [decide] { decide("approved", {}); });
+    QObject::connect(cancel, &QPushButton::clicked, card, [decide] { decide("cancelled", {}); });
+    QObject::connect(edit, &QPushButton::clicked, card, [&chat, editor, status, edit, send, approve] {
+        const Plan *p = chat.plans.current();
+        if (!p) return;
+        editor->setPlainText(PlanBook::planText(*p));
+        editor->show();
+        edit->hide();
+        approve->hide();
+        send->show();
+        status->setText("Change the plan, then press Send to agent.");
+        status->show();
+        editor->setFocus();
+    });
+    QObject::connect(send, &QPushButton::clicked, card, [decide, editor, status] {
+        const QString text = editor->toPlainText();
+        if (text.trimmed().isEmpty() || text.size() > PlanBook::EditLimit) {
+            status->setText(QString("Write the plan you want, at most %1 characters.").arg(PlanBook::EditLimit));
+            status->show();
+            return;
+        }
+        decide("edited", text);
+    });
+    show();
+    return [&chat, hidden, show] {
+        if (const Plan *p = chat.plans.current()) *hidden = p->id;
+        show();
+    };
+}
+
 }
 
 bool openChatLink(Shell &shell, const QString &url)
@@ -201,6 +359,10 @@ QWidget *buildChatPanel(Shell &shell)
     view->setOpenLinks(false);
     view->setOpenExternalLinks(false);
     layout->addWidget(view, 1);
+    auto *card = new QFrame;
+    card->setObjectName("agentPlanCard");
+    card->hide();
+    layout->addWidget(card);
     auto *chips = new QWidget;
     chips->setObjectName("agentChatContext");
     auto *chipRow = new QHBoxLayout(chips);
@@ -234,6 +396,7 @@ QWidget *buildChatPanel(Shell &shell)
         return panel;
     }
     installEditorMenus();  // D-258 Task 19: Explain selection and Find where used
+    auto hidePlans = buildPlanCard(shell, *chat, card);
     // Chips dropped for the next message; cleared when it is sent.
     auto dropped = std::make_shared<QSet<QString>>();
     auto chipsKey = std::make_shared<QString>("-");
@@ -297,8 +460,9 @@ QWidget *buildChatPanel(Shell &shell)
     };
     input->installEventFilter(new EnterSends(input, sendNow));
     QObject::connect(send, &QPushButton::clicked, panel, sendNow);
-    QObject::connect(end, &QPushButton::clicked, panel, [&shell, chat, view, panel, dropped, chipsKey, refreshChips, refresh] {
+    QObject::connect(end, &QPushButton::clicked, panel, [&shell, chat, view, panel, dropped, chipsKey, refreshChips, refresh, hidePlans] {
         chat->endSession(automaticSummary(shell, "End chat"));
+        hidePlans();
         dropped->clear();
         panel->setProperty("fromControl", QString());
         *chipsKey = "-";

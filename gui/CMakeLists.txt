@@ -473,6 +473,7 @@ list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12
 list(APPEND EVOLVER_MCP_SOURCES assist/chatqueue.cpp)   # D-258 Task 13
 list(APPEND EVOLVER_MCP_SOURCES assist/consentgate.cpp)   # D-258 Task 15
+list(APPEND EVOLVER_MCP_SOURCES assist/planbook.cpp)   # D-258 Task 20
 list(APPEND EVOLVER_MCP_SOURCES assist/sessionsummary.cpp)   # D-258 Task 16
 target_sources(evolver-gui PRIVATE agentlog.cpp agentdock.cpp verify_agent.cpp
     automationpreferences.cpp consentdialog.cpp automation.cpp verify_automation.cpp)

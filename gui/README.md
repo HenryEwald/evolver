@@ -2315,7 +2315,7 @@ used in the Editor menu and Explain error on a Console `ERROR n` line post a cha
 message with the lines, the symbol's uses or the error's `kb_error` call sites
 and manual section; `editor_propose` shows an inline diff with Accept (one undo
 step, then Check) and Reject, and waits up to 20 s for the choice;
-`--verify-editor-assist` checks them and keyword hover (D-258 Task 19). Pause queues admission, Stop job
+`--verify-editor-assist` checks them and keyword hover (D-258 Task 19). `ui_plan_propose` shows a plan card in the Chat tab (numbered steps with the tool and resolved command for each; Approve and watch, Edit plan, Cancel) and waits up to 20 s for approved, edited (the user's text) or cancelled; Approve stores the steps in the consent gate, a newer plan or End chat cancels a pending one, and Only explain refuses it; `--verify-agent-overlay` checks the card (D-258 Task 20). Pause queues admission, Stop job
 cancels the latest unfinished job, and Revoke removes agent access.
 `--verify-agent DIR` extends the authenticated Automation gate with the dock,
 question input, queue pause/resume, call log and Revoke controls. It uses

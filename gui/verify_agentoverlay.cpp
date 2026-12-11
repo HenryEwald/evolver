@@ -28,6 +28,9 @@
 //      long text; editor_outline lists the outline; editor_mark tags lines
 //      with numbered agent marks whose label shows on hover; editor_reveal
 //      scrolls a line into view and leaves the caret; ui_clear removes marks.
+//  10. Task 20: ui_plan_propose shows a plan card in the Chat tab; Edit plan
+//      returns the user's text, Cancel cancels, Approve and watch stores the
+//      steps in the consent gate; Only explain refuses; End chat hides it.
 #include "engine.h"
 #include "shell.h"
 #include "assist/agentoverlay.h"
@@ -48,6 +51,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QFrame>
 #include <QJsonArray>
 #include <QDockWidget>
 #include <QLabel>
@@ -149,9 +153,11 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     // Task 13 adds chat_wait and chat_reply; --verify-agent-chat checks them.
     // Task 17 adds tutorial_state and tutorial_note; --verify-tutorial-coach checks them.
     // Task 18 adds the Editor tools; section 9 checks them. Task 19 adds
-    // editor_propose; --verify-editor-assist checks it.
+    // editor_propose; --verify-editor-assist checks it. Task 20 adds
+    // ui_plan_propose; section 10 checks it.
     check(listed == names + QStringList{"chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
-                                        "editor_get", "editor_outline", "editor_mark", "editor_reveal", "editor_propose"},
+                                        "editor_get", "editor_outline", "editor_mark", "editor_reveal", "editor_propose",
+                                        "ui_plan_propose"},
           "tools/list has the assist tools: " + listed.join(", "));
 
     // 2. ui_snapshot.
@@ -475,6 +481,84 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
           "a later editor_mark replaces the marks and cancels a delayed ui_clear");
     call("editor_mark", {{"marks", QJsonArray{}}});
     check(e->markersAtLine(4) == 0, "an empty marks array clears the marks");
+
+    // 10. Task 20: ui_plan_propose shows a plan card in the Chat tab.
+    const QJsonArray planSteps{
+        QJsonObject{{"text", "Open the Design workspace"}, {"tool", "ui_act"},
+                    {"args", QJsonObject{{"target", "global.workspace.design"}, {"action", "go_to_workspace"}}}},
+        QJsonObject{{"text", "Run ten iterations <now>"}, {"tool", "engine_command"}, {"command", "g 10"}}};
+    auto propose = [&](const QString &title) {
+        return structured(call("ui_plan_propose", {{"title", title}, {"steps", planSteps}, {"wait_s", 0}}));
+    };
+    auto poll = [&](const QString &planId) { return structured(call("ui_plan_propose", {{"plan_id", planId}, {"wait_s", 0}})); };
+    auto planButton = [&](const char *name) { return shell.findChild<QPushButton *>(name); };
+    auto *planCard = shell.findChild<QFrame *>("agentPlanCard");
+    auto *planTitle = shell.findChild<QLabel *>("agentPlanTitle");
+    auto *planList = shell.findChild<QLabel *>("agentPlanSteps");
+    auto *planEditor = shell.findChild<QPlainTextEdit *>("agentPlanEditor");
+    auto *planStatus = shell.findChild<QLabel *>("agentPlanStatus");
+    if (!planCard || !planTitle || !planList || !planEditor || !planStatus || !planButton("agentPlanApprove")
+        || !planButton("agentPlanEdit") || !planButton("agentPlanCancel") || !planButton("agentPlanSend")) {
+        check(false, "the Chat tab has the plan card and its buttons");
+        return finish();
+    }
+    check(!planCard->isVisible(), "no plan card before a plan");
+    tabs->setCurrentIndex(1);
+    const QJsonObject first = propose("Add Vane 3");
+    const QString plan1 = first.value("plan_id").toString();
+    QTest::qWait(300);
+    check(first.value("choice") == "pending" && first.value("pending") == true && planCard->isVisible()
+              && tabs->currentWidget() == panel && planTitle->text() == "Plan: Add Vane 3"
+              && planList->text().contains("Run ten iterations &lt;now&gt;") && planList->text().contains(">g 10</code>")
+              && planButton("agentPlanApprove")->isVisible() && planButton("agentPlanEdit")->isVisible()
+              && planButton("agentPlanCancel")->isVisible() && !planButton("agentPlanSend")->isVisible(),
+          "ui_plan_propose shows the card in the Chat tab: title, numbered steps, escaped text, the command as code and three buttons");
+    Verify::captureWindow(window, out, "plan-card");
+
+    planButton("agentPlanEdit")->click();
+    QTest::qWait(100);
+    check(planEditor->isVisible() && planEditor->toPlainText().startsWith("Add Vane 3\n1. Open the Design workspace")
+              && planButton("agentPlanSend")->isVisible() && !planButton("agentPlanApprove")->isVisible()
+              && poll(plan1).value("choice") == "pending",
+          "Edit plan opens the plan as text and the plan stays pending");
+    planEditor->setPlainText("Add Vane 3 at 45 degrees instead.");
+    planButton("agentPlanSend")->click();
+    QTest::qWait(100);
+    const QJsonObject edited = poll(plan1);
+    check(edited.value("choice") == "edited" && edited.value("text") == "Add Vane 3 at 45 degrees instead."
+              && !planEditor->isVisible() && !planButton("agentPlanSend")->isVisible() && planStatus->text().contains("went to the agent")
+              && !chat->plans.gate.hasPlan(plan1),
+          "Send to agent returns edited with the user's text and approves nothing");
+
+    const QString plan2 = propose("Cancelled plan").value("plan_id").toString();
+    QTest::qWait(100);
+    planButton("agentPlanCancel")->click();
+    QTest::qWait(100);
+    check(poll(plan2).value("choice") == "cancelled" && planStatus->text() == "Cancelled." && !planButton("agentPlanApprove")->isVisible(),
+          "Cancel returns cancelled and the card keeps only its status");
+
+    const QString plan3 = propose("Add Vane 3").value("plan_id").toString();
+    QTest::qWait(100);
+    check(planButton("agentPlanApprove")->isVisible() && planStatus->text().isEmpty(), "a new plan replaces the decided card");
+    planButton("agentPlanApprove")->click();
+    QTest::qWait(100);
+    check(poll(plan3).value("choice") == "approved" && chat->plans.gate.hasPlan(plan3)
+              && chat->plans.gate.check("ui_act", {{"target", "global.workspace.design"}, {"action", "go_to_workspace"}}, plan3).allowed
+              && !chat->plans.gate.check("ui_act", {{"target", "global.workspace.editor"}}, plan3).allowed,
+          "Approve and watch returns approved and the consent gate allows only the plan's steps");
+    Verify::captureWindow(window, out, "plan-approved");
+
+    shell.setProperty("assistConsent", "explain");
+    const QJsonObject planRefused = call("ui_plan_propose", {{"title", "No"}, {"steps", planSteps}, {"wait_s", 0}});
+    shell.setProperty("assistConsent", QVariant());
+    check(planRefused.value("isError").toBool() && structured(planRefused).value("error").toString().contains("Only explain")
+              && chat->plans.current()->id == plan3,
+          "Only explain refuses ui_plan_propose with the reason and shows no card");
+    chat->postUser("Thanks", {});   // End chat is enabled only with messages
+    QTest::qWait(700);
+    endButton->click();
+    QTest::qWait(100);
+    check(!planCard->isVisible() && !chat->plans.gate.hasPlan(plan3), "End chat hides the card and forgets the approval");
 
     return finish();
 }

@@ -3,6 +3,7 @@
 // section 4.3). The Agent dock posts user messages with their context; the
 // agent takes them with chat_wait and answers with chat_reply. QtCore only,
 // so the MCP tools and their unit tests link it without the GUI.
+#include "assist/planbook.h"
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QHash>
@@ -62,6 +63,9 @@ public:
     // summary (Assist::markLedger), so the next one lists only newer entries.
     QString postSummary(const QString &markdown);
     QHash<QString, int> ledgerMark;
+    // D-258 Task 20: the agent's plans; the Chat tab shows the newest as a
+    // card. endSession cancels a pending plan and forgets every approval.
+    PlanBook plans;
 
     // Calls done with the next unread user message, at once when one is
     // waiting, or with nothing after ms. A waiter whose call was cancelled

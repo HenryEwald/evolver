@@ -62,6 +62,7 @@ void ChatQueue::endSession(const QString &closingSummary)
     messages_.clear();
     pending_.clear();
     session_.clear();
+    plans.endChat();
     if (closing) messages_.append(*closing);
 }
 

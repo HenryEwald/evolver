@@ -25,6 +25,7 @@ editor_outline,assist,Editor Outline panel,gui/mcp/tools_assist.cpp
 editor_mark,assist,Editor agent marks,gui/mcp/tools_assist.cpp
 editor_reveal,assist,Editor document,gui/mcp/tools_assist.cpp
 editor_propose,assist,Editor inline diff,gui/mcp/tools_assist.cpp
+ui_plan_propose,assist,Agent dock Chat tab plan card,gui/mcp/tools_assist.cpp
 actions_list,advanced,Action search,gui/mcp/tools_actions.cpp
 action_run,advanced,ActionForm,gui/mcp/tools_actions.cpp
 viewport_capture,research,View saved views and screenshot,gui/mcp/tools_actions.cpp

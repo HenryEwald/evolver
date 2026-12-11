@@ -154,6 +154,87 @@ UNIT_SUITE(chatQueue)
     u.check(answer.id == 1 && answer.result.toObject().value("structuredContent").toObject().value("id") == fifth,
             "chat_wait over the server returns the oldest unread message");
 
+    // D-258 Task 20: the plan book and ui_plan_propose.
+    {
+        using Assist::PlanBook;
+        QVector<Assist::PlanItem> items;
+        QString bad;
+        QJsonArray tooMany;
+        for (int i = 0; i < 21; ++i) tooMany.append(QJsonObject{{"text", "x"}, {"tool", "ui_act"}});
+        u.check(!PlanBook::parse({}, &items, &bad) && bad.contains("1 to 20") && !PlanBook::parse(tooMany, &items, &bad)
+                    && !PlanBook::parse({QJsonObject{{"tool", "ui_act"}}}, &items, &bad) && bad.contains("step 1 needs text")
+                    && !PlanBook::parse({QJsonObject{{"text", "a"}}}, &items, &bad) && bad.contains("tool")
+                    && !PlanBook::parse({QJsonObject{{"text", "a"}, {"tool", "t"}, {"args", 3}}}, &items, &bad)
+                    && !PlanBook::parse({QJsonObject{{"text", "a"}, {"tool", "t"}, {"command", QString(2001, 'x')}}}, &items, &bad)
+                    && !PlanBook::parse({"step"}, &items, &bad),
+                "parse refuses no steps, 21 steps, missing text or tool, non-object args, long commands and non-objects");
+        const QJsonArray steps{QJsonObject{{"text", "Open Design"}, {"tool", "ui_act"},
+                                           {"args", QJsonObject{{"target", "global.workspace.design"}}}},
+                               QJsonObject{{"text", "Run 10 steps"}, {"tool", "engine_command"}, {"command", "g 10"}}};
+        u.check(PlanBook::parse(steps, &items, &bad) && items.size() == 2 && items[1].command == "g 10"
+                    && items[0].call.args.value("target") == "global.workspace.design",
+                "parse keeps text, command, tool and args");
+
+        int redraws = 0;
+        q.plans.changed = [&] { ++redraws; };
+        auto p1 = run(tools, "ui_plan_propose", {{"title", "Add a vane"}, {"steps", steps}, {"wait_s", 0}});
+        const QString id1 = p1.structured.value("plan_id").toString();
+        u.check(!p1.isError && id1 == "plan-1" && p1.structured.value("choice") == "pending" && p1.structured.value("pending") == true
+                    && p1.summary.contains("keep waiting") && redraws == 1 && q.plans.current()->id == id1,
+                "ui_plan_propose shows a pending plan and returns at once with wait_s 0");
+        u.check(!tools.find("ui_plan_propose")->readOnly && run(tools, "ui_plan_propose", {{"title", "x"}, {"steps", steps}, {"wait_s", 21}}).isError
+                    && run(tools, "ui_plan_propose", {{"title", ""}, {"steps", steps}, {"wait_s", 0}}).summary.contains("title")
+                    && run(tools, "ui_plan_propose", {{"title", QString(81, 'x')}, {"steps", steps}, {"wait_s", 0}}).isError
+                    && run(tools, "ui_plan_propose", {{"title", "x"}, {"wait_s", 0}}).summary.contains("steps")
+                    && run(tools, "ui_plan_propose", {{"plan_id", "plan-99"}}).summary.contains("unknown plan_id"),
+                "bad waits, titles, steps and plan ids are refused; the tool changes state");
+        u.check(q.plans.current()->id == id1 && q.plans.current()->choice == "pending", "a refused proposal leaves the card");
+
+        // A later poll sees the user's choice; approval goes to the gate.
+        ToolResult waited;
+        bool waitedDone = false;
+        QEventLoop planLoop;
+        tools.find("ui_plan_propose")->handler({{"plan_id", id1}, {"wait_s", 5}}, {}, [&](const ToolResult &x) {
+            waited = x; waitedDone = true; planLoop.quit();
+        });
+        u.check(!waitedDone, "a poll with wait_s waits for the choice");
+        QTimer::singleShot(150, &planLoop, [&] { q.plans.decide(id1, "approved"); });
+        QTimer::singleShot(5000, &planLoop, &QEventLoop::quit);
+        planLoop.exec();
+        u.check(waitedDone && waited.structured.value("choice") == "approved" && !waited.structured.contains("pending")
+                    && q.plans.gate.hasPlan(id1) && !q.plans.decide(id1, "cancelled"),
+                "Approve answers the waiting poll, stores the plan in the gate and is final");
+        q.plans.level = [] { return QString("ask"); };
+        u.check(q.plans.gate.check("ui_act", {{"target", "global.workspace.design"}, {"action", "trigger"}}, id1).allowed
+                    && !q.plans.gate.check("ui_act", {{"target", "design.other"}}, id1).allowed
+                    && q.plans.gate.check("engine_command", {{"command", "g 10"}}, id1).allowed
+                    && !q.plans.gate.check("design_edit", {}, id1).allowed,
+                "the gate allows only calls an approved step covers");
+
+        const QString id2 = run(tools, "ui_plan_propose", {{"title", "B"}, {"steps", steps}, {"wait_s", 0}}).structured.value("plan_id").toString();
+        const QString id3 = run(tools, "ui_plan_propose", {{"title", "C"}, {"steps", steps}, {"wait_s", 0}}).structured.value("plan_id").toString();
+        const auto old = run(tools, "ui_plan_propose", {{"plan_id", id2}, {"wait_s", 0}});
+        u.check(old.structured.value("choice") == "cancelled" && old.structured.value("text") == "replaced by " + id3
+                    && q.plans.current()->id == id3,
+                "a newer plan cancels the pending one and takes the card");
+        u.check(!q.plans.decide(id3, "edited", "  ") && q.plans.decide(id3, "edited", "Use 30 mm instead")
+                    && run(tools, "ui_plan_propose", {{"plan_id", id3}, {"wait_s", 0}}).structured
+                           == QJsonObject{{"plan_id", id3}, {"choice", "edited"}, {"text", "Use 30 mm instead"}}
+                    && !q.plans.gate.hasPlan(id3),
+                "Edit plan needs text, returns it to the agent and approves nothing");
+        const QString id4 = run(tools, "ui_plan_propose", {{"title", "D"}, {"steps", steps}, {"wait_s", 0}}).structured.value("plan_id").toString();
+        u.check(PlanBook::planText(*q.plans.find(id4)) == "D\n1. Open Design\n2. Run 10 steps\n   g 10\n", "the plan as numbered text");
+        q.plans.endChat();
+        u.check(q.plans.find(id4)->choice == "cancelled" && q.plans.find(id4)->text == "the user ended the chat"
+                    && !q.plans.gate.hasPlan(id1),
+                "End chat cancels a pending plan and forgets approvals");
+        q.plans.level = [] { return QString("explain"); };
+        u.check(run(tools, "ui_plan_propose", {{"title", "E"}, {"steps", steps}, {"wait_s", 0}}).summary.contains("Only explain"),
+                "Only explain refuses a plan with the reason");
+        q.plans.level = nullptr;
+        q.plans.changed = nullptr;
+    }
+
     // Task 14: the transcript, one JSON line per message or reply part.
     QTemporaryDir folder;
     Assist::ChatQueue t;
