@@ -259,7 +259,7 @@ bool Shell::runFluidSweep()
         runner->historyCommand=[this](const QString &command,const QString &origin) {
             // Keep the exact private command in History, with no applied replay
             // role and no applied-engine pending execution index.
-            historyRecords.append({command,origin,"private child",true});
+            historyRecords.append({command,origin,"private child",true,false,{},{},{}});
             if(historyList) {
                 auto item=new QListWidgetItem("["+origin+"] "+command+" — private engine",historyList);
                 item->setData(historyRecordRole,int(historyRecords.size())-1);

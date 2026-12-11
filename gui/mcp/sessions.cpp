@@ -37,9 +37,19 @@ QJsonArray SessionManager::listJson() const
     return a;
 }
 void SessionManager::record(const QString &id,const QJsonObject &entry)
-{ if(!find(id)) return; auto &rows=histories[id]; rows.append(entry); while(rows.size()>200) rows.removeFirst(); }
+{
+    const auto *workspace=find(id);
+    if(!workspace || workspace->commandHistory(0)) return;
+    auto &rows=histories[id]; rows.append(entry); while(rows.size()>200) rows.removeFirst();
+}
 QJsonArray SessionManager::history(const QString &id,int last) const
-{ const auto rows=histories.value(id); QJsonArray result; for(qsizetype i=qMax<qsizetype>(0,rows.size()-last);i<rows.size();++i) result.append(rows[i]); return result; }
+{
+    if(const auto *workspace=find(id))
+        if(const auto own=workspace->commandHistory(last)) return *own;
+    const auto rows=histories.value(id); QJsonArray result;
+    for(qsizetype i=qMax<qsizetype>(0,rows.size()-last);i<rows.size();++i) result.append(rows[i]);
+    return result;
+}
 static ToolResult failure(const QString &why) { return {{{"error",why}},why,{},true}; }
 static QJsonObject budgetJson(const Budget &b) { return {{"engines",b.engines},{"job_hours",b.jobHours},{"disk_gb",b.diskGb},{"sweep_points",b.sweepPoints}}; }
 void SessionManager::open(const QJsonObject &args,ToolContext ctx,ToolReply reply)

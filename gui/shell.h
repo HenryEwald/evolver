@@ -770,7 +770,11 @@ public:
     // recorded camera is committed as ordinary view_matrix assignments.
     QJsonObject pendingWorkspace;
     void pumpWorkspace();
-    struct HistoryRecord { QString command,origin,outcome; bool disposable=false; };
+    struct HistoryRecord {
+        QString command,origin,outcome;
+        bool disposable=false,hidden=false;
+        QString revision,time,error;
+    };
     // The History list's rows carry their record index in this role; a
     // [Stop] row is not a record and has none.
     static constexpr int historyRecordRole=Qt::UserRole+1;

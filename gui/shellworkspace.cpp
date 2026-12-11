@@ -127,6 +127,23 @@ QString ShellWorkspace::error() const
     if(!shell || !shell->engine || shell->engine->failed || shell->engine->hasExited()) return "Engine unavailable";
     return failedGeneration==generation()?loadError:QString();
 }
+std::optional<QJsonArray> ShellWorkspace::commandHistory(int last) const
+{
+    QJsonArray result;
+    if(!shell || last<=0) return result;
+    const auto &records=shell->historyRecords;
+    for(qsizetype i=records.size(); i>0 && result.size()<last;) {
+        const auto &record=records[--i];
+        if(record.disposable || record.hidden || record.outcome=="sent") continue;
+        QJsonObject row{{"command",record.command.left(4096)},{"truncated",record.command.size()>4096},
+            {"origin",record.origin},{"outcome",record.outcome},{"ok",record.outcome=="ok"},
+            {"revision",record.revision},{"time",record.time}};
+        if(record.outcome!="ok")
+            row["error"]="Command "+record.outcome+(record.error.isEmpty()?QString():": "+record.error.left(500));
+        result.prepend(row);
+    }
+    return result;
+}
 void ShellWorkspace::awaitAvailable(Mcp::ToolContext ctx,std::function<void(QString)> next)
 {
     auto *timer=new QTimer(this); timer->setInterval(20); QElapsedTimer clock; clock.start();

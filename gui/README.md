@@ -2356,7 +2356,12 @@ real service with the stored key.
 Attached workspace adapter (Task39): the GUI host registers session `gui` on
 an accepted connection. Its commands carry `Agent (<client>)` in History and
 use the same dispatcher as the console; each design edit creates one Design
-Undo entry. Calls wait asynchronously for up to 30 seconds while a user
+Undo entry. Attached `history_get` reads completed command rows from the
+desktop History, including commands sent before attachment. It returns the
+requested number of rows in chronological order. Headless sessions keep their
+own MCP command history. In Evolve, agents can use `ui_act` with
+`evolve.runCount` and `set` to change the count used by the next Run.
+Calls wait asynchronously for up to 30 seconds while a user
 command, command dialog, modal dialog or element query is active. Cancellation
 requests target only a command owned by that attached workspace. Opt-in host
 and consent controls are wired by Task40; the real-window attachment and

@@ -13764,13 +13764,13 @@
       "sources": [
         "gui/workflow.cpp:runCount"
       ],
-      "act": "trigger",
+      "act": "set",
       "how": "Typing here sends nothing.",
       "inputs": [
         {
           "name": "count",
           "unit": "iterations",
-          "range": "1 or more"
+          "range": "1 to 100000"
         }
       ],
       "related": [

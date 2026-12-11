@@ -1342,7 +1342,8 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     // Phase 19: the same record in a form a script export can replay. It is
     // the command that was actually sent, with the outcome the engine
     // reported, so a reproduction script never claims a command succeeded.
-    historyRecords.append({command,origin,QString("sent")});
+    const bool hidden=isCameraCommit(command,origin);
+    historyRecords.append({command,origin,QString("sent"),false,hidden,{},{},{}});
     item->setData(Qt::UserRole,command);
     item->setData(historyRecordRole,int(historyRecords.size())-1);
     item->setData(historyKindRole,"run");
@@ -1355,7 +1356,7 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     const bool follow=historyAtEnd();
     historyList->addItem(item);
     // Camera commits are recorded for script export but not listed.
-    item->setHidden(isCameraCommit(command,origin));
+    item->setHidden(hidden);
     if(follow) historyList->scrollToBottom();
     // A reply to an active prompt belongs to the same execution as the
     // command that opened it. Keep both rows until that execution finishes.
@@ -1373,9 +1374,14 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
         outcome=="cancelled"?"Cancelled":"Interrupted";
     const auto result=label+" · "+duration;
     const bool follow=historyAtEnd();
+    const auto revision=QString::number(engine->stateRevision);
+    const auto time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
     for(const auto &row:historyPending) {
         auto &record=historyRecords[row.item->data(historyRecordRole).toInt()];
         record.outcome=outcome;
+        record.revision=revision;
+        record.time=time;
+        if(outcome=="error") record.error=lastErrorDiagnostic;
         row.item->setText(row.timestamp+"  "+result+"  ["+record.origin+"]  "+record.command);
         row.item->setData(historyOutcomeRole,outcome=="ok"||outcome=="error"||outcome=="cancelled"?
                           outcome:QString("interrupted"));

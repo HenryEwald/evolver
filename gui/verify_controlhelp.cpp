@@ -118,6 +118,8 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     shell.selectWorkspace(Shell::Workspace::Evolve);
     QTest::qWait(300);
     Help::HelpCard *card = filter->card();
+    const auto *runCount = Help::find("evolve.runCount");
+    check(runCount && runCount->act=="set", "the Run count catalog exposes an editable value");
 
     // The help target: a visible button whose entry has a manual page,
     // Refine first. Entries bound to widgets carry no engine command

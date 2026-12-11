@@ -29,6 +29,7 @@
 #include <QProcessEnvironment>
 #include <QPushButton>
 #include <QSettings>
+#include <QSpinBox>
 #include <QTextStream>
 #include <QTimer>
 #include <QtTest/QTest>
@@ -73,10 +74,60 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     ScriptClient denied(directory+"/denied.jsonl");consenting=&denied.process;const auto history=shell.historyRecords.size();const auto document=shell.design.serialize();
     denied.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route-denied"},env);denied.send("tools/call",{{"name","engine_command"},{"arguments",QJsonObject{{"session","gui"},{"command","print 999"}}}});
     check(wait([&]{return denied.process.state()==QProcess::NotRunning;})&&denied.process.exitCode()!=0&&shell.historyRecords.size()==history&&shell.design.serialize()==document,"Deny refuses scripted relay before any model command");
+    const auto cube=project+"/cube.fe";
+    check(QFile::copy(source+"/fe/cube.fe",cube) && shell.openModel(cube) &&
+          wait([&]{return engine.ready&&!engine.busy();}),"desktop opens cube before the relay attaches");
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    const auto cubeCounts=engine.stateValues.value("counts").toObject();
+    const auto cubeEnergy=engine.stateValues.value("total_energy").toString();
+    log<<"loaded cube: revision "<<engine.stateRevision<<", energy "<<cubeEnergy<<", mesh "
+       <<cubeCounts["vertices"].toString()<<'/'<<cubeCounts["edges"].toString()<<'/'<<cubeCounts["facets"].toString()<<'\n';
+    check(cubeEnergy=="6" && cubeCounts["vertices"]=="14" && cubeCounts["edges"]=="36" &&
+          cubeCounts["facets"]=="24" && shell.viewport->grabFramebuffer().save(directory+"/cube.png"),
+          "the cube publishes its starting mesh and renders in the viewport");
+    const auto beforeCount=shell.historyRecords.size();
+    const auto beforeRevision=engine.stateRevision;
+    bool countReadsBack=shell.runCount && shell.runCount->isVisible() && shell.runCount->isEnabled();
+    if(countReadsBack) {
+        for(int count:{3,10}) {
+            shell.runCount->selectAll();
+            QTest::keyClicks(shell.runCount,QString::number(count));
+            QTest::keyClick(shell.runCount,Qt::Key_Return);
+            countReadsBack &= shell.runCount->value()==count;
+        }
+    }
+    check(countReadsBack && shell.historyRecords.size()==beforeCount && engine.stateRevision==beforeRevision,
+          "Run count reads back 3 and 10 without dispatching a command");
+    auto *run=shell.findChild<QAction *>("runAction");
+    if(run) run->trigger();
+    check(run && wait([&]{return engine.ready&&!engine.busy();}),"desktop Run completes before the relay attaches");
+    const auto evolvedEnergy=engine.stateValues.value("total_energy").toString();
+    log<<"after Run: revision "<<engine.stateRevision<<", energy "<<evolvedEnergy<<'\n';
+    check(engine.stateRevision>beforeRevision && engine.stateValues.value("counts").toObject()==cubeCounts &&
+          evolvedEnergy.toDouble()>0 && evolvedEnergy.toDouble()<cubeEnergy.toDouble(),
+          "ten iterations decrease positive energy and preserve cube mesh counts");
     choice="agentConsentSession";ScriptClient attached(directory+"/attached.jsonl");consenting=&attached.process;attached.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route"},env);
     check(attached.initialize()&&labelled&&dialogs==2,"actual stdio relay accepts named OS-PID consent and initializes");consent.stop();consenting=nullptr;
     if(!shell.automation->server())return 1;
+    auto recent=[](ScriptClient &client,const QString &id,int last) {
+        return client.tool("history_get",{{"session",id},{"last",last}})
+                     .value("structuredContent").toObject().value("history");
+    };
+    auto matches=[](const QJsonValue &value,const QString &command,const QString &origin) {
+        const auto row=value.toObject();
+        return row["command"].toString()==command && row["origin"].toString()==origin &&
+               row["outcome"]=="ok" && row["ok"].toBool();
+    };
+    const auto desktop=recent(attached,"gui",2).toArray();
+    check(desktop.size()==2 && desktop[0].toObject()["command"].toString().startsWith("load ") &&
+          desktop[0].toObject()["origin"]=="Open" && desktop[0].toObject()["outcome"]=="ok" &&
+          matches(desktop[1],"go 10","Run"),"relay sees desktop Load and Run in order, with origin and outcome");
+    check(desktop.size()==2 && recent(attached,"gui",1)==QJsonArray{desktop[1]} &&
+          recent(attached,"gui",0)==QJsonArray{},"attached history honors last=1 and last=0");
     auto result=attached.tool("engine_command",{{"session","gui"},{"command","print 41"}});check(!result["isError"].toBool()&&wait([&]{return !shell.historyRecords.isEmpty()&&shell.historyRecords.last().origin.contains("Agent (attach-route)");}),"stdio command uses shared History Agent origin");
+    const auto afterAgent=recent(attached,"gui",2).toArray();
+    check(desktop.size()==2 && afterAgent.size()==2 && afterAgent[0]==desktop[1] &&
+          matches(afterAgent[1],"print 41","Agent (attach-route)"),"attached command occupies one history row");
     shell.viewport->navigationActions[0]->trigger();QTest::qWait(600);
     check(wait([&]{return engine.ready&&!engine.busy()&&!shell.viewport->navigation.animating();}),"production Front view settles before capture");
     const auto numericalCache=engine.stateValues;const auto numericalRevision=engine.stateRevision;
@@ -114,7 +165,15 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     auto dock=shell.findChild<QDockWidget *>("agentDock");if(dock){dock->show();dock->raise();}auto pause=dock?dock->findChild<QPushButton *>("agentPause"):nullptr;if(pause)pause->click();const int queued=attached.send("tools/call",{{"name","session_list"},{"arguments",QJsonObject{}}});QTest::qWait(300);check(pause&&!attached.has(queued),"production Pause queues an actual stdio tool call");if(pause)pause->click();check(attached.receive(queued)["result"].toObject().contains("structuredContent"),"Resume releases the queued stdio call");
     shell.runDesignAction("design.create_0");check(shell.commandDialog!=nullptr,"production command dialog opens");
     if(shell.commandDialog){QElapsedTimer busy;busy.start();const auto refusal=attached.tool("engine_command",{{"session","gui"},{"command","print 42"}});check(busy.elapsed()>=29000&&refusal["isError"].toBool()&&refusal["structuredContent"].toObject()["error"].toString().contains("busy"),"stdio call waits for command dialog then returns busy");shell.commandDialog->reject();QTest::qWait(100);}
-    ScriptClient headless(directory+"/headless.jsonl");headless.start({"--mode","headless","--engine",engine.executablePath(),"--project",project,"--root",research},env);check(headless.initialize(),"independent headless MCP process initializes");const auto opened=headless.tool("session_open",{});const auto headlessId=opened["structuredContent"].toObject()["session"].toString();check(!headlessId.isEmpty(),"budget-counted headless session opens");
+    ScriptClient headless(directory+"/headless.jsonl");headless.start({"--mode","headless","--engine",engine.executablePath(),"--project",project,"--root",research},env);check(headless.initialize(),"independent headless MCP process initializes");const auto opened=headless.tool("session_open",{{"model",cube}});const auto headlessId=opened["structuredContent"].toObject()["session"].toString();check(!headlessId.isEmpty(),"budget-counted headless session opens");
+    check(recent(headless,headlessId,5)==QJsonArray{},"headless open starts with empty MCP history");
+    const auto printed=headless.tool("engine_command",{{"session",headlessId},{"command","print 42"}});
+    const auto headlessRows=recent(headless,headlessId,5).toArray();
+    const auto headlessRow=headlessRows.isEmpty()?QJsonObject{}:headlessRows[0].toObject();
+    check(printed.contains("structuredContent") && !printed["isError"].toBool() && headlessRows.size()==1 &&
+          headlessRow["command"]=="print 42" && headlessRow["outcome"]=="ok" && headlessRow["ok"].toBool() &&
+          headlessRow["origin"].toString().startsWith("Agent (") &&
+          recent(headless,headlessId,0)==QJsonArray{},"headless keeps its command history and last limit");
     QStringList cases;for(const auto &t:Fluid::templateLibrary())cases<<"template:"+QFileInfo(t.resource).completeBaseName();for(const auto &name:QDir(research+"/designs").entryList({"*.fe"},QDir::Files))cases<<"design:"+name;
     check(Fluid::templateLibrary().size()==17,"equivalence covers all 17 templates");QJsonArray comparisons;int matched=0;
     for(const auto &name:cases){const bool isTemplate=name.startsWith("template:");const auto stem=name.section(':',1);const auto folder=project+"/paired/"+QFileInfo(stem).completeBaseName();QDir().mkpath(folder);

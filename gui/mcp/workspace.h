@@ -20,6 +20,8 @@ public:
     virtual qint64 generation() const { return -1; }
     virtual QString engineBuild() const { return {}; }
     virtual QString error() const { return {}; }
+    // Workspaces that own command history supply it directly to the session.
+    virtual std::optional<QJsonArray> commandHistory(int) const { return std::nullopt; }
     virtual void submit(const QString &,const QString &,std::function<void(CommandOutcome)>)=0;
     virtual void queryState(std::function<void(QJsonObject,QString)>)=0;
     // Legacy engines keep their existing state path and conservative refusals.

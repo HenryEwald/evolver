@@ -17,6 +17,7 @@ public:
     qint64 generation() const override;
     QString engineBuild() const override;
     QString error() const override;
+    std::optional<QJsonArray> commandHistory(int last) const override;
     void submit(const QString &,const QString &,std::function<void(Mcp::CommandOutcome)>) override;
     void queryState(std::function<void(QJsonObject,QString)>) override;
     void queryNumericalDetails(std::function<void(QJsonObject,QString)>) override;
