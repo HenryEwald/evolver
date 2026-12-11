@@ -148,9 +148,10 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     for (const auto &t : rpc("tools/list", {}).value("tools").toArray()) listed << t.toObject().value("name").toString();
     // Task 13 adds chat_wait and chat_reply; --verify-agent-chat checks them.
     // Task 17 adds tutorial_state and tutorial_note; --verify-tutorial-coach checks them.
-    // Task 18 adds the Editor tools; section 9 checks them.
+    // Task 18 adds the Editor tools; section 9 checks them. Task 19 adds
+    // editor_propose; --verify-editor-assist checks it.
     check(listed == names + QStringList{"chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
-                                        "editor_get", "editor_outline", "editor_mark", "editor_reveal"},
+                                        "editor_get", "editor_outline", "editor_mark", "editor_reveal", "editor_propose"},
           "tools/list has the assist tools: " + listed.join(", "));
 
     // 2. ui_snapshot.

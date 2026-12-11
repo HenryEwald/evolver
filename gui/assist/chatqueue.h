@@ -19,6 +19,10 @@ namespace Assist {
 struct ChatContext
 {
     QString workspace, selection, editorFile, lesson, step, fromControl, consent;
+    // D-258 Task 19: what Explain error and Find where used add: the engine
+    // error {number, kind, message, file?, line?, call_site?, manual?} or the
+    // symbol {name, kind, uses[]}.
+    QJsonObject error, symbol;
     int editorFrom = -1, editorTo = -1;
     QJsonObject toJson() const;
 };

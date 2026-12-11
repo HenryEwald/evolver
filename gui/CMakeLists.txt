@@ -507,6 +507,8 @@ target_sources(evolver-gui PRIVATE assist/chatpanel.cpp)
 target_sources(evolver-gui PRIVATE verify_agentchat.cpp)
 # D-258 Task 18: Editor help (editor_get, editor_outline, editor_mark, editor_reveal).
 target_sources(evolver-gui PRIVATE assist/editorassist.cpp)
+# D-258 Task 19: Explain selection, Explain error, editor_propose, route --verify-editor-assist.
+target_sources(evolver-gui PRIVATE assist/editorexplain.cpp verify_editorassist.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)

@@ -22,6 +22,8 @@ QJsonObject ChatContext::toJson() const
     put(o, "lesson", lesson);
     put(o, "step", step);
     put(o, "from_control", fromControl);
+    if (!error.isEmpty()) o["error"] = error;
+    if (!symbol.isEmpty()) o["symbol"] = symbol;
     if (!editorFile.isEmpty()) {
         QJsonObject editor{{"file", editorFile}};
         if (editorFrom >= 0) { editor["from"] = editorFrom; editor["to"] = qMax(editorFrom, editorTo); }

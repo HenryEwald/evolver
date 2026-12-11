@@ -686,6 +686,8 @@ void FeEditor::mouseReleaseEvent(QMouseEvent *e)
     SendScintilla(SB::SCI_ADDSELECTION,(unsigned long)pos,pos);
 }
 
+std::function<void(FeEditor *,QMenu *,const QPoint &)> FeEditor::contextMenuHook;
+
 // D-242 Task 8: QScintilla's menu (qsciscintilla.cpp contextMenuEvent) plus
 // "Copy as LaTeX" in Preview and Edit when the menu is for a span: the open
 // field, a rendered span under the pointer (the caret stays, so the line stays
@@ -718,6 +720,7 @@ void FeEditor::contextMenuEvent(QContextMenuEvent *e)
         menu->addSeparator();
         menu->addAction(QStringLiteral("Copy as LaTeX"),menu,[latex] { QGuiApplication::clipboard()->setText(latex); });
     }
+    if(contextMenuHook) contextMenuHook(this,menu,at);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->popup(e->globalPos());
 }

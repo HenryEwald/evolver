@@ -23,6 +23,7 @@
 #include "assist/agentoverlay.h"
 #include "assist/chatpanel.h"
 #include "assist/chatqueue.h"
+#include "assist/editorassist.h"
 #include "viewport.h"
 #include "snapshot.h"
 #include "engine.h"
@@ -210,6 +211,7 @@ Shell::Shell()
         clear->setObjectName("consoleClear");
         clear->setToolTip("Empties the console view only; History and the engine are unchanged");
         clear->setEnabled(!transcript->document()->isEmpty());
+        Assist::addConsoleMenuItems(*this,transcript,menu,at);   // D-258 Task 19: Explain error
         menu->popup(transcript->viewport()->mapToGlobal(at));
     });
     transcript->setAccessibleName("Fixture console transcript");

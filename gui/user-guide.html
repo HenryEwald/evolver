@@ -1707,6 +1707,14 @@ session (FIX number, control or tool, what went wrong), or <i>None</i>. If the
 agent replied but posted no summary, Evolver posts one when you press
 <b>End chat</b> or <b>Revoke</b>, or when the agent closes a session.
 End chat keeps that summary on view and saves it in the ended transcript.</p>
+<p>In the Editor, right-click for <b>Explain selection</b> (or <b>Explain line</b>
+without a selection) and, over a parameter, constraint or other name, <b>Find
+where NAME is used</b>. In the Console, right-click an <code>ERROR</code> line for
+<b>Explain error</b>. Each posts a chat message with the text, the uses the Editor
+found, or the error number, its source location and manual section. When the
+agent proposes an edit, the lines it would replace turn red and a panel below
+them shows the new text and why. <b>Accept</b> replaces them as one undo step
+and runs Check; <b>Reject</b> leaves the text as it is.</p>
 <a name="agent-consent"></a><h3 id="agent-consent">What the agent may change</h3>
 <p><b>Agent may</b> in the Agent dock sets how far the agent may go. <b>Explain</b>
 (Only explain): the agent answers and points at controls but changes nothing.

@@ -6,7 +6,20 @@
 #include "ide/outlinemodel.h"
 #include "shell.h"
 #include "theme.h"
+#include "ide/problemsmodel.h"
 #include <QEvent>
+#include <Qsci/qscilexer.h>
+#include <QFontDatabase>
+#include <QFrame>
+#include <QHash>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QPointer>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QVBoxLayout>
+#include <memory>
 #include <QFileInfo>
 #include <QHelpEvent>
 #include <QImage>
@@ -158,6 +171,147 @@ QJsonArray outlineJson(const QVector<Ide::OutlineNode> &nodes, int depth, int *b
     return out;
 }
 
+// Task 19: one editor_propose: lines from..to of `editor` and their text
+// when proposed; Accept checks that text is still there.
+struct Proposal
+{
+    QString id, path, original, replacement, reason, choice = "pending";
+    QPointer<Ide::FeEditor> editor;
+    QPointer<QFrame> panel;
+    int from = 0, to = 0;
+};
+
+QHash<QString, std::shared_ptr<Proposal>> &proposals()
+{
+    static QHash<QString, std::shared_ptr<Proposal>> all;
+    return all;
+}
+
+QString linesText(Ide::FeEditor *e, int from, int to)
+{
+    QString text;
+    for (int line = from; line <= to; ++line) text += e->text(line - 1);
+    while (text.endsWith('\n') || text.endsWith('\r')) text.chop(1);
+    return text;
+}
+
+void clearProposalMarks(Ide::FeEditor *e)
+{
+    e->SendScintilla(SB::SCI_SETINDICATORCURRENT, (unsigned long)ProposalIndicator);
+    e->SendScintilla(SB::SCI_INDICATORCLEARRANGE, 0UL, e->SendScintilla(SB::SCI_GETLENGTH));
+}
+
+void closeProposal(Proposal &p, const QString &choice)
+{
+    if (p.choice == "pending") p.choice = choice;
+    if (p.editor) clearProposalMarks(p.editor);
+    if (p.panel) p.panel->deleteLater();
+}
+
+// Under the last replaced line, inside the text area; kept in the view when
+// the range scrolls away so the buttons stay reachable.
+void place(Proposal &p)
+{
+    if (!p.editor || !p.panel) return;
+    auto *e = p.editor.data();
+    int margins = 0;
+    for (int m = 0; m < 5; ++m) margins += int(e->SendScintilla(SB::SCI_GETMARGINWIDTHN, (unsigned long)m));
+    const long end = e->SendScintilla(SB::SCI_GETLINEENDPOSITION, (unsigned long)(p.to - 1));
+    const int height = int(e->SendScintilla(SB::SCI_TEXTHEIGHT, 0UL));
+    const int y = int(e->SendScintilla(SB::SCI_POINTYFROMPOSITION, 0UL, end)) + height;
+    const QSize view = e->viewport()->size();
+    p.panel->setFixedWidth(qMax(200, view.width() - margins - 16));
+    p.panel->adjustSize();
+    p.panel->move(margins + 8, qBound(0, y, qMax(0, view.height() - p.panel->height())));
+    p.panel->raise();
+}
+
+void accept(Shell &shell, const std::shared_ptr<Proposal> &p, QLabel *status)
+{
+    auto *e = p->editor.data();
+    if (!e || p->choice != "pending") return;
+    if (p->to > e->lines() || linesText(e, p->from, p->to) != p->original) {
+        status->setText("These lines changed since the agent proposed this; Reject it and ask again.");
+        return;
+    }
+    QString row = e->text(p->to - 1);
+    while (row.endsWith('\n') || row.endsWith('\r')) row.chop(1);
+    // One Editor undo step; Ctrl+Z restores the proposed lines.
+    e->beginUndoAction();
+    e->setSelection(p->from - 1, 0, p->to - 1, int(row.size()));
+    e->replaceSelectedText(p->replacement);
+    e->endUndoAction();
+    closeProposal(*p, "accepted");
+    if (auto *w = shell.editorWorkspace)
+        for (int i = 0; i < w->documentCount(); ++i)
+            if (w->editorAt(i) == e) w->validateNow(i);
+}
+
+QFrame *buildPanel(Shell &shell, const std::shared_ptr<Proposal> &p)
+{
+    auto *e = p->editor.data();
+    const auto &t = Theme::tokens(Theme::current());
+    auto *panel = new QFrame(e->viewport());
+    panel->setObjectName("editorProposal");
+    panel->setFrameShape(QFrame::StyledPanel);
+    panel->setStyleSheet(QString("QFrame#editorProposal{background:%1;border:1px solid %2;border-radius:6px}"
+                                 "QFrame#editorProposal QLabel{color:%3;border:none}")
+                             .arg(t.raised.name(), t.agentAccent.name(), t.text.name()));
+    auto *layout = new QVBoxLayout(panel);
+    layout->setContentsMargins(8, 6, 8, 6);
+    layout->setSpacing(4);
+    const QString lines = p->from == p->to ? QString("line %1").arg(p->from) : QString("lines %1-%2").arg(p->from).arg(p->to);
+    auto *title = new QLabel("Agent proposal: replace " + lines);
+    title->setObjectName("editorProposalTitle");
+    QFont bold = title->font();
+    bold.setBold(true);
+    title->setFont(bold);
+    layout->addWidget(title);
+    if (!p->reason.isEmpty()) {
+        auto *reason = new QLabel(p->reason);
+        reason->setObjectName("editorProposalReason");
+        reason->setWordWrap(true);
+        layout->addWidget(reason);
+    }
+    auto *text = new QPlainTextEdit(p->replacement);
+    text->setObjectName("editorProposalText");
+    text->setReadOnly(true);
+    // The document's own monospace font; long lines wrap, so only more than
+    // 12 rows scroll.
+    text->setFont(e->lexer() ? e->lexer()->defaultFont() : QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    text->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    text->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    if (p->replacement.count('\n') < 11) text->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    QColor added = t.agentAccent;
+    added.setAlpha(40);
+    text->setStyleSheet(QString("QPlainTextEdit{background:%1;color:%2;border:none}").arg(added.name(QColor::HexArgb), t.text.name()));
+    const int rows = qBound(1, int(p->replacement.count('\n')) + 1, 12);
+    text->setFixedHeight(rows * text->fontMetrics().lineSpacing() + int(2 * text->document()->documentMargin())
+                         + 2 * text->frameWidth() + 8);
+    layout->addWidget(text);
+    auto *buttons = new QHBoxLayout;
+    auto *status = new QLabel;
+    status->setObjectName("editorProposalStatus");
+    status->setWordWrap(true);
+    auto *acceptButton = new QPushButton("Accept");
+    acceptButton->setObjectName("editorProposalAccept");
+    acceptButton->setToolTip("Replace the marked lines with this text as one undo step, then run Check");
+    auto *rejectButton = new QPushButton("Reject");
+    rejectButton->setObjectName("editorProposalReject");
+    rejectButton->setToolTip("Keep the text as it is and close this proposal");
+    buttons->addWidget(status, 1);
+    buttons->addWidget(rejectButton);
+    buttons->addWidget(acceptButton);
+    layout->addLayout(buttons);
+    QObject::connect(acceptButton, &QPushButton::clicked, panel, [&shell, p, status] { accept(shell, p, status); });
+    QObject::connect(rejectButton, &QPushButton::clicked, panel, [p] { closeProposal(*p, "rejected"); });
+    QObject::connect(e->verticalScrollBar(), &QScrollBar::valueChanged, panel, [p] { place(*p); });
+    QObject::connect(e->horizontalScrollBar(), &QScrollBar::valueChanged, panel, [p] { place(*p); });
+    QObject::connect(e, &QsciScintillaBase::SCN_UPDATEUI, panel, [p](int) { place(*p); });
+    panel->show();
+    return panel;
+}
+
 } // namespace
 
 QJsonObject editorGet(Shell &shell, const QString &path, int from, int to, int limit)
@@ -292,6 +446,67 @@ void clearEditorMarks(Shell &shell)
     if (auto *w = shell.editorWorkspace)
         for (int i = 0; i < w->documentCount(); ++i)
             if (auto *e = w->editorAt(i)) clearMarks(e);
+}
+
+QJsonObject editorPropose(Shell &shell, const QString &path, int from, int to, const QString &replacement, const QString &reason)
+{
+    QString why;
+    const int i = documentFor(shell, path, &why);
+    if (i < 0) return refuse(why);
+    auto *w = shell.editorWorkspace;
+    auto *e = w->editorAt(i);
+    if (e->isReadOnly()) return refuse(nameAt(*w, i) + " is read-only");
+    if (to > e->lines()) return refuse(QString("lines %1 to %2 are outside the document's %3 lines").arg(from).arg(to).arg(e->lines()));
+    for (auto &old : proposals())
+        if (old->editor == e && old->choice == "pending") closeProposal(*old, "withdrawn");
+    static int serial = 0;
+    auto p = std::make_shared<Proposal>();
+    p->id = QString("proposal-%1").arg(++serial);
+    p->path = w->pathAt(i);
+    p->editor = e;
+    p->from = from;
+    p->to = to;
+    p->original = linesText(e, from, to);
+    p->replacement = replacement;
+    while (p->replacement.endsWith('\n')) p->replacement.chop(1);
+    p->reason = reason;
+    proposals().insert(p->id, p);
+    w->setCurrent(i);
+    shell.selectWorkspace(Shell::Workspace::Editor);
+    // The replaced text in the error colour; the new text in the panel below.
+    e->SendScintilla(SB::SCI_INDICSETSTYLE, (unsigned long)ProposalIndicator, long(SB::INDIC_STRAIGHTBOX));
+    e->SendScintilla(SB::SCI_INDICSETFORE, (unsigned long)ProposalIndicator, Theme::tokens(Theme::current()).error);
+    e->SendScintilla(SB::SCI_INDICSETALPHA, (unsigned long)ProposalIndicator, 50L);
+    e->SendScintilla(SB::SCI_INDICSETOUTLINEALPHA, (unsigned long)ProposalIndicator, 140L);
+    e->SendScintilla(SB::SCI_SETINDICATORCURRENT, (unsigned long)ProposalIndicator);
+    const long start = e->SendScintilla(SB::SCI_POSITIONFROMLINE, (unsigned long)(from - 1));
+    const long end = e->SendScintilla(SB::SCI_GETLINEENDPOSITION, (unsigned long)(to - 1));
+    e->SendScintilla(SB::SCI_INDICATORFILLRANGE, (unsigned long)start, end - start);
+    e->ensureLineVisible(to - 1);
+    e->ensureLineVisible(from - 1);
+    p->panel = buildPanel(shell, p);
+    place(*p);
+    return {{"proposal_id", p->id}, {"path", p->path}, {"name", nameAt(*w, i)}, {"from", from}, {"to", to},
+            {"visible", lineVisible(e, from - 1)}};
+}
+
+QJsonObject editorProposal(Shell &shell, const QString &id)
+{
+    const auto it = proposals().constFind(id);
+    if (it == proposals().constEnd()) return refuse("no proposal \"" + id + "\"");
+    Proposal &p = **it;
+    if (!p.editor && p.choice == "pending") p.choice = "withdrawn";
+    QJsonObject r{{"proposal_id", p.id}, {"choice", p.choice}, {"path", p.path}, {"from", p.from}, {"to", p.to}};
+    auto *w = shell.editorWorkspace;
+    if (p.choice == "accepted" && p.editor && w)
+        for (int i = 0; i < w->documentCount(); ++i) {
+            if (w->editorAt(i) != p.editor) continue;
+            int errors = 0;
+            const auto problems = w->problemsAt(i);
+            for (const auto &problem : problems) errors += problem.severity == Ide::LintError;
+            r["check"] = QJsonObject{{"running", w->previewRunning(i)}, {"problems", int(problems.size())}, {"errors", errors}};
+        }
+    return r;
 }
 
 }

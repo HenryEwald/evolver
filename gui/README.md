@@ -2310,7 +2310,12 @@ author's `agent_hints`) and `tutorial_note` marks it done with help (D-258
 Task 17). `editor_get`, `editor_outline`, `editor_mark` and `editor_reveal`
 read an open Editor document and its outline, tag line ranges with numbered
 agent marks (label on hover; `ui_clear` removes them) and scroll a line into
-view without moving the caret (D-258 Task 18). Pause queues admission, Stop job
+view without moving the caret (D-258 Task 18). Explain selection and Find where
+used in the Editor menu and Explain error on a Console `ERROR n` line post a chat
+message with the lines, the symbol's uses or the error's `kb_error` call sites
+and manual section; `editor_propose` shows an inline diff with Accept (one undo
+step, then Check) and Reject, and waits up to 20 s for the choice;
+`--verify-editor-assist` checks them and keyword hover (D-258 Task 19). Pause queues admission, Stop job
 cancels the latest unfinished job, and Revoke removes agent access.
 `--verify-agent DIR` extends the authenticated Automation gate with the dock,
 question input, queue pause/resume, call log and Revoke controls. It uses

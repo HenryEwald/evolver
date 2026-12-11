@@ -278,3 +278,15 @@ copied here.
 - Workaround: edit or Validate after a find to redraw the problem squiggles.
 - Session: agent (D-258 Task 18)
 - Status: open
+
+### FIX-021: Editor keyword hover: 38 lexyy.c keywords have no manual topic, so hovering them shows nothing
+
+- Date: 2026-12-10
+- Build: build-cad/gui/bin/evolver-gui.exe built 2026-12-10 (D-258 Task 19, branch agent-assist)
+- Kind: wrong-doc
+- Tried: `--verify-editor-assist` section 4 hovers every keyword of the `src/lexyy.c` `datafile_keywords[]` and `command_keywords[]` tables on a one-line document.
+- Observed: every keyword with a manual topic shows it (178 of 197 datafile, 270 of 289 command keywords), but these have no anchor in `doc/*.htm` and no `manual_anchor` in `gui/ide/contexts.csv`: datafile `bodies_predicted calculate_in_3d centerofmass content_rank edges_predicted facet_edge facet_edges facetedges facetedges_predicted facets_predicted method_instances_predicted mpi_local_bodies no_transform on_assign_call parameter_2 partner_hitting quantities_predicted value_of_constraint vertices_predicted`; command `centerofmass detorus facet_crosscut facet_edge facet_edges facetedges is_constraint make_thread_lists mpi_task no_dump no_hessian_normal no_transform normal normal_vector on_assign_call p_force p_velocity replace_load value_of_constraint`.
+- Expected: each keyword hover and F1 reaches the manual section that documents it (a `manual_anchor` row in `contexts.csv` where the manual covers it under another anchor, or a short manual entry).
+- Workaround: search the manual (Help > Manual, or `manual_lookup`) for the word.
+- Session: agent (D-258 Task 19)
+- Status: open

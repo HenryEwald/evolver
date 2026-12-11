@@ -9,8 +9,13 @@
 // its label. Lines and columns are 1-based throughout.
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QStringList>
 
+class QMenu;
+class QPlainTextEdit;
+class QPoint;
 class Shell;
+namespace Ide { class FeEditor; }
 
 namespace Assist {
 
@@ -31,5 +36,39 @@ QJsonObject editorMark(Shell &, const QString &path, const QJsonArray &marks);
 QJsonObject editorReveal(Shell &, const QString &path, int line, int column);
 // Removes the agent marks of every open document.
 void clearEditorMarks(Shell &);
+
+// D-258 Task 19 (plan section 4.5): Explain selection, Find where used and
+// Explain error post a chat message with their context; editor_propose
+// shows an inline diff that changes text only on Accept.
+enum { ProposalIndicator = 25 };
+
+// Sets Ide::FeEditor::contextMenuHook to addEditorMenuItems for every editor.
+void installEditorMenus();
+// Explain selection (or Explain line N without a selection) and, over a
+// symbol, Find where NAME is used, for a click at viewport point `at`.
+void addEditorMenuItems(Shell &, Ide::FeEditor *, QMenu *, const QPoint &at);
+// Explain error on a Console transcript line matching ERROR (\d+).
+void addConsoleMenuItems(Shell &, QPlainTextEdit *transcript, QMenu *, const QPoint &at);
+
+// An engine error read from Console text: "[FATAL |SYNTAX |DATAFILE ]ERROR n:
+// message", the continuation lines after it, and the file and line from the
+// "FILE Line N:" header before it or "file FILE at line N" after it.
+struct EngineError
+{
+    int number = -1;
+    QString kind, message, file;
+    int line = -1;
+};
+EngineError parseEngineError(const QStringList &lines, int at);
+// "src/file.c:line" of each kb_error(number, ...) call in `srcDir`, at most `limit`.
+QStringList errorCallSites(const QString &srcDir, int number, int limit = 3);
+
+// {proposal_id, path, name, from, to, visible}: shows replacing lines
+// from..to of an open document with `replacement`, with Accept and Reject; a
+// newer proposal for the same document withdraws the older one.
+QJsonObject editorPropose(Shell &, const QString &path, int from, int to, const QString &replacement, const QString &reason);
+// {proposal_id, choice (pending|accepted|rejected|withdrawn), path, from, to,
+// check?{running, problems, errors}}: Accept is one undo step and runs Check.
+QJsonObject editorProposal(Shell &, const QString &id);
 
 }

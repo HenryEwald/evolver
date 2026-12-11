@@ -71,6 +71,18 @@ public:
         Q_UNUSED(path); Q_UNUSED(line); Q_UNUSED(column);
         return {{"error", "the Editor is not available"}};
     }
+    // D-258 Task 19: editor_propose shows an inline diff ({proposal_id, ...})
+    // and editorProposal reads the user's choice; text changes only on Accept.
+    virtual QJsonObject editorPropose(const QString &path, int from, int to, const QString &replacement, const QString &reason)
+    {
+        Q_UNUSED(path); Q_UNUSED(from); Q_UNUSED(to); Q_UNUSED(replacement); Q_UNUSED(reason);
+        return {{"error", "the Editor is not available"}};
+    }
+    virtual QJsonObject editorProposal(const QString &id)
+    {
+        Q_UNUSED(id);
+        return {{"error", "the Editor is not available"}};
+    }
 };
 
 }

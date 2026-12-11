@@ -159,6 +159,11 @@ public:
     {
         return Assist::editorReveal(shell_, path, line, column);
     }
+    QJsonObject editorPropose(const QString &path, int from, int to, const QString &replacement, const QString &reason) override
+    {
+        return Assist::editorPropose(shell_, path, from, to, replacement, reason);
+    }
+    QJsonObject editorProposal(const QString &id) override { return Assist::editorProposal(shell_, id); }
 
     QJsonObject manual(const QString &query, int limit) override
     {

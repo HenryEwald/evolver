@@ -172,6 +172,7 @@ int verifyTutorialCoach(Shell &,Engine &,const QString &);      // D-251: the ov
 int verifyControlHelp(Shell &,Engine &,const QString &);        // D-258 Task 8: the control help card
 int verifyAgentOverlay(Shell &,Engine &,const QString &);       // D-258 Task 12: assist tools and the agent overlay
 int verifyAgentChat(Shell &,Engine &,const QString &);          // D-258 Task 16: chat end to end and the session summary
+int verifyEditorAssist(Shell &,Engine &,const QString &);       // D-258 Task 19: Explain selection and error, editor_propose
 int verifyTutorialP5(Shell &,Engine &,const QString &);         // D-251: the Problem 5 lesson
 
 int main(int argc, char **argv)
@@ -206,7 +207,7 @@ int main(int argc, char **argv)
     // This route exercises persistent controls in a private settings store.
     // --verify-layout compares Reset layout with the startup layout, which a
     // user's saved layout would otherwise decide.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-agent-chat" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-ui-sweep" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-binding-latency" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview" || QString::fromLocal8Bit(argv[i])=="--verify-layout") {
+    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-agent-chat" || QString::fromLocal8Bit(argv[i])=="--verify-editor-assist" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-ui-sweep" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-binding-latency" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview" || QString::fromLocal8Bit(argv[i])=="--verify-layout") {
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -324,7 +325,7 @@ int main(int argc, char **argv)
         QString verifyCadReimportDir;   // D-259 Task 28
         QString verifyDesignInteractionDir;
         QString verifyDesignSaveFollowDir;
-        QString verifyMotionDir,verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir,verifyTutorialCoachDir,verifyControlHelpDir,verifyAgentOverlayDir,verifyAgentChatDir,verifyTutorialP5Dir;
+        QString verifyMotionDir,verifyControlLedgerDir,verifyWorkspaceNavigationDir,verifyWorkspaceVisualDir,verifyTutorialDir,verifyTutorialExerciseDir,verifyTutorialTubeDir,verifyTutorialPracticeDir,verifyTutorialAuthorDir,verifyTutorialCoachDir,verifyControlHelpDir,verifyAgentOverlayDir,verifyAgentChatDir,verifyEditorAssistDir,verifyTutorialP5Dir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidWallsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -400,6 +401,7 @@ int main(int argc, char **argv)
             else if (option == "--verify-control-help") verifyControlHelpDir = value;
             else if (option == "--verify-agent-overlay") verifyAgentOverlayDir = value;
             else if (option == "--verify-agent-chat") verifyAgentChatDir = value;
+            else if (option == "--verify-editor-assist") verifyEditorAssistDir = value;
             else if (option == "--verify-tutorial-p5") verifyTutorialP5Dir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-visual-fixes") verifyVisualFixesDir=value;
@@ -671,6 +673,9 @@ int main(int argc, char **argv)
         });
         if (!verifyAgentChatDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyAgentChatDir] {
             app.exit(verifyAgentChat(shell, *engine, verifyAgentChatDir));
+        });
+        if (!verifyEditorAssistDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyEditorAssistDir] {
+            app.exit(verifyEditorAssist(shell, *engine, verifyEditorAssistDir));
         });
         if (!verifyTutorialP5Dir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyTutorialP5Dir] {
             app.exit(verifyTutorialP5(shell, *engine, verifyTutorialP5Dir));

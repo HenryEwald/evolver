@@ -53,13 +53,13 @@ UNIT_SUITE(assistTools)
     };
     const QStringList names{"ui_snapshot", "ui_describe", "ui_highlight", "ui_callout", "ui_clear", "manual_lookup",
                             "chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
-                            "editor_get", "editor_outline", "editor_mark", "editor_reveal"};
+                            "editor_get", "editor_outline", "editor_mark", "editor_reveal", "editor_propose"};
     bool registered = true, headless = true;
     for (const auto &n : names) {
         registered &= tools.find(n) && tools.find(n)->toolset == "assist";
         headless &= run(none, n, {}).structured.value("error") == "requires an attached GUI session";
     }
-    u.check(registered && tools.listJson().size() == 14, "fourteen tools in the assist toolset");
+    u.check(registered && tools.listJson().size() == 15, "fifteen tools in the assist toolset");
     u.check(headless, "no host: every tool requires an attached GUI session");
     u.check(tools.find("ui_snapshot")->readOnly && tools.find("ui_describe")->readOnly && tools.find("manual_lookup")->readOnly
                 && !tools.find("ui_highlight")->readOnly, "read-only flags");
@@ -87,6 +87,17 @@ UNIT_SUITE(assistTools)
                 && run(tools, "editor_mark", {{"marks", QJsonArray{QJsonObject{{"from", 1}, {"label", QString(81, 'x')}}}}}).summary.contains("label"),
             "editor_mark refuses missing or ten marks, reversed ranges and long labels");
     u.check(run(tools, "editor_reveal", {}).summary.contains("at least 1"), "editor_reveal needs a line");
+    // D-258 Task 19: editor_propose argument checks, then a host without an Editor.
+    u.check(!tools.find("editor_propose")->readOnly && run(tools, "editor_propose", {}).summary.contains("from must")
+                && run(tools, "editor_propose", {{"from", 4}, {"to", 2}, {"replacement", "x"}}).summary.contains("from must")
+                && run(tools, "editor_propose", {{"from", 1}}).summary.contains("replacement")
+                && run(tools, "editor_propose", {{"from", 1}, {"replacement", QString(20001, 'x')}}).summary.contains("replacement")
+                && run(tools, "editor_propose", {{"from", 1}, {"replacement", "x"}, {"reason", QString(601, 'x')}}).summary.contains("reason")
+                && run(tools, "editor_propose", {{"from", 1}, {"replacement", "x"}, {"wait_s", 21}}).summary.contains("wait_s"),
+            "editor_propose refuses bad ranges, missing or long text and long waits");
+    u.check(run(tools, "editor_propose", {{"from", 1}, {"replacement", "x"}}).summary == "the Editor is not available"
+                && run(tools, "editor_propose", {{"proposal_id", "proposal-1"}}).summary == "the Editor is not available",
+            "editor_propose without an Editor is refused");
     ToolRegistry defaults;
     registerAssistTools(defaults, &fake);
     u.check(!defaults.find("ui_snapshot"), "the assist toolset is off unless the host enables it");

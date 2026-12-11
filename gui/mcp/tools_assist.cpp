@@ -2,7 +2,10 @@
 #include "assisthost.h"
 #include "schema.h"
 #include "assist/chatqueue.h"
+#include <QElapsedTimer>
+#include <QTimer>
 #include <cmath>
+#include <memory>
 
 // D-258 Task 12: the agent reads the visible interface and the help catalog,
 // points with the agent overlay and reads the local manual (plan section 5).
@@ -15,6 +18,7 @@ ToolResult failure(const QString &why) { return {{{"error", why}}, why, {}, true
 constexpr int SnapshotLimit = 200, DescribeLimit = 50, HighlightLimit = 20, ManualLimit = 4000;
 constexpr int DelayLimit = 600000, TitleLimit = 80, TextLimit = 600, ChatWaitLimit = 20, ChatWaitDefault = 15;
 constexpr int EditorTextLimit = 60000, EditorTextDefault = 20000, OutlineLimit = 400, MarkLimit = 9;
+constexpr int ProposeWaitLimit = 20, ProposeWaitDefault = 20, ReplacementLimit = 20000, ReasonLimit = 600;
 
 QJsonObject stringArray(const QString &description)
 {
@@ -357,6 +361,66 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
         const QJsonObject r = host->editorReveal(a.value("path").toString().trimmed(), int(line), int(column));
         if (r.contains("error")) { reply(failure(r.value("error").toString())); return; }
         reply({r, QString("%1 line %2 shown").arg(r.value("name").toString()).arg(int(line)), {}, false});
+    });
+
+    ToolSpec propose;
+    propose.name = "editor_propose";
+    propose.description = "Propose replacing lines from..to of an open Editor document as an inline diff with Accept and Reject; "
+                          "text changes only when the user accepts (one undo step, then Check). Waits up to wait_s for the choice; "
+                          "poll a pending one with proposal_id alone.";
+    propose.inputSchema = objectSchema({{"path", pathProp}, {"from", prop("integer", "First line to replace")},
+                                        {"to", prop("integer", "Last line to replace (default from)")},
+                                        {"replacement", prop("string", "New text for those lines, at most 20000 characters")},
+                                        {"reason", prop("string", "Why, shown above the diff, at most 600 characters")},
+                                        {"proposal_id", prop("string", "Poll this earlier proposal instead of making one")},
+                                        {"wait_s", prop("number", "Seconds to wait for the choice, 0 to 20 (default 20)")}}, {});
+    propose.outputSchema = objectSchema({{"proposal_id", prop("string", {})},
+                                         {"choice", enumProp({"pending", "accepted", "rejected", "withdrawn"}, {})},
+                                         {"path", prop("string", {})}, {"from", prop("integer", {})}, {"to", prop("integer", {})},
+                                         {"check", prop("object", "After Accept: {running, problems, errors} of the Editor's Check")}},
+                                        {"proposal_id", "choice"});
+    add(tools, propose, host, [host](const QJsonObject &a, ToolContext ctx, ToolReply reply) {
+        const double seconds = a.value("wait_s").toDouble(ProposeWaitDefault);
+        if (!std::isfinite(seconds) || seconds < 0 || seconds > ProposeWaitLimit) { reply(failure("wait_s must be 0 to 20")); return; }
+        QString id = a.value("proposal_id").toString().trimmed();
+        if (id.isEmpty()) {
+            const double from = a.value("from").toDouble(0), to = a.value("to").toDouble(from);
+            const QString replacement = a.value("replacement").toString(), reason = a.value("reason").toString().trimmed();
+            if (from < 1 || to < from) { reply(failure("from must be at least 1 and to at least from")); return; }
+            if (!a.value("replacement").isString() || replacement.size() > ReplacementLimit) {
+                reply(failure("replacement must be text of at most 20000 characters"));
+                return;
+            }
+            if (reason.size() > ReasonLimit) { reply(failure("reason must be at most 600 characters")); return; }
+            const QJsonObject r = host->editorPropose(a.value("path").toString().trimmed(), int(from), int(to), replacement, reason);
+            if (r.contains("error")) { reply(failure(r.value("error").toString())); return; }
+            id = r.value("proposal_id").toString();
+        }
+        // Poll the choice, then the Check that Accept starts, until wait_s ends.
+        auto clock = std::make_shared<QElapsedTimer>();
+        clock->start();
+        auto *timer = new QTimer;
+        timer->setInterval(100);
+        auto finish = [host, id, reply, clock, timer, ms = qint64(seconds * 1000), cancelled = ctx.cancelled](bool force) {
+            QJsonObject r = host->editorProposal(id);
+            if (r.contains("error")) { timer->stop(); timer->deleteLater(); reply(failure(r.value("error").toString())); return true; }
+            const QString choice = r.value("choice").toString();
+            const bool settled = choice != "pending" && !r.value("check").toObject().value("running").toBool();
+            if (!settled && !force && clock->elapsed() < ms && !cancelled()) return false;
+            timer->stop(); timer->deleteLater();
+            QString text = QString("Proposal %1: %2").arg(id, choice);
+            if (choice == "pending") text += "; call editor_propose with proposal_id to keep waiting";
+            const QJsonObject check = r.value("check").toObject();
+            if (!check.isEmpty())
+                text += check.value("running").toBool() ? QString("; Check still running")
+                                                        : QString("; Check: %1 problems, %2 errors").arg(check.value("problems").toInt())
+                                                              .arg(check.value("errors").toInt());
+            reply({r, text, {}, false});
+            return true;
+        };
+        if (finish(seconds == 0)) return;
+        QObject::connect(timer, &QTimer::timeout, timer, [finish] { finish(false); });
+        timer->start();
     });
 }
 }

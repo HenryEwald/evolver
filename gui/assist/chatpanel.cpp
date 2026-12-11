@@ -2,6 +2,7 @@
 #include "agentdock.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
+#include "assist/editorassist.h"
 #include "assist/sessionsummary.h"
 #include "automation.h"
 #include "help/controlhelp.h"
@@ -232,6 +233,7 @@ QWidget *buildChatPanel(Shell &shell)
         panel->setEnabled(false);
         return panel;
     }
+    installEditorMenus();  // D-258 Task 19: Explain selection and Find where used
     // Chips dropped for the next message; cleared when it is sent.
     auto dropped = std::make_shared<QSet<QString>>();
     auto chipsKey = std::make_shared<QString>("-");
@@ -353,6 +355,23 @@ void askAgentAboutLesson(Shell &shell)
 {
     // The lesson and step chips come from the running lesson itself.
     askAgentAbout(shell, QString());
+}
+
+QString postToAgent(Shell &shell, const QString &text, const std::function<void(ChatContext &)> &adjust)
+{
+    if (!shell.chat) return {};
+    QVector<Chip> chips;
+    ChatContext context = gather(shell, QString(), &chips);
+    if (adjust) adjust(context);
+    const QString id = shell.chat->postUser(text, context);
+    if (id.isEmpty()) return id;
+    if (auto *dock = shell.findChild<QDockWidget *>("agentDock")) {
+        dock->show();
+        dock->raise();
+        if (auto *tabs = shell.findChild<QTabWidget *>("agentTabs"))
+            if (auto *panel = shell.findChild<QWidget *>("agentChat")) tabs->setCurrentWidget(panel);
+    }
+    return id;
 }
 
 }
