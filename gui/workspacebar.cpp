@@ -90,7 +90,12 @@ WorkspaceBar::WorkspaceBar(QWidget *parent)
     setAccessibleName("Workspace");
     auto layout=new QHBoxLayout(this);
     layout->setContentsMargins(8,3,8,3);
-    layout->setSpacing(4);
+    layout->setSpacing(3);
+    auto brand=new QLabel(this);
+    brand->setObjectName("workspaceBrand");
+    brand->setAccessibleName("Surface Evolver");
+    brand->setPixmap(QApplication::windowIcon().pixmap(QSize(22,22),devicePixelRatioF()));
+    layout->addWidget(brand);
     auto group=new QButtonGroup(this);
     group->setExclusive(true);
     static const char *objectNames[3]={"workspaceEvolve","workspaceEditor","workspaceDesign"};
@@ -117,7 +122,6 @@ WorkspaceBar::WorkspaceBar(QWidget *parent)
             if(chosen) chosen(i);
         });
     }
-    layout->addStretch(1);
     chip=new QToolButton(this);
     chip->setObjectName("workspaceLessonChip");
     chip->setAutoRaise(true);
@@ -125,16 +129,23 @@ WorkspaceBar::WorkspaceBar(QWidget *parent)
     chip->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     chip->hide();
     connect(chip,&QToolButton::clicked,this,[this] { if(lessonChipClicked) lessonChipClicked(); });
-    layout->addWidget(chip);
-    caption=new QLabel("Live model",this);
+    modelRow=new QWidget(this);
+    modelRow->setObjectName("workspaceLiveModelRow");
+    auto modelLayout=new QHBoxLayout(modelRow);
+    modelLayout->setContentsMargins(6,0,6,0);
+    auto fileIcon=new QLabel(modelRow);
+    fileIcon->setProperty("themeIcon","file-text");
+    fileIcon->setPixmap(Theme::icon("file-text").pixmap(16,16));
+    modelLayout->addWidget(fileIcon);
+    caption=new QLabel("Live model",modelRow);
     caption->setObjectName("workspaceLiveCaption");
     caption->setProperty("mutedText",true);
-    layout->addWidget(caption);
-    model=new ElidedLabel(this);
+    modelLayout->addWidget(caption);
+    model=new ElidedLabel(modelRow);
     model->setObjectName("workspaceLiveModel");
     QFont bold=model->font(); bold.setBold(true); model->setFont(bold);
     caption->setBuddy(model);
-    layout->addWidget(model);
+    modelLayout->addWidget(model);
     pill=new SelectionIndicator(this,SelectionIndicator::Shape::Pill,"workspacePill");
     setLiveModel("No live model","The engine holds no model");
     setCurrent(0);
@@ -225,7 +236,7 @@ void WorkspaceBar::fitButtons()
         }
         buttons[i]->setText(saved);
     }
-    width+=16;
+    width+=4;
     for(auto button:buttons) button->setFixedWidth(width);
 }
 

@@ -454,7 +454,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
             focusShows(bar(b), WorkspaceEvidence::names().value(b) + " button");
         for (const auto &panel : WorkspaceChrome::primaryPanels() + WorkspaceChrome::drawerPanes())
             focusShows(chrome->selector(panel), panel + " selector");
-        focusShows(shell.findChild<QWidget *>("panelCollapse"), "Collapse panel");
+        if(auto active=chrome->activePanel()) focusShows(active->findChild<QWidget *>("panelCollapse"), "Collapse panel");
         choose(2);
         QTest::qWait(150);
         for (const char *name : {"designRibbonTabs", "ribbonDocument", "ribbon_save", "ribbon_undo", "ribbon_redo", "ribbonApplyOpenEvolve",
@@ -605,7 +605,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
                 }
                 if (width < Responsive::StackWidth)
                     for (auto form : d->findChildren<QFormLayout *>())
-                        if (form->parentWidget() && form->parentWidget()->isVisible() && form->rowWrapPolicy() != QFormLayout::WrapAllRows)
+                        if (form->parentWidget() && form->parentWidget()->isVisible() && !form->property("compactNumericRows").toBool() && form->rowWrapPolicy() != QFormLayout::WrapAllRows)
                             unstacked << form->parentWidget()->objectName();
                 report << QString("%1 at %2 (dock %3): overflow %4%5%6").arg(panel).arg(width).arg(d->width()).arg(overflow)
                               .arg(scrollbar ? ", horizontal scroll bar" : "").arg(unstacked.isEmpty() ? QString() : ", side-by-side " + unstacked.join("/"));
@@ -614,7 +614,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
             }
         }
         log << "MEASURED forms: " << report.join("; ") << '\n';
-        check(failed.isEmpty(), "the four primary panels have no form-level horizontal scroll at 300 px and stack labels above fields below 360 px"
+        check(failed.isEmpty(), "the four primary panels have no form-level horizontal scroll at 300 px and noncompact forms stack labels above fields below 360 px"
               + (failed.isEmpty() ? QString() : " (" + failed.join(", ") + ")"));
         shell.resizeDocks({dockNamed("inspector")}, {330}, Qt::Horizontal);
         chrome->openPanel(dockNamed("inspector"));

@@ -144,7 +144,8 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
         auto chip=shell.findChild<QToolButton *>("agentChip"); auto dock=shell.findChild<QDockWidget *>("agentDock");
         check(chip && dock,"production chip and dock exist");
         if(!chip || !dock) return 1;
-        chip->click(); check(wait([&] { return dock->isVisible() && chip->text().contains("route-client"); }),"chip opens dock and displays consented client");
+        chip->click(); check(wait([&] { return dock->isVisible() && chip->toolTip().contains("route-client") &&
+            chip->accessibleName().contains("route-client"); }),"chip opens dock and exposes the consented client");
         check(dock->findChild<QLabel *>("agentProject")->text().contains(project),"project line matches active project");
         check(dock->findChildren<QLabel *>(QRegularExpression("agentBudget.*")).size()==3,"three budget usage tiles");
         auto consentButton=[&](const char *name) { return dock->findChild<QToolButton *>(name); };
@@ -163,7 +164,8 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
         auto pause=dock->findChild<QPushButton *>("agentPause"); pause->click();
         const int pausedId=id++;
         send(socket,{{"jsonrpc","2.0"},{"id",pausedId},{"method","tools/call"},{"params",QJsonObject{{"name","session_list"},{"arguments",QJsonObject{}}}}});
-        QTest::qWait(300); check(!socket.canReadLine() && chip->text().contains("paused"),"Pause holds incoming call without blocking GUI");
+        QTest::qWait(300); check(!socket.canReadLine() && chip->toolTip().contains("paused") &&
+            chip->accessibleName().contains("paused"),"Pause holds incoming call without blocking GUI");
         pause->click(); const auto resumed=receive(socket);
         check(resumed.value("id")==pausedId && resumed.value("result").toObject().contains("structuredContent"),"Resume releases queued call");
         check(wait([&] { return dock->findChild<QListWidget *>("agentCalls")->count()>0; }),"completed calls populate bounded log");

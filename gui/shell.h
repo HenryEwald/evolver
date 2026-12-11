@@ -100,6 +100,7 @@ public:
     // a header that is not itself a QMenuBar.
     QMenuBar *menuBar() const;
     class WorkspaceBar *workspaceBar=nullptr;
+    class EnergyTrace *energyTrace=nullptr;
     void refreshWorkspaceBar();
     // D-244: the Evolve panel rail and drawer, the Design document strip and
     // the Apply-and-open-Evolve handoff (workspacechrome.h).
@@ -448,9 +449,13 @@ public:
     // history, the lexical check, detailed help and optional AI help.
     ConsoleInput *consoleInput=nullptr;
     QLabel *consoleHint=nullptr;
+    QWidget *consoleRunSummary=nullptr;
+    QLabel *consoleRunCommand=nullptr, *consoleRunValues=nullptr, *consoleRunOutcome=nullptr;
+    class QToolButton *consoleFullOutput=nullptr;
     AiHelp *aiHelp=nullptr;
     QString consolePendingNote;     // local help text printed when the command finishes
     void setupConsoleAssist();
+    void showConsoleRunResult(const QString &command,const QString &outcome,const QString &boundary);
     void submitConsoleLine();
     void consoleCommandFinished();
     void refreshConsoleVocabulary();

@@ -577,6 +577,7 @@ void Shell::buildDesignWorkspace()
         finishSketch();
     });
     designRunCount = new QSpinBox;
+    designRunCount->setAlignment(Qt::AlignRight);
     designRunCount->setObjectName("designRunCount");
     designRunCount->setRange(1, 100000);
     designRunCount->setValue(10);

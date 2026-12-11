@@ -174,7 +174,7 @@ private:
     {
         if (!form)
             return;
-        const auto policy = width < Responsive::StackWidth ? QFormLayout::WrapAllRows : QFormLayout::WrapLongRows;
+        const auto policy = !form->property("compactNumericRows").toBool() && width < Responsive::StackWidth ? QFormLayout::WrapAllRows : QFormLayout::WrapLongRows;
         if (form->rowWrapPolicy() != policy)
             form->setRowWrapPolicy(policy);
         captionMinimums(form, watched, width);
@@ -200,6 +200,17 @@ void Responsive::exactText(QLabel *label,const QString &text)
         });
     }
     fitExactLabel(label);
+}
+
+void Responsive::alignNumericInput(QLineEdit *field)
+{
+    const auto align=[field](const QString &text) {
+        bool literal=false;
+        text.toDouble(&literal);
+        field->setAlignment(literal || text.isEmpty()?Qt::AlignRight:Qt::AlignLeft);
+    };
+    QObject::connect(field,&QLineEdit::textChanged,field,align);
+    align(field->text());
 }
 
 void Responsive::makeVerticalScroll(QScrollArea *scroll)

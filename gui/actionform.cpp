@@ -1,3 +1,4 @@
+#include "responsive.h"
 // Phase 11 - forms generated from the shared action registry, and the action
 // search that offers the same actions.
 //
@@ -142,6 +143,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             // A spin box cannot produce a value outside the schema's range, so
             // the range is a property of the control as well as of validation.
             auto spin=new QSpinBox;
+            spin->setAlignment(Qt::AlignRight);
             spin->setRange(int(qMin<qlonglong>(parameter.minimum,INT_MAX)),
                            int(qMin<qlonglong>(parameter.maximum,INT_MAX)));
             spin->setValue(parameter.defaultValue.toInt());
@@ -189,6 +191,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             }
             auto edit=new QLineEdit(parameter.defaultValue);
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
+            if(parameter.kind==ParamSpec::Number) Responsive::alignNumericInput(edit);
             field=edit;
             break;
         }

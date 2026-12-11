@@ -120,7 +120,14 @@ QVector<TreeNode> ModelTree::build(const QJsonObject &state,const QVector<NamedV
             if(b.value("fixed_volume").toBool()) parts << "target "+b.value("target_volume").toString();
             parts << QString(b.value("prescribed_pressure").toBool()?"prescribed pressure ":"pressure ")+
                      b.value("pressure").toString();
-            bodies.children << node("bodies/"+ordinal,"Body "+ordinal,parts.join(", "),"body");
+            const QString key="bodies/"+ordinal;
+            auto body=node(key,"Body "+ordinal,parts.join(", "),"body");
+            body.children << node(key+"/volume","Volume",b.value("volume").toString(),"setting");
+            if(b.value("fixed_volume").toBool())
+                body.children << node(key+"/target","Target",b.value("target_volume").toString(),"setting");
+            body.children << node(key+"/pressure",b.value("prescribed_pressure").toBool()?
+                "Prescribed pressure":"Pressure",b.value("pressure").toString(),"setting");
+            bodies.children << body;
         }
         tree << bodies;
 

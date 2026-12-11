@@ -136,7 +136,7 @@ void Shell::buildEvolutionPanel()
     auto outer=new QVBoxLayout(page);
     auto runControls=new QWidget;
     auto runRow=new FlowLayout(runControls);runRow->setContentsMargins(0,0,0,0);
-    auto count=new QSpinBox;count->setObjectName("solverRunCount");
+    auto count=new QSpinBox;count->setAlignment(Qt::AlignRight);count->setObjectName("solverRunCount");
     count->setRange(runCount->minimum(),runCount->maximum());count->setValue(runCount->value());
     count->setAccessibleName("Run count");runRow->addWidget(count);
     connect(count,&QSpinBox::valueChanged,runCount,&QSpinBox::setValue);
@@ -153,17 +153,19 @@ void Shell::buildEvolutionPanel()
     auto status=new QGroupBox("Published solver state");
     status->setObjectName("solverStatusGroup");
     auto statusForm=new QFormLayout(status);
-    auto statusRow=[&](const QString &caption,const char *name) {
+    statusForm->setProperty("compactNumericRows",true);
+    auto statusRow=[&](const QString &caption,const char *name,bool numeric=false) {
         auto label=new QLabel("-");
         label->setObjectName(name);
         label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        if(numeric) label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         statusForm->addRow(caption,label);
         return label;
     };
     statusRow("Scale mode:","solverScaleMode");
-    statusRow("Scale:","solverScale");
-    statusRow("Scale bound:","solverScaleLimit");
-    statusRow("Motion multiplier:","solverScaleScale");
+    statusRow("Scale:","solverScale",true);
+    statusRow("Scale bound:","solverScaleLimit",true);
+    statusRow("Motion multiplier:","solverScaleScale",true);
     statusRow("Conjugate gradient:","solverConjGradState");
     statusRow("Polak-Ribiere:","solverRibiereState");
     statusRow("Reject increases:","solverCheckIncreaseState");
@@ -171,9 +173,9 @@ void Shell::buildEvolutionPanel()
     statusRow("Jiggle:","solverJiggleState");
     statusRow("Runge-Kutta:","solverRungeKuttaState");
     statusRow("Diffusion:","solverDiffusionState");
-    statusRow("Accumulated motion:","solverTotalTime");
-    statusRow("Energy:","solverEnergy");
-    statusRow("Volume residual:","solverResidual");
+    statusRow("Accumulated motion:","solverTotalTime",true);
+    statusRow("Energy:","solverEnergy",true);
+    statusRow("Volume residual:","solverResidual",true);
     status->setTitle(QString());
     auto publishedToggle=new QToolButton;publishedToggle->setObjectName("solverPublishedToggle");
     publishedToggle->setText("Published solver state");publishedToggle->setCheckable(true);
@@ -265,6 +267,7 @@ void Shell::buildEvolutionPanel()
                       const QString &parameter,const char *fieldName,
                       const char *buttonName,const QString &origin) {
         auto field=new QLineEdit;
+        Responsive::alignNumericInput(field);
         field->setObjectName(fieldName);
         field->setAccessibleName(caption);
         auto button=new QPushButton("Apply");
@@ -349,6 +352,7 @@ void Shell::buildEvolutionPanel()
                       const char *fieldName,const char *buttonName,
                       const QString &origin) {
         auto field=new QLineEdit;
+        Responsive::alignNumericInput(field);
         field->setObjectName(fieldName);
         field->setAccessibleName(caption);
         auto button=new QPushButton("Apply");

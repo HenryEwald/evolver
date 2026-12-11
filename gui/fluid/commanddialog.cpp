@@ -1,3 +1,4 @@
+#include "../responsive.h"
 #include "theme.h"
 #include "commanddialog.h"
 #include "commandwiring.h"
@@ -288,6 +289,7 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         column->addWidget(derived);
     }
     const bool expression = isExpression(field);
+    if(expression) Responsive::alignNumericInput(input);
     // An empty Display length means the automatic length (4 x the profile size).
     const bool optional = field.key == "display_length";
     if (optional)

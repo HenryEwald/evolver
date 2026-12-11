@@ -160,7 +160,14 @@ void Shell::setEditorMode(bool on)
     }
     // Task 27: the Console tab borrows the console dock's widget (one
     // transcript, one input) and gives it back on leaving.
-    if(on) { if(QWidget *console=consoleDock->widget()) { consoleDock->setWidget(nullptr); editorWorkspace->setConsoleWidget(console); } }
+    if(on) {
+        if(QWidget *console=consoleDock->widget()) {
+            consoleRunSummary->hide();
+            transcript->show();
+            consoleDock->setWidget(nullptr);
+            editorWorkspace->setConsoleWidget(console);
+        }
+    }
     else if(QWidget *console=editorWorkspace->takeConsoleWidget()) consoleDock->setWidget(console);
     editorRibbonHost->setVisible(on);
     centreStack->setCurrentWidget(on?static_cast<QWidget *>(editorWorkspace):viewportCentre);

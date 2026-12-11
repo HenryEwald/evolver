@@ -1,3 +1,5 @@
+#include "docktitle.h"
+#include <QApplication>
 // gui/workspacechrome.cpp
 // D-244: Evolve's panel rail and bottom drawer strip (workspacechrome.h).
 #include "workspacechrome.h"
@@ -172,10 +174,21 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     railFrame=frame;
     layout->addWidget(frame);
 
-    // The strip on the bottom edge: its toolbar cannot be moved, floated or
-    // hidden from the toolbar menu, so the selectors stay where they are.
+    // The saved bottom toolbar hosts the header while the drawer is collapsed.
+    // Move the same controls into the open pane's title when docked.
+    drawerHost=new QToolBar("Console and History",&shell);
+    drawerHost->setObjectName("evolveDrawer");
+    drawerHost->setMovable(false);
+    drawerHost->setFloatable(false);
+    drawerHost->toggleViewAction()->setVisible(false);
+    drawerHost->setContextMenuPolicy(Qt::PreventContextMenu);
+    shell.addToolBar(Qt::BottomToolBarArea,drawerHost);
+    auto host=new QWidget;
+    auto hostLayout=new QHBoxLayout(host);
+    hostLayout->setContentsMargins(0,0,0,0);
+    drawerHost->addWidget(host);
     drawerBar=new QToolBar("Console and History",&shell);
-    drawerBar->setObjectName("evolveDrawer");
+    drawerBar->setObjectName("evolveDrawerHeader");
     drawerBar->setMovable(false);
     drawerBar->setFloatable(false);
     drawerBar->setAccessibleName("Console and History");
@@ -203,13 +216,18 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     auto spacer=new QWidget(drawerBar);
     spacer->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
     drawerBar->addWidget(spacer);
-    auto panelAction=new QAction(this);
-    panelToggle=makeStripButton(panelAction,"panelCollapse","Collapse panel","panel-right-close");
+    panelAction=new QAction("Collapse panel",this);
+    Theme::themed(panelAction,"panel-right-close");
+    stripActions.append(panelAction);
     connect(panelAction,&QAction::triggered,this,[this] { setPanelCollapsed(!panelCollapsed()); });
     auto drawerAction=new QAction(this);
     drawerToggle=makeStripButton(drawerAction,"drawerCollapse","Collapse drawer","panel-bottom-close");
+    drawerToggle->setToolButtonStyle(Qt::ToolButtonIconOnly);
     connect(drawerAction,&QAction::triggered,this,[this] { setDrawerCollapsed(!drawerCollapsed()); });
-    shell.addToolBar(Qt::BottomToolBarArea,drawerBar);
+    hostLayout->addWidget(drawerBar);
+    treeAction=new QAction("Collapse model tree",this);
+    Theme::themed(treeAction,"panel-left-close");
+    connect(treeAction,&QAction::triggered,this,[this] { setTreeCollapsed(!treeCollapsed); });
     edge=new SelectionIndicator(frame,SelectionIndicator::Shape::Edge,"railEdgeIndicator");
     line=new SelectionIndicator(drawerBar,SelectionIndicator::Shape::TopLine,"drawerLineIndicator");
     fitRail();
@@ -259,11 +277,30 @@ void WorkspaceChrome::setCompactRail(bool on)
 
 void WorkspaceChrome::bind()
 {
+    if(!treeToggle) {
+        auto tree=dock("model");
+        auto title=tree?dynamic_cast<DockTitle *>(tree->titleBarWidget()):nullptr;
+        if(title) {
+            treeToggle=title->addControl(treeAction,"modelTreeCollapse");
+            connect(tree,&QDockWidget::topLevelChanged,this,[this](bool floating) {
+                if(floating) setTreeCollapsed(false);
+                treeToggle->setVisible(!floating);
+            });
+        }
+    }
     QStringList names=primaryPanels()+secondaryPanels()+drawerPanes();
     for(const auto &name:names) {
         auto d=dock(name);
         if(!d || bound.contains(d)) continue;
         bound.append(d);
+        if(!drawerPanes().contains(name)) {
+            if(auto title=dynamic_cast<DockTitle *>(d->titleBarWidget())) {
+                auto toggle=title->addControl(panelAction,"panelCollapse");
+                connect(d,&QDockWidget::topLevelChanged,toggle,[toggle](bool floating) {
+                    toggle->setVisible(!floating);
+                });
+            }
+        }
         connect(d,&QDockWidget::visibilityChanged,this,[this,d](bool visible) {
             if(visible) parked.removeAll(d);
             if(visible && !d->isFloating() && !normalizing) opened(d);
@@ -407,6 +444,7 @@ void WorkspaceChrome::restored(const QJsonObject &saved)
     const auto panel=saved.value("panel").toString(), drawer=saved.value("drawer").toString();
     if((primaryPanels()+secondaryPanels()).contains(panel)) lastPanel=panel;
     if(drawerPanes().contains(drawer)) lastDrawer=drawer;
+    setTreeCollapsed(saved.value("tree_collapsed").toBool());
     refresh();
 }
 
@@ -418,6 +456,7 @@ QJsonObject WorkspaceChrome::state() const
     result.insert("drawer",activeDrawer()?activeDrawer()->objectName():lastDrawer);
     result.insert("panel_collapsed",panelCollapsed());
     result.insert("drawer_collapsed",drawerCollapsed());
+    if(treeCollapsed) result.insert("tree_collapsed",true);
     return result;
 }
 
@@ -426,6 +465,7 @@ void WorkspaceChrome::prepare(bool toEvolve)
     if(toEvolve || !railFrame) return;
     railFrame->hide();
     drawerBar->hide();
+    drawerHost->hide();
 }
 
 void WorkspaceChrome::sync()
@@ -433,8 +473,8 @@ void WorkspaceChrome::sync()
     if(!railFrame) return;
     const bool on=evolve();
     railFrame->setVisible(on);
-    drawerBar->setVisible(on);
     if(on) schedule(); else refresh();
+    positionDrawerHeader();
 }
 
 void WorkspaceChrome::openPanel(QDockWidget *d)
@@ -616,6 +656,7 @@ void WorkspaceChrome::refresh()
         }
         if(d) row->setProperty("floatingPanel",d->isFloating());
     }
+    positionDrawerHeader();
     // D-252 S3/S4: the accent edge and the drawer line travel from the row
     // they last marked to the newly selected one (a click checks its own row
     // before this runs, so the checked state cannot say where they were); at
@@ -632,14 +673,10 @@ void WorkspaceChrome::refresh()
         }
         shown=row;
     }
-    if(panelToggle) {
-        const bool c=panelCollapsed();
-        auto a=panelToggle->defaultAction();
-        a->setText(c?"Show panel":"Collapse panel");
-        panelToggle->setAccessibleName(a->text());
-        a->setToolTip(c?"Show the panel area":"Collapse the panel area to widen the viewport");
-        Theme::themed(a,c?"panel-right-open":"panel-right-close");
-    }
+    const bool collapsed=panelCollapsed();
+    panelAction->setText(collapsed?"Show panel":"Collapse panel");
+    panelAction->setToolTip(collapsed?"Show the panel area":"Collapse the panel area to widen the viewport");
+    Theme::themed(panelAction,collapsed?"panel-right-open":"panel-right-close");
     if(drawerToggle) {
         const bool c=drawerCollapsed();
         auto a=drawerToggle->defaultAction();
@@ -650,11 +687,52 @@ void WorkspaceChrome::refresh()
     }
 }
 
+void WorkspaceChrome::positionDrawerHeader()
+{
+    auto pane=evolve()?activeDrawer():nullptr;
+    auto title=pane?dynamic_cast<DockTitle *>(pane->titleBarWidget()):nullptr;
+    if(title!=drawerTitle) {
+        auto focus=QApplication::focusWidget();
+        const bool restoreFocus=focus && drawerBar->isAncestorOf(focus);
+        if(drawerTitle) drawerTitle->setLeadingWidget(nullptr);
+        drawerTitle=title;
+        if(title) title->setLeadingWidget(drawerBar);
+        else {
+            auto host=drawerHost->widgetForAction(drawerHost->actions().first());
+            host->layout()->addWidget(drawerBar);
+        }
+        drawerBar->setVisible(evolve());
+        if(restoreFocus && evolve()) focus->setFocus();
+    }
+    drawerHost->setVisible(evolve() && !title);
+    drawerBar->setVisible(evolve());
+    if(title) title->layout()->activate();
+}
+
+void WorkspaceChrome::setTreeCollapsed(bool collapsed)
+{
+    auto tree=dock("model");
+    auto title=tree?dynamic_cast<DockTitle *>(tree->titleBarWidget()):nullptr;
+    if(!title || !treeToggle || treeCollapsed==collapsed || (collapsed && tree->isFloating())) return;
+    if(collapsed) treeWidth=tree->width();
+    treeCollapsed=collapsed;
+    tree->widget()->setVisible(!collapsed);
+    title->setCompact(collapsed);
+    treeAction->setText(collapsed?"Expand model tree":"Collapse model tree");
+    treeAction->setToolTip(treeAction->text());
+    treeToggle->setAccessibleName(treeAction->text());
+    Theme::themed(treeAction,collapsed?"panel-left-open":"panel-left-close");
+    const int width=title->sizeHint().width();
+    tree->setMaximumWidth(collapsed?width:QWIDGETSIZE_MAX);
+    shell.resizeDocks({tree},{collapsed?width:treeWidth},Qt::Horizontal);
+}
+
 void WorkspaceChrome::addToMenu(QMenu *window)
 {
     if(!window || stripActions.isEmpty()) return;
     auto drawer=window->addMenu("&Drawer");
     drawer->setObjectName("windowDrawerMenu");
+    window->addAction(treeAction);
     for(int i=0;i<stripActions.size();++i) {
         if(i==drawerPanes().size()) drawer->addSeparator();
         drawer->addAction(stripActions[i]);
@@ -668,7 +746,7 @@ QList<QAbstractButton *> WorkspaceChrome::siblings(QAbstractButton *button) cons
         for(const auto &name:primaryPanels()+secondaryPanels()) if(auto r=rows.value(name)) list.append(r);
     } else {
         for(const auto &name:drawerPanes()) if(auto r=rows.value(name)) list.append(r);
-        list<<panelToggle<<drawerToggle;
+        list<<drawerToggle;
     }
     return list;
 }

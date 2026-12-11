@@ -153,6 +153,7 @@ void Shell::renderDesignPanels()
         }
         auto page = new QWidget;
         auto form = new QFormLayout(page);
+        form->setProperty("compactNumericRows",true);
         if (dock == designFluidDock)
         buildFluidSetupForm(form);
         else if (dock == designMeshDock)
@@ -258,9 +259,10 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     };
     auto text=[&](QString label,QString key,QString value,std::function<void(Fluid::FluidDesign &,QString)> setter,bool optional=false) {
         auto row=new QWidget;
-        auto layout=new QHBoxLayout(row);
+        auto layout=new QVBoxLayout(row);
         layout->setContentsMargins(0,0,0,0);
         auto input=new QLineEdit(value);
+        Responsive::alignNumericInput(input);
         input->setObjectName("design_"+key);
         auto error=new QLabel;
         error->setWordWrap(true);
@@ -390,11 +392,13 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     table->setHorizontalHeaderLabels({"Name","Tension\n("+Fluid::effectiveUnits(design.units).tension+")","Density\n("+Fluid::effectiveUnits(design.units).density+")","Source"});
     table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
     for(int column=1;column<4;++column)table->horizontalHeader()->setSectionResizeMode(column,QHeaderView::ResizeToContents);
+    for(int column:{1,2}) table->horizontalHeaderItem(column)->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
     for(int row=0;row<design.fluids.size();++row) {
         const auto &f=design.fluids[row];
         const QStringList values={f.name,f.tension,f.density,f.source};
         for(int col=0;col<4;++col) {
             auto item=new QTableWidgetItem(values[col]);
+            if(col==1 || col==2)item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             if(col==3)item->setFlags(item->flags()&~Qt::ItemIsEditable);
             table->setItem(row,col,item);
         }}
@@ -546,9 +550,10 @@ void Shell::buildMeshForm(QFormLayout *form)
 {
     auto text=[&](QString label,QString key,QString value,std::function<void(Fluid::FluidDesign &,QString)> setter,bool optional=false) {
         auto row=new QWidget;
-        auto layout=new QHBoxLayout(row);
+        auto layout=new QVBoxLayout(row);
         layout->setContentsMargins(0,0,0,0);
         auto input=new QLineEdit(value);
+        Responsive::alignNumericInput(input);
         input->setObjectName("design_"+key);
         auto error=new QLabel;
         error->setWordWrap(true);
@@ -710,6 +715,7 @@ void Shell::buildStudyForm(QFormLayout *form)
             form->addRow(input);connect(input,&QCheckBox::toggled,this,[update](bool checked){update(checked?"true":"false");});
         } else {
             auto input=new QLineEdit(value);input->setObjectName("design_"+key);form->addRow(label,input);
+            Responsive::alignNumericInput(input);
             connect(input,&QLineEdit::editingFinished,this,[input,update]{update(input->text().trimmed());});
         }
     };

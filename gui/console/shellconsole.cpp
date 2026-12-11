@@ -11,15 +11,21 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFrame>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QLabel>
+#include <QLayout>
 #include <QMenu>
 #include <QMenuBar>
 #include <QPlainTextEdit>
+#include <QScrollBar>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTextBlock>
+#include <QTextDocument>
+#include <QToolButton>
+#include <QVBoxLayout>
 
 namespace {
 
@@ -66,13 +72,70 @@ bool persistentHistory()
 
 void Shell::setupConsoleAssist()
 {
+    auto *console=transcript->parentWidget();
+    auto *consoleLayout=qobject_cast<QVBoxLayout *>(console->layout());
+    auto *card=new QFrame(console);
+    consoleRunSummary=card;
+    card->setObjectName("consoleRunSummary");
+    auto *summary=new QVBoxLayout(card);
+    summary->setContentsMargins(8,5,8,5);
+    summary->setSpacing(3);
+    consoleRunCommand=new QLabel(card);
+    consoleRunCommand->setObjectName("consoleRunCommand");
+    consoleRunValues=new QLabel(card);
+    consoleRunValues->setObjectName("consoleRunValues");
+    consoleRunOutcome=new QLabel(card);
+    consoleRunOutcome->setObjectName("consoleRunOutcome");
+    for(auto *label:{consoleRunCommand,consoleRunValues,consoleRunOutcome}) {
+        label->setWordWrap(true);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        summary->addWidget(label);
+    }
+    consoleFullOutput=new QToolButton(card);
+    consoleFullOutput->setObjectName("consoleFullOutput");
+    consoleFullOutput->setAutoRaise(true);
+    consoleFullOutput->setCheckable(true);
+    consoleFullOutput->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    consoleFullOutput->setText("Full command output");
+    summary->addWidget(consoleFullOutput,0,Qt::AlignLeft);
+    connect(consoleFullOutput,&QToolButton::toggled,transcript,[this](bool open) {
+        auto *bar=transcript->verticalScrollBar();
+        const bool follow=bar->value()==bar->maximum();
+        consoleFullOutput->setArrowType(open?Qt::DownArrow:Qt::RightArrow);
+        transcript->setVisible(open);
+        transcript->parentWidget()->layout()->activate();
+        if(open && follow) bar->setValue(bar->maximum());
+    });
+    connect(transcript->document(),&QTextDocument::contentsChange,card,[this](int,int removed,int added) {
+        if((removed || added) && !consoleRunSummary->isHidden()) {
+            consoleRunSummary->hide();
+            transcript->show();
+        }
+    });
+    consoleLayout->insertWidget(consoleLayout->indexOf(transcript),card);
+    card->hide();
+
     consoleInput->vocabulary.setHelp(&helpIndex());
     QSettings settings("SurfaceEvolver","evolver-gui");
     if(persistentHistory()) consoleInput->setHistory(settings.value("console/history").toStringList());
     consoleInput->describe=[this](const QString &word) { return describeConsoleWord(word); };
+    const QString guidance="Ctrl+Space lists matches; Tab completes; Up/Down recalls history; Ctrl+L focuses the Console. Type help console, help <topic> or help <question>.";
+    consoleInput->setAccessibleDescription(guidance);
+    consoleInput->setToolTip(guidance);
     consoleInput->hintChanged=[this](const QString &text,int severity) {
         if(!consoleHint) return;
-        consoleHint->setText(text.isEmpty()?QString("Ctrl+Space lists matches; Tab completes; Up/Down history; help <topic> or help <question>"):text);
+        auto *bar=transcript->verticalScrollBar();
+        const int scroll=bar->value();
+        const bool following=scroll==bar->maximum();
+        const bool show=!text.isEmpty();
+        const bool resized=consoleHint->isHidden()==show;
+        consoleHint->setText(text);
+        consoleHint->setVisible(show);
+        if(resized) {
+            consoleHint->parentWidget()->layout()->activate();
+            bar->setValue(following?bar->maximum():qMin(scroll,bar->maximum()));
+        }
+        consoleHint->setAccessibleDescription(text);
         consoleHint->setProperty("severity",severity);
         const auto &tokens=Theme::tokens(Theme::current());
         const QColor colour=severity==1?tokens.error:severity==0?tokens.warning:tokens.mutedText;
@@ -80,6 +143,31 @@ void Shell::setupConsoleAssist()
     };
     consoleInput->hintChanged({},-1);
     new TranscriptHighlighter(transcript->document());
+}
+
+void Shell::showConsoleRunResult(const QString &command,const QString &outcome,const QString &boundary)
+{
+    // The boundary snapshot precedes command_finished. The transcript stays
+    // intact, including its selection and the reader's scroll position.
+    if(outcome!="ok" || boundary!="READY_MAIN" || editorMode || designMode ||
+       !engine->haveState || !engine->stateValues.value("model_present").toBool() ||
+       transcript->textCursor().hasSelection())
+        return;
+    const auto *bar=transcript->verticalScrollBar();
+    if(bar->value()!=bar->maximum()) return;
+    const auto &state=engine->stateValues;
+    const QString area=state.value("total_area").toString();
+    const QString energy=state.value("total_energy").toString();
+    const QString scale=state.value("scale").toString();
+    if(area.isEmpty() || energy.isEmpty() || scale.isEmpty()) return;
+    consoleRunCommand->setText("<b>&gt; "+command.toHtmlEscaped()+"</b>");
+    consoleRunValues->setText(QString("Final area <b>%1</b> &nbsp; Energy <b>%2</b> &nbsp; Scale <b>%3</b>")
+                              .arg(area.toHtmlEscaped(),energy.toHtmlEscaped(),scale.toHtmlEscaped()));
+    consoleRunOutcome->setText("\u2713 Run completed · "+boundary);
+    consoleFullOutput->setChecked(false);
+    consoleFullOutput->setArrowType(Qt::RightArrow);
+    consoleRunSummary->show();
+    transcript->hide();
 }
 
 QString Shell::describeConsoleWord(const QString &word) const

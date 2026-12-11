@@ -1,0 +1,757 @@
+<div id="evolver-polish-preview" aria-label="Evolve preview settings">
+  <div class="nav nav-pills" role="tablist" aria-label="Evolve mockup layout">
+    <button class="nav-link active" id="ev-docked-tab" role="tab" type="button" aria-controls="ev-docked-panel" aria-selected="true">Docked polish</button>
+    <button class="nav-link" id="ev-focus-tab" role="tab" type="button" aria-controls="ev-focus-panel" aria-selected="false">Viewport focus</button>
+  </div>
+  <section id="ev-docked-panel" role="tabpanel" aria-labelledby="ev-docked-tab" data-layout="docked"></section>
+  <section id="ev-focus-panel" role="tabpanel" aria-labelledby="ev-focus-tab" data-layout="focus" hidden></section>
+  <template>
+    <article class="ev-window">
+      <header class="ev-title">
+        <img src="data:image/png;base64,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" width="24" height="24" alt="">
+        <strong>Surface Evolver</strong>
+        <span class="ev-workspace">Evolve</span>
+        <span class="ev-workspace-peer">Editor</span>
+        <span class="ev-workspace-peer">Design</span>
+        <span class="ev-file"><i data-lucide="file-text" aria-hidden="true"></i> cube.fe</span>
+        <span class="ev-preview">Simulated preview</span>
+      </header>
+      <div class="ev-toolbar" aria-label="Evolution controls">
+        <div class="ev-group">
+          <button data-action="run" class="ev-primary"><i data-lucide="play" aria-hidden="true"></i><i data-lucide="square" aria-hidden="true"></i><span>Run 10</span></button>
+          <button data-action="step" data-tooltip="Run 1 iteration"><i data-lucide="step-forward" aria-hidden="true"></i> Step</button>
+          <button data-action="refine" data-tooltip="Subdivide each facet into four"><i data-lucide="triangle" aria-hidden="true"></i> Refine</button>
+        </div>
+        <div class="ev-group">
+          <button data-action="fit" data-tooltip="Fit view (F)"><i data-lucide="maximize" aria-hidden="true"></i> Fit</button>
+          <button data-action="mesh" aria-pressed="true" data-tooltip="Toggle facet edges (M)"><i data-lucide="grid-3x3" aria-hidden="true"></i> Edges</button>
+        </div>
+        <span data-field="activity" class="ev-activity" aria-hidden="true"></span>
+      </div>
+
+      <div class="ev-main">
+        <aside class="ev-tree" aria-label="Model tree">
+          <div class="ev-panel-title"><i data-lucide="list-tree" aria-hidden="true"></i><h2>Model tree</h2></div>
+          <details open><summary>cube.fe</summary>
+            <details open><summary>Bodies</summary><button data-action="body"><i data-lucide="box" aria-hidden="true"></i> Body 1</button></details>
+            <details><summary>Elements</summary><button data-action="facet"><i data-lucide="triangle" aria-hidden="true"></i> Facet 1</button></details>
+          </details>
+        </aside>
+        <div class="ev-viewport">
+          <canvas class="ev-model" role="img" aria-label="Triangulated rounded cube. Drag to orbit or click a facet to inspect it."></canvas>
+          <div class="ev-viewtop">
+            <div class="ev-viewtext"><span data-field="view">Isometric</span><small data-field="facets"></small></div>
+            <label class="ev-viewselect">
+              <i data-lucide="box" aria-hidden="true"></i>
+              <select aria-label="Standard view">
+                <option value="iso">Isometric</option>
+                <option value="front">Front</option>
+                <option value="top">Top</option>
+                <option value="custom" disabled>Custom</option>
+              </select>
+            </label>
+          </div>
+          <span class="ev-facet-tip" hidden></span>
+          <div class="ev-viewbottom">
+            <div class="ev-orbit">
+              <span>Orbit</span>
+              <button data-action="left" aria-label="Orbit left" data-tooltip="Orbit left"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
+              <button data-action="right" aria-label="Orbit right" data-tooltip="Orbit right"><i data-lucide="rotate-cw" aria-hidden="true"></i></button>
+              <button data-action="zoom-out" aria-label="Zoom out" data-tooltip="Zoom out"><i data-lucide="zoom-out" aria-hidden="true"></i></button>
+              <button data-action="zoom-in" aria-label="Zoom in" data-tooltip="Zoom in"><i data-lucide="zoom-in" aria-hidden="true"></i></button>
+              <button data-action="pick-center" aria-label="Inspect center facet" data-tooltip="Inspect center facet"><i data-lucide="target" aria-hidden="true"></i></button>
+            </div>
+            <button class="ev-selection" data-action="clear" hidden><i data-lucide="target" aria-hidden="true"></i><span></span><i data-lucide="x" aria-hidden="true"></i></button>
+            <span class="ev-drag-hint">Drag to orbit</span>
+          </div>
+        </div>
+
+        <div class="ev-rail" aria-label="Evolve panels">
+          <button data-action="inspector" aria-pressed="true" aria-label="Inspector" data-tooltip="Inspector"><i data-lucide="info" aria-hidden="true"></i><span>Inspect</span></button>
+        </div>
+        <aside class="ev-inspector" aria-label="Inspector">
+          <div class="ev-panel-title">
+            <i data-lucide="info" aria-hidden="true"></i><h2>Inspector</h2>
+            <button data-action="close" aria-label="Close Inspector" data-tooltip="Close Inspector"><i data-lucide="x" aria-hidden="true"></i></button>
+          </div>
+          <div class="ev-panel-body">
+            <div class="ev-panel-context"><span data-field="context">Body 1</span><small data-field="context-type">Soapfilm</small></div>
+            <dl class="ev-numbers">
+              <div><dt>Total energy</dt><dd data-field="energy"></dd></div>
+              <div><dt>Volume residual</dt><dd data-field="residual"></dd></div>
+              <div><dt>Iterations</dt><dd data-field="iterations"></dd></div>
+            </dl>
+            <div class="ev-trace">
+              <div><strong>Energy trace</strong><span data-field="change"></span></div>
+              <canvas class="ev-chart" role="img" aria-label="Simulated energy versus iteration"></canvas>
+              <div class="ev-trace-scale"><span data-field="range"></span><span data-field="latest"></span></div>
+            </div>
+            <div class="ev-topology">
+              <span>Vertices <b data-field="v"></b></span>
+              <span>Edges <b data-field="e"></b></span>
+              <span>Facets <b data-field="f"></b></span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="ev-footer">
+        <div class="ev-statusbar">
+          <div class="ev-group">
+            <button data-action="console" aria-pressed="false"><i data-lucide="terminal" aria-hidden="true"></i> Console</button>
+            <button data-action="history" aria-pressed="false"><i data-lucide="history" aria-hidden="true"></i> History</button>
+          </div>
+          <div class="ev-readouts">
+            <span><span class="ev-dot"></span><span data-field="status" role="status">Ready</span></span>
+            <span>Energy <b data-field="status-energy"></b></span>
+            <span><b data-field="status-iter"></b> iter</span>
+          </div>
+        </div>
+        <div class="ev-drawer" hidden><ol aria-label="Session entries"></ol></div>
+      </footer>
+    </article>
+  </template>
+</div>
+
+<style>
+  #evolver-polish-preview { display: grid; gap: 8px; }
+  #evolver-polish-preview .ev-window {
+    --ev-base: light-dark(#f3f4f6, #1b1e24);
+    --ev-panel: light-dark(#fff, #22262e);
+    --ev-raised: light-dark(#e9ecf0, #2b3039);
+    --ev-line: light-dark(#c9ced6, #3a404b);
+    --ev-quiet-line: color-mix(in srgb, var(--ev-line) 60%, var(--ev-panel));
+    --ev-text: light-dark(#1b1f24, #e6e9ef);
+    --ev-muted: light-dark(#545d6a, #a3abb8);
+    --ev-blue: light-dark(#0a66d8, #4c9aff);
+    --ev-on-blue: light-dark(#fff, #101823);
+    --ev-selected: light-dark(#e1edff, #203955);
+    --ev-green: light-dark(#147d4c, #57ab5a);
+    --ev-viewport: light-dark(#dae2ec, #141922);
+    --ev-viewport-fade: light-dark(#c3ccd8, #10141b);
+    --ev-pad: 14px;
+    --ev-time: 160ms;
+    color-scheme: light dark;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 569px;
+    min-width: 0;
+    color: var(--ev-text);
+    background: var(--ev-base);
+    border: 1px solid var(--ev-line);
+    border-radius: 8px;
+    overflow: clip;
+    font: 13px/1.35 'Segoe UI', system-ui, sans-serif;
+    box-sizing: border-box;
+  }
+  #evolver-polish-preview .ev-window *, #evolver-polish-preview .ev-window *::before { box-sizing: border-box; }
+  #evolver-polish-preview .ev-window [hidden] { display: none !important; }
+  #evolver-polish-preview .ev-window :is(h2,dl,dd,ol) { margin: 0; }
+  #evolver-polish-preview .ev-window :is(strong,b,h2) { font-weight: 600; }
+  #evolver-polish-preview .ev-window small { font-size: 11px; color: var(--ev-muted); }
+  #evolver-polish-preview .ev-window svg { width: 15px; height: 15px; flex: none; }
+  #evolver-polish-preview .ev-window button {
+    color: inherit; background: transparent; border: 1px solid transparent; border-radius: 4px;
+    min-height: 29px; padding: 3px 8px; font: inherit;
+    display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+    white-space: nowrap; transition: background-color var(--ev-time), border-color var(--ev-time);
+  }
+  #evolver-polish-preview .ev-window button:hover { background: var(--ev-raised); }
+  #evolver-polish-preview .ev-window button[aria-pressed="true"] {
+    color: var(--ev-blue); background: var(--ev-selected);
+    border-color: color-mix(in srgb, var(--ev-blue) 25%, transparent);
+  }
+  #evolver-polish-preview .ev-window button:disabled { opacity: .45; }
+  #evolver-polish-preview .ev-window button.ev-primary { color: var(--ev-on-blue); background: var(--ev-blue); font-weight: 600; min-width: 88px; }
+  #evolver-polish-preview .ev-window button.ev-primary:hover { background: color-mix(in srgb, var(--ev-blue) 88%, var(--ev-text)); }
+  #evolver-polish-preview .ev-window [data-lucide="square"], #evolver-polish-preview .ev-window .lucide-square,
+  #evolver-polish-preview .ev-window[data-running="true"] :is([data-lucide="play"],.lucide-play) { display: none; }
+  #evolver-polish-preview .ev-window[data-running="true"] :is([data-lucide="square"],.lucide-square) { display: inline-block; }
+  #evolver-polish-preview .ev-title, #evolver-polish-preview .ev-toolbar, #evolver-polish-preview .ev-statusbar {
+    min-height: 42px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 6px 12px; background: var(--ev-base);
+  }
+  #evolver-polish-preview .ev-title, #evolver-polish-preview .ev-toolbar { border-bottom: 1px solid var(--ev-line); }
+  #evolver-polish-preview .ev-title { gap: 9px; }
+  #evolver-polish-preview .ev-workspace { margin-inline-start: 4px; padding: 3px 8px; border-radius: 4px; background: var(--ev-selected); color: var(--ev-blue); font-weight: 600; }
+  #evolver-polish-preview .ev-workspace-peer { color: var(--ev-muted); padding-inline: 5px; }
+  #evolver-polish-preview .ev-file { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+  #evolver-polish-preview .ev-file svg, #evolver-polish-preview .ev-preview { color: var(--ev-muted); }
+  #evolver-polish-preview .ev-preview { font-size: 11px; padding-inline-start: 8px; border-inline-start: 1px solid var(--ev-line); }
+  #evolver-polish-preview .ev-group { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
+  #evolver-polish-preview .ev-toolbar .ev-group + .ev-group { border-inline-start: 1px solid var(--ev-line); padding-inline-start: 8px; }
+  #evolver-polish-preview .ev-activity { margin-inline-start: auto; color: var(--ev-muted); font-size: 12px; min-height: 1em; }
+
+  #evolver-polish-preview .ev-main { display: flex; flex: 1; position: relative; min-width: 0; }
+  #evolver-polish-preview .ev-tree { flex: 0 0 135px; background: var(--ev-panel); border-inline-end: 1px solid var(--ev-line); }
+  #evolver-polish-preview .ev-tree details { padding: 7px 0 0 11px; color: var(--ev-muted); }
+  #evolver-polish-preview .ev-tree summary { padding-block: 2px; }
+  #evolver-polish-preview .ev-tree button { margin: 3px 0 0 5px; color: var(--ev-text); padding-inline: 5px; }
+  #evolver-polish-preview .ev-viewport {
+    flex: 1; min-width: 0; min-height: 435px; position: relative; isolation: isolate;
+    background: radial-gradient(ellipse at 48% 38%, var(--ev-viewport) 15%, var(--ev-viewport-fade) 100%);
+  }
+  #evolver-polish-preview .ev-model { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #evolver-polish-preview .ev-model:active { cursor: grabbing; }
+  #evolver-polish-preview .ev-viewtop, #evolver-polish-preview .ev-viewbottom {
+    position: absolute; left: var(--ev-pad); right: var(--ev-pad); display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 6px; pointer-events: none;
+  }
+  #evolver-polish-preview .ev-viewtop { top: var(--ev-pad); align-items: flex-start; }
+  #evolver-polish-preview .ev-viewbottom { bottom: var(--ev-pad); }
+  #evolver-polish-preview .ev-viewtext { display: grid; gap: 1px; font-weight: 600; }
+  #evolver-polish-preview .ev-viewtext small { font-weight: 400; }
+  #evolver-polish-preview .ev-viewselect, #evolver-polish-preview .ev-orbit, #evolver-polish-preview .ev-window .ev-selection {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 3px; min-height: 33px;
+    padding: 2px 5px; background: var(--ev-panel); border: 1px solid var(--ev-line); border-radius: 5px;
+  }
+  #evolver-polish-preview .ev-viewselect { padding-inline: 7px 3px; }
+  #evolver-polish-preview .ev-viewselect select { background: var(--ev-panel); color: var(--ev-text); font: inherit; border: 0; min-height: 25px; padding: 1px 2px; }
+  #evolver-polish-preview .ev-orbit span { color: var(--ev-muted); padding-inline: 4px; }
+  #evolver-polish-preview .ev-window .ev-selection { padding-inline: 7px; color: var(--ev-blue); }
+  #evolver-polish-preview .ev-drag-hint { color: var(--ev-muted); font-size: 11px; }
+  #evolver-polish-preview .ev-facet-tip {
+    position: absolute; pointer-events: none; z-index: 1; padding: 3px 7px; background: var(--ev-panel);
+    border: 1px solid var(--ev-line); border-radius: 4px; font-variant-numeric: tabular-nums;
+  }
+  #evolver-polish-preview .ev-rail { border-inline-start: 1px solid var(--ev-line); padding: 7px 5px; background: var(--ev-base); }
+  #evolver-polish-preview .ev-rail button { flex-direction: column; font-size: 11px; gap: 3px; padding: 6px; }
+  #evolver-polish-preview .ev-inspector { flex: 0 0 248px; min-width: 0; background: var(--ev-panel); border-inline-start: 1px solid var(--ev-line); }
+  #evolver-polish-preview .ev-panel-title { padding: 4px 8px 4px var(--ev-pad); display: flex; gap: 7px; align-items: center; min-height: 38px; border-bottom: 1px solid var(--ev-quiet-line); }
+  #evolver-polish-preview .ev-panel-title h2 { font: inherit; font-weight: 600; margin-inline-end: auto; }
+  #evolver-polish-preview .ev-panel-title > svg { color: var(--ev-muted); }
+  #evolver-polish-preview .ev-panel-body { padding: var(--ev-pad); }
+  #evolver-polish-preview .ev-panel-context { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-weight: 600; padding-bottom: 10px; }
+  #evolver-polish-preview .ev-panel-context small { font-weight: 400; }
+  #evolver-polish-preview .ev-numbers > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding-block: 7px; border-top: 1px solid var(--ev-quiet-line); }
+  #evolver-polish-preview .ev-numbers dt { color: var(--ev-muted); }
+  #evolver-polish-preview .ev-numbers dd, #evolver-polish-preview .ev-readouts b, #evolver-polish-preview .ev-topology b { font-variant-numeric: tabular-nums; }
+  #evolver-polish-preview .ev-trace { margin-block: 11px 14px; padding: 10px; background: var(--ev-base); border: 1px solid var(--ev-quiet-line); border-radius: 5px; }
+  #evolver-polish-preview .ev-trace > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+  #evolver-polish-preview .ev-trace > div span { color: var(--ev-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  #evolver-polish-preview .ev-chart { display: block; width: 100%; height: 66px; margin-block: 5px; }
+  #evolver-polish-preview .ev-topology { display: flex; flex-wrap: wrap; gap: 4px 9px; padding-top: 9px; border-top: 1px solid var(--ev-quiet-line); color: var(--ev-muted); font-size: 11px; }
+  #evolver-polish-preview .ev-topology b { color: var(--ev-text); }
+  #evolver-polish-preview .ev-footer { border-top: 1px solid var(--ev-line); }
+  #evolver-polish-preview .ev-statusbar { min-height: 38px; padding-block: 3px; }
+  #evolver-polish-preview .ev-readouts { display: flex; align-items: center; gap: 5px 12px; flex-wrap: wrap; margin-inline-start: auto; color: var(--ev-muted); font-size: 12px; }
+  #evolver-polish-preview .ev-readouts > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  #evolver-polish-preview .ev-readouts b { color: var(--ev-text); }
+  #evolver-polish-preview .ev-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ev-green); }
+  #evolver-polish-preview [data-running="true"] .ev-dot { background: var(--ev-blue); }
+  #evolver-polish-preview .ev-drawer { border-top: 1px solid var(--ev-line); padding: 8px 12px; background: var(--ev-panel); min-height: 92px; }
+  #evolver-polish-preview .ev-drawer ol { list-style: none; padding: 0; }
+  #evolver-polish-preview .ev-drawer li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-block: 2px; color: var(--ev-muted); }
+  #evolver-polish-preview .ev-drawer code { color: var(--ev-text); font: 12px/1.35 Consolas, monospace; min-width: 68px; }
+  #evolver-polish-preview .ev-highlight { animation: ev-value-glance var(--ev-time) ease-out; }
+  @keyframes ev-value-glance { from { color: var(--ev-blue); } }
+  #evolver-polish-preview .ev-focus .ev-inspector {
+    position: absolute; z-index: 2; top: 9px; right: 66px; max-width: calc(100% - 72px); width: 248px;
+    border: 1px solid var(--ev-line); border-radius: 6px; box-shadow: 0 6px 20px #0003;
+  }
+  #evolver-polish-preview .ev-focus .ev-rail { position: absolute; z-index: 1; right: 9px; top: 9px; padding: 2px; border: 1px solid var(--ev-line); border-radius: 6px; }
+  #evolver-polish-preview .ev-focus .ev-viewtop { right: 71px; }
+  #evolver-polish-preview .ev-focus .ev-tree { display: none; }
+  @media (max-width: 825px) {
+    #evolver-polish-preview .ev-tree { display: none; }
+  }
+  @media (max-width: 625px) {
+    #evolver-polish-preview .ev-main { flex-wrap: wrap; }
+    #evolver-polish-preview .ev-viewport { flex-basis: 100%; min-height: 345px; }
+    #evolver-polish-preview .ev-inspector, #evolver-polish-preview .ev-focus .ev-inspector {
+      position: static; flex: 1 1 100%; width: auto; max-width: none;
+      border: 0; border-top: 1px solid var(--ev-line); border-radius: 0; box-shadow: none;
+    }
+    #evolver-polish-preview .ev-rail { position: absolute; right: 9px; top: 9px; padding: 2px; border: 1px solid var(--ev-line); border-radius: 6px; }
+    #evolver-polish-preview .ev-viewtop { right: 71px; }
+  }
+  @media (max-width: 410px) {
+    #evolver-polish-preview .ev-title, #evolver-polish-preview .ev-toolbar, #evolver-polish-preview .ev-statusbar { padding-inline: 8px; }
+    #evolver-polish-preview .ev-preview { margin-inline-start: auto; border-inline-start: 0; padding-inline-start: 0; }
+    #evolver-polish-preview .ev-activity:empty, #evolver-polish-preview .ev-drag-hint { display: none; }
+    #evolver-polish-preview .ev-readouts { margin-inline-start: 6px; }
+    #evolver-polish-preview .ev-workspace-peer { display: none; }
+  }
+  @media (pointer: coarse) {
+    #evolver-polish-preview .ev-window button, #evolver-polish-preview .ev-viewselect select { min-height: 44px; min-width: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #evolver-polish-preview .ev-window { --ev-time: 0ms; }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById("evolver-polish-preview");
+  const template = root.querySelector("template");
+  const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+  const views = { iso: [-0.37, 0.58], front: [0, 0], top: [-Math.PI / 2, 0] };
+  const appearance = { scheme: "system", spacing: 14, motion: true };
+  const energyAt = (iteration, divisions) =>
+    4.836 + 0.36 / (divisions / 2) + 0.68 * Math.exp(-iteration / 11);
+  const format = (number) => number.toLocaleString("en-US");
+  const energyText = (energy) => energy.toFixed(6);
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+  function cubeMesh(divisions) {
+    const triangles = [];
+    for (let axis = 0; axis < 3; axis += 1) {
+      for (const side of [-1, 1]) {
+        function vertex(i, j) {
+          const point = [0, 0, 0];
+          point[axis] = side;
+          point[(axis + 1) % 3] = 2 * i / divisions - 1;
+          point[(axis + 2) % 3] = 2 * j / divisions - 1;
+          return point;
+        }
+        for (let i = 0; i < divisions; i += 1) {
+          for (let j = 0; j < divisions; j += 1) {
+            const a = vertex(i, j);
+            const b = vertex(i + 1, j);
+            const c = vertex(i + 1, j + 1);
+            const d = vertex(i, j + 1);
+            const pairs = (i + j) % 2 ? [[a,b,d], [b,c,d]] : [[a,b,c], [a,c,d]];
+            triangles.push(...pairs.map((pair) => side === 1 ? pair : pair.reverse()));
+          }
+        }
+      }
+    }
+    return triangles;
+  }
+
+  function paintContext(canvas) {
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return null;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    const context = canvas.getContext("2d");
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, height);
+    return { context, width, height };
+  }
+
+  function mount(variant, focus) {
+    variant.append(template.content.cloneNode(true));
+    const app = variant.querySelector(".ev-window");
+    app.classList.toggle("ev-focus", focus);
+    app.setAttribute("aria-labelledby", variant.getAttribute("aria-labelledby"));
+    const fields = Object.fromEntries([...app.querySelectorAll("[data-field]")].map((node) => [node.dataset.field, node]));
+    const buttons = Object.fromEntries([...app.querySelectorAll("[data-action]")].map((node) => [node.dataset.action, node]));
+    const model = app.querySelector(".ev-model");
+    const chart = app.querySelector(".ev-chart");
+    const inspector = app.querySelector(".ev-inspector");
+    const viewSelect = app.querySelector("select");
+    const tip = app.querySelector(".ev-facet-tip");
+    const drawer = app.querySelector(".ev-drawer");
+    const log = drawer.querySelector("ol");
+    const runLabel = buttons.run.querySelector("span");
+    const selectionLabel = buttons.clear.querySelector("span");
+    const status = {
+      iteration: 8, divisions: 2, edges: true, view: "iso", zoom: 1,
+      pitch: views.iso[0], yaw: views.iso[1], selected: null, hovered: null,
+      inspector: !focus, drawer: null, run: null, activity: "",
+    };
+    let trace = Array.from({ length: 9 }, (_, index) => [index, energyAt(index, 2)]);
+    let triangles = cubeMesh(status.divisions);
+    let projected = [];
+    let drag = null;
+    let frame = 0;
+    const entries = [
+      { command: "cube.fe", note: "Model loaded" },
+      { command: "g 8", note: "8 iterations completed" },
+    ];
+
+    function useDark() {
+      return appearance.scheme === "dark" || (appearance.scheme === "system" && darkScheme.matches);
+    }
+
+    function drawModel() {
+      const surface = paintContext(model);
+      if (!surface) return;
+      const { context, width, height } = surface;
+      const cx = width * 0.5;
+      const cy = height * 0.49;
+      const scale = Math.min(width, height) * 0.261 * status.zoom;
+      const rounding = 0.26 + 0.60 * (1 - Math.exp(-status.iteration / 18));
+      const cosineX = Math.cos(status.pitch), sineX = Math.sin(status.pitch);
+      const cosineY = Math.cos(status.yaw), sineY = Math.sin(status.yaw);
+      const dark = useDark();
+
+      function rotate(point) {
+        const radius = Math.hypot(...point);
+        const size = 1 - rounding + rounding * 1.23 / radius;
+        const [x, y, z] = point.map((coordinate) => coordinate * size);
+        const newX = x * cosineY + z * sineY;
+        const newZ = z * cosineY - x * sineY;
+        return [newX, y * cosineX - newZ * sineX, y * sineX + newZ * cosineX];
+      }
+
+      projected = triangles.flatMap((triangle, index) => {
+        const points = triangle.map(rotate);
+        const [a, b, c] = points;
+        const u = b.map((value, index) => value - a[index]);
+        const v = c.map((value, index) => value - a[index]);
+        const normal = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+        if (normal[2] <= 0.00001) return [];
+        const lighting = clamp((-0.34 * normal[0] + 0.63 * normal[1] + 0.63 * normal[2]) / Math.hypot(...normal), 0, 1);
+        return [{
+          id: index + 1, depth: (a[2] + b[2] + c[2]) / 3, lighting,
+          points: points.map(([x, y]) => [cx + x * scale, cy - y * scale]),
+        }];
+      }).sort((a, b) => a.depth - b.depth);
+
+      const grid = dark ? "#8799b118" : "#63748717";
+      context.strokeStyle = grid;
+      context.lineWidth = 1;
+      context.beginPath();
+      for (let x = cx % 30; x < width; x += 30) {
+        context.moveTo(x + 0.5, 0);
+        context.lineTo(x + 0.5, height);
+      }
+      for (let y = cy % 30; y < height; y += 30) {
+        context.moveTo(0, y + 0.5);
+        context.lineTo(width, y + 0.5);
+      }
+      context.stroke();
+
+      let selected = null;
+      let hovered = null;
+      function path(facet) {
+        context.beginPath();
+        facet.points.forEach(([x, y], index) => index ? context.lineTo(x, y) : context.moveTo(x, y));
+        context.closePath();
+      }
+      for (const facet of projected) {
+        path(facet);
+        const shade = Math.round((dark ? 106 : 122) + facet.lighting * 122);
+        context.fillStyle = `rgb(${shade - 6} ${shade} ${shade + 7})`;
+        context.fill();
+        context.strokeStyle = status.edges ? "#25324194" : context.fillStyle;
+        context.lineWidth = status.edges ? 0.75 : 0.85;
+        context.stroke();
+        if (facet.id === status.selected) selected = facet;
+        if (facet.id === status.hovered) hovered = facet;
+      }
+      for (const facet of [hovered, selected]) {
+        if (!facet) continue;
+        path(facet);
+        const pinned = facet === selected;
+        context.fillStyle = pinned ? "#1973dbbb" : "#4c9aff55";
+        context.strokeStyle = pinned ? "#eff8ff" : "#83baff";
+        context.lineWidth = pinned ? 1.8 : 1.25;
+        context.fill();
+        context.stroke();
+      }
+    }
+
+    function drawChart() {
+      const surface = paintContext(chart);
+      if (!surface) return;
+      const { context, width, height } = surface;
+      const dark = useDark();
+      const values = trace.map((point) => point[1]);
+      const top = Math.max(...values);
+      const bottom = Math.min(...values) - 0.025;
+      const x = (index) => 4 + index / Math.max(trace.length - 1, 1) * (width - 8);
+      const y = (value) => 6 + (top - value) / Math.max(top - bottom, 0.08) * (height - 13);
+
+      context.strokeStyle = dark ? "#3a404b" : "#d4dae3";
+      context.lineWidth = 1;
+      context.beginPath();
+      for (const fraction of [0.2, 0.55, 0.90]) {
+        context.moveTo(0, height * fraction);
+        context.lineTo(width, height * fraction);
+      }
+      context.stroke();
+
+      const accent = dark ? "#7fb6ff" : "#0a66d8";
+      context.beginPath();
+      values.forEach((value, index) => index ? context.lineTo(x(index), y(value)) : context.moveTo(x(index), y(value)));
+      context.strokeStyle = accent;
+      context.lineWidth = 1.8;
+      context.stroke();
+      context.beginPath();
+      context.arc(x(values.length - 1), y(values.at(-1)), 3, 0, Math.PI * 2);
+      context.fillStyle = accent;
+      context.fill();
+    }
+
+    function schedulePaint() {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        drawModel();
+        drawChart();
+      });
+    }
+
+    function renderLog() {
+      drawer.hidden = !status.drawer;
+      for (const name of ["console", "history"]) {
+        buttons[name].setAttribute("aria-pressed", String(status.drawer === name));
+      }
+      if (!status.drawer) return;
+      const history = status.drawer === "history";
+      log.replaceChildren(...entries.slice(-3).map(({ command, note }, index, recent) => {
+        const row = document.createElement("li");
+        const code = document.createElement("code");
+        const text = document.createElement("span");
+        code.textContent = history ? command : `> ${command}`;
+        text.textContent = history ? `#${entries.length - recent.length + index + 1} · ${note}` : note;
+        row.append(code, text);
+        return row;
+      }));
+    }
+
+    function render() {
+      const energy = trace.at(-1)[1];
+      const first = trace[0][1];
+      const decrease = 100 * (energy - first) / first;
+      const facetCount = triangles.length;
+      const running = status.run !== null;
+      app.dataset.running = String(running);
+      inspector.hidden = !status.inspector;
+      buttons.inspector.setAttribute("aria-pressed", String(status.inspector));
+      buttons.mesh.setAttribute("aria-pressed", String(status.edges));
+      buttons.clear.hidden = !status.selected;
+      buttons.step.disabled = running;
+      buttons.refine.disabled = running || status.divisions === 8;
+      buttons.refine.dataset.tooltip = status.divisions === 8 ? "Preview refinement limit reached" : "Subdivide each facet into four";
+      runLabel.textContent = running ? "Stop" : "Run 10";
+      viewSelect.value = status.view;
+      selectionLabel.textContent = `Facet ${status.selected}`;
+      buttons.clear.setAttribute("aria-label", `Clear facet ${status.selected} selection`);
+      fields.view.textContent = { iso: "Isometric", front: "Front", top: "Top", custom: "Custom view" }[status.view];
+      fields.facets.textContent = `${format(facetCount)} facets`;
+      fields.context.textContent = status.selected ? `Facet ${status.selected}` : "Body 1";
+      fields["context-type"].textContent = status.selected ? "Selected" : "Soapfilm";
+      fields.energy.textContent = energyText(energy);
+      fields.residual.textContent = "0";
+      fields.iterations.textContent = format(status.iteration);
+      fields.change.textContent = decrease < 0 ? `−${Math.abs(decrease).toFixed(2)}%` : "0.00%";
+      fields.range.textContent = `Iter ${format(trace[0][0])}–${format(status.iteration)}`;
+      fields.latest.textContent = energyText(energy);
+      fields.v.textContent = format(facetCount / 2 + 2);
+      fields.e.textContent = format(facetCount * 1.5);
+      fields.f.textContent = format(facetCount);
+      fields["status-energy"].textContent = energyText(energy);
+      fields["status-iter"].textContent = format(status.iteration);
+      fields.status.textContent = running ? "Running" : "Ready";
+      fields.activity.textContent = running ? `Iteration ${status.run.done} / 10` : status.activity;
+      chart.setAttribute("aria-label", `Simulated energy from iteration ${trace[0][0]} to ${status.iteration}. Started at ${energyText(first)}, latest ${energyText(energy)}.`);
+      renderLog();
+      schedulePaint();
+    }
+
+    function highlight() {
+      if (!appearance.motion || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      for (const field of [fields.energy, fields["status-energy"]]) {
+        field.classList.remove("ev-highlight");
+        void field.offsetWidth;
+        field.classList.add("ev-highlight");
+      }
+    }
+
+    function advance() {
+      status.iteration += 1;
+      trace.push([status.iteration, energyAt(status.iteration, status.divisions)]);
+      if (trace.length > 61) trace.shift();
+      render();
+      highlight();
+    }
+
+    function finish(stopped) {
+      const { timer, done } = status.run;
+      clearInterval(timer);
+      status.run = null;
+      status.activity = stopped ? `Stopped after ${done} of 10` : "10 iterations completed";
+      entries.push({ command: "g 10", note: status.activity });
+      render();
+    }
+
+    function run() {
+      if (status.run) {
+        finish(true);
+        return;
+      }
+      status.run = { done: 0, timer: setInterval(() => {
+        status.run.done += 1;
+        advance();
+        if (status.run.done === 10) finish(false);
+      }, 145) };
+      render();
+    }
+
+    function inspect(id) {
+      status.selected = id;
+      status.inspector = true;
+      render();
+    }
+
+    function orbit(pitch, yaw) {
+      status.pitch = clamp(status.pitch + pitch, -Math.PI / 2, Math.PI / 2);
+      status.yaw += yaw;
+      status.view = "custom";
+      status.hovered = null;
+      tip.hidden = true;
+      render();
+    }
+
+    function zoom(factor) {
+      status.zoom = clamp(status.zoom * factor, 0.55, 1.65);
+      schedulePaint();
+    }
+
+    function toggleDrawer(name) {
+      status.drawer = status.drawer === name ? null : name;
+      renderLog();
+    }
+
+    const actions = {
+      run,
+      step() {
+        status.activity = "1 iteration completed";
+        entries.push({ command: "g 1", note: status.activity });
+        advance();
+      },
+      refine() {
+        status.divisions *= 2;
+        triangles = cubeMesh(status.divisions);
+        status.selected = null;
+        status.hovered = null;
+        tip.hidden = true;
+        trace = [[status.iteration, energyAt(status.iteration, status.divisions)]];
+        status.activity = `Refined to ${format(triangles.length)} facets`;
+        entries.push({ command: "r", note: status.activity });
+        render();
+        highlight();
+      },
+      fit() { status.zoom = 1; schedulePaint(); },
+      mesh() { status.edges = !status.edges; render(); },
+      left() { orbit(0, -0.22); },
+      right() { orbit(0, 0.22); },
+      "zoom-out"() { zoom(1 / 1.18); },
+      "zoom-in"() { zoom(1.18); },
+      "pick-center"() {
+        const { width, height } = model.getBoundingClientRect();
+        const id = pick(width * 0.5 + 1, height * 0.49 + 1);
+        if (id) inspect(id);
+      },
+      clear() { status.selected = null; render(); },
+      body() { inspect(null); },
+      facet() { inspect(1); },
+      inspector() { status.inspector = !status.inspector; render(); },
+      close() { status.inspector = false; render(); buttons.inspector.focus(); },
+      console() { toggleDrawer("console"); },
+      history() { toggleDrawer("history"); },
+    };
+
+    for (const [name, button] of Object.entries(buttons)) {
+      button.classList.add("cursor-interaction");
+      button.addEventListener("click", actions[name]);
+    }
+    viewSelect.addEventListener("change", () => {
+      status.view = viewSelect.value;
+      [status.pitch, status.yaw] = views[status.view];
+      status.hovered = null;
+      tip.hidden = true;
+      render();
+    });
+    app.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.target === viewSelect) return;
+      if (event.key.toLowerCase() === "f") actions.fit();
+      if (event.key.toLowerCase() === "m") actions.mesh();
+      if (event.key === "Escape" && status.selected) {
+        actions.clear();
+      } else if (event.key === "Escape" && focus && status.inspector) {
+        actions.close();
+      }
+    });
+
+    function pick(x, y) {
+      function contains({ points }) {
+        return points.every(([ax, ay], index) => {
+          const [bx, by] = points[(index + 1) % 3];
+          return (bx - ax) * (y - ay) - (by - ay) * (x - ax) <= 0;
+        });
+      }
+      return projected.findLast(contains)?.id ?? null;
+    }
+
+    function hit(event) {
+      const rect = model.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      return { x, y, width: rect.width, id: pick(x, y) };
+    }
+
+    model.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      model.setPointerCapture(event.pointerId);
+      drag = { x: event.clientX, y: event.clientY, moved: false };
+      tip.hidden = true;
+    });
+    model.addEventListener("pointermove", (event) => {
+      if (drag) {
+        const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+        drag = { x: event.clientX, y: event.clientY, moved: true };
+        orbit(dy * 0.009, dx * 0.009);
+        return;
+      }
+      if (event.pointerType === "touch") return;
+      const { x, y, width, id } = hit(event);
+      status.hovered = id;
+      tip.hidden = !id;
+      tip.textContent = `Facet ${id}`;
+      tip.style.left = `${clamp(x + 10, 4, width - 98)}px`;
+      tip.style.top = `${Math.max(4, y - 27)}px`;
+      schedulePaint();
+    });
+    model.addEventListener("pointerup", (event) => {
+      if (!drag) return;
+      if (!drag.moved) {
+        const { id } = hit(event);
+        if (id) inspect(id);
+      }
+      drag = null;
+    });
+    model.addEventListener("lostpointercapture", () => { drag = null; });
+    model.addEventListener("pointerleave", () => {
+      status.hovered = null;
+      tip.hidden = true;
+      schedulePaint();
+    });
+
+    const observer = new ResizeObserver(schedulePaint);
+    observer.observe(model);
+    observer.observe(chart);
+    darkScheme.addEventListener("change", schedulePaint);
+    render();
+
+    function applyAppearance() {
+      app.style.colorScheme = appearance.scheme === "system" ? "light dark" : appearance.scheme;
+      app.style.setProperty("--ev-pad", `${appearance.spacing}px`);
+      app.style.setProperty("--ev-time", appearance.motion && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "160ms" : "0ms");
+      schedulePaint();
+    }
+    return applyAppearance;
+  }
+
+  const callbacks = [...root.querySelectorAll("[data-layout]")].map((variant) => mount(variant, variant.dataset.layout === "focus"));
+  if (globalThis.Tweak) {
+    const tweak = new Tweak({ container: root, onChange: () => callbacks.forEach((apply) => apply()) });
+    tweak.addSelect(appearance, "scheme", { label: "Appearance", options: [
+      { label: "System", value: "system" }, { label: "Dark", value: "dark" }, { label: "Light", value: "light" },
+    ] });
+    tweak.addSlider(appearance, "spacing", { label: "Panel padding", min: 9, max: 20, unit: "px" });
+    tweak.addToggle(appearance, "motion", { label: "Value highlights and transitions" });
+  }
+})();
+</script>

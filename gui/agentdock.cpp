@@ -132,9 +132,9 @@ void buildAgentDock(Shell &shell)
         // this runs every 200 ms.
         const auto tip=[](QWidget *w,const QString &text) { if(w->toolTip()!=text) w->setToolTip(text); };
         client->setText("Client: "+(connected?log.client:QString("None"))); project->setText("Project: "+log.project);
-        chip->setText("Agent "+QString(QChar(0x00b7))+" "+(connected?log.client:QString("None"))+" "+QChar(0x00b7)+" "+log.status());
-        chip->setAccessibleName(chip->text()); tip(chip,chip->text());
-        chip->setText(chip->fontMetrics().elidedText(chip->text(),Qt::ElideRight,280));
+        const QString agentStatus="Agent · "+(connected?log.client:QString("None"))+" · "+log.status();
+        chip->setAccessibleName(agentStatus);
+        tip(chip,agentStatus);
         budgets[0]->setText(QString("Engines\n%1 / %2").arg(log.engines).arg(log.engineLimit));
         budgets[1]->setText(QString("Job hours\n%1 / %2").arg(log.hours,0,'g',4).arg(log.hourLimit));
         budgets[2]->setText(QString("Disk GiB\n%1 / %2").arg(log.diskGb,0,'g',4).arg(log.diskLimit));

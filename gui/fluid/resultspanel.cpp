@@ -102,6 +102,7 @@ QWidget *Shell::buildFluidResults() {
     auto table=new ResultsTable;
     table->setObjectName("fluidResultsTable");table->setColumnCount(3);
     table->setHorizontalHeaderLabels({"Quantity","Value","Unit"});
+    table->horizontalHeaderItem(1)->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -117,6 +118,7 @@ QWidget *Shell::buildFluidResults() {
             table->setItem(i,0,new QTableWidgetItem(rows[i].quantity));
             auto value=new QTableWidgetItem(Fluid::displayValue(rows[i].value));
             value->setData(Qt::UserRole,rows[i].value);
+            value->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
             const bool rounded=value->text()!=rows[i].value;
             value->setToolTip((rounded?QString("<span style='color:%1'>&#8776;</span> ").arg(Theme::tokens(Theme::current()).mutedText.name()):QString())+
                 "Exact: "+rows[i].value.toHtmlEscaped());

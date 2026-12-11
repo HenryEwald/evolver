@@ -392,6 +392,7 @@ void Shell::renderDesign()
     scroll->takeWidget();if(old) old->deleteLater();
     if(old) {old->hide();for(auto child:old->findChildren<QObject *>())child->setObjectName(QString());}
     auto panel=new QWidget; auto form=new QFormLayout(panel); scroll->setWidget(panel);
+    form->setProperty("compactNumericRows",true);
     const auto selected=sketchEditing.isEmpty()?designSelection:sketchEditing;
     if(!sketchEditing.isEmpty())for(const auto &sketch:design.sketches)if(sketch.id==sketchEditing) {
         auto heading=new QLabel("Editing "+sketch.name);
@@ -419,6 +420,7 @@ void Shell::renderDesign()
                   std::function<void(Fluid::FluidDesign &,const QString &)> setter,bool expression=true,bool optional=false) {
         auto row=new QWidget; auto layout=new QVBoxLayout(row); layout->setContentsMargins(0,0,0,0);
         auto input=new QLineEdit(value); input->setObjectName("designProperty_"+key);
+        if(expression && !placementGrid) Responsive::alignNumericInput(input);
         auto error=new QLabel; error->setObjectName(input->objectName()+"_error"); error->setWordWrap(true);
         layout->addWidget(input); layout->addWidget(error);
         const QString fieldKey=key.startsWith("dim_")?key.mid(4):key;

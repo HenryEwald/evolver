@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+Visual overhaul (2026-12-10, D-262). The native header, dock controls, typography and Inspector are updated. Evolve now shows a successful Run result with exact published values and a disclosure for the live transcript. The 100% and 200% native gates passed with light and dark captures. The Windows package and copied executables are recorded with the baseline regression comparisons. [Evidence](validation/visual-overhaul/checks.txt) and [package hashes](validation/visual-overhaul/package.txt).
+
 Explorer file opening and control help (2026-12-10). The installer registers
 `.fe` datafiles and `.dmp` snapshots for Explorer, and the GUI accepts a
 filename at launch. Hover shows the control name. Holding right-click for
@@ -7,7 +9,7 @@ filename at launch. Hover shows the control name. Holding right-click for
 routes and installer build passed. See the
 [file opening and control help checks](validation/file-open-help/checks.txt).
 
-Desktop polish visual pass (2026-12-10, uncommitted). The five polish
+Desktop polish visual pass (2026-12-10). The five polish
 items now share the tutorial card and run pill look through
 `gui/tutorial/cardstyle.*`. The first-run panel is a card on the viewport
 gradient. About uses captioned version fields. Image notices show the file

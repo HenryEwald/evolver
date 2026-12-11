@@ -28,6 +28,7 @@
 #include <QDockWidget>
 #include <QFileInfo>
 #include <QMenuBar>
+#include <QHBoxLayout>
 #include <QScopedValueRollback>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -49,7 +50,8 @@ void Shell::buildHeader()
     shellMenuBar=new QMenuBar(header);
     layout->addWidget(shellMenuBar);
     workspaceBar=new WorkspaceBar(header);
-    layout->addWidget(workspaceBar);
+    shellMenuBar->setNativeMenuBar(false);
+    shellMenuBar->setCornerWidget(workspaceBar,Qt::TopLeftCorner);
     workspaceBar->chosen=[this](int index) { selectWorkspace(Workspace(index),WorkspaceReason::User); };
     setMenuWidget(header);
 }
