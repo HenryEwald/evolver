@@ -14,6 +14,9 @@ QString root();
 // <root>/fe and <root>/doc of a packaged GUI; empty otherwise.
 QString samplesDirectory();
 QString documentationDirectory();
+// The repository's doc/ for a development build (bin/ or a build tree's
+// gui/bin), found by walking up from the executable; empty otherwise.
+QString sourceDocumentationDirectory();
 // The engine search path: the working directory's fe and doc (as before),
 // then the packaged fe and doc when they are different directories.
 QString evolverPath(const QString &workingDirectory);

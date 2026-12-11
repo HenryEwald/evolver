@@ -3733,7 +3733,8 @@ QString documentationRoot()
     const auto local=QDir(QDir::currentPath()).filePath("doc");
     if(QFileInfo(QDir(local).filePath("commands.htm")).isFile())
         return QDir(local).absolutePath();
-    return QString();
+    // A development build run from bin/ or a build tree reads the repo manual.
+    return Install::sourceDocumentationDirectory();
 }
 
 QString manualPath(const ActionSpec &action,const QString &docRoot)

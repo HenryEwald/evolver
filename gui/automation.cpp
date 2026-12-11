@@ -47,7 +47,9 @@ struct AutomationRuntime::State {
         sessions(pool,policy,p.projectFolders.value(0)),host(tools,resources,prompts) {
         policy.budget=p.budget; policy.sandbox=true;
         for(int i=0;i<p.projectFolders.size();++i) policy.addRoot(p.projectFolders[i],i==0);
-        const QDir repo(QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../../.."));
+        const auto sourceDoc=Install::sourceDocumentationDirectory();
+        const QDir repo(sourceDoc.isEmpty()?QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../../.."):
+                        QFileInfo(sourceDoc).absolutePath());
         const QDir root(Install::root().isEmpty()?repo.path():Install::root());
         for(const auto &path:{root.filePath("fe"),root.filePath("doc"),root.filePath("gui/fluid/templates")})
             if(QFileInfo(path).isDir()) policy.addRoot(path,false);

@@ -29,11 +29,23 @@ QString documentationDirectory()
     return r.isEmpty()?QString():QDir(r).filePath("doc");
 }
 
+QString sourceDocumentationDirectory()
+{
+    if(!root().isEmpty()) return QString();
+    QDir dir(QCoreApplication::applicationDirPath());
+    for(int up=0;up<4;++up) {
+        if(QFileInfo(dir.filePath("doc/commands.htm")).isFile())
+            return QDir(dir.filePath("doc")).absolutePath();
+        if(!dir.cdUp()) break;
+    }
+    return QString();
+}
+
 QString evolverPath(const QString &workingDirectory)
 {
     const QDir work(workingDirectory);
     QStringList entries{work.filePath("fe"),work.filePath("doc")};
-    for(const auto &packaged : {samplesDirectory(),documentationDirectory()})
+    for(const auto &packaged : {samplesDirectory(),documentationDirectory(),sourceDocumentationDirectory()})
         if(!packaged.isEmpty() && !entries.contains(packaged,Qt::CaseInsensitive))
             entries<<packaged;
     for(auto &entry : entries) entry=QDir::toNativeSeparators(entry);
