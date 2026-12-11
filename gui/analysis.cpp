@@ -14,7 +14,6 @@
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFormLayout>
-#include <QGridLayout>
 #include <QGroupBox>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -212,7 +211,7 @@ void Shell::buildAnalysisPanel()
     outer->addWidget(geometry);
 
     auto operations=new QGroupBox("Second-order operations and diagnostics");
-    auto opgrid=new QGridLayout(operations);
+    auto operationForm=new QFormLayout(operations);
     auto hessian=new QPushButton("Hessian step"); hessian->setObjectName("analysisHessian");
     connect(hessian,&QPushButton::clicked,this,[this] {
         runAnalysisAction("analysis.hessian",{},"Advanced analysis");
@@ -235,10 +234,10 @@ void Shell::buildAnalysisPanel()
     });
     Theme::setRole(hessian,"command","step-forward"); Theme::setRole(seek,"command","search");
     Theme::setRole(consistency,"command","scan"); Theme::setRole(metis,"command","layers");
-    // Two columns (D-253): icon-led commands are wider than the old bare buttons.
-    opgrid->addWidget(hessian,0,0); opgrid->addWidget(consistency,0,1);
-    opgrid->addWidget(seekValue,1,0); opgrid->addWidget(seek,1,1);
-    opgrid->addWidget(metis,2,0,1,2,Qt::AlignLeft);
+    // Responsive::tame stacks these pairs when the dock is narrow.
+    operationForm->addRow(hessian,consistency);
+    operationForm->addRow(seekValue,seek);
+    operationForm->addRow(metis);
     auto selector=new QLineEdit("edges"); selector->setObjectName("analysisHistogramSelector");
     auto expression=new QLineEdit("length"); expression->setObjectName("analysisHistogramExpression");
     auto histogram=new QPushButton("Print histogram"); histogram->setObjectName("analysisHistogram");
@@ -247,7 +246,8 @@ void Shell::buildAnalysisPanel()
             {"selector",selector->text()},{"expression",expression->text()}},"Advanced analysis");
     });
     Theme::setRole(histogram,"command","list-ordered");
-    opgrid->addWidget(selector,3,0); opgrid->addWidget(expression,3,1); opgrid->addWidget(histogram,4,1);
+    operationForm->addRow(selector,expression);
+    operationForm->addRow(histogram);
     outer->addWidget(operations);
 
     // 21at: the remaining second-order commands, metric flows and the

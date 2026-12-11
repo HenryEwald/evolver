@@ -550,20 +550,21 @@ int verifyIdePortPeriodic(Shell &shell,Engine &active,const QString &engineExecu
               "V21T energy "+twoValues.value("load energy")),
           "numeric and symbol wraps have identical real-engine load energy");
     numericEngine.stop(); wait([&] { return numericEngine.finished; },10000);
-    QByteArray axialTwo=readFile("fe/twointor.fe");
-    axialTwo.replace("1  0.50 0.00 0.75","1  0.50 0.00 0.75 axial_point");
-    const auto axialImport=SourceDocument::importRoot(axialTwo,"twointor-axial.fe");
+    QByteArray axialEdge=readFile("gui/tests/data/axial-edge.fe");
+    axialEdge.replace("1 0 0 0 fixed","1 0 0 0 axial_point fixed");
+    const auto axialImport=SourceDocument::importRoot(axialEdge,"axial-edge.fe");
     check(axialImport.currentTextValid() && axialImport.opaqueRegions().isEmpty() &&
           axialImport.document().vertices.value(0).properties.axialPoint &&
-          save("twointor-axial.fe",axialTwo),
+          save("axial-edge.fe",axialEdge),
           "axial_point is an editable vertex property with no source-only region");
     Engine axialEngine(nullptr);
     axialEngine.options={"-p1"};
-    axialEngine.launch(engineExecutable,QDir(directory).absoluteFilePath("twointor-axial.fe"),
+    axialEngine.launch(engineExecutable,QDir(directory).absoluteFilePath("axial-edge.fe"),
                        root.absolutePath());
     check(wait([&] { return (axialEngine.ready && axialEngine.haveState) ||
                        axialEngine.failed || axialEngine.finished; }) &&
-          axialEngine.ready && !axialEngine.failed,
+          axialEngine.ready && !axialEngine.failed &&
+          axialEngine.stateValues.value("model_present").toBool(),
           "a vertex axial_point loads in the real engine");
     axialEngine.stop(); wait([&] { return axialEngine.finished; },10000);
 

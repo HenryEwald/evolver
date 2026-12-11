@@ -1,0 +1,56 @@
+Help > About Surface Evolver, 2026-12-10
+
+Native Windows build
+  Qt 6.8.3, MinGW-w64 GCC 13.1.0, build-route-audit. GUI, MCP and
+  CAD helper built. Used the existing TDM-GCC 10.3.0 engine and CLI from
+  build-route-audit-native.
+  The first link had undefined references to Assist::markLedger,
+  Assist::recordedSince and Assist::summaryMarkdown from in-progress
+  session-summary work. The shared source list now includes
+  assist/sessionsummary.cpp. The rebuild passed. Raw logs are in
+  build-route-audit/about-build.log and about-rebuild.log.
+
+Real-window checks, off desktop, serial, no retries
+  about                  PASS  14/14   exit 0
+  startup                PASS 170/170  exit 0
+  bridge                 PASS  48/48   exit 0
+  evolve-start           PASS  12/12   exit 0
+  control-help           PASS  49/49   exit 0
+  control-ledger         PASS  38/38   exit 0
+  workspace-navigation   PASS 180/180  exit 0
+  About opened through the enabled Help action. The capture shows the
+  Evolver icon, Brakke credit and two separate version fields. With the
+  cube loaded, clicking Copy system info copied only these five lines:
+    Desktop build: 2.70a
+    Engine version: 2.70a
+    Windows version: Windows 11 Version 26H2 (10.0.26300)
+    Qt version: 6.8.3
+    Renderer: NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+  Close dismissed the dialog. The model revision and History were unchanged.
+  Raw checks and capture: build-route-audit/about-first-check/ and
+  build-route-audit/about-regressions/.
+  CLI smoke passed, cube energy 6 -> 4.90465376266204.
+
+Windows package
+  The prior 2.70a EXE had ProductVersion 2.70a and fixed FileVersion 2.30.0.0.
+  The new package was staged without a -Version argument. The obsolete
+  explicit -Version 2.30c was rejected before staging.
+  One redirected PowerShell staging attempt stopped on windeployqt's warning
+  about optional DirectX shader DLLs. Direct invocation printed that warning
+  and completed with pinned Inno Setup 6.7.3, exit 0.
+  Get-Item .VersionInfo on the new setup EXE gave ProductVersion 2.70a,
+  FileVersion 2.70.0.0 and fixed file version parts 2, 70, 0, 0.
+  The wizard and uninstall display use the same AppVersion define.
+  Location: build-route-audit/about-package/SurfaceEvolver-2.70a-win64-setup.exe
+  Installer SHA-256:
+  e24bef18ab9d59daa63dbc07df934cdf79d257fcdc397e9821b10ccb9154eb73
+  Staged and tested GUI SHA-256:
+  b2a7588d5f5b4deaeaaa32905bb050e85c88188b222fd3e4523fb6567d66cd04
+  All 204 main and 28 CAD payload hashes matched their manifests.
+  With Windows-only PATH, no inherited EVOLVERPATH and a separate writable
+  working directory, staged about PASS 14/14 and package PASS 23/23.
+  The per-user installation already on this host prevents the install
+  self-test. Wizard and installed-app display, installation and uninstall,
+  the installed CAD component and clean-machine validation remain unverified.
+
+git diff --check passed.

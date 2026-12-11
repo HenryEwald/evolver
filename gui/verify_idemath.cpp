@@ -118,7 +118,9 @@ int verifyIdeMath(Shell &shell,Engine &active,const QString &directory)
     FeEditor *ed=ws->currentEditor();
     if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
     const QString original=ed->text();
-    check(original.toUtf8()==fixture,"the editor text is the fixture's bytes");
+    const auto fixtureDocument=DocumentState::fromBytes(fixture,copy);
+    check(original==fixtureDocument.text() && fixtureDocument.toBytes(original)==fixture,
+          "the editor opens the fixture text with its original bytes recoverable");
     const long caretPeriod=ed->SendScintilla(SB::SCI_GETCARETPERIOD);
     ed->SendScintilla(SB::SCI_SETCARETPERIOD,0UL);   // a steady caret, so grabs compare
     ed->setFocus(); ed->setFirstVisibleLine(0); ed->setCursorPosition(0,0);
@@ -353,7 +355,7 @@ int verifyIdeMath(Shell &shell,Engine &active,const QString &directory)
     action("off")->trigger(); QTest::qWait(200);
     check(ed->text()==original && !ed->isModified() && !ed->isUndoAvailable(),"the captures changed no byte");
 
-    // The ribbon fits at 1280x800 with the Math button.
+    // At 1280x800, Math is reachable on the ribbon or in its folded View group.
     {   const QSize was=shell.size();
         shell.resize(1280,800); QTest::qWait(400);
         note(QString("window %1x%2, ribbon %3 px, minimum %4").arg(shell.width()).arg(shell.height())
@@ -369,10 +371,15 @@ int verifyIdeMath(Shell &shell,Engine &active,const QString &directory)
                 squeezed<<QString("%1 (width %2, text %3, left %4, previous right %5)").arg(b->text()).arg(b->width()).arg(text).arg(left).arg(previous);
             previous=left+b->width();
         }
-        const bool math=mathButton && mathButton->isVisible() &&
+        const bool direct=mathButton && mathButton->isVisible() &&
             mathButton->mapTo(ws->ribbon(),QPoint()).x()+mathButton->width()<=ws->ribbon()->width();
-        check(shell.width()<=1280 && math && squeezed.isEmpty() && previous<=ws->ribbon()->width(),
-              "at 1280x800 every Editor ribbon label fits, the Math button included "+squeezed.join(", "));
+        auto *view=ws->ribbon()->findChild<QToolButton *>("ribbonCollapsed_Editor_View");
+        bool folded=false;
+        if(view && view->isVisible() && view->menu() && mathButton && mathButton->menu())
+            for(auto *item:view->menu()->actions())
+                folded|=item->text()=="Math" && item->isEnabled() && item->menu()==mathButton->menu();
+        check(shell.width()<=1280 && (direct || folded) && squeezed.isEmpty() && previous<=ws->ribbon()->width(),
+              "at 1280x800 every visible Editor ribbon label fits and Math remains accessible "+squeezed.join(", "));
         shell.resize(was); QTest::qWait(200);
     }
 

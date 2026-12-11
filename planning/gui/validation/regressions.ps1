@@ -22,7 +22,7 @@
 #
 # -Parallel N runs up to N routes at once (measured with 4: 38 routes in about
 # 90 s against about 300 s serial). Routes in $serial always run alone after
-# the others: bridge and shell assert keyboard focus, which only the
+# the others: bridge, selection and shell assert keyboard focus, which only the
 # foreground window gets, and workflow asserts the startup prompt.
 #
 # A FAIL route is run once more, alone, and its line says "passed on retry" if
@@ -63,6 +63,8 @@ if(-not $Routes){
 $known=@{}
 # Keep the VP1 orbit benchmark isolated, like phase 22's usability measurement.
 $serial='console','bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles','fluid-core','fluid-physics','fluid-multiphase','sketch','model-tree','fluid-results','fluid-templates','sketch-tools','design-commands','cad-import','cad-convert','cad-section','design-booleans','cad-body','design-modify','cad-reimport','design-interaction','fluid-walls','tank-reference','constraint-surfaces','live-geometry','design-layout','fluid-vanes','visual-fixes','qa-pairwise','control-ledger','workspace-navigation','workspace-visual','tutorial-exercise','tutorial-tube','tutorial-practice','tutorial-author','tutorial-coach','tutorial-p5','control-help','agent-overlay','agent-chat','editor-assist','agent-drive'
+$serial += 'selection'
+$serial += 'evolve-start','about','viewport-image','evolve-history','evolve-drop'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1600x960+-4000+-4000')}
 $engine=(Resolve-Path -LiteralPath $Engine).Path
@@ -82,6 +84,8 @@ function Start-Route($route){
     New-Item -ItemType Directory -Force -Path $routePath | Out-Null
     $argv=switch($route){
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
+        'evolve-start' { @('--engine',$engine,'--directory','.','--verify-evolve-start',$dir) }
+        'evolve-drop' { @('--engine',$engine,'--directory','.','--verify-evolve-drop',$dir) }
         'design-start' { @('--engine',$engine,'--directory','.','--verify-design-start',$dir) }
         'control-ledger' { @('--engine',$engine,'--directory','.','--verify-control-ledger',$dir) }
         'ui-sweep' { @('--engine',$engine,'--directory','.','--verify-ui-sweep',$dir) }

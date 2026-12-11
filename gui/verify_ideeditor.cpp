@@ -147,6 +147,12 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
              .arg(consoleHidden).arg(console && console->isVisible()).arg(console && console->widget()?"set":"none").arg(shell.editorMode)
              .arg(bottomTabs && bottomTabs->currentWidget()?bottomTabs->currentWidget()->objectName():QString("-")));
         if(small.height()==576) check(consoleTab,"in the Editor, showing the Console dock brings the Editor Console tab forward instead of an empty dock");
+        // Shrink through the compact ribbon size as a window drag does.
+        // Qt clamps a single resize against the previous toolbar minimum.
+        if(small.height()<576) {
+            shell.resize(small.width(),576);
+            QTest::qWait(50);
+        }
         shell.resize(small);
         for(int i=0;i<20 && shell.size()!=small;++i) QTest::qWait(10);
         QCoreApplication::processEvents();

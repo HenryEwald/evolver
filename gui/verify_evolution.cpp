@@ -376,7 +376,7 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         check(ready(), "the convergence run completes on its own");
         settle();
         check(lastHistory().contains("gui_converge_steps < 200") &&
-              lastHistory().contains("- ok at READY_MAIN"),
+              lastHistory().contains("Succeeded") && shell.historyRecords.last().outcome=="ok",
               "History records the exact command and the engine's own outcome");
         convergedEnergy = value("total_energy");
         log << "converged energy: " << convergedEnergy << '\n';
@@ -431,7 +431,7 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         }
         log << "convergence row after Stop: " << convergeRow << '\n';
         log << "Stop row: " << lastHistory() << '\n';
-        check(convergeRow.contains("cancelled"),
+        check(convergeRow.contains("Cancelled"),
               "the convergence run is recorded as cancelled, not as an ordinary finish");
         check(lastHistory().contains("[Stop]") && lastHistory().contains("cancel request"),
               "and the Stop request itself is recorded");
@@ -448,7 +448,7 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         check(ready(), "an ordinary iteration is accepted after the stop");
         settle();
         check(lastHistory().contains("go 1") &&
-              lastHistory().contains("- ok at READY_MAIN") &&
+              lastHistory().contains("Succeeded") && shell.historyRecords.last().outcome=="ok" &&
               engine.stateRevision > revisionAfterStop,
               "and it completes normally at a boundary: " + lastHistory());
     }

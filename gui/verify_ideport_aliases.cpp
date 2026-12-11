@@ -185,8 +185,9 @@ int verifyIdePortAliases(Shell &shell,Engine &active,const QString &engineExecut
             }
             if(canonical.size()!=1) wrong<<group.value().join('/')+" read as "+QStringList(canonical.values()).join('/');
         }
-        // Every table spelling is one the lexer knows, as its canonical's token
-        // (gap_constant/spring_constant: two tokens, one case of lexinit.c).
+        // Check shared tokens and the two pairs the readers accept in the same
+        // context despite distinct tokens (lexinit.c and read_parameter).
+        const auto parameterReader=readPath("src/lexinit2.c");
         QHash<QString,QString> tokenOf;
         for(auto group=byToken.cbegin();group!=byToken.cend();++group)
             for(const auto &spelling:group.value()) tokenOf.insert(spelling,group.key());
@@ -194,12 +195,18 @@ int verifyIdePortAliases(Shell &shell,Engine &active,const QString &engineExecut
             if(!tokenOf.contains(alias.canonical)) wrong<<alias.canonical+" is not in datafile_keywords";
             for(const auto &spelling:alias.spellings) {
                 if(!tokenOf.contains(spelling)) wrong<<spelling+" is not in datafile_keywords";
-                else if(tokenOf.value(spelling)!=tokenOf.value(alias.canonical) && alias.canonical!="gap_constant")
+                else if(tokenOf.value(spelling)!=tokenOf.value(alias.canonical) && alias.canonical!="gap_constant" &&
+                        !(spelling=="pscale" && alias.canonical=="scale" &&
+                          tokenOf.value(spelling)=="PSCALE_TOK" && tokenOf.value(alias.canonical)=="SCALE_TOK" &&
+                          parameterReader.contains("tok == PSCALE_TOK || tok == SCALE_TOK")))
                     wrong<<spelling+" is not "+alias.canonical+"'s token";
             }
             if(alias.canonical=="gap_constant")
                 out<<"spring_constant,"<<tokenOf.value("spring_constant")<<",gap_constant,data.aliases,"
                      "src/lexinit.c case SPRING_CONSTANT_/GAP_CONSTANT_; doc/datafile.htm synonym\n";
+            if(alias.canonical=="scale")
+                out<<"pscale,"<<tokenOf.value("pscale")<<",scale,data.aliases,"
+                     "src/lexinit2.c read_parameter\n";
         }
         // Colon spellings: a colon is whitespace to the lexer.
         QStringList colon;

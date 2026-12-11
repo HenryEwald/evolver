@@ -1,0 +1,38 @@
+Evolve first-run panel, 2026-12-10
+
+Native Windows build
+  Initial make failed to start its compiler subprocesses with the shell's
+  original PATH. With the pinned MinGW 13.1 and Qt 6.8.3 directories on PATH,
+  evolver-gui, evolver-mcp and evolver-cadimport built successfully in
+  build-route-audit. The existing build-route-audit-native 2.70a engine and
+  CLI were used. Qt reported missing optional Vulkan and DirectX shader tools.
+
+Real-window regression runner, serial, no retries
+  NVIDIA GeForce RTX 4080 SUPER, native Windows OpenGL, off desktop.
+  evolve-start           PASS  12/12  exit 0
+  workflow               PASS  66/66  exit 0
+  design-start           PASS  17/17  exit 0
+  tutorial               PASS  61/61  exit 0
+  workspace-navigation   PASS 180/180  exit 0
+  startup                PASS 170/170  exit 0
+  The first-run route checks the empty prompt, Editor and Design isolation,
+  the real file picker and cancellation, the lesson intro, and keyboard
+  activation of Try the cube. It sees the rendered cube and a single
+  startup reply in History. The dark-theme capture was inspected visually.
+  Raw checks and capture: build-route-audit/evolve-start-checks/.
+  The 2.70a CLI smoke passed, with cube energy 6 -> 4.90465376266204.
+
+Windows package
+  Built locally in build-route-audit/evolve-start-package/ using stage.ps1
+  -Version 2.70a. SHA-256 for SurfaceEvolver-2.70a-win64-setup.exe:
+  eee837d0eae738523b6c32d3a0340e5dd0f53bb87efb8ca4bee61cdd50bac54c
+  All 204 main and 28 CAD payload hashes match their manifests. The staged
+  GUI matches the tested GUI (SHA-256 below).
+  47bb5faa49fde464c77725b9c2c59718de8610c1a3607f67a23105780d1c53a6
+  Staged main payload, Windows-only PATH, no inherited EVOLVERPATH, writable
+  working directory outside the package: evolve-start PASS 12/12 and package
+  PASS 23/23 (both exit 0). The new route opened the staged fe/cube.fe.
+  A per-user install already exists, so the installer was not run. The
+  install/uninstall self-test and a clean-machine run were not performed.
+
+git diff --check passed.

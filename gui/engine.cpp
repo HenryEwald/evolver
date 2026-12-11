@@ -6,6 +6,7 @@
 #include <QRandomGenerator>
 #include <QElapsedTimer>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <chrono>
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -346,6 +347,10 @@ bool Engine::event(const cJSON *j)
     if(!negotiated) {
         if(type!="capabilities" || str(p,"role")!="engine" ||
             cJSON_GetObjectItemCaseSensitive(p,"selected_version")->valuedouble!=1) return false;
+        // The real bridge identifies itself here before it loads a model.
+        // Keep only a version token for About and its clipboard summary.
+        static const QRegularExpression build(R"(\ASurface Evolver ([0-9]+\.[0-9]+[a-z]?) real bridge\z)");
+        engineVersion=build.match(str(p,"build")).captured(1);
         negotiated=true; startup.stop(); return true;
     }
     if(type=="state_invalidated") {
@@ -453,8 +458,10 @@ bool Engine::event(const cJSON *j)
         const auto result="[execution "+QString::number(execution)+" completed: "+
             str(p,"outcome")+" at "+boundary+"]";
         if(output) output(result+"\n");
-        if(status) status(result);
+        // Settle the execution before status listeners pump work queued for
+        // the newly ready boundary.
         if(commandFinished) commandFinished(str(p,"outcome"),boundary);
+        if(status) status(result);
         return true;
     }
     if(type=="input_needed") {

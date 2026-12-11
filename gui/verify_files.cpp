@@ -23,6 +23,7 @@
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QTextStream>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -175,6 +176,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     auto at=[&](const QString &name) { return QDir(work).absoluteFilePath(name); };
 
     // ---- 1. every supported export form, checked as its actual format ------
+    // OOGL, binary OFF and Softimage use short name buffers in the engine.
+    QTemporaryDir shortExports(QDir::temp().filePath("ev-XXXXXX"));
     const auto psPath=at("view A.eps");
     check(shell.exportGeometryFile("postscript",psPath) && idle(),
           "PostScript export sends the engine's own postscript command");
@@ -183,8 +186,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           "the PostScript file is EPS with a real bounding box");
     note("PostScript "+boxA);
 
-    const auto ooglBase=at("oogl base");
-    check(shell.exportGeometryFile("oogl",ooglBase) && idle(),
+    const auto ooglBase=shortExports.filePath("oogl base");
+    check(shortExports.isValid() && shell.exportGeometryFile("oogl",ooglBase) && idle(),
           "OOGL export sends ooglfile");
     check(QFileInfo(ooglBase+".quad").isFile(),
           "the engine appends .quad to the OOGL name, and the GUI says so");
@@ -192,8 +195,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     check(ooglHead.startsWith("CPOLY")||ooglHead.startsWith("CNPOLY"),
           "the OOGL file carries a real CPOLY/CNPOLY header");
 
-    const auto binaryPath=at("movie.boff");
-    check(shell.exportGeometryFile("binary_off",binaryPath) && idle(),
+    const auto binaryPath=shortExports.filePath("movie.boff");
+    check(shortExports.isValid() && shell.exportGeometryFile("binary_off",binaryPath) && idle(),
           "binary OFF export sends binary_off_file");
     check(head(binaryPath,44).startsWith("OFF BINARY"),
           "the binary OFF file carries the evmovie magic");
@@ -217,8 +220,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           "every triangle-file line is the engine's ten numbers");
     note("triangle lines "+QString::number(triLines));
 
-    const auto softBase=at("s");
-    check(shell.exportGeometryFile("softimage",softBase) && idle(),
+    const auto softBase=shortExports.filePath("s");
+    check(shortExports.isValid() && shell.exportGeometryFile("softimage",softBase) && idle(),
           "the Softimage export answers the menu with a base name");
     check(head(softBase+".mdl",32).startsWith("SOFTIMAGE") &&
           QFileInfo(softBase+".def").isFile(),

@@ -2304,9 +2304,7 @@ struct Checker {
 
     void body(const QVector<Statement> &list) {
         ++depth;
-        const bool saved=lastInContainer;
-        for(int i=0;i<list.size();++i) { lastInContainer=i+1==list.size(); statement(list[i]); }
-        lastInContainer=saved;
+        for(const auto &part: list) statement(part);
         --depth;
     }
     // A command block with its own local scope.
@@ -3386,16 +3384,13 @@ struct Checker {
     }
 
     // ---- 21aa ---------------------------------------------------------------------
-    // Set by body() for the block being checked: whether it is the last one of
-    // its container (a backquoted assignment must be).
-    bool lastInContainer=true;
     bool logfileNamed=false,keylogfileNamed=false;
     bool inSubcommand=false;
 
     // The engine error for a numeric argument, by command (src/command.yac).
     static QString numericCode(const QString &verb) {
         static const QHash<QString,QString> codes={
-            {"read","2346"},{"load","2373"},{"permload","2544"},{"addload","3544"},{"dump","2374"},
+            {"read","2346"},{"load","4373"},{"permload","2544"},{"addload","4544"},{"dump","4374"},
             {"logfile","2338"},{"keylogfile","2419"},{"system","2350"},{"chdir","2352"},{"postscript","3361"},
             {"ooglfile","2339"},{"binary_off_file","4339"},{"exec","2351"}};
         return codes.value(verb);
@@ -3608,20 +3603,14 @@ struct Checker {
         body(s.body);
         depth=savedDepth; inSubcommand=saved;
     }
-    // A backquoted assignment, measured (21aa-files/engine-rules.txt).
+    // A backquoted assignment, checked against the 2.70a CLI.
     void backquote(const Statement &s) {
-        if(s.assignOperator!=":=")
-            issue(out,"backquote_operator","Backquoted commands work only with := (measured: += gave 5 for "
-                  "1 + 2)",s.authorId,"operator");
-        if(!s.indices.isEmpty())
-            issue(out,"backquote_target","Backquoted commands cannot give an array element its value (engine "
-                  "ERROR 2045)",s.authorId,"variable");
+        if(!ordinaryAssignOperators.contains(s.assignOperator))
+            issue(out,"backquote_operator","Backquoted commands require an ordinary assignment operator ("+
+                  ordinaryAssignOperators.join(" ")+")",s.authorId,"operator");
         if(stringValued(s.expression))
             issue(out,"backquote_text","The value after backquoted commands must be a number (engine ERROR 3805)",
                   s.authorId,"expression");
-        if(depth>0 && !lastInContainer)
-            issue(out,"backquote_not_last","Commands after a backquoted assignment in the same block run twice "
-                  "(measured); make it the block's last command",s.authorId,"statement");
         for(const auto &part: s.init)
             if(part.isCompound() || part.kind==Statement::Kind::GraphicsMenu ||
                part.kind==Statement::Kind::Subcommand || part.kind==Statement::Kind::Opaque)
@@ -3629,9 +3618,7 @@ struct Checker {
                       "statement");
         frames.stack.append(QVector<const ProgramVariable *>());
         ++depth;
-        const bool saved=lastInContainer;
-        for(const auto &part: s.init) { lastInContainer=true; statement(part); }
-        lastInContainer=saved;
+        for(const auto &part: s.init) statement(part);
         --depth;
         frames.stack.removeLast();
     }

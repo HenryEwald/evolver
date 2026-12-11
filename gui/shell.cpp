@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "about.h"
 #include "refreshprobe.h"
 #include "appearancedialog.h"
 #include "motionwidgets.h"
@@ -9,6 +10,7 @@
 #include "ide/editorworkspace.h"
 #include "ide/programrunner.h"
 #include <QStackedWidget>
+#include <QStackedLayout>
 #include "automation.h"
 #include "agentdock.h"
 #include "constraintview.h"
@@ -134,8 +136,11 @@ Shell::Shell()
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
     viewportCentre=new QWidget(this);
-    auto viewportLayout=new QVBoxLayout(viewportCentre);
+    viewportCentre->setAcceptDrops(true);
+    viewportCentre->installEventFilter(this);
+    auto viewportLayout=new QStackedLayout(viewportCentre);
     viewportLayout->setContentsMargins(0,0,0,0);
+    viewportLayout->setStackingMode(QStackedLayout::StackAll);
     viewportLayout->addWidget(viewport);
     // D-238: the Editor workspace is a second page of the centre; the
     // viewport page keeps its parent so its GL context is never recreated.
@@ -291,6 +296,9 @@ Shell::Shell()
     tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
     buildTutorials(help);
+    evolveStartPanel=buildEvolveStartPanel();
+    viewportLayout->addWidget(evolveStartPanel);
+    evolveStartPanel->hide();
     help->addSeparator();
     // D-258 Task 3: completeness of the control help catalog.
     auto coverage = help->addAction("Control help...");
@@ -302,11 +310,8 @@ Shell::Shell()
         dialog->show();
     });
     help->addSeparator();
-    // D-238/D-244: the workspaces are Evolve, Editor and Design; Author was retired.
-    auto info = help->addAction("Surface Evolver desktop - Evolve, Editor and Design workspaces");
-    info->setEnabled(false);
-    info->setToolTip("About this window; not a command");
-    info->setObjectName("helpInfoLabel");   // attachEngine retitles this row by name
+    auto about = help->addAction("About Surface Evolver",this,[this] { showAbout(*this); });
+    about->setObjectName("aboutSurfaceEvolverAction");
     auto corner = new QWidget(this);
     auto cornerLayout = new QHBoxLayout(corner);
     cornerLayout->setContentsMargins(4, 0, 4, 0);
@@ -453,6 +458,7 @@ Shell::~Shell()
     if(engine) {
         engine->output=nullptr; engine->status=nullptr; engine->exited=nullptr;
         engine->stateChanged=nullptr; engine->geometryChanged=nullptr;
+        engine->executionStarted=nullptr;
         engine->bindingPageReceived=nullptr;
         engine->commandFinished=nullptr; engine->diagnostic=nullptr; engine->printed=nullptr;
     }
@@ -764,6 +770,7 @@ void Shell::attachEngine(Engine *controller)
     loadedDesignHash.clear();loadedDesignGeneration=0;
     ghostCandidatePath.clear();ghostCandidateGeneration=0;ghostCheckedGeneration=0;ghostFileDesignHash.clear();ghostFileHeader.clear();
     if(engine) {
+        finishHistory("interrupted",QString());
         engine->output=nullptr;
         engine->printed=nullptr;
         engine->status=nullptr;
@@ -773,6 +780,7 @@ void Shell::attachEngine(Engine *controller)
         engine->stateChanged=nullptr;
         engine->bindingPageReceived=nullptr;
         engine->geometryChanged=nullptr;
+        engine->executionStarted=nullptr;
         engine->commandFinished=nullptr;
         engine->diagnostic=nullptr;
     }
@@ -786,10 +794,6 @@ void Shell::attachEngine(Engine *controller)
     consoleDock->setToolTip("Console - real engine");
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
     renderModelTree();
-    // The disabled information row, found by name: the Help menu's first row is
-    // Tutorials on the first attach and Command help after it.
-    if(auto info=findChild<QAction *>("helpInfoLabel"))
-        info->setText("Surface Evolver desktop - Evolve, Editor and Design workspaces");
     displayRequested=false; geometryShown=0; geometryGenerationShown=0;
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
@@ -897,6 +901,7 @@ void Shell::attachEngine(Engine *controller)
     engine->printed=[this](const QString &text) { receiveSweepOutput(text);Critical::engineOutput(*this,text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
     engine->status=[this](const QString &text) {
         REFRESH_PROBE("engine status");
+        if(engine->failed || engine->finished) finishHistory("interrupted",QString());
         refreshEngineChip();
         refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();
@@ -928,12 +933,12 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         REFRESH_PROBE("engine commandFinished");
-        if(agentCommandActive) *agentCommandActive=false;
-        if(agentCommandFinished) agentCommandFinished(outcome);
-        if(tutorial) tutorial->commandFinished(outcome);
         finishHistory(outcome,at);
         if(outcome=="error" && errorBanner && !lastDispatched.isEmpty())   // D-252 S9
             errorBanner->showError(lastDispatched,lastErrorDiagnostic);
+        if(agentCommandActive) *agentCommandActive=false;
+        if(agentCommandFinished) agentCommandFinished(outcome);
+        if(tutorial) tutorial->commandFinished(outcome);
         observeDatafileLoad();
         renderModelTree();
         consoleCommandFinished();
@@ -1004,7 +1009,11 @@ void Shell::attachEngine(Engine *controller)
         if(agentStateChanged) agentStateChanged();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };
-    engine->executionStarted=[this] { REFRESH_PROBE("engine executionStarted"); updateWorkflow(); };
+    engine->executionStarted=[this] {
+        REFRESH_PROBE("engine executionStarted");
+        historyRunTimer.start();
+        updateWorkflow();
+    };
     engine->geometryChanged=[this] { REFRESH_PROBE("engine geometryChanged"); renderGeometry();refreshConstraintView(*this); };
     renderState();
     renderGeometry();
@@ -1109,7 +1118,7 @@ void Shell::attachEngine(Engine *controller)
             animate->setProperty("navigationId","viewport.animate");
             connect(animate,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.animate=on;viewport->setPresentation(p);});
             viewport->hud=new ViewportHud(viewport);
-            viewport->hud->populate(view,findChild<QToolButton *>("sectionHudButton"));
+            viewport->hud->populate(view,findChild<QToolButton *>("sectionHudButton"),*this);
             connect(viewport,&QOpenGLWidget::frameSwapped,viewport->hud,[this] {
                 viewport->hud->sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,
                     viewport->sectionRefusal && viewport->sectionRefusal().isEmpty());

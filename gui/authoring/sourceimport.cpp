@@ -2552,9 +2552,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     item.properties.axialPoint=true;
                     addLink(result,file,item.authorId,fields[n].second.first,fields[n].second.second,"axial_point");
                 } else if(property=="double_axial_point" && supported) {
-                    // 21t2: the engine skips this word (warning 2105) and
-                    // reads the rest of the line; keep it exactly, with
-                    // guidance, and read on the same way.
+                    // Keep this unsupported word and explain the engine's
+                    // datafile error while preserving the other flags.
                     opaque(result,file,fields[n].second.first,fields[n].second.second,
                            doubleAxialGuidance(),"data.symmetry");
                 } else if(elementFlagWord(fields[n].first,item.properties)) {
@@ -3051,8 +3050,8 @@ std::optional<QByteArray> SourceDocument::withMacroBody(int index,const QString 
 QString doubleAxialGuidance()
 {
     return "double_axial_point is named in doc/model.htm (flip_rotate) but src/datafile.lex has no such "
-           "keyword: the engine skips it with warning 2105 and the vertex loads without an axial flag "
-           "(measured). Use axial_point, the vertex flag src/check.c tests for points on a symmetry axis";
+           "keyword: Evolver 2.70a rejects it with datafile error 2105. Use axial_point, the vertex flag "
+           "src/check.c tests for points on a symmetry axis. The vertex must be first on each incident edge";
 }
 
 FileResolution resolveEngineFile(const QString &spelling,const QString &kind,

@@ -15,11 +15,9 @@
 #include "viewport.h"
 #include "help/helpfilter.h"
 #include <QAction>
-#include <QClipboard>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFileInfo>
-#include <QGuiApplication>
 #include <QHash>
 #include <QLineEdit>
 #include <QListWidget>
@@ -332,12 +330,7 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
         add(viewport->findChild<QAction *>("viewport.grid"));
         add(findChild<QAction *>("actionSectionPlane"));
         menu.addSeparator();
-        auto copy=menu.addAction("Copy view image",this,[this] {
-            // A picture of what this window drew, never engine state.
-            QGuiApplication::clipboard()->setImage(viewport->grabFramebuffer());
-            notify("Viewport image copied to the clipboard",4000);
-        });
-        copy->setObjectName("contextCopyViewImage");
+        add(viewport->findChild<QAction *>("viewport.copy_image"));
     }
     if(controlHelp) controlHelp->addHelpItem(&menu,viewport);   // D-258 Task 7
     menu.exec(global);

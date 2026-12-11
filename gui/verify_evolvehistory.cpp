@@ -1,0 +1,181 @@
+#include "shell.h"
+#include "engine.h"
+#include "feedback.h"
+#include "verifycapture.h"
+
+#include <QAction>
+#include <QDir>
+#include <QFile>
+#include <QFrame>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QTextStream>
+#include <QToolBar>
+#include <QToolButton>
+#include <QWindow>
+#include <QtTest/QTest>
+#include <algorithm>
+
+int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
+{
+    QDir().mkpath(directory);
+    const QDir out(directory);
+    QFile checks(out.filePath("checks.txt"));
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks);
+    bool passed=true;
+    auto check=[&](bool ok,const QString &name) {
+        log<<(ok?"PASS ":"FAIL ")<<name<<'\n';
+        log.flush();
+        passed&=ok;
+    };
+    auto wait=[&](auto ready) {
+        QElapsedTimer clock;
+        clock.start();
+        while(!ready() && !engine.failed && clock.elapsed()<10000) QTest::qWait(20);
+        return ready();
+    };
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    Feedback::setOverlaysEnabled(true);
+    const auto history=shell.findChild<QToolButton *>("drawerSelector_history");
+    const auto console=shell.findChild<QToolButton *>("drawerSelector_console");
+    const auto step=shell.findChild<QAction *>("stepAction");
+    const auto workflow=shell.findChild<QToolBar *>("workflow");
+    const auto stepButton=workflow && step?workflow->widgetForAction(step):nullptr;
+    const auto pill=shell.runPillWidget();
+    const auto stop=pill?pill->findChild<QPushButton *>("tutorialPillAction"):nullptr;
+    const auto pillText=pill?pill->findChild<QLabel *>("tutorialPillText"):nullptr;
+    const auto list=shell.historyList;
+    check(history && console && stepButton && stop && pillText && list,
+          "Evolve History, Console, Step and live Stop controls exist");
+    if(!passed) return 1;
+    const auto renderer=shell.viewport->renderer.toLower();
+    check(wait([&] { return engine.ready && !shell.viewport->snapshot().facets.isEmpty(); }) &&
+          shell.windowHandle()->isExposed() && shell.frameGeometry().right()<0 &&
+          shell.viewport->isValid() && !renderer.isEmpty() && !renderer.contains("software") &&
+          !renderer.contains("llvmpipe") && !renderer.contains("gdi generic"),
+          "real engine with cube and an exposed off-desktop hardware window: "+shell.viewport->renderer);
+    if(!passed) return 1;
+
+    auto type=[&](const QString &command) {
+        QTest::mouseClick(console,Qt::LeftButton);
+        shell.input->setFocus();
+        shell.input->setText(command);
+        QTest::keyClick(shell.input,Qt::Key_Return);
+    };
+    auto rowText=[&](int row) { return list->item(row)?list->item(row)->text():QString(); };
+    auto completed=[&](int row,const QString &command,const QString &outcome,const QString &label) {
+        auto item=list->item(row);
+        if(!item || item->data(Qt::UserRole).toString()!=command) return -1.0;
+        const int i=item->data(Shell::historyRecordRole).toInt();
+        if(shell.historyRecords.value(i).outcome!=outcome) return -1.0;
+        const auto match=QRegularExpression("  "+label+" · (\\d+\\.\\d{3}) s  \\[")
+            .match(item->text());
+        return match.hasMatch()?match.captured(1).toDouble():-1.0;
+    };
+
+    const int success=list->count();
+    QTest::mouseClick(stepButton,Qt::LeftButton);
+    check(wait([&] { return engine.ready && completed(success,"go 1","ok","Succeeded")>=0; }),
+          "the Step command succeeds and its row displays the final elapsed time");
+    const auto successText=rowText(success);
+
+    const QString badCommand="print history_check_unknown_name";
+    const int error=list->count();
+    type(badCommand);
+    check(wait([&] { return engine.ready && completed(error,badCommand,"error","Failed")>=0; }),
+          "a real recoverable console error is timed and marked Failed on its own row");
+    const auto errorText=rowText(error);
+
+    const QString longCommand="g 1000000";
+    const int cancel=list->count();
+    type(longCommand);
+    QTest::mouseClick(history,Qt::LeftButton);
+    check(list->isVisible() && wait([&] {
+        return pill->isVisible() && !pillText->text().endsWith("0:00");
+    }) && rowText(cancel).contains("Running"),"History shows Running while the live indicator reaches one second");
+    if(!pill->isVisible()) return 1;
+    QTest::mouseClick(stop,Qt::LeftButton);
+    check(wait([&] { return engine.ready && completed(cancel,longCommand,"cancelled","Cancelled")>=1.0; }) &&
+          rowText(cancel+1).contains("[Stop]") && !pill->isVisible(),
+          "live Stop cancels the timed command and leaves the separate Stop request row");
+    const auto cancelText=rowText(cancel);
+
+    if(auto item=list->item(success)) {
+        list->scrollToItem(item);
+        const auto pos=list->visualItemRect(item).center();
+        QTest::mouseClick(list->viewport(),Qt::LeftButton,Qt::NoModifier,pos);
+        QTest::mouseDClick(list->viewport(),Qt::LeftButton,Qt::NoModifier,pos);
+    }
+    check(wait([&] {
+        return engine.ready && rowText(cancel+2).contains("[History]  go 1") &&
+               completed(cancel+2,"go 1","ok","Succeeded")>=0;
+    }),"double-clicking History replays only the original command and adds a completed row");
+    check(rowText(success)==successText && rowText(error)==errorText && rowText(cancel)==cancelText,
+          "all three earlier rows retain their exact duration and outcome after replay");
+
+    const int graphics=list->count();
+    type("s");
+    check(wait([&] { return engine.inputContext()=="graphics"; }),"the graphics command opens a real engine prompt");
+    QTest::qWait(120);
+    type("q");
+    check(wait([&] {
+        const auto elapsed=completed(graphics,"s","ok","Succeeded");
+        return engine.ready && elapsed>=0.120 && completed(graphics+1,"q","ok","Succeeded")==elapsed;
+    }),"the graphics command and its reply share the execution outcome and elapsed time");
+
+    QFile exported(out.filePath("history.cmd"));
+    const bool saved=shell.exportHistoryScript(exported.fileName()) && exported.open(QIODevice::ReadOnly|QIODevice::Text);
+    const auto body=saved?QString::fromUtf8(exported.readAll()).split('\n'):QStringList();
+    check(body.count("go 1")==2 && body.contains("// [not replayed: the engine reported an error] "+badCommand) &&
+          body.contains(longCommand) && body.contains("s") && body.contains("q") &&
+          std::none_of(body.cbegin(),body.cend(),[](const QString &line) {
+              return line.contains(" · ") || line.contains("cancel request");
+          }),"script export keeps exact command lines and the existing error comment");
+    QTest::mouseClick(history,Qt::LeftButton);
+    log<<successText<<'\n'<<errorText<<'\n'<<cancelText<<'\n';
+    check(list->isVisible() && Verify::captureWindow(&shell,out,"evolve-history"),"captured the completed History rows");
+    {
+        // The rows in the other palette, then the original scheme again.
+        QAction *original=nullptr;
+        for(int scheme : {0,1,2})
+            if(auto a=shell.findChild<QAction *>("themeScheme"+QString::number(scheme)); a && a->isChecked()) original=a;
+        auto light=shell.findChild<QAction *>("themeScheme2");
+        if(light) light->trigger();
+        QTest::qWait(200);
+        check(light && Verify::captureWindow(&shell,out,"evolve-history-light"),"captured History in the light palette");
+        if(original) original->trigger();
+        QTest::qWait(200);
+    }
+
+    // Exercise another dispatch from the ready notification itself, as a
+    // workflow queue can do. The prior row must already have its own result.
+    const int first=list->count();
+    const auto status=engine.status;
+    bool queued=true;
+    engine.status=[&](const QString &message) {
+        status(message);
+        if(queued && engine.ready && message.contains("completed: error")) {
+            queued=false;
+            step->trigger();
+        }
+    };
+    type(badCommand);
+    const bool both=wait([&] {
+        return !queued && engine.ready && completed(first+1,"go 1","ok","Succeeded")>=0;
+    });
+    engine.status=status;
+    check(both && completed(first,badCommand,"error","Failed")>=0,
+          "dispatch from the ready notification leaves the failed and successful rows with their own results");
+
+    const int interrupted=list->count();
+    type("s");
+    const bool waiting=wait([&] { return engine.inputContext()=="graphics"; });
+    if(waiting) engine.terminateOwnedProcess("History verification interrupted the engine");
+    check(waiting && engine.failed && completed(interrupted,"s","interrupted","Interrupted")>=0,
+          "losing the engine at a prompt times the pending row and marks it Interrupted");
+    return passed?0:1;
+}

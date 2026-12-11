@@ -43,9 +43,19 @@ and its numerical results.</p>
 from the Start menu. The packaged samples and manual resolve automatically.
 Look for the blue and purple catenoid on the Windows taskbar. The default
 working folder is <code>Documents\Surface Evolver</code>.</li>
-<li>Use <strong>File &gt; Open model</strong> (<kbd>Ctrl+O</kbd>) to open
-<code>cube.fe</code> from the sample folder. Wait for the engine to be ready.
-The cube starts at energy 6.</li>
+<li>Choose <strong>Evolve</strong> in the workspace bar, then select
+<strong>Try the cube</strong> in the <strong>Start evolving</strong> panel.
+The bundled <code>cube.fe</code> starts at energy 6. Use
+<strong>Open a model</strong> (<kbd>Ctrl+O</kbd>) to browse for a datafile or
+<strong>Start the tutorial</strong> for the guided lesson. You can also drop
+one local <code>.fe</code> datafile or <code>.dmp</code> snapshot onto the Evolve
+viewport or its <strong>Start evolving</strong> panel. If the engine is busy,
+wait for it to finish and drop the file again.</li>
+<li>After installation, double-click a <code>.fe</code> or Evolver
+<code>.dmp</code> file in Explorer to open it in a new Evolve window. If
+Windows already uses another app for that file type, choose
+<strong>Open with &gt; Surface Evolver</strong> and select <strong>Always</strong>
+to make it the default.</li>
 <li>Set the Workflow toolbar's <strong>Run count</strong> to 10. Press
 <kbd>F5</kbd> or choose <strong>Run</strong>. On the default cube settings the
 energy becomes about 5.11249312772740. <strong>Step</strong> (<kbd>F10</kbd>)
@@ -351,9 +361,13 @@ list shows them; an exported script still holds the exact command.</li>
 <li><b>File &gt; Open recent.</b> The first nine models are numbered, so a
 digit opens one from the keyboard. A file that has been moved or deleted is
 marked <i>(missing)</i>; choosing it removes it from the list.</li>
-<li><b>History panel.</b> Double-click a row to send it again, or right-click
-for <b>Run again</b> and <b>Copy command</b>. Select several rows to copy them
-all. New rows scroll the list only while you are at its end.</li>
+<li><b>History panel.</b> Each command shows Running until it finishes.
+Completed rows keep their elapsed time and outcome, including Succeeded,
+Failed and Cancelled. The elapsed time includes time spent at prompts.
+Hover over a row to see its completion boundary. Double-click a row to send
+its command again, or right-click for <b>Run again</b> and <b>Copy command</b>.
+Select several rows to copy them all. New rows scroll the list only while you
+are at its end.</li>
 <li><b>help</b> prints the engine's overview. <b>help</b> <i>topic</i>
 prints the engine's entry for that topic, then the local manual page,
 the entries that mention it and similar topics. A misspelt topic lists the
@@ -591,6 +605,12 @@ offers System, Dark and Light. Dock captions provide Float and Close buttons;
 short tabs retain full-title tooltips. Status chips display engine state,
 published energy, volume residual, counts and camera commit state. A progress
 indicator shows engine execution.</p>
+<p>Choose View &gt; <strong>Copy viewport image</strong> to paste a picture
+into another application. The same action is in the menu that opens when you
+right-click empty viewport space. View &gt; <strong>Save viewport image...</strong>
+and the Files panel's screenshot button save a PNG. A notice reports the
+result. Cancelling the picker closes it quietly. These actions run locally and
+leave History unchanged.</p>
 <p>Buttons follow the Design ribbon's look. They stay flat until you point at
 them, start with an icon, and are tinted while on. Each panel or dialog has at
 most one filled button, its main action, such as Run to convergence or Send
@@ -742,9 +762,10 @@ Save view, Visual style, Perspective, Grid, Section and Copy view image.</p>
 moment a tooltip names it, for example "edge 7 - boundary - copy 2". Hover
 uses the same pick as a click and is off while dragging, in Design,
 and without a model.</p>
-<p id="control-help">Every button, field and list that has an entry in the
-control help shows a one-line tooltip at once. Keep the pointer on it for
-0.8 seconds, press <kbd>F1</kbd> while it has focus, or right-click it and
+<p id="control-help">Hover over a control to see its name. Hold the right
+mouse button until the blue ring fills to open the help card. Release early
+or move off the control to cancel. You can also press <kbd>F1</kbd> while the
+control has focus, or right-click it and
 choose <strong>Help on this control</strong> to open its help card: what the
 control does, how it works, when to use it, its inputs, the engine command it
 sends and related controls. The card opens beside the control, never over it,
@@ -753,6 +774,10 @@ copies the command and asks the connected agent about the control.
 <kbd>Esc</kbd> or a click elsewhere closes it. In the Editor's text,
 <kbd>F1</kbd> still opens the manual page for the keyword at the caret.
 Help &gt; Control help shows how much of the catalog is finished.</p>
+<p id="about">Choose <strong>Help &gt; About Surface Evolver</strong> to see the
+desktop build and the connected engine version. <strong>Copy system info</strong>
+copies those versions along with the Windows version, Qt version and renderer.
+It leaves paths and model data out of the clipboard text.</p>
 <h2 id="fluid-multiphase">Containers and multiple fluids</h2>
 <p>In Design, open Fluid and choose a tank, a fluid, and a fill height or
 fraction. Fill tank creates a liquid matching the interior below the rim.

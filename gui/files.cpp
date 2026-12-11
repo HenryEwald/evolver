@@ -21,10 +21,12 @@
 #include "responsive.h"
 #include "actions.h"
 #include "engine.h"
+#include "feedback.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include <QAction>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDateTime>
 #include <QDir>
@@ -34,7 +36,9 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QImage>
+#include <QImageWriter>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -47,13 +51,27 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSaveFile>
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QToolBar>
 #include <QVBoxLayout>
+#include <QDesktopServices>
+#include <QProcess>
+#include <QUrl>
 
 namespace {
+
+// Opens the file's folder with the file selected where the platform allows.
+void showInFolder(const QString &path)
+{
+#ifdef Q_OS_WIN
+    QProcess::startDetached("explorer.exe",{"/select,"+QDir::toNativeSeparators(path)});
+#else
+    QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
+#endif
+}
 
 const char *workspaceKind="evolver-gui-workspace";
 const char *scriptMarker="// Surface Evolver GUI history script";
@@ -301,30 +319,73 @@ bool Shell::exportGeometryFile(const QString &format,const QString &path)
     return true;
 }
 
-bool Shell::saveViewportImage(const QString &path)
+QImage Shell::captureViewportImage(QString &why)
 {
-    if(path.isEmpty() || !viewport) return false;
-    const auto absolute=QFileInfo(path).absoluteFilePath();
-    QString why;
-    if(overwriteRefused(this,absolute,FileKind::Image,&why)) {
-        transcript->appendPlainText("[Screenshot refused: "+why+"]");
-        return false;
-    }
-    if(!viewport->isValid() || !viewport->context()) {
-        transcript->appendPlainText("[Screenshot needs a usable OpenGL context]");
-        return false;
+    if(!viewport || !viewport->isValid() || !viewport->context()) {
+        why="The viewport is unavailable. Wait for it to finish opening and try again.";
+        return {};
     }
     const auto image=viewport->grabFramebuffer();
-    if(image.isNull() || !image.save(absolute,"PNG")) {
-        transcript->appendPlainText("[Screenshot could not be written to "+absolute+"]");
-        return false;
+    if(image.isNull()) why="The viewport did not produce an image. Try again once it has redrawn.";
+    return image;
+}
+
+void Shell::copyViewportImage()
+{
+    QString why;
+    const auto image=captureViewportImage(why);
+    if(!image.isNull()) {
+        auto clipboard=QGuiApplication::clipboard();
+        clipboard->setImage(image);
+        if(clipboard->ownsClipboard()) {
+            notify("Viewport image copied to the clipboard",4000,int(Feedback::Kind::Good));
+            return;
+        }
+        why="The clipboard is unavailable. Try again.";
     }
+    notify("Could not copy viewport image. "+why,8000,int(Feedback::Kind::Error));
+}
+
+void Shell::chooseViewportImagePath()
+{
+    const auto suggestion=QDir(QDir::currentPath()).filePath("viewport.png");
+    const auto path=QFileDialog::getSaveFileName(this,"Save viewport image",
+        suggestion,"PNG image (*.png)");
+    if(!path.isEmpty()) saveViewportImage(path);
+}
+
+bool Shell::saveViewportImage(const QString &path)
+{
+    if(path.isEmpty()) return false;
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    const QFileInfo target(absolute);
+    auto failed=[&](const QString &why) {
+        transcript->appendPlainText("[Could not save viewport image to "+QDir::toNativeSeparators(absolute)+". "+why+"]");
+        // The headline names the file and the reason; the full path follows
+        // on a muted detail line, elided in the middle.
+        notify("Could not save "+target.fileName()+". "+why+"\n"+QDir::toNativeSeparators(absolute),8000,
+               int(Feedback::Kind::Error));
+        return false;
+    };
+    QString why;
+    if(overwriteRefused(this,absolute,FileKind::Image,&why)) return failed(why);
+    const auto image=captureViewportImage(why);
+    if(image.isNull()) return failed(why);
+
+    QSaveFile file(absolute);
+    if(!file.open(QIODevice::WriteOnly)) return failed(file.errorString());
+    QImageWriter writer(&file,"PNG");
+    if(!writer.write(image)) return failed(writer.errorString());
+    if(!file.commit()) return failed(file.errorString());
+
     lastImagePath=absolute;
     // A screenshot is a picture of this window, not engine state and not an
     // engine command, so it is said so rather than recorded as one.
     transcript->appendPlainText("[Screenshot of the viewport written to "+absolute+
         "; this is a picture of the window, not engine state]");
     renderFiles();
+    notify("Saved "+target.fileName()+"\n"+QDir::toNativeSeparators(target.absolutePath()),5000,
+           int(Feedback::Kind::Good),"Show in folder",[absolute] { showInFolder(absolute); });
     return true;
 }
 
@@ -788,12 +849,7 @@ void Shell::buildFilesPanel()
     shot->setObjectName("filesScreenshot");
     shot->setToolTip("A picture of this window's viewport. Not engine state, "
                      "and not an engine command.");
-    connect(shot,&QPushButton::clicked,this,[this] {
-        const auto suggestion=QDir(QDir::currentPath()).filePath("viewport.png");
-        const auto path=QFileDialog::getSaveFileName(this,"Save viewport screenshot",
-            suggestion,"PNG image (*.png)");
-        if(!path.isEmpty()) saveViewportImage(path);
-    });
+    connect(shot,&QPushButton::clicked,this,&Shell::chooseViewportImagePath);
     exportsForm->addRow("Screenshot",shot);
     layout->addWidget(exports);
 

@@ -195,7 +195,8 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
     check(lastHistory().contains("[Run]  go 10"),
           "History shows the button's actual Evolver command");
     check(wait([&] { return engine.ready; }), "the button's ten iterations complete");
-    check(lastHistory().contains("ok at READY_MAIN"),
+    check(lastHistory().contains("Succeeded") &&
+          shell.historyList->item(shell.historyList->count()-1)->toolTip().contains("ok at READY_MAIN"),
           "History records the outcome and boundary the engine reported");
     check(awaitSnapshot(beforeEvolve), "evolving republishes geometry into the viewport");
     QTest::qWait(150);

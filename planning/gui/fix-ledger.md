@@ -57,7 +57,7 @@ copied here.
 - Expected: every check passes (planning/gui/validation/regression-routes.txt).
 - Workaround: none; the other IDE routes (ide-writing, ide-navigation, ide-diagnostics, ide-session, ide-preview, ide-port-chrome) pass.
 - Session: agent (Editor large-file lag fix)
-- Status: open
+- Status: fixed in the route audit ([validation](validation/route-audit/checks.txt)).
 
 ### FIX-003: regression route `selection`: intermittent focus check failure
 
@@ -69,6 +69,8 @@ copied here.
 - Expected: the check passes on every run.
 - Workaround: rerun the route.
 - Session: agent (latency section 1 page split)
+- Audit: The shared runner now schedules this focus-sensitive route alone.
+  The first audit batch passed 90/90. [Evidence](validation/route-audit/checks.txt).
 - Status: open
 ### FIX-004: regression route `files`: Softimage export fails when the output directory path is long
 
@@ -80,7 +82,7 @@ copied here.
 - Expected: the route passes for any `-Out` the runner accepts; its Softimage base name should be placed in a short directory, or the check should allow for the documented refusal.
 - Workaround: use a short `-Out` directory.
 - Session: agent (latency section 2)
-- Status: open
+- Status: fixed in the route audit ([validation](validation/route-audit/checks.txt)).
 
 ### FIX-005: regression route `visual-fixes`: VF-24 narrow Analysis and Display scroll sideways
 
@@ -92,7 +94,7 @@ copied here.
 - Expected: both checks pass (planning/gui/validation/regression-routes.txt).
 - Workaround: none.
 - Session: agent (latency section 2)
-- Status: open
+- Status: fixed in the route audit ([validation](validation/route-audit/checks.txt)).
 
 ### FIX-006: regression route `ide-port-file-commands`: two measured-failure checks fail
 
@@ -104,7 +106,7 @@ copied here.
 - Expected: every check passes (planning/gui/validation/regression-routes.txt).
 - Workaround: none.
 - Session: agent (latency section 2)
-- Status: open
+- Status: fixed in the route audit ([validation](validation/route-audit/checks.txt)).
 
 ### FIX-007: regression route `ide-binding-latency`: commands dispatched during the idle Evolve window
 
@@ -326,6 +328,20 @@ copied here.
 - Workaround: rerun the route
 - Session: agent (D-258 Task 22)
 - Status: open
+
+### FIX-025: engine_command: engine_command on attached session "gui" returns only the bare string "Command error" for a faili...
+
+- Date: 2026-12-10
+- Build: evolver-gui.exe built 2026-12-10
+- Kind: unusable
+- Tried: engine_command {session:"gui", command:"hessian; hessian"}; engine_command {session:"gui", command:"hessian"}; engine_command {session:"gui", command:"eigenprobe 0"}; history_get {session:"gui", last:5}
+- Observed: engine_command on attached session "gui" returns only the bare string "Command error" for a failing engine command. It gives no stdout_tail, stderr_tail or engine error message. history_get shows outcome "error", also with no message. The agent cannot tell why the command failed. In this case `hessian`, `hessian; hessian` and `eigenprobe 0` all failed on a refined mound-like model (322 vertices, 1 body). `g` and `print total_energy` succeeded on the same model.
+- Expected: A failed command returns the engine's error text (the kb_error message and number) in the result, the way a success returns stdout_tail.
+- Error text: Command error
+- Workaround: Ask the user to read the error in the GUI Console.
+- Session: agent (Claude Code)
+- Cause: the error text was in structuredContent `stderr_tail`, but the text summary was only "Command error", and Claude Code shows only the text of an error result. The command itself failed with ERROR 1604, and with ERROR 1571 after conversion to named quantities: gap energy has no Hessian. That incompatibility is engine behaviour and is kept; the workaround (`convert_to_quantities`, `set gap_quant info_only`) is documented in `doc/agent/research.md` and the `engine_command` description.
+- Status: fixed (`gui/mcp/tools_core.cpp` puts the workspace error or the last engine stderr line in the summary and in a new history `error` field, catalog 1.44.0; `mcpCoreTools` unit checks; a headless sphere.fe probe returns the ERROR 1604 text and the documented workaround runs `hessian`, `eigenprobe 0` and `ritz(0,3)`)
 
 ### FIX-026: ui_act: an approved plan step with partial args approves any value for the left-out keys, without limit
 

@@ -1,0 +1,41 @@
+Explorer file opening and control help, 2026-12-10
+
+Build and package
+  The pinned Qt 6.8.3 / MinGW-w64 13.1.0 GUI build passed.
+  Inno Setup 6.7.3 produced the 2.70a installer in
+  build-route-audit/file-open-help-release/.
+  Verified 204 main payload hashes and 28 optional CAD payload hashes
+  against their manifests.
+  Installer SHA-256:
+  e7b9af41a810002466836adc6aa153718af9032c7cf6a0a38f2ece5309b632e6
+  The installer self-test script passed PowerShell syntax validation.
+  Clean installation, Explorer registration and uninstall are pending.
+  This machine already has a per-user Surface Evolver installation.
+
+Native validation
+  CLI smoke passed, with cube energy decreasing from 6 to 4.90465376266204.
+  Real-window evolve-drop (28/28) launched a fresh GUI and engine using
+  quoted .FE and .DMP arguments with spaces and Unicode. The source cube
+  loaded at energy 6. The snapshot restored energy 5.1390725291861266,
+  matching its saved energy within 1e-12 relative.
+  Real-window control-help (53/53, including two 51/51 child runs at
+  QT_SCALE_FACTOR 1.5 and 2) checked the tooltip name, the blue ring
+  charging and canceling, full details, short-click menus, F1 and Escape.
+  Serial regressions passed for evolve-start (13/13), startup (170/170),
+  workflow (66/66), workspace-navigation (180/180) and motion (46/46).
+  Agent-overlay passed 82/82 in the isolated run.
+  Parent evidence: build-route-audit/file-open-help-final/.
+  The staged GUI repeated evolve-drop (28/28), including both new launch
+  cases, using the bundled engine, Qt runtime and samples with a Windows-only
+  PATH and no EVOLVERPATH. Evidence: build-route-audit/file-open-help-staged/.
+
+First attempts
+  The off-desktop tooltip check initially required native popup visibility.
+  The corrected check asserts the exact tooltip text supplied to Qt.
+  The launch verifier first used an engine reference after a test relaunch.
+  Both launch cases passed after using the shell's current engine.
+  A parallel motion check saw the busy line from the preceding execution
+  at 1 ms. The serial rerun passed 46/46, showing the line after 320 ms.
+  Agent-overlay passed in the first batch and the isolated final run.
+  Two intervening runs failed only the OS cursor-position comparison.
+  The previous staged package stopped earlier on its transcript assertion.

@@ -191,7 +191,7 @@ const QList<FunctionInfo> &binaryFunctions();  // src/datafile.lex mathfunc2_key
 const QList<OperatorInfo> &operators();
 const QList<AttributeInfo> &attributes();
 const QList<SymbolInfo> &constants();
-const QList<SymbolInfo> &internalVariables();  // 21f: all 104 src/datafile.lex internal_variables
+const QList<SymbolInfo> &internalVariables();  // 21f: all src/datafile.lex internal_variables
 const SymbolInfo *findInternalVariable(const QString &name);   // any case, aliases included
 // 21f: why `name := value` is refused by the engine (empty when it is
 // accepted); `warning` receives a measured engine warning the assignment gives.

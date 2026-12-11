@@ -12,6 +12,7 @@
 #include "handoff.h"
 #include <QUndoStack>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
 #include <QMainWindow>
@@ -42,6 +43,7 @@ class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QListWidgetItem;
 class QMenu;
 class QPlainTextEdit;
 class QSpinBox;
@@ -149,6 +151,7 @@ public:
     QDockWidget *designDock=nullptr, *propertiesDock=nullptr;
     BrowserOverlay *browser = nullptr;
     QWidget *viewportCentre = nullptr;
+    QWidget *evolveStartPanel = nullptr;
     QDockWidget *designFluidDock = nullptr;
     QDockWidget *designMeshDock = nullptr;
     QDockWidget *designStudyDock = nullptr;
@@ -436,6 +439,7 @@ public:
     QString lastCheckpointManifest;
 protected:
     void closeEvent(QCloseEvent *) override;
+    bool eventFilter(QObject *,QEvent *) override;
 public:
     QDockWidget *modelDock, *inspectorDock, *consoleDock;
     QLineEdit *input;
@@ -746,6 +750,9 @@ public:
     bool exportGeometryFile(const QString &format,const QString &path);
     // The window's own picture of the viewport. This is a screenshot of what
     // the GUI drew, never engine state and never an engine command.
+    QImage captureViewportImage(QString &why);
+    void copyViewportImage();
+    void chooseViewportImagePath();
     bool saveViewportImage(const QString &path);
     // Every command this session actually sent, as a command file the plain
     // CLI runs with `-f`.
@@ -947,6 +954,8 @@ private:
         return control;
     }
     void buildWorkflow();
+    QWidget *buildEvolveStartPanel();
+    void refreshEvolveStartPanel();
     void buildActionMenus();
     QMap<QString,QAction *> registryActions;
     bool historyAtEnd() const;
@@ -958,7 +967,9 @@ private:
     QMenu *recentMenu=nullptr;
     QList<QAction *> modelActions;
     QAction *stopAction=nullptr,*forceAction=nullptr;
-    int historyPending=-1;
+    struct PendingHistoryRow { QListWidgetItem *item; QString timestamp; };
+    QList<PendingHistoryRow> historyPending;
+    QElapsedTimer historyRunTimer;
     bool stopRequest=false;
     QString lastSnapshotPath;
     bool closingEngine=false;
@@ -1037,6 +1048,10 @@ int verifyDesignSaveFollow(Shell &, Engine &, const QString &);
 int verifyDesignLayout(Shell &,Engine &,const QString &);
 int verifyVisualFixes(Shell &,Engine &,const QString &);
 int verifyDesignStart(Shell &,Engine &,const QString &);
+int verifyEvolveStart(Shell &,Engine &,const QString &);
+int verifyEvolveDrop(Shell &,Engine &,const QString &,const QString &model);
+int verifyViewportImage(Shell &,Engine &,const QString &);
+int verifyEvolveHistory(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
 int verifyFluidSweep(Shell &,Engine &,const QString &);

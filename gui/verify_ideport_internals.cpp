@@ -4,7 +4,7 @@
 // Expression builder and Program dock), a separate real engine and the plain
 // CLI (bin/evolver.exe -p1), on fe/cube.fe:
 //   1. the catalogs are the lexer's tables: every src/datafile.lex
-//      internal_variables name (104, aliases sharing their canonical token)
+//      internal_variables name (aliases sharing their canonical token)
 //      and every colornames name (22) with the integer src/extern.h gives it;
 //   2. each name imports alone as a typed internal variable or color
 //      constant, with its spelling kept;
@@ -148,7 +148,7 @@ int verifyIdePortInternals(Shell &shell,Engine &active,const QString &engineExec
         QStringList lexNames,catalog;
         for(const auto &r: ivRows) lexNames<<r.first;
         for(const auto &v: internalVariables()) catalog<<v.name;
-        check(ivRows.size()==104 && lexNames==catalog,
+        check(!ivRows.isEmpty() && lexNames==catalog,
               QString("the internal-variable catalog is src/datafile.lex internal_variables in order: %1 lexer rows, "
                       "%2 catalog rows").arg(ivRows.size()).arg(catalog.size()));
         // An alias shares its canonical variable's token; distinct canonical
@@ -218,9 +218,10 @@ int verifyIdePortInternals(Shell &shell,Engine &active,const QString &engineExec
                 if(!ok) bad<<spelled;
             }
         }
-        check(typed==104 && colorTyped==22 && bad.isEmpty(),
+        check(typed==ivRows.size() && colorTyped==colorRows.size() && bad.isEmpty(),
               QString("each name imports alone, in lower and upper case, as a typed node with its spelling kept: "
-                      "%1/104 internal variables, %2/22 colors%3").arg(typed).arg(colorTyped)
+                      "%1/%2 internal variables, %3/%4 colors%5").arg(typed).arg(ivRows.size())
+                  .arg(colorTyped).arg(colorRows.size())
                   .arg(bad.isEmpty()?QString():"; not typed: "+bad.join(' ')));
     }
 
@@ -288,10 +289,10 @@ int verifyIdePortInternals(Shell &shell,Engine &active,const QString &engineExec
                  <<(info?info->helpFile+"#"+info->helpAnchor:QString())<<'\n';
         }
         QStringList classText; for(auto it=classes.begin();it!=classes.end();++it) classText<<it.key()+" "+QString::number(it.value());
-        check(segment.contains("end") && agree==104,
+        check(segment.contains("end") && agree==ivRows.size(),
               QString("the CLI measures every internal variable (print, then name := name) and the catalog, the "
-                      "builder's read check and the Program dock's assignment check agree for %1/104 (%2)%3 "
-                      "(internal-variables.csv)").arg(agree).arg(classText.join(", "))
+                      "builder's read check and the Program dock's assignment check agree for %1/%2 (%3)%4 "
+                      "(internal-variables.csv)").arg(agree).arg(ivRows.size()).arg(classText.join(", "))
                   .arg(differ.isEmpty()?QString():"; differ: "+differ.join(", ")));
     }
 
@@ -415,7 +416,7 @@ int verifyIdePortInternals(Shell &shell,Engine &active,const QString &engineExec
         }
         const bool colorsTopic=manual.find("colors")!=nullptr;
         for(const auto &color: colors()) { ++entries; if(colorsTopic) ++reachable; else broken<<"color:"+color.name; }
-        check(entries==126 && reachable==126,
+        check(entries==ivRows.size()+colorRows.size() && reachable==entries,
               QString("the Editor's manual index has a topic for every internal variable and the colors section: "
                       "%1/%2 entries%3").arg(reachable).arg(entries)
                   .arg(broken.isEmpty()?QString():"; broken: "+broken.join(' ')));

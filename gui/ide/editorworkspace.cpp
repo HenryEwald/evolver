@@ -311,7 +311,8 @@ void EditorWorkspace::buildRibbon()
         for(const auto &item:group.items) {
             const QString id=QString("editor.")+item.id;
             auto a=menu->addAction(item.title); Theme::themed(a,item.icon);
-            connect(a,&QAction::triggered,this,[this,id] { ribbonAction(id); });
+            if(auto submenu=ribbonButtons.value(id)->menu()) a->setMenu(submenu);
+            else connect(a,&QAction::triggered,this,[this,id] { ribbonAction(id); });
         }
         // The menu copies each button's state when it opens.
         connect(menu,&QMenu::aboutToShow,this,[this,menu,group] {
@@ -324,7 +325,7 @@ void EditorWorkspace::buildRibbon()
         });
         folded->setMenu(menu); folded->hide();
         row->addWidget(folded);
-        ribbonViews.append({box,folded});
+        ribbonViews.append({box,folded,label});
         if(&group!=&ribbonGroups().last()) {
             auto line=new QFrame; line->setFrameShape(QFrame::VLine); line->setFrameShadow(QFrame::Plain);
             line->setEnabled(false); row->addWidget(line);
@@ -1333,8 +1334,13 @@ const ManualIndex &EditorWorkspace::manualIndex()
 // while the pointer is on it and closes 300 ms after the pointer leaves.
 void EditorWorkspace::relayoutRibbon()
 {
+    const bool compact=Responsive::shortWindow(window(),window()->height());
     QVector<int> expanded,folded;
-    for(const auto &v:ribbonViews) { expanded << v.expanded->sizeHint().width(); folded << v.folded->sizeHint().width(); }
+    for(const auto &v:ribbonViews) {
+        v.caption->setVisible(!compact);
+        expanded << v.expanded->sizeHint().width();
+        folded << v.folded->sizeHint().width();
+    }
     const QMargins m=ribbonWidget->contentsMargins();
     const int lines=int(ribbonViews.size()-1)*3;   // the 1 px separators and their spacing
     const QVector<bool> fold=Ribbon::collapse(expanded,folded,ribbonWidget->width()-m.left()-m.right()-4-lines);
@@ -1342,6 +1348,12 @@ void EditorWorkspace::relayoutRibbon()
         ribbonViews[i].expanded->setVisible(!fold[i]);
         ribbonViews[i].folded->setVisible(fold[i]);
     }
+}
+
+void EditorWorkspace::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    relayoutRibbon();
 }
 
 bool EditorWorkspace::eventFilter(QObject *watched,QEvent *event)

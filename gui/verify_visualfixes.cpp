@@ -24,6 +24,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QGroupBox>
 #include <QHeaderView>
 #include <QFormLayout>
 #include <QLabel>
@@ -87,6 +88,17 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     };
     [[maybe_unused]] auto noFormOverflow = [&](QScrollArea *scroll, const QString &name) {
         check(scroll && Responsive::overflow(scroll) == 0 && !scroll->horizontalScrollBar()->isVisible(), name + " has no form-level horizontal scroll");
+        if(scroll && Responsive::overflow(scroll)>0) {
+            auto page=scroll->widget();
+            log << "Overflow: page " << page->width() << ", viewport " << scroll->viewport()->width() << '\n';
+            for(auto child:page->findChildren<QWidget *>(QString(),Qt::FindDirectChildrenOnly))
+                if(child->minimumSizeHint().width()+page->layout()->contentsMargins().left()+
+                   page->layout()->contentsMargins().right()>scroll->viewport()->width()) {
+                    auto group=qobject_cast<QGroupBox *>(child);
+                    log << "  " << (group?group->title():child->objectName()) << " minimum "
+                        << child->minimumSizeHint().width() << '\n';
+                }
+        }
     };
     // QA-028: a form caption that fits LabelMax stays on one line.
     [[maybe_unused]] auto shortCaptionsOneLine = [&](QWidget *page, const QString &name) {

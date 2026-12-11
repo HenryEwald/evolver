@@ -1,0 +1,68 @@
+Evolve drag-and-drop opening, 2026-12-10
+
+Native build
+  Qt 6.8.3 and MinGW-w64 GCC 13.1.0. Built evolver-gui, evolver-mcp and
+  evolver-cadimport in build-route-audit. Used the TDM-GCC 10.3 engine and
+  CLI from build-route-audit-native. See build-route-audit/evolve-drop-build.log.
+  CLI smoke passed. Cube energy decreased from 6 to 4.90465376266204.
+
+Real window and engine
+  The first run passed 17/17. The exposed off-desktop Qt window used the
+  NVIDIA GeForce RTX 4080 SUPER. Qt drag enter, move and drop events went
+  through the window's hit testing over the first-run button and loaded
+  viewport. .fe and .dmp each opened at the startup prompt and at a ready
+  boundary. Files with uppercase suffixes and spaces in their paths worked.
+  Each successful drop produced one History row with the exact prompt
+  reply or load command. The evolved snapshot reopened within 1e-12 relative
+  energy at both boundaries. A busy drop preserved the engine's graphics
+  prompt, and unsupported drops left the startup prompt or the loaded
+  model and History intact. Design rejected a datafile drop.
+  Raw first run: build-route-audit/evolve-drop-first/evolve-drop/.
+
+Focused regressions, serial off-desktop windows, no retries
+  evolve-drop           PASS  17/17
+  workflow              PASS  66/66
+  evolve-start          PASS  12/12
+  files                 PASS  85/85
+  session-files         PASS  70/70
+  workspace-navigation  PASS 180/180
+  design-start          PASS  17/17
+  cad-import            PASS  83/83
+  viewport              PASS  62/62
+  navigation            PASS 142/142
+  actions               PASS  70/70
+  startup               PASS 170/170
+  bridge                PASS  48/48
+  evolve-history        PASS  14/14
+  viewport-image        PASS  21/21
+  about                 PASS  14/14
+  ide-session           FAIL  58/59, exit 1
+  ide-port-debugger     PASS  95/95
+  The sole failure is the older ide-session Where am I assertion, which
+  expects the button to be disabled. It was reproduced on the previous
+  packaged GUI with the same engine during History validation.
+  Summary: build-route-audit/evolve-drop-regressions.txt.
+  Raw output: build-route-audit/evolve-drop-regressions/.
+
+Windows candidate
+  Staged with packaging/windows/stage.ps1 and Inno Setup 6.7.3, including
+  CAD. windeployqt warned about optional shader DLLs. Staging completed.
+  build-route-audit/evolve-drop-package/SurfaceEvolver-2.70a-win64-setup.exe
+  ProductVersion 2.70a, FileVersion 2.70.0.0, 48,836,059 bytes.
+  Installer SHA-256:
+  b87bfe62f3e6d5c1df7ac0899adb444e880e166ebcfb32adb6e44cd6951728b6
+  GUI SHA-256:
+  a065f3467666bb222e13210cba9ee1f322c9d88946ba98bce41bbe574581a452
+  build.txt in the candidate directory records the inputs and hashes.
+  All 204 main and 28 CAD payload hashes matched, and the staged GUI, MCP,
+  engine, CLI and CAD helper matched their build-tree binaries. With
+  Windows-only PATH, no inherited EVOLVERPATH and a separate working
+  directory, the staged evolve-drop gate passed 17/17 and package passed
+  23/23. See build-route-audit/evolve-drop-runtime.log and the candidate's
+  runtime-evolve-drop/ and runtime-package/ directories.
+  selftest.ps1 exited 1 at the pre-existing per-user installation check,
+  before launching the installer. See installer-preflight/checks.txt in
+  that directory. Installed runtime, uninstall and the clean-machine
+  launch-through-reopen walkthrough remain pending.
+
+git diff --check passed.

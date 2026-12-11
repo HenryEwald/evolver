@@ -6,10 +6,11 @@ class Viewport;
 class QMenu;
 class QToolButton;
 class QAction;
+class Shell;
 class ViewportHud : public QWidget {
 public:
     explicit ViewportHud(Viewport *parent);
-    void populate(QMenu *view, QToolButton *section);
+    void populate(QMenu *view, QToolButton *section, Shell &shell);
     void sync(const ViewPresentation &, bool hasModel, int spaceDimension, bool sectionAvailable);
     void reposition();
     void setDesignCompact(bool);

@@ -1,6 +1,7 @@
 // Guided tutorials, overlay coach: the lesson map and the pill (see lessonmap.h).
 #include "tutorial/lessonmap.h"
 #include "tutorial/card.h"
+#include "tutorial/cardstyle.h"
 #include "tutorial/coach.h"
 
 #include <QApplication>
@@ -27,24 +28,12 @@
 
 namespace Tutorial {
 
+using namespace CardStyle;
+
 namespace {
-QString rgba(const QColor &c)
-{
-    return QString("rgba(%1,%2,%3,%4)").arg(c.red()).arg(c.green()).arg(c.blue()).arg(c.alpha());
-}
-QColor faded(QColor c, double a)
-{
-    c.setAlphaF(a);
-    return c;
-}
 QString sheetStyle(const char *name, int radius)
 {
-    const QPalette p = qApp->palette();
-    const QColor window = p.color(QPalette::Window);
-    const QColor back = window.lightness() < 128 ? window.darker(115) : window.lighter(103);
-    return QString("QFrame#%1 { background: %2; border: 1px solid %3; border-radius: %4px; }")
-        .arg(name, rgba(back), rgba(faded(p.color(QPalette::Highlight), 0.55)))
-        .arg(radius);
+    return frameRule(QString("QFrame#%1").arg(name), radius, 115);
 }
 } // namespace
 
@@ -198,22 +187,6 @@ namespace {
 QColor ringGreen()
 {
     return qApp->palette().color(QPalette::Window).lightness() < 128 ? QColor(0x3f, 0xb9, 0x50) : QColor(0x1a, 0x7f, 0x37);
-}
-
-QString mutedStyle()
-{
-    return QString("color: %1;").arg(rgba(faded(qApp->palette().color(QPalette::WindowText), 0.72)));
-}
-
-QLabel *caption(const QString &text)
-{
-    auto *l = new QLabel(text.toUpper());
-    QFont f = l->font();
-    f.setPointSizeF(f.pointSizeF() * 0.8);
-    f.setLetterSpacing(QFont::PercentageSpacing, 106);
-    l->setFont(f);
-    l->setStyleSheet(mutedStyle());
-    return l;
 }
 
 QLabel *figure(const char *name, double scale, bool bold)

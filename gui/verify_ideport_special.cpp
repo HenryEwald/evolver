@@ -149,7 +149,7 @@ int verifyIdePortSpecial(Shell &shell,Engine &active,const QString &engineExecut
         const auto userfunc=QString::fromLatin1(readPath("src/userfunc.c"));
         // The lexer's rows for these tokens, in any keyword table.
         static const QRegularExpression row("\\{\\s*\"([a-z_]+)\"\\s*,\\s*((MATRIX_[A-Z]+|DOT|SIZEOF|IS_DEFINED|"
-                                            "VALID_[A-Z]+)_)\\s*\\}");
+                                            "VALID_[A-Z]+)_TOK)\\s*\\}");
         QMap<QString,QString> lexer;
         for(auto it=row.globalMatch(lex);it.hasNext();) { const auto m=it.next(); lexer.insert(m.captured(1),m.captured(2)); }
         QMap<QString,QString> catalog;
@@ -160,7 +160,7 @@ int verifyIdePortSpecial(Shell &shell,Engine &active,const QString &engineExecut
         }
         QStringList lexText; for(auto it=lexer.begin();it!=lexer.end();++it) lexText<<it.key()+"="+it.value();
         check(lexer==catalog && catalog.size()==9 && declared,
-              "the special-function catalog is the lexer's rows for these tokens, each declared by src/command.yac (%token, or %left for DOT_): "+
+              "the special-function catalog is the lexer's rows for these tokens, each declared by src/command.yac (%token, or %left for DOT_TOK): "+
               lexText.join(", ")+(undeclared.isEmpty()?QString():"; undeclared: "+undeclared.join(' ')));
         // src/userfunc.c: REAL (*userfunc[])(REAL*) = {usr1,usr_poly};
         const auto table=QRegularExpression("REAL \\(\\*userfunc\\[\\]\\)\\(REAL\\*\\) = \\{([^}]*)\\}").match(userfunc);

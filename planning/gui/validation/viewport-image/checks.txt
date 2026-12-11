@@ -1,0 +1,65 @@
+Copy viewport image and save feedback, 2026-12-10
+
+Native Windows build
+  Qt 6.8.3 and MinGW-w64 GCC 13.1.0, build-route-audit. Built evolver-gui,
+  evolver-mcp and evolver-cadimport. Used the existing TDM-GCC 10.3 engine
+  and CLI from build-route-audit-native.
+  Build and verification-only rebuild logs: build-route-audit/viewport-image-build.log
+  and build-route-audit/viewport-image-rebuild.log.
+
+Real-window checks, off desktop, serial, no retries
+  viewport-image       PASS  21/21    exit 0
+  files                PASS  85/85    exit 0
+  session-files        PASS  70/70    exit 0
+  model-tree           PASS  61/61    exit 0
+  viewport             PASS  62/62    exit 0
+  presentation         PASS  1165/1165 exit 0
+  navigation           PASS  142/142  exit 0
+  control-help         PASS  49/49    exit 0
+  control-ledger       PASS  38/38    exit 0
+  research-ui          PASS  27/27    exit 0
+  evolve-start         PASS  12/12    exit 0
+  about                PASS  14/14    exit 0
+  Results: build-route-audit/vimg-regressions.txt and vimg-regressions/.
+  CLI smoke passed with final cube energy 4.90465376266204 from 6.
+
+Viewport image evidence
+  Windows Qt window on the NVIDIA GeForce RTX 4080 SUPER with cube.fe
+  loaded. View and the empty-space context menu populated the Windows
+  clipboard with a DIB matching the viewport. The decoded RGB pixels
+  matched the framebuffer. View and Files wrote matching 1254 x 903 PNGs.
+  Both copy and both save controls showed a success notice and status
+  text. A Windows clipboard held open on a second thread produced a copy
+  failure. Removing the picked destination directory before the write
+  produced a save failure with the chosen path and the Windows error.
+  Escape from either picker posted no new feedback and wrote no file.
+  There were no engine frames, state revision changes or History entries.
+  Retained compact results and raw PNGs under build-route-audit/vimg-second/
+  and build-route-audit/vimg-regressions/.
+  Initial gate (vimg-first/) left notices disabled under verification and
+  saved using the suggested name during picker automation. The first run
+  was stopped in the second picker. Enabling the notice overlay and
+  entering the full path into the filename field fixed the gate.
+  Save automation drives the Qt widget picker used by verification.
+  The Windows-native picker chrome used in ordinary launches is unverified.
+
+Windows package
+  Staged with packaging/windows/stage.ps1, including the optional CAD
+  payload, using Inno Setup 6.7.3. The deploy tool emitted its optional
+  DirectX shader DLL warning and staging completed successfully.
+  Installer: build-route-audit/viewport-image-package/SurfaceEvolver-2.70a-win64-setup.exe
+  ProductVersion 2.70a, FileVersion 2.70.0.0.
+  Installer SHA-256:
+  f2dbdb10b9f63c2c3c780a62bba70ff8e166c826b651bb9f84b99ef274a72e7a
+  Tested and staged GUI SHA-256:
+  8e82da6e78a43a9fe22f2f0f4773cc0ff682d25fe99e109af73cfd66fd510c10
+  All 204 main and 28 CAD SHA-256 entries matched. The staged GUI, MCP,
+  engine and CLI hashes matched their build-tree binaries.
+  With Windows-only PATH, no inherited EVOLVERPATH and a separate writable
+  working directory, staged viewport-image passed 21/21 and package passed
+  23/23. Raw runtime evidence is in the package's runtime-* directories.
+  The per-user installation already present on this host prevents the
+  installer self-test. Install/uninstall, the installed CAD component and
+  clean-machine validation remain pending.
+
+git diff --check passed.

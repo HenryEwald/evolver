@@ -1,12 +1,10 @@
-STL to mesh
-
 Evolver run faster/slower based on how units were non-dimensionalized: E = 10^6 (unstable), E = 1 (fast), E = 10^-6 (slow)
 Add tools for dimensionalized equations and optimizing around non-dimensionalization
 
 Add ways to visualize acceleration direction (such as gravity)
 
-Add the ability to ask a connected agent questions about a tutorial for live feedback; also extend this to a variety of live code help features in the ide; 
-live chat with a connected agent allowing it to control the interface and highlight sections (like the tutorial with all utilities) in real time, e.g. typing "help me understand the setup of this file" would cause the agent to highlight sections of an ide file and explain their use, typing "create a new vane with [dimensions] in the design editor" would cause the agent to control the screen to insert the new vane in the existing tank
-add a tutorial creator in the gui itself, that is intuitive and allows you to click fields or buttons in a easy manner to create tutorials
+Add a way to double click .fe and .dmp files to open them in the gui
+
+Hovering over a section flashes the hover text before the full one for an instant. Just have the name on hover, and make holding right click pull up the full details page (there should be a blue circle indicator that charges up as you hold)
 
 Issues:

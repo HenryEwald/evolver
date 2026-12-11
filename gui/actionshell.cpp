@@ -367,7 +367,8 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     }
     // 21ax: a Debug prompt answer goes out only while the engine asks at a
     // breakpoint's Debug prompt; anywhere else it would mean something else.
-    if(action.id=="debug.step" || action.id=="debug.continue" || action.id=="debug.abort") {
+    if(action.id=="debug.step" || action.id=="debug.continue" || action.id=="debug.abort" ||
+       action.id=="debug.whereami") {
         if(!engine || engine->inputContext().isEmpty() || !engine->promptFor().startsWith("Debug")) {
             transcript->appendPlainText("["+action.title+" not sent: the engine is not stopped at a breakpoint's Debug prompt]");
             return false;

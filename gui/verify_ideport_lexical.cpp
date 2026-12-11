@@ -212,14 +212,13 @@ int verifyIdePortLexical(Shell &shell,Engine &active,const QString &engineExecut
         const auto semicolonFile=evidence("in/semicolon.fe");
         writePath(semicolonFile,semicolon);
         const auto guarded=SourceDocument::importRoot(semicolon,semicolonFile);
-        const auto engineSemicolon=cli(semicolonFile,{"printf \"21c v2 %g %g %g\\n\", vertex[2].x, vertex[2].y, "
-                                                      "vertex[2].z"});
+        QByteArray engineSemicolon;
+        cli(semicolonFile,{},&engineSemicolon);
         log<<"semicolon: importer "<<(guarded.diagnostics().isEmpty()?QString("valid"):guarded.diagnostics().first().message)
-           <<"; CLI "<<engineSemicolon.join(" | ")<<'\n';
-        check(!guarded.currentTextValid() && engineSemicolon==QStringList{"21c v2 1 0 0"},
-              "lexical: `2  1.0; 0.0; 0.25` is not imported as three coordinates: the engine reads vertex 2 as "
-              "(1, 0, 0), not the (1, 0, 0.25) the manual's `semicolons are whitespace` suggests, so the importer "
-              "refuses it rather than guess");
+           <<"; CLI errors "<<engineSemicolon.count("DATAFILE ERROR 2105")<<'\n';
+        check(!guarded.currentTextValid() && engineSemicolon.contains("DATAFILE ERROR 2105: Unexpected token: ;") &&
+              engineSemicolon.contains("ERROR 1325: Invalid datafile"),
+              "lexical: both the importer and the 2.70a CLI reject semicolons between vertex coordinates");
     }
 
     // ---- 2. the sample corpus -------------------------------------------------------------

@@ -2,7 +2,7 @@
 #
 # Copy the installer and this script to the test machine and run, in Windows
 # PowerShell (no administrator rights needed):
-#   powershell -ExecutionPolicy Bypass -File selftest.ps1 -Installer .\SurfaceEvolver-2.30c-win64-setup.exe
+#   powershell -ExecutionPolicy Bypass -File selftest.ps1 -Installer .\SurfaceEvolver-2.70a-win64-setup.exe
 # The script records the machine, installs per user into a directory whose
 # name has spaces and non-ASCII characters, checks the installed files
 # against MANIFEST.sha256, runs the installed GUI's package self-test
@@ -110,6 +110,19 @@ Check ($listed -gt 100 -and $bad -eq 0) "all $listed manifest files are installe
 Check (Test-Path -LiteralPath $uninstallKey) 'the uninstall entry is registered for the current user'
 Check (Test-Path -LiteralPath (Join-Path $startMenu 'Surface Evolver.lnk')) 'the Start menu shortcut exists'
 
+$classes='HKCU:\Software\Classes'
+$associations=@{ '.fe'='SurfaceEvolver.Datafile'; '.dmp'='SurfaceEvolver.Snapshot' }
+$application=Get-Item -LiteralPath "$classes\Applications\evolver-gui.exe" -ErrorAction SilentlyContinue
+Check ($application -and $application.GetValue('FriendlyAppName') -eq 'Surface Evolver') 'the Open with app is named Surface Evolver'
+foreach($extension in $associations.Keys) {
+    $progId=$associations[$extension]
+    $handlers=Get-Item -LiteralPath "$classes\$extension\OpenWithProgids" -ErrorAction SilentlyContinue
+    $command=Get-Item -LiteralPath "$classes\$progId\shell\open\command" -ErrorAction SilentlyContinue
+    $expected='"'+(Join-Path $InstallDir 'evolver-gui.exe')+'" "%1"'
+    Check ($handlers -and $handlers.GetValueNames() -contains $progId -and
+           $command -and $command.GetValue('') -eq $expected) "Explorer can open $extension with the installed GUI and a quoted filename"
+}
+
 # ---- the installed GUI ------------------------------------------------------
 $guiOut=Join-Path $Out 'gui'
 $argv=@()
@@ -167,6 +180,13 @@ if(Test-Path -LiteralPath $uninstaller) {
 } else { Check $false 'the uninstaller is installed' }
 Check (-not (Test-Path -LiteralPath $InstallDir)) 'the install directory is removed'
 Check (-not (Test-Path -LiteralPath $uninstallKey)) 'the uninstall entry is removed'
+foreach($extension in $associations.Keys) {
+    $progId=$associations[$extension]
+    $handlers=Get-Item -LiteralPath "$classes\$extension\OpenWithProgids" -ErrorAction SilentlyContinue
+    Check ((-not (Test-Path -LiteralPath "$classes\$progId")) -and
+           (-not $handlers -or $handlers.GetValueNames() -notcontains $progId)) "the registration for $extension is removed"
+}
+Check (-not (Test-Path -LiteralPath "$classes\Applications\evolver-gui.exe")) 'the Open with app registration is removed'
 if($priorMenuFiles.Count -eq 0) {
     Check (-not (Test-Path -LiteralPath $startMenu)) 'the Start menu folder is removed'
 } else {

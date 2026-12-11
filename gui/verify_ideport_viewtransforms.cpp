@@ -339,44 +339,43 @@ int verifyIdePortViewTransforms(Shell &shell,Engine &active,const QString &engin
     if(ed) ed->setModified(false);
 
     // ---- 4. double_axial_point ----------------------------------------------------------
-    const auto twointor=readFile("fe/twointor.fe");
+    const auto axialFixture=readFile("gui/tests/data/axial-edge.fe");
     const QByteArray axialProbe="printf \"V21T2A %d %d END\\n\", vertex[1].axial_point, vertex[2].axial_point\n";
-    QByteArray dap=twointor,ap=twointor;
-    dap.replace("1  0.50 0.00 0.75","1  0.50 0.00 0.75 double_axial_point fixed");
-    ap.replace("1  0.50 0.00 0.75","1  0.50 0.00 0.75 axial_point fixed");
+    QByteArray dap=axialFixture,ap=axialFixture;
+    dap.replace("1 0 0 0 fixed","1 0 0 0 double_axial_point fixed");
+    ap.replace("1 0 0 0 fixed","1 0 0 0 axial_point fixed");
     const auto dapRun=native("double-axial-point",dap,axialProbe);
     const auto apRun=native("axial-point",ap,axialProbe);
-    log<<"double_axial_point: "<<(dapRun.out.contains("WARNING 2105: Unexpected token: double_axial_point")?
-                                  "WARNING 2105: Unexpected token: double_axial_point":"no 2105")
+    const auto unknownFlag="DATAFILE ERROR 2105: Unexpected token: double_axial_point";
+    log<<"double_axial_point: "<<(dapRun.out.contains(unknownFlag)?unknownFlag:"no 2105")
        <<"; vertex[1].axial_point vertex[2].axial_point = "<<printed(dapRun.out,"V21T2A")<<'\n'
        <<"axial_point: vertex[1].axial_point vertex[2].axial_point = "<<printed(apRun.out,"V21T2A")<<'\n';
     const auto lex=QString::fromLatin1(readFile("src/datafile.lex"));
-    check(!lex.contains("double_axial_point") && lex.contains("{\"axial_point\",AXIAL_POINT_}") &&
+    check(!lex.contains("double_axial_point") && lex.contains("{\"axial_point\",AXIAL_POINT_TOK}") &&
           readFile("doc/model.htm").contains("double_axial_point"),
           "doc/model.htm names double_axial_point; src/datafile.lex has only axial_point");
-    check(dapRun.out.contains("WARNING 2105: Unexpected token: double_axial_point") &&
-          printed(dapRun.out,"V21T2A")=="0 0" && printed(apRun.out,"V21T2A")=="1 0" &&
-          !apRun.out.contains("WARNING 2105"),
-          "measured: the engine skips double_axial_point with warning 2105 and the vertex has no axial flag; "
-          "axial_point loads with the flag set");
+    check(dapRun.out.contains(unknownFlag) && dapRun.out.contains("ERROR 1325: Invalid datafile") &&
+          printed(dapRun.out,"V21T2A").isEmpty() && printed(apRun.out,"V21T2A")=="1 0" &&
+          !apRun.out.contains("DATAFILE ERROR"),
+          "the 2.70a CLI rejects double_axial_point and loads axial_point with the flag set");
     const auto dapImport=SourceDocument::importRoot(dap,"double-axial-point.fe");
     const auto &dv=dapImport.document().vertices.value(0);
     bool guided=false;
     for(const auto &region:dapImport.opaqueRegions())
-        guided|=region.coverageId=="data.symmetry" && region.label.contains("warning 2105") &&
+        guided|=region.coverageId=="data.symmetry" && region.label.contains("error 2105") &&
                 region.label.contains("Use axial_point") &&
                 dap.mid(region.source.byteBegin,region.source.byteEnd-region.source.byteBegin)=="double_axial_point";
     check(dapImport.currentTextValid() && dapImport.opaqueRegions().size()==1 && guided &&
           !dv.properties.axialPoint && dv.properties.fixed,
-          "the importer reads double_axial_point as the engine does: the word alone is kept source with the 2105 "
+          "the importer preserves double_axial_point with the 2105 "
           "guidance to use axial_point, and the rest of the line (fixed) is read");
     {
         EditorDocument vertexDoc;
-        vertexDoc.openSource(twointor,"twointor.fe",nullptr);
+        vertexDoc.openSource(axialFixture,"axial-edge.fe",nullptr);
         vertexDoc.setSelection({{vertexDoc.model().vertices.value(0).authorId},{},{},{}});
         why.clear();
         const bool refused=!vertexDoc.setElementFlag("double_axial_point",true,&why) &&
-            why.contains("warning 2105") && why.contains("Use axial_point");
+            why.contains("error 2105") && why.contains("Use axial_point");
         log<<"double_axial_point flag refusal: "<<why<<'\n';
         why.clear();
         const bool accepted=vertexDoc.setElementFlag("axial_point",true,&why) &&

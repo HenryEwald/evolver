@@ -15,6 +15,17 @@ namespace Mcp {
 static ToolResult failure(const QString &error) { return {{{"error",error}},error,{},true}; }
 static QString tail(const QString &text)
 { auto lines=text.split('\n'); if(!lines.isEmpty() && lines.last().isEmpty()) lines.removeLast(); return lines.mid(qMax<qsizetype>(0,lines.size()-40)).join('\n'); }
+// Clients may show only the text of an error result, so a failure names its
+// cause there: the workspace error, else the engine's last stderr line.
+static QString failureSummary(const CommandOutcome &outcome)
+{
+    QString why=outcome.error.trimmed();
+    if(why.isEmpty()) {
+        const auto lines=outcome.stderrText.split('\n');
+        for(auto i=lines.size()-1; i>=0 && why.isEmpty(); --i) why=lines[i].trimmed();
+    }
+    return "Command "+(outcome.outcome.isEmpty()?QString("failed"):outcome.outcome)+(why.isEmpty()?QString():": "+why.left(500));
+}
 static QJsonObject link(const QString &file,const QString &mime)
 { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(file).toString()},{"name",QFileInfo(file).fileName()},{"mimeType",mime}}; }
 void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QString &command,ToolContext ctx,ToolReply reply,double timeout,const QString &usageTool)
@@ -40,8 +51,10 @@ void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QStrin
         pending->done=true; if(watch) { watch->stop(); watch->deleteLater(); }
         if(!owner) return;
         if(pending->timedOut) { outcome.ok=false; outcome.outcome="timeout"; outcome.error="Command timed out"; }
-        owner->record(id,{{"command",command.left(4096)},{"truncated",command.size()>4096},{"origin",origin},{"outcome",outcome.outcome},{"ok",outcome.ok},
-            {"revision",QString::number(outcome.revision)},{"time",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}});
+        QJsonObject row{{"command",command.left(4096)},{"truncated",command.size()>4096},{"origin",origin},{"outcome",outcome.outcome},{"ok",outcome.ok},
+            {"revision",QString::number(outcome.revision)},{"time",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}};
+        if(!outcome.ok) row["error"]=failureSummary(outcome);
+        owner->record(id,row);
         QString why; const QString file=w?w->transcriptPath():QString(); QJsonArray content;
         if(!file.isEmpty() && owner->policy.canRead(file,&why)) content.append(link(file,"text/plain"));
         QJsonObject result{{"ok",outcome.ok},{"outcome",outcome.outcome},{"stdout_tail",tail(outcome.stdoutText)},{"stderr_tail",tail(outcome.stderrText)},
@@ -52,7 +65,7 @@ void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QStrin
             owner->usageRecorded=true; owner->charge(usageTool,id,pending->clock.nsecsElapsed()/1e9);
             if(!owner->usageRecorded) result["usage_recorded"]=false;
         }
-        reply({result,outcome.ok?"Command completed":"Command "+outcome.outcome,content,!outcome.ok});
+        reply({result,outcome.ok?"Command completed":failureSummary(outcome),content,!outcome.ok});
     };
     QObject::connect(watch.data(),&QTimer::timeout,&sessions,[owner,w,pending,ctx,id,timeout,complete] {
         if(pending->done) return;
@@ -122,7 +135,7 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
 {
     registerInteractionTools(tools);
     const auto session=prop("string","Session id"); ToolSpec s; s.toolset="core"; s.outputSchema={{"type","object"}};
-    s.name="engine_command"; s.title="Run command"; s.description="Run console text in the named engine session."; s.destructive=true;
+    s.name="engine_command"; s.title="Run command"; s.description="Run console text in the named engine session. Hessian commands fail on gap energy (CONVEX constraints); see evolver://guide/research for the workaround."; s.destructive=true;
     const QJsonObject nullableString{{"type",QJsonArray{"string","null"}}};
     s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},
         {"transcript",nullableString},{"revision",prop("string",{})},{"error",prop("string",{})},{"usage_recorded",prop("boolean",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});

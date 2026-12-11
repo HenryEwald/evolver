@@ -1,6 +1,6 @@
 ; Phase 23: the Windows installer for the Surface Evolver desktop GUI.
 ; Built by stage.ps1 with Inno Setup 6.7.3, which passes /DStage=<staged
-; install tree>, /DOutputDir=<directory> and /DAppVersion=<version>.
+; install tree>, /DOutputDir=<directory>, and the versions derived from VERSION.
 ; The staged tree is installed as is; it holds the GUI, the engine, the
 ; command-line program, the samples (fe), the manual (doc) and licenses.
 
@@ -14,7 +14,10 @@
   #define OutputDir "."
 #endif
 #ifndef AppVersion
-  #define AppVersion "2.30c"
+  #error Build with stage.ps1 to set AppVersion from VERSION
+#endif
+#ifndef AppFileVersion
+  #error Build with stage.ps1 to set AppFileVersion from VERSION
 #endif
 
 [Setup]
@@ -24,7 +27,8 @@ AppVersion={#AppVersion}
 AppVerName=Surface Evolver {#AppVersion}
 AppPublisher=Surface Evolver desktop GUI project
 AppComments=Kenneth A. Brakke's Surface Evolver with a native Windows desktop GUI
-VersionInfoVersion=2.30.0.0
+VersionInfoVersion={#AppFileVersion}
+VersionInfoProductTextVersion={#AppVersion}
 ; A per-user install needs no administrator rights; the dialog lets an
 ; administrator install for all users instead (Program Files).
 PrivilegesRequired=lowest
@@ -47,6 +51,7 @@ InfoBeforeFile={#Stage}\licenses\NOTICES.txt
 ; The GUI and its engine must not be running while files are replaced.
 CloseApplications=yes
 RestartApplications=no
+ChangesAssociations=yes
 
 #ifdef CadStage
 ; D-259: the optional STEP and IGES helper with OpenCASCADE (LGPL-2.1 with
@@ -76,6 +81,26 @@ Name: "{autoprograms}\Surface Evolver\Surface Evolver command line"; Filename: "
 Name: "{autoprograms}\Surface Evolver\Surface Evolver manual"; Filename: "{app}\doc\index.htm"
 Name: "{autoprograms}\Surface Evolver\Uninstall Surface Evolver"; Filename: "{uninstallexe}"
 
+[Registry]
+; Register both formats in Open with. Inherit existing defaults (especially
+; for .dmp, which can also refer to Windows crash dumps).
+Root: HKA; Subkey: "Software\Classes\.fe\OpenWithProgids"; ValueType: string; ValueName: "SurfaceEvolver.Datafile"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.dmp\OpenWithProgids"; ValueType: string; ValueName: "SurfaceEvolver.Snapshot"; Flags: uninsdeletevalue uninsdeletekeyifempty
+; On uninstall the ProgIDs are removed. Explorer ignores unregistered
+; ProgIDs, and leaving the extension values alone preserves newer defaults.
+Root: HKA; Subkey: "Software\Classes\.fe"; ValueType: string; ValueData: "SurfaceEvolver.Datafile"; Flags: createvalueifdoesntexist; Check: UnassignedExtension('.fe')
+Root: HKA; Subkey: "Software\Classes\.dmp"; ValueType: string; ValueData: "SurfaceEvolver.Snapshot"; Flags: createvalueifdoesntexist; Check: UnassignedExtension('.dmp')
+Root: HKA; Subkey: "Software\Classes\SurfaceEvolver.Datafile"; ValueType: string; ValueData: "Surface Evolver datafile"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SurfaceEvolver.Datafile\DefaultIcon"; ValueType: string; ValueData: "{app}\evolver-gui.exe,0"
+Root: HKA; Subkey: "Software\Classes\SurfaceEvolver.Datafile\shell\open\command"; ValueType: string; ValueData: """{app}\evolver-gui.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\SurfaceEvolver.Snapshot"; ValueType: string; ValueData: "Surface Evolver snapshot"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SurfaceEvolver.Snapshot\DefaultIcon"; ValueType: string; ValueData: "{app}\evolver-gui.exe,0"
+Root: HKA; Subkey: "Software\Classes\SurfaceEvolver.Snapshot\shell\open\command"; ValueType: string; ValueData: """{app}\evolver-gui.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\evolver-gui.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Surface Evolver"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\evolver-gui.exe\SupportedTypes"; ValueType: string; ValueName: ".fe"
+Root: HKA; Subkey: "Software\Classes\Applications\evolver-gui.exe\SupportedTypes"; ValueType: string; ValueName: ".dmp"
+Root: HKA; Subkey: "Software\Classes\Applications\evolver-gui.exe\shell\open\command"; ValueType: string; ValueData: """{app}\evolver-gui.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\evolver-gui.exe"; Description: "Start Surface Evolver"; Flags: nowait postinstall skipifsilent
 
@@ -83,3 +108,11 @@ Filename: "{app}\evolver-gui.exe"; Description: "Start Surface Evolver"; Flags: 
 ; Only the install directory itself; the user's working directory
 ; (Documents\Surface Evolver) and saved files are never removed.
 Type: dirifempty; Name: "{app}"
+
+[Code]
+function UnassignedExtension(Extension: String): Boolean;
+var
+  Existing: String;
+begin
+  Result := not RegQueryStringValue(HKCR, Extension, '', Existing) or (Existing = '');
+end;

@@ -1,0 +1,91 @@
+Archived GUI route failures, 2026-12-09
+
+Sources
+  tutorial-practice/regressions-native.txt records 36 failures in 140
+  routes. The current fix ledger records shorter reproductions for the
+  December Editor and latency work. Earlier phase evidence lives at
+  257c2a93 under planning/gui/validation.
+
+Windows baseline and repaired checks
+  Qt 6.8.3 / MinGW-w64 13.1.0, native off-desktop windows. Baseline GUI and
+  engine from bin/. Candidate GUI and TDM-GCC 10.3 engine built in
+  build-route-audit and build-route-audit-native. Raw runs are under
+  build-route-audit-baseline and build-route-audit (candidate1,
+  candidate2, final-routes and the long-output run).
+
+  ide-editor                 81/82 -> 82/82
+    History and the borrowed Console fit at 911x512. The Editor ribbon
+    drops its group captions on short windows using the compact threshold.
+  ide-math                   60/62 -> 62/62
+    The folded View group opens the same Math menu as the full ribbon.
+    The fixture check compares text and round-tripped original encoding.
+  visual-fixes             509/511 -> 511/511
+    At 300 px both Advanced Analysis and Display fit without sideways
+    scrolling. The overflowing fixed grids now use responsive form rows.
+  files                      80/85 -> 85/85 (deep route output)
+    OOGL, binary OFF and Softimage success fixtures use short temporary
+    paths. All three read back their actual formats. The Softimage
+    overlength refusal still passes.
+  ide-port-file-commands     25/27 -> 28/28
+    Checks the 2.70a error codes for numeric load, addload and dump.
+    Canonical and handwritten backquoted assignments produce the expected
+    array and scalar values and run the following block command once.
+  ide-port-internals         15/18 -> 18/18
+    The catalog, lexer order, expression parser, assignment importer and
+    CLI mutability agree for all 114 names. Manual targets resolve.
+  ide-port-aliases           58/59 -> 59/59
+    Recognizes the distinct lexer tokens accepted by read_parameter.
+  ide-port-torus-display     47/48 -> 48/48
+  ide-port-metric-view       38/39 -> 39/39
+  ide-port-special           19/20 -> 20/20
+    All three check the current grammar or lexer token names and retain
+    their live-engine checks.
+  ide-port-lexical           51/52 -> 52/52
+  ide-port-macros            39/40 -> 40/40
+    The tests now require the 2.70a CLI's actual datafile refusals.
+  ide-port-periodic          67/68 archived -> 68/68
+  ide-port-view-transforms   24/26 -> 26/26
+    The axial fixture satisfies edge orientation. It checks both a loaded
+    axial flag and the unsupported spelling's datafile error.
+  ide-port-debugger          89/92 -> 95/95
+    Where am I is available in the 2.70a Debug prompt (D-262). The active
+    engine and an independently typed engine stay paused and report the
+    same call stack as the fresh CLI. The first candidate exposed differing
+    stdin line numbers, which now normalize in both stack and abort output.
+  ide-port-transform-definitions 18/19 -> 19/19
+    The route checks the predicate as the 2.70a dump emits it, including
+    its removal after the display command clears it.
+
+Related regressions and remaining scope
+  The audit passed 27 distinct selected candidate routes. The final
+  focused rerun passed all 11 routes, including bridge 48/48.
+  analysis 42/42, display 81/81, display-entry 91/91, ide-port-chrome
+  158/158, live-geometry 32/32, output-settings 198/198 and selection
+  90/90. The runner now schedules selection serially (FIX-003).
+  A follow-up run passed ide-binding-latency 1/1, usability 69/69 across
+  its three scale factors, and workflow 66/66.
+  actions, automation, agent and critical-point passed on the baseline.
+  The intermittent idle dispatch from FIX-007 did not recur on that run.
+  The wider archive still contains open failures. Fresh baseline runs
+  reproduce ide-port-integrands, ide-port-element-values, ide-port-arrays,
+  ide-port-selectors and ide-port-element-ops. Other archived failures
+  were outside the selected reruns, including the long physics routes.
+
+Build and bridge checks
+  GUI CTest passed gui-unit in 314 s (393 suites, 11,751 checks).
+  CLI smoke output matched before and after, including the cube energy
+  6 -> 4.90465376266204. Protocol CTest passed both codec and adversarial
+  groups. The real-engine integration harness exited 0 with 59 PASS lines.
+  The coverage generator failed on the same 22 old source-only tally rows
+  when run from HEAD and with the changed CSVs. Generated reports were
+  discarded. The CSV edits record current behavior.
+
+Windows package
+  build-package-route-audit/SurfaceEvolver-2.70a-win64-setup.exe
+  SHA-256 039a7ccb2950546a81980bd589962a538a5b143a7e41e26099fd3337a8353088
+  Recomputed SHA-256 for all 204 main-stage and 28 CAD-stage manifest
+  entries. Both staged runtime gates passed using Windows-only PATH with
+  EVOLVERPATH unset (23/23 without CAD, 25/25 with CAD). The initial launch
+  used different GUI and engine working directories. Running from the
+  audit working directory exercised the normal launcher path and resolved
+  that check. The installer was built locally and was not run.

@@ -13,13 +13,13 @@
 #include "tutorial/player.h"
 #include "tutorial/runprogress.h"
 #include <QAction>
-#include <QElapsedTimer>
 #include <QRegularExpression>
 #include <QTimer>
 #include <QAbstractScrollArea>
 #include <QDockWidget>
 #include <QJsonObject>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QStatusBar>
@@ -39,9 +39,7 @@ public:
     }
     Tutorial::Pill *pill=nullptr;
     QTimer timer;
-    QElapsedTimer since;
     Tutorial::RunProgress progress;
-    QString command;
 };
 
 QFrame *Shell::runPillWidget() const
@@ -55,26 +53,27 @@ void Shell::refreshRunPill()
     auto &r=*runPill;
     const bool live=engine && !engine->failed && !engine->finished;
     const bool working=live && engine->busy() && engine->inputContext().isEmpty();
-    if(!working) {
-        r.since.invalidate(); r.timer.stop();
+    if(!working || !historyRunTimer.isValid()) {
+        r.timer.stop();
         r.pill->setDetail(std::nullopt); r.pill->setExpanded(false); r.pill->hide();
         return;
     }
-    if(!r.since.isValid()) {
-        r.since.start(); r.progress.reset();
-        r.command=historyRecords.isEmpty()?QString():historyRecords.last().command;
+    if(!r.timer.isActive()) {
+        r.progress.reset();
         r.timer.start();
     }
+    const auto elapsed=historyRunTimer.elapsed();
     // Shown after 600 ms, like the lesson's pill (D-251), and never beside it.
-    if(!Feedback::overlaysEnabled() || (tutorial && tutorial->showsOwnPill()) || r.since.elapsed()<600) {
+    if(!Feedback::overlaysEnabled() || (tutorial && tutorial->showsOwnPill()) || elapsed<600) {
         r.pill->hide();
         return;
     }
-    r.progress.sample(r.since.elapsed(),engine->liveProgressFrames,engine->liveProgress);
-    const QString word=r.command.trimmed().section(QRegularExpression("[\\s;(]"),0,0);
-    r.pill->setDetail(Tutorial::Pill::detailFor(r.progress,r.command));
+    r.progress.sample(elapsed,engine->liveProgressFrames,engine->liveProgress);
+    const auto command=historyPending.isEmpty()?QString():historyPending.first().item->data(Qt::UserRole).toString();
+    const QString word=command.trimmed().section(QRegularExpression("[\\s;(]"),0,0);
+    r.pill->setDetail(Tutorial::Pill::detailFor(r.progress,command));
     r.pill->present(QString("Running %1 · %2").arg(word.isEmpty()?QString("command"):word,
-                    Tutorial::clockText(r.since.elapsed()/1000)),"Stop",true);
+                    Tutorial::clockText(elapsed/1000)),"Stop",true);
 }
 
 void Shell::statusLine(const QString &text,int timeout)
@@ -85,8 +84,9 @@ void Shell::statusLine(const QString &text,int timeout)
 void Shell::notify(const QString &text,int timeout,int kind,const QString &action,std::function<void()> run)
 {
     // The status bar keeps the message as before, so currentMessage() and
-    // its timeout are unchanged for every caller and route.
-    statusBar()->showMessage(text,timeout);
+    // its timeout are unchanged for every caller and route. A notice's detail
+    // lines (after a newline) stay in the card; the status bar shows the headline.
+    statusBar()->showMessage(text.section('\n',0,0),timeout);
     if(text.isEmpty()) return;
     const auto k=Feedback::Kind(qBound(0,kind,5));
     if(k==Feedback::Kind::Status || !notices) return;

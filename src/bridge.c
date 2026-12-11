@@ -817,8 +817,8 @@ static void add_output_settings(cJSON *values,int loaded)
 }
 /* 21ax: the breakpoints evaltree.c records (its breaklist/breakcount; the
    same layout is declared here, since evaltree.c keeps no header), and the
-   capability of whereami, whose WHEREAMI_COMMAND_ reads a null return node
-   at every breakpoint (measured segfault). */
+   capability of whereami. The 2.70a evaluator handles null trace entries
+   and return nodes while printing the current breakpoint stack. */
 struct bridge_breakinfo { int name_id; int line; };
 extern struct bridge_breakinfo breaklist[];
 extern int breakcount;
@@ -853,11 +853,7 @@ static void add_breakpoints(cJSON *values,int loaded)
     "Unavailable in this engine: the grammar accepts only unset breakpoints, "
     "which removes every breakpoint; unset breakpoint name line is a syntax "
     "error (2333). Use Unset all.");
-  cJSON_AddBoolToObject(caps,"whereami",0);
-  cJSON_AddStringToObject(caps,"whereami_reason",
-    "Unavailable in this engine: whereami crashes at a breakpoint (evaltree.c "
-    "WHEREAMI_COMMAND_ reads a null return node) and prints nothing at the main "
-    "prompt. The Debug prompt itself names the procedure and line.");
+  cJSON_AddBoolToObject(caps,"whereami",1);
 }
 /* 21ay: which diagnostic builds this engine has.  T prints elapsed times
    only with PROFILING_ENABLED (extern.h: 32-bit x86 GCC or MSVC with

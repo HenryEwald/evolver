@@ -69,9 +69,9 @@ int verifyIdePortTorusDisplay(Shell &shell,Engine &active,const QString &engineE
 
     // ---- 1. the engine words and the manual ------------------------------------------
     const auto lex=QString::fromLatin1(readFile("src/datafile.lex"));
-    check(lex.contains("{\"clipped\",CLIPPED_CELLS_}") && lex.contains("{\"clipped_cells\",CLIPPED_CELLS_}") &&
-          lex.contains("{\"raw_cells\",RAW_CELLS_}") && lex.contains("{\"connected\",CONNECTED_CELLS_}") &&
-          lex.contains("{\"connected_cells\",CONNECTED_CELLS_}"),
+    check(lex.contains("{\"clipped\",CLIPPED_CELLS_NODE}") && lex.contains("{\"clipped_cells\",CLIPPED_CELLS_NODE}") &&
+          lex.contains("{\"raw_cells\",RAW_CELLS_NODE}") && lex.contains("{\"connected\",CONNECTED_CELLS_NODE}") &&
+          lex.contains("{\"connected_cells\",CONNECTED_CELLS_NODE}"),
           "src/datafile.lex spells the modes raw_cells, clipped/clipped_cells and connected/connected_cells");
     const QString twoPath=root.filePath("fe/twointor.fe");
     const auto original=readFile("fe/twointor.fe");

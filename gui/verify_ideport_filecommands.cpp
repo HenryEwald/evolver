@@ -33,6 +33,7 @@
 #include <QTextStream>
 #include <QUrl>
 #include <QtTest/QTest>
+#include <algorithm>
 #include <functional>
 
 using namespace Authoring;
@@ -457,8 +458,9 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
     struct Refusal { QByteArray text; QString code; QString engine; };
     const QList<Refusal> refusals={
         {"read 3\n","file_target","2346"},
-        {"load 3\n","file_target","2373"},
-        {"dump 3\n","file_target","2374"},
+        {"load 3\n","file_target","4373"},
+        {"addload 3\n","file_target","4544"},
+        {"dump 3\n","file_target","4374"},
         {"logfile 3\n","file_target","2338"},
         {"system 5\n","file_target","2350"},
         {"chdir 3\n","file_target","2352"},
@@ -468,7 +470,6 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
         {"permload \"DIR/two.fe\"\n","file_permload","3364"},
         {"exec \"if 1 print 2\"\n","exec_text","2334"},
         {"procedure pp_21aa(real kk) { exec \"print kk\" }\npp_21aa(4)\n","exec_scope","2381"},
-        {"define aa_21aa real[2]\naa_21aa[1] := `ww_21aa := 2`, ww_21aa\n","backquote_target","2045"},
         {"vv_21aa := `print \"s\"`, \"text\"\n","backquote_text","3805"},
         {"list quantity nope_21aa\n","report_argument","1899"},
     };
@@ -479,6 +480,10 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
         const auto diagnostics=typedRefusal.valid?typedRefusal.program.validate({},{{"hooke","method_instance"}}):
                                QList<Diagnostic>{};
         bool found=hasCode(diagnostics,r.code);
+        if(r.code=="file_target")
+            found=std::any_of(diagnostics.cbegin(),diagnostics.cend(),[&](const Diagnostic &d) {
+                return d.code==r.code && d.severity==Diagnostic::Error && d.message.contains(r.engine);
+            });
         // The quantity check is guidance against the engine's symbols.
         if(r.code=="report_argument") for(const auto &d: diagnostics) found|=d.code==r.code;
         write("refused.cmd",text);
@@ -496,8 +501,6 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
     // Measured without an engine error: refused or warned with the measured effect.
     struct Measured { QByteArray text; QString code; bool error; QString evidence; };
     const QList<Measured> measured={
-        {"vv_21aa := 1\nvv_21aa += `ww_21aa := 2`, ww_21aa\nprint vv_21aa\n","backquote_operator",true,"5"},
-        {"{ vv_21aa := `ww_21aa := 1`, 3; print \"21aa twice\" }\n","backquote_not_last",true,"21aa twice"},
         {"shell\n","file_shell",true,""},
         {"keylogfile \"DIR/keys.txt\"\nprint 1\nkeylogfile off\n","file_keylog",false,""},
         {"subcommand\nload \"DIR/two.fe\"\nq\n","file_load_subcommand",true,"3634"},
@@ -513,10 +516,7 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
         bool engine=true;
         if(!m.evidence.isEmpty() && m.code!="file_shell") {
             write("measured.cmd",text);
-            const auto raw=runCli(dir+"/measured.cmd",{});
-            const auto out=lines(raw,text);
-            engine=m.code=="backquote_not_last"?out.count("21aa twice")==2:
-                   m.code=="backquote_operator"?out.contains("5"):QString::fromUtf8(raw).contains(m.evidence);
+            engine=QString::fromUtf8(runCli(dir+"/measured.cmd",{})).contains(m.evidence);
         }
         noted+=found && typedOk && engine;
         log<<(found && typedOk && engine?"noted ":"NOT NOTED ")<<QString::fromUtf8(text).simplified()<<" -> "<<m.code
@@ -525,6 +525,30 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
     }
     check(noted==measured.size(),QString("the %1 measured failures without an engine error are refused or warned "
                                          "with the measured effect").arg(measured.size()));
+    {
+        const QByteArray text=
+            "define aa_21aa real[2]\n"
+            "aa_21aa[1] := `ww_21aa := 2`, ww_21aa\n"
+            "printf \"21aa array %g\\n\", aa_21aa[1]\n"
+            "vv_21aa := 1\n"
+            "vv_21aa += `ww_21aa := 2`, ww_21aa\n"
+            "printf \"21aa added %g\\n\", vv_21aa\n"
+            "{ vv_21aa := `ww_21aa := 1`, 3; print \"21aa once\" }\n";
+        const auto typed=importProgramText(text);
+        const auto canonical=typed.program.emitCommandFile().source;
+        const QStringList expected={"21aa array 2","21aa added 3","21aa once"};
+        const auto run=[&](const QByteArray &source) {
+            if(!write("backquote.cmd",source)) return QStringList{};
+            return marked(lines(runCli(dir+"/backquote.cmd",{}),source));
+        };
+        const auto diagnostics=typed.program.validate();
+        check(typed.valid && typed.opaque.isEmpty() &&
+              std::none_of(diagnostics.cbegin(),diagnostics.cend(),[](const Diagnostic &d) {
+                  return d.severity==Diagnostic::Error;
+              }) && run(text)==expected && run(canonical)==expected,
+              "2.70a backquoted array and compound assignments and a following block command "
+              "validate and execute identically in handwritten and canonical text");
+    }
     // A menu or subcommand inside a compound command reads its lines after the
     // whole command (measured): such text stays kept text on its row, and one
     // built there is refused.

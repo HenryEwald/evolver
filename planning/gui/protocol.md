@@ -1209,8 +1209,10 @@ Optional `values.breakpoints` is published only with a model loaded. It is
 the engine's breakpoint list: one object per entry, with `procedure`, `line`
 (a count string) and `active`. `active` is false when the procedure was
 redefined after the breakpoint was set, so no node carries the flag any
-more. There are two optional capabilities, each with a `_reason`:
-- `whereami` is false (it crashes at a breakpoint).
+more. There are two optional capabilities, with a `_reason` when unsupported:
+- `whereami` is true in the corrected 2.70a bridge (D-262). The reply prints the
+  stopped stack and returns to the Debug prompt. Older bridges publish false
+  with the reason for their engine.
 - `unset_one_breakpoint` is false (its syntax is not in the grammar, 2333).
 Debug prompt answers use the ordinary prompt reply route. No required field,
 message or limit changes.

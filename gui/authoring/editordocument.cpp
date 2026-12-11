@@ -1044,13 +1044,9 @@ bool EditorDocument::setElementFlag(const QString &flag,bool on,QString *why)
     for(const auto &b:document.bodies) if(selected.bodies.contains(b.authorId))
         refused<<"body "+b.sourceLabel+" (warning 2119)";
     if(!refused.isEmpty()) {
-        if(why) *why="The datafile reader does not take "+key+" on "+refused.join(", ")+
-                     "; it ignores it with that warning. Select elements that take it";
-        // 21t2: doc/model.htm (flip_rotate) names double_axial_point, but
-        // src/datafile.lex has no such keyword (measured: warning 2105 and
-        // the vertex loads without the flag).
-        if(why && key=="double_axial_point")
-            *why+=". "+doubleAxialGuidance();
+        if(why) *why=key=="double_axial_point"?doubleAxialGuidance():
+            "The datafile reader does not take "+key+" on "+refused.join(", ")+
+            "; it ignores it with that warning. Select elements that take it";
         return false;
     }
     if(!changed) { if(why) *why=on?"Nothing selected lacks "+key:"Nothing selected has "+key; return false; }

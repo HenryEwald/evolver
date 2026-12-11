@@ -18,6 +18,8 @@
 #include "install.h"
 #include "authoring/sourceimport.h"
 #include "theme.h"
+#include "tutorial/cardstyle.h"
+#include "motion.h"
 #include "fluid/datafiledoc.h"
 #include "fluid/datafilescene.h"
 #include <QProgressBar>
@@ -28,6 +30,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
+#include <QDropEvent>
 #include <QFileDialog>
 #include <QFile>
 #include <QFileInfo>
@@ -39,13 +42,23 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMimeData>
+#include <QFontDatabase>
+#include <QPainter>
+#include <QPainterPath>
+#include <QStyledItemDelegate>
+#include <QApplication>
+#include <QHBoxLayout>
+#include <QLinearGradient>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QSettings>
 #include <QSpinBox>
 #include <QTabBar>
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
+#include <QVBoxLayout>
 #include <cmath>
 
 namespace {
@@ -56,6 +69,147 @@ bool isCameraCommit(const QString &command,const QString &origin)
 {
     return origin=="Camera" && command.startsWith("view_matrix[");
 }
+
+QString droppedDatafile(const QMimeData *mime)
+{
+    const auto urls=mime->urls();
+    if(urls.size()!=1 || !urls.first().isLocalFile()) return {};
+    const QFileInfo file(urls.first().toLocalFile());
+    const auto suffix=file.suffix().toLower();
+    if((suffix=="fe" || suffix=="dmp") && file.isFile() && file.isReadable())
+        return file.absoluteFilePath();
+    return {};
+}
+
+// History rows keep their plain text (checks, Copy and accessibility read it)
+// and carry their parts in these roles for the delegate.
+constexpr int historyKindRole=Qt::UserRole+20;      // "run" or "stop"
+constexpr int historyTimeRole=Qt::UserRole+21;      // "HH:mm:ss"
+constexpr int historyOutcomeRole=Qt::UserRole+22;   // "running", "ok", "error", "cancelled", "interrupted"
+constexpr int historyElapsedRole=Qt::UserRole+23;   // milliseconds
+constexpr int historyOriginRole=Qt::UserRole+24;
+
+// 9 ms, 1.03 s, 2:14.
+QString historyDuration(qint64 ms)
+{
+    if(ms<1000) return QString::number(ms)+" ms";
+    if(ms<60000) return QString::number(ms/1000.0,'f',2)+" s";
+    const qint64 s=ms/1000;
+    return QString("%1:%2").arg(s/60).arg(s%60,2,10,QChar('0'));
+}
+
+// A History row in columns: a status dot and outcome, the command in the
+// fixed font, the origin as a muted chip, then the duration and time on the
+// right. A Stop request sits indented under the run it cancelled. Rows
+// without parts (a private sweep's commands) keep the default drawing.
+class HistoryDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    QSize sizeHint(const QStyleOptionViewItem &option,const QModelIndex &index) const override
+    {
+        auto size=QStyledItemDelegate::sizeHint(option,index);
+        size.setHeight(option.fontMetrics.lineSpacing()+10);
+        return size;
+    }
+    void paint(QPainter *p,const QStyleOptionViewItem &option,const QModelIndex &index) const override
+    {
+        const auto kind=index.data(historyKindRole).toString();
+        if(kind.isEmpty()) { QStyledItemDelegate::paint(p,option,index); return; }
+        using namespace Tutorial::CardStyle;
+        const auto scheme=Theme::current();
+        const auto &t=Theme::tokens(scheme);
+        const QRect r=option.rect;
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        if(option.state & QStyle::State_Selected) p->fillRect(r,Theme::selectedFill(scheme));
+        else if(option.state & QStyle::State_MouseOver) p->fillRect(r,withAlpha(t.text,0.05));
+        else if(option.features & QStyleOptionViewItem::Alternate) p->fillRect(r,withAlpha(t.text,0.025));
+        const QColor muted=withAlpha(t.text,0.62);
+        const QFontMetrics fm(option.font);
+        const int mid=r.center().y();
+        const int line=fm.height();
+        auto text=[&](const QRect &box,const QColor &ink,const QString &s,int align=Qt::AlignLeft) {
+            p->setPen(ink);
+            p->drawText(box,align|Qt::AlignVCenter,s);
+        };
+
+        // Right columns: duration, then the time.
+        const int timeW=fm.horizontalAdvance("00:00:00")+12;
+        const int durationW=fm.horizontalAdvance("00.00 s")+12;
+        const QRect timeBox(r.right()-timeW-4,r.top(),timeW,r.height());
+        p->setFont(option.font);
+        text(timeBox,muted,index.data(historyTimeRole).toString(),Qt::AlignRight);
+
+        if(kind=="stop") {
+            const QRect box(r.left()+40,r.top(),timeBox.left()-r.left()-48,r.height());
+            p->setPen(QPen(muted,1));
+            p->drawLine(QPointF(r.left()+18.5,r.top()),QPointF(r.left()+18.5,mid));
+            p->drawLine(QPointF(r.left()+18.5,mid+0.5),QPointF(r.left()+30,mid+0.5));
+            auto f=option.font;
+            f.setItalic(true);
+            p->setFont(f);
+            text(box,muted,"Stop requested");
+            p->restore();
+            return;
+        }
+
+        const auto outcome=index.data(historyOutcomeRole).toString();
+        QColor dot=t.accent,ink=t.text;
+        QString word="Running";
+        if(outcome=="ok") { dot=t.axisY; word="Succeeded"; }
+        else if(outcome=="error") { dot=t.error; ink=t.cautionText; word="Failed"; }
+        else if(outcome=="cancelled") { dot=t.warning; word="Cancelled"; }
+        else if(outcome=="interrupted") { dot=t.warning; word="Interrupted"; }
+        const QRect durationBox(timeBox.left()-durationW,r.top(),durationW,r.height());
+        if(outcome!="running")
+            text(durationBox,muted,historyDuration(index.data(historyElapsedRole).toLongLong()),Qt::AlignRight);
+
+        // Status dot (a ring while running) and the outcome word.
+        const QRectF dotBox(r.left()+14,mid-4,8,8);
+        if(outcome=="running") {
+            p->setPen(QPen(dot,1.6));
+            p->setBrush(Qt::NoBrush);
+            p->drawEllipse(dotBox.adjusted(0.5,0.5,-0.5,-0.5));
+        } else {
+            p->setPen(Qt::NoPen);
+            p->setBrush(dot);
+            p->drawEllipse(dotBox);
+        }
+        const int wordW=fm.horizontalAdvance("Interrupted")+16;
+        p->setFont(option.font);
+        text(QRect(r.left()+30,r.top(),wordW,r.height()),outcome=="error"?ink:withAlpha(t.text,0.85),word);
+
+        // Origin chip, right-aligned before the duration.
+        auto small=option.font;
+        small.setPointSizeF(small.pointSizeF()*0.88);
+        const QFontMetrics sm(small);
+        const auto origin=index.data(historyOriginRole).toString();
+        int commandRight=durationBox.left()-8;
+        if(!origin.isEmpty()) {
+            const auto label=sm.elidedText(origin,Qt::ElideRight,160);
+            const int chipW=sm.horizontalAdvance(label)+16,chipH=qMin(line,sm.height()+4);
+            const QRectF chip(durationBox.left()-8-chipW,mid-chipH/2.0,chipW,chipH);
+            p->setPen(Qt::NoPen);
+            p->setBrush(withAlpha(t.text,0.08));
+            p->drawRoundedRect(chip,chipH/2.0,chipH/2.0);
+            p->setFont(small);
+            text(chip.toRect(),muted,label,Qt::AlignHCenter);
+            commandRight=int(chip.left())-12;
+        }
+
+        // The command in the fixed font, elided to the space left.
+        auto mono=QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        mono.setPointSizeF(option.font.pointSizeF());
+        p->setFont(mono);
+        const int left=r.left()+30+wordW;
+        const QFontMetrics mm(mono);
+        const auto command=index.data(Qt::UserRole).toString().simplified();
+        text(QRect(left,r.top(),qMax(0,commandRight-left),r.height()),t.text,
+             mm.elidedText(command,Qt::ElideRight,qMax(0,commandRight-left)));
+        p->restore();
+    }
+};
 }
 
 void Shell::buildWorkflow()
@@ -178,7 +332,9 @@ void Shell::buildWorkflow()
     historyList->setObjectName("historyList");
     historyList->setAccessibleName("Command history");
     historyList->setAlternatingRowColors(true);
-    historyList->setToolTip("Every command this session sent to the engine, with its outcome");
+    historyList->setItemDelegate(new HistoryDelegate(historyList));
+    historyList->setMouseTracking(true);
+    historyList->setToolTip("Every command this session sent to the engine, with its outcome and elapsed time");
     // V13: several rows can be chosen for the Program dock's history import.
     historyList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     // Double-clicking replays the recorded command through the same dispatcher.
@@ -366,6 +522,213 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     return true;
 }
 
+namespace {
+// The first-run panel's backdrop: the loaded viewport's gradient, so the empty
+// view and the loaded view read as the same surface. It restyles its card on
+// palette changes and folds the card's secondary lines away when the view is
+// too short for the whole card.
+class StartBackdrop : public QWidget
+{
+public:
+    explicit StartBackdrop(QWidget *parent) : QWidget(parent) {}
+    QFrame *card=nullptr;
+    QList<QWidget *> secondary;
+    void restyle()
+    {
+        if(styling || !card) return;
+        styling=true;
+        using namespace Tutorial::CardStyle;
+        const auto &t=Theme::tokens(Theme::current());
+        const QColor accent=qApp->palette().color(QPalette::Highlight);
+        card->setStyleSheet(frameRule("QFrame#evolveStartCard",16)+
+            primaryButtonRule("QPushButton#evolveStartCube")+
+            QString("QFrame#evolveStartCard QLabel { background: transparent; border: none; }"
+                    "QPushButton#evolveStartOpen, QPushButton#evolveStartTutorial { background: %1;"
+                    " border: 1px solid %2; border-radius: 12px; padding: 0; }"
+                    "QPushButton#evolveStartOpen:hover, QPushButton#evolveStartTutorial:hover { background: %3;"
+                    " border-color: %4; }"
+                    "QPushButton#evolveStartOpen:focus, QPushButton#evolveStartTutorial:focus { border: 2px solid %4; }"
+                    "QPushButton#evolveStartCube { padding: 0; }"
+                    "QFrame#evolveStartDivider { background: %2; border: none; }")
+                .arg(rgba(withAlpha(t.raised,0.7)),rgba(withAlpha(t.text,0.12)),rgba(t.raised),
+                     rgba(withAlpha(accent,0.7))));
+        for(auto label:card->findChildren<QLabel *>()) {
+            const auto role=label->property("startRole").toString();
+            if(role=="eyebrow") setEyebrow(label,label->text());
+            else if(role=="muted") label->setStyleSheet(mutedStyle());
+            else if(role=="onPrimary") label->setStyleSheet("color: white;");
+            else if(role=="onPrimaryMuted") label->setStyleSheet("color: rgba(255,255,255,210);");
+            else if(role=="icon") {
+                const auto ink=label->property("onPrimary").toBool()?QColor(Qt::white):t.text;
+                label->setPixmap(Theme::icon(label->property("iconName").toString(),ink).pixmap(20,20));
+            }
+        }
+        if(auto effect=dynamic_cast<Shadow *>(card->graphicsEffect())) effect->setColor(Shadow::defaultColor());
+        styling=false;
+        update();
+    }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        const auto &t=Theme::tokens(Theme::current());
+        QPainter p(this);
+        QLinearGradient g(0,0,0,height());
+        g.setColorAt(0,t.viewportTop);
+        g.setColorAt(1,t.viewportBottom);
+        p.fillRect(rect(),g);
+    }
+    void changeEvent(QEvent *e) override
+    {
+        QWidget::changeEvent(e);
+        if(e->type()==QEvent::PaletteChange || e->type()==QEvent::ApplicationPaletteChange) restyle();
+    }
+    void resizeEvent(QResizeEvent *e) override
+    {
+        QWidget::resizeEvent(e);
+        fold();
+    }
+    void showEvent(QShowEvent *e) override
+    {
+        QWidget::showEvent(e);
+        fold();
+    }
+private:
+    bool styling=false;
+    void fold()
+    {
+        if(!card) return;
+        // Measure with every line shown, then fold the secondary lines when
+        // the full card would not fit with a 16 px margin.
+        for(auto w:secondary) w->setVisible(true);
+        const bool fits=card->sizeHint().height()+32<=height();
+        for(auto w:secondary) w->setVisible(fits);
+    }
+};
+}
+
+QWidget *Shell::buildEvolveStartPanel()
+{
+    auto panel=new StartBackdrop(viewportCentre);
+    panel->setObjectName("evolveStartPanel");
+    panel->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
+
+    auto layout=new QVBoxLayout(panel);
+    layout->setContentsMargins(16,16,16,16);
+    auto card=new QFrame(panel);
+    card->setObjectName("evolveStartCard");
+    card->setFixedWidth(360);
+    card->setGraphicsEffect(new Tutorial::CardStyle::Shadow(Tutorial::CardStyle::Shadow::defaultColor(),card));
+    panel->card=card;
+    auto content=new QVBoxLayout(card);
+    content->setContentsMargins(24,22,24,20);
+    content->setSpacing(0);
+    auto label=[&](const QString &text,const char *role,QWidget *parent) {
+        auto result=new QLabel(text,parent);
+        if(role) result->setProperty("startRole",role);
+        result->setTextFormat(Qt::PlainText);
+        result->setAttribute(Qt::WA_TransparentForMouseEvents);
+        return result;
+    };
+    content->addWidget(label("Get started","eyebrow",card));
+    content->addSpacing(6);
+    auto title=label("Start evolving",nullptr,card);
+    auto font=title->font();
+    font.setBold(true);
+    font.setPointSizeF(font.pointSizeF()+4);
+    title->setFont(font);
+    content->addWidget(title);
+    auto subtitle=label("Load a model to minimize its surface energy.","muted",card);
+    subtitle->setWordWrap(true);
+    content->addSpacing(4);
+    content->addWidget(subtitle);
+    content->addSpacing(18);
+    panel->secondary<<subtitle;
+
+    // One choice: an icon, a title and a muted line under it. The button keeps
+    // the title as its accessible name, so checks and screen readers see the
+    // same label as before.
+    auto choice=[&](const char *name,const QString &icon,const QString &text,const QString &detail,bool primary) {
+        auto button=new QPushButton(card);
+        button->setObjectName(name);
+        button->setAccessibleName(text);
+        button->setAccessibleDescription(detail);
+        button->setToolTip(detail);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setMinimumHeight(56);
+        auto row=new QHBoxLayout(button);
+        row->setContentsMargins(16,9,16,9);
+        row->setSpacing(12);
+        auto glyph=label(QString(),"icon",button);
+        glyph->setProperty("iconName",icon);
+        glyph->setProperty("onPrimary",primary);
+        glyph->setFixedSize(20,20);
+        row->addWidget(glyph,0,Qt::AlignVCenter);
+        auto words=new QVBoxLayout;
+        words->setSpacing(1);
+        auto heading=label(text,primary?"onPrimary":nullptr,button);
+        auto bold=heading->font();
+        bold.setBold(true);
+        heading->setFont(bold);
+        words->addWidget(heading);
+        auto line=label(detail,primary?"onPrimaryMuted":"muted",button);
+        auto small=line->font();
+        small.setPointSizeF(small.pointSizeF()*0.9);
+        line->setFont(small);
+        words->addWidget(line);
+        panel->secondary<<line;
+        row->addLayout(words,1);
+        content->addWidget(button);
+        return button;
+    };
+    auto cube=choice("evolveStartCube","box","Try the cube","Load the sample cube and evolve it",true);
+    connect(cube,&QPushButton::clicked,this,[this] {
+        const auto samples=Install::samplesDirectory();
+        const QDir directory(samples.isEmpty()?QDir(engine->workingDirectory()).filePath("fe"):samples);
+        const auto path=directory.filePath("cube.fe");
+        const QFileInfo sample(path);
+        if(sample.isFile() && sample.isReadable()) openSharedDatafile(path,"Try the cube");
+        else notify("cube.fe is missing from the sample folder. Choose Open a model to browse for a datafile.",8000);
+    });
+    content->addSpacing(8);
+    auto open=choice("evolveStartOpen","folder-open","Open a model...","Browse for a .fe datafile or .dmp snapshot",false);
+    connect(open,&QPushButton::clicked,this,[this] {
+        findChild<QAction *>("openModelAction")->trigger();
+    });
+    content->addSpacing(8);
+    auto lesson=choice("evolveStartTutorial","book-open","Start the tutorial","A guided first run on a practice copy",false);
+    connect(lesson,&QPushButton::clicked,this,[this] {
+        findChild<QAction *>("tutorialOpen.evolve-first-run")->trigger();
+    });
+    auto divider=new QFrame(card);
+    divider->setObjectName("evolveStartDivider");
+    divider->setFixedHeight(1);
+    auto hint=label("Or drop a .fe or .dmp file anywhere on this view","muted",card);
+    hint->setAlignment(Qt::AlignHCenter);
+    hint->setWordWrap(true);
+    content->addSpacing(18);
+    content->addWidget(divider);
+    content->addSpacing(12);
+    content->addWidget(hint);
+    panel->secondary<<divider<<hint;
+    panel->restyle();
+
+    layout->addStretch();
+    layout->addWidget(card,0,Qt::AlignHCenter);
+    layout->addStretch();
+    return panel;
+}
+
+void Shell::refreshEvolveStartPanel()
+{
+    const bool show=workspace()==Workspace::Evolve && engine && !engine->failed && !engine->finished &&
+        !engine->busy() && engine->boundary=="NO_MODEL" && engine->inputContext()=="file_name" &&
+        engine->haveState && engine->stateValues.value("model_present").isBool() &&
+        !engine->stateValues.value("model_present").toBool();
+    if(!evolveStartPanel || show!=evolveStartPanel->isHidden()) return;
+    evolveStartPanel->setVisible(show);
+    if(show) evolveStartPanel->raise();
+}
+
 bool Shell::openModel(const QString &path,const QString &origin,bool share)
 {
     if(path.isEmpty() || !engine) return false;
@@ -405,6 +768,195 @@ bool Shell::openSharedDatafile(const QString &path,const QString &origin,QString
     if(why) *why=message;
     notify(message,8000);
     return false;
+}
+
+namespace {
+// The drop zone over the Evolve view while a file is dragged over it, as file
+// managers and editors show one: the view dims behind an accent tint, a dashed
+// accent frame inset 12 px marches slowly round the edge, and a round badge
+// with a drop arrow sits over "Drop to open" and the file name. A file that
+// cannot open gets a muted frame, a no-entry badge and the reason instead.
+// It never takes mouse or drag events, so the centre's filter keeps deciding.
+class DropOverlay : public QWidget
+{
+public:
+    explicit DropOverlay(QWidget *parent) : QWidget(parent)
+    {
+        setObjectName("evolveDropOverlay");
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        march.setInterval(60);
+        QObject::connect(&march,&QTimer::timeout,this,[this] { dashOffset-=0.5; update(); });
+        hide();
+    }
+    bool accepting=false;
+    QString heading,detail;
+    void present(bool accept,const QString &title,const QString &line)
+    {
+        const bool changed=accept!=accepting || title!=heading || line!=detail;
+        accepting=accept;
+        heading=title;
+        detail=line;
+        setGeometry(parentWidget()->rect());
+        raise();
+        // The frame marches only for a file that will open, and only where
+        // the motion setting allows looping animation.
+        if(accepting && Motion::loops()) { if(!march.isActive()) march.start(); }
+        else march.stop();
+        if(!isVisible() || leaving) {
+            leaving=false;
+            show();
+            Motion::animate(this,"opacity",opacity,1.0,Motion::duration(Motion::Fast),Motion::out(),
+                            [this](const QVariant &v) { opacity=v.toDouble(); update(); });
+        } else if(changed) update();
+    }
+    void dismiss()
+    {
+        march.stop();
+        if(!isVisible() || leaving) return;
+        leaving=true;
+        Motion::animate(this,"opacity",opacity,0.0,Motion::exitDuration(Motion::Fast),Motion::out(),
+                        [this](const QVariant &v) { opacity=v.toDouble(); update(); },
+                        [this] { if(leaving) { hide(); leaving=false; } });
+    }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        using namespace Tutorial::CardStyle;
+        const auto &t=Theme::tokens(Theme::current());
+        const QColor accent=qApp->palette().color(QPalette::Highlight);
+        const QColor ink=accepting?accent:t.mutedText;
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setOpacity(opacity);
+
+        // The view recedes behind a scrim, then the zone takes the accent.
+        // The zone is nearly opaque so nothing behind competes with its text.
+        const QColor window=qApp->palette().color(QPalette::Window);
+        p.fillRect(rect(),withAlpha(window,0.82));
+        const QRectF zone=QRectF(rect()).adjusted(12,12,-12,-12);
+        p.setPen(Qt::NoPen);
+        p.setBrush(withAlpha(mix(surface(),ink,accepting?0.14:0.05),0.96));
+        p.drawRoundedRect(zone,18,18);
+        QPen frame(withAlpha(ink,accepting?0.95:0.6),accepting?2.5:2,Qt::CustomDashLine,Qt::RoundCap);
+        frame.setDashPattern({5,3.5});
+        frame.setDashOffset(dashOffset);
+        p.setPen(frame);
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(zone.adjusted(1,1,-1,-1),17,17);
+
+        // The badge: a filled disc with an arrow into a tray, or a no-entry sign.
+        const int badge=qBound(48,int(qMin(width(),height())*0.14),76);
+        QFont eyebrow=QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        eyebrow.setLetterSpacing(QFont::PercentageSpacing,112);
+        QFont title=font();
+        title.setBold(true);
+        title.setPointSizeF(title.pointSizeF()+4);
+        const QFontMetrics em(eyebrow),tm(title),dm(font());
+        const int maxText=qMax(120,int(zone.width())-64);
+        const QString top=accepting?QStringLiteral("DROP TO OPEN"):QStringLiteral("CANNOT OPEN");
+        const QString name=tm.elidedText(heading,Qt::ElideMiddle,maxText);
+        const QString line=dm.elidedText(detail,Qt::ElideMiddle,maxText);
+        const int block=badge+18+em.height()+6+tm.height()+(line.isEmpty()?0:6+dm.height());
+        int y=int(zone.center().y()-block/2.0);
+        const QRectF disc(zone.center().x()-badge/2.0,y,badge,badge);
+        p.setPen(QPen(withAlpha(ink,0.55),1.5));
+        p.setBrush(withAlpha(ink,accepting?0.22:0.12));
+        p.drawEllipse(disc);
+        const QPointF c=disc.center();
+        const double u=badge/48.0;   // the glyph is drawn on a 48 px grid
+        QPen glyph(accepting?accent:t.mutedText,2.6*u,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
+        p.setPen(glyph);
+        p.setBrush(Qt::NoBrush);
+        if(accepting) {
+            p.drawLine(c+QPointF(0,-11*u),c+QPointF(0,5*u));
+            p.drawPolyline(QPolygonF({c+QPointF(-6.5*u,-1.5*u),c+QPointF(0,5*u),c+QPointF(6.5*u,-1.5*u)}));
+            p.drawPolyline(QPolygonF({c+QPointF(-11*u,4*u),c+QPointF(-11*u,11*u),c+QPointF(11*u,11*u),
+                                      c+QPointF(11*u,4*u)}));
+        } else {
+            p.drawEllipse(c,11*u,11*u);
+            p.drawLine(c+QPointF(-7.8*u,7.8*u),c+QPointF(7.8*u,-7.8*u));
+        }
+        y+=badge+18;
+
+        const QRect column(int(zone.left()),0,int(zone.width()),0);
+        p.setFont(eyebrow);
+        p.setPen(accepting?accent:t.warning);
+        p.drawText(QRect(column.left(),y,column.width(),em.height()),Qt::AlignHCenter|Qt::AlignVCenter,top);
+        y+=em.height()+6;
+        p.setFont(title);
+        p.setPen(t.text);
+        p.drawText(QRect(column.left(),y,column.width(),tm.height()),Qt::AlignHCenter|Qt::AlignVCenter,name);
+        y+=tm.height()+6;
+        if(!line.isEmpty()) {
+            p.setFont(font());
+            p.setPen(withAlpha(t.text,0.72));
+            p.drawText(QRect(column.left(),y,column.width(),dm.height()),Qt::AlignHCenter|Qt::AlignVCenter,line);
+        }
+    }
+private:
+    double opacity=0,dashOffset=0;
+    bool leaving=false;
+    QTimer march;
+};
+
+
+DropOverlay *dropOverlay(QWidget *centre)
+{
+    if(auto found=centre->findChild<QWidget *>("evolveDropOverlay",Qt::FindDirectChildrenOnly))
+        return static_cast<DropOverlay *>(found);
+    return new DropOverlay(centre);
+}
+}
+
+bool Shell::eventFilter(QObject *object,QEvent *event)
+{
+    // The centre also receives drops over the first-run panel. Design's CAD
+    // drop filter remains on the viewport and handles its own file types.
+    if(object==viewportCentre && event->type()==QEvent::DragLeave) {
+        dropOverlay(viewportCentre)->dismiss();
+        return QMainWindow::eventFilter(object,event);
+    }
+    if(object==viewportCentre && workspace()==Workspace::Evolve &&
+       (event->type()==QEvent::DragEnter || event->type()==QEvent::DragMove ||
+        event->type()==QEvent::Drop)) {
+        auto drop=static_cast<QDropEvent *>(event);
+        const auto path=droppedDatafile(drop->mimeData());
+        const bool accept=!path.isEmpty() && (drop->possibleActions() & Qt::CopyAction);
+        auto overlay=dropOverlay(viewportCentre);
+        bool explained=false;
+        if(event->type()==QEvent::Drop) overlay->dismiss();
+        else if(accept) {
+            // A busy engine still takes the drop, which then reports through
+            // the shared Open notice; the overlay says so beforehand.
+            const bool waiting=engine && engine->busy() && engine->inputContext()!="file_name";
+            overlay->present(true,QFileInfo(path).fileName(),
+                             waiting?QString("The engine is busy; Open will wait for it to finish"):
+                             QDir::toNativeSeparators(QFileInfo(path).absolutePath()));
+        } else {
+            const auto urls=drop->mimeData()->urls();
+            if(urls.size()==1 && urls.first().isLocalFile()) {
+                overlay->present(false,QFileInfo(urls.first().toLocalFile()).fileName(),
+                                 "Only .fe datafiles and .dmp snapshots open here");
+                explained=true;
+            } else if(urls.size()>1) {
+                overlay->present(false,QString("%1 files").arg(urls.size()),"Drop one model file at a time");
+                explained=true;
+            } else overlay->dismiss();
+        }
+        if(accept && (event->type()!=QEvent::Drop || openSharedDatafile(path,"Drop model"))) {
+            drop->setDropAction(Qt::CopyAction);
+            drop->accept();
+        } else if(event->type()==QEvent::DragEnter && explained) {
+            // Take the enter so the centre stays the drag target and gets the
+            // leave that hides the overlay; every move is refused, so the
+            // cursor says no and the drop never lands.
+            drop->setDropAction(Qt::IgnoreAction);
+            drop->accept();
+        } else drop->ignore();
+        return true;
+    }
+    return QMainWindow::eventFilter(object,event);
 }
 
 void Shell::noteModelLoaded(const QString &path,int record,bool share)
@@ -488,9 +1040,10 @@ void Shell::pumpStop()
     if(engine->cancel()) {
         stopRequest=false;
         if(historyList) {
-            auto item=new QListWidgetItem(
-                QDateTime::currentDateTime().toString("HH:mm:ss")+
-                "  [Stop]  (cancel request)  - sent");
+            const auto timestamp=QDateTime::currentDateTime().toString("HH:mm:ss");
+            auto item=new QListWidgetItem(timestamp+"  [Stop]  (cancel request)  - sent");
+            item->setData(historyKindRole,"stop");
+            item->setData(historyTimeRole,timestamp);
             item->setToolTip("Cooperative cancellation of the running execution");
             historyList->addItem(item);
             historyList->scrollToBottom();
@@ -662,6 +1215,7 @@ void Shell::presentWorkflow()
             // model action waits for a main-command boundary and a loaded model.
             action->setEnabled(isOpen?(ready || context=="file_name"):model);
         }
+        refreshEvolveStartPanel();
         if(stopAction) stopAction->setEnabled(seedSweepRunning() || (working && !stopping && !stopRequest));
         if(forceAction) forceAction->setEnabled(stopping);
         if(runCount) runCount->setEnabled(model);
@@ -775,14 +1329,18 @@ void Shell::scheduleWorkflowWake()
 void Shell::recordHistory(const QString &command,const QString &origin)
 {
     if(!historyList) return;
-    auto item=new QListWidgetItem(QDateTime::currentDateTime().toString("HH:mm:ss")+
-        "  ["+origin+"]  "+command+"  - running");
+    const auto timestamp=QDateTime::currentDateTime().toString("HH:mm:ss");
+    auto item=new QListWidgetItem(timestamp+"  Running  ["+origin+"]  "+command);
     // Phase 19: the same record in a form a script export can replay. It is
     // the command that was actually sent, with the outcome the engine
     // reported, so a reproduction script never claims a command succeeded.
     historyRecords.append({command,origin,QString("sent")});
     item->setData(Qt::UserRole,command);
     item->setData(historyRecordRole,int(historyRecords.size())-1);
+    item->setData(historyKindRole,"run");
+    item->setData(historyTimeRole,timestamp);
+    item->setData(historyOutcomeRole,"running");
+    item->setData(historyOriginRole,origin);
     item->setToolTip("Sent from "+origin+": "+command);
     // Like the console, follow the end only when the reader is there, so a
     // user looking back for a command to replay keeps their place.
@@ -791,21 +1349,34 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     // Camera commits are recorded for script export but not listed.
     item->setHidden(isCameraCommit(command,origin));
     if(follow) historyList->scrollToBottom();
-    historyPending=historyList->count()-1;
+    // A reply to an active prompt belongs to the same execution as the
+    // command that opened it. Keep both rows until that execution finishes.
+    historyPending.append({item,timestamp});
+    if(!historyRunTimer.isValid()) historyRunTimer.start();
 }
 
 void Shell::finishHistory(const QString &outcome,const QString &boundary)
 {
-    if(!historyList || historyPending<0 || historyPending>=historyList->count()) return;
-    auto item=historyList->item(historyPending);
-    auto text=item->text();
-    const auto at=text.lastIndexOf("  - running");
-    if(at>=0) text.truncate(at);
-    item->setText(text+"  - "+outcome+" at "+boundary);
-    const int record=item->data(historyRecordRole).toInt();
-    if(record>=0&&record<historyRecords.size())historyRecords[record].outcome=outcome;
-    historyPending=-1;
-    if(historyAtEnd()) historyList->scrollToBottom();
+    const auto elapsed=historyRunTimer.isValid()?historyRunTimer.elapsed():0;
+    historyRunTimer.invalidate();
+    if(historyPending.isEmpty()) return;
+    const auto duration=QString::number(elapsed/1000.0,'f',3)+" s";
+    const QString label=outcome=="ok"?"Succeeded":outcome=="error"?"Failed":
+        outcome=="cancelled"?"Cancelled":"Interrupted";
+    const auto result=label+" · "+duration;
+    const bool follow=historyAtEnd();
+    for(const auto &row:historyPending) {
+        auto &record=historyRecords[row.item->data(historyRecordRole).toInt()];
+        record.outcome=outcome;
+        row.item->setText(row.timestamp+"  "+result+"  ["+record.origin+"]  "+record.command);
+        row.item->setData(historyOutcomeRole,outcome=="ok"||outcome=="error"||outcome=="cancelled"?
+                          outcome:QString("interrupted"));
+        row.item->setData(historyElapsedRole,qint64(elapsed));
+        row.item->setToolTip(result+(boundary.isEmpty()?QString():" ("+outcome+" at "+boundary+")")+
+                            "\nSent from "+record.origin+": "+record.command);
+    }
+    historyPending.clear();
+    if(follow) historyList->scrollToBottom();
 }
 
 bool Shell::historyAtEnd() const

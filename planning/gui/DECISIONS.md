@@ -5886,8 +5886,10 @@ mockup `mockup.html`, the cards in `tasks.md` and the prompts in
   marks a step "with help". It cannot complete a step, press Continue or
   Check answer (D-246 holds).
 - **Control help.** `gui/help/controls.json` gives every control a long
-  entry (what, how, when, inputs, command, related, sources), shown after
-  0.8 s hover or on F1 and read by the agent with `ui_describe`. Text comes
+  entry (what, how, when, inputs, command, related, sources). Hover shows the
+  control's name. Holding the right mouse button for 0.8 s fills a blue ring
+  and opens the entry. F1 and Help on this control also open it, and the agent
+  reads it with `ui_describe`. Text comes
   from Brakke's manual, the source code and the Collicott notes, and each
   entry lists its sources.
 - **Fix ledger.** A tool, control or feature found non-functional or
@@ -6087,3 +6089,14 @@ builds a full index on the GUI thread when a large file has none (240 ms per
 letter), the minimap lexes the whole document on tab activation, and the
 outline rows cost 14-17 ms on arrival. Evidence:
 `planning/gui/validation/latency-section3/checks.txt`.
+
+## D-262 - Publish Where am I support from the 2.70a bridge (2026-12-09)
+
+The 2.70a evaluator checks for missing stack entries and return nodes
+when it prints a breakpoint stack. The bridge now publishes the existing
+`whereami` capability as true. The Editor sends the command through the
+ordinary Debug prompt reply and waits at that prompt for the next user
+action. Earlier engines can continue to publish false with their own reason.
+The regression route compares the Editor button, a second real engine and
+a fresh CLI. The protocol uses the existing optional capability and the
+existing prompt contract.

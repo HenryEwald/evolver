@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "about.h"
 #include "constraintview.h"
 #include "engine.h"
 #include "install.h"
@@ -196,6 +197,7 @@ int main(int argc, char **argv)
     format.setSwapInterval(0);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
+    app.setApplicationVersion(QStringLiteral(EVOLVER_RELEASE_VERSION));
     for (int i = 1; i + 1 < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]) == "--dump-help-seed")
             return dumpHelpSeed(QString::fromLocal8Bit(argv[i + 1]));
@@ -309,7 +311,8 @@ int main(int argc, char **argv)
         QString verifyIdeBindingLatencyDir;
         QString verifyConstraintSurfacesDir;
         QStringList verifying;
-        QString verifyDesignStartDir;
+        QString verifyDesignStartDir,verifyEvolveStartDir,verifyAboutDir,verifyViewportImageDir,verifyEvolveHistoryDir;
+        QString verifyEvolveDropDir;
         QString verifyDesignLayoutDir;
         QString verifyVisualFixesDir;
         QString verifyDesignDatafileDir;
@@ -360,6 +363,12 @@ int main(int argc, char **argv)
         QString verifyGravityDir;
         QString verifyDisplayEntryDir,verifyDisplayTextDir,verifyDisplayBackendDir,verifyCameraCommandsDir;
         for(int i=1;i<args.size();i++) {
+            // Explorer and Open with pass the filename as a single argument.
+            if(i+1==args.size() && model.isEmpty() && !args[i].startsWith('-')) {
+                const QFileInfo file(args[i]);
+                const auto suffix=file.suffix().toLower();
+                if(suffix=="fe" || suffix=="dmp") { model=file.absoluteFilePath(); break; }
+            }
             if(i+1>=args.size()) return 2;
             const auto option=args[i],value=args[++i];
             if(option=="--engine") executable=QFileInfo(value).absoluteFilePath();
@@ -370,6 +379,11 @@ int main(int argc, char **argv)
             else if(option=="--verify-live-geometry") verifyLiveGeometryDir=value;
             else if(option=="--verify-constraint-surfaces") verifyConstraintSurfacesDir=value;
             else if(option=="--verify-design-start") verifyDesignStartDir=value;
+            else if(option=="--verify-evolve-start") verifyEvolveStartDir=value;
+            else if(option=="--verify-evolve-drop") verifyEvolveDropDir=value;
+            else if(option=="--verify-about") verifyAboutDir=value;
+            else if(option=="--verify-viewport-image") verifyViewportImageDir=value;
+            else if(option=="--verify-evolve-history") verifyEvolveHistoryDir=value;
             else if(option=="--verify-state") verifyStateDir=value;
             // The phase-08 acceptance run asserts that the engine publishes no
             // geometry until a display is requested, so the shell's own
@@ -699,6 +713,21 @@ int main(int argc, char **argv)
         });
         if(!verifyDesignStartDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyDesignStartDir] {
             app.exit(verifyDesignStart(shell,*engine,verifyDesignStartDir));
+        });
+        if(!verifyEvolveStartDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolveStartDir] {
+            app.exit(verifyEvolveStart(shell,*engine,verifyEvolveStartDir));
+        });
+        if(!verifyEvolveDropDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolveDropDir,model] {
+            app.exit(verifyEvolveDrop(shell,*engine,verifyEvolveDropDir,model));
+        });
+        if(!verifyAboutDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAboutDir] {
+            app.exit(verifyAbout(shell,*engine,verifyAboutDir));
+        });
+        if(!verifyViewportImageDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyViewportImageDir] {
+            app.exit(verifyViewportImage(shell,*engine,verifyViewportImageDir));
+        });
+        if(!verifyEvolveHistoryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolveHistoryDir] {
+            app.exit(verifyEvolveHistory(shell,*engine,verifyEvolveHistoryDir));
         });
         if(!verifyModelTreeDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelTreeDir] {
             app.exit(verifyModelTree(shell,*engine,verifyModelTreeDir));

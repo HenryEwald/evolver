@@ -27,6 +27,7 @@ public:
     void setExtraArguments(const QStringList &arguments) { extraArguments=arguments; }
     QString executablePath() const { return launchedExecutable; }
     QString workingDirectory() const { return directory; }
+    QString version() const { return engineVersion; }
     // The EVOLVERPATH this engine was launched with.
     QString searchPath() const { return searchPathValue; }
     // Phase 19: the engine's own command-line options, exactly as `src/tmain.c`
@@ -132,7 +133,7 @@ public:
     std::function<void(const QString &)> status;
     std::function<void(int)> exited;
 private:
-    QString directory,launchedExecutable,searchPathValue;
+    QString directory,launchedExecutable,searchPathValue,engineVersion;
     QStringList extraArguments;
     QProcess process;
     QTcpServer server;

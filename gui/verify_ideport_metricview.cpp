@@ -129,11 +129,11 @@ int verifyIdePortMetricView(Shell &shell,Engine &active,const QString &engineExe
     // ---- 1. the engine's words ------------------------------------------------------------
     const auto lexinit=QString::fromLatin1(readFile("src/lexinit.c"));
     const auto lexyy=QString::fromLatin1(readFile("src/lexyy.c"));
-    check(lexinit.contains("case METRIC_:") && lexinit.contains("case CONFORMAL_:") &&
-          lexinit.contains("case KLEIN_METRIC_:") && lexinit.contains("case VIEW_MATRIX_:") &&
-          lexinit.contains("case DISPLAY_ORIGIN_:") && lexinit.contains("case CLIP_COEFF:") &&
-          lexinit.contains("case SLICE_COEFF:") && lexinit.contains("case INTERP_BDRY_PARAM_:") &&
-          lexinit.contains("case ZOOM_VERTEX_:") && lexinit.contains("case ZOOM_RADIUS_:"),
+    check(lexinit.contains("case METRIC_TOK:") && lexinit.contains("case CONFORMAL_TOK:") &&
+          lexinit.contains("case KLEIN_METRIC_TOK:") && lexinit.contains("case VIEW_MATRIX_TOK:") &&
+          lexinit.contains("case DISPLAY_ORIGIN_TOK:") && lexinit.contains("case CLIP_COEFF_TOK:") &&
+          lexinit.contains("case SLICE_COEFF_TOK:") && lexinit.contains("case INTERP_BDRY_PARAM_TOK:") &&
+          lexinit.contains("case ZOOM_VERTEX_TOK:") && lexinit.contains("case ZOOM_RADIUS_TOK:"),
           "src/lexinit.c reads metric, conformal_metric, klein_metric, view_matrix, display_origin, clip_coeff, "
           "slice_coeff, interp_bdry_param, zoom_vertex and zoom_radius in the datafile header");
     check(lexyy.contains("{\"high_boundary\",V_HIGH_BOUNDARY}") && !lexinit.contains("V_HIGH_BOUNDARY") &&

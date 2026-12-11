@@ -1,5 +1,76 @@
 # Integrated GUI implementation status
 
+Explorer file opening and control help (2026-12-10). The installer registers
+`.fe` datafiles and `.dmp` snapshots for Explorer, and the GUI accepts a
+filename at launch. Hover shows the control name. Holding right-click for
+800 ms fills a blue ring and opens the details card. The real-window
+routes and installer build passed. See the
+[file opening and control help checks](validation/file-open-help/checks.txt).
+
+Desktop polish visual pass (2026-12-10, uncommitted). The five polish
+items now share the tutorial card and run pill look through
+`gui/tutorial/cardstyle.*`. The first-run panel is a card on the viewport
+gradient. About uses captioned version fields. Image notices show the file
+and an elided folder with Show in folder. History rows are drawn in columns
+with outcome colours, and a Stop request sits under its run. A drag shows a
+drop zone with a badge: accepted files get an accent frame that marches
+slowly round the edge, refused files a muted frame and the reason. Light
+captures were added to `evolve-start` and `evolve-history`. 19 of 20
+affected routes passed. `ide-session` failed only on the existing Where am I
+assertion. The package was not rebuilt. See the
+[visual plan](desktop-polish-visual-plan.md).
+
+Evolve drag-and-drop (2026-12-10). Drop a local `.fe` or `.dmp` on the
+viewport or first-run panel to open it through the shared Open workflow.
+The real-window gate passed for both file types at startup and with a
+loaded model, including unsupported drops and a busy engine. See the
+[desktop polish handoff](desktop-polish-handoff.md#fifth-item) for the
+release candidate and remaining clean-machine checks.
+
+Evolve History (2026-12-10). Completed command rows keep the elapsed time
+and the engine outcome, including cancellation at a safe point. A prompt
+reply shares its execution's result, and History settles before the next
+command can start. The real-window gate and staged payload passed. The older
+Editor session gate has the same Where am I assertion failure on the prior
+package. See [History validation](validation/evolve-history/checks.txt) and the
+[desktop polish handoff](desktop-polish-handoff.md#fourth-item) for the
+matching installer.
+
+Viewport image copy and save (2026-12-10). View exposes Copy beside Save
+and the empty-space context menu shares the same Copy action. View and
+Files use the same PNG picker and save path. Image feedback is local to
+the desktop and leaves model state and History alone. The native window
+gate, 11 affected regressions, CLI smoke and staged runtime checks passed.
+The matching 2.70a installer and hashes are under
+`build-route-audit/viewport-image-package/`. See
+[viewport image validation](validation/viewport-image/checks.txt) and the
+[desktop polish handoff](desktop-polish-handoff.md) for final run duration
+and outcome in History.
+
+About Surface Evolver (2026-12-10). Help opens the native Qt dialog with
+separate desktop and engine versions and a path-free system info copy.
+The pinned build, the real-window clipboard gate and six focused regressions
+passed. The staged installer reports display version 2.70a and Windows file
+version 2.70.0.0. See [About validation](validation/about/checks.txt) and
+the [desktop polish handoff](desktop-polish-handoff.md) for viewport image
+copy and save feedback.
+
+Evolve first-run panel (2026-12-10). At the empty file-name prompt, Evolve
+offers Try the cube, Open a model, and Start the tutorial. The new native
+route and five affected regressions passed. The local 2.70a installer was
+staged and its main payload passed the runtime checks. See the
+[check results](validation/evolve-start/checks.txt) and
+[desktop polish handoff](desktop-polish-handoff.md).
+
+Archived route audit (2026-12-09). Repaired 16 previously failing GUI
+routes, including failures deferred from the Editor and latency phases.
+The Editor fits a 911x512 window with History and Console and retains Math
+when View folds. Analysis and Display fit 300 px docks. Where am I works
+at the 2.70a Debug prompt (D-262). The Editor's program checks and fixtures
+were reconciled with the 2.70a engine. The selection gate now runs alone.
+The [audit evidence](validation/route-audit/checks.txt) records remaining
+archived failures and the native checks.
+
 GUI latency investigation (2026-12-09). Shared Editor Open issued 858 element-page replies for the Project 5 plug. The Study sweep also stalled before its first result row. The [latency audit and implementation handoff](gui-latency-audit.md) records native timings, source paths, fix order and acceptance checks.
 
 Latency section 1, binding-page delivery (2026-12-09, uncommitted): matching binding pages now go straight to the binding consumer, and protocol v1 and the engine are unchanged. Five serial `ide-binding-latency` runs passed with all 1,290 vertices, 3,608 edges, 2,320 facets and one body bound, and full edge/facet agreement. State callbacks fell from 859 to 1 per open, and callback time fell from 7.7–7.9 s to about 0.1 s. Time to bound did not change (13,010–13,430 ms against 13,171–13,289 ms), so each of the 858 round trips still costs about 15 ms outside the callbacks. The longest heartbeat interval (179–195 ms) is the synchronous Open, which is section 3 work. gui-unit, ide-preview, selection, model-tree, analysis, ide-session, mcp-equivalence and live-geometry passed. The package was not rebuilt. Next: time engine packing against client decode per page, then decide on the compact binding profile before starting section 2. [Evidence](validation/latency-binding-pages/checks.txt).

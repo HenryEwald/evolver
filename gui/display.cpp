@@ -26,7 +26,6 @@
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
-#include <QGridLayout>
 #include <QGroupBox>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -327,8 +326,7 @@ void Shell::buildDisplayPanel()
 
     // ---- visibility, flipped by the engine's own graphics keys ------------
     auto visibility=new QGroupBox("Element visibility (show_trans)");
-    auto visGrid=new QGridLayout(visibility);
-    int row=0;
+    auto visibilityForm=new QFormLayout(visibility);
     for(const auto &item : flipKeys()) {
         const auto id=item.second;
         const auto *spec=Actions::find(id);
@@ -339,8 +337,7 @@ void Shell::buildDisplayPanel()
         });
         auto state=new QLabel("-"); state->setObjectName("displayFlipState_"+item.first);
         Theme::setListRow(button,"eye");
-        visGrid->addWidget(button,row,0); visGrid->addWidget(state,row,1);
-        ++row;
+        visibilityForm->addRow(button,state);
     }
     auto centre=new QPushButton("Centre on the surface");
     centre->setObjectName("displayCentre");
@@ -348,7 +345,7 @@ void Shell::buildDisplayPanel()
         runDisplayAction("display.center",{},"Display panel");
     });
     Theme::setRole(centre,"command","focus");
-    visGrid->addWidget(centre,row,0,1,2,Qt::AlignLeft);
+    visibilityForm->addRow(centre);
     outer->addWidget(visibility);
 
     // ---- colours, labels and higher-order display -------------------------

@@ -7,16 +7,16 @@
 namespace {
 class FakeWorkspace:public Mcp::Workspace {
 public:
-    QString transcript,origin; int pages=0; bool fail=false;
+    QString transcript,origin,error="fixture failure",stderrLine; int pages=0; bool fail=false;
     QString id() const override { return "fake"; }
     QString kind() const override { return "headless"; }
     bool busy() const override { return false; }
     qint64 revision() const override { return 9; }
     void submit(const QString &,const QString &who,std::function<void(Mcp::CommandOutcome)> done) override {
         origin=who; Mcp::CommandOutcome r; r.ok=true; r.outcome="ok"; r.revision=9;
-        if(fail) { r.ok=false; r.outcome="failed"; r.error="fixture failure"; }
+        if(fail) { r.ok=false; r.outcome="failed"; r.error=error; }
         for(int i=0;i<45;++i) r.stdoutText+=QString::number(i)+'\n';
-        r.stderrText=r.stdoutText; done(r);
+        r.stderrText=r.stdoutText+(stderrLine.isEmpty()?QString():"\r\n"+stderrLine+"\r\n\r"); done(r);
     }
     void queryState(std::function<void(QJsonObject,QString)> done) override {
         done({{"total_energy","1.2345678901234567"},{"total_area","2"},{"counts",QJsonObject{{"vertices","8"}}},
@@ -61,11 +61,18 @@ UNIT_SUITE(mcpCoreTools)
     sessions.remainingSeconds={};
     w.fail=true; const int beforeFailure=charges;
     r=call("engine_command",{{"command","bad"}});
-    u.check(r.isError && charges==beforeFailure+1 && charged>=0,"failed dispatched command still charges once"); w.fail=false;
+    u.check(r.isError && charges==beforeFailure+1 && charged>=0,"failed dispatched command still charges once");
+    u.check(r.summary=="Command failed: fixture failure","failure summary carries the cause for text-only clients");
+    w.error.clear(); w.stderrLine="ERROR 1604: Cannot do gap energy Hessian.";
+    r=call("engine_command",{{"command","hessian"}});
+    u.check(r.isError && r.summary=="Command failed: ERROR 1604: Cannot do gap energy Hessian.","engine stderr error reaches the summary");
+    w.fail=false; w.stderrLine.clear(); w.error="fixture failure";
     ToolContext jobContext; jobContext.jobUsage=true; const int beforeReport=charges;
     runWorkspaceCommand(sessions,"fake","fluid_report()",jobContext,[&](ToolResult result) { jobReply=result; },20,"results_get");
     u.check(!jobReply.isError && charges==beforeReport,"internal job report does not enter interactive ledger");
     r=call("history_get",{}); u.check(r.structured["history"].toArray()[0].toObject()["outcome"]=="ok","outcome in session history");
+    bool failureRow=false; for(const auto &v:r.structured["history"].toArray()) failureRow|=v.toObject()["error"].toString().contains("ERROR 1604");
+    u.check(failureRow,"failed command keeps its cause in session history");
     r=call("state_get",{}); u.near(r.structured["energy"].toDouble(),1.23456789,1e-15,"compact state energy");
     u.check(r.structured["bodies"].toObject()["units"].toObject()["volume"]=="model_length^3" && r.structured["revision"]=="9","body column units and revision");
     u.check(r.structured["variables"].toObject()["label"]=="123","numeric-looking string variable preserved");

@@ -75,17 +75,20 @@ int verifyIdePortDebugger(Shell &shell,Engine &active,const QString &executable,
         return read(url.toLocalFile()).contains(("name=\""+url.fragment()+"\"").toUtf8());
     };
     // Output of both engines since the given offsets, compared and saved.
-    // An error names the line of the engine's own input stream ("source file
-    // stdin, line N"); each engine counts its own input, so N is masked.
+    // The diagnostic and the caller trace can both name the engine's own
+    // stdin line. Preserve source-file positions, and mask stdin positions.
     auto mask=[](const QByteArray &bytes) {
-        static const QRegularExpression where("\\(source file stdin, line [0-9]+\\)");
-        return QString::fromUtf8(bytes).replace(where,"(source file stdin, line <n>)").toUtf8();
+        static const QRegularExpression where("(source file stdin, line )[0-9]+",
+                                             QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression trace("(File stdin, [^:\\r\\n]+:)[0-9]+");
+        return QString::fromUtf8(bytes).replace(where,"\\1<n>").replace(trace,"\\1<n>").toUtf8();
     };
     auto same=[&](const QString &name,qsizetype a,qsizetype b,qsizetype ea,qsizetype eb) {
         const auto ga=active.stdoutBytes.mid(a),gb=second.stdoutBytes.mid(b);
         save(name+"-gui-out.txt",ga); save(name+"-typed-out.txt",gb);
         save(name+"-gui-err.txt",active.stderrBytes.mid(ea)); save(name+"-typed-err.txt",second.stderrBytes.mid(eb));
-        check(ga==gb && mask(active.stderrBytes.mid(ea))==mask(second.stderrBytes.mid(eb)),name+": identical stdout and stderr");
+        check(mask(ga)==mask(gb) && mask(active.stderrBytes.mid(ea))==mask(second.stderrBytes.mid(eb)),
+              name+": identical stdout and stderr apart from stdin line numbers");
         segments<<name;
         return ga;
     };
@@ -172,6 +175,19 @@ int verifyIdePortDebugger(Shell &shell,Engine &active,const QString &executable,
               "the Editor shows the Debug prompt answers where the engine stopped");
         same("hit",m.a,m.b,m.ea,m.eb);
     }
+    {
+        const auto m=mark();
+        check(manualReachable("debug.whereami") && debugButton("ideDebugWhereami")->isVisible() &&
+              debugButton("ideDebugWhereami")->isEnabled(),"Where am I is available at a Debug prompt");
+        debugButton("ideDebugWhereami")->click(); script<<"whereami";
+        check(second.submit("whereami") &&
+              wait([&] { return active.stdoutBytes.mid(m.a).contains("   command") &&
+                                second.stdoutBytes.mid(m.b).contains("   command"); }) &&
+              atDebug(active) && atDebug(second),"whereami prints each stack and stays at the Debug prompt");
+        const auto trace=same("whereami",m.a,m.b,m.ea,m.eb);
+        check(trace.contains("   pp") && trace.contains("   qq"),
+              "whereami names the stopped procedure and its caller");
+    }
     // Step to the next line.
     {
         const auto m=mark();
@@ -207,25 +223,8 @@ int verifyIdePortDebugger(Shell &shell,Engine &active,const QString &executable,
         check(!printed.contains("outer done") && active.stderrBytes.mid(m.ea).contains("3234"),"abort ends the command (3234), outer done not printed");
     }
     // Debug prompt answers are refused anywhere else.
-    for(const auto &id : QStringList{"debug.step","debug.continue","debug.abort"})
+    for(const auto &id : QStringList{"debug.step","debug.continue","debug.abort","debug.whereami"})
         check(!shell.runAction(id,{},"Main prompt"),id+": refused at the main prompt");
-    // whereami is unavailable: a throwaway CLI shows the crash at a breakpoint.
-    check(!shell.runAction("debug.whereami",{},"Unavailable") &&
-          Actions::availability(*Actions::find("debug.whereami"),active.stateValues,true).explanation.contains("crashes") &&
-          manualReachable("debug.whereami") && !debugButton("ideDebugWhereami")->isEnabled(),"whereami refused with the published reason");
-    {
-        QProcess crash; crash.setWorkingDirectory(root.absolutePath());
-        crash.start(root.filePath("bin/evolver.exe"),{"-p1",root.filePath("fe/cube.fe")});
-        check(crash.waitForStarted(5000),"whereami: throwaway CLI starts");
-        crash.write(("read "+Actions::quoteString(runFile)+"\n"+setCommand+"\nqq\nwhereami\nq\nprint 12345\nq\nq\n").toUtf8());
-        crash.closeWriteChannel();
-        const bool done=wait([&] { return crash.state()==QProcess::NotRunning; },30000);
-        if(!done) { crash.kill(); crash.waitForFinished(5000); }
-        const auto shown=crash.readAllStandardOutput();
-        save("whereami-crash-cli.txt",shown);
-        check(done && shown.contains("Debug (") && (crash.exitStatus()==QProcess::CrashExit || crash.exitCode()!=0) && !shown.contains("12345"),
-              "whereami at a breakpoint terminates the engine abnormally");
-    }
     // exprint shows the definition text.
     {
         const auto m=mark();
@@ -302,15 +301,16 @@ int verifyIdePortDebugger(Shell &shell,Engine &active,const QString &executable,
     const bool ended=wait([&] { return cli.state()==QProcess::NotRunning; },180000);
     if(!ended) { cli.kill(); cli.waitForFinished(5000); }
     const auto cliOut=cli.readAllStandardOutput(),cliErr=cli.readAllStandardError();
+    const auto comparableOut=mask(cliOut),comparableErr=mask(cliErr);
     save("cli-stdout.txt",cliOut); save("cli-stderr.txt",cliErr);
     check(ended && cli.exitCode()==0,"fresh CLI replay successful");
     for(const auto &name : segments) {
         bool all=true; int lines=0;
         for(const auto &file : {name+"-gui-out.txt",name+"-gui-err.txt"})
-            for(const auto &line : read(out.filePath(file)).split('\n')) {
+            for(const auto &line : mask(read(out.filePath(file))).split('\n')) {
                 const auto t=line.trimmed();
-                if(t.isEmpty() || t.contains("source file")) continue;
-                ++lines; all &= cliOut.contains(t) || cliErr.contains(t);
+                if(t.isEmpty()) continue;
+                ++lines; all &= comparableOut.contains(t) || comparableErr.contains(t);
             }
         check(all,name+": every printed line ("+QString::number(lines)+") also printed by fresh CLI");
     }

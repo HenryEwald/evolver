@@ -457,7 +457,7 @@ int verifyIdePortTransformDefinitions(Shell &shell,Engine &active,const QString 
     check(engineHand==expected,
           "the handwritten definitions run in a real engine: transform_expr \"abc\" gives 8 transforms and "
           "\"abcdef\" 27, transforms off and on toggle the drawing and keep the list, with no engine diagnostic");
-    const QString predicate="show_expr facets ff  where max(ff.bodies ,id == 1 || id == 2)";
+    const QString predicate="show_expr facets ff where max(ff.bodies,id == 1 || id == 2)";
     check(stateEngineHand.contains(predicate) && stateEngineHand.indexOf(predicate)<stateEngineHand.indexOf("--") &&
           stateEngineHand.lastIndexOf(predicate)<stateEngineHand.indexOf("--") &&
           stateEngineHand.contains("gen_bunch := {transform_expr \"abc\"}") &&

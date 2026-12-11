@@ -255,7 +255,8 @@ NoticeCard *NoticeHost::post(const Notice &input)
     kept.prepend(n);
     while (kept.size() > HistorySize) kept.removeLast();
     // Errors and warnings are assertive; the rest polite.
-    Announce::say(parentWidget(), n.text, n.kind == Feedback::Kind::Error);
+    Announce::say(parentWidget(), QString(n.text).replace(QLatin1Char('\n'), QLatin1String(". ")),
+                  n.kind == Feedback::Kind::Error);
     if (!Feedback::overlaysEnabled()) return nullptr;
     auto card = new NoticeCard(this, n);
     shown.append(card);
@@ -316,7 +317,9 @@ QToolButton *NoticeHost::historyButton(QWidget *parent)
         menu->clear();
         if (kept.isEmpty()) { menu->addAction("No notices yet")->setEnabled(false); return; }
         for (const auto &n : kept) {
-            auto a = menu->addAction(n.time.toString("HH:mm:ss") + "  " + n.text.left(120) + (n.action.isEmpty() ? QString() : "  - " + n.action));
+            auto a = menu->addAction(n.time.toString("HH:mm:ss") + "  " +
+                                     QString(n.text).replace(QLatin1Char('\n'), QLatin1String(" - ")).left(120) +
+                                     (n.action.isEmpty() ? QString() : "  - " + n.action));
             a->setToolTip(n.text);
             if (n.run) connect(a, &QAction::triggered, this, n.run);
         }
@@ -340,13 +343,22 @@ NoticeCard::NoticeCard(NoticeHost *h, const Notice &n) : QWidget(h), host(h), da
     connect(&tick, &QTimer::timeout, this, [this] { update(); });
 }
 
+// A notice's text is a headline, wrapped, and optional detail lines after a
+// newline (a folder, a path), drawn muted on one line each and elided in the
+// middle so a path never breaks inside a name.
+namespace {
+QString headline(const QString &text) { return text.section('\n', 0, 0); }
+QStringList details(const QString &text) { return text.section('\n', 1).split('\n', Qt::SkipEmptyParts); }
+}
+
 QSize NoticeCard::sizeHint() const
 {
     const QFontMetrics m(font());
     const int textWidth = CardWidth - 2 * Pad - 6 - 18;
-    const QRect r = m.boundingRect(QRect(0, 0, textWidth, 2000), Qt::TextWordWrap, data.text);
+    const QRect r = m.boundingRect(QRect(0, 0, textWidth, 2000), Qt::TextWordWrap, headline(data.text));
+    const int detailRows = int(details(data.text).size()) * (m.height() + 2);
     const int actionRow = data.action.isEmpty() ? 0 : m.height() + 6;
-    return QSize(CardWidth, qMax(36, r.height() + 2 * Pad + actionRow + 2));
+    return QSize(CardWidth, qMax(36, r.height() + detailRows + 2 * Pad + actionRow + 2));
 }
 
 QRect NoticeCard::closeRect() const { return QRect(width() - Pad - 14, Pad - 2, 16, 16); }
@@ -457,7 +469,16 @@ void NoticeCard::paintEvent(QPaintEvent *)
     p.drawRoundedRect(QRectF(0, 0, 4, height()), 2, 2);
     p.setPen(t.text);
     const QRect textRect(Pad + 6, Pad, width() - 2 * Pad - 6 - 18, height() - 2 * Pad);
-    p.drawText(textRect, Qt::TextWordWrap | Qt::AlignTop | Qt::AlignLeft, data.text);
+    QRect drawn;
+    p.drawText(textRect, Qt::TextWordWrap | Qt::AlignTop | Qt::AlignLeft, headline(data.text), &drawn);
+    const QFontMetrics m(font());
+    int y = drawn.bottom() + 3;
+    p.setPen(t.mutedText);
+    for (const auto &line : details(data.text)) {
+        p.drawText(QRect(textRect.left(), y, textRect.width(), m.height()), Qt::AlignLeft | Qt::AlignVCenter,
+                   m.elidedText(line, Qt::ElideMiddle, textRect.width()));
+        y += m.height() + 2;
+    }
     p.setPen(t.mutedText);
     p.drawText(closeRect(), Qt::AlignCenter, QString::fromUtf8("✕"));
     if (!data.action.isEmpty()) {

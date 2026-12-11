@@ -94,6 +94,17 @@ first run; record a discrepancy rather than widening a failed gate. Include
 volume residuals, mesh convergence and all coefficient variants the target
 requires. See `evolver://guide/fluid-statics` for model intake and D-01.
 
+Hessian commands (`hessian`, `hessian_seek`, `eigenprobe`, `ritz`, `saddle`)
+cannot use gap energy, the energy that a `CONVEX` constraint or a nonzero
+`gap_constant` adds. They fail with ERROR 1604 before conversion to named
+quantities and with ERROR 1571 (`gap_energy has no Hessian`) after it.
+`gap_constant := 0` alone does not clear either error. For a raw command
+probe, run `convert_to_quantities`, then `set gap_quant info_only`, relax with
+`g`, and run the Hessian commands. Restore with `set gap_quant energy`
+afterwards. The probe measures a surface without gap energy, so record that in
+the run, and save and reload the surface if the original shape must be kept.
+`stability_check` does this itself.
+
 ## Gates and discrepancies
 
 `target_evaluate` computes status from recorded evidence, including every

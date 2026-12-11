@@ -1,6 +1,7 @@
 #include "help/helpfilter.h"
 #include "help/controlhelp.h"
 #include "help/helpcard.h"
+#include "theme.h"
 
 #include <QAbstractButton>
 #include <QAbstractSlider>
@@ -13,13 +14,15 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMouseEvent>
+#include <QPainter>
 #include <QToolButton>
 #include <QToolTip>
 
 namespace Help {
 
 namespace {
-// Controls the hover card and the short tooltip serve. Large areas (the
+// Controls that support the help gesture and name tooltip. Large areas (the
 // viewport, lists, the console, the Editor text) keep their own hover
 // behaviour and get help from F1 or the context menu only.
 bool isControl(const QWidget *w)
@@ -36,29 +39,62 @@ QWidget *owner(QWidget *w)
         return w->parentWidget();
     return w;
 }
+
+class HoldIndicator : public QWidget
+{
+public:
+    explicit HoldIndicator(QWidget *parent) : QWidget(parent)
+    {
+        setObjectName("controlHelpHoldIndicator");
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setFixedSize(28, 28);
+    }
+
+    qreal progress = 0;
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        const auto &colors = Theme::tokens(Theme::current());
+        const QRectF circle = QRectF(rect()).adjusted(3, 3, -3, -3);
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setBrush(colors.raised);
+        p.setPen(QPen(colors.border, 3));
+        p.drawEllipse(circle);
+        p.setPen(QPen(colors.accent, 3, Qt::SolidLine, Qt::RoundCap));
+        p.drawArc(circle, 90 * 16, -qRound(progress * 360 * 16));
+    }
+};
 }
 
 HelpFilter::HelpFilter(QWidget *window) : QObject(window), window_(window), card_(new HelpCard(window))
 {
     setObjectName("controlHelpFilter");
-    hover_.setSingleShot(true);
-    hover_.setInterval(HoverDelay);
-    leave_.setSingleShot(true);
-    leave_.setInterval(LeaveGrace);
-    connect(&hover_, &QTimer::timeout, this, [this] {
-        QWidget *w = pending_;
-        pending_ = nullptr;
-        // Not while a button is held (a drag) or a menu is open.
-        if (!w || !w->isVisible() || QApplication::mouseButtons() != Qt::NoButton
-            || QApplication::activePopupWidget())
+    hold_.setInterval(16);
+    connect(&hold_, &QTimer::timeout, this, [this] {
+        QWidget *target = holdTarget_;
+        if (!target || !target->isVisible() || QApplication::activePopupWidget()) {
+            stopHold();
             return;
-        if (const Entry *e = entryFor(w, false)) open(*e, w, false);
+        }
+        const auto elapsed = heldFor_.elapsed();
+        if (elapsed >= HoldDuration) {
+            stopHold();
+            if (const Entry *e = entryFor(target, false)) open(*e, target, true);
+        } else if (auto ring = static_cast<HoldIndicator *>(indicator_.data())) {
+            ring->progress = qreal(elapsed) / HoldDuration;
+            ring->update();
+        }
     });
-    connect(&leave_, &QTimer::timeout, this, [this] {
-        if (!card_ || !card_->isShowing() || card_->underMouse()) return;
-        if (card_->control() && card_->control()->underMouse()) return;
-        card_->dismiss();
-    });
+}
+
+void HelpFilter::stopHold()
+{
+    hold_.stop();
+    holdTarget_.clear();
+    deferredMenu_.clear();
+    if (indicator_) indicator_->hide();
 }
 
 HelpCard *HelpFilter::card() const { return card_; }
@@ -116,8 +152,7 @@ void HelpFilter::open(const Entry &entry, QWidget *control, bool takeFocus)
     card_->onAskAgent = onAskAgent;
     card_->onReportBroken = onReportBroken;
     card_->openUrl = openUrl;
-    hover_.stop();
-    leave_.stop();
+    stopHold();
     QToolTip::hideText();
     card_->showFor(entry, control, takeFocus);
 }
@@ -168,31 +203,86 @@ bool HelpFilter::eventFilter(QObject *object, QEvent *event)
     switch (event->type()) {
     case QEvent::ToolTip: {
         if (card_ && card_->isShowing() && card_->control() == owner(w)) return true;
-        if (!isControl(w) || !w->isEnabled()) return false;
-        const Entry *e = entryFor(w, false);
-        if (!e || e->shortText.isEmpty()) return false;
-        const QString text = e->shortcut.isEmpty() ? e->shortText : e->shortText + " (" + e->shortcut + ")";
-        QToolTip::showText(static_cast<QHelpEvent *>(event)->globalPos(), text, w);
+        QWidget *target = owner(w);
+        if (!isControl(target) || !target->isEnabled()) return false;
+        const Entry *e = entryFor(target, false);
+        if (!e) return false;
+        if (!hold_.isActive())
+            QToolTip::showText(static_cast<QHelpEvent *>(event)->globalPos(), e->title, target);
         return true;
     }
-    case QEvent::Enter:
-        if (card_ && (w == card_ || card_->isAncestorOf(w))) { leave_.stop(); return false; }
-        if (card_ && card_->isShowing() && card_->control() == owner(w)) { leave_.stop(); return false; }
-        if (isControl(w) && entryFor(w, false)) { pending_ = w; hover_.start(); }
-        return false;
     case QEvent::Leave:
-        if (w == pending_) { hover_.stop(); pending_ = nullptr; }
-        if (card_ && card_->isShowing() && (w == card_ || card_->control() == owner(w))) leave_.start();
-        return false;
+    case QEvent::UngrabMouse:
+        if (holdTarget_ && holdTarget_ == owner(w)) stopHold();
+        break;
+    case QEvent::WindowDeactivate:
+        if (holdTarget_ && holdTarget_->window() == w) stopHold();
+        break;
     case QEvent::Hide:
+        if (holdTarget_ && holdTarget_ == w) stopHold();
         if (card_ && card_->isShowing() && card_->control() == w) card_->dismiss();
-        return false;
+        break;
     case QEvent::MouseButtonPress:
-        if (w == pending_) { hover_.stop(); pending_ = nullptr; }
+    case QEvent::MouseButtonDblClick: {
         if (card_ && card_->isShowing() && w != card_ && !card_->isAncestorOf(w)) card_->dismiss();
-        return false;
-    case QEvent::ContextMenu:
-        return contextMenu(w, static_cast<QContextMenuEvent *>(event));
+        const auto mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() != Qt::RightButton) {
+            stopHold();
+            break;
+        }
+        // A press can propagate from a catalogued widget to its parents.
+        if (hold_.isActive()) break;
+        suppressMouseMenu_ = false;
+        QWidget *target = owner(w);
+        if (!isControl(target) || !entryFor(target, false) || QApplication::activePopupWidget()) break;
+        holdTarget_ = target;
+        suppressMouseMenu_ = true;
+        QWidget *top = target->window();
+        if (!indicator_) indicator_ = new HoldIndicator(top);
+        else if (indicator_->parentWidget() != top) indicator_->setParent(top);
+        auto ring = static_cast<HoldIndicator *>(indicator_.data());
+        QPoint pos = top->mapFromGlobal(mouse->globalPosition().toPoint()) + QPoint(15, 16);
+        pos.setX(qBound(0, pos.x(), qMax(0, top->width() - ring->width())));
+        pos.setY(qBound(0, pos.y(), qMax(0, top->height() - ring->height())));
+        ring->move(pos);
+        ring->progress = 0;
+        ring->show();
+        ring->raise();
+        QToolTip::hideText();
+        heldFor_.start();
+        hold_.start();
+        break;
+    }
+    case QEvent::MouseMove:
+        if (holdTarget_ && !holdTarget_->rect().contains(holdTarget_->mapFromGlobal(
+                static_cast<QMouseEvent *>(event)->globalPosition().toPoint())))
+            stopHold();
+        break;
+    case QEvent::MouseButtonRelease: {
+        const auto mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() != Qt::RightButton) break;
+        // Qt can send a mouse context-menu event just after the release.
+        QTimer::singleShot(0, this, [this] { if (!hold_.isActive()) suppressMouseMenu_ = false; });
+        if (!holdTarget_) break;
+        const QPoint pos = mouse->globalPosition().toPoint();
+        const bool shortClick = holdTarget_->rect().contains(holdTarget_->mapFromGlobal(pos));
+        const QPointer<QWidget> menu = deferredMenu_;
+        stopHold();
+        suppressMouseMenu_ = !shortClick;
+        if (shortClick && menu) {
+            QContextMenuEvent click(QContextMenuEvent::Mouse, menu->mapFromGlobal(pos), pos);
+            QApplication::sendEvent(menu, &click);
+        }
+        break;
+    }
+    case QEvent::ContextMenu: {
+        auto click = static_cast<QContextMenuEvent *>(event);
+        if (click->reason() == QContextMenuEvent::Mouse && suppressMouseMenu_) {
+            if (hold_.isActive()) deferredMenu_ = w;
+            return true;
+        }
+        return contextMenu(w, click);
+    }
     case QEvent::KeyPress: {
         auto key = static_cast<QKeyEvent *>(event);
         if (key->key() == Qt::Key_Escape && card_ && card_->isShowing()) {
@@ -218,8 +308,9 @@ bool HelpFilter::eventFilter(QObject *object, QEvent *event)
         return showHelp(w, true);
     }
     default:
-        return false;
+        break;
     }
+    return false;
 }
 
 } // namespace Help

@@ -263,12 +263,16 @@ SymbolInfo iv(const char *name,const char *category,const char *summary,const ch
 
 const QList<SymbolInfo> &internalVariables()
 {
-    // 21f: every row of src/datafile.lex internal_variables (104 names,
-    // aliases included), in the lexer's order, with the mutability measured
+    // 21f: every row of src/datafile.lex internal_variables, in the lexer's
+    // order with aliases included, and with the mutability measured
     // on the CLI by `print name` and `name := name`.
     static const char *RO="read_only",*RW="read_write",*SO="set_only";
     static const QList<SymbolInfo> list={
-        iv("autochop_length","mesh","autochop edge length (set by the autochop command)",RO,"toggle.htm"),
+        iv("bounding_box_color","display","bounding box color number",RW,"syntax.htm#"),
+        iv("detorus_epsilon","tolerance","detorus vertex merging tolerance",RW,"syntax.htm#"),
+        iv("high_constraint","model","highest constraint number",RO),
+        iv("high_boundary","model","highest boundary number",RO),
+        iv("autochop_length","mesh","autochop edge length",RW,"toggle.htm"),
         iv("string_curve_tolerance","display","curve display tolerance of the quadratic string model",RW),
         iv("corona_state","parallel","MPI corona state",RW,"syntax.htm#","",
            "an MPI build only: this build reports ERROR 1208 when it is read","MPI_EVOLVER"),
@@ -302,11 +306,16 @@ const QList<SymbolInfo> &internalVariables()
         iv("ps_conedgewidth","postscript","PostScript constraint edge width",RW,"graphics.htm"),
         iv("ps_bareedgewidth","postscript","PostScript bare edge width",RW,"graphics.htm"),
         iv("ps_gridedgewidth","postscript","PostScript grid edge width",RW,"graphics.htm"),
-        iv("scrollbuffersize","display","console scroll buffer size",RW,"syntax.htm","",
-           "setting it gives WARNING 2429 (not implemented) on this Windows build"),
-        iv("visibility_debug","debug","visibility test debug level",RW,"graphics.htm"),
+        iv("scrollbuffersize","display","console scroll buffer size",RO),
+        iv("visibility_debug","debug","visibility test debug level",RO,"graphics.htm"),
         iv("check_count","debug","errors found by the last check",RO),
-        iv("breakflag","iteration","user break flag",RW),
+        iv("bad_next_prev_count","debug","broken next and previous links found by check",RO,"syntax.htm#"),
+        iv("inconsistent_bodies_count","debug","inconsistent facet bodies found by check",RO,"syntax.htm#"),
+        iv("edge_loop_count","debug","edge loops found by check",RO,"syntax.htm#"),
+        iv("edges_same_vertices_count","debug","duplicate edges found by check",RO,"syntax.htm#"),
+        iv("facets_same_vertices_count","debug","duplicate facets found by check",RO,"syntax.htm#"),
+        iv("bad_error_count","debug","errors counted by the engine",RO,"syntax.htm#"),
+        iv("breakflag","iteration","user break flag",RO),
         iv("everything_quantities","model","1 when every energy is a named quantity",RO,"datafile.htm"),
         iv("gravity_constant","energy","gravitational constant",RW),
         iv("hessian_slant_cutoff","hessian","hessian slant cutoff",RW),
@@ -674,32 +683,32 @@ const QList<SpecialInfo> &specialFunctions()
     // results and errors measured on the CLI (planning/gui/validation/
     // 21g-special).  Keywords are case-insensitive.
     static const QList<SpecialInfo> list={
-        {"matrix_multiply","MATRIX_MULTIPLY_",{"array","array","array"},false,true,ValueType::Unknown,
+        {"matrix_multiply","MATRIX_MULTIPLY_TOK",{"array","array","array"},false,true,ValueType::Unknown,
          "stores A times B in C; a command, not a value (print matrix_multiply(...) is ERROR 2385); C must "
          "differ from A and B (3866, 3867); dimensions 2x2x2, 1x2x1 or 2x1x1 (3869)",
          "3790-3793, 3798, 3866, 3867, 3869","syntax.htm","matrix_multiply"},
-        {"matrix_inverse","MATRIX_INVERSE_",{"array","array"},false,false,ValueType::Numeric,
+        {"matrix_inverse","MATRIX_INVERSE_TOK",{"array","array"},false,false,ValueType::Numeric,
          "stores the inverse of A in B; returns 1, or 0 for a singular matrix (measured; the manual says it "
          "returns nothing); both two-dimensional (3870, 3871) and square (3218, 3872)",
          "3794-3796, 3870-3875, 3218","syntax.htm","matrix_inverse"},
-        {"matrix_determinant","MATRIX_DETERMINANT_",{"array"},false,false,ValueType::Numeric,
+        {"matrix_determinant","MATRIX_DETERMINANT_TOK",{"array"},false,false,ValueType::Numeric,
          "the determinant of a square two-dimensional array (3219, 3220)","3219, 3220","syntax.htm",
          "matrix_determinant"},
-        {"dot_product","DOT_",{"array","array"},true,false,ValueType::Numeric,
+        {"dot_product","DOT_TOK",{"array","array"},true,false,ValueType::Numeric,
          "infix: the sum of products of corresponding entries of two one-dimensional real arrays (3329, 3330)",
          "3329, 3330","syntax.htm","dot_product"},
-        {"sizeof","SIZEOF_",{"sized"},false,false,ValueType::Numeric,
+        {"sizeof","SIZEOF_TOK",{"sized"},false,false,ValueType::Numeric,
          "the number of entries of an array or an array extra attribute, or the length of a string (3816 for "
          "anything else)","3816","syntax.htm","sizeof"},
-        {"is_defined","IS_DEFINED_",{"string"},false,false,ValueType::Boolean,
+        {"is_defined","IS_DEFINED_TOK",{"string"},false,false,ValueType::Boolean,
          "1 when the quoted name is a keyword or a defined name, else 0 (3814 without a string)","3814, 3815",
          "syntax.htm","is_defined"},
-        {"valid_element","VALID_ELEMENT_",{"element"},false,false,ValueType::Boolean,
+        {"valid_element","VALID_ELEMENT_TOK",{"element"},false,false,ValueType::Boolean,
          "1 when element type[index] exists, else 0 (3904 for another form)","3904","syntax.htm","valid_element"},
-        {"valid_constraint","VALID_CONSTRAINT_",{"numeric"},false,false,ValueType::Boolean,
+        {"valid_constraint","VALID_CONSTRAINT_TOK",{"numeric"},false,false,ValueType::Boolean,
          "1 when the constraint number is in use, else 0 (1901 for a string)","1901","syntax.htm",
          "valid_constraint"},
-        {"valid_boundary","VALID_BOUNDARY_",{"numeric"},false,false,ValueType::Boolean,
+        {"valid_boundary","VALID_BOUNDARY_TOK",{"numeric"},false,false,ValueType::Boolean,
          "1 when the boundary number is in use, else 0 (3029 for a string)","3029","syntax.htm","valid_boundary"}};
     return list;
 }

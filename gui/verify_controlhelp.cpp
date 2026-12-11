@@ -1,10 +1,8 @@
 // D-258 Task 8: the control help card (Task 7) in a real window against the
-// real engine. No OS input: hover is a synthetic QEvent::Enter plus the
-// filter's own timer, F1 and Escape are QKeyEvents posted to the widget, and
-// buttons are pressed with QAbstractButton::click.
+// real engine. Mouse and keyboard events are sent through Qt.
 //
-//   1. Hover: nothing before 800 ms, the card after; it closes after Leave.
-//   2. The short tooltip is the entry's `short`.
+//   1. Hover shows the name and leaves the card closed.
+//   2. Holding right click shows a charging ring, then opens the card.
 //   3. The card's title, id line and sections match the catalog entry.
 //   4. The card lies inside the window and clear of its control.
 //   5. F1 on the focused control opens the card with focus in it; Escape
@@ -44,6 +42,7 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
@@ -120,7 +119,7 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(300);
     Help::HelpCard *card = filter->card();
 
-    // The hover target: a visible button whose entry has a manual page,
+    // The help target: a visible button whose entry has a manual page,
     // Refine first. Entries bound to widgets carry no engine command
     // (FIX-016), so Copy command is checked on the Refine ribbon entry below.
     // The Mesh panel is opened when nothing visible qualifies.
@@ -164,14 +163,55 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     // 1. Hover.
     Motion::setMode(Motion::Mode::Off);
     const QPoint centre = control->rect().center();
-    QEnterEvent enter(centre, control->mapTo(&shell, centre), control->mapToGlobal(centre));
+    const QPoint global = control->mapToGlobal(centre);
+    QEnterEvent enter(centre, control->mapTo(&shell, centre), global);
     QApplication::sendEvent(control, &enter);
-    check(filter->pending() == control, "Enter starts the hover timer on the control");
-    QTest::qWait(500);
-    check(!card->isShowing(), "no card after 500 ms of hover");
+    QHelpEvent tip(QEvent::ToolTip, centre, global);
+    const bool tooltipHandled = QApplication::sendEvent(control, &tip);
+    // The route places every window off the desktop, including Qt's tooltip.
+    check(tooltipHandled && QToolTip::text() == entry->title,
+          "hover sends only the control name to the native tooltip: " + QToolTip::text());
+    QTest::qWait(Help::HelpFilter::HoldDuration + 150);
+    check(!card->isShowing(), "hover alone leaves the details closed");
+
+    // 2. Mouse events stay within the Qt window and leave the OS cursor alone.
+    auto rightButton = [&](QEvent::Type type) {
+        QMouseEvent mouse(type, centre, global, Qt::RightButton,
+                          type == QEvent::MouseButtonPress ? Qt::RightButton : Qt::NoButton,
+                          Qt::NoModifier);
+        QApplication::sendEvent(control, &mouse);
+    };
+    auto rightClick = [&] {
+        QContextMenuEvent click(QContextMenuEvent::Mouse, centre, global);
+        QApplication::sendEvent(control, &click);
+    };
+    auto ring = [&] { return shell.findChild<QWidget *>("controlHelpHoldIndicator"); };
+    rightButton(QEvent::MouseButtonPress);
+    check(ring() && ring()->isVisible(), "right press shows the charge indicator");
+    rightButton(QEvent::MouseButtonRelease);
+    check(ring() && !ring()->isVisible() && !card->isShowing(),
+          "early release cancels the charge");
+    rightButton(QEvent::MouseButtonPress);
+    QEvent leave(QEvent::Leave);
+    QApplication::sendEvent(control, &leave);
+    check(!ring()->isVisible() && !card->isShowing(), "leaving cancels the charge");
+    rightButton(QEvent::MouseButtonRelease);
+    rightClick();
+    check(!openMenu("controlHelpContextMenu"), "release after leaving does not open the menu");
+
+    rightButton(QEvent::MouseButtonPress);
+    const auto startRing = ring()->grab().toImage();
+    QTest::qWait(300);
+    check(ring()->isVisible() && !card->isShowing() && ring()->grab().toImage() != startRing,
+          "the ring charges while the details stay closed");
+    Verify::captureWindow(&shell, out, "card-charge");
     check(wait([&] { return card->isShowing(); }, 1500) && card->entryId() == entry->id,
-          "the card opens after 800 ms of hover with the control's entry");
-    Verify::captureWindow(&shell, out, "card-hover");
+          "holding opens the full details for the control");
+    rightButton(QEvent::MouseButtonRelease);
+    rightClick();
+    check(!ring()->isVisible() && card->isShowing() && !openMenu("controlHelpContextMenu"),
+          "releasing after a full hold leaves the card open without a competing menu");
+    Verify::captureWindow(&shell, out, "card-hold");
 
     // 3. Contents.
     auto label = [&](const char *name) {
@@ -210,19 +250,11 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
                   && card->findChild<QWidget *>("helpCardScroll")->height() <= body->height() + 1,
               QString("the body fills the card with no gap (body %1 px)").arg(body->height()));
 
-    // 1 (cont.). Leave closes it after the grace period.
-    QEvent leave(QEvent::Leave);
+    // The card remains available while the pointer crosses to its contents.
     QApplication::sendEvent(control, &leave);
-    check(card->isShowing(), "the card stays during the leave grace");
-    check(wait([&] { return !card->isShowing() && !card->isVisible(); }, 2000), "the card closes after Leave");
-
-    // 2. Short tooltip.
-    QHelpEvent tip(QEvent::ToolTip, centre, control->mapToGlobal(centre));
-    QApplication::sendEvent(control, &tip);
-    const QString wantTip = entry->shortcut.isEmpty() ? entry->shortText : entry->shortText + " (" + entry->shortcut + ")";
-    check(wait([&] { return QToolTip::isVisible(); }, 1000) && QToolTip::text() == wantTip,
-          "the tooltip is the entry's short text: " + QToolTip::text());
-    QToolTip::hideText();
+    QTest::qWait(400);
+    check(card->isShowing(), "the opened card stays available after moving off the control");
+    card->dismiss();
 
     // 5. F1 and Escape.
     control->setFocus(Qt::OtherFocusReason);
@@ -235,8 +267,9 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     check(shell.focusWidget() == control, "focus returns to the control");
 
     // 6. Context menu.
-    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, centre, control->mapToGlobal(centre));
-    QApplication::sendEvent(control, &rightClick);
+    rightButton(QEvent::MouseButtonPress);
+    rightButton(QEvent::MouseButtonRelease);
+    rightClick();
     QMenu *menu = nullptr;
     check(wait([&] { return (menu = openMenu("controlHelpContextMenu")) != nullptr; }, 1000),
           "right click on the control opens a menu");

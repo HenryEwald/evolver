@@ -23,6 +23,7 @@ bool isKeyword(const QString &word)
     static const QSet<QString> words=[] {
         QSet<QString> set;
         for(const auto &row: keywordRows) set.insert(QString::fromLatin1(row.name));
+        for(const auto &variable: Expressions::internalVariables()) set.insert(variable.name);
         return set;
     }();
     return words.contains(word.toLower());

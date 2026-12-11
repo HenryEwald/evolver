@@ -20,7 +20,7 @@ param(
     [string]$GuiBuild='build-21-gui',
     [string]$EngineBuild='build-native',
     [string]$Out='build-package',
-    [string]$Version='2.30c',
+    [string]$Version,
     [string]$Qt='C:\Qt\6.8.3\mingw_64',
     [string]$MinGW='C:\Qt\Tools\mingw1310_64',
     [string]$Iscc="$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
@@ -33,6 +33,13 @@ Set-Location $repo
 $utf8=New-Object System.Text.UTF8Encoding($false)
 
 function Need($path,$what) { if(-not (Test-Path -LiteralPath $path)) { throw "$what not found: $path" } }
+$release=[IO.File]::ReadAllText((Join-Path $repo 'VERSION')).Trim()
+if($release -cnotmatch '\A([0-9]+)\.([0-9]+)[a-z]?\z') {
+    throw 'VERSION must contain a release such as 2.70a'
+}
+$fileVersion="$($Matches[1]).$($Matches[2]).0.0"
+if($Version -and $Version -cne $release) { throw "Installer version must match VERSION ($release)" }
+$Version=$release
 $gui=Join-Path $repo "$GuiBuild\gui\bin\evolver-gui.exe"
 $mcp=Join-Path $repo "$GuiBuild\gui\bin\evolver-mcp.exe"
 $engine=Join-Path $repo "$EngineBuild\bin\evolver-engine.exe"
@@ -179,10 +186,18 @@ if($withCad) {
 
 # The installer.
 $cadDefine=if($withCad){"/DCadStage=$cadStage"}else{'/DNoCadStage'}
-& $Iscc /Q "/DStage=$stage" $cadDefine "/DOutputDir=$outDir" "/DAppVersion=$Version" (Join-Path $PSScriptRoot 'evolver.iss')
+$defines=@("/DStage=$stage",$cadDefine,"/DOutputDir=$outDir","/DAppVersion=$Version","/DAppFileVersion=$fileVersion")
+& $Iscc /Q @defines (Join-Path $PSScriptRoot 'evolver.iss')
 if($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
 $installer=Join-Path $outDir "SurfaceEvolver-$Version-win64-setup.exe"
 Need $installer 'installer'
+$properties=(Get-Item -LiteralPath $installer).VersionInfo
+# Inno Setup pads the product version resource with spaces.
+$installerProductVersion=$properties.ProductVersion.TrimEnd()
+$installerFileVersion="$($properties.FileMajorPart).$($properties.FileMinorPart).$($properties.FileBuildPart).$($properties.FilePrivatePart)"
+if($installerProductVersion -cne $Version -or $installerFileVersion -cne $fileVersion) {
+    throw "Installer version properties mismatch: product $installerProductVersion, file $installerFileVersion"
+}
 
 $commit=(git rev-parse HEAD).Trim()
 $dirty=if((git status --porcelain) ){'yes (uncommitted changes)'}else{'no'}
@@ -193,6 +208,7 @@ $report=@(
     "commit $commit, working tree modified: $dirty"
     "installer $installer"
     "installer bytes $((Get-Item -LiteralPath $installer).Length)"
+    "installer product version $installerProductVersion, numeric file version $installerFileVersion"
     "installer sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLower())"
     "staged files $($lines.Count), staged bytes $size"
     "toolchain: Qt 6.8.3 ($Qt), MinGW-w64 $((& "$MinGW\bin\gcc.exe" --version)[0])"

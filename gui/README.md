@@ -18,6 +18,24 @@ empty unsaved design while the engine waits at its start-up prompt with no
 model; Preferences > Start in switches between Design (default) and Explore /
 Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
 
+When Evolve reaches the file-name prompt with no model, **Start evolving**
+offers **Try the cube**, **Open a model**, and **Start the tutorial**. The
+cube opens the bundled `cube.fe` through the usual model-opening path. The
+tutorial opens the **First run in Evolve** lesson introduction. The panel
+gives way to the viewport as soon as the engine accepts the load.
+
+Drop one local `.fe` datafile or `.dmp` snapshot onto the Evolve viewport or
+its **Start evolving** panel to open it through the same workflow as File >
+Open model. If the engine is busy, wait for it to finish and drop the file
+again. `--verify-evolve-drop DIR` drives Qt drag and drop events through a
+real desktop window connected to the engine.
+
+After installation, double-click an Evolver `.fe` datafile or `.dmp` snapshot
+in Explorer to open it in a new Evolve window. If Windows already uses another
+app for that extension, choose Surface Evolver from **Open with** and select
+**Always** to change the default. An unpackaged build takes a filename as its
+last argument, for example `evolver-gui.exe "C:\Models\My tank.fe"`.
+
 An empty Design shows a centred **Start a design** card. Sketch on a plane
 opens the plane chooser; Create a solid opens the domed-tank command; Start
 from a template opens the library. The card disappears when the design has
@@ -450,10 +468,13 @@ indistinguishable to the engine:
 | Refine | `'r'` (whole model) |
 | Stop | the protocol cancel request, not a command |
 
-The History dock records what was actually sent, where it came from, and the
-outcome and boundary the engine reported; double-clicking a row replays it. Its
-right-click menu has Run again (one row, at a ready boundary) and Copy command(s),
-which copies the exact text of the selected rows. New rows scroll the list only
+The History dock records the exact command and where it came from. Each run
+shows Running until completion, then Succeeded, Failed or Cancelled with the
+elapsed time from the engine's start to its completion. Time spent waiting for
+a prompt reply counts toward the run. Hover over the row to see the engine's
+completion boundary. A lost engine session marks its pending rows Interrupted.
+Double-click a row to replay it, or use Run again (one row, at a ready boundary)
+or Copy command(s) from the right-click menu. New rows scroll the list only
 while it is already at the end. The
 status bar carries the engine state, the published energy string unchanged, the
 element counts and the largest body `volume - target_volume` residual. Model
@@ -465,6 +486,10 @@ has been moved or deleted is marked `(missing)`; choosing it removes it from the
 and sends nothing to the engine. The window title names the document in front:
 the design file in Design (with `*` when it has unsaved changes), otherwise the
 live model's file name.
+
+`--verify-evolve-history DIR` drives Step, the Console, the run indicator's
+Stop button and History replay against the real engine. It verifies the
+finished rows, prompt replies and command script export.
 
 `--verify-workflow <directory>` runs the phase-10 acceptance journey against the
 real engine: open `fe/cube.fe` at the startup prompt, `g 10` from the button, a
@@ -1353,12 +1378,12 @@ route measures the effect of each switch, checks print warning_messages,
 exec with a string literal and with sprintf running the same procedure, and
 the subcommand prompt answered in both engines.
 
-`--verify-debugger DIR` (21ax) applies a program text with pp and qq to the
-Program dock and runs it in the simulation. An independent p1 engine reads
+`--verify-ide-port-debugger DIR` (21ax) opens a script with pp and qq in the
+Editor and runs it in the simulation. An independent p1 engine reads
 the same file. The route sets a breakpoint on pp's second printf block, on
 the file line it finds in the text, and calls qq. It checks that both
-engines stop at the same Debug prompt and that Step, Continue, Abort and Where am I give
-identical output, then checks exprint, Unset all, the inactive breakpoint
+engines stop at the same Debug prompt and that Step, Continue, Abort and
+Where am I give matching output, then checks exprint, Unset all, the inactive breakpoint
 after a re-Run, and alice. The single unset is refused and its engine error is
 demonstrated. A fresh p1 CLI prints the same command output.
 
@@ -1403,12 +1428,20 @@ It runs serially, because it needs keyboard focus. Shortcuts:
 
 ## Windows package (phase 23)
 
+**Help > About Surface Evolver** shows the desktop build and the connected
+engine version. **Copy system info** copies those values with the Windows
+version, Qt version and OpenGL renderer. The summary contains no paths or
+model data.
+
 `packaging/windows/stage.ps1` builds the installer from `build-21-gui`
 (GUI) and `build-native` (engine and CLI, TDM-GCC). It runs windeployqt,
 adds `fe/`, `doc/`, `evolver-cli.cmd` and `licenses/`, writes
 `MANIFEST.sha256`, and compiles `packaging/windows/evolver.iss` with
-Inno Setup 6.7.3 into `build-package/SurfaceEvolver-2.30c-win64-setup.exe`.
-The toolchain and hashes go to `build-package/build.txt`.
+Inno Setup 6.7.3 into `build-package/SurfaceEvolver-2.70a-win64-setup.exe`.
+The root `VERSION` file sets the desktop build and installer display version.
+Staging derives the four-part Windows file version from its major and minor
+numbers. The installer version properties, toolchain and hashes go to
+`build-package/build.txt`.
 
 An installed GUI recognizes its install directory: `evolver-engine.exe`,
 `fe/cube.fe` and `doc/commands.htm` are beside `evolver-gui.exe`
@@ -1666,7 +1699,14 @@ Model or Selection panel's own function, so it sends the same command and is
 refused for the same reason; an item stays disabled until the engine confirms
 the selection. Right click on empty space offers Standard views, Fit, Home, Set
 current as Home, Save view, Visual style, Perspective, Grid, Section and Copy
-view image (a picture of the window, copied to the clipboard).
+viewport image.
+
+View > **Copy viewport image** and the empty-space context menu copy the
+rendered viewport to the clipboard. View > **Save viewport image...** and the
+Files panel's screenshot button open the same PNG picker. Notices report the
+result and include the destination for a save. Cancelling the picker closes it
+quietly. The image actions run entirely in the desktop and leave History
+unchanged. The native gate is `--verify-viewport-image DIR`.
 
 With no button held, the element under the pointer is drawn in the hover token
 and named in a tooltip after 400 ms, for example "edge 7 - boundary - copy 2".
@@ -1680,9 +1720,10 @@ application event filter installed by `Shell` resolves a widget to a catalog
 entry by object name, then by its QAction's id (`action_<id>` menu items,
 ribbon default actions, `navigationId`), preferring the current workspace's
 entry when two share an object name. Buttons, fields, spin boxes, combo boxes
-and sliders with an entry show the entry's `short` as their tooltip (a
-disabled control keeps its own tooltip, the engine's reason) and open the help
-card after 800 ms of hover. F1 opens it for the focused widget or its nearest
+and sliders with an entry show its name on hover. A disabled control keeps
+its own tooltip with the engine's reason. Hold the right mouse button for
+800 ms to open the help card as a blue ring fills. Releasing early or moving
+off the control cancels the hold. F1 opens the card for the focused widget or its nearest
 described parent, or for the highlighted menu item; the Editor's text keeps its
 own F1. Right click on such a control adds "Help on this control" (a line edit
 keeps its standard menu); the viewport and Model tree menus add it through
@@ -1690,7 +1731,7 @@ keeps its standard menu); the viewport and Model tree menus add it through
 window, placed with the coach's `Tutorial::placeCard` beside the control,
 fades (and slides in Full) by Interface motion, and has Open manual, Copy
 command, Report broken (shown once Task 10 connects it) and Ask agent (opens
-the Agent dock's Chat tab with the control attached, Task 14). The gate is `--verify-control-help`: synthetic Enter plus the filter's timer, posted F1 and Escape, the context menu item, the card against the catalog, placement clear of the control, the footer callbacks and Interface motion, in this window and in child runs at 150% and 200%.
+the Agent dock's Chat tab with the control attached, Task 14). The gate is `--verify-control-help`: name-only hover, charging and canceling a right-button hold, F1 and Escape, the context menu item, card contents and placement, footer callbacks and Interface motion at normal scale, 150% and 200%.
 
 ## FM4 containers and multiple fluids
 

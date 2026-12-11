@@ -21443,6 +21443,26 @@
       "since": "D-258"
     },
     {
+      "id": "viewport.copy_image",
+      "object": "viewport.copy_image",
+      "workspace": "evolve",
+      "title": "Copy viewport image",
+      "short": "Copy the rendered viewport to the clipboard.",
+      "what": "Copies the current viewport image so you can paste it into another application.",
+      "sources": [
+        "gui/actions.cpp:viewport.copy_image",
+        "gui/files.cpp:copyViewportImage"
+      ],
+      "command": "// Local viewport image",
+      "act": "trigger",
+      "how": "Choose the action from View or right-click empty viewport space. A notice reports the result.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-258"
+    },
+    {
       "id": "viewport.screenshot",
       "object": "viewport.screenshot",
       "workspace": "evolve",
@@ -21456,8 +21476,8 @@
       "command": "// Local viewport presentation",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Writes the image file you choose. Nothing is sent to the engine, and the picture is not engine state.",
-      "when": "Use to change how this window shows the surface. It never changes the model.",
+      "how": "Writes a PNG to the chosen location and reports the result in a notice. Cancelling the picker closes it quietly.",
+      "when": "Use to save the current viewport image for sharing or reference.",
       "effects": [
         "file"
       ],
@@ -34030,23 +34050,23 @@
       "since": "D-258"
     },
     {
-      "id": "global.helpInfoLabel",
-      "object": "helpInfoLabel",
+      "id": "global.aboutSurfaceEvolverAction",
+      "object": "aboutSurfaceEvolverAction",
       "workspace": "global",
-      "title": "About this window",
-      "short": "Names the desktop app and its workspaces; not a command.",
-      "what": "A disabled Help menu row that names the application and its Evolve, Editor and Design workspaces.",
+      "title": "About Surface Evolver",
+      "short": "Shows the desktop build and connected engine version.",
+      "what": "Opens the About dialog with the desktop and engine versions and a credit to Kenneth A. Brakke.",
       "sources": [
-        "gui/shell.cpp:helpInfoLabel",
-        "gui/user-guide.html#workspaces"
+        "gui/shell.cpp:aboutSurfaceEvolverAction",
+        "gui/user-guide.html#about"
       ],
       "act": "trigger",
-      "how": "It does nothing when chosen. Nothing is sent to the engine.",
+      "how": "Choose Help > About Surface Evolver. Choose Copy system info to copy the versions, Windows details, Qt version and renderer.",
       "effects": [
         "none"
       ],
       "undo": "none",
-      "manual": "../gui/user-guide.html#workspaces",
+      "manual": "../gui/user-guide.html#about",
       "since": "D-258"
     },
     {

@@ -199,7 +199,7 @@ int verifyModelTree(Shell &shell,Engine &engine,const QString &directory)
     });
     QTest::mouseClick(&v,Qt::RightButton,Qt::NoModifier,QPoint(8,8));
     log<<"empty-space menu: "<<emptyItems.join(" | ")<<'\n';
-    for(const auto &want:{"Standard views","Fit model","Home","Set current as Home","Save view...","Visual style","Perspective (display only)","Ground grid","Section plane","Copy view image"})
+    for(const auto &want:{"Standard views","Fit model","Home","Set current as Home","Save view...","Visual style","Perspective (display only)","Ground grid","Section plane","Copy viewport image"})
         check(emptyItems.contains(want),QString("empty-space menu offers %1").arg(want));
 
     // ---- hover ------------------------------------------------------------------

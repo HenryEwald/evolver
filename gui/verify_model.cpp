@@ -528,7 +528,7 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
         << transcriptText().mid(beforeEngineRefusal).simplified().left(200) << '\n';
     check(transcriptText().mid(beforeEngineRefusal).contains("Illegal constraint number"),
           "the engine's own refusal of an undeclared constraint number is reported");
-    check(lastHistory().contains("error"),
+    check(lastHistory().contains("Failed") && shell.historyRecords.last().outcome=="error",
           "and History records that command as an error, not as a success");
     check(!refreshSelection().contains("constraints"),
           "neither refusal left the element on a constraint");

@@ -270,11 +270,13 @@ int verifyIdePortMacros(Shell &shell,Engine &active,const QString &engineExecuta
         QByteArray outEndless; bool finished=true;
         cli(evidence("in/endless.fe"),{countsLine},&outEndless,5000,&finished);
         const auto importEndless=SourceDocument::importRoot(endless);
-        log<<"endless: CLI finished "<<finished<<", "<<outEndless.count("WARNING 2105")<<" warnings 2105 in the kept output\n";
-        check(!finished && outEndless.contains("WARNING 2105") && !importEndless.currentTextValid() &&
+        log<<"endless: CLI finished "<<finished<<", "<<outEndless.count("DATAFILE ERROR 2105")<<" errors 2105 in the kept output\n";
+        check(finished && outEndless.contains("DATAFILE ERROR 2105") &&
+              outEndless.contains("Too many errors in datafile. Aborting.") &&
+              !importEndless.currentTextValid() &&
               importEndless.diagnostics().value(0).code=="macro_recursive",
-              "rules: a macro that expands to itself (#define SIDE (SIDE+1)) never finishes in the CLI (killed after 5 s, "
-              "repeating WARNING 2105; cli/endless.txt keeps 4 KB) and the importer refuses it: "+
+              "rules: the 2.70a CLI rejects the recursive datafile macro and stops at its error limit, "
+              "and the importer refuses it: "+
                   importEndless.diagnostics().value(0).message);
     }
 

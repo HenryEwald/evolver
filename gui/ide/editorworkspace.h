@@ -265,6 +265,7 @@ public:
     void activate(const QString &name);
 
 protected:
+    void resizeEvent(QResizeEvent *) override;
     bool eventFilter(QObject *,QEvent *) override;
     void showEvent(QShowEvent *) override;
 
@@ -339,7 +340,7 @@ private:
     QTabWidget *bottom=nullptr;
     QHash<QString,QLabel *> status;
     QHash<QString,QToolButton *> ribbonButtons;
-    struct RibbonView { QWidget *expanded; QToolButton *folded; };
+    struct RibbonView { QWidget *expanded; QToolButton *folded; QLabel *caption; };
     QVector<RibbonView> ribbonViews;            // QA-004: a group and its folded menu button
     void relayoutRibbon();
     int untitledCount=0;

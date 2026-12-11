@@ -2,13 +2,13 @@
 #include "viewport.h"
 #include "theme.h"
 #include "actions.h"
+#include "shell.h"
 #include <QAction>
 #include <QMenu>
 #include <QToolButton>
 #include <QHBoxLayout>
 #include <QPainter>
 #include <QSettings>
-#include <QFileDialog>
 #include <QTimer>
 
 ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
@@ -38,7 +38,7 @@ QToolButton *ViewportHud::button(QAction *action,const QString &icon)
     layout()->addWidget(control);controls<<control;return control;
 }
 
-void ViewportHud::populate(QMenu *view,QToolButton *section)
+void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
 {
     if(collapse)return;
     auto action=[&](const QString &id,const QString &title,const QString &icon) {
@@ -91,8 +91,12 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
     connect(shrink,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.shrink=on?.15:0;viewport->setPresentation(p);});
     connect(shrink,&QAction::triggered,this,[this]{if(triggered)triggered("shrink");});
     button(options->menuAction(),"settings-2");
+    view->addSeparator();
+    auto copy=action("viewport.copy_image","Copy viewport image","copy");
+    connect(copy,&QAction::triggered,&shell,&Shell::copyViewportImage);
     auto shot=action("viewport.screenshot","Save viewport image...","image");
-    connect(shot,&QAction::triggered,this,[this]{const auto path=QFileDialog::getSaveFileName(viewport,"Save viewport image",{},"PNG image (*.png)");if(!path.isEmpty())viewport->grabFramebuffer().save(path);});
+    connect(shot,&QAction::triggered,&shell,&Shell::chooseViewportImagePath);
+    view->addSeparator();
     collapseAction=action("viewport.collapse","Collapse viewport controls","chevron-down");collapseAction->setCheckable(true);
     collapse=button(collapseAction,"chevron-down");controls.removeOne(collapse);
     connect(collapseAction,&QAction::triggered,this,[this](bool on){

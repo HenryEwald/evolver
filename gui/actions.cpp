@@ -2630,6 +2630,9 @@ QList<ActionSpec> build()
             "viewport display presentation","graphics.htm","graphics commands","","","// Local viewport presentation",{},false);
         list.last().coverageRow="display.zoom_fit_center";list.last().icon=hudIcons[i];
     }
+    list<<make("viewport.copy_image","Copy viewport image","View","Copy the rendered viewport to the clipboard.",
+        "viewport image clipboard screenshot","graphics.htm","graphics commands","","","// Local viewport image",{},false);
+    list.last().coverageRow="display.zoom_fit_center";list.last().icon="copy";
     const QHash<QString,QString> icons={
         {"startup.load","folder-open"},{"file.dump","save"},
         {"evolve.go","play"},{"mesh.refine","grid-2x2"},
