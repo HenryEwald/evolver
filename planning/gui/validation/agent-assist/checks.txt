@@ -1,0 +1,50 @@
+D-258 Task 25 validation, 2026-12-10, Windows 11, display scale 150%.
+Source: branch agent-assist-finish at ce064a40 (Tasks 1-24) plus this file, built in a
+clean worktree with no other uncommitted changes.
+
+Builds
+- GUI kit (Qt 6.8.3, MinGW-w64 GCC 13.1.0), build-gui, EVOLVER_BUILD_MCP=ON:
+  evolver-gui.exe, evolver-gui-unit.exe, evolver-mcp.exe. Exit 0.
+- Engine kit (TDM-GCC 10.3), build-native: evolver-engine.exe, evolver.exe.
+  Exit 0. src/ is unchanged by D-258.
+
+evolver-gui-unit (all suites)
+- 400 suites, 12217 passed, 0 failed. Includes the new mcpDrift suite
+  (324 checks: tools.csv equals the registered tools with matching toolsets,
+  every tool the instructions name exists, the research sentence is kept,
+  all 16 named guides are readable).
+
+Routes (regressions.ps1 -Parallel 4, windows off the desktop)
+- See regressions.txt in this folder. 12 of 13 PASS:
+  control-help 49/49, agent-overlay 82/82, agent-chat 23/23,
+  editor-assist 40/40, agent-drive 25/25, tutorial-coach 142/142,
+  automation 32/32, agent 45/45, agent-attach 57/57 (covers the MCP attach
+  checks), ide-navigation 65/65, motion 46/46, workspace-navigation 180/180.
+- agent-drive passed on retry. First run failed check 25 ("the OS cursor did
+  not move"): the route compares QCursor::pos() before and after, and the
+  user's mouse moved during the parallel run.
+- motion passed on retry. First run failed "Ctrl+End scrolls to the end and
+  clears the pill": keyboard focus went to another window.
+- visual-styles 232/234: both failures are check (e), "no baseline for this
+  platform and scale". The committed Windows baselines are only at 100% and
+  200%, and this host runs at 150%. Not caused by D-258; the other 232 checks
+  pass.
+
+MCP protocol tests
+- gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe: exit 0,
+  every group PASS.
+- gui/mcp/python/test_mcp.py --server build-gui/gui/bin/evolver-mcp.exe:
+  RESULT PASS (11 groups; official mcp SDK 1.27.1).
+
+Not run
+- CLI smoke (scripts/smoke.cmake): src/ is unchanged by D-258.
+- Installer build and staged-runtime checks: not part of Task 25.
+
+bin/
+- Not updated from this build. bin/ held a newer GUI build from the
+  uncommitted desktop-polish work on top of Task 22, and copying this build
+  would have removed those changes. Rebuild from the merged tree and copy.
+
+Open fix-ledger entries created during D-258
+- FIX-013, FIX-014, FIX-015, FIX-016, FIX-017, FIX-018, FIX-019, FIX-020,
+  FIX-021, FIX-024, FIX-026, FIX-027. FIX-022 and FIX-023 are fixed.

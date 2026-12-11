@@ -1,0 +1,16 @@
+﻿control-help PASS 49/49 18s exit=0
+agent-overlay PASS 82/82 13s exit=0
+agent-chat PASS 23/23 3s exit=0
+editor-assist PASS 40/40 4s exit=0
+agent-drive PASS 25/25 9s exit=0 (passed on retry; first run: agent-drive FAIL 24/25 9s exit=1 exit 1)
+tutorial-coach PASS 142/142 28s exit=0
+automation PASS 32/32 4s exit=0
+agent PASS 45/45 5s exit=0
+agent-attach PASS 57/57 80s exit=0
+ide-navigation PASS 65/65 11s exit=0
+visual-styles FAIL 232/234 54s exit=1 exit 1
+    FAIL (e) Design ribbon pixel-identical to the pre-change capture windows/design-ribbon-dark@1.5.png outside the Apply and open Evolve ink (no baseline for this platform and scale)
+    FAIL (e) Design ribbon pixel-identical to the pre-change capture windows/design-ribbon-light@1.5.png outside the Apply and open Evolve ink (no baseline for this platform and scale)
+motion PASS 46/46 25s exit=0 (passed on retry; first run: motion FAIL 45/46 26s exit=1 exit 1)
+workspace-navigation PASS 180/180 52s exit=0
+TOTAL 13 routes, 1 FAIL, 350s, parallel 4, evidence C:\Users\Henry\Documents\evolver-aa-check\build-gui\regressions (not committed)

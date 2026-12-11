@@ -5897,10 +5897,10 @@ mockup `mockup.html`, the cards in `tasks.md` and the prompts in
   "Recorded for fixing".
 - **MCP.** Server instructions are rewritten for 2.70a and the assist
   tools; the existing research sentence stays verbatim. Server 0.2.0,
-  catalog 1.40.0, additive tools only. A drift test ties instructions,
+  catalog 1.44.0, additive tools only. A drift test ties instructions,
   `tools.csv` and guides together. Protocol v1 is unchanged.
 
-Not yet built (Tasks 1-25).
+Built (Tasks 1-25, 2026-12-10). Open gaps: FIX-026 and FIX-027 (consent).
 
 ## D-259 - CAD import into Design: reference bodies, face conversion and design booleans (2026-12-06)
 

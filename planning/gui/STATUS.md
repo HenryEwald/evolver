@@ -28,7 +28,7 @@ package re-staged and self-tested with and without the component
 ([w5](validation/cad-import/w5/summary.txt)). Open: FIX-008, and FIX-009 partly fixed, in
 the [fix ledger](fix-ledger.md); FIX-010 to FIX-012 are fixed.
 
-Live agent assist planned (D-258, 2026-12-06). Chat in the Agent dock, agent highlights and callouts, consent-gated interface control with an in-window ghost pointer, Editor and tutorial help, long control help on 0.8 s hover or F1, a fix ledger for broken tools, and refreshed MCP instructions. Plan, mockup and 25 task cards in [agent-assist/](agent-assist/plan.md); ledger in [fix-ledger.md](fix-ledger.md). Not built; next is Task 1.
+Live agent assist built (D-258, Tasks 1-25, 2026-12-10). Chat in the Agent dock, agent highlights and callouts, consent-gated interface control with an in-window ghost pointer, Editor and tutorial help, long control help on 0.8 s hover or F1, a fix ledger for broken tools, and new MCP instructions and guides (server 0.2.0, catalog 1.44.0, `mcpDrift` unit suite). gui-unit passed (400 suites, 12,217 checks), and the MCP and protocol tests passed. 12 of 13 affected routes passed; visual-styles fails only its two pixel checks, because there is no Windows baseline at 150% scale. Open: FIX-026 and FIX-027 (Agent may is checked only by `ui_act`, and a plan step can leave out arguments), plus 10 other D-258 ledger entries. `bin/` was not updated (see the evidence). Plan in [agent-assist/](agent-assist/plan.md); ledger in [fix-ledger.md](fix-ledger.md); [evidence](validation/agent-assist/checks.txt).
 
 Revolve offers Global X, Global Y, and Global Z through the design origin
 in the Axis dropdown and Properties. The selected axis must lie in the sketch
