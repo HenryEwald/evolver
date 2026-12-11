@@ -40,6 +40,8 @@ ProblemsPanel::ProblemsPanel(QWidget *parent) : QWidget(parent)
         auto b=new QToolButton; b->setObjectName("ideProblemsFilter_"+name); b->setText(name);
         b->setCheckable(true); b->setChecked(true);
         Theme::setRole(b,"segment");
+        // Critique F14: filter toggles read as toggles (filled when on).
+        b->setProperty("pill",true);
         connect(b,&QToolButton::toggled,this,[this] { refresh(); });
         if(!label.isEmpty()) { auto t=new QLabel(label); t->setEnabled(false); group->addWidget(t); }
         group->addWidget(b); toggles.insert(name,b);

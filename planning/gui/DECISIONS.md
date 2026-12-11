@@ -6165,3 +6165,22 @@ Discrepancies from the mockup, accepted: the trace is per published sample
 the live default camera instead of an isometric override. Gate: `--verify-visual-overhaul` (route
 `visual-overhaul`), plus the extended `--verify-console`. Evidence:
 `planning/gui/validation/visual-overhaul/checks.txt`.
+
+## D-263 - Isolated MCP test profiles (2026-12-11)
+
+`--test-mode DIR` starts a marked desktop test profile. A new profile
+starts in an empty directory. The profile contains automation settings in
+`settings.ini`, Qt component preferences, a writable MCP workspace, a ledger,
+checkpoints and a private automation discovery directory. The application
+continues to use the shared dispatcher and engine. The title and status bar
+identify the session as test mode.
+
+Test clients use the existing authenticated, local automation socket.
+The test profile grants attachment without a dialog, sets Agent may to Edit
+and records `test-mode` as the gate's decision reason. Test-mode admission
+checks `design_edit`, `action_run` and `engine_command` through the same
+gate used by `ui_act`. FIX-027 remains open for normal sessions.
+
+The tester runs one workflow card per session and records defects for a
+separate fixer. Qt input targets Evolver widgets. Verification uses native
+windows and leaves desktop input ownership with the user.

@@ -164,7 +164,10 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     // editor_propose; --verify-editor-assist checks it. Task 20 adds
     // ui_plan_propose; section 10 checks it. Task 21 adds ui_act; section 11
     // checks it.
-    check(listed == names + QStringList{"chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
+    auto expectedTools=names;
+    expectedTools.insert(1,"ui_inventory");
+    expectedTools.insert(2,"ui_capture");
+    check(listed == expectedTools + QStringList{"chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
                                         "editor_get", "editor_outline", "editor_mark", "editor_reveal", "editor_propose",
                                         "ui_plan_propose", "ui_act"},
           "tools/list has the assist tools: " + listed.join(", "));

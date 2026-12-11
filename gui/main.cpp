@@ -1,6 +1,8 @@
 #include "shell.h"
 #include "about.h"
 #include "constraintview.h"
+#include "crashguard.h"
+#include "assist/chatqueue.h"
 #include "engine.h"
 #include "install.h"
 #include "theme.h"
@@ -21,12 +23,42 @@
 #include <QDialog>
 #include <QEvent>
 #include <QLineEdit>
+#include <QLabel>
 #include <QFile>
+#include <QStatusBar>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include "actions.h"
 #include "tutorial/lesson.h"
+
+static QString prepareTestProfile(const QString &path)
+{
+    if (path.isEmpty() || path.startsWith('-')) return {};
+    const QFileInfo selected(path);
+    const QDir dir(selected.absoluteFilePath());
+    const QString marker = dir.filePath(".evolver-test-profile");
+    if (dir.isRoot() || selected.isSymLink() || (selected.exists() && !selected.isDir()) ||
+        QFileInfo::exists(dir.filePath(".git")) || QFileInfo::exists(dir.filePath("research.json")))
+        return {};
+    // A new profile starts empty. An existing one must have our marker.
+    if (!QFileInfo(marker).isFile() &&
+        !dir.entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot).isEmpty())
+        return {};
+    for (QDir parent = dir; parent.cdUp();)
+        if (QFileInfo::exists(parent.filePath("research.json"))) return {};
+    if (!QDir().mkpath(dir.absolutePath())) return {};
+    for (const auto &name : {"workspace", "ledger", "local", "preferences", "checkpoints"}) {
+        const auto child = dir.filePath(name);
+        if (QFileInfo(child).isSymLink() || !QDir().mkpath(child)) return {};
+    }
+    if (QFileInfo(marker).isSymLink() || QFileInfo(dir.filePath("settings.ini")).isSymLink()) return {};
+    if (!QFileInfo::exists(marker)) {
+        QFile file(marker);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) return {};
+    }
+    return QFileInfo(dir.absolutePath()).canonicalFilePath();
+}
 
 // D-258 Task 2: --dump-help-seed FILE writes the action registry and the
 // tutorial target catalog as JSON for scripts/help/seed-controls.py. It runs
@@ -57,10 +89,13 @@ static int dumpHelpSeed(const QString &path)
 class VerificationWindows : public QObject
 {
 public:
-    explicit VerificationWindows(QWidget &root) : root(root) {}
+    explicit VerificationWindows(QWidget &root,bool preserveForeground) : root(root),preserveForeground(preserveForeground) {}
 protected:
     bool eventFilter(QObject *object, QEvent *event) override
     {
+        if (preserveForeground && event->type()==QEvent::Polish)
+            if (auto *window=qobject_cast<QWidget *>(object); window && window->isWindow())
+                window->setAttribute(Qt::WA_ShowWithoutActivating);
         if (event->type() == QEvent::Show || event->type() == QEvent::Move)
             if (auto window = qobject_cast<QWidget *>(object))
                 if (window->isWindow()) {
@@ -72,6 +107,7 @@ protected:
     }
 private:
     QWidget &root;
+    bool preserveForeground;
 };
 
 int verifyJiggle(Shell &,Engine &,const QString &,const QString &);
@@ -177,16 +213,23 @@ int verifyAgentOverlay(Shell &,Engine &,const QString &);       // D-258 Task 12
 int verifyAgentChat(Shell &,Engine &,const QString &);          // D-258 Task 16: chat end to end and the session summary
 int verifyEditorAssist(Shell &,Engine &,const QString &);       // D-258 Task 19: Explain selection and error, editor_propose
 int verifyAgentDrive(Shell &,Engine &,const QString &);         // D-258 Task 22: plans driven through ui_act
+int verifyTestMode(Shell &,const QString &,const QVariantMap &);
+namespace Assist {
+int verifyRealInput(Shell &,const QString &);
+int verifyUiInventory(Shell &,const QString &);
+int verifyUiCapture(Shell &,const QString &);
+}
 int verifyTutorialP5(Shell &,Engine &,const QString &);         // D-251: the Problem 5 lesson
 
 int main(int argc, char **argv)
 {
     // Desktop OpenGL is required for the native feasibility gate.
     QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
-    bool verifying = false;
+    bool verifying = false, testWindowGeometry=false;
     for (int i = 1; i < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]).startsWith("--verify") ||
             QString::fromLocal8Bit(argv[i])=="--author-fluid-templates") verifying = true;
+        else if (QString::fromLocal8Bit(argv[i])=="-qwindowgeometry") testWindowGeometry=true;
     // Set before QApplication so the verification pickers use Qt widgets and
     // their existing QTimer automation, rather than a native modal loop.
     if (verifying) QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
@@ -200,6 +243,65 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     app.setApplicationVersion(QStringLiteral(EVOLVER_RELEASE_VERSION));
+    const auto args = app.arguments();
+    QString testProfilePath, verifyTestModeDir, verifyUiRealInputDir, verifyUiInventoryDir, verifyUiCaptureDir, verifyCrashCaptureDir;
+    QVariantMap nativeBefore;
+    bool testModeRequested = false;
+    for (int i = 1; i < args.size(); ++i) {
+        if (args[i] == "--test-mode") {
+            if (testModeRequested || i + 1 >= args.size() || args[i + 1].startsWith('-')) {
+                qCritical("--test-mode requires one dedicated profile directory");
+                return 2;
+            }
+            testModeRequested = true;
+            testProfilePath = args[++i];
+        } else if (args[i] == "--verify-test-mode" && i + 1 < args.size()) {
+            verifyTestModeDir = QFileInfo(args[++i]).absoluteFilePath();
+        } else if (args[i] == "--verify-ui-real-input" && i + 1 < args.size()) {
+            verifyUiRealInputDir = QFileInfo(args[++i]).absoluteFilePath();
+        } else if (args[i] == "--verify-ui-inventory" && i + 1 < args.size()) {
+            verifyUiInventoryDir = QFileInfo(args[++i]).absoluteFilePath();
+        } else if (args[i] == "--verify-ui-capture" && i + 1 < args.size()) {
+            verifyUiCaptureDir = QFileInfo(args[++i]).absoluteFilePath();
+        } else if (args[i] == "--verify-crash-capture" && i + 1 < args.size()) {
+            verifyCrashCaptureDir = QFileInfo(args[++i]).absoluteFilePath();
+        }
+    }
+    if (!verifyTestModeDir.isEmpty() && !testModeRequested) {
+        testModeRequested = true;
+        testProfilePath = QDir(verifyTestModeDir).filePath("profile");
+    }
+    if (!verifyUiRealInputDir.isEmpty() && !testModeRequested) {
+        testModeRequested = true;
+        testProfilePath = QDir(verifyUiRealInputDir).filePath("profile");
+    }
+    if (!verifyUiInventoryDir.isEmpty() && !testModeRequested) {
+        testModeRequested = true;
+        testProfilePath = QDir(verifyUiInventoryDir).filePath("profile");
+    }
+    if (!verifyUiCaptureDir.isEmpty() && !testModeRequested) {
+        testModeRequested = true;
+        testProfilePath = QDir(verifyUiCaptureDir).filePath("profile");
+    }
+    if (!verifyCrashCaptureDir.isEmpty() && !testModeRequested) {
+        testModeRequested = true;
+        testProfilePath = QDir(verifyCrashCaptureDir).filePath("profile");
+    }
+    const QString testProfile = testModeRequested ? prepareTestProfile(testProfilePath) : QString();
+    if (testModeRequested && testProfile.isEmpty()) {
+        qCritical("--test-mode requires an empty directory or an existing test profile, outside user projects");
+        return 2;
+    }
+    if (!verifyTestModeDir.isEmpty()) {
+        QSettings native(QSettings::NativeFormat,QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+        for (const auto &key : native.allKeys()) nativeBefore.insert(key,native.value(key));
+    }
+    if (!testProfile.isEmpty()) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        const auto preferences = QDir(testProfile).filePath("preferences");
+        QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,preferences);
+        QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,QDir(preferences).filePath("system"));
+    }
     for (int i = 1; i + 1 < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]) == "--dump-help-seed")
             return dumpHelpSeed(QString::fromLocal8Bit(argv[i + 1]));
@@ -213,6 +315,7 @@ int main(int argc, char **argv)
     // --verify-layout compares Reset layout with the startup layout, which a
     // user's saved layout would otherwise decide.
     for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-agent-chat" || QString::fromLocal8Bit(argv[i])=="--verify-agent-overlay" || QString::fromLocal8Bit(argv[i])=="--verify-editor-assist" || QString::fromLocal8Bit(argv[i])=="--verify-agent-drive" || QString::fromLocal8Bit(argv[i])=="--verify-visual-overhaul" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-ui-sweep" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-binding-latency" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview" || QString::fromLocal8Bit(argv[i])=="--verify-layout") {
+        if (!testProfile.isEmpty()) break;
         const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
@@ -239,7 +342,8 @@ int main(int argc, char **argv)
     if (verifying) Motion::lockForVerification(); else Motion::applyPreference();
     QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&app,[&app]{Theme::apply(app);});
     Shell shell;
-    VerificationWindows verificationWindows(shell);
+    const bool preserveForeground=!testProfile.isEmpty() || qEnvironmentVariableIsSet("EVOLVER_VERIFY_NO_FOCUS");
+    VerificationWindows verificationWindows(shell,preserveForeground);
     if (verifying) app.installEventFilter(&verificationWindows);
     const auto available = shell.screen()->availableGeometry();
     shell.resize(qMin(1280,available.width()-40),qMin(800,available.height()-60));
@@ -264,16 +368,36 @@ int main(int argc, char **argv)
                 break;
             }
     }
+    if (!testProfile.isEmpty()) {
+        const QDir profile(testProfile);
+        shell.setProperty("testProfile",testProfile);
+        shell.setProperty("verifyCrashCapture",!verifyCrashCaptureDir.isEmpty());
+        shell.setProperty("automationDiscoveryDirectory",profile.filePath("local/SurfaceEvolver/agents"));
+        shell.checkpointRoot=profile.filePath("checkpoints");
+        if (shell.chat) shell.chat->transcriptFolder=profile.filePath("workspace/chat");
+        if (testWindowGeometry) shell.move(-4000,-4000);
+        new McpCrashGuard(testProfile,&shell);
+        shell.setAttribute(Qt::WA_ShowWithoutActivating);
+        shell.setWindowTitle(shell.windowTitle() + " [TEST MODE]");
+        QObject::connect(&shell,&QWidget::windowTitleChanged,&shell,[&shell](const QString &title) {
+            if (!title.endsWith(" [TEST MODE]")) shell.setWindowTitle(title + " [TEST MODE]");
+        });
+        auto *banner=new QLabel("TEST MODE",shell.statusBar());
+        banner->setObjectName("testModeBanner");
+        shell.statusBar()->addPermanentWidget(banner);
+    }
+    if (preserveForeground) shell.setAttribute(Qt::WA_ShowWithoutActivating);
     shell.show();
-    if (verifying) QTimer::singleShot(250, &shell, [&shell] {
-        shell.activateWindow();
-        shell.raise();
+    if (verifying && testProfile.isEmpty()) QTimer::singleShot(250, &shell, [&shell,preserveForeground] {
+        if (!preserveForeground) {
+            shell.activateWindow();
+            shell.raise();
+        }
         // Establish the Qt focus fixture even when Windows refuses foreground
         // activation of an entirely off-desktop unattended window.
         QApplication::setActiveWindow(&shell);
         shell.input->setFocus();
     });
-    const auto args = app.arguments();
     if (args.size() == 3 && args[1] == "--verify") {
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
@@ -384,6 +508,9 @@ int main(int argc, char **argv)
             if(option=="--engine") executable=QFileInfo(value).absoluteFilePath();
             else if(option=="--model") model=QFileInfo(value).absoluteFilePath();
             else if(option=="--directory") { directory=QFileInfo(value).absoluteFilePath(); directoryGiven=true; }
+            else if(option=="--test-mode" || option=="--verify-test-mode" ||
+                    option=="--verify-ui-real-input" || option=="--verify-ui-inventory" ||
+                    option=="--verify-ui-capture" || option=="--verify-crash-capture") {}
             else if(option=="--verify-bridge") verification=value;
             else if(option=="--verify-tank-reference") verifyTankReferenceDir=value;
             else if(option=="--verify-live-geometry") verifyLiveGeometryDir=value;
@@ -569,11 +696,15 @@ int main(int argc, char **argv)
         // Phase 23: an installed GUI started in its install directory (or
         // in one it cannot write) works in <Documents>/Surface Evolver, and
         // its own file dialogs start there too.
-        if(!directoryGiven) {
+        if(!testProfile.isEmpty()) {
+            directory=QDir(testProfile).filePath("workspace");
+            QDir::setCurrent(directory);
+        } else if(!directoryGiven) {
             const auto chosen=Install::defaultWorkingDirectory(directory);
             if(chosen!=directory && QDir::setCurrent(chosen)) directory=QDir::currentPath();
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
+        if (!testProfile.isEmpty()) engine->options.append("--sandbox");
         if(!model.isEmpty()) shell.noteModelLoaded(model,-1,true);
         // Phase 19: a workspace records the engine's own command-line options,
         // which `src/tmain.c` reads once at startup, so applying a recorded
@@ -584,6 +715,7 @@ int main(int argc, char **argv)
             auto old=shell.engine;
             auto next=new Engine(&shell);
             next->options=options;
+            if (!testProfile.isEmpty() && !next->options.contains("--sandbox")) next->options.append("--sandbox");
             shell.attachEngine(next);
             old->deleteLater();
             shell.noteModelLoaded(wanted,-1,true);
@@ -607,6 +739,18 @@ int main(int argc, char **argv)
             next->launch(enginePath,model,directory);
         };
         engine->launch(executable,model,directory);
+        if (!verifyTestModeDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {
+            app.exit(verifyTestMode(shell,verifyTestModeDir,nativeBefore));
+        });
+        if (!verifyUiRealInputDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {
+            app.exit(Assist::verifyRealInput(shell,verifyUiRealInputDir));
+        });
+        if (!verifyUiInventoryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {
+            app.exit(Assist::verifyUiInventory(shell,verifyUiInventoryDir));
+        });
+        if (!verifyUiCaptureDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {
+            app.exit(Assist::verifyUiCapture(shell,verifyUiCaptureDir));
+        });
         const bool routeRunning = !verifying.isEmpty() && verifyDesignStartDir.isEmpty();
         const QString preference = QSettings().value("startup/workspace").toString();
         if (startWorkspace(!model.isEmpty(), routeRunning, preference) == StartWorkspace::Design)

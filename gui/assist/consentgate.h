@@ -28,13 +28,14 @@ public:
     struct Decision
     {
         bool allowed = false;
-        QString reason;  // why it was refused; empty when allowed
+        QString reason;  // refusal reason or test-mode admission
     };
     // level returns explain|ask|edit (anything else counts as ask); changes
     // says whether a tool changes state.
     ConsentGate(std::function<QString()> level, std::function<bool(const QString &tool)> changes);
 
     Decision check(const QString &tool, const QJsonObject &args, const QString &planId) const;
+    void setTestMode(bool enabled) { testMode = enabled; }
 
     // Task 20 stores plans here when the user presses Approve and watch.
     void approvePlan(const QString &planId, const QVector<PlanStep> &steps);
@@ -46,6 +47,7 @@ public:
     static std::function<bool(const QString &)> changesFrom(const Mcp::ToolRegistry &registry);
 
 private:
+    bool testMode = false;
     std::function<QString()> level;
     std::function<bool(const QString &)> changes;
     QHash<QString, QVector<PlanStep>> plans;

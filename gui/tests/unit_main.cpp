@@ -1,5 +1,6 @@
 #include "unit.h"
-#include <QGuiApplication>
+#include "assist/fixledger.h"
+#include <QApplication>
 #include <QThread>
 
 std::vector<std::pair<QString, UnitSuite>> &unitSuites()
@@ -17,7 +18,19 @@ int main(int argc, char **argv)
         QTextStream(stderr) << qEnvironmentVariable("EVOLVER_STUB_MESSAGE") << '\n';
         return qEnvironmentVariableIntValue("EVOLVER_STUB_EXIT");
     }
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
+    const auto arguments=app.arguments();
+    if (arguments.value(1)=="--merge-ledger") {
+        if (arguments.size()<4) {
+            QTextStream(stderr) << "Usage: evolver-gui-unit --merge-ledger DESTINATION SOURCE [SOURCE...]\n";
+            return 2;
+        }
+        QString error;
+        const int merged=FixLedger(arguments[2]).mergeReproduced(arguments.mid(3),&error);
+        QTextStream(stdout) << merged << " reproduced entries merged\n";
+        if (!error.isEmpty()) QTextStream(stderr) << error << '\n';
+        return error.isEmpty() ? 0 : 1;
+    }
     const QString only = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     int failures = 0, passes = 0, ran = 0;
     for (auto &[name, suite] : unitSuites()) {

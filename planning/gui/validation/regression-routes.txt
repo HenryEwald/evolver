@@ -157,6 +157,11 @@ agent-overlay
 agent-chat
 editor-assist
 agent-drive
+test-mode
+ui-real-input
+ui-inventory
+ui-capture
+crash-capture
 evolve-start
 about
 viewport-image

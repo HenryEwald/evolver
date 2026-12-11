@@ -28,6 +28,7 @@
 
 class QCheckBox;
 class QFileSystemModel;
+class QSortFilterProxyModel;
 class ElidedLabel;
 class QLabel;
 class QSplitter;
@@ -335,6 +336,7 @@ private:
     QHash<QString,QToolButton *> activityButtons;
     QMenu *settingsMenu=nullptr;
     QFileSystemModel *projectModel=nullptr;
+    QSortFilterProxyModel *projectFilter=nullptr;   // critique F9: hides generated run folders
     OutlinePanel *outline=nullptr;
     QListWidget *bookmarks=nullptr;
     QTabWidget *bottom=nullptr;

@@ -10,7 +10,9 @@ from a screenshot or the viewport.
 ## First steps
 
 1. Call `session_open`. Use explicit sessions throughout.
-2. Read the guide for the task in front of you (table below).
+2. Read the guide for the task in front of you (table below). If your tool
+   list holds only core tools (lean profile), call `tool_describe` with the
+   names of the tools the task needs before you use them.
 3. For live help, loop on `chat_wait` and answer with `chat_reply`
    (`evolver://guide/ui-assist`).
 4. Before you finish, call `session_summary`.

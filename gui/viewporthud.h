@@ -29,4 +29,7 @@ private:
     QAction *collapseAction=nullptr;
     bool collapsed=false,designCompact=false;
     QToolButton *button(QAction *, const QString &icon);
+    void group();
+    bool groupNext=false;
+    static constexpr int GroupGap=9;   // critique F5
 };

@@ -1,3 +1,4 @@
+#include "numberdisplay.h"
 #include "verify_workspacecommon.h"
 #include "shell.h"
 #include "engine.h"
@@ -290,8 +291,9 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
         QTest::qWait(150);
         auto chip = shell.findChild<QLabel *>("designLifecycleChip");
         auto applied = shell.findChild<QLabel *>("appliedModelLabel");
-        check(chip && chip->isVisible() && chip->text() == stage, "VF-11 stage " + stage);
-        check(applied && applied->isVisible() && applied->text() == "Applied: " + appliedFile, "VF-11 " + stage + " names applied file");
+        // Critique F7 (2026-12-11): the chips stay hidden; the Design header shows the state.
+        check(chip && !chip->isVisible() && chip->text() == stage, "VF-11 stage " + stage);
+        check(applied && !applied->isVisible() && applied->text() == "Applied: " + appliedFile, "VF-11 " + stage + " names applied file");
         check(shell.historyRecords.size() == history, "VF-11 " + stage + " chip refresh sends no command");
         shell.showDesignPanel("Study");QTest::qWait(50);
         auto primary=shell.findChild<QPushButton *>("designStudyNext");
@@ -327,14 +329,14 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     check(shell.updateFluidReport() && wait([&] { return shell.fluidResultsPending.isEmpty(); }) && shell.fluidResultsStatus == "Explicit report" && settle(), "VF-11 request current report");
     stageCheck("Reported", "VF11-drop.fe");
     const QString exactEnergy = engine.stateValues.value("total_energy").toString();
-    check(shell.energyLabel->text() == "Energy " + QString::number(exactEnergy.toDouble(), 'g', 10) && shell.energyLabel->toolTip().contains(exactEnergy), "VF-11 compact Design energy retains exact tooltip");
+    check(shell.energyLabel->text() == "Energy " + NumberDisplay::format(exactEnergy) && shell.energyLabel->toolTip().contains(exactEnergy), "VF-11 compact Design energy retains exact tooltip");
     check(!shell.energyLabel->toolTip().startsWith(foreignPrefix), "VF-11 current model energy tooltip has no foreign prefix");
     for (const QSize &size : sizes) {
         resizeTo(size);
         capture(QString("VF11-footer-%1x%2").arg(size.width()).arg(size.height()));
     }
     mode->setCurrentIndex(0);
-    check(!shell.appliedModelLabel->isVisible() && !shell.designLifecycleChip->isVisible() && shell.energyLabel->text() == "Energy " + exactEnergy, "VF-11 Explore hides Design chips and keeps exact energy");
+    check(!shell.appliedModelLabel->isVisible() && !shell.designLifecycleChip->isVisible() && shell.energyLabel->text() == "Energy " + NumberDisplay::format(exactEnergy) && shell.energyLabel->toolTip().contains(exactEnergy), "VF-11 Explore hides Design chips; energy at display precision, exact in the tooltip");
     log << "BLOCK VF-12\n";
     mode->setCurrentIndex(2);
     check(shell.newDesignFromTemplate(":/fluid/templates/15-zero-vane-tank.fe", &why), "VF-12 open vane template: " + why);
@@ -726,10 +728,10 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
     // shows no dock tab bar; Selection still shares the Inspector's area and
     // its rail row opens it there.
     if(auto row=shell.findChild<QAbstractButton *>("panelSelector_selection")) {
-        QTest::mouseClick(row,Qt::LeftButton);QTest::qWait(150);
+        row->click();   // critique F6: the rail row may be hidden; it is the same actionQTest::qWait(150);
         check(shell.dockWidgetArea(shell.selectionDock)==shell.dockWidgetArea(shell.inspectorDock)&&shell.selectionDock->isVisible()&&!shell.inspectorDock->isVisible(),
               "VF-23 Selection opens in the Inspector's place");
-        if(auto inspector=shell.findChild<QAbstractButton *>("panelSelector_inspector"))QTest::mouseClick(inspector,Qt::LeftButton);
+        if(auto inspector=shell.findChild<QAbstractButton *>("panelSelector_inspector"))inspector->click();
         QTest::qWait(150);
     } else
         check(shell.tabifiedDockWidgets(shell.inspectorDock).contains(shell.selectionDock),"VF-23 Selection tabified with Inspector");

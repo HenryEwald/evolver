@@ -550,6 +550,7 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
             film(tag + "-workspace", shell.rect(), span, [&] { QTest::mouseClick(WorkspaceEvidence::barButton(shell, 1), Qt::LeftButton); });
             film(tag + "-workspace-back", header, span, [&] { QTest::mouseClick(WorkspaceEvidence::barButton(shell, 0), Qt::LeftButton); });
             QTest::qWait(full ? 800 : 100);
+            chrome->setRailEnabled(true);   // critique F6: the optional rail
             film(tag + "-rail", area(chrome->rail()), span, [&] { QTest::mouseClick(chrome->selector("evolution"), Qt::LeftButton); });
             film(tag + "-rail-back", area(chrome->rail()), span, [&] { QTest::mouseClick(chrome->selector("inspector"), Qt::LeftButton); });
             const QRect drawer = QRect(0, shell.height() * 60 / 100, shell.width(), shell.height() * 40 / 100);

@@ -6,6 +6,7 @@
 // records the path and the published values that comparison uses.
 #include "engine.h"
 #include "shell.h"
+#include "numberdisplay.h"
 #include "viewport.h"
 #include <QAction>
 #include <QApplication>
@@ -206,9 +207,12 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
     log << "energy after the Run button: " << value("total_energy") << '\n';
     check(evolvedEnergy < 6.0 && evolvedEnergy > 0.0,
           "the published energy fell below the loaded cube's 6");
-    check(shell.findChild<QLabel *>("workflowEnergy")->text() ==
-          "Energy " + value("total_energy"),
-          "the status bar shows the published energy exactly");
+    // Critique F2: the chip reads at the display precision; exactText and the
+    // tooltip carry the published decimal.
+    check(shell.findChild<QLabel *>("workflowEnergy")->property("exactText").toString() ==
+          "Energy " + value("total_energy") &&
+          shell.findChild<QLabel *>("workflowEnergy")->text() == "Energy " + NumberDisplay::format(value("total_energy")),
+          "the status bar shows the published energy at display precision, exact underneath");
 
     // ---- 3. type r ---------------------------------------------------------
     const auto beforeRefine = snapshots();

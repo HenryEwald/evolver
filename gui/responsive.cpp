@@ -135,7 +135,8 @@ private:
 void fitExactLabel(QLabel *label)
 {
     QStringList lines;
-    for(const auto &line:label->property("exactText").toString().split('\n'))
+    const auto shown=label->property("displayText").toString();
+    for(const auto &line:(shown.isEmpty()?label->property("exactText").toString():shown).split('\n'))
         lines<<label->fontMetrics().elidedText(line,Qt::ElideMiddle,qMax(0,label->contentsRect().width()));
     const auto display=lines.join('\n');
     if(label->text()!=display)label->setText(display);
@@ -184,9 +185,10 @@ private:
 };
 }
 
-void Responsive::exactText(QLabel *label,const QString &text)
+void Responsive::exactText(QLabel *label,const QString &text,const QString &display)
 {
     label->setProperty("keepWhole",true);label->setProperty("exactText",text);label->setToolTip(text);
+    label->setProperty("displayText",display==text?QString():display);
     label->setTextFormat(Qt::PlainText);label->setWordWrap(false);label->setMinimumWidth(0);
     label->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);

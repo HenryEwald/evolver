@@ -1,7 +1,9 @@
 #include "relay.h"
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 namespace Mcp {
 bool Relay::attach(const AgentDiscovery &record,const QString &client,QString *error) {
     error->clear(); socket.setReadBufferSize(LineReader::MaxLine+1); socket.connectToServer(record.pipe);
@@ -21,7 +23,22 @@ int Relay::run() {
         replies.append(socket.readAll());
         for(;;) { QByteArray line; QString error; if(replies.next(&line,&error)) stdio.send(line+'\n'); else { if(!error.isEmpty()) { socket.abort(); QCoreApplication::exit(2); } break; } }
     });
-    stdio.start([this](const QByteArray &line) { if(socket.bytesToWrite()>2*LineReader::MaxLine) { socket.abort(); QCoreApplication::exit(2); } else socket.write(line+'\n'); });
+    stdio.start([this](const QByteArray &line) {
+        if(socket.bytesToWrite()>2*LineReader::MaxLine) { socket.abort(); QCoreApplication::exit(2); }
+        else socket.write(injectProfile(line,profile,load)+'\n');
+    });
     return QCoreApplication::exec();
+}
+QByteArray Relay::injectProfile(const QByteArray &line,const QString &profile,const QStringList &load)
+{
+    if((profile.isEmpty() && load.isEmpty()) || !line.contains("\"initialize\"")) return line;
+    QJsonParseError parse; auto message=QJsonDocument::fromJson(line,&parse).object();
+    if(parse.error!=QJsonParseError::NoError || message.value("method")!="initialize") return line;
+    auto params=message.value("params").toObject(); auto caps=params.value("capabilities").toObject();
+    auto experimental=caps.value("experimental").toObject(); auto evolver=experimental.value("evolver").toObject();
+    if(!profile.isEmpty() && !evolver.contains("profile")) evolver["profile"]=profile;
+    if(!load.isEmpty() && !evolver.contains("load")) evolver["load"]=QJsonArray::fromStringList(load);
+    experimental["evolver"]=evolver; caps["experimental"]=experimental; params["capabilities"]=caps; message["params"]=params;
+    return QJsonDocument(message).toJson(QJsonDocument::Compact);
 }
 }

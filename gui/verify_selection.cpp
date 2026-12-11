@@ -126,8 +126,10 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
     // ---- 1. paged element browsing ----------------------------------------
     // D-244: Evolve opens one docked panel at a time; choose Selection from
     // the panel rail, as a person does.
-    if(auto row=shell.findChild<QPushButton *>("panelSelector_selection"); row && row->isVisible() && !row->isChecked()) {
-        QTest::mouseClick(row,Qt::LeftButton); settle();
+    // Critique F6: the rail is optional, so its row may be hidden; click() is
+    // the same action as the panel switch's Selection choice.
+    if(auto row=shell.findChild<QPushButton *>("panelSelector_selection"); row && !row->isChecked()) {
+        row->click(); settle();
     }
     check(shell.selectionDock && shell.selectionDock->isVisible(),
           "the Selection panel is a real dock in the real window");

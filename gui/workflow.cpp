@@ -8,6 +8,7 @@
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
 #include "refreshprobe.h"
+#include "numberdisplay.h"
 #include "tutorial/player.h"
 #include "workspacechrome.h"
 #include "ide/editorworkspace.h"
@@ -1060,8 +1061,11 @@ void Shell::refreshDesignStatus()
 {
     REFRESH_PROBE("Shell::refreshDesignStatus");
     if (!appliedModelLabel || !designLifecycleChip) return;
-    appliedModelLabel->setVisible(designMode);
-    designLifecycleChip->setVisible(designMode);
+    // Critique F7: the Design header already shows the apply state and the
+    // live model; the status bar keeps the published numbers only. The chips
+    // keep their text and tooltip for the stage logic and routes.
+    appliedModelLabel->setVisible(false);
+    designLifecycleChip->setVisible(false);
     const auto facts = designFacts();
     const auto stage = Fluid::stageOf(facts);
     const auto &tokens = Theme::tokens(Theme::current());
@@ -1084,9 +1088,9 @@ void Shell::refreshDesignStatus()
     const QString prefix = designMode && !facts.appliedMatches ? QString("Applied model, not the open design.\n") : QString();
     const QString exact = engine && engine->haveState ? engine->stateValues.value("total_energy").toString() : QString();
     if (energyLabel) {
-        bool ok = false;
-        const double value = exact.toDouble(&ok);
-        energyLabel->setText("Energy " + (exact.isEmpty() ? QString("-") : designMode && ok ? QString::number(value, 'g', 10) : exact));
+        // Critique F2: one display precision in every workspace; the tooltip is exact.
+        energyLabel->setText("Energy " + (exact.isEmpty() ? QString("-") : NumberDisplay::format(exact)));
+        energyLabel->setProperty("exactText", "Energy " + (exact.isEmpty() ? QString("-") : exact));
         tip(energyLabel,prefix + "Energy " + (exact.isEmpty() ? QString("-") : exact));
     }
     if (residualLabel) tip(residualLabel,prefix + residualLabel->text());
@@ -1199,6 +1203,9 @@ void Shell::presentWorkflow()
         else if(ready) state="Ready";
         else state="Starting";
         stateLabel->setText(state);
+        // Critique F7: at rest the engine chip ("Engine ready") is the one
+        // state signal; this chip appears only for the other states.
+        stateLabel->setVisible(state!="Ready");
         if(auto dot=findChild<QLabel *>("engineStateDot")) {
             auto palette=dot->palette();const auto &tokens=Theme::tokens(Theme::current());
             palette.setColor(QPalette::WindowText,stopping||prompting?tokens.warning:working?tokens.accent:ready?tokens.axisY:tokens.error);

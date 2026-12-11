@@ -5,6 +5,9 @@
 #include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QTimer>
+#include <QUrl>
+#include <QFileInfo>
+#include <QFile>
 #include <cmath>
 #include <memory>
 
@@ -87,6 +90,65 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
         const int n = r.value("controls").toArray().size();
         reply({r, QString("%1 visible controls in %2%3").arg(n).arg(r.value("workspace").toString(),
                                                                r.value("truncated").toBool() ? " (truncated)" : ""), {}, false});
+    });
+
+    ToolSpec inventory;
+    inventory.name="ui_inventory";
+    inventory.description="Inventory visible controls by object path, including uncatalogued widgets. "
+                          "In test mode, optionally record missing catalog entries.";
+    inventory.readOnly=true;
+    inventory.inputSchema=objectSchema({
+        {"offset",prop("integer","Start row, default 0")},
+        {"limit",prop("integer","Rows in one reply (1 to 200, default 200)")},
+        {"record_missing",prop("boolean","Record uncatalogued controls in the test ledger")}}, {});
+    inventory.outputSchema=objectSchema({{"controls",prop("array",{})},{"total",prop("integer",{})},
+        {"next_offset",prop("integer",{})},{"overflow_file",prop("string",{})},{"recorded",prop("integer",{})}},
+        {"controls","total"});
+    add(tools,inventory,host,[host](const QJsonObject &a,ToolContext,ToolReply reply) {
+        const double offset=a.value("offset").toDouble(), limit=a.value("limit").toDouble(200);
+        const bool record=a.value("record_missing").toBool();
+        if (offset<0 || offset>1000000 || limit<1 || limit>200 || std::floor(offset)!=offset || std::floor(limit)!=limit) {
+            reply(failure("offset must be 0 to 1000000 and limit must be 1 to 200")); return;
+        }
+        if (record && !host->testMode()) { reply(failure("record_missing requires test mode")); return; }
+        const auto r=host->inventory(int(offset),int(limit),record);
+        if (r.contains("error")) { reply(failure(r.value("error").toString())); return; }
+        QJsonArray links;
+        const auto file=r.value("overflow_file").toString();
+        if (!file.isEmpty()) links.append(QJsonObject{{"type","resource_link"},{"uri",QUrl::fromLocalFile(file).toString()},
+            {"name",QFileInfo(file).fileName()},{"mimeType","application/json"}});
+        reply({r,QString("%1 of %2 visible controls").arg(r.value("controls").toArray().size())
+                .arg(r.value("total").toInt()),links,false});
+    });
+
+    ToolSpec capture;
+    capture.name="ui_capture";
+    capture.description="Capture a test window, dock or control as a bounded PNG. Optionally inspect layout and contrast.";
+    capture.readOnly=true;
+    capture.inputSchema=objectSchema({{"target",prop("string","window, a dock id, catalog id or inventory path")},
+        {"theme",enumProp({"current","light","dark"},"Defaults to current")},
+        {"checks",prop("boolean","Run layout checks, default true")},{"inline",prop("boolean","Include an inline PNG")}},{"target"});
+    capture.outputSchema=objectSchema({{"path",prop("string",{})},{"device_pixel_ratio",prop("number",{})},
+        {"width",prop("integer",{})},{"height",prop("integer",{})},{"findings",prop("array",{})}},
+        {"path","device_pixel_ratio","width","height","findings"});
+    add(tools,capture,host,[host](const QJsonObject &a,ToolContext,ToolReply reply) {
+        if (!host->testMode()) { reply(failure("ui_capture requires test mode")); return; }
+        const auto target=a.value("target").toString().trimmed(), theme=a.value("theme").toString("current");
+        if (target.isEmpty() || !QStringList{"current","light","dark"}.contains(theme)) {
+            reply(failure("capture needs a target and theme current, light or dark")); return;
+        }
+        const auto result=host->capture(target,theme,a.value("checks").toBool(true));
+        if (result.contains("error")) { reply(failure(result.value("error").toString())); return; }
+        const auto path=result.value("path").toString();
+        QJsonArray content{QJsonObject{{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},
+                                      {"name",QFileInfo(path).fileName()},{"mimeType","image/png"}}};
+        if (a.value("inline").toBool()) {
+            QFile png(path);
+            if (!png.open(QIODevice::ReadOnly)) { reply(failure("Cannot read captured PNG")); return; }
+            content.append(QJsonObject{{"type","image"},{"mimeType","image/png"},
+                                       {"data",QString::fromLatin1(png.readAll().toBase64())}});
+        }
+        reply({result,QString("Captured %1 with %2 findings").arg(target).arg(result.value("findings").toArray().size()),content,false});
     });
 
     ToolSpec describe;
@@ -502,20 +564,31 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
                       "catalog act says, or go_to_workspace; at Ask pass the approved plan_id. A value that reads back wrong "
                       "is an error: record it with issue_record.";
     act.inputSchema = objectSchema({{"target", prop("string", "A ui_snapshot id; for go_to_workspace evolve, design or editor")},
+                                    {"object_path", prop("string", "A ui_inventory path (test mode with real input)")},
                                     {"action", enumProp({"trigger", "set", "toggle", "select", "go_to_workspace"}, {})},
+                                    {"input", enumProp({"synthetic", "real"}, "Use Qt input events and hit testing (default synthetic)")},
                                     {"value", QJsonObject{{"description", "set: the new value; toggle: true or false (default: flip); "
                                                                           "select: an item's text; trigger: an object of the action's inputs"}}},
                                     {"plan_id", prop("string", "The approved plan this step belongs to")}},
-                                   {"target", "action"});
+                                   {"action"});
     act.outputSchema = objectSchema({{"target", prop("string", {})}, {"action", prop("string", {})},
                                      {"value", QJsonObject{{"description", "The value read back after the operation"}}},
-                                     {"where", prop("string", {})}, {"pointer", prop("boolean", "The agent pointer showed the step")}},
+                                     {"where", prop("string", {})}, {"pointer", prop("boolean", "The agent pointer showed the step")},
+                                     {"warning", prop("string", {})}, {"warnings", prop("array", {})}, {"effect", prop("object", {})},
+                                     {"covered_by", prop("string", {})}},
                                     {"target", "action"});
     add(tools, act, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
         auto *chat = host->chat();
         if (!chat) { reply(failure(NoGui)); return; }
-        const QString target = a.value("target").toString().trimmed(), action = a.value("action").toString();
-        if (target.isEmpty()) { reply(failure("target is required")); return; }
+        const QString id = a.value("target").toString().trimmed(), path=a.value("object_path").toString().trimmed();
+        const QString target=path.isEmpty() ? id : path, action=a.value("action").toString();
+        if (id.isEmpty()==path.isEmpty()) { reply(failure("pass exactly one of target and object_path")); return; }
+        if (!path.isEmpty() && (!host->testMode() || a.value("input")!="real")) {
+            reply(failure("object_path requires test mode and real input")); return;
+        }
+        if (a.contains("input") && a.value("input")!="synthetic" && a.value("input")!="real") {
+            reply(failure("input must be synthetic or real")); return;
+        }
         if (!QStringList{"trigger", "set", "toggle", "select", "go_to_workspace"}.contains(action)) {
             reply(failure("action must be trigger, set, toggle, select or go_to_workspace"));
             return;
@@ -529,7 +602,7 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
             if (r.contains("error")) {
                 QString why = r.value("error").toString();
                 if (why.contains("reads back")) why += ". Record this with issue_record.";
-                reply(failure(why));
+                reply({r, why, {}, true});
                 return;
             }
             const QJsonValue v = r.value("value");

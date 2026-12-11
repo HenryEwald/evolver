@@ -15,6 +15,7 @@ public:
     explicit EnergyTrace(QWidget *parent=nullptr);
     void observe(const Engine &engine);
     void clear();
+    void refresh();   // re-reads the display precision (critique F2)
 
 private:
     struct Sample {
@@ -23,7 +24,6 @@ private:
         double ordinate;
         bool gap;
     };
-    void refresh();
     friend class EnergyPlot;
     QVector<Sample> samples;
     quint64 generation=0;

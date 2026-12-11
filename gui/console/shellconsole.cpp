@@ -4,6 +4,8 @@
 #include "../shell.h"
 #include "../actions.h"
 #include "../engine.h"
+#include "../numberdisplay.h"
+#include <QRegularExpression>
 #include "aihelp.h"
 #include "assist.h"
 #include "consoleinput.h"
@@ -78,8 +80,11 @@ void Shell::setupConsoleAssist()
     consoleRunSummary=card;
     card->setObjectName("consoleRunSummary");
     auto *summary=new QVBoxLayout(card);
-    summary->setContentsMargins(8,5,8,5);
-    summary->setSpacing(3);
+    // The user's change request (2026-12-11): the result reads as one tight
+    // block. It hugs its lines instead of spreading them over the drawer.
+    summary->setContentsMargins(8,4,8,4);
+    summary->setSpacing(1);
+    card->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     consoleRunCommand=new QLabel(card);
     consoleRunCommand->setObjectName("consoleRunCommand");
     consoleRunValues=new QLabel(card);
@@ -113,6 +118,10 @@ void Shell::setupConsoleAssist()
         }
     });
     consoleLayout->insertWidget(consoleLayout->indexOf(transcript),card);
+    // With the transcript folded, this spacer takes the drawer's spare height
+    // below the card; while the transcript shows, its stretch takes it all.
+    consoleLayout->setStretchFactor(transcript,1);
+    consoleLayout->insertSpacerItem(consoleLayout->indexOf(transcript)+1,new QSpacerItem(0,0,QSizePolicy::Minimum,QSizePolicy::Expanding));
     card->hide();
 
     consoleInput->vocabulary.setHelp(&helpIndex());
@@ -162,8 +171,21 @@ void Shell::showConsoleRunResult(const QString &command,const QString &outcome,c
     if(area.isEmpty() || energy.isEmpty() || scale.isEmpty()) return;
     consoleRunCommand->setText("<b>&gt; "+command.toHtmlEscaped()+"</b>");
     consoleRunValues->setText(QString("Final area <b>%1</b> &nbsp; Energy <b>%2</b> &nbsp; Scale <b>%3</b>")
-                              .arg(area.toHtmlEscaped(),energy.toHtmlEscaped(),scale.toHtmlEscaped()));
-    consoleRunOutcome->setText("\u2713 Run completed · "+boundary);
+                              .arg(NumberDisplay::format(area).toHtmlEscaped(),NumberDisplay::format(energy).toHtmlEscaped(),
+                                   NumberDisplay::format(scale).toHtmlEscaped()));
+    // Critique F2: display precision; the tooltip and exactText keep the published values.
+    consoleRunValues->setToolTip(QString("Final area %1\nEnergy %2\nScale %3").arg(area,energy,scale));
+    consoleRunValues->setProperty("exactText",QString("Final area %1  Energy %2  Scale %3").arg(area,energy,scale));
+    // Critique F3: name what happened, not the engine's boundary state.
+    static const QRegularExpression iterations(QStringLiteral("^\\s*(?:g|go)\\s*(\\d+)\\s*;?\\s*$"));
+    const auto match=iterations.match(command);
+    QString done=QStringLiteral("Run completed");
+    if(match.hasMatch()) {
+        const int n=match.captured(1).toInt();
+        done+=QStringLiteral(" · %1 %2").arg(n).arg(n==1?"iteration":"iterations");
+    }
+    consoleRunOutcome->setToolTip("Engine at "+boundary);
+    consoleRunOutcome->setText(QStringLiteral("\u2713 ")+done);
     consoleFullOutput->setChecked(false);
     consoleFullOutput->setArrowType(Qt::RightArrow);
     consoleRunSummary->show();

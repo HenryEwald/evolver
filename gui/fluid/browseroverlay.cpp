@@ -103,7 +103,11 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     auto modeLayout = new QVBoxLayout(modeChip);
     modeLayout->setContentsMargins(4, 2, 4, 2);
     modeLayout->setSpacing(2);
-    modeLayout->addWidget(new QLabel(QStringLiteral("Design \u00b7 local camera"), modeChip));
+    // Critique F3: plain words; the Design camera is its own, as before.
+    auto modeTitle = new QLabel(QStringLiteral("Design view"), modeChip);
+    modeTitle->setObjectName("designModeTitle");
+    modeTitle->setToolTip(QStringLiteral("Design keeps its own camera; Evolve's view is unchanged"));
+    modeLayout->addWidget(modeTitle);
     triangleCount = new QLabel(triangleText, modeChip);
     triangleCount->setObjectName("designTriangleCount");
     triangleCount->setMinimumWidth(0);

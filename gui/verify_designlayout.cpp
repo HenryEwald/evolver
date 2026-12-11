@@ -125,7 +125,7 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         auto modeChip = shell.browser->findChild<QWidget *>("designModeChip");
         bool distinct = false;
         for (auto label : modeChip->findChildren<QLabel *>()) {
-            if (label == count || !label->text().contains("local camera"))
+            if (label == count || !label->text().contains("Design view"))
                 continue;
             const QRect camera(shell.viewport->mapFromGlobal(label->mapToGlobal(QPoint())), label->size());
             distinct = panel.contains(camera) && !camera.intersects(status);

@@ -12,8 +12,10 @@
 #include <QStringList>
 
 struct FixEntry {
-    QString id, date, build, target, kind /*broken|unusable|wrong-doc*/, tried,
+    QString id, date, build, target, kind, tried,
             observed, expected, errorText, workaround, status /*open|fixed*/, session;
+    QString buildHash, capture, card, triage;
+    QStringList reproSteps;
     // "Seen again" lines, each "date, build, session".
     QStringList seenAgain;
 };
@@ -33,8 +35,11 @@ public:
     QList<FixEntry> open() const;
     // Entries reported, or seen again, by this session.
     QList<FixEntry> forSession(const QString &session) const;
+    // Import reproduced entries with new destination IDs. Keep source files as evidence.
+    int mergeReproduced(const QStringList &sources, QString *error);
 
 private:
+    QString recordImpl(FixEntry entry, QString *error, bool importing);
     QString file;
 };
 
@@ -48,3 +53,4 @@ QString defaultFixLedgerPath(const QString &from = QString());
 QString configuredFixLedgerPath();
 // "<executable> built <date>" for an entry's Build line.
 QString fixLedgerBuild();
+QString fixLedgerBuildHash();

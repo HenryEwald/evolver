@@ -1080,7 +1080,8 @@ void Shell::setDesignMode(bool on)
         viewport->fit();
     }
     refreshDesignGhosts();
-    statusLine(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
+    // Critique F3/F7: plain words, timed, so no stale message stays behind.
+    statusLine(on?"Design: changes stay here until you apply them":"Your design stays open in Design",5000);
     refreshDesignStatus();
     layoutDesignOverlays();
     refreshWorkspaceBar();

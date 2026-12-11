@@ -5,6 +5,8 @@
 #include "mcp/hosttools.h"
 #include "mcp/sessions.h"
 #include "mcp/jobs.h"
+#include "mcp/relay.h"
+#include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QDir>
 #include <QFile>
@@ -96,16 +98,20 @@ UNIT_SUITE(mcpServer)
         auto request=[&](const QString &method,const QJsonObject &params=QJsonObject{}) { host.receive(encodeRequest(200,method,params)); return parseMessage(hostOut.lines.last()); };
         request("initialize",{{"protocolVersion","2025-11-25"}});
         const auto entries=request("prompts/list").result.toObject()["prompts"].toArray();
-        u.check(entries.size()==4,"host exposes four research prompts");
+        u.check(entries.size()==6,"host exposes research, tester and fixer prompts");
         u.check(request("prompts/get",{{"name","replicate-target"}}).kind==RpcMessage::Error,"required target argument refused");
         for(const auto &v:entries) {
             const auto name=v.toObject()["name"].toString();
-            const auto messages=request("prompts/get",{{"name",name},{"arguments",name=="replicate-target"?QJsonObject{{"target","sample"}}:QJsonObject{}}}).result.toObject()["messages"].toArray();
+            QJsonObject arguments;
+            if(name=="replicate-target") arguments["target"]="sample";
+            if(name=="test-workflow-card") arguments["card"]="dark-theme";
+            const auto messages=request("prompts/get",{{"name",name},{"arguments",arguments}}).result.toObject()["messages"].toArray();
             const auto message=messages.isEmpty()?QJsonObject{}:messages[0].toObject();
             const auto text=message["content"].toObject()["text"].toString();
             u.check(messages.size()==1 && message["role"]=="user" && text.contains("evolver://guide/") && !text.contains(QRegularExpression("[0-9]")),"prompt has one user message with guide and no fixed numbers: "+name);
         }
         u.check(request("prompts/get",{{"name","replicate-target"},{"arguments",QJsonObject{{"target",true}}}}).kind==RpcMessage::Error,"non-text target refused");
+        u.check(request("prompts/get",{{"name","test-workflow-card"}}).kind==RpcMessage::Error,"tester prompt requires a card");
         auto read=[&](const QString &uri) { return request("resources/read",{{"uri",uri}}); };
         auto page=read("evolver://manual/iterate.htm").result.toObject()["contents"].toArray();
         u.check(page.size()==1 && page[0].toObject()["mimeType"]=="text/html" && page[0].toObject()["text"]=="<html>Manual</html>","manual reads HTML bytes and MIME");
@@ -131,5 +137,54 @@ UNIT_SUITE(mcpServer)
         u.check(!internalResources.read("evolver://manual/iterate.htm",&why),"internal caller without manual root refuses manual access");
         policy=Policy{};
         u.check(read("evolver://manual/iterate.htm").kind==RpcMessage::Error && read("evolver://run/test/result.json").kind==RpcMessage::Error,"session policy required for manual and run resources");
+    }
+    {
+        // Lean profile: core listed, other tools described and loaded on demand.
+        QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(),true);
+        EnginePool pool(policy,[]()->HeadlessWorkspace * { return nullptr; });
+        SessionManager sessions(pool,policy,tmp.path()); JobManager jobs;
+        ToolRegistry leanTools; ResourceRegistry leanResources; PromptRegistry leanPrompts;
+        registerHostTools(leanTools,leanResources,sessions,pool,jobs,{});
+        Out leanOut; McpServer lean(leanTools,leanResources,leanPrompts,leanOut);
+        int id=300;
+        auto request=[&](const QString &method,const QJsonObject &params=QJsonObject{}) { lean.receive(encodeRequest(++id,method,params)); return parseMessage(leanOut.lines.last()); };
+        auto names=[&] { QStringList n; for(const auto &v:request("tools/list").result.toObject()["tools"].toArray()) n<<v.toObject()["name"].toString(); return n; };
+        auto init=request("initialize",{{"protocolVersion","2025-11-25"}}).result.toObject();
+        const int full=names().size();
+        u.check(init["serverInfo"].toObject()["profile"]=="full" && !init["capabilities"].toObject()["tools"].toObject()["listChanged"].toBool(),"default profile is full with a static list");
+        init=request("initialize",{{"protocolVersion","2025-11-25"},{"capabilities",QJsonObject{{"experimental",QJsonObject{{"evolver",QJsonObject{{"profile","lean"}}}}}}}}).result.toObject();
+        u.check(init["serverInfo"].toObject()["profile"]=="lean" && init["capabilities"].toObject()["tools"].toObject()["listChanged"].toBool(),"client selects lean; list may change");
+        const auto text=init["instructions"].toString();
+        u.check(text.contains("tool_describe") && text.contains("design_get") && text.contains("jobs ("),"lean instructions name every toolset's tools");
+        auto listed=names();
+        u.check(listed.size()<full && listed.contains("tool_describe") && listed.contains("state_get") && !listed.contains("design_get"),"lean lists core only");
+        auto r=request("tools/call",{{"name","tool_describe"},{"arguments",QJsonObject{{"toolset","design"}}}}).result.toObject();
+        auto summaries=r["structuredContent"].toObject()["tools"].toArray();
+        u.check(!r["isError"].toBool() && !summaries.isEmpty() && summaries[0].toObject().contains("summary") && !names().contains("design_get"),"toolset summary does not load");
+        const int before=leanOut.lines.size();
+        r=request("tools/call",{{"name","tool_describe"},{"arguments",QJsonObject{{"tools",QJsonArray{"design_get","no_such_tool"}}}}}).result.toObject();
+        const auto described=r["structuredContent"].toObject()["tools"].toArray();
+        bool notified=false; for(int i=before;i<leanOut.lines.size();++i) notified|=parseMessage(leanOut.lines[i]).method=="notifications/tools/list_changed";
+        u.check(described.size()==1 && described[0].toObject().contains("inputSchema") && described[0].toObject()["toolset"]=="design"
+                && r["structuredContent"].toObject()["unknown"].toArray().size()==1,"describe returns schema and reports unknown names");
+        u.check(notified && names().contains("design_get"),"describe loads the tool and notifies list_changed");
+        QStringList seen; QObject::connect(&lean,&McpServer::callObserved,&lean,[&](const QString &tool,const QJsonObject &,const QString &,qint64) { seen<<tool; });
+        QString admitted; lean.beforeTool=[&](const QString &tool,const QJsonObject &,ToolContext,std::function<void(QString)> next) { admitted=tool; next({}); };
+        r=request("tools/call",{{"name","tool_run"},{"arguments",QJsonObject{{"name","acceleration_compute"},{"arguments",QJsonObject{}}}}}).result.toObject();
+        u.check(!r["isError"].toBool() && admitted=="acceleration_compute" && seen.contains("acceleration_compute"),"tool_run admits and logs the inner tool");
+        r=request("tools/call",{{"name","tool_run"},{"arguments",QJsonObject{{"name","acceleration_compute"},{"arguments",QJsonObject{{"bogus",1}}}}}}).result.toObject();
+        u.check(r["isError"].toBool() && r["structuredContent"].toObject().contains("inputSchema"),"invalid inner arguments return the schema");
+        r=request("tools/call",{{"name","tool_run"},{"arguments",QJsonObject{{"name","tool_run"}}}}).result.toObject();
+        u.check(r["isError"].toBool(),"nested tool_run refused");
+        r=request("tools/call",{{"name","tool_run"},{"arguments",QJsonObject{{"name","no_such_tool"}}}}).result.toObject();
+        u.check(r["isError"].toBool() && r["structuredContent"].toObject()["error"].toString().contains("tool_describe"),"unknown inner tool points at tool_describe");
+        lean.preloadToolsets={"physics"};
+        request("initialize",{{"protocolVersion","2025-11-25"},{"capabilities",QJsonObject{{"experimental",QJsonObject{{"evolver",QJsonObject{{"profile","lean"}}}}}}}});
+        listed=names();
+        u.check(listed.contains("acceleration_compute") && !listed.contains("design_get"),"re-initialize resets loads and applies preload");
+        const auto injected=QJsonDocument::fromJson(Relay::injectProfile(encodeRequest(1,"initialize",{{"protocolVersion","2025-11-25"}}),"lean",{"assist"})).object();
+        const auto evolver=injected["params"].toObject()["capabilities"].toObject()["experimental"].toObject()["evolver"].toObject();
+        u.check(evolver["profile"]=="lean" && evolver["load"].toArray().size()==1,"relay injects profile into initialize");
+        u.check(Relay::injectProfile("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}","lean",{})=="{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}","relay leaves other lines untouched");
     }
 }

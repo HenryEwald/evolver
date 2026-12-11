@@ -6,7 +6,9 @@
         "--mode",
         "attach",
         "--client",
-        "Claude Code"
+        "Claude Code",
+        "--profile",
+        "lean"
       ],
       "env": {
         "EVOLVERPATH": "fe;doc"

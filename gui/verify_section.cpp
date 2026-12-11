@@ -9,6 +9,7 @@
 #include <QFrame>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QSlider>
 #include <QMenu>
 #include <QMenuBar>
 #include <QOpenGLContext>
@@ -142,9 +143,24 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
             const int before3=shell.historyRecords.size();
             if(azBox)azBox->setValue(0);
             check(azBox&&ready(engine)&&shell.historyRecords.size()==before3+1&&std::abs(v.sectionCurrent.normal[0]-1)<1e-9,"azimuth 0 tilts the plane normal to X");
+            // Engine geometry must follow every committed orientation, not only the panel numbers.
+            auto engineCut=[&](const SectionPlane &want){
+                const auto cut=Snapshot::decode(engine.geometryBytes,engine.geometryManifest);bool ok=cut.valid&&!cut.facets.isEmpty();
+                for(const auto &f:cut.facets)for(const auto &p:f.point){const double q[3]={p[0],p[1],p[2]};double d=0;for(int k=0;k<3;++k)d+=want.normal[k]*q[k];ok&=d<=want.offset+1e-6;}
+                return ok;
+            };
             auto rotate=panel->findChild<QPushButton *>("sectionRotateZPlus");
+            auto snapBefore=engine.geometrySnapshot;
             if(rotate)rotate->click();
             check(rotate&&ready(engine)&&std::abs(v.sectionCurrent.normal[0]-std::cos(3.14159265358979323846/12))<1e-9,"rotate +Z steps the normal by 15 degrees");
+            check(wait([&]{return engine.geometrySnapshot>snapBefore&&!v.sectionClipping;})&&engineCut(v.sectionCurrent),"rotate +Z re-cuts the engine geometry on the new plane");
+            auto azSlider=panel->findChild<QSlider *>("sectionAzimuthSlider");
+            snapBefore=engine.geometrySnapshot;
+            if(azSlider){azSlider->setSliderDown(true);azSlider->setSliderPosition(600);QTest::qWait(50);log<<"during drag down="<<azSlider->isSliderDown()<<" value="<<azSlider->value()<<" clipping="<<v.sectionClipping<<" n0="<<v.sectionCurrent.normal[0]<<'\n';azSlider->setSliderDown(false);}
+            const double sixty=3.14159265358979323846/3;
+            check(azSlider&&ready(engine)&&wait([&]{return engine.geometrySnapshot>snapBefore&&!v.sectionClipping;})&&std::abs(v.sectionCurrent.normal[0]-std::cos(sixty))<1e-6&&std::abs(v.sectionCurrent.normal[1]-std::sin(sixty))<1e-6,"azimuth slider drag to 60 degrees commits that normal");
+            log<<"slider normal "<<v.sectionCurrent.normal[0]<<" "<<v.sectionCurrent.normal[1]<<" "<<v.sectionCurrent.normal[2]<<" history "<<shell.historyRecords.last().command<<'\n';
+            check(engineCut(v.sectionCurrent),"azimuth slider re-cuts the engine geometry on the new plane");
         }
         action->trigger();check(ready(engine)&&!v.sectionEnabled,"panel section turned off");
         check(!v.findChild<QFrame *>("sectionPanel")->isVisible(),"panel hides when the section is off");

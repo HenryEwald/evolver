@@ -1,5 +1,6 @@
 #include "actions.h"
 #include "energytrace.h"
+#include "numberdisplay.h"
 #include "engine.h"
 #include "shell.h"
 #include "verify_workspacecommon.h"
@@ -122,9 +123,10 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
           shell.historyRecords.size()==initialCommands,"Editor and Design initialize menus without dispatching");
     const auto menus=shell.menuBar()->actions();
     for(auto action:menus) if(action->menu()) menuNames<<action->text().remove('&');
-    check(menuNames==QStringList{"File","Model","Evolve","Mesh","View","Analysis","Scripts","Window",
-                                 "Help","Design","Preferences","Edit"},
-          "menu families stay in their original order ("+menuNames.join(", ")+")");
+    // Critique F8 (2026-12-11): Windows order, Preferences under Edit.
+    check(menuNames==QStringList{"File","Edit","View","Model","Evolve","Mesh","Design","Analysis",
+                                 "Scripts","Window","Help"},
+          "menu bar follows the Windows order ("+menuNames.join(", ")+")");
     auto searchAction=shell.findChild<QAction *>("actionSearchAction");
     auto stop=shell.findChild<QAction *>("stopAction");
     auto force=shell.findChild<QAction *>("forceTerminateAction");
@@ -163,8 +165,9 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
                 auto form=qobject_cast<QFormLayout *>(value->parentWidget()->layout());
                 auto caption=form?form->labelForField(value):nullptr;
                 check(caption && std::abs(centreY(value)-centreY(caption))<=2 &&
-                      value->alignment().testFlag(Qt::AlignRight) && value->text()==energy(),
-                      "Inspector shows all energy digits beside the label"+suffix);
+                      value->alignment().testFlag(Qt::AlignRight) && value->text()==NumberDisplay::format(energy()) &&
+                      value->property("exactText").toString()==energy(),
+                      "Inspector shows the energy at display precision, exact in the tooltip"+suffix);
                 check(iconPaints(run) && iconPaints(button("modelTreeCollapse")) &&
                       iconPaints(qobject_cast<QToolButton *>(chrome->selector("console"))),
                       "Run, Model collapse and selected Console paint icons"+suffix);
@@ -189,7 +192,8 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
     const auto *summary=shell.findChild<QLabel *>("consoleRunValues");
     auto *fullOutput=button("consoleFullOutput");
     const auto originalOutput=shell.transcript->toPlainText();
-    check(summary && summary->isVisible() && summary->text().contains(afterRun) &&
+    check(summary && summary->isVisible() && summary->text().contains(NumberDisplay::format(afterRun)) &&
+          summary->toolTip().contains(afterRun) &&
           !shell.transcript->isVisible() && originalOutput.contains("area:"),
           QString("Run summary shows published energy and retains the real output (visible %1, scroll %2/%3, text %4)")
               .arg(summary && summary->isVisible()).arg(scroll->value()).arg(scroll->maximum())

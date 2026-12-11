@@ -36,6 +36,7 @@
 #include <QTableWidget>
 #include <QTimer>
 #include <QUuid>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <cmath>
@@ -76,7 +77,10 @@ public:
 };
 Search *search(Shell &s) {
     if(auto c=static_cast<Search *>(s.findChild<QObject *>("criticalFillSearch")))return c;
-    QString parent=s.property("criticalFillDirectory").toString();if(parent.isEmpty())parent=QFileInfo(s.designPath).absolutePath();
+    // FIX-028: runs go to the user's application data, never beside the
+    // design (a sample in fe/ collected 103 run folders there).
+    QString parent=s.property("criticalFillDirectory").toString();
+    if(parent.isEmpty())parent=QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath("critical-fill");
     const auto root=QDir(parent).filePath("critical-fill-"+QUuid::createUuid().toString(QUuid::Id128));
     QDir().mkpath(root);return new Search(s,root);
 }

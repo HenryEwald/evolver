@@ -1,4 +1,6 @@
 #include "unit.h"
+#include "assist/chatqueue.h"
+#include "assist/uiinventory.h"
 #include "mcp/assisthost.h"
 #include "mcp/tools_assist.h"
 #include <QJsonArray>
@@ -10,7 +12,26 @@ UNIT_SUITE(assistTools)
     using namespace Mcp;
     struct Fake : AssistHost {
         QStringList calls;
+        Assist::ChatQueue queue;
+        bool testing=false;
         int lastLimit = 0, lastDelay = -1;
+        Assist::ChatQueue *chat() override { return &queue; }
+        bool testMode() const override { return testing; }
+        QJsonObject inventory(int offset,int limit,bool record) override
+        {
+            calls << QString("inventory:%1:%2:%3").arg(offset).arg(limit).arg(record);
+            return {{"controls",QJsonArray{}},{"total",0}};
+        }
+        QJsonObject capture(const QString &target,const QString &theme,bool checks) override
+        {
+            calls << QString("capture:%1:%2:%3").arg(target,theme).arg(checks);
+            return {{"path","fixture.png"},{"device_pixel_ratio",1},{"width",100},{"height",100},{"findings",QJsonArray{}}};
+        }
+        void act(const QJsonObject &args, std::function<void(QJsonObject)> done) override
+        {
+            calls << "act:" + args.value("input").toString();
+            done({{"error","covered"},{"covered_by","fixtureCover"}});
+        }
         QJsonObject snapshot(int limit) override
         {
             lastLimit = limit;
@@ -54,14 +75,35 @@ UNIT_SUITE(assistTools)
     const QStringList names{"ui_snapshot", "ui_describe", "ui_highlight", "ui_callout", "ui_clear", "manual_lookup",
                             "chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
                             "editor_get", "editor_outline", "editor_mark", "editor_reveal", "editor_propose",
-                            "ui_plan_propose", "ui_act"};
+                            "ui_plan_propose", "ui_act", "ui_inventory", "ui_capture"};
     bool registered = true, headless = true;
     for (const auto &n : names) {
         registered &= tools.find(n) && tools.find(n)->toolset == "assist";
         headless &= run(none, n, {}).structured.value("error") == "requires an attached GUI session";
     }
-    u.check(registered && tools.listJson().size() == 17, "seventeen tools in the assist toolset");
+    u.check(registered && tools.listJson().size() == names.size(), "all assist tools registered");
     u.check(headless, "no host: every tool requires an attached GUI session");
+    fake.queue.plans.gate.setTestMode(true);
+    const auto real=run(tools,"ui_act",{{"target","a"},{"action","trigger"},{"input","real"}});
+    u.check(real.isError && real.structured.value("covered_by")=="fixtureCover" &&
+            fake.calls.last()=="act:real", "real input mode and hit-test details reach the caller");
+    u.check(run(tools,"ui_act",{{"target","a"},{"action","trigger"},{"input","other"}}).isError &&
+            fake.calls.count("act:real")==1, "unknown input mode is refused");
+    u.check(run(tools,"ui_inventory",{{"record_missing",true}}).isError,"missing controls can be recorded only in test mode");
+    u.check(run(tools,"ui_capture",{{"target","window"}}).isError,"the capture tool requires a test workspace");
+    u.check(run(tools,"ui_act",{{"object_path","/a"},{"action","trigger"},{"input","real"}}).isError &&
+            fake.calls.count("act:real")==1,"object paths require test mode");
+    fake.testing=true;
+    const auto capture=run(tools,"ui_capture",{{"target","window"},{"theme","dark"},{"checks",false}});
+    u.check(!capture.isError && fake.calls.last()=="capture:window:dark:0" && capture.extraContent.size()==1
+            && capture.extraContent.first().toObject().value("type")=="resource_link","capture options forwarded and PNG linked by default");
+    u.check(!run(tools,"ui_inventory",{{"offset",1},{"limit",200},{"record_missing",true}}).isError &&
+            fake.calls.last()=="inventory:1:200:1" && tools.find("ui_inventory")->readOnly,"inventory forwards bounded paging and record request");
+    u.check(run(tools,"ui_inventory",{{"limit",201}}).isError,"inventory refuses oversized page");
+    u.check(run(tools,"ui_act",{{"object_path","/a"},{"action","trigger"}}).isError &&
+            fake.calls.count("act:real")==1,"object paths require real input");
+    run(tools,"ui_act",{{"object_path","/a"},{"action","trigger"},{"input","real"}});
+    u.check(fake.calls.count("act:real")==2,"real object path reaches the test host");
     u.check(tools.find("ui_snapshot")->readOnly && tools.find("ui_describe")->readOnly && tools.find("manual_lookup")->readOnly
                 && !tools.find("ui_highlight")->readOnly, "read-only flags");
     // D-258 Task 17: a host without a lesson.
@@ -127,4 +169,18 @@ UNIT_SUITE(assistTools)
     u.check(!m.isError && m.structured["uri"] == "evolver://manual/commands.htm" && fake.lastLimit == 4000,
             "manual_lookup asks for 4000 characters and links the page");
     u.check(run(tools, "manual_lookup", {{"query", "nothing"}}).isError, "no section is an error");
+}
+
+UNIT_SUITE(uiObjectPath)
+{
+    QObject root;
+    root.setObjectName("window");
+    QObject first(&root), second(&root), named(&root);
+    named.setObjectName("name/with[delimiters]");
+    u.check(Assist::objectPath(first,{&root})=="/window/QObject[0]" &&
+            Assist::objectPath(second,{&root})=="/window/QObject[1]","unnamed siblings have distinct indexed paths");
+    u.check(Assist::objectPath(named,{&root})=="/window/name%2Fwith%5Bdelimiters%5D","path delimiters are escaped");
+    QObject duplicate(&root);
+    duplicate.setObjectName(named.objectName());
+    u.check(Assist::objectPath(duplicate,{&root}).endsWith("%5D[1]"),"duplicate object names have separate paths");
 }

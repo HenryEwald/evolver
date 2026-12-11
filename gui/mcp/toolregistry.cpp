@@ -10,18 +10,23 @@ void ToolRegistry::setEnabledToolsets(const QSet<QString> &sets)
 { enabled=sets.isEmpty()?QSet<QString>{"core","design","jobs","research","physics"}:sets; }
 const ToolSpec *ToolRegistry::find(const QString &name) const
 { for(const auto &s:specs) if(s.name==name && enabled.contains(s.toolset)) return &s; return nullptr; }
-QJsonArray ToolRegistry::listJson() const
+QJsonObject ToolRegistry::specJson(const ToolSpec &s)
+{
+    QJsonObject o{{"name",s.name},{"title",s.title},{"description",s.description},{"inputSchema",s.inputSchema},
+        {"annotations",QJsonObject{{"readOnlyHint",s.readOnly},{"destructiveHint",s.destructive},
+        {"idempotentHint",s.idempotent},{"openWorldHint",s.openWorld}}}};
+    if(!s.outputSchema.isEmpty()) o["outputSchema"]=s.outputSchema;
+    return o;
+}
+QJsonArray ToolRegistry::listJson() const { return listJson([](const ToolSpec &) { return true; }); }
+QJsonArray ToolRegistry::listJson(const std::function<bool(const ToolSpec &)> &include) const
 {
     QJsonArray result;
-    for(const auto &s:specs) if(enabled.contains(s.toolset)) {
-        QJsonObject o{{"name",s.name},{"title",s.title},{"description",s.description},{"inputSchema",s.inputSchema},
-            {"annotations",QJsonObject{{"readOnlyHint",s.readOnly},{"destructiveHint",s.destructive},
-            {"idempotentHint",s.idempotent},{"openWorldHint",s.openWorld}}}};
-        if(!s.outputSchema.isEmpty()) o["outputSchema"]=s.outputSchema;
-        result.append(o);
-    }
+    for(const auto &s:specs) if(enabled.contains(s.toolset) && include(s)) result.append(specJson(s));
     return result;
 }
+QVector<const ToolSpec *> ToolRegistry::enabledTools() const
+{ QVector<const ToolSpec *> result; for(const auto &s:specs) if(enabled.contains(s.toolset)) result.append(&s); return result; }
 QJsonObject ToolRegistry::callResultJson(const ToolResult &r) const
 {
     QJsonArray content{QJsonObject{{"type","text"},{"text",r.summary.split('\n').mid(0,3).join('\n')}}};

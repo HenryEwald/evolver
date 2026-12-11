@@ -2,6 +2,7 @@
 #include "jsonrpc.h"
 #include "schema.h"
 #include "version.h"
+#include "tools_catalog.h"
 #include <QJsonDocument>
 #include <QPointer>
 #include <exception>
@@ -17,6 +18,20 @@ void McpServer::log(const QString &level,const QString &logger,const QJsonValue 
 }
 // D-258 Task 13: host hints such as notifications/evolver/chat.
 void McpServer::notify(const QString &method,const QJsonObject &params) { transport.send(encodeNotification(method,params)); }
+bool McpServer::listed(const ToolSpec &s) const
+{ return activeProfile!="lean" || loadedSets.contains(s.toolset) || loadedTools.contains(s.name); }
+QStringList McpServer::loadTools(const QStringList &names)
+{
+    QStringList added;
+    if(activeProfile!="lean") return added;
+    for(const auto &name:names) {
+        const auto *s=tools.find(name);
+        if(!s || listed(*s)) continue;
+        loadedTools.insert(name); added.append(name);
+    }
+    if(!added.isEmpty()) transport.send(encodeNotification("notifications/tools/list_changed",{}));
+    return added;
+}
 void McpServer::receive(const QByteArray &line)
 {
     const auto m=parseMessage(line);
@@ -46,25 +61,55 @@ void McpServer::receive(const QByteArray &line)
             const auto info=p.value("clientInfo").toObject(); client=info.value("name").toString();
             const auto capability=p.value("capabilities").toObject().value("elicitation");
             formElicitation=capability.isObject() && (capability.toObject().isEmpty() || capability.toObject().value("form").isObject());
+            const auto evolver=p.value("capabilities").toObject().value("experimental").toObject().value("evolver").toObject();
+            const auto asked=evolver.value("profile").toString();
+            activeProfile=validProfile(asked)?asked:validProfile(defaultProfile)?defaultProfile:QString("full");
+            loadedTools.clear(); loadedSets={"core"};
+            for(const auto &set:preloadToolsets) loadedSets.insert(set);
+            for(const auto &v:evolver.value("load").toArray()) if(v.isString()) loadedSets.insert(v.toString());
+            const bool lean=activeProfile=="lean";
             const QJsonObject fixed{{"listChanged",false}};
-            result(QJsonObject{{"protocolVersion",version},{"capabilities",QJsonObject{{"tools",fixed},{"resources",fixed},{"prompts",fixed},{"logging",QJsonObject{}}}},
-                {"serverInfo",QJsonObject{{"name",ServerName},{"title","Surface Evolver"},{"version",serverVersion()},{"catalogVersion",catalogVersion()}}},
-                {"instructions",serverInstructions()}});
+            QString instructions=serverInstructions(); if(lean) instructions+=leanCatalogInstructions(tools);
+            instructions+=property("instructionsSuffix").toString();
+            result(QJsonObject{{"protocolVersion",version},{"capabilities",QJsonObject{{"tools",QJsonObject{{"listChanged",lean}}},{"resources",fixed},{"prompts",fixed},{"logging",QJsonObject{}}}},
+                {"serverInfo",QJsonObject{{"name",ServerName},{"title","Surface Evolver"},{"version",serverVersion()},{"catalogVersion",catalogVersion()},{"profile",activeProfile}}},
+                {"instructions",instructions}});
             emit initialized(client,info.value("version").toString());
         } else if(m.method=="ping") result(QJsonObject{});
-        else if(m.method=="tools/list") result(QJsonObject{{"tools",tools.listJson()}});
+        else if(m.method=="tools/list") result(QJsonObject{{"tools",tools.listJson([this](const ToolSpec &s) { return listed(s); })}});
         else if(m.method=="tools/call") {
             if(!p.value("name").isString() || (p.contains("arguments") && !p.value("arguments").isObject())) { error(ErrorCode::InvalidParams,"Invalid tool call"); return; }
-            const auto *spec=tools.find(p.value("name").toString());
-            if(!spec) { error(ErrorCode::InvalidParams,"Unknown tool"); return; }
-            const auto args=p.value("arguments").toObject(); QString why;
-            if(!validateArgs(spec->inputSchema,args,&why)) { result(tools.callResultJson({{{"error",why}},why,{},true})); return; }
+            QString requested=p.value("name").toString(); QJsonObject args=p.value("arguments").toObject();
+            // tool_run is unwrapped here so admission, consent and logs see the inner tool.
+            const bool wrapped=requested=="tool_run" && tools.find(requested);
+            if(wrapped) {
+                const auto inner=args.value("name"),innerArgs=args.value("arguments");
+                if(!inner.isString() || (args.contains("arguments") && !innerArgs.isObject()) || inner.toString()=="tool_run") {
+                    const QString why="tool_run needs name (a tool other than tool_run) and an arguments object";
+                    result(tools.callResultJson({{{"error",why}},why,{},true})); return;
+                }
+                requested=inner.toString(); args=innerArgs.toObject();
+            }
+            const auto *spec=tools.find(requested);
+            if(!spec) {
+                if(!wrapped) { error(ErrorCode::InvalidParams,"Unknown tool"); return; }
+                const QString why="Unknown or disabled tool: "+requested+". Call tool_describe with a toolset to list names.";
+                result(tools.callResultJson({{{"error",why}},why,{},true})); return;
+            }
+            QString why;
+            if(!validateArgs(spec->inputSchema,args,&why)) {
+                QJsonObject failure{{"error",why}};
+                // Lean clients may not have the schema yet; return it so they can correct the call.
+                if(wrapped || activeProfile=="lean") { failure["tool"]=spec->name; failure["inputSchema"]=spec->inputSchema; }
+                result(tools.callResultJson({failure,why,{},true})); return;
+            }
             const QString requestKey=key(m.id),name=spec->name;
             if(calls.contains(requestKey)) { error(ErrorCode::InvalidRequest,"Request id already active"); return; }
             auto call=std::make_shared<Call>(); call->timer.start(); calls.insert(requestKey,call);
             QPointer<McpServer> self(this);
             ToolContext ctx; ctx.requestId=m.id; ctx.progressToken=p.value("_meta").toObject().value("progressToken");
             ctx.cancelled=[self,call] { return !self || call->cancelled; };
+            ctx.loadTools=[self](const QStringList &names) { return self?self->loadTools(names):QStringList{}; };
             const auto questionContext=ctx;
             ctx.ask=[self,questionContext](const QString &text,const QJsonObject &schema,const QString &ticket,ToolContext::QuestionReply done) {
                 if(self) self->askQuestion(text,schema,ticket,questionContext,std::move(done));

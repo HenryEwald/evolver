@@ -8,6 +8,7 @@
 #include "mcp/assisthost.h"
 #include "agentdock.h"
 #include "consentdialog.h"
+#include "crashguard.h"
 #include "shellworkspace.h"
 #include "shell.h"
 #include "engine.h"
@@ -25,6 +26,7 @@
 #include <QSettings>
 #include <QTimer>
 #include <QDirIterator>
+#include <QUuid>
 
 struct AutomationRuntime::State {
     Shell &shell; AutomationPreferences preferences;
@@ -55,6 +57,12 @@ struct AutomationRuntime::State {
             if(QFileInfo(path).isDir()) policy.addRoot(path,false);
         jobs.hourBudget=p.budget.jobHours;
         sessions.setProperty("mcpInteractiveHost",true);
+        const QDir profile(s.property("testProfile").toString());
+        if (s.property("testProfile").isValid()) {
+            sessions.setProperty("testProfile", profile.absolutePath());
+            sessions.setProperty("fixLedgerPath", p.fixLedger);
+            sessions.setProperty("masterFixLedgerPath",defaultFixLedgerPath());
+        }
         const auto cli=QDir(QFileInfo(s.engine?s.engine->executablePath():QString()).absolutePath()).filePath("evolver.exe");
         // D-258 Task 12: the attached GUI also serves the assist toolset.
         assist=Assist::makeAssistHost(s);
@@ -95,12 +103,27 @@ bool AutomationRuntime::start(QString *error)
         if(!name.isEmpty()) return;
         state->log.activeCalls=0; state->log.questions={};
         auto &s=*state; s.workspace.reset(); s.server=nullptr;
+        s.shell.setProperty("testLedgerPath",QVariant());
+        s.shell.setProperty("testLedgerSession",QVariant());
         s.jobs.cancelAll(); s.approved.clear(); s.tickets.clear();
         for(const auto &entry:s.sessions.listJson()) s.sessions.close(entry.toObject().value("session").toString());
     };
     s.host.serverCreated=[this](Mcp::McpServer &server) {
         auto &s=*state; s.server=&server; s.queued=0;
+        const bool testing=s.sessions.property("testProfile").isValid();
         s.workspace.reset(new ShellWorkspace(s.shell,s.sessions,server,s.host.client()));
+        if(testing) {
+            const QDir profile(s.sessions.property("testProfile").toString());
+            const auto id=QUuid::createUuid().toString(QUuid::Id128);
+            const QString ledger=profile.filePath("ledger/"+id+".md");
+            s.sessions.setProperty("fixLedgerPath",ledger);
+            s.shell.setProperty("testLedgerPath",ledger);
+            s.shell.setProperty("testLedgerSession",Mcp::issueSession(s.sessions));
+            if(s.shell.chat) s.shell.chat->ledgerMark=Assist::markLedger(FixLedger(ledger));
+            server.setProperty("instructionsSuffix", QString(
+                "\nTest mode: run one workflow card per session. Record defects with issue_record and reproduction steps, "
+                "never fix them, then call session_summary. Read evolver://guide/testing."));
+        }
         // D-258 Task 13: a hint for clients that listen; chat_wait stays the source of truth.
         if(auto *chat=s.assist->chat()) chat->notifyAgent=[target=QPointer<Mcp::McpServer>(&server)](const Assist::ChatMessage &m,int unread) {
             if(target) target->notify("notifications/evolver/chat",{{"id",m.id},{"unread",unread}});
@@ -121,6 +144,14 @@ bool AutomationRuntime::start(QString *error)
         connect(&server,&Mcp::McpServer::callStarted,this,[this] { ++state->log.activeCalls; });
         connect(&server,&Mcp::McpServer::callObserved,this,[this](const QString &tool,const QJsonObject &args,const QString &outcome,qint64 ms) {
             state->log.activeCalls=qMax(0,state->log.activeCalls-1); state->log.append(tool,args,outcome,ms);
+            auto &shell=state->shell;
+            if (auto *guard=static_cast<McpCrashGuard *>(shell.findChild<QObject *>("mcpCrashGuard",Qt::FindDirectChildrenOnly))) {
+                guard->observe(tool,args,outcome);
+                if (tool=="ui_snapshot" && shell.property("verifyCrashCapture").toBool()) {
+                    shell.setProperty("verifyCrashCapture",false);
+                    QTimer::singleShot(200,guard,&McpCrashGuard::verifyCrash);
+                }
+            }
             if(tool=="session_close" && outcome=="done") Assist::postAutomaticSummary(state->shell,"session_close");   // D-258 Task 16
         });
         connect(&server,&Mcp::McpServer::questionAnswered,this,[this](const QString &id,const QJsonObject &answer) {
@@ -131,6 +162,14 @@ bool AutomationRuntime::start(QString *error)
             auto &s=*state;
             auto refuse=[reply](const QString &why) { reply({{{"error",why}},why,{},true}); };
             if(tool=="session_close" && args.value("session")=="gui") { refuse("The GUI session belongs to the user; disconnect the relay instead"); return; }
+            if(s.sessions.property("testProfile").isValid()) {
+                if(s.shell.chat && (tool=="design_edit" || tool=="action_run" || tool=="engine_command")) {
+                    const auto decision=s.shell.chat->plans.gate.check(tool,args,args.value("plan_id").toString());
+                    if(!decision.allowed) { refuse(decision.reason); return; }
+                }
+                run();
+                return;
+            }
             const bool solve=s.preferences.askSolve && QStringList{"design_solve","sweep_run","critical_fill_find","stability_check","engine_command","action_run","design_apply","replay_cli","oracle_solve","session_open"}.contains(tool);
             bool overwrite=false;
             if(s.preferences.askOverwrite && args.value("overwrite").toBool()) {
@@ -180,6 +219,7 @@ bool AutomationRuntime::start(QString *error)
     }); s.meter.start();
     return s.host.start(s.preferences.allowAttach,s.sessions.project,[this](const QString &name) {
         auto &s=*state; if(s.remembered.contains(name)) return true;
+        if(s.sessions.property("testProfile").isValid()) return true;
         std::optional<bool> external;
         if(s.shell.engine) {
             const auto value=s.shell.engine->stateValues.value("capabilities").toObject().value("external_processes");
@@ -203,7 +243,28 @@ bool AutomationRuntime::answer(const QString &id,const QJsonObject &answer)
 void Shell::configureAutomation()
 {
     automation.reset();
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); const auto preferences=readAutomationPreferences(settings);
+    const QString profile=property("testProfile").toString();
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto preferences=readAutomationPreferences(settings);
+    if(!profile.isEmpty()) {
+        QSettings isolated(QDir(profile).filePath("settings.ini"),QSettings::IniFormat);
+        preferences=readAutomationPreferences(isolated);
+        // Fix these at launch even if earlier test cases changed preferences.
+        preferences.allowAttach=true;
+        preferences.projectFolders={QDir(profile).filePath("workspace")};
+        preferences.fixLedger=QDir(profile).filePath("ledger/fix-ledger.md");
+        preferences.assistConsent="edit";
+        preferences.askSolve=preferences.askOverwrite=false;
+        preferences.budget={64,1000000,1000000,1000000};
+        QString why;
+        if(!writeAutomationPreferences(isolated,preferences,&why) ||
+           !writeAutomationPreferences(settings,preferences,&why)) {
+            setProperty("automationError",why);
+            return;
+        }
+        setProperty("assistConsent",preferences.assistConsent);
+        if(chat) chat->plans.gate.setTestMode(true);
+    }
     if(!preferences.allowAttach || !engine) return;
     automation.reset(new AutomationRuntime(*this,preferences)); QString why;
     if(!automation->start(&why)) { setProperty("automationError",why); automation.reset(); }
@@ -211,6 +272,7 @@ void Shell::configureAutomation()
 }
 void Shell::showAutomationPreferences()
 {
+    if(property("testProfile").isValid()) return;
     QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); auto preferences=readAutomationPreferences(settings);
     if(!editAutomationPreferences(this,&preferences)) return;
     QString why;

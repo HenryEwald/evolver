@@ -23,6 +23,17 @@ public:
     // region}], truncated}: exposed controls of the current workspace, at
     // most `limit`, in catalog order.
     virtual QJsonObject snapshot(int limit) = 0;
+    virtual bool testMode() const { return false; }
+    virtual QJsonObject inventory(int offset, int limit, bool recordMissing)
+    {
+        Q_UNUSED(offset); Q_UNUSED(limit); Q_UNUSED(recordMissing);
+        return {{"error","inventory requires a desktop window"}};
+    }
+    virtual QJsonObject capture(const QString &target, const QString &theme, bool checks)
+    {
+        Q_UNUSED(target); Q_UNUSED(theme); Q_UNUSED(checks);
+        return {{"error","capture requires a desktop window"}};
+    }
     // {entries[catalog entry + where, visible], unknown[]}.
     virtual QJsonObject describe(const QStringList &ids) = 0;
     // {targets[{id, number, visible, where}]}, or {unknown[]} with the

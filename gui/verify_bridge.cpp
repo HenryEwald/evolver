@@ -150,6 +150,9 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
     };
     auto label=[&](const char *name) {
         auto found=shell.findChild<QLabel *>(name);
+        // Critique F2: numeric rows read at the display precision; the
+        // published decimal is the label's exactText (tooltip and Copy).
+        if(found && found->property("exactText").isValid()) return found->property("exactText").toString();
         return found?found->text():QString("<missing ")+name+">";
     };
     auto counts=[&] { return engine.stateValues.value("counts").toObject(); };

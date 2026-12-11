@@ -52,7 +52,9 @@ private:
 // StackWidth of `widthSource` (normally the scroll area's viewport).
 void tame(QWidget *page, QWidget *widthSource);
 // Compact a long exact label; retain full tooltip, selection and Copy value.
-void exactText(QLabel *label, const QString &text);
+// `display` (critique F2) is the shorter reading text, such as the value at the
+// display precision; the exact text stays in the tooltip and on Copy.
+void exactText(QLabel *label, const QString &text, const QString &display = QString());
 // These fields accept either a single number or an expression. Keep literal
 // values aligned while leaving expressions aligned like other source text.
 void alignNumericInput(QLineEdit *field);

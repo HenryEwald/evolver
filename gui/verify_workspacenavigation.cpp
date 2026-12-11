@@ -379,6 +379,9 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
 #ifdef VERIFY_WORKSPACE_CHROME
     // ---- 6. Evolve panels and drawer (Stage 3) ----------------------------
     if(auto chrome=shell.workspaceChrome; chrome && chrome->rail()) {
+        // Critique F6: the rail is optional (Window > Panel rail); this stage
+        // covers it, so it turns the rail on first.
+        chrome->setRailEnabled(true);
         WorkspaceEvidence::quietSwitch(shell,0);
         wait(settled);
         QTest::qWait(300);
@@ -837,7 +840,7 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         check(saveAs(drop,applied),"the Design document saved as apply-drop.fe");
         log<<"MEASURED strip before Apply: "<<strip()<<'\n';
         check(ribbon->documentState()=="Saved" && ribbon->applyState()=="Not applied" &&
-              ribbon->liveRelation()=="Live model cube.fe is another file",
+              ribbon->liveRelation()=="Evolve is running a different cube.fe",
               "before Apply the strip reads Saved and Not applied, and names cube.fe as another file");
         check(shown(button("ribbonOpenDesign")) && shown(button("ribbonNewDesign")) && !shown(button("ribbonOpenEmbeddedDesign")),
               "with another file live, the strip offers Open design and New design");
@@ -912,7 +915,7 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
               "a design the disposable engine rejects loads nothing: Design stays with its document and apply-drop.fe stays live");
         check(shell.studyStatus.contains("Generated datafile line") && shell.studyStatus.contains("Detach"),
               "rejected Apply shows the diagnostic location and how to inspect the generated source");
-        check(ribbon->applyState()=="Not applied" && ribbon->liveRelation()=="Live model apply-drop.fe is another file" &&
+        check(ribbon->applyState()=="Not applied" && ribbon->liveRelation()=="Evolve is running a different apply-drop.fe" &&
               shown(button("ribbonOpenEmbeddedDesign")) && shown(applyOpen) && applyOpen->isEnabled(),
               "after the failure the strip offers the live datafile's own design, and Apply is offered again");
         // Open its design: the ordinary Open design path for the live file.
@@ -953,7 +956,7 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
               loadsOf(before,"apply-drop.fe")==0 && loadsOf(before,"cube.fe")==1 && shell.handoffMessage.contains("superseded"),
               "opening cube.fe while the design validates supersedes the Apply: Design stays, cube.fe stays live and the late validation loads nothing");
         shell.refreshWorkspaceBar();
-        check(ribbon->applyState()=="Not applied" && ribbon->liveRelation()=="Live model cube.fe is another file",
+        check(ribbon->applyState()=="Not applied" && ribbon->liveRelation()=="Evolve is running a different cube.fe",
               "the strip then names cube.fe as the live model");
 
         // E. The user's own choice outranks the request: applied, stays put.
@@ -1019,7 +1022,7 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
 
         // G. New design from the strip, and a sketch blocks Apply.
         toDesign();
-        check(ribbon->liveRelation()=="Live model editor-apply.fe is another file" && shown(button("ribbonNewDesign")),
+        check(ribbon->liveRelation()=="Evolve is running a different editor-apply.fe" && shown(button("ribbonNewDesign")),
               "in Design the strip names editor-apply.fe as another file and offers New design");
         QTest::mouseClick(button("ribbonNewDesign"),Qt::LeftButton);
         QTest::qWait(300); shell.refreshWorkspaceBar();

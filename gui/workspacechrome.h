@@ -66,6 +66,10 @@ public:
     QDockWidget *activeDrawer() const;
     QAbstractButton *selector(const QString &dockName) const { return rows.value(dockName); }
     QWidget *rail() const { return railFrame; }
+    // Critique F6 (2026-12-11): the rail is off by default; each panel's
+    // title is its switch. Window > Panel rail brings the rail back.
+    bool railEnabled() const { return railVisible; }
+    void setRailEnabled(bool on);
     // The strip's selectors and collapse controls are actions, so they also
     // stand in the Window menu (Window > Drawer) with the same state.
     void addToMenu(class QMenu *window);
@@ -114,6 +118,9 @@ private:
 
     Shell &shell;
     QWidget *railFrame=nullptr;
+    bool railVisible=false;
+    QAction *railAction=nullptr;
+    void addPanelSwitch(QDockWidget *dock);
     QScrollArea *secondary=nullptr;
     QToolBar *drawerBar=nullptr, *drawerHost=nullptr;
     class DockTitle *drawerTitle=nullptr;

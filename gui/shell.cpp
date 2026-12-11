@@ -37,6 +37,7 @@
 #include "authoring/validation.h"
 #include "consoletext.h"
 #include "responsive.h"
+#include "numberdisplay.h"
 #include "console/consoleinput.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
@@ -96,14 +97,41 @@ protected:
                 QTimer::singleShot(0,this,[this] {
                     queued=false;
                     int needed=bar->cornerWidget(Qt::TopLeftCorner)->sizeHint().width();
+                    int laidOut=0;
                     for(auto a:bar->actions())
-                        if(a->isVisible()) needed+=bar->fontMetrics().size(Qt::TextShowMnemonic,a->text()).width()+
-                            2*bar->style()->pixelMetric(QStyle::PM_MenuBarItemSpacing,nullptr,bar)+14;
-                    const int searchWidth=search->fontMetrics().horizontalAdvance(search->text())+40;
+                        if(a->isVisible()) {
+                            needed+=bar->fontMetrics().size(Qt::TextShowMnemonic,a->text()).width()+
+                                2*bar->style()->pixelMetric(QStyle::PM_MenuBarItemSpacing,nullptr,bar)+14;
+                            // Critique follow-up: the real laid-out edge when Qt has one (the
+                            // estimate fell short at 150% once Edit was always in the bar).
+                            const QRect at=bar->actionGeometry(a);
+                            if(at.isValid()) laidOut=qMax(laidOut,at.right()+1);
+                        }
+                    needed=qMax(needed,laidOut);
                     auto *corner=bar->cornerWidget(Qt::TopRightCorner);
-                    needed+=corner->sizeHint().width()-search->sizeHint().width()+searchWidth+8;
-                    const bool compact=needed>bar->width();
+                    auto *agent=corner->findChild<QToolButton *>("agentChip");
+                    const int searchText=search->fontMetrics().horizontalAdvance(search->text())+40;
+                    const int agentText=agent?agent->fontMetrics().horizontalAdvance(agent->text())+12:0;
+                    // The corner at full size: margins plus each button with its label.
+                    int cornerFull=corner->sizeHint().width()-search->sizeHint().width()+searchText+8;
+                    if(agent && agent->toolButtonStyle()==Qt::ToolButtonIconOnly) cornerFull+=agentText;
+                    const bool compact=needed+cornerFull>bar->width();
+                    const auto before=qMakePair(search->toolButtonStyle(),agent?agent->toolButtonStyle():Qt::ToolButtonIconOnly);
                     search->setToolButtonStyle(compact?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
+                    // Still too tight with Search as an icon: Agent shows only its icon too.
+                    if(agent) {
+                        const int cornerSearchIcon=cornerFull-searchText+search->iconSize().width()+16;
+                        agent->setToolButtonStyle(needed+cornerSearchIcon>bar->width()?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
+                    }
+                    // QMenuBar sizes its corner widget only on its own resize, so a
+                    // style change left the corner at its old width and clipped the
+                    // labels ("A...t", "..."). Re-lay it out once when a style changed.
+                    if(before!=qMakePair(search->toolButtonStyle(),agent?agent->toolButtonStyle():Qt::ToolButtonIconOnly)
+                       || (corner->width()<corner->sizeHint().width() && needed+corner->sizeHint().width()<=bar->width())) {
+                        corner->adjustSize();
+                        QResizeEvent relayout(bar->size(),bar->size());
+                        QCoreApplication::sendEvent(bar,&relayout);
+                    }
                     if(auto more=bar->findChild<QToolButton *>("qt_menubar_ext_button")) {
                         more->setAccessibleName("More application menus");
                         more->setToolTip("More application menus");
@@ -192,6 +220,8 @@ Shell::Shell()
     modelTree->setColumnCount(2);
     modelTree->setIndentation(13);
     modelTree->setUniformRowHeights(true);
+    // Critique F13: long names keep both ends; the tooltip has the whole text.
+    modelTree->setTextElideMode(Qt::ElideMiddle);
     modelTree->setAlternatingRowColors(true);
     modelTree->headerItem()->setTextAlignment(1,Qt::AlignRight | Qt::AlignVCenter);
     modelTree->header()->setStretchLastSection(false);
@@ -252,6 +282,7 @@ Shell::Shell()
         auto *clear=menu->addAction("C&lear console",this,[this] {
             transcript->clear();
             transcript->setProperty("consoleEndedCR",false);
+            transcript->setProperty("consoleHeldNewline",false);
         });
         clear->setObjectName("consoleClear");
         clear->setToolTip("Empties the console view only; History and the engine are unchanged");
@@ -570,7 +601,8 @@ void Shell::renderState()
         const auto shown=value.isEmpty()?QString("-"):value;
         if(numeric) {
             label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-            Responsive::exactText(label,shown);
+            // Critique F2: read at the display precision; tooltip and Copy stay exact.
+            Responsive::exactText(label,shown,NumberDisplay::format(shown));
         } else {
             label->setText(shown);
             label->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -647,8 +679,30 @@ void Shell::renderState()
     energyTrace->show();
     row("Total area:",values.value("total_area").toString(),"stateArea");
     row("Scale:",values.value("scale").toString(),"stateScale");
-    row("Values recalculated:",values.value("values_stale").toBool()?
-        QString("no - run v or recalc to refresh"):QString("yes"),"stateStale",false);
+    {
+        // Critique F10: a stale value offers the explicit Recalculate action
+        // (registry evolve.recalc, a user command in History) instead of
+        // naming the commands to type. Nothing is recalculated on its own.
+        const bool stale=values.value("values_stale").toBool();
+        row(QStringLiteral("Values:"),
+            stale?QString("may be out of date"):QString("up to date"),"stateStale",false);
+        if(stale) {
+            const QString key="button/stateRecalculate";
+            auto previous=rows.old.take(key);
+            delete previous.first;
+            auto button=qobject_cast<QPushButton *>(previous.second);
+            if(!button) {
+                delete previous.second;
+                button=new QPushButton("Recalculate");
+                button->setObjectName("stateRecalculate");
+                button->setToolTip("Recalculate energy and constraints (recalc)");
+                Theme::setRole(button,"command","refresh-cw");
+                connect(button,&QPushButton::clicked,this,[this] { runAction("evolve.recalc",{},"Inspector"); });
+            }
+            button->setProperty("inspectorRowKey",key);
+            form->addRow(QString(),button);
+        }
+    }
     for(int i=0;i<bodies.size() && i<8;++i) {
         const auto b=bodies.at(i).toObject();
         const auto ordinal=b.value("ordinal").toString();
@@ -764,7 +818,10 @@ void Shell::renderState()
         label->setText(value);
         if(had) Feedback::flash(label);
     };
-    publish(energyLabel,"Energy "+values.value("total_energy").toString());
+    // Critique F2: the chip reads at the display precision; its tooltip and
+    // exactText keep the published decimal.
+    if(energyLabel) energyLabel->setProperty("exactText","Energy "+values.value("total_energy").toString());
+    publish(energyLabel,"Energy "+NumberDisplay::format(values.value("total_energy").toString()));
     if(residualLabel) {
         const auto residual=residualText();
         publish(residualLabel,residual.isEmpty()?QString("Volume residual n/a"):
@@ -820,7 +877,7 @@ void Shell::requestDisplay()
     if(!engine->stateValues.value("model_present").toBool()) return;
     displayRequested=true;
     if(engine->submit("autodisplay on"))
-        transcript->appendPlainText("> autodisplay on\n");
+        transcript->appendPlainText("> autodisplay on");   // no blank line after the note (2026-12-11)
     else displayRequested=false;
 }
 
@@ -920,7 +977,7 @@ void Shell::attachEngine(Engine *controller)
     viewport->cameraChanged=[this] {
         if(viewport->cameraMode==CameraMode::Local) {
             if(auto chip=findChild<QWidget *>("cameraCommitChip"))chip->hide();
-            statusLine("Design camera - local viewing");return;
+            statusLine("Design view: the camera stays in Design",3000);return;
         }
         if(auto chip=findChild<QWidget *>("cameraCommitChip")) {
             const bool show=viewport->previewing && viewport->property("cameraCommitRefused").toBool();
@@ -956,6 +1013,15 @@ void Shell::attachEngine(Engine *controller)
         bool endedCR=transcript->property("consoleEndedCR").toBool();
         QString text=consoleText(incoming,endedCR);
         transcript->setProperty("consoleEndedCR",endedCR);
+        // The user's change request (2026-12-11): no blank line under the last
+        // output when scrolled to the end. A final newline is held back and
+        // written when more text arrives; a note appended in between starts
+        // its own line anyway, so the held newline is what separates them.
+        const QLatin1Char lineEnd(char(10));
+        if(transcript->property("consoleHeldNewline").toBool() && !text.isEmpty()) text.prepend(lineEnd);
+        const bool hold=text.endsWith(lineEnd);
+        if(hold) text.chop(1);
+        transcript->setProperty("consoleHeldNewline",hold);
         const int limit=transcript->maximumBlockCount();
         const QLatin1Char newline(char(10));
         bool replace=false;
@@ -1272,7 +1338,36 @@ void Shell::attachEngine(Engine *controller)
         overlayHost.featureRect=[this](const QString &name) { return tutorialFeatureRect(name); };
         overlayHost.editor=[this]() -> Ide::FeEditor * { return editorWorkspace?editorWorkspace->currentEditor():nullptr; };
         agentOverlay=new Assist::AgentOverlay(overlayHost);
-        auto preferences=menuBar()->addMenu("&Preferences");
+        // Critique F8: Preferences is an Edit submenu, as on Windows; Edit
+        // exists from the start (Design adds its Undo and Redo to it).
+        QMenu *editMenu=nullptr;
+        for(auto a:menuBar()->actions())
+            if(a->menu() && QString(a->text()).remove('&')=="Edit") editMenu=a->menu();
+        if(!editMenu) editMenu=menuBar()->addMenu("Ed&it");   // QA-016: Alt+E is Evolve
+        editMenu->setObjectName("editMenu");
+        auto preferences=editMenu->addMenu("&Preferences");
+        preferences->setObjectName("preferencesMenu");
+        // Critique F2: the display precision of published numbers.
+        auto digitsMenu=preferences->addMenu("Number &display");
+        digitsMenu->setObjectName("numberDisplayMenu");
+        auto digitsGroup=new QActionGroup(digitsMenu);
+        digitsGroup->setExclusive(true);
+        for(int digits:{6,10,0}) {
+            auto a=digitsMenu->addAction(digits?QString("%1 significant digits").arg(digits):QString("All published digits"));
+            a->setObjectName(QString("numberDisplay%1").arg(digits));
+            a->setCheckable(true);
+            digitsGroup->addAction(a);
+            connect(a,&QAction::triggered,this,[this,digits] {
+                NumberDisplay::setSignificantDigits(digits);
+                if(engine && engine->haveState) renderState();
+                updateWorkflow();
+                if(energyTrace) energyTrace->refresh();
+            });
+        }
+        connect(digitsMenu,&QMenu::aboutToShow,this,[digitsMenu] {
+            const int now=NumberDisplay::significantDigits();
+            for(auto a:digitsMenu->actions()) a->setChecked(a->objectName()==QString("numberDisplay%1").arg(now));
+        });
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");
         registryActions.insert("automation.preferences",automationAction);
@@ -1326,7 +1421,9 @@ void Shell::attachEngine(Engine *controller)
         const QHash<QString,ChromeStyle> chrome={
             {"openModelAction",{"folder-open","help",false}},{"saveSnapshotAction",{"save","help",false}},
             {"stepAction",{"step-forward","command",true}},{"runAction",{"play","primary",true}},
-            {"stopAction",{"square","command",false}},{"forceTerminateAction",{"octagon-x","caution",false}},
+            // Critique F15: Stop and Force terminate carry their names; an
+            // empty square read as a checkbox.
+            {"stopAction",{"square","command",true}},{"forceTerminateAction",{"octagon-x","caution",true}},
             {"refineAction",{"ev-mesh","command",true}},
             {"actionSearchAction",{"search","help",false}},
             {"focusConsoleAction",{"terminal","help",false}},{"resetLayoutAction",{"panels-right-bottom","help",false}},
@@ -1351,6 +1448,8 @@ void Shell::attachEngine(Engine *controller)
                 a->setToolTip(title+(a->shortcut().isEmpty()?" (Window menu)":" ("+a->shortcut().toString()+")"));
                 button->setAccessibleName(title);
                 if(session) Theme::setToolbarRole(button,style.role,style.icon,style.labelled);
+                // Critique F17: Restart engine is used rarely; red only when hot.
+                if(session && a->objectName()=="restartEngineAction") Theme::setQuietCaution(button);
                 // The Window menu already has its own Reset layout and Focus
                 // console items; list each operation there once only.
                 bool listed=false;
@@ -1382,6 +1481,7 @@ void Shell::attachEngine(Engine *controller)
                 button->setAccessibleName(a->text().remove('&'));
                 const ChromeStyle style=chrome.value(a->objectName(),{"settings-2","help",false});
                 Theme::setToolbarRole(button,style.role,style.icon,style.labelled);
+                if(a->objectName()=="restartEngineAction") Theme::setQuietCaution(button);
             }
         }
         // Capture the complete default workspace, after every panel and
@@ -1398,8 +1498,36 @@ void Shell::attachEngine(Engine *controller)
             initialLayout=saveState();
         });
     }
+    orderMenuBar();
     updateWorkflow();
 }
+
+// Critique F8: Windows menu order. Menus are found by title, so the order
+// changes nothing but their place; a menu not named here keeps its relative
+// place before Window and Help.
+void Shell::orderMenuBar()
+{
+    static const QStringList order={"File","Edit","View","Model","Evolve","Mesh","Design",
+                                    "Analysis","Scripts","Window","Help"};
+    QHash<QString,QAction *> byTitle;
+    QList<QAction *> others;
+    for(auto a:menuBar()->actions()) {
+        if(!a->menu()) continue;
+        const QString title=QString(a->text()).remove('&');
+        if(order.contains(title) && !byTitle.contains(title)) byTitle.insert(title,a);
+        else others<<a;
+    }
+    QList<QAction *> wanted;
+    for(const auto &title:order) {
+        if(title=="Window") wanted<<others;
+        if(auto a=byTitle.value(title)) wanted<<a;
+    }
+    if(!byTitle.contains("Window")) wanted<<others;
+    if(menuBar()->actions()==wanted) return;
+    for(auto a:wanted) menuBar()->removeAction(a);
+    for(auto a:wanted) menuBar()->addAction(a);
+}
+
 void Shell::closeEvent(QCloseEvent *event)
 {
     // 21ae: closing the window is File > Exit.  It asks before unsaved

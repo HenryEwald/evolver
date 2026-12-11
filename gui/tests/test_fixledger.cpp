@@ -167,6 +167,54 @@ UNIT_SUITE(issueTools)
             && call("issue_list", QJsonObject{{"status", "all"}}).structured["entries"].toArray().size() == 1,
             "status filter");
     u.check(call("issue_list", QJsonObject{{"status", "closed"}}).isError, "unknown status is an error");
+
+    const QString sessionPath=tmp.filePath("ledger/attached-session.md");
+    sessions.setProperty("testProfile",tmp.path());
+    sessions.setProperty("masterFixLedgerPath",path);
+    sessions.setProperty("fixLedgerPath",sessionPath);
+    u.check(call("issue_record",report).structured["error"]=="repro_steps is required in test mode",
+            "test reports require reproduction steps");
+    auto tested=report;
+    tested["repro_steps"]=QJsonArray{"Open the Design workspace.","Press Solve."};
+    tested["card"]="design-apply";
+    auto reply=call("issue_record",tested);
+    const auto detail=FixLedger(sessionPath).entries().value(0);
+    u.check(!reply.isError && reply.structured["path"]==sessionPath && detail.triage=="unconfirmed" &&
+            detail.reproSteps.size()==2 && detail.card=="design-apply" && detail.buildHash==fixLedgerBuildHash(),
+            "test reports round trip the assigned ledger and provenance");
+    tested["triage"]="reproduced";
+    u.check(call("issue_record",tested).isError,"the tester cannot promote a finding to reproduced");
+    u.check(call("issue_list",{}).structured["entries"].toArray().size()==1,"test listing deduplicates the master and session files");
+}
+
+UNIT_SUITE(ledgerMerge)
+{
+    QTemporaryDir tmp;
+    const auto master=tmp.filePath("master.md"), session=tmp.filePath("session.md");
+    writeAll(master,"### FIX-009: old: legacy\n\n- Kind: broken\n- Observed: legacy\n- Status: open\n");
+    FixLedger base(master), source(session);
+    QString error;
+    auto entry=sample("new_control","clipped label","s1");
+    entry.triage="reproduced";
+    entry.reproSteps={"Open \"fixture\".\nKeep its default size.","Read the label."};
+    entry.buildHash=QString(64,'a');
+    entry.capture="captures/window.png";
+    entry.card="layout";
+    source.record(entry,&error);
+    auto pending=sample("another","unknown","s1");
+    pending.triage="unconfirmed";
+    source.record(pending,&error);
+    const auto original=readAll(session);
+    u.check(base.mergeReproduced({session},&error)==1 && error.isEmpty(),"only reproduced entries merge");
+    const auto merged=base.entries();
+    u.check(merged.size()==2 && merged[0].id=="FIX-009" && merged[0].triage=="open" && merged[1].id=="FIX-010",
+            "old rows read and merge uses the next FIX number");
+    u.check(merged.value(1).reproSteps==entry.reproSteps && merged.value(1).buildHash==entry.buildHash &&
+            merged.value(1).capture==entry.capture && merged.value(1).card==entry.card &&
+            merged.value(1).triage=="reproduced","new fields survive JSON step encoding and merge");
+    const auto after=readAll(master);
+    u.check(base.mergeReproduced({session},&error)==0 && readAll(master)==after && readAll(session)==original,
+            "retry is deduplicated and session evidence is preserved");
 }
 
 // D-258 Task 16: session_summary posts the done list and the entries this

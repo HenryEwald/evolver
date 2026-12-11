@@ -61,6 +61,7 @@ WorkspaceChrome::WorkspaceChrome(Shell &s)
     const auto drawer=memory().value("workspace/evolve/drawer").toString();
     if((primaryPanels()+secondaryPanels()).contains(panel)) lastPanel=panel;
     if(drawerPanes().contains(drawer)) lastDrawer=drawer;
+    railVisible=memory().value("workspace/evolve/rail",false).toBool();
 }
 
 QStringList WorkspaceChrome::primaryPanels() { return {"inspector","evolution","mesh","selection"}; }
@@ -294,6 +295,7 @@ void WorkspaceChrome::bind()
         if(!d || bound.contains(d)) continue;
         bound.append(d);
         if(!drawerPanes().contains(name)) {
+            addPanelSwitch(d);
             if(auto title=dynamic_cast<DockTitle *>(d->titleBarWidget())) {
                 auto toggle=title->addControl(panelAction,"panelCollapse");
                 connect(d,&QDockWidget::topLevelChanged,toggle,[toggle](bool floating) {
@@ -472,7 +474,7 @@ void WorkspaceChrome::sync()
 {
     if(!railFrame) return;
     const bool on=evolve();
-    railFrame->setVisible(on);
+    railFrame->setVisible(on && (railVisible || panelCollapsed()));
     if(on) schedule(); else refresh();
     positionDrawerHeader();
 }
@@ -635,6 +637,13 @@ void WorkspaceChrome::setDrawerCollapsed(bool collapsed)
 
 void WorkspaceChrome::refresh()
 {
+    // Critique F6: the rail is optional, but a collapsed panel has no title
+    // to switch from, so the rail shows while the panel is collapsed and is
+    // the way back (as before).
+    if(railFrame && evolve() && !shell.isHidden()) {
+        const bool want=railVisible || panelCollapsed();
+        if(railFrame->isVisible()!=want) railFrame->setVisible(want);
+    }
     // Watch the dock tab bars Qt creates, so a tab click updates the rail.
     for(auto bar:shell.findChildren<QTabBar *>(QString(),Qt::FindDirectChildrenOnly)) {
         bool known=false;
@@ -727,9 +736,72 @@ void WorkspaceChrome::setTreeCollapsed(bool collapsed)
     shell.resizeDocks({tree},{collapsed?width:treeWidth},Qt::Horizontal);
 }
 
+void WorkspaceChrome::setRailEnabled(bool on)
+{
+    railVisible=on;
+    if(railAction && railAction->isChecked()!=on) railAction->setChecked(on);
+    if(!Motion::verificationLocked()) memory().setValue("workspace/evolve/rail",on);
+    if(railFrame) railFrame->setVisible(evolve() && (on || panelCollapsed()));
+    refresh();
+}
+
+// Critique F6: the panel's own title opens the list of Evolve panels, so the
+// rail's 160 px go to the viewport. Choosing one opens it as its rail row does.
+void WorkspaceChrome::addPanelSwitch(QDockWidget *d)
+{
+    auto title=dynamic_cast<DockTitle *>(d->titleBarWidget());
+    const auto p=pane(d->objectName());
+    if(!title || !p) return;
+    auto holder=new QWidget(title);
+    auto row=new QHBoxLayout(holder);
+    row->setContentsMargins(0,0,0,0);
+    auto button=new QToolButton(holder);
+    button->setObjectName("panelSwitch_"+d->objectName());
+    button->setText(p->title);
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setPopupMode(QToolButton::InstantPopup);
+    button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::TabFocus);
+    button->setIconSize(QSize(16,16));
+    button->setAccessibleName(QString(p->title)+" panel. Choose another Evolve panel");
+    button->setToolTip("Choose an Evolve panel");
+    button->setProperty("panelSwitch",true);
+    Theme::themed(button,p->icon);
+    auto menu=new QMenu(button);
+    menu->setObjectName("panelSwitchMenu_"+d->objectName());
+    auto add=[&](const QStringList &names) {
+        for(const auto &name:names) {
+            const auto q=pane(name);
+            auto a=menu->addAction(q->title);
+            Theme::themed(a,q->icon);
+            a->setObjectName("panelSwitchChoice_"+name);
+            a->setCheckable(true);
+            a->setChecked(name==d->objectName());
+            connect(a,&QAction::triggered,this,[this,name] { if(auto target=dock(name)) openPanel(target); else refresh(); });
+        }
+    };
+    add(primaryPanels());
+    menu->addSeparator();
+    add(secondaryPanels());
+    button->setMenu(menu);
+    row->addWidget(button);
+    row->addStretch(1);
+    title->setLeadingWidget(holder);
+}
+
 void WorkspaceChrome::addToMenu(QMenu *window)
 {
     if(!window || stripActions.isEmpty()) return;
+    // Critique F6: the rail is optional; the panel titles switch panels.
+    if(!railAction) {
+        railAction=new QAction("Panel &rail",this);
+        railAction->setObjectName("panelRailAction");
+        railAction->setCheckable(true);
+        railAction->setToolTip("Show the Evolve panel list beside the open panel");
+        railAction->setChecked(railVisible);
+        connect(railAction,&QAction::toggled,this,[this](bool on) { setRailEnabled(on); });
+    }
+    window->addAction(railAction);
     auto drawer=window->addMenu("&Drawer");
     drawer->setObjectName("windowDrawerMenu");
     window->addAction(treeAction);

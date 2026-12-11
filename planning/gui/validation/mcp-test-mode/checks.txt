@@ -1,0 +1,98 @@
+D-263 desktop MCP test mode, 2026-12-11
+Pinned build: Qt 6.8.3 and MinGW-w64 13.1.0, build-gui-main.
+Catalog 1.50.0. Tasks 2, 3, 4 and 6 each increased the minor version.
+
+Task 1: consentGate 16, mcpServer 74, mcpDrift 820 passed.
+Full: 401 suites, 12747 passed, 0 failed.
+Native test-mode: 10/10. Verified refusal of a missing directory
+argument and of the repository root (exit 2 in both cases).
+
+Task 2: assistTools 28, mcpDrift 820 passed.
+Full: 401 suites, 12749 passed, 0 failed.
+Native ui-real-input: 6/6. No cursor or active-window change.
+Off-desktop fixture hit testing can use the fixture's Qt child geometry
+when Windows widgetAt returns null. Production real input uses widgetAt
+and requires Evolver to own the foreground.
+
+Task 3: uiObjectPath 3, assistTools 34, fixLedger 20, mcpDrift 831 passed.
+Full: 402 suites, 12769 passed, 0 failed.
+Native ui-inventory: 5/5, including spill file and deduplication.
+
+Task 4: uiLayout 6, mcpDrift 842 passed on the current unit executable.
+Full retry: 403 suites, 12788 passed, 0 failed.
+Native ui-capture: 8/8. Light and dark PNGs for each workspace.
+
+Task 5: native crash-capture: 5/5. testloop -Runs 1 recorded
+exception 0xc0000005, a nonempty minidump and the completed ui_snapshot
+including exact arguments. Full: 403 suites, 12788 passed, 0 failed.
+The ten-second hang path has no separate deliberate-hang gate in this run.
+
+Task 6: fixLedger 20, issueTools 13, ledgerMerge 4, sessionSummary 13,
+mcpDrift 842 passed. CLI merge assigned FIX-001 to a fixture and imported
+zero rows on retry. Native test-mode: 11/11, including per-session ledger.
+Full: 404 suites, 12796 passed, 0 failed.
+
+Task 7: mcpServer 77, mcpDrift 862 passed. Python MCP suite passed all
+11 groups with official MCP SDK 1.27.1. Dark-theme card dry run passed
+with two native captures, unchanged engine state and a posted summary.
+It recorded one unconfirmed clipped-text finding for runCountLabel in
+the session ledger. No fixture finding was promoted to the master ledger.
+The ten card files and the testing guide passed local link and anchor checks.
+Full: 404 suites, 12819 passed, 0 failed.
+Native mcp-attach and mcp-equivalence: 57/57 each. The final native test
+profile routes passed 35/35 checks across test-mode, ui-real-input,
+ui-inventory, ui-capture and crash-capture.
+Legacy agent-overlay: 82/82 on retry. Legacy agent-drive: 24/25 on
+both retries, with FAIL 25. the OS cursor did not move. FIX-029 records
+the result and leaves the cause open. The lean-profile dark-theme retry
+loaded ui_capture through tool_describe and passed with -OffDesktop.
+
+Initial failures retained in build-gui-main:
+- A PowerShell test invocation passed an unintended suite name:
+  0 suites, 0 passed, 0 failed
+  Direct suite invocation passed.
+- Windows executable locks required a relink after preserving the running
+  executable. The linker reported:
+  open output file bin\evolver-gui-unit.exe: Permission denied
+  open output file bin\evolver-gui.exe: Permission denied
+  Copy-Item also reported that bin\evolver-gui.exe was being used by another
+  process. The running image was preserved, then the replacement passed cmp.
+- Running Task 4 against the older locked unit executable reported:
+  FAIL mcpDrift: tools.csv row is registered: ui_capture
+  The rebuilt executable passed mcpDrift and the full suite.
+- The first card dry run failed in the test client:
+  TypeError: '>' not supported between instances of 'str' and 'int'
+  The retry interpreted the published facet count as an integer.
+- The first agent-overlay run expected the earlier fixed tool list:
+  FAIL 5. tools/list has the assist tools: ui_snapshot, ui_inventory, ui_capture, ui_describe, ui_highlight, ui_callout, ui_clear, manual_lookup, chat_wait, chat_reply, tutorial_state, tutorial_note, editor_get, editor_outline, editor_mark, editor_reveal, editor_propose, ui_plan_propose, ui_act
+  The route now expects the two added tools.
+  The first compile of the adjusted fixture reported
+  error: conflicting declaration 'QString expected'
+  The tool-list variable now has its own name.
+- The same batch reported two cursor-position mismatches:
+  FAIL 25. the OS cursor did not move
+  FAIL 82. the OS cursor did not move
+  The new real-input route's cursor and active-window check passed.
+
+Installed into bin/ and verified byte-for-byte with cmp:
+evolver-gui.exe       68ba3460c6e0631cf42fa8b2021eab01e9b0c735cb75826784e5e7749bc4499c
+evolver-mcp.exe       10cf95b47273f7905d637d6adfaed1a5083a25d65db3b4d9f82361d334d12478
+evolver-gui-unit.exe  ad3b926ab5e4032c59138080d00aea676fef1527097861b95a4614373c82cb61
+git diff --check passed.
+
+D-263 files changed
+- gui: CMakeLists.txt, main.cpp, automation.cpp, crashguard.cpp,
+  crashguard.h, verify_testmode.cpp, verify_agentoverlay.cpp, README.md,
+  user-guide.html.
+- gui/assist: agentdrive.cpp, assisthostimpl.cpp, consentgate.cpp,
+  consentgate.h, fixledger.cpp, fixledger.h, uiinventory.cpp, uiinventory.h,
+  uilayout.cpp, uilayout.h.
+- gui/mcp: assisthost.h, hosttools.cpp, mcpserver.cpp, tools.csv,
+  tools_assist.cpp, tools_catalog.cpp, tools_issues.cpp, version.cpp.
+- gui/tests: test_automationpreferences.cpp, test_fixledger.cpp,
+  test_mcpassist.cpp, test_mcpserver.cpp, test_uilayout.cpp, unit_main.cpp,
+  testmode_tester.py, verify_crash_capture.ps1.
+- scripts/testloop.ps1 and doc/agent/testing.md.
+- planning: the MCP test-mode plan, gui/DECISIONS.md, gui/STATUS.md,
+  gui/fix-ledger.md, ten cards in gui/test-cards, and validation's
+  regressions.ps1, regression-routes.txt and this evidence file.

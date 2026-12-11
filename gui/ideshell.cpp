@@ -176,8 +176,19 @@ void Shell::setEditorMode(bool on)
         syncEditorDatafile();
         editorWorkspace->sessionChanged();
     }
-    statusLine(on?"Editor workspace - edits change only the text; Apply loads it into the simulation":
-                                "Evolve workspace - Editor documents stay open");
+    // Critique F19: one status bar. The Editor's caret, indent, encoding and
+    // problem facts sit in the window's status bar while the Editor is open.
+    if(auto row=editorWorkspace->findChild<QWidget *>("ideStatus")) {
+        if(row->parentWidget()!=statusBar()) {
+            row->setProperty("statusChipRow",true);
+            statusBar()->insertPermanentWidget(0,row,1);
+        }
+        row->setVisible(on);
+    } else if(auto row=statusBar()->findChild<QWidget *>("ideStatus")) row->setVisible(on);
+    // Critique F3/F7: a short, timed note instead of a message that stays
+    // in the status bar after it stops being news.
+    statusLine(on?"Editor: edits change the text only. Apply loads them into Evolve.":
+                  "Editor documents stay open",5000);
     refreshWorkspaceBar();
     if(workspaceChrome) workspaceChrome->sync();
 }

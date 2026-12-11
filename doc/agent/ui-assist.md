@@ -42,7 +42,7 @@ cursor.
 
 ## Consent
 
-The user sets **Agent may** in the Agent dock or Preferences > Automation:
+The user sets **Agent may** in the Agent dock or Edit > Preferences > Automation:
 
 | Level | Meaning |
 |---|---|

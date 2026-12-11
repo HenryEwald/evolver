@@ -5,6 +5,9 @@
 #include "../assist/chatqueue.h"
 #include "../assist/fixledger.h"
 #include "../assist/sessionsummary.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
 
 // D-258 Task 10: agents record broken or unusable tools, controls and
 // features in the fix ledger (plan section 4.7) and list its entries.
@@ -12,14 +15,16 @@ namespace Mcp {
 namespace {
 ToolResult failure(const QString &why) { return {{{"error", why}}, why, {}, true}; }
 constexpr int FieldLimit = 2000, DoneLimit = 40, DoneItemLimit = 500, NotesLimit = 4000;
-const QStringList textFields{"target", "kind", "tried", "observed", "expected", "error_text", "workaround"};
+const QStringList textFields{"target", "kind", "tried", "observed", "expected", "error_text", "workaround", "capture", "card"};
 
 QJsonObject entryJson(const FixEntry &e)
 {
     return {{"id", e.id}, {"date", e.date}, {"build", e.build}, {"target", e.target}, {"kind", e.kind},
             {"tried", e.tried}, {"observed", e.observed}, {"expected", e.expected}, {"error_text", e.errorText},
             {"workaround", e.workaround}, {"session", e.session}, {"status", e.status},
-            {"seen_again", QJsonArray::fromStringList(e.seenAgain)}};
+            {"seen_again", QJsonArray::fromStringList(e.seenAgain)},{"triage",e.triage},
+            {"repro_steps",QJsonArray::fromStringList(e.reproSteps)},{"build_hash",e.buildHash},
+            {"capture",e.capture},{"card",e.card}};
 }
 }
 
@@ -38,13 +43,18 @@ void registerIssueTools(ToolRegistry &tools, SessionManager &sessions, AssistHos
     record.description = "Record a tool, control or feature that is broken, unusable or wrongly documented in the fix ledger. "
                          "A repeat of an open entry's target and observation adds to that entry.";
     record.toolset = "core";
+    auto steps=prop("array","Steps to reproduce the finding (required in test mode)");
+    steps["items"]=QJsonObject{{"type","string"}};
     record.inputSchema = objectSchema({{"target", prop("string", "Control id, tool name or feature")},
-                                       {"kind", prop("string", "broken, unusable or wrong-doc")},
+                                       {"kind", prop("string", "broken, unusable, wrong-doc, uncatalogued, crash, hang, covered, small_target, no_effect or layout")},
                                        {"tried", prop("string", "What was done: exact command, arguments or clicks")},
                                        {"observed", prop("string", "What happened")},
                                        {"expected", prop("string", "What should happen, and the source that says so")},
                                        {"error_text", prop("string", "Exact error message, if any")},
-                                       {"workaround", prop("string", "What was used instead, or none")}},
+                                       {"workaround", prop("string", "What was used instead, or none")},
+                                       {"repro_steps",steps},{"build_hash",prop("string","Executable SHA-256 (automatic if omitted)")},
+                                       {"capture",prop("string","Path of a saved capture")},{"card",prop("string","Workflow card id")},
+                                       {"triage",enumProp({"unconfirmed","open","reproduced"},"Default unconfirmed in test mode, open otherwise")}},
                                       {"target", "kind", "observed"});
     record.outputSchema = objectSchema({{"id", prop("string", {})}, {"path", prop("string", {})}, {"existing", prop("boolean", {})}},
                                        {"id", "path", "existing"});
@@ -60,7 +70,34 @@ void registerIssueTools(ToolRegistry &tools, SessionManager &sessions, AssistHos
         e.expected = a.value("expected").toString(); e.errorText = a.value("error_text").toString();
         e.workaround = a.value("workaround").toString();
         e.build = fixLedgerBuild(); e.session = issueSession(sessions);
+        const QString profile=sessions.property("testProfile").toString();
+        e.capture=a.value("capture").toString().trimmed();
+        e.card=a.value("card").toString().trimmed();
+        e.triage=a.value("triage").toString(profile.isEmpty() ? "open" : "unconfirmed");
+        if (!profile.isEmpty() && e.triage=="reproduced") {
+            reply(failure("A fixer must reproduce the finding before promoting it")); return;
+        }
+        for (const auto &step : a.value("repro_steps").toArray()) {
+            if (!step.isString() || step.toString().trimmed().isEmpty() || step.toString().size()>500 ||
+                e.reproSteps.size()>=40) {
+                reply(failure("repro_steps accepts at most 40 non-empty steps of up to 500 characters")); return;
+            }
+            e.reproSteps.append(step.toString());
+        }
+        if (!profile.isEmpty() && e.reproSteps.isEmpty()) {
+            reply(failure("repro_steps is required in test mode")); return;
+        }
+        static const QRegularExpression sha256("^[0-9a-fA-F]{64}$");
+        e.buildHash=a.value("build_hash").toString(fixLedgerBuildHash());
+        if (!sha256.match(e.buildHash).hasMatch()) { reply(failure("build_hash requires a SHA-256 hex digest")); return; }
         QString why;
+        if (!e.capture.isEmpty()) {
+            const auto file=sessions.policy.resolve(e.capture,sessions.project);
+            if (!sessions.policy.canRead(file,&why) || !QFileInfo(file).isFile()) {
+                reply(failure(why.isEmpty() ? "capture file does not exist" : why)); return;
+            }
+            e.capture=file;
+        }
         const QString id = ledger.record(e, &why);
         if (id.isEmpty()) { reply(failure(why)); return; }
         const bool existing = before.contains(id);
@@ -81,8 +118,28 @@ void registerIssueTools(ToolRegistry &tools, SessionManager &sessions, AssistHos
         if (!QStringList{"open", "fixed", "all"}.contains(status)) { reply(failure("status must be open, fixed or all")); return; }
         FixLedger ledger(issueLedgerPath(sessions));
         QJsonArray rows;
-        for (const auto &e : ledger.entries())
-            if (status == "all" || e.status == status) rows.append(entryJson(e));
+        const QString profile=sessions.property("testProfile").toString();
+        QStringList paths{ledger.path()};
+        if (!profile.isEmpty()) {
+            const QDir dir(QDir(profile).filePath("ledger"));
+            paths={sessions.property("masterFixLedgerPath").toString()};
+            for (const auto &file : dir.entryInfoList({"*.md"},QDir::Files | QDir::NoSymLinks,QDir::Name))
+                paths.append(file.absoluteFilePath());
+            paths.removeAll(QString());
+            paths.removeDuplicates();
+        }
+        QSet<QPair<QString,QString>> seen;
+        for (const auto &path : paths)
+            for (const auto &e : FixLedger(path).entries()) {
+                const QPair<QString,QString> key{e.target,e.observed.simplified()};
+                if (!profile.isEmpty() && seen.contains(key)) continue;
+                seen.insert(key);
+                if (status=="all" || e.status==status) {
+                    auto row=entryJson(e);
+                    if (!profile.isEmpty()) row["ledger"]=path;
+                    rows.append(row);
+                }
+            }
         reply({{{"path", ledger.path()}, {"entries", rows}},
                QString("%1 %2 entries in %3").arg(rows.size()).arg(status == "all" ? QString() : status).arg(ledger.path()).simplified(),
                {}, false});

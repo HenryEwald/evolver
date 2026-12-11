@@ -44,6 +44,7 @@
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QFileSystemModel>
+#include <QSortFilterProxyModel>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonArray>
@@ -123,10 +124,31 @@ QLabel *placeholder(const QString &name,const QString &text)
     return label;
 }
 
+// Critique F9: folders that tools generate (critical-fill-<id> run output)
+// stay out of the Project tree unless asked for, so the user's files lead.
+class GeneratedFolderFilter : public QSortFilterProxyModel {
+public:
+    using QSortFilterProxyModel::QSortFilterProxyModel;
+    bool showGenerated=false;
+    // critical-fill-<id> and regime-map-<id>: run folders that searches write.
+    static bool generated(const QString &name) { return name.startsWith(QLatin1String("critical-fill-")) || name.startsWith(QLatin1String("regime-map-")); }
+protected:
+    bool filterAcceptsRow(int row,const QModelIndex &parent) const override
+    {
+        if(showGenerated) return true;
+        auto *files=static_cast<QFileSystemModel *>(sourceModel());
+        const QModelIndex index=files->index(row,0,parent);
+        return !(files->isDir(index) && generated(files->fileName(index)));
+    }
+};
+
 QLabel *panelHeader(const QString &text)
 {
-    auto label=new QLabel(text.toUpper());
-    label->setStyleSheet("QLabel { font-size: 10.5px; font-weight: 600; letter-spacing: 1px; padding: 6px 10px 2px 10px; }");
+    // Critique F12 / DESIGN.md Case Rule: pane names in Title case. (The
+    // ribbon's group captions stay uppercase, the CAD-ribbon exception.)
+    auto label=new QLabel(text);
+    label->setProperty("paneHeader",true);
+    label->setStyleSheet("QLabel { font-weight: 600; padding: 6px 10px 2px 10px; }");
     return label;
 }
 
@@ -341,11 +363,25 @@ QWidget *EditorWorkspace::buildSide()
     pl->addWidget(panelHeader("Project"));
     projectModel=new QFileSystemModel(this);
     projectModel->setNameFilters({"*.fe","*.cmd","*.txt"}); projectModel->setNameFilterDisables(false);
-    projectTree=new QTreeView; projectTree->setObjectName("ideProjectTree"); projectTree->setModel(projectModel);
+    auto filter=new GeneratedFolderFilter(this); filter->setSourceModel(projectModel); projectFilter=filter;
+    filter->setRecursiveFilteringEnabled(false);
+    projectTree=new QTreeView; projectTree->setObjectName("ideProjectTree"); projectTree->setModel(filter);
+    projectTree->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(projectTree,&QWidget::customContextMenuRequested,this,[this,filter](const QPoint &at) {
+        QMenu menu(projectTree);
+        auto show=menu.addAction("Show generated run folders");
+        show->setObjectName("ideProjectShowGenerated");
+        show->setCheckable(true); show->setChecked(filter->showGenerated);
+        connect(show,&QAction::toggled,this,[this,filter](bool on) {
+            filter->showGenerated=on; filter->invalidate();
+            projectTree->setRootIndex(filter->mapFromSource(projectModel->index(projectModel->rootPath())));
+        });
+        menu.exec(projectTree->viewport()->mapToGlobal(at));
+    });
     for(int c=1;c<4;++c) projectTree->hideColumn(c);
     projectTree->header()->hide(); projectTree->setFrameShape(QFrame::NoFrame);
     connect(projectTree,&QTreeView::activated,this,[this](const QModelIndex &index) {
-        const QString path=projectModel->filePath(index);
+        const QString path=projectModel->filePath(projectFilter->mapToSource(index));
         if(QFileInfo(path).isFile()) { QString why; if(!openChosenFile(path,&why) && statusMessage) statusMessage(why); }
     });
     pl->addWidget(projectTree);
@@ -471,7 +507,9 @@ QWidget *EditorWorkspace::buildCentre()
       debugBar->hide();
       l->addWidget(debugBar);
       l->addWidget(placeholder("ideConsoleEmpty","The session console shows here while the Editor is open.")); }
-    bottom->addTab(consolePage,"Console");
+    // Critique F11: the same session console as Evolve's Console dock.
+    bottom->addTab(consolePage,"Evolve console");
+    bottom->setTabToolTip(bottom->indexOf(consolePage),"The Evolve Console session, shown here while the Editor is open");
     centre->addWidget(bottom);
     // QA-021: the panel lists scroll, so a short window may give them less
     // than a scroll area's default minimum (68 px at 125%).
@@ -530,7 +568,8 @@ QWidget *EditorWorkspace::buildRight()
         row->addWidget(reverseButton); row->addWidget(exploreButton);
         l->addLayout(row);
         auto note=new QLabel("Changes made here are edits of the text. They land in the editor's Undo stack, like typing.");
-        note->setWordWrap(true); note->setEnabled(false); note->setContentsMargins(10,4,10,6);
+        // Critique F18: muted text token (4.5:1 or better), not disabled text.
+        note->setWordWrap(true); note->setProperty("mutedNote",true); note->setContentsMargins(10,4,10,6);
         l->addWidget(note);
         l->addStretch(1);
         connect(reverseButton,&QToolButton::clicked,this,[this] {
@@ -568,7 +607,7 @@ QWidget *EditorWorkspace::buildStatus()
 void EditorWorkspace::setProjectRoot(const QString &folder)
 {
     const auto index=projectModel->setRootPath(folder);
-    projectTree->setRootIndex(index);
+    projectTree->setRootIndex(projectFilter->mapFromSource(index));
 }
 
 void EditorWorkspace::rememberRecent(const QString &path)
@@ -3031,7 +3070,8 @@ void EditorWorkspace::refreshInspector()
     reverseButton->setVisible(false); exploreButton->setEnabled(false);
     exploreButton->setToolTip("Put the caret on a vertex, edge, face or body row first");
     if(i<0 || !docs[i].index || caretKey.isEmpty()) {
-        inspectorText->setText("<span style='color:#8a93a0'>Put the caret on a vertex, edge, face or body row.</span>");
+        inspectorText->setText(QString("<span style='color:%1'>Put the caret on a vertex, edge, face or body row.</span>")
+                               .arg(Theme::tokens(Theme::current()).mutedText.name()));
         return;
     }
     const auto &ix=*docs[i].index;

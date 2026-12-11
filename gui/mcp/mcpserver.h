@@ -15,6 +15,14 @@ public:
     void notify(const QString &method,const QJsonObject &params);
     QString negotiatedVersion() const { return version; }
     QString clientName() const { return client; }
+    // Tool context profile. "full" lists every enabled tool; "lean" lists the
+    // core toolset plus preloadToolsets and loads others through tool_describe.
+    // A client may choose with capabilities.experimental.evolver.profile and
+    // .load at initialize; the relay sets these from its own options.
+    QString defaultProfile="full";
+    QStringList preloadToolsets;
+    QString profile() const { return activeProfile; }
+    bool listed(const ToolSpec &) const;
     // GUI hosts may defer admission without blocking the event loop.
     std::function<void(const QString &,const QJsonObject &,ToolContext,std::function<void(QString)>)> beforeTool;
     std::function<void(const QString &,const QJsonObject &,ToolContext,ToolReply,std::function<void()>)> authorizeTool;
@@ -37,5 +45,8 @@ private:
     struct Question { QString message; QJsonObject schema,answer; ToolContext::QuestionReply done; bool fallback=false; };
     QMap<QString,Question> questions;
     bool formElicitation=false;
+    QString activeProfile="full";
+    QSet<QString> loadedSets,loadedTools;
+    QStringList loadTools(const QStringList &names);
 };
 }

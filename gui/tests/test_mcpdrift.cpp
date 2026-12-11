@@ -3,7 +3,9 @@
 #include "mcp/sessions.h"
 #include "mcp/jobs.h"
 #include "mcp/version.h"
+#include "mcp/tools_catalog.h"
 #include <QFile>
+#include <QJsonDocument>
 #include <QJsonArray>
 #include <QRegularExpression>
 #include <QTemporaryDir>
@@ -54,6 +56,23 @@ UNIT_SUITE(mcpDrift)
     u.check(text.contains("Read evolver://guide/research for research workflow and provenance. Use explicit sessions and "
                           "the documented project budget."),
             "instructions keep the research sentence");
+    // Lean profile: the catalog names only real tools, every tool has a UI
+    // location and guides for tool_describe, and schemas stay within budget.
+    const QString lean = leanCatalogInstructions(tools);
+    auto leanNames = QRegularExpression("\\b[a-z]+(?:_[a-z]+)+\\b").globalMatch(lean);
+    while (leanNames.hasNext()) {
+        const auto name = leanNames.next().captured();
+        if (name != "list_changed") u.check(rows.contains(name), "lean catalog names a real tool: " + name);
+    }
+    QSet<QString> guideNames;
+    for (const auto &g : instructionGuides()) guideNames.insert(g);
+    for (const auto *spec : tools.enabledTools()) {
+        u.check(!toolUiLocation(spec->name).isEmpty(), "tool_describe has a UI location for " + spec->name);
+        for (const auto &g : toolsetGuides(spec->toolset)) u.check(guideNames.contains(g), "toolset guide exists: " + g);
+        if (spec->toolset != "core") u.check(lean.contains(spec->name), "lean catalog names " + spec->name);
+        const auto bytes = QJsonDocument(ToolRegistry::specJson(*spec)).toJson(QJsonDocument::Compact).size();
+        u.check(bytes <= 3072, QString("schema of %1 is %2 bytes; budget 3072").arg(spec->name).arg(bytes));
+    }
     for (const auto &guide : instructionGuides()) {
         QString why;
         const auto read = resources.read("evolver://guide/" + guide, &why);

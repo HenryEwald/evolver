@@ -10,6 +10,7 @@
 #include "../mcp/regimerun.h"
 #include "../mcp/sessions.h"
 #include "../mcp/jobs.h"
+#include <QStandardPaths>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
@@ -103,7 +104,8 @@ public:
 };
 Regime *regime(Shell &s) {
     if(auto c=static_cast<Regime *>(s.findChild<QObject *>("regimeMapRun"))) return c;
-    QString parent=s.property("regimeMapDirectory").toString(); if(parent.isEmpty()) parent=QFileInfo(s.designPath).absolutePath();
+    // FIX-028: runs go to the application data folder, never beside the design.
+    QString parent=s.property("regimeMapDirectory").toString(); if(parent.isEmpty()) parent=QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath("regime-map");
     const auto root=QDir(parent).filePath("regime-map-"+QUuid::createUuid().toString(QUuid::Id128));
     QDir().mkpath(root); return new Regime(s,root);
 }

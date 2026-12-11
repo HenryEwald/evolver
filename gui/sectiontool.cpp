@@ -118,6 +118,32 @@ SectionPlane rotatedAbout(const SectionPlane &p,int axis,double degrees,const do
     n[i]=c*u.normal[i]-s*u.normal[j];n[j]=s*u.normal[i]+c*u.normal[j];
     return withNormal(p,n,pivot);
 }
+SectionPlane rotatedAboutVector(const SectionPlane &p,const double axis[3],double degrees,const double pivot[3])
+{
+    const double length=std::sqrt(axis[0]*axis[0]+axis[1]*axis[1]+axis[2]*axis[2]);
+    if(!(length>0) || !std::isfinite(length))return p;
+    const auto u=unitized(p);const double k[3]={axis[0]/length,axis[1]/length,axis[2]/length};
+    const double t=degrees*kPi/180,c=std::cos(t),s=std::sin(t);
+    const double *n=u.normal;const double dot=k[0]*n[0]+k[1]*n[1]+k[2]*n[2];
+    const double cross[3]={k[1]*n[2]-k[2]*n[1],k[2]*n[0]-k[0]*n[2],k[0]*n[1]-k[1]*n[0]};
+    double r[3];for(int i=0;i<3;++i)r[i]=n[i]*c+cross[i]*s+k[i]*dot*(1-c);
+    return withNormal(p,r,pivot);
+}
+SectionPlane snappedToAxis(const SectionPlane &p,const double pivot[3])
+{
+    const auto u=unitized(p);int best=0;
+    for(int k=1;k<3;++k)if(std::fabs(u.normal[k])>std::fabs(u.normal[best]))best=k;
+    double n[3]={0,0,0};n[best]=u.normal[best]<0?-1:1;
+    return withNormal(p,n,pivot);
+}
+void basis(const SectionPlane &p,double u[3],double v[3])
+{
+    const auto w=unitized(p);const double *n=w.normal;
+    const double up[3]={0,std::fabs(n[2])<.9?0.:1.,std::fabs(n[2])<.9?1.:0.};
+    u[0]=n[1]*up[2]-n[2]*up[1];u[1]=n[2]*up[0]-n[0]*up[2];u[2]=n[0]*up[1]-n[1]*up[0];
+    double length=std::sqrt(u[0]*u[0]+u[1]*u[1]+u[2]*u[2]);if(length>0)for(int k=0;k<3;++k)u[k]/=length;
+    v[0]=n[1]*u[2]-n[2]*u[1];v[1]=n[2]*u[0]-n[0]*u[2];v[2]=n[0]*u[1]-n[1]*u[0];
+}
 SectionPlane withDistance(const SectionPlane &p,double distance)
 {
     auto u=unitized(p);u.offset=distance;return u;

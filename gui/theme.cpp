@@ -213,8 +213,18 @@ QString roleStyleSheet(Theme::Scheme scheme)
     rule("[role=\"segment\"]:hover", QString("color: %1; background: %2;").arg(t.text.name(), t.raised.name()));
     rule("[role=\"segment\"]:checked", QString("color: %1; font-weight: 600; border-bottom-color: %2;").arg(t.text.name(), t.accent.name()));
     rule("[role=\"segment\"]:disabled", QString("color: %1;").arg(t.mutedText.name()));
+    // Critique F14: filter toggles (pill segments) are outlined, and filled with
+    // Selected Fill while on, so their state reads without the tab underline.
+    css += QString("QToolButton[role=\"segment\"][pill=\"true\"] { color: %1; background: transparent; border: 1px solid %2;"
+                   " border-radius: 4px; min-height: 20px; padding: 0px 8px; }").arg(t.mutedText.name(), t.border.name());
+    css += QString("QToolButton[role=\"segment\"][pill=\"true\"]:hover { color: %1; border-color: %2; }").arg(t.text.name(), borderHover(scheme, t).name());
+    css += QString("QToolButton[role=\"segment\"][pill=\"true\"]:checked { color: %1; background: %2; border-color: %3; font-weight: 600; }")
+               .arg(t.text.name(), sel.name(), blend(t.panel, t.accent, 0.55).name());
+    css += QString("QLabel[mutedNote=\"true\"] { color: %1; }").arg(t.mutedText.name());
     // caution: outlined, never filled
     rule("[role=\"caution\"]", QString("color: %1; background: transparent; border: 1px solid %2;").arg(t.cautionText.name(), cautionEdge.name()));
+    // Critique F17: quiet at rest; the hover rule below brings the caution back.
+    rule("[role=\"caution\"][quiet=\"true\"]", QString("color: %1; border-color: transparent;").arg(t.mutedText.name()));
     rule("[role=\"caution\"]:hover", QString("background: %1; border-color: %2;").arg(cautionHover.name(), t.cautionText.name()));
     rule("[role=\"caution\"]:pressed", QString("background: %1;").arg(blend(t.panel, t.cautionText, 0.16).name()));
     rule("[role=\"caution\"]:disabled", QString("color: %1; border-color: %2;").arg(t.mutedText.name(), t.border.name()));
@@ -569,7 +579,9 @@ void refreshRoleIcon(QAbstractButton *button)
 {
     const QString name = button->property("themeIcon").toString();
     if (name.isEmpty()) return;
-    const QString role = button->property("role").toString();
+    QString role = button->property("role").toString();
+    // Critique F17: a quiet caution control draws a muted icon until it is hot.
+    if (button->property("quiet").toBool() && !button->property("quietHot").toBool()) role = QStringLiteral("help");
     if (role.isEmpty()) {
         // The primaryAction alias: the primary ink, Qt's own spacing (reference geometry).
         button->setIcon(button->property("primaryAction").toBool() ? roleIcon(name, QStringLiteral("primary"), false, 0, false)
@@ -662,6 +674,38 @@ void Theme::setTrailingIcon(QAbstractButton *button, const QString &iconName)
     if (auto tool = qobject_cast<QToolButton *>(button)) tool->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     if (button->property("role").toString().isEmpty()) button->setProperty("role", QStringLiteral("command"));
     setRole(button, button->property("role").toString(), iconName);
+}
+
+namespace {
+class QuietCautionHover : public QObject {
+public:
+    explicit QuietCautionHover(QAbstractButton *b) : QObject(b), button(b) { b->installEventFilter(this); }
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        bool hot = button->property("quietHot").toBool();
+        switch (e->type()) {
+        case QEvent::Enter: case QEvent::FocusIn: hot = true; break;
+        case QEvent::Leave: case QEvent::FocusOut: hot = button->underMouse() || button->hasFocus(); break;
+        default: return false;
+        }
+        if (hot != button->property("quietHot").toBool()) {
+            button->setProperty("quietHot", hot);
+            refreshRoleIcon(button);
+        }
+        return false;
+    }
+private:
+    QAbstractButton *button;
+};
+}
+
+void Theme::setQuietCaution(QAbstractButton *button)
+{
+    if (!button || button->property("quiet").toBool()) return;
+    button->setProperty("quiet", true);
+    new QuietCautionHover(button);
+    refreshRoleIcon(button);
+    repolish(button);
 }
 
 void Theme::setToolbarRole(QToolButton *tool, const QString &role, const QString &iconName, bool labelled)

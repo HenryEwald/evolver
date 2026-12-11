@@ -2,10 +2,14 @@
 #include "assist/fixledger.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDate>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QLockFile>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
@@ -19,7 +23,8 @@ struct Parsed {
     int statusLine = -1, lastLine = -1; // indexes into the file's lines
 };
 
-const QStringList kinds{"broken", "unusable", "wrong-doc"};
+const QStringList kinds{"broken", "unusable", "wrong-doc", "uncatalogued", "crash", "hang",
+                        "covered", "small_target", "no_effect", "layout"};
 
 // One line per field: the entry format keeps each field on its own bullet.
 QString oneLine(const QString &s) { return s.simplified(); }
@@ -61,6 +66,14 @@ QList<Parsed> parse(const QStringList &lines)
         value = nullptr;
         if (key == "Date") value = &e.date;
         else if (key == "Build") value = &e.build;
+        else if (key == "Build hash") value = &e.buildHash;
+        else if (key == "Capture") value = &e.capture;
+        else if (key == "Card") value = &e.card;
+        else if (key == "Triage") value = &e.triage;
+        else if (key == "Repro steps") {
+            for (const auto &step : QJsonDocument::fromJson(text.toUtf8()).array())
+                if (step.isString()) e.reproSteps.append(step.toString());
+        }
         else if (key == "Kind") value = &e.kind;
         else if (key == "Tried") value = &e.tried;
         else if (key == "Observed") value = &e.observed;
@@ -72,8 +85,10 @@ QList<Parsed> parse(const QStringList &lines)
         else if (key == "Seen again") { e.seenAgain.append(text); continue; }
         if (value) *value = text;
     }
-    for (auto &p : out)
+    for (auto &p : out) {
         p.entry.status = p.entry.status.startsWith("fixed", Qt::CaseInsensitive) ? "fixed" : "open";
+        if (p.entry.triage.isEmpty()) p.entry.triage="open";
+    }
     return out;
 }
 
@@ -134,14 +149,23 @@ QList<FixEntry> FixLedger::forSession(const QString &session) const
 
 QString FixLedger::record(FixEntry e, QString *error)
 {
+    return recordImpl(std::move(e),error,false);
+}
+
+QString FixLedger::recordImpl(FixEntry e, QString *error,bool importing)
+{
     QString ignored;
     if (!error) error = &ignored;
+    error->clear();
     e.target = oneLine(e.target);
     e.observed = oneLine(e.observed);
     e.kind = oneLine(e.kind);
     if (e.target.isEmpty()) { *error = "The entry needs a target (control or tool id)."; return {}; }
     if (e.observed.isEmpty()) { *error = "The entry needs an observation."; return {}; }
-    if (!kinds.contains(e.kind)) { *error = "Kind must be broken, unusable or wrong-doc, not \"" + e.kind + "\"."; return {}; }
+    if (!kinds.contains(e.kind)) { *error = "Unknown Kind: " + e.kind; return {}; }
+    if (!e.triage.isEmpty() && !QStringList{"unconfirmed","open","reproduced"}.contains(e.triage)) {
+        *error = "Triage must be unconfirmed, open or reproduced."; return {};
+    }
     if (e.date.isEmpty()) e.date = QDate::currentDate().toString(Qt::ISODate);
     if (e.status.isEmpty()) e.status = "open";
     auto given = [](const QString &s, const QString &fallback) {
@@ -150,6 +174,9 @@ QString FixLedger::record(FixEntry e, QString *error)
     };
     const QString build = given(e.build, "unknown"), session = given(e.session, "unknown");
 
+    if (!QDir().mkpath(QFileInfo(file).absolutePath())) { *error="Cannot create the ledger directory."; return {}; }
+    QLockFile lock(file+".lock");
+    if (!lock.tryLock(2000)) { *error="Cannot lock the fix ledger " + file + "."; return {}; }
     QStringList lines;
     QString eol;
     if (!readLines(file, &lines, &eol)) { *error = "Cannot read the fix ledger " + file + "."; return {}; }
@@ -158,6 +185,7 @@ QString FixLedger::record(FixEntry e, QString *error)
     int next = 0;
     for (const auto &p : parsed) {
         next = qMax(next, p.number);
+        if (importing && p.entry.target==e.target && oneLine(p.entry.observed)==e.observed) return {};
         if (id.isEmpty() && p.entry.status == "open" && p.entry.target == e.target
             && oneLine(p.entry.observed) == e.observed) {
             const int at = p.statusLine >= 0 ? p.statusLine : p.lastLine + 1;
@@ -174,11 +202,17 @@ QString FixLedger::record(FixEntry e, QString *error)
               << "- Tried: " + given(e.tried, "not given") << "- Observed: " + e.observed
               << "- Expected: " + given(e.expected, "not given");
         if (!oneLine(e.errorText).isEmpty()) lines << "- Error text: " + oneLine(e.errorText);
-        lines << "- Workaround: " + given(e.workaround, "none") << "- Session: " + session
-              << "- Status: " + oneLine(e.status) << "";
+        lines << "- Workaround: " + given(e.workaround, "none") << "- Session: " + session;
+        if (!e.buildHash.isEmpty()) lines << "- Build hash: " + oneLine(e.buildHash);
+        if (!e.capture.isEmpty()) lines << "- Capture: " + oneLine(e.capture);
+        if (!e.card.isEmpty()) lines << "- Card: " + oneLine(e.card);
+        if (!e.reproSteps.isEmpty()) lines << "- Repro steps: " +
+            QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(e.reproSteps)).toJson(QJsonDocument::Compact));
+        if (!e.triage.isEmpty()) lines << "- Triage: " + e.triage;
+        if (importing) for (const auto &seen : e.seenAgain) lines << "- Seen again: " + oneLine(seen);
+        lines << "- Status: " + oneLine(e.status) << "";
     }
 
-    QDir().mkpath(QFileInfo(file).absolutePath());
     QSaveFile out(file);
     if (!out.open(QIODevice::WriteOnly)
         || out.write(lines.join(eol).toUtf8()) < 0 || !out.commit()) {
@@ -186,6 +220,37 @@ QString FixLedger::record(FixEntry e, QString *error)
         return {};
     }
     return id;
+}
+
+int FixLedger::mergeReproduced(const QStringList &sources,QString *error)
+{
+    error->clear();
+    int merged=0;
+    for (const auto &source : sources) {
+        QStringList lines;
+        QString eol;
+        if (!QFileInfo(source).isFile() || !readLines(source,&lines,&eol)) {
+            *error="Cannot read source ledger " + source + ".";
+            return merged;
+        }
+        for (const auto &p : parse(lines)) {
+            if (p.entry.triage!="reproduced" || p.entry.status!="open") continue;
+            if (!recordImpl(p.entry,error,true).isEmpty()) ++merged;
+            if (!error->isEmpty()) return merged;
+        }
+    }
+    return merged;
+}
+
+QString fixLedgerBuildHash()
+{
+    static const QString hash=[] {
+        QFile executable(QCoreApplication::applicationFilePath());
+        QCryptographicHash sha(QCryptographicHash::Sha256);
+        if (!executable.open(QIODevice::ReadOnly) || !sha.addData(&executable)) return QString();
+        return QString::fromLatin1(sha.result().toHex());
+    }();
+    return hash;
 }
 
 QString defaultFixLedgerPath(const QString &from)

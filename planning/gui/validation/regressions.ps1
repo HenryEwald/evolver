@@ -83,6 +83,7 @@ function Start-Route($route){
     if(Test-Path $routePath){ Remove-Item -Recurse -Force -LiteralPath $routePath }
     New-Item -ItemType Directory -Force -Path $routePath | Out-Null
     $argv=switch($route){
+        'test-mode' { @('--engine',$engine,'--model','fe/cube.fe','--verify-test-mode',$dir) }
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
         'evolve-start' { @('--engine',$engine,'--directory','.','--verify-evolve-start',$dir) }
         'evolve-drop' { @('--engine',$engine,'--directory','.','--verify-evolve-drop',$dir) }
@@ -93,8 +94,16 @@ function Start-Route($route){
         default    { @('--engine',$engine,'--model','fe/cube.fe','--directory','.',"--verify-$route",$dir) }
     }
     $clock=[Diagnostics.Stopwatch]::StartNew()
-    $process=Start-Process -PassThru -WindowStyle $style -FilePath $gui -ArgumentList ($place+$argv) `
-        -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
+    if ($route -eq 'crash-capture') {
+        $capture=Join-Path $workspacePath 'gui/tests/verify_crash_capture.ps1'
+        $hostArgs=@('-NoProfile','-File',('"{0}"' -f $capture),'-Directory',('"{0}"' -f $routePath),
+                    '-Gui',('"{0}"' -f [IO.Path]::GetFullPath($gui)))
+        $process=Start-Process -PassThru -WindowStyle Hidden -FilePath (Get-Process -Id $PID).Path -ArgumentList $hostArgs `
+            -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
+    } else {
+        $process=Start-Process -PassThru -WindowStyle $style -FilePath $gui -ArgumentList ($place+$argv) `
+            -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
+    }
     # PowerShell 5.1 needs the handle retained for redirected-process ExitCode.
     $handle=$process.Handle
     [pscustomobject]@{ Route=$route; Dir=$dir; Clock=$clock; Process=$process }

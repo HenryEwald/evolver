@@ -24,6 +24,9 @@ void anglesOf(const SectionPlane &,double *azimuthDeg,double *elevationDeg);
 SectionPlane withAngles(const SectionPlane &,double azimuthDeg,double elevationDeg,const double pivot[3]);
 SectionPlane withNormal(const SectionPlane &,const double normal[3],const double pivot[3]); // keeps pivot on the plane
 SectionPlane rotatedAbout(const SectionPlane &,int axis,double degrees,const double pivot[3]);
+SectionPlane rotatedAboutVector(const SectionPlane &,const double axis[3],double degrees,const double pivot[3]); // Rodrigues, pivot stays on the plane
+SectionPlane snappedToAxis(const SectionPlane &,const double pivot[3]); // normal to the nearest signed world axis
+void basis(const SectionPlane &,double u[3],double v[3]); // in-plane unit axes, v = n x u
 SectionPlane withDistance(const SectionPlane &,double distance); // unit normal, plane at this distance from the origin
 void offsetRange(const SectionPlane &,const double low[3],const double high[3],double *lo,double *hi); // distance span of the box
 }

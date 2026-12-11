@@ -56,4 +56,12 @@ UNIT_SUITE(consentGate)
     level="edit"; u.check(gate.check("ui_act",act,{}).allowed,"edit allows changes without a plan");
     level="bogus"; u.check(!gate.check("ui_act",act,{}).allowed,"an unknown level counts as ask");
     gate.clearPlans(); level="ask"; u.check(!gate.hasPlan("p1") && !gate.check("ui_act",act,"p1").allowed,"clearPlans forgets approvals");
+    gate.setTestMode(true);
+    level="explain";
+    for (const auto &tool : {"ui_snapshot", "ui_act", "design_edit", "action_run", "engine_command"}) {
+        const auto decision=gate.check(tool,act,{});
+        u.check(decision.allowed && decision.reason=="test-mode",QString("test mode admits %1 and records its reason").arg(tool));
+    }
+    gate.setTestMode(false);
+    u.check(!gate.check("ui_act",act,{}).allowed,"clearing test mode restores the configured level");
 }

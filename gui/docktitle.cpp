@@ -7,6 +7,7 @@
 #include <QAction>
 #include <QHash>
 #include <QTimer>
+#include <QResizeEvent>
 
 DockTitle::DockTitle(QDockWidget *dock,const QString &icon) : QWidget(dock)
 {
@@ -78,8 +79,23 @@ void DockTitle::setCompact(bool shown)
 void DockTitle::syncTitle()
 {
     caption->setVisible(!compact && !leading);
-    floatButton->setVisible(!compact);
-    closeButton->setVisible(!compact);
+    floatButton->setVisible(!compact && !tight);
+    closeButton->setVisible(!compact && !tight);
+}
+
+void DockTitle::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    // The name (caption or leading switch) plus every control at full size.
+    int need=row->contentsMargins().left()+row->contentsMargins().right();
+    if(leading) need+=leading->sizeHint().width()+row->spacing();
+    else for(auto label:caption->findChildren<QLabel *>())
+        need+=(label->text().isEmpty()?16:label->fontMetrics().horizontalAdvance(label->text()))+row->spacing();
+    // Every control at full size, shown or not, so the test does not flicker.
+    for(auto b:findChildren<QToolButton *>(QString(),Qt::FindDirectChildrenOnly))
+        need+=b->sizeHint().width()+row->spacing();
+    const bool next=width()<need;
+    if(next!=tight) { tight=next; syncTitle(); }
 }
 
 void DockTitle::install(QDockWidget *dock)

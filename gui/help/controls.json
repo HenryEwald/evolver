@@ -33276,7 +33276,7 @@
       "manual": "../gui/user-guide.html#agent-dock",
       "act": "trigger",
       "how": "Disconnects the client, removes discovery and cancels agent work. The user engine stays open. Disabled while Automation is not listening.",
-      "when": "Use to end an agent session at once. Enable attachment again in Preferences > Automation to allow a new one.",
+      "when": "Use to end an agent session at once. Enable attachment again in Edit > Preferences > Automation to allow a new one.",
       "effects": [
         "none"
       ],
@@ -33310,7 +33310,7 @@
       "workspace": "global",
       "title": "Automation",
       "short": "Enable agent attachment and set its folders and limits.",
-      "what": "Opens Preferences > Automation: attachment on or off (off by default), project folders, and private-engine, job-hour, disk and sweep-point limits.",
+      "what": "Opens Edit > Preferences > Automation: attachment on or off (off by default), project folders, and private-engine, job-hour, disk and sweep-point limits.",
       "sources": [
         "gui/actionshell.cpp:automation.preferences",
         "gui/actions.cpp:automation.preferences",
@@ -33815,7 +33815,7 @@
       "workspace": "global",
       "title": "Agent may",
       "short": "How far the attached agent may change things: Explain, Ask or Edit.",
-      "what": "Three choices for the agent consent level; the same setting as Agent may in the consent dialog and Preferences > Automation.",
+      "what": "Three choices for the agent consent level; the same setting as Agent may in the consent dialog and Edit > Preferences > Automation.",
       "sources": [
         "gui/agentdock.cpp:agentConsentLevel",
         "gui/user-guide.html#agent-consent"
@@ -33995,7 +33995,7 @@
       "workspace": "global",
       "title": "Appearance",
       "short": "Set interface motion: System default, Full, Reduced or Off.",
-      "what": "Opens Preferences > Appearance, which sets Interface motion.",
+      "what": "Opens Edit > Preferences > Appearance, which sets Interface motion.",
       "sources": [
         "gui/shell.cpp:appearancePreferencesAction",
         "gui/user-guide.html#appearance"
@@ -34280,7 +34280,7 @@
       "workspace": "global",
       "title": "Theme: System",
       "short": "System colour scheme for the whole window.",
-      "what": "Preferences > Theme > System: the window follows the operating system's light or dark setting.",
+      "what": "Edit > Preferences > Theme > System: the window follows the operating system's light or dark setting.",
       "sources": [
         "gui/shell.cpp:themeScheme",
         "gui/user-guide.html#appearance"
@@ -34300,7 +34300,7 @@
       "workspace": "global",
       "title": "Theme: Dark",
       "short": "Dark colour scheme for the whole window.",
-      "what": "Preferences > Theme > Dark: the window uses the dark colour scheme.",
+      "what": "Edit > Preferences > Theme > Dark: the window uses the dark colour scheme.",
       "sources": [
         "gui/shell.cpp:themeScheme",
         "gui/user-guide.html#appearance"
@@ -34320,7 +34320,7 @@
       "workspace": "global",
       "title": "Theme: Light",
       "short": "Light colour scheme for the whole window.",
-      "what": "Preferences > Theme > Light: the window uses the light colour scheme.",
+      "what": "Edit > Preferences > Theme > Light: the window uses the light colour scheme.",
       "sources": [
         "gui/shell.cpp:themeScheme",
         "gui/user-guide.html#appearance"

@@ -50,7 +50,9 @@ EngineSectionPanel::EngineSectionPanel(Viewport *parent):QFrame(parent),viewport
     }
     auto view=smallButton("View","Plane facing the camera, through the model centre",this);view->setObjectName("sectionPanelView");
     auto flip=smallButton("Flip","Keep the other side",this);flip->setObjectName("sectionPanelFlip");
-    presets->addWidget(view);presets->addWidget(flip);presets->addStretch();
+    auto square=smallButton("Square","Snap the normal to the nearest world axis, keeping the plane through its current centre",this);square->setObjectName("sectionPanelSquare");
+    presets->addWidget(view);presets->addWidget(flip);presets->addWidget(square);presets->addStretch();
+    connect(square,&QPushButton::clicked,this,[this]{double pivot[3];viewport->sectionAnchorPoint(pivot);viewport->applySectionPlane(Section::snappedToAxis(viewport->sectionPlaneState(),pivot));});
     connect(view,&QPushButton::clicked,this,[this]{viewport->sectionChoice(3);});
     connect(flip,&QPushButton::clicked,this,[this]{viewport->sectionChoice(4);});
     grid->addWidget(new QLabel("Normal to",this),row,0);grid->addLayout(presets,row,1,1,3);++row;
@@ -84,7 +86,7 @@ EngineSectionPanel::EngineSectionPanel(Viewport *parent):QFrame(parent),viewport
             azimuth->setValue(azimuthSlider->value()/10.);elevation->setValue(elevationSlider->value()/10.);
             applyAngles(false);
         });
-        connect(slider,&QSlider::sliderReleased,this,[this]{applyAngles(true);});
+        connect(slider,&QSlider::sliderReleased,this,[this]{viewport->sectionEditing=false;applyAngles(true);});
         connect(slider,&QSlider::valueChanged,this,[this,slider]{   // keyboard / wheel
             if(updating || slider->isSliderDown())return;
             QSignalBlocker a(azimuth),e(elevation);
@@ -125,7 +127,7 @@ EngineSectionPanel::EngineSectionPanel(Viewport *parent):QFrame(parent),viewport
         double l[3],h[3];viewport->sectionExtent(l,h);Section::offsetRange(u,l,h,&lo,&hi);
         const double d=lo+(hi-lo)*v/kOffsetSteps;{QSignalBlocker b(offset);offset->setValue(d);}applyOffset(d,false);
     });
-    connect(offsetSlider,&QSlider::sliderReleased,this,[this]{applyOffset(offset->value(),true);});
+    connect(offsetSlider,&QSlider::sliderReleased,this,[this]{viewport->sectionEditing=false;applyOffset(offset->value(),true);});
     connect(offsetSlider,&QSlider::valueChanged,this,[this](int v){
         if(updating || offsetSlider->isSliderDown())return;
         double lo,hi,l[3],h[3];viewport->sectionExtent(l,h);Section::offsetRange(viewport->sectionPlaneState(),l,h,&lo,&hi);
@@ -178,7 +180,7 @@ void EngineSectionPanel::refresh()
     {QSignalBlocker o(offset),s(offsetSlider);
      offset->setValue(u.offset);
      offsetSlider->setValue(hi>lo?qBound(0,qRound((u.offset-lo)/(hi-lo)*kOffsetSteps),kOffsetSteps):0);}
-    status->setText(QString("Keeps normal \xC2\xB7 x \xE2\x89\xA4 position (%1 .. %2 spans the model). Drag the arrow in the view to slide the plane.")
+    status->setText(QString("Keeps normal \xC2\xB7 x \xE2\x89\xA4 position (%1 .. %2 spans the model). In the view: drag the straight arrow to slide, the curved arrows to rotate (Shift snaps 15 degrees); double-click the straight arrow to flip, a curved one to square up; Esc cancels a drag.")
                     .arg(lo,0,'g',6).arg(hi,0,'g',6));
     const auto foreign=viewport->sectionForeignPlanes();
     QStringList names;for(int p:foreign)names<<QString::number(p);

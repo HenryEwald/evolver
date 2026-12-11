@@ -15,6 +15,7 @@
 #include "mcp/tools_criticalfill.h"
 #include "mcp/tools_research.h"
 #include "mcp/relay.h"
+#include "mcp/tools_catalog.h"
 #include "mcp/runstore.h"
 #include "install.h"
 #include <QCoreApplication>
@@ -42,6 +43,8 @@ int main(int argc,char **argv)
     option("ended-before","User-attested upper bound on the end time (ISO UTC)","time");
     option("activity","Additional project activity file (repeatable)","path"); option("evidence","Project evidence file (repeatable)","path");
     option("legacy-owner-exited","Attest that no host owns a run with no recorded owner");
+    option("profile","Tool context: full lists every tool, lean lists core and loads others through tool_describe","profile");
+    option("load","With --profile lean, toolsets listed from the start (comma-separated)","sets");
     parser.process(app);
     if(parser.isSet("version")) { QTextStream(stdout)<<"evolver-mcp "<<Mcp::serverVersion()<<" catalog "<<Mcp::catalogVersion()<<'\n'; return 0; }
     auto fail=[](const QString &why) { QTextStream(stderr)<<why<<'\n'; return 2; };
@@ -66,13 +69,15 @@ int main(int argc,char **argv)
         QTextStream(stdout)<<QJsonDocument(*status).toJson(QJsonDocument::Compact)<<'\n'; return 0;
     }
     if(!QStringList{"headless","auto","attach"}.contains(parser.value("mode"))) return fail("Invalid --mode");
+    if(parser.isSet("profile") && !Mcp::validProfile(parser.value("profile"))) return fail("Invalid --profile; use full or lean");
+    const QStringList preload=parser.value("load").split(',',Qt::SkipEmptyParts);
     const auto mode=parser.isSet("attach")?QString("attach"):parser.value("mode");
     if(parser.isSet("attach") && parser.value("mode")=="headless") return fail("--attach conflicts with headless mode");
     if(mode!="headless") {
         qint64 pid=0; if(parser.isSet("attach")) { bool ok=false; pid=parser.value("attach").toLongLong(&ok); if(!ok || pid<=0 || pid>0xffffffffLL) return fail("Invalid --attach PID"); }
         const auto records=Mcp::discoverAgents(); std::optional<Mcp::AgentDiscovery> record;
         for(const auto &r:records) if(!pid || r.pid==pid) { record=r; break; }
-        QString why="No live automation window advertised"; Mcp::Relay relay;
+        QString why="No live automation window advertised"; Mcp::Relay relay; relay.profile=parser.value("profile"); relay.load=preload;
         if(record && relay.attach(*record,parser.value("client"),&why)) { QTextStream(stderr)<<"MCP mode: attached to window "<<record->pid<<'\n'; return relay.run(); }
         if(mode=="attach") return fail(why);
         QTextStream(stderr)<<"MCP mode: headless (auto fallback: "<<why<<")\n";
@@ -106,6 +111,8 @@ int main(int argc,char **argv)
     Mcp::registerPrompts(prompts);
     QFile log; if(parser.isSet("log")) { QString why; log.setFileName(policy.resolve(parser.value("log"),project)); if(!policy.canWrite(log.fileName(),&why) || !log.open(QIODevice::WriteOnly|QIODevice::Append)) return fail("Cannot open project log: "+why); }
     Mcp::StdioTransport transport; Mcp::McpServer server(tools,resources,prompts,transport);
+    if(parser.isSet("profile")) server.defaultProfile=parser.value("profile");
+    server.preloadToolsets=preload;
     QObject::connect(&server,&Mcp::McpServer::initialized,&app,[&](const QString &client,const QString &) { sessions.clientName=client; });
     QObject::connect(&server,&Mcp::McpServer::callFinished,&app,[&](const QString &name,bool error,qint64 ms) { if(log.isOpen()) { log.write((name+" "+(error?"error":"ok")+" "+QString::number(ms)+"ms\n").toUtf8()); log.flush(); } });
     transport.start([&server](const QByteArray &line) { server.receive(line); });

@@ -21,6 +21,9 @@ struct ToolContext {
     QString preparedOriginal;
     std::shared_ptr<const Fluid::FluidDesign> preparedDocument;
     QStringList preparedChanges;
+    // Lean profile: adds the named tools to this connection's tools/list and
+    // returns the names newly added. Empty when every enabled tool is listed.
+    std::function<QStringList(const QStringList &)> loadTools;
 };
 using ToolReply=std::function<void(const ToolResult &)>;
 using ToolHandler=std::function<void(const QJsonObject &,ToolContext,ToolReply)>;
@@ -36,6 +39,10 @@ public:
     void setEnabledToolsets(const QSet<QString> &sets);
     const ToolSpec *find(const QString &name) const;
     QJsonArray listJson() const;
+    // Enabled tools for which include returns true.
+    QJsonArray listJson(const std::function<bool(const ToolSpec &)> &include) const;
+    static QJsonObject specJson(const ToolSpec &);
+    QVector<const ToolSpec *> enabledTools() const;
     QJsonObject callResultJson(const ToolResult &) const;
 private:
     QVector<ToolSpec> specs;

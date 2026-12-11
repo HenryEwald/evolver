@@ -1,0 +1,1170 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T17:32:59.892688+00:00",
+  "title": "Design System: Surface Evolver",
+  "extensions": {
+    "colorMeta": {
+      "window-dark": {
+        "role": "neutral",
+        "displayName": "Window (Dark)",
+        "canonical": "#1b1e24",
+        "oklch": "oklch(23.5% 0.012 264.3)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4045",
+          "#5a5e64",
+          "#7d8087",
+          "#a2a5aa",
+          "#c8cacf",
+          "#edeef1"
+        ]
+      },
+      "panel-dark": {
+        "role": "neutral",
+        "displayName": "Panel (Dark)",
+        "canonical": "#22262e",
+        "oklch": "oklch(26.8% 0.016 264.3)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#222428",
+          "#3d4046",
+          "#595e66",
+          "#7c8089",
+          "#a1a5ac",
+          "#c8cbd0",
+          "#eceef2"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Raised (Dark)",
+        "canonical": "#2b3039",
+        "oklch": "oklch(30.8% 0.018 262.2)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#222429",
+          "#3c4047",
+          "#595e67",
+          "#7b808a",
+          "#a0a5ad",
+          "#c7cbd1",
+          "#eceef3"
+        ]
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "Border (Dark)",
+        "canonical": "#3a404b",
+        "oklch": "oklch(37.0% 0.021 262.6)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#21242a",
+          "#3c4048",
+          "#585e68",
+          "#7a808c",
+          "#a0a5ae",
+          "#c7cbd2",
+          "#eceff3"
+        ]
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "Text (Dark)",
+        "canonical": "#e6e9ef",
+        "oklch": "oklch(93.3% 0.009 264.5)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232426",
+          "#3e4043",
+          "#5b5e62",
+          "#7e8085",
+          "#a2a5a9",
+          "#c9cace",
+          "#edeef0"
+        ]
+      },
+      "muted-text-dark": {
+        "role": "neutral",
+        "displayName": "Muted Text (Dark)",
+        "canonical": "#a3abb8",
+        "oklch": "oklch(73.9% 0.021 260.2)",
+        "tonalRamp": [
+          "#090b0e",
+          "#21242a",
+          "#3b4048",
+          "#575e69",
+          "#7a818c",
+          "#9fa5ae",
+          "#c6cbd2",
+          "#eceff3"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Instrument Blue (Dark)",
+        "canonical": "#4c9aff",
+        "oklch": "oklch(68.5% 0.168 256.0)",
+        "tonalRamp": [
+          "#000a23",
+          "#00224e",
+          "#053e7e",
+          "#115bb1",
+          "#3b80d9",
+          "#70a7ef",
+          "#a4cdff",
+          "#d5f1ff"
+        ]
+      },
+      "accent-hover-dark": {
+        "role": "primary",
+        "displayName": "Instrument Blue Hover (Dark)",
+        "canonical": "#66a7fc",
+        "oklch": "oklch(72.2% 0.142 255.7)",
+        "tonalRamp": [
+          "#000a1f",
+          "#062348",
+          "#143f74",
+          "#245da4",
+          "#4881cb",
+          "#79a7e4",
+          "#aacdfc",
+          "#d9f1ff"
+        ]
+      },
+      "selected-fill-dark": {
+        "role": "primary",
+        "displayName": "Selected Fill (Dark)",
+        "canonical": "#2f4b71",
+        "oklch": "oklch(40.9% 0.073 256.4)",
+        "tonalRamp": [
+          "#050b16",
+          "#172537",
+          "#2d415b",
+          "#455f83",
+          "#6682a8",
+          "#90a6c6",
+          "#bbcce4",
+          "#e4f0ff"
+        ]
+      },
+      "geometry-selection-dark": {
+        "role": "semantic",
+        "displayName": "Geometry Selection (Dark)",
+        "canonical": "#ffd21a",
+        "oklch": "oklch(87.7% 0.176 92.7)",
+        "tonalRamp": [
+          "#140900",
+          "#342000",
+          "#573b00",
+          "#7d5700",
+          "#a27b00",
+          "#c0a237",
+          "#e0c982",
+          "#fdeec0"
+        ]
+      },
+      "geometry-hover-dark": {
+        "role": "semantic",
+        "displayName": "Geometry Hover (Dark)",
+        "canonical": "#7fd3ff",
+        "oklch": "oklch(83.0% 0.103 232.7)",
+        "tonalRamp": [
+          "#000d18",
+          "#00283a",
+          "#044660",
+          "#116689",
+          "#3e89af",
+          "#74adcc",
+          "#a8d1e9",
+          "#d8f3ff"
+        ]
+      },
+      "warning-dark": {
+        "role": "semantic",
+        "displayName": "Warning (Dark)",
+        "canonical": "#f5a524",
+        "oklch": "oklch(78.2% 0.158 72.3)",
+        "tonalRamp": [
+          "#180600",
+          "#3c1a00",
+          "#633200",
+          "#8d4b00",
+          "#b36f00",
+          "#d0984d",
+          "#edc28d",
+          "#ffe9c6"
+        ]
+      },
+      "error-dark": {
+        "role": "semantic",
+        "displayName": "Error (Dark)",
+        "canonical": "#f05252",
+        "oklch": "oklch(65.5% 0.194 24.2)",
+        "tonalRamp": [
+          "#210000",
+          "#4b0107",
+          "#790c16",
+          "#ab1c26",
+          "#d54949",
+          "#f07e78",
+          "#ffb0a9",
+          "#ffded8"
+        ]
+      },
+      "caution-text-dark": {
+        "role": "semantic",
+        "displayName": "Caution Text (Dark)",
+        "canonical": "#ff7b72",
+        "oklch": "oklch(73.4% 0.163 25.8)",
+        "tonalRamp": [
+          "#1e0101",
+          "#450c0b",
+          "#711e1c",
+          "#a0312e",
+          "#c95750",
+          "#e5867e",
+          "#ffb5ad",
+          "#ffe1db"
+        ]
+      },
+      "finish-dark": {
+        "role": "semantic",
+        "displayName": "Finish Green (Dark)",
+        "canonical": "#3ecf8e",
+        "oklch": "oklch(76.2% 0.154 159.4)",
+        "tonalRamp": [
+          "#001104",
+          "#002f14",
+          "#005029",
+          "#00743f",
+          "#009961",
+          "#60ba8c",
+          "#9bdcb7",
+          "#d1fae2"
+        ]
+      },
+      "agent-accent-dark": {
+        "role": "semantic",
+        "displayName": "Agent Violet (Dark)",
+        "canonical": "#b98cff",
+        "oklch": "oklch(73.0% 0.166 300.4)",
+        "tonalRamp": [
+          "#10041f",
+          "#2c1648",
+          "#4b2c74",
+          "#6d43a4",
+          "#8f67cb",
+          "#b193e4",
+          "#d3befc",
+          "#f4e6ff"
+        ]
+      },
+      "viewport-top-dark": {
+        "role": "viewport",
+        "displayName": "Viewport Top (Dark)",
+        "canonical": "#2a3140",
+        "oklch": "oklch(31.3% 0.029 265.2)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242c",
+          "#3a404b",
+          "#565e6d",
+          "#798090",
+          "#9ea5b2",
+          "#c6cbd5",
+          "#ebeef5"
+        ]
+      },
+      "viewport-bottom-dark": {
+        "role": "viewport",
+        "displayName": "Viewport Bottom (Dark)",
+        "canonical": "#11141a",
+        "oklch": "oklch(19.1% 0.013 264.2)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3d4045",
+          "#5a5e65",
+          "#7d8088",
+          "#a2a5ab",
+          "#c8cacf",
+          "#edeef2"
+        ]
+      },
+      "grid-minor-dark": {
+        "role": "viewport",
+        "displayName": "Grid Minor (Dark)",
+        "canonical": "#2c323d",
+        "oklch": "oklch(31.6% 0.021 262.5)",
+        "tonalRamp": [
+          "#090b0e",
+          "#21242a",
+          "#3b4048",
+          "#585e69",
+          "#7a808c",
+          "#9fa5af",
+          "#c6cbd2",
+          "#eceff4"
+        ]
+      },
+      "grid-major-dark": {
+        "role": "viewport",
+        "displayName": "Grid Major (Dark)",
+        "canonical": "#3d4552",
+        "oklch": "oklch(38.8% 0.025 260.1)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242b",
+          "#3a4049",
+          "#565e6b",
+          "#79818e",
+          "#9ea5b0",
+          "#c6cbd3",
+          "#ebeff4"
+        ]
+      },
+      "axis-x-dark": {
+        "role": "viewport",
+        "displayName": "Axis X (Dark)",
+        "canonical": "#e5534b",
+        "oklch": "oklch(63.7% 0.183 26.7)",
+        "tonalRamp": [
+          "#200000",
+          "#490506",
+          "#761514",
+          "#a72624",
+          "#d14f47",
+          "#ec8277",
+          "#ffb2a8",
+          "#ffdfd8"
+        ]
+      },
+      "axis-y-dark": {
+        "role": "viewport",
+        "displayName": "Axis Y (Dark)",
+        "canonical": "#57ab5a",
+        "oklch": "oklch(66.9% 0.142 144.5)",
+        "tonalRamp": [
+          "#001001",
+          "#052d08",
+          "#134d18",
+          "#236f29",
+          "#49944c",
+          "#7cb67c",
+          "#add8ac",
+          "#dbf8da"
+        ]
+      },
+      "axis-z-dark": {
+        "role": "viewport",
+        "displayName": "Axis Z (Dark)",
+        "canonical": "#539bf5",
+        "oklch": "oklch(68.4% 0.152 255.1)",
+        "tonalRamp": [
+          "#000a21",
+          "#02234a",
+          "#0d3f78",
+          "#1b5da9",
+          "#4281d0",
+          "#75a7e8",
+          "#a7ceff",
+          "#d7f1ff"
+        ]
+      },
+      "front-tint-dark": {
+        "role": "viewport",
+        "displayName": "Front Tint (Dark)",
+        "canonical": "#5aa7e6",
+        "oklch": "oklch(70.5% 0.120 245.4)",
+        "tonalRamp": [
+          "#000c1b",
+          "#012641",
+          "#0b436a",
+          "#196297",
+          "#4286bd",
+          "#76aad8",
+          "#a8d0f2",
+          "#d8f2ff"
+        ]
+      },
+      "back-tint-dark": {
+        "role": "viewport",
+        "displayName": "Back Tint (Dark)",
+        "canonical": "#e69a5a",
+        "oklch": "oklch(74.9% 0.121 59.5)",
+        "tonalRamp": [
+          "#180600",
+          "#3a1b00",
+          "#603200",
+          "#8a4c07",
+          "#b06f35",
+          "#ce976c",
+          "#ebc1a1",
+          "#ffe8d3"
+        ]
+      },
+      "window-light": {
+        "role": "neutral",
+        "displayName": "Window (Light)",
+        "canonical": "#f3f4f6",
+        "oklch": "oklch(96.7% 0.003 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#3f4041",
+          "#5d5e5f",
+          "#7f8082",
+          "#a4a4a6",
+          "#cacacb",
+          "#eeeeef"
+        ]
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Panel (Light)",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "raised-light": {
+        "role": "neutral",
+        "displayName": "Raised (Light)",
+        "canonical": "#e9ecf0",
+        "oklch": "oklch(94.2% 0.006 255.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232426",
+          "#3e4042",
+          "#5b5e61",
+          "#7e8084",
+          "#a3a5a7",
+          "#c9cbcd",
+          "#edeef0"
+        ]
+      },
+      "border-light": {
+        "role": "neutral",
+        "displayName": "Border (Light)",
+        "canonical": "#c9ced6",
+        "oklch": "oklch(85.0% 0.012 259.8)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4045",
+          "#5a5e64",
+          "#7c8087",
+          "#a1a5aa",
+          "#c8cbcf",
+          "#edeef1"
+        ]
+      },
+      "text-light": {
+        "role": "neutral",
+        "displayName": "Text (Light)",
+        "canonical": "#1b1f24",
+        "oklch": "oklch(23.7% 0.011 254.1)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5a5e63",
+          "#7c8186",
+          "#a1a5aa",
+          "#c8cbce",
+          "#edeff1"
+        ]
+      },
+      "muted-text-light": {
+        "role": "neutral",
+        "displayName": "Muted Text (Light)",
+        "canonical": "#5b6472",
+        "oklch": "oklch(50.1% 0.025 259.2)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242b",
+          "#3a4049",
+          "#565e6b",
+          "#78818e",
+          "#9ea5b0",
+          "#c5cbd3",
+          "#ebeff4"
+        ]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Instrument Blue (Light)",
+        "canonical": "#0a66d8",
+        "oklch": "oklch(53.2% 0.192 258.0)",
+        "tonalRamp": [
+          "#000826",
+          "#002054",
+          "#003b87",
+          "#0658bd",
+          "#357de5",
+          "#6ca5fa",
+          "#a1cdff",
+          "#d3f1ff"
+        ]
+      },
+      "accent-hover-light": {
+        "role": "primary",
+        "displayName": "Instrument Blue Hover (Light)",
+        "canonical": "#0d5ab9",
+        "oklch": "oklch(48.3% 0.165 257.4)",
+        "tonalRamp": [
+          "#000a23",
+          "#02224e",
+          "#0d3d7d",
+          "#1b5bb0",
+          "#417fd8",
+          "#74a6ef",
+          "#a6cdff",
+          "#d7f1ff"
+        ]
+      },
+      "selected-fill-light": {
+        "role": "primary",
+        "displayName": "Selected Fill (Light)",
+        "canonical": "#d3e3f8",
+        "oklch": "oklch(91.0% 0.034 255.2)",
+        "tonalRamp": [
+          "#080b10",
+          "#1e252d",
+          "#37414d",
+          "#525f6f",
+          "#748193",
+          "#9ba6b4",
+          "#c3cbd6",
+          "#e9eff6"
+        ]
+      },
+      "geometry-selection-light": {
+        "role": "semantic",
+        "displayName": "Geometry Selection (Light)",
+        "canonical": "#c98a00",
+        "oklch": "oklch(67.9% 0.142 76.5)",
+        "tonalRamp": [
+          "#160700",
+          "#381d00",
+          "#5d3600",
+          "#865000",
+          "#ab7400",
+          "#c99c56",
+          "#e7c592",
+          "#ffebca"
+        ]
+      },
+      "geometry-hover-light": {
+        "role": "semantic",
+        "displayName": "Geometry Hover (Light)",
+        "canonical": "#0b7bc0",
+        "oklch": "oklch(56.3% 0.138 244.8)",
+        "tonalRamp": [
+          "#000c1e",
+          "#002645",
+          "#004370",
+          "#00629f",
+          "#3286c5",
+          "#6dabdf",
+          "#a2d0f8",
+          "#d4f3ff"
+        ]
+      },
+      "warning-light": {
+        "role": "semantic",
+        "displayName": "Warning (Light)",
+        "canonical": "#b26a00",
+        "oklch": "oklch(59.1% 0.132 65.1)",
+        "tonalRamp": [
+          "#180600",
+          "#3a1b00",
+          "#613200",
+          "#8a4c00",
+          "#b16f23",
+          "#ce9862",
+          "#ebc29a",
+          "#ffe9cf"
+        ]
+      },
+      "error-light": {
+        "role": "semantic",
+        "displayName": "Error (Light)",
+        "canonical": "#c62828",
+        "oklch": "oklch(53.9% 0.194 26.7)",
+        "tonalRamp": [
+          "#210000",
+          "#4a0104",
+          "#790e10",
+          "#ab1e1f",
+          "#d54a43",
+          "#ef7f74",
+          "#ffb0a6",
+          "#ffded6"
+        ]
+      },
+      "caution-text-light": {
+        "role": "semantic",
+        "displayName": "Caution Text (Light)",
+        "canonical": "#b3261e",
+        "oklch": "oklch(50.1% 0.178 28.7)",
+        "tonalRamp": [
+          "#1f0000",
+          "#480705",
+          "#751812",
+          "#a52a21",
+          "#cf5144",
+          "#ea8376",
+          "#ffb3a7",
+          "#ffe0d7"
+        ]
+      },
+      "finish-light": {
+        "role": "semantic",
+        "displayName": "Finish Green (Light)",
+        "canonical": "#147d4c",
+        "oklch": "oklch(52.1% 0.119 156.5)",
+        "tonalRamp": [
+          "#001005",
+          "#002d17",
+          "#064d2c",
+          "#146f44",
+          "#419365",
+          "#77b58f",
+          "#a9d8ba",
+          "#d9f7e3"
+        ]
+      },
+      "agent-accent-light": {
+        "role": "semantic",
+        "displayName": "Agent Violet (Light)",
+        "canonical": "#7c3aed",
+        "oklch": "oklch(54.1% 0.247 293.0)",
+        "tonalRamp": [
+          "#0f002b",
+          "#2a085c",
+          "#491a92",
+          "#692dcc",
+          "#8a58f6",
+          "#ab8bff",
+          "#cebaff",
+          "#f0e4ff"
+        ]
+      },
+      "viewport-top-light": {
+        "role": "viewport",
+        "displayName": "Viewport Top (Light)",
+        "canonical": "#e8edf4",
+        "oklch": "oklch(94.4% 0.011 256.7)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3d4044",
+          "#5a5e63",
+          "#7c8186",
+          "#a1a5aa",
+          "#c8cbce",
+          "#edeff1"
+        ]
+      },
+      "viewport-bottom-light": {
+        "role": "viewport",
+        "displayName": "Viewport Bottom (Light)",
+        "canonical": "#c3ccd8",
+        "oklch": "oklch(84.2% 0.019 255.5)",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3b4047",
+          "#575e68",
+          "#79818b",
+          "#9fa5ad",
+          "#c6cbd1",
+          "#ebeff3"
+        ]
+      },
+      "grid-minor-light": {
+        "role": "viewport",
+        "displayName": "Grid Minor (Light)",
+        "canonical": "#c9d1dc",
+        "oklch": "oklch(85.8% 0.018 256.3)",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3b4047",
+          "#585e67",
+          "#7a818a",
+          "#a0a5ad",
+          "#c7cbd1",
+          "#eceff3"
+        ]
+      },
+      "grid-major-light": {
+        "role": "viewport",
+        "displayName": "Grid Major (Light)",
+        "canonical": "#a9b4c3",
+        "oklch": "oklch(76.6% 0.025 256.1)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242b",
+          "#3a4049",
+          "#565e6a",
+          "#78818e",
+          "#9da5b0",
+          "#c5cbd3",
+          "#ebeff4"
+        ]
+      },
+      "axis-x-light": {
+        "role": "viewport",
+        "displayName": "Axis X (Light)",
+        "canonical": "#c62828",
+        "oklch": "oklch(53.9% 0.194 26.7)",
+        "tonalRamp": [
+          "#210000",
+          "#4a0104",
+          "#790e10",
+          "#ab1e1f",
+          "#d54a43",
+          "#ef7f74",
+          "#ffb0a6",
+          "#ffded6"
+        ]
+      },
+      "axis-y-light": {
+        "role": "viewport",
+        "displayName": "Axis Y (Light)",
+        "canonical": "#2e7d32",
+        "oklch": "oklch(52.3% 0.135 144.2)",
+        "tonalRamp": [
+          "#001001",
+          "#082c0a",
+          "#184c1a",
+          "#296f2c",
+          "#4e934f",
+          "#7eb57e",
+          "#afd7ad",
+          "#dcf7db"
+        ]
+      },
+      "axis-z-light": {
+        "role": "viewport",
+        "displayName": "Axis Z (Light)",
+        "canonical": "#1565c0",
+        "oklch": "oklch(51.3% 0.160 255.7)",
+        "tonalRamp": [
+          "#000a22",
+          "#01234c",
+          "#093e7b",
+          "#175cad",
+          "#3e81d5",
+          "#73a7ec",
+          "#a6cdff",
+          "#d6f1ff"
+        ]
+      },
+      "front-tint-light": {
+        "role": "viewport",
+        "displayName": "Front Tint (Light)",
+        "canonical": "#2f7fc4",
+        "oklch": "oklch(58.1% 0.131 248.4)",
+        "tonalRamp": [
+          "#000c1d",
+          "#002544",
+          "#08426f",
+          "#16619d",
+          "#4085c4",
+          "#74aadd",
+          "#a7cff7",
+          "#d7f2ff"
+        ]
+      },
+      "back-tint-light": {
+        "role": "viewport",
+        "displayName": "Back Tint (Light)",
+        "canonical": "#c4702f",
+        "oklch": "oklch(62.8% 0.131 54.7)",
+        "tonalRamp": [
+          "#190500",
+          "#3d1800",
+          "#642f00",
+          "#8f4700",
+          "#b66b32",
+          "#d3956a",
+          "#f0bf9f",
+          "#ffe7d2"
+        ]
+      },
+      "edge-bare": {
+        "role": "viewport",
+        "displayName": "Edge Bare",
+        "canonical": "#b07fe0",
+        "oklch": "oklch(68.3% 0.146 306.2)",
+        "tonalRamp": [
+          "#11051c",
+          "#2e1741",
+          "#4e2e6b",
+          "#714698",
+          "#9469be",
+          "#b593d9",
+          "#d7bef4",
+          "#f7e6ff"
+        ]
+      },
+      "edge-fixed": {
+        "role": "viewport",
+        "displayName": "Edge Fixed",
+        "canonical": "#e5534b",
+        "oklch": "oklch(63.7% 0.183 26.7)",
+        "tonalRamp": [
+          "#200000",
+          "#490506",
+          "#761514",
+          "#a72624",
+          "#d14f47",
+          "#ec8277",
+          "#ffb2a8",
+          "#ffdfd8"
+        ]
+      },
+      "edge-constraint": {
+        "role": "viewport",
+        "displayName": "Edge Constraint",
+        "canonical": "#39c5bb",
+        "oklch": "oklch(74.9% 0.117 187.9)",
+        "tonalRamp": [
+          "#00100e",
+          "#002d2a",
+          "#004d48",
+          "#007069",
+          "#00948c",
+          "#60b6ae",
+          "#9bd8d2",
+          "#d1f8f3"
+        ]
+      },
+      "edge-boundary": {
+        "role": "viewport",
+        "displayName": "Edge Boundary",
+        "canonical": "#539bf5",
+        "oklch": "oklch(68.4% 0.152 255.1)",
+        "tonalRamp": [
+          "#000a21",
+          "#02234a",
+          "#0d3f78",
+          "#1b5da9",
+          "#4281d0",
+          "#75a7e8",
+          "#a7ceff",
+          "#d7f1ff"
+        ]
+      },
+      "edge-single": {
+        "role": "viewport",
+        "displayName": "Edge Single",
+        "canonical": "#e0c341",
+        "oklch": "oklch(81.9% 0.147 96.2)",
+        "tonalRamp": [
+          "#120a00",
+          "#2f2200",
+          "#513e00",
+          "#745b00",
+          "#987f00",
+          "#b8a452",
+          "#d9cb90",
+          "#f8efc8"
+        ]
+      },
+      "edge-triple": {
+        "role": "viewport",
+        "displayName": "Edge Triple",
+        "canonical": "#f08a24",
+        "oklch": "oklch(72.9% 0.162 58.8)",
+        "tonalRamp": [
+          "#1b0400",
+          "#411500",
+          "#6a2a00",
+          "#974200",
+          "#be6600",
+          "#db9256",
+          "#f6bd92",
+          "#ffe6ca"
+        ]
+      },
+      "ink-on-accent-dark": {
+        "role": "neutral",
+        "displayName": "Ink On Accent (Dark)",
+        "canonical": "#000000",
+        "oklch": "oklch(0.0% 0.000 0.0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "ink-on-accent-light": {
+        "role": "neutral",
+        "displayName": "Ink On Accent (Light)",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Labels, values, tables and console text; tabular figures."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Primary buttons, selected tabs and segments, workspace buttons, document names, Inspector section headers."
+      },
+      "group-caption": {
+        "displayName": "Group Caption",
+        "purpose": "Muted captions above ribbon and button groups."
+      },
+      "shortcut-chip": {
+        "displayName": "Shortcut Chip",
+        "purpose": "Key hints inside Search actions."
+      },
+      "about-title": {
+        "displayName": "About Title",
+        "purpose": "The About dialog product name only."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "The .fe source editor."
+      },
+      "tutorial-caption": {
+        "displayName": "Tutorial Caption",
+        "purpose": "Uppercase muted captions on guided-learning cards."
+      },
+      "tutorial-eyebrow": {
+        "displayName": "Tutorial Eyebrow",
+        "purpose": "Monospace uppercase accent eyebrows on guided-learning cards."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tutorial-card",
+        "value": "palette Shadow at 55% alpha, three-pass box blur (approx. 0 8px 24px rgba(0,0,0,0.45))",
+        "purpose": "Guided-learning cards and first-run panel only; working chrome is flat."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fast",
+        "value": "120ms",
+        "purpose": "Hover fills."
+      },
+      {
+        "name": "standard",
+        "value": "200ms ease-in-out",
+        "purpose": "Travelling selection marks and crossfades."
+      },
+      {
+        "name": "emphasis",
+        "value": "280ms",
+        "purpose": "A panel or drawer growing; a new History tile."
+      },
+      {
+        "name": "camera",
+        "value": "250ms",
+        "purpose": "Viewport camera animation."
+      },
+      {
+        "name": "flash",
+        "value": "700ms",
+        "purpose": "One-shot attention pulses."
+      },
+      {
+        "name": "exit-factor",
+        "value": "0.7",
+        "purpose": "Exits run faster than entrances."
+      },
+      {
+        "name": "slide-distance",
+        "value": "8px",
+        "purpose": "The only travel distance (Full mode)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-height",
+        "value": "650px",
+        "purpose": "Window or screen height below which ribbons and rails go compact."
+      },
+      {
+        "name": "stack-width",
+        "value": "360px",
+        "purpose": "Panel width below which form labels stack above fields."
+      },
+      {
+        "name": "min-panel-width",
+        "value": "300px",
+        "purpose": "Narrowest panel width with no sideways scroll."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action of a panel, dialog or player step.",
+      "html": "<button class=\"ds-btn-primary\">Run</button>",
+      "css": ".ds-btn-primary{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;box-sizing:border-box;height:28px;padding:0 12px;border-radius:4px;cursor:pointer;outline:none;font-weight:600;color:#000000;background:#4c9aff;border:1px solid #4c9aff;transition:background 120ms}.ds-btn-primary:hover{background:#66a7fc;border-color:#e6e9ef}.ds-btn-primary:active{background:#4c9aff}.ds-btn-primary:focus-visible{box-shadow:0 0 0 1.5px #e6e9ef}.ds-btn-primary:disabled{color:#a3abb8;background:transparent;border-color:#3a404b}"
+    },
+    {
+      "name": "Command Button",
+      "kind": "button",
+      "refersTo": "button-command",
+      "description": "An ordinary action; raised fill, Selected Fill when pressed or checked.",
+      "html": "<button class=\"ds-btn-command\">Refine</button>",
+      "css": ".ds-btn-command{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;box-sizing:border-box;height:28px;padding:0 12px;border-radius:4px;cursor:pointer;outline:none;color:#e6e9ef;background:#2b3039;border:1px solid transparent;transition:background 120ms}.ds-btn-command:hover{background:#343a45;border-color:#4a5260}.ds-btn-command:active,.ds-btn-command[aria-pressed=true]{background:#2f4b71}.ds-btn-command:focus-visible{box-shadow:0 0 0 1.5px #4c9aff}.ds-btn-command:disabled{color:#a3abb8;background:#22262e}"
+    },
+    {
+      "name": "Caution Button",
+      "kind": "button",
+      "refersTo": "button-caution",
+      "description": "Destructive or discarding; outlined, never filled.",
+      "html": "<button class=\"ds-btn-caution\">Force terminate</button>",
+      "css": ".ds-btn-caution{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;box-sizing:border-box;height:28px;padding:0 12px;border-radius:4px;cursor:pointer;outline:none;color:#ff7b72;background:transparent;border:1px solid #644042}.ds-btn-caution:hover{background:#3d3036;border-color:#ff7b72}.ds-btn-caution:active{background:#443338}.ds-btn-caution:focus-visible{box-shadow:0 0 0 1.5px #4c9aff}"
+    },
+    {
+      "name": "Segment",
+      "kind": "nav",
+      "refersTo": "button-segment",
+      "description": "Checkable choice in a set; 2 px accent underline when on.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg-btn\" aria-pressed=\"true\">Energy</button><button class=\"ds-seg-btn\">Volume</button><button class=\"ds-seg-btn\">Mesh</button></div>",
+      "css": ".ds-seg{display:flex;gap:2px;background:#22262e;padding:4px}.ds-seg-btn{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;height:24px;padding:0 10px;color:#a3abb8;background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer}.ds-seg-btn:hover{color:#e6e9ef;background:#2b3039}.ds-seg-btn[aria-pressed=true]{color:#e6e9ef;font-weight:600;border-bottom-color:#4c9aff}.ds-seg-btn:focus-visible{outline:1.5px solid #4c9aff}.ds-seg-btn:active{background:#2f4b71}"
+    },
+    {
+      "name": "Field with Apply",
+      "kind": "input",
+      "refersTo": "field-apply",
+      "description": "A value field fused to its apply suffix; dirty state reads Apply.",
+      "html": "<div class=\"ds-fused\"><input class=\"ds-field\" value=\"0.0125\"><button class=\"ds-apply\" aria-label=\"Apply\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></button></div>",
+      "css": ".ds-fused{display:inline-flex}.ds-field{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;box-sizing:border-box;height:28px;width:120px;text-align:right;padding:2px 6px;color:#e6e9ef;background:#22262e;border:1px solid #3a404b;border-right:none;border-radius:4px 0 0 4px;outline:none}.ds-field:focus{border-color:#4c9aff}.ds-apply{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;height:28px;padding:0 8px;color:#a3abb8;background:#2b3039;border:1px solid #3a404b;border-radius:0 4px 4px 0;cursor:pointer}.ds-apply:hover{color:#e6e9ef;border-color:#4a5260}.ds-apply:focus-visible{outline:1.5px solid #4c9aff}.ds-apply:active{background:#2f4b71}"
+    },
+    {
+      "name": "Workspace Bar",
+      "kind": "nav",
+      "refersTo": "workspace-button-selected",
+      "description": "The only workspace selector; current workspace is text on Selected Fill.",
+      "html": "<nav class=\"ds-wsbar\"><button class=\"ds-ws\" aria-current=\"page\">Evolve</button><button class=\"ds-ws\">Editor</button><button class=\"ds-ws\">Design</button><span class=\"ds-ws-model\">mound.fe</span></nav>",
+      "css": ".ds-wsbar{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:2px;height:31px;padding:0 6px;background:#22262e;border-bottom:1px solid #3a404b}.ds-ws{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;padding:3px 10px;color:#a3abb8;background:transparent;border:1px solid transparent;border-radius:4px;cursor:pointer;transition:background 120ms}.ds-ws:hover{color:#e6e9ef;background:#2b3039}.ds-ws[aria-current=page]{color:#e6e9ef;background:#2f4b71}.ds-ws:focus-visible{border-color:#4c9aff}.ds-ws:active{background:#2f4b71}.ds-ws-model{margin-left:auto;color:#a3abb8}"
+    },
+    {
+      "name": "Evolve Rail Row",
+      "kind": "nav",
+      "refersTo": "rail-row-selected",
+      "description": "Panel selector row; selected is Selected Fill with a 3 px accent left edge.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-rail-row\" aria-current=\"true\">Inspector</button><button class=\"ds-rail-row\">Evolution</button><button class=\"ds-rail-row\">Mesh</button></div>",
+      "css": ".ds-rail{display:flex;flex-direction:column;width:150px;padding:4px;background:#22262e;border-left:1px solid #3a404b}.ds-rail-row{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;text-align:left;height:28px;padding:5px 8px 5px 6px;color:#e6e9ef;background:transparent;border:1px solid transparent;border-left:3px solid transparent;border-radius:3px;cursor:pointer}.ds-rail-row:hover{background:#2b3039}.ds-rail-row[aria-current=true]{background:#2f4b71;border-left-color:#4c9aff}.ds-rail-row:focus-visible{border-color:#4c9aff}.ds-rail-row:active{background:#2f4b71}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Status bar facts: engine state, energy, residual, counts.",
+      "html": "<span class=\"ds-chip\">Energy 3.4719826</span> <span class=\"ds-chip ds-chip-state\">Changed since apply</span>",
+      "css": ".ds-chip{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;display:inline-block;padding:3px;color:#e6e9ef;background:#2b3039;border-radius:4px}.ds-chip-state{background:transparent;padding:1px 6px;border:1px solid #f5a524;border-radius:3px}.ds-chip:hover{background:#2b3039}.ds-chip:focus-visible{outline:1px solid #4c9aff}.ds-chip:active{background:#2b3039}"
+    },
+    {
+      "name": "Guided-learning Card",
+      "kind": "card",
+      "refersTo": "tutorial-primary",
+      "description": "Sanctioned exception for tutorials and first-run: 12 px card, soft shadow, gradient primary.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-eyebrow\">LESSON 1</div><div class=\"ds-card-title\">First run in Evolve</div><button class=\"ds-card-btn\">Start the tutorial</button></div>",
+      "css": ".ds-card{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;width:260px;padding:16px;color:#e6e9ef;background:#181b20;border:1px solid rgba(76,154,255,.55);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}.ds-eyebrow{font-family:Consolas,monospace;letter-spacing:.12em;color:#4c9aff;margin-bottom:6px}.ds-card-title{font-size:14px;margin-bottom:12px}.ds-card-btn{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;font-variant-numeric:tabular-nums;color:#fff;font-weight:700;border:none;border-radius:12px;padding:10px 20px;background:linear-gradient(90deg,#4c9aff,#b84cff);cursor:pointer}.ds-card-btn:hover{filter:brightness(1.08)}.ds-card-btn:focus-visible{outline:2px solid #e6e9ef}.ds-card-btn:active{filter:brightness(.95)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lab Instrument",
+    "overview": "Surface Evolver's desktop interface is a calibrated bench instrument. The surface in the viewport and the numbers the engine publishes are the reading; everything else is the instrument body, and the body stays quiet. Chrome is cool graphite in Dark and cool paper in Light, built from five neutral steps (window, panel, raised, border, text) and one blue accent. Colour appears only where it carries a reading: a state, an element type, an axis, a selection.\n\nDensity is a feature. Experts keep many docks, tables and the console open at once, so controls are compact (28 px rows, 4 px corners), labelled, and aligned on tabular digits. Precision shows in small things: right-aligned numbers, middle-elided paths with the full path in the tooltip, focus rings that appear only after keyboard navigation, and contrast pairs held to 4.5:1 by an automated check. Motion explains change of place (a selection mark travels, a panel grows) and never decorates.\n\nThis is not a web dashboard. There are no hero numbers, KPI tiles, marketing cards or decorative gradients in the working chrome. The one sanctioned warm voice is the guided-learning card used by tutorials and the first-run panel.",
+    "keyCharacteristics": [
+      "Two schemes (System, Dark, Light) from one token table; every chrome colour is a token or a blend of tokens.",
+      "One accent (blue) for action and current state; yellow is reserved for selected geometry in the viewport.",
+      "Flat, tonal layering; no shadows on working chrome.",
+      "Six button roles (primary, command, apply, segment, caution, help) cover every button outside the reference surfaces.",
+      "Segoe UI with tabular figures on Windows; Cascadia Mono or Consolas for source.",
+      "Motion has five duration tokens and three modes (Full, Reduced, Off)."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Blue is the only chrome accent. A second hue in chrome must name a state (warning, error, finish, agent), never decorate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reserved Yellow Rule",
+        "body": "Geometry Selection yellow belongs to selected geometry in the viewport. Panel and History selection use Selected Fill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "Every chrome colour is a Theme token or a blend of tokens, so Light follows Dark automatically. No literal hex in widget code.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numeric values are right-aligned in Inspector, Evolve and Design forms and tables. A field that also accepts an expression aligns right only while it holds a literal number.",
+        "section": "typography"
+      },
+      {
+        "name": "The Case Rule",
+        "body": "Dock and task names use Title case. UPPER case is reserved for ribbon task tabs and tutorial captions.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Bench Rule",
+        "body": "No drop shadows on docks, buttons, fields, chips or toolbars. If something needs to stand out, change its fill tier or add an accent edge.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every chrome colour from `Theme::tokens` or a blend of tokens, and register icons with `Theme::themed` so a live theme switch recolours them.",
+      "**Do** give every button outside the reference surfaces one D-253 role: primary, command, apply, segment, caution or help.",
+      "**Do** keep one primary (filled accent) button per panel, dialog or player step.",
+      "**Do** hold every enabled text state to 4.5:1 against its ground; add new pairs to `Theme::roleTextPairs` so the check covers them.",
+      "**Do** right-align numeric values and keep Segoe UI's tabular figures.",
+      "**Do** give every icon-only control a tooltip and an accessible name.",
+      "**Do** use the motion tokens in `gui/motion.h` (Fast 120, Standard 200, Emphasis 280 ms) and support Full, Reduced and Off.",
+      "**Do** keep the guided-learning card style on tutorial and first-run surfaces, and use it consistently there."
+    ],
+    "donts": [
+      "**Don't** build web-dashboard patterns in the working chrome: no hero numbers, KPI tiles or marketing-style cards.",
+      "**Don't** use colour decoratively. Every hue must map to a state, an element type, an axis or the selection.",
+      "**Don't** use Geometry Selection yellow outside the viewport; panel and History selection use Selected Fill.",
+      "**Don't** fill a caution button; it stays outlined.",
+      "**Don't** add drop shadows or gradients to docks, toolbars, buttons, fields or chips; those belong to the guided-learning card only.",
+      "**Don't** put an opacity effect on live content or the OpenGL viewport; fade a grabbed overlay instead.",
+      "**Don't** use corners larger than 6 px outside guided-learning cards.",
+      "**Don't** write literal hex values in widget code or style sheets."
+    ]
+  }
+}

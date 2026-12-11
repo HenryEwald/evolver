@@ -28,6 +28,11 @@ copied here.
 - Error text: <exact error message, when there is one; optional>
 - Workaround: <what was used instead, or none>
 - Session: <agent session or "user">
+- Build hash: <SHA-256 of GUI executable; optional>
+- Capture: <test capture path; optional>
+- Card: <workflow card ID; optional>
+- Repro steps: <JSON array of step strings; required for test MCP reports>
+- Triage: unconfirmed | open | reproduced
 - Seen again: <date>, <build>, <session> (one line per later report of the same target and symptom)
 - Status: open | fixed (<commit>, <validation link>)
 ```
@@ -365,4 +370,32 @@ copied here.
 - Expected: the server instructions say "explain" allows no change and "ask" requires an approved plan, for `ui_act`, `design_edit` and `action_run`
 - Workaround: none in the application; the instructions ask agents to respect the level
 - Session: agent (D-258 Task 24)
+- Test-mode coverage: D-263 routes these three tools through the consent gate
+  in test profiles. Normal-mode enforcement remains open.
+- Status: open
+
+### FIX-028: Critical fill search: run folders land next to the design file, so `fe/` holds 103 `critical-fill-*` folders
+
+- Date: 2026-12-11
+- Build: bin/evolver-gui.exe built 2026-12-10 22:48 (build-gui-main, commit f30a3e20)
+- Kind: unusable
+- Tried: opened the Editor workspace on `fe/cube.fe` (approval capture `build-gui-main/approval-dpr-1/editor-light.png`) during `/impeccable critique`
+- Observed: the Project pane opens on rows of `critical-fill-<uuid>` folders and the sample `.fe` files sit below them; `ls -d fe/critical-fill-*` counts 103 untracked folders. `search()` in `gui/fluid/criticalfillpanel.cpp` uses `QFileInfo(s.designPath).absolutePath()` when `criticalFillDirectory` is unset, so every search started from a sample design writes into `fe/`
+- Expected: run output goes to a per-user or per-project work folder (or the research project's `runs/`), never into the shipped sample folder, and the Project tree hides or groups generated folders
+- Workaround: delete the folders by hand; the critique mockup F9 groups them under one "Generated runs" node
+- Session: agent (impeccable critique, 2026-12-11)
+- Seen again: 2026-12-11, same build, the regime map (`fluid/regimepanel.cpp` `regime()`) does the same: 116 `regime-map-*` folders in `fe/`
+- Status: open (fix in the working tree, not committed: critical fill and regime map runs write under the application data folder, and the Editor Project tree hides `critical-fill-*` and `regime-map-*` folders; the existing 103 + 116 folders in `fe/` are untouched)
+
+### FIX-029: agent-drive and agent-overlay routes: cursor-position assertions failed on the shared desktop
+
+- Date: 2026-12-11
+- Build: build-gui-main/gui/bin/evolver-gui.exe, D-263 catalog 1.50.0
+- Kind: broken
+- Tried: Ran native agent-drive and agent-overlay serially with foreground activation disabled.
+- Observed: agent-drive reported `FAIL 25. the OS cursor did not move`. agent-overlay reported `FAIL 82. the OS cursor did not move`. Each check compares two desktop-wide position samples. The source of the movement is undetermined.
+- Expected: Agent actions deliver Qt events to Evolver widgets and leave the OS cursor where the user controls it (D-263).
+- Workaround: Rerun and inspect the short real-input fixture, which passed its cursor and active-window check.
+- Session: D-263 MCP test-mode implementation
+- Seen again: 2026-12-11, rebuilt D-263 GUI, agent-drive failed the same check on both attempts and agent-overlay passed on retry. [Evidence](validation/mcp-test-mode/checks.txt).
 - Status: open

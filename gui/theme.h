@@ -58,6 +58,9 @@ void setTrailingIcon(QAbstractButton *, const QString &icon);
 // text stays the tooltip and accessible name. The role icon survives changes
 // of the action.
 void setToolbarRole(QToolButton *, const QString &role, const QString &icon, bool labelled);
+// Critique F17: a caution control that is quiet at rest (muted icon, no
+// outline) and shows its caution colour on hover, press and focus.
+void setQuietCaution(QAbstractButton *);
 // Accept, Yes, Apply -> primary; Reject, No, Cancel -> command; Destructive -> caution.
 // The platform's button order is kept.
 void styleButtonBox(QDialogButtonBox *);

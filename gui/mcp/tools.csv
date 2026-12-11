@@ -11,6 +11,8 @@ issue_record,core,Help card Report broken,gui/mcp/tools_issues.cpp
 issue_list,core,Preferences > Automation fix ledger,gui/mcp/tools_issues.cpp
 session_summary,core,Agent dock > Chat,gui/mcp/tools_issues.cpp
 ui_snapshot,assist,Agent overlay (current workspace),gui/mcp/tools_assist.cpp
+ui_inventory,assist,Visible desktop controls,gui/mcp/tools_assist.cpp
+ui_capture,assist,Test workspace window and dock capture,gui/mcp/tools_assist.cpp
 ui_describe,assist,Help card,gui/mcp/tools_assist.cpp
 ui_highlight,assist,Agent overlay,gui/mcp/tools_assist.cpp
 ui_callout,assist,Agent overlay,gui/mcp/tools_assist.cpp
@@ -71,3 +73,5 @@ ledger_query,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 figure_register,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 report_build,research,RESEARCH task tab,gui/mcp/tools_research.cpp
 ui_ask,core,Agent dock,gui/mcp/interaction.cpp
+tool_describe,core,None (agent tool context),gui/mcp/tools_catalog.cpp
+tool_run,core,None (agent tool context),gui/mcp/tools_catalog.cpp

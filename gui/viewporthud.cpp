@@ -35,7 +35,15 @@ QToolButton *ViewportHud::button(QAction *action,const QString &icon)
         const auto command=navigation.value(action->objectName());
         connect(action,&QAction::triggered,this,[this,command]{if(triggered)triggered(command);});
     }
+    if(groupNext){control->setProperty("hudGroupStart",true);static_cast<QBoxLayout *>(layout())->addSpacing(GroupGap);groupNext=false;}
     layout()->addWidget(control);controls<<control;return control;
+}
+
+// Critique F5: a group boundary before the next control. The divider is
+// painted in the gap, so hidden trailing controls leave no stray line.
+void ViewportHud::group()
+{
+    groupNext=true;
 }
 
 void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
@@ -49,8 +57,10 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     button(viewport->navigationActions[7],"house");
     for(auto a:view->actions())if(a->objectName()=="fitViewAction")button(a,"maximize");
     button(viewport->navigationActions[9],"focus");
+    group();   // view: Home, Fit, Focus | camera: standard views, perspective
     for(auto a:view->actions())if(a->menu() && a->text()=="Standard views")button(a,"view-cube");
     button(viewport->navigationActions[8],"camera");
+    group();   // appearance: style, lighting, layers
     auto styles=view->addMenu("Visual style");
     for(int i=0;i<5;++i) {
         auto a=action("viewport.style_"+QString::number(i),styleName(ViewPresentation::Style(i)),"eye");
@@ -71,9 +81,21 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     button(lights->menuAction(),"sun");
     for(auto a:view->actions())if(a->objectName()=="action_display.constraints")
         button(a,"layers");
+    group();   // section and overlays: section, X-ray, grid, display options
     // Reuse the VP4 action and options, including the route's stable object name.
-    section->setParent(this);layout()->addWidget(section);controls<<section;
+    section->setParent(this);
+    section->setProperty("hudGroupStart",true);static_cast<QBoxLayout *>(layout())->addSpacing(GroupGap);groupNext=false;
+    layout()->addWidget(section);controls<<section;
     section->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    // The user's change request: the section options open like every other
+    // HUD menu (the small corner caret), not from a separate arrow box. A
+    // click still toggles the plane; press and hold, or right-click, opens
+    // the X / Y / Z / Align / Flip choices.
+    section->setPopupMode(QToolButton::DelayedPopup);
+    section->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(section,&QWidget::customContextMenuRequested,section,[section](const QPoint &at) {
+        if(section->menu())section->menu()->popup(section->mapToGlobal(at));
+    });
     Theme::themed(section->defaultAction(),"scissors");
     connect(section->defaultAction(),&QAction::triggered,this,[this]{if(triggered)triggered("section");});
     auto options=view->addMenu("Display options (local)");
@@ -91,6 +113,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     connect(shrink,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.shrink=on?.15:0;viewport->setPresentation(p);});
     connect(shrink,&QAction::triggered,this,[this]{if(triggered)triggered("shrink");});
     button(options->menuAction(),"settings-2");
+    group();   // collapse
     view->addSeparator();
     auto copy=action("viewport.copy_image","Copy viewport image","copy");
     connect(copy,&QAction::triggered,&shell,&Shell::copyViewportImage);
@@ -133,6 +156,7 @@ QSize ViewportHud::expandedSizeHint() const
         width+=hint.width();height=qMax(height,hint.height());
     }
     width+=qMax(0,int(buttons.size())-1)*layout()->spacing();
+    for(auto button:buttons)if(button->property("hudGroupStart").toBool())width+=GroupGap+layout()->spacing();
     return QSize(width,height+margins.top()+margins.bottom());
 }
 
@@ -153,7 +177,8 @@ void ViewportHud::reposition()
         for(int i=int(controls.size())-1;i>=0;--i) {
             const bool fits=width<=room||i==0;
             controls[i]->setVisible(fits);
-            if(!fits)width-=controls[i]->sizeHint().expandedTo(controls[i]->minimumSize()).width()+layout()->spacing();
+            if(!fits)width-=controls[i]->sizeHint().expandedTo(controls[i]->minimumSize()).width()+layout()->spacing()+
+                            (controls[i]->property("hudGroupStart").toBool()?GroupGap+layout()->spacing():0);
         }
     }
     if(layout())layout()->activate();
@@ -176,4 +201,14 @@ void ViewportHud::paintEvent(QPaintEvent *)
     QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);
     auto background=Theme::tokens(Theme::current()).raised;background.setAlphaF(.85);
     painter.setPen(Qt::NoPen);painter.setBrush(background);painter.drawRoundedRect(rect(),8,8);
+    // Critique F5: hairline dividers between the control groups.
+    auto line=Theme::tokens(Theme::current()).border;
+    painter.setRenderHint(QPainter::Antialiasing,false);
+    painter.setPen(line);
+    auto buttons=controls;if(collapse)buttons.append(collapse);
+    for(auto b:buttons) {
+        if(!b->isVisible() || !b->property("hudGroupStart").toBool()) continue;
+        const int x=b->geometry().left()-(GroupGap+layout()->spacing())/2-1;
+        painter.drawLine(x,b->geometry().top()+6,x,b->geometry().bottom()-6);
+    }
 }

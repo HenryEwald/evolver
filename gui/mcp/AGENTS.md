@@ -13,6 +13,15 @@ checks on every path touched by a tool.
 
 - Keep the default catalog to about 40 curated tools; expose other actions
   through `action_run`. Support `--toolsets`; descriptions use at most two sentences.
+- Lean profile (`--profile lean`, or `capabilities.experimental.evolver.profile`
+  at initialize; the relay injects it in attach mode): tools/list carries the
+  core toolset plus `--load` sets, and the instructions name every other tool
+  by toolset (`leanCatalogInstructions`). `tool_describe` returns a tool's
+  schema, UI location (embedded `tools.csv`) and toolset guides
+  (`toolsetGuides`) and adds it to that connection's list with
+  `notifications/tools/list_changed`. `tool_run` is unwrapped in `McpServer`
+  before admission, so consent and logs see the inner tool. `mcpDrift` keeps
+  each tool's listed JSON within 3072 bytes; move long text into guides.
 - Return structuredContent and a text summary of at most three lines.
 - Give table column units in one units dictionary. Default to 10 significant
   digits; precision full returns engine decimal strings. Files retain full precision.
@@ -28,7 +37,8 @@ checks on every path touched by a tool.
 
 Add a row to `gui/mcp/tools.csv`, a handler in the relevant
 `gui/mcp/tools_<set>.cpp` (after Task 12 for engine tools), input and output
-schemas, and a behaviour unit test. Identify the UI location and update the
+schemas, and a behaviour unit test. A new toolset also needs a purpose line
+and guide list in `gui/mcp/tools_catalog.cpp`. Identify the UI location and update the
 guide: Markdown guides live in `doc/agent/` and are listed in
 `gui/mcp/hosttools.cpp` and the `agent-guides` resource in
 `gui/CMakeLists.txt`; short text guides are the map in `hosttools.cpp`. A tool

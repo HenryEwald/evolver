@@ -2,6 +2,7 @@
 #include "toolregistry.h"
 #include "sessions.h"
 #include "tools_core.h"
+#include "tools_catalog.h"
 #include "tools_actions.h"
 #include "tools_design.h"
 #include "tools_cad.h"
@@ -41,6 +42,10 @@ void registerPrompts(PromptRegistry &prompts)
     add("critical-fill-study",{},{"design","gas"},"Read evolver://guide/critical-fill and evolver://guide/study. Inspect the design with design_get, then use critical_fill_find, job_wait, moments_get and topology_get. Preserve fixed tolerances, check convergence and replay qualified evidence with replay_cli; stop for budget or user approval gates.");
     add("gg-tank-setup",{},{"radius","body"},"Read evolver://guide/fluid-statics and evolver://guide/physics. Use acceleration_compute and scales_compute for references, design_new and design_edit for the tank, then design_generate and design_apply. Use engine results through results_get; record coefficient assumptions and respect the user's budget.");
     add("matlab-handoff",{},{"target"},"Read evolver://guide/research and evolver://guide/matlab-contract. Use target_get for fixed gates and MATLAB MCP run_matlab_file or run_matlab_test_file for execution. Keep scripts and result files in the research project, use figure_register for evidence and target_evaluate for status; leave overlay and review approvals to the user.");
+    add("test-workflow-card",{"card"},{},"Read evolver://guide/testing and run the named card in a desktop test profile. "
+        "Use real Qt input and capture each failure. Record findings with reproduction steps and finish with session_summary. Leave fixes for a separate session.");
+    add("fix-workflow-findings",{},{"ledger"},"Read evolver://guide/testing. Reproduce findings against the cited card and build, "
+        "promote only reproduced entries, then merge the selected ledger and validate the fixes.");
 }
 void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QString &cli,const QString &docRoot,AssistHost *assist)
 {
@@ -50,6 +55,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
         sessions.usageRecorded=store.appendUsage(tool,id,seconds,&why);
     };
     sessions.remainingSeconds=[&jobs] { return jobs.hourBudget*3600-jobs.runtimeSeconds(); };
+    Mcp::registerCatalogTools(tools);   // lean profile: tool_describe, tool_run
     Mcp::registerSessionTools(tools,sessions);
     Mcp::registerCoreTools(tools,sessions);
     Mcp::registerActionTools(tools,sessions);
@@ -106,7 +112,7 @@ void registerHostTools(ToolRegistry &tools,ResourceRegistry &resources,SessionMa
         resources.add({"evolver://guide/"+it.key(),it.key(),it.key(),"Research workflow guide","text/plain",[text](const QString &)->std::optional<QByteArray> { return text; },false});
     }
     // D-258 Task 23: design moved from the map above to design.md.
-    for(const auto &name:QStringList{"research","fluid-statics","cad-import","index","ui-assist","tutorials","editor","design","sketch-operations"}) {
+    for(const auto &name:QStringList{"research","fluid-statics","cad-import","index","ui-assist","tutorials","editor","design","sketch-operations","testing"}) {
         resources.add({"evolver://guide/"+name,name,name,"Research workflow guide","text/markdown",[name](const QString &)->std::optional<QByteArray> {
             QFile file(":/agent-guides/"+name+".md");
             if(!file.open(QIODevice::ReadOnly))return std::nullopt;

@@ -47,9 +47,9 @@ target_sources(evolver-gui PRIVATE fluid/regimeview.cpp fluid/regimeviewmodel.cp
 target_sources(evolver-gui-unit PRIVATE fluid/regimeviewmodel.cpp tests/test_regimeview.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_startchoice.cpp)
 
-target_sources(evolver-gui PRIVATE responsive.cpp)
+target_sources(evolver-gui PRIVATE responsive.cpp numberdisplay.cpp)
 
-target_sources(evolver-gui-unit PRIVATE responsive.cpp tests/test_responsive.cpp)
+target_sources(evolver-gui-unit PRIVATE responsive.cpp numberdisplay.cpp tests/test_responsive.cpp tests/test_numberdisplay.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_presentation.cpp)
 target_sources(evolver-gui PRIVATE presentation.cpp)
 target_sources(evolver-gui-unit PRIVATE presentation.cpp)
@@ -426,7 +426,7 @@ target_sources(evolver-gui-unit PRIVATE fluid/fieldlabels.cpp tests/test_fieldla
 # MCP server sources (plan MR-1): compiled into all three hosts.
 qt6_wrap_cpp(EVOLVER_MCP_MOC mcp/mcpserver.h mcp/workspace.h)
 add_custom_target(evolver-mcp-metaobjects DEPENDS ${EVOLVER_MCP_MOC})
-set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/schema.cpp mcp/mcpserver.cpp mcp/policy.cpp mcp/headlessworkspace.cpp mcp/enginepool.cpp mcp/stdiotransport.cpp mcp/sessions.cpp mcp/tools_core.cpp mcp/tools_actions.cpp mcp/designops.cpp ${EVOLVER_MCP_MOC})
+set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/tools_catalog.cpp mcp/schema.cpp mcp/mcpserver.cpp mcp/policy.cpp mcp/headlessworkspace.cpp mcp/enginepool.cpp mcp/stdiotransport.cpp mcp/sessions.cpp mcp/tools_core.cpp mcp/tools_actions.cpp mcp/designops.cpp ${EVOLVER_MCP_MOC})
 set(EVOLVER_MCP_HEADLESS_SOURCES engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c fluid/fluiddesign.cpp fluid/sketch.cpp fluid/evaluator.cpp fluid/units.cpp fluid/datafiledoc.cpp fluid/geometry.cpp fluid/booleans.cpp fluid/featuremods.cpp fluid/profiles.cpp fluid/revolvedprofile.cpp fluid/containment.cpp fluid/tankvolume.cpp fluid/sketchgeom.cpp fluid/sketchsolver.cpp fluid/spline.cpp fluid/historymodel.cpp fluid/constraintrole.cpp authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp authoring/programdocument.cpp authoring/programsource.cpp actions.cpp selection.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/wallrepresentation.cpp fluid/chebfit.cpp fluid/poly.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_design.cpp)
@@ -525,6 +525,13 @@ target_sources(evolver-gui PRIVATE assist/editorexplain.cpp verify_editorassist.
 target_sources(evolver-gui PRIVATE assist/agentdrive.cpp assist/ghostpointer.cpp)
 # D-258 Task 22: route --verify-agent-drive.
 target_sources(evolver-gui PRIVATE verify_agentdrive.cpp)
+target_sources(evolver-gui PRIVATE verify_testmode.cpp)
+target_sources(evolver-gui PRIVATE crashguard.cpp)
+if(WIN32)
+  target_link_libraries(evolver-gui PRIVATE dbghelp)
+endif()
+target_sources(evolver-gui PRIVATE assist/uiinventory.cpp assist/uilayout.cpp)
+target_sources(evolver-gui-unit PRIVATE assist/uiinventory.cpp assist/uilayout.cpp tests/test_uilayout.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 # D-258 Task 24: tools.csv, instructions and guides drift test.
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdrift.cpp)
@@ -624,7 +631,12 @@ foreach(agent_guide_target IN ITEMS evolver-gui evolver-gui-unit evolver-mcp)
             "${PROJECT_SOURCE_DIR}/doc/agent/tutorials.md"
             "${PROJECT_SOURCE_DIR}/doc/agent/editor.md"
             "${PROJECT_SOURCE_DIR}/doc/agent/design.md"
+            "${PROJECT_SOURCE_DIR}/doc/agent/testing.md"
             "${PROJECT_SOURCE_DIR}/doc/agent/sketch-operations.md")
+    # tool_describe reports each tool's UI location from tools.csv.
+    qt_add_resources(${agent_guide_target} mcp-catalog-${agent_guide_target}
+      PREFIX "/mcp-catalog" BASE "${CMAKE_CURRENT_SOURCE_DIR}/mcp"
+      FILES "${CMAKE_CURRENT_SOURCE_DIR}/mcp/tools.csv")
   endif()
 endforeach()
 if(TARGET evolver-mcp)

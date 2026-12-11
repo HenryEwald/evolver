@@ -1,6 +1,7 @@
 #include "energytrace.h"
 #include "engine.h"
 #include "responsive.h"
+#include "numberdisplay.h"
 #include "theme.h"
 #include <QFormLayout>
 #include <QLabel>
@@ -13,7 +14,7 @@ public:
     {
         setObjectName("energyTracePlot");
         setMinimumHeight(fontMetrics().height()*4);
-        setAccessibleName("Energy by published boundary sample");
+        setAccessibleName("Energy after each command");
     }
 
 protected:
@@ -52,9 +53,12 @@ protected:
             p.drawEllipse(point,2,2);
             last=point;
         }
+        // Critique F3 and F16: say what a point is, and give the plotted range.
         p.setPen(tokens.mutedText);
-        p.drawText(QRectF(0,chart.bottom()+3,width(),fontMetrics().height()),
-                   Qt::AlignCenter,"Published boundary samples");
+        QString caption="Energy after each command";
+        if(high>low) caption+=QString::fromUtf8(" · %1 to %2").arg(QString::number(low,'g',4),QString::number(high,'g',4));
+        const QRectF line(0,chart.bottom()+3,width(),fontMetrics().height());
+        p.drawText(line,Qt::AlignCenter,fontMetrics().elidedText(caption,Qt::ElideRight,width()));
     }
 
 private:
@@ -132,8 +136,9 @@ void EnergyTrace::clear()
 void EnergyTrace::refresh()
 {
     const bool have=!samples.isEmpty();
-    Responsive::exactText(baseline,have?samples.first().energy:QString("-"));
-    Responsive::exactText(latest,have?samples.last().energy:QString("-"));
+    const QString first=have?samples.first().energy:QString("-"),last=have?samples.last().energy:QString("-");
+    Responsive::exactText(baseline,first,NumberDisplay::format(first));
+    Responsive::exactText(latest,last,NumberDisplay::format(last));
     setProperty("sampleCount",samples.size());
     setProperty("sampleGeneration",generation);
     setProperty("sampleRevision",have?samples.last().revision:quint64(0));

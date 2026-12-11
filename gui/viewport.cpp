@@ -136,7 +136,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     }
     if (generation != modelGeneration) { cancelSection(); navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
     modelGeneration=generation;
-    if(sectionPending && next.valid) {sectionPending=false;sectionClipping=false;notifySection();}
+    if(sectionPending && next.valid) {sectionPending=false;sectionClipping=sectionQueued;notifySection();}
     scene = next;
     sceneDirty = true;
     // VP6: a hover names primitives of the old snapshot; pick again in the new one.
@@ -461,7 +461,34 @@ bool Viewport::fit(const QMargins &insets)
     if (available.width() <= 0 || available.height() <= 0) return false;
     double low[3], high[3];
     if (!activeScene().valid || camera.isEmpty() || !activeScene().bounds(low, high)) return false;
+    // Critique F4: Camera::fit is grapher.c's resize and resets the view to the
+    // identity (face-on, the ground grid edge-on). Design keeps its own
+    // orientation (isometric at first) and refits only scale and centre.
+    const CameraParts before = camera.dimension == 4 ? camera.decompose() : CameraParts();
     camera.fit(low, high);
+    if (camera.dimension == 4 && before.similarity) {
+        CameraParts parts = camera.decompose();
+        double mid[3];
+        for (int i = 0; i < 3; ++i) mid[i] = (low[i] + high[i]) / 2;
+        // Scale by the box as seen in this orientation (an isometric cube is
+        // wider than its side), so the whole model fits with a margin.
+        double extent = 0;
+        for (int corner = 0; corner < 8; ++corner)
+            for (int i = 0; i < 2; ++i) {
+                double r = 0;
+                for (int j = 0; j < 3; ++j)
+                    r += before.rotation[i][j] * (((corner >> j) & 1 ? high[j] : low[j]) - mid[j]);
+                extent = qMax(extent, std::abs(r));
+            }
+        if (extent > 0) parts.scale = 0.85 / extent;
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) parts.rotation[i][j] = before.rotation[i][j];
+            double r = 0;
+            for (int j = 0; j < 3; ++j) r += before.rotation[i][j] * mid[j];
+            parts.translation[i] = -parts.scale * r;
+        }
+        camera.compose(parts);
+    }
     if (!insets.isNull()) {
         camera.zoom(qMin(double(available.width()) / qMax(1, width()),
                          double(available.height()) / qMax(1, height())));
@@ -819,13 +846,29 @@ void Viewport::mousePressEvent(QMouseEvent *event)
         update();
         return;
     }
-    if(sectionEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier &&
-       QLineF(event->position(),sectionHandlePixel()).length()<=12) {
-        const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
-        if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return;}
-        sectionDragging=true;sectionClipping=true;sectionDragFrom=event->position();sectionDragOffset=sectionCurrent.offset;
-        notifySection();
-        update();return;
+    if(sectionEnabled && event->button()==Qt::LeftButton && (event->modifiers()&~Qt::ShiftModifier)==Qt::NoModifier) {
+        const bool linear=QLineF(event->position(),sectionHandlePixel()).length()<=12;
+        const int arc=linear?0:sectionArcHit(event->position());
+        if(linear || arc) {
+            const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
+            if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return;}
+            sectionDragStart=sectionCurrent;sectionDragFrom=event->position();sectionReadout.clear();
+            if(linear){sectionDragging=true;sectionDragOffset=sectionCurrent.offset;}
+            else {
+                // Rotation axis and the arc's screen tangent at the grab point are fixed for the whole drag.
+                double u[3],v[3];Section::basis(sectionCurrent,u,v);sectionAnchor(sectionRotatePivot);
+                for(int k=0;k<3;++k)sectionRotateAxis[k]=arc==1?u[k]:-v[k];
+                const auto samples=sectionArcPixels(arc,-35,35);int best=0;
+                for(int i=1;i<samples.size();++i)if(QLineF(samples[i],event->position()).length()<QLineF(samples[best],event->position()).length())best=i;
+                const double t=(-35+70.*best/(samples.size()-1))*3.14159265358979323846/180,e=0.02;
+                const auto ahead=sectionArcPixels(arc,(t+e)*180/3.14159265358979323846,(t+e)*180/3.14159265358979323846);
+                const auto behind=sectionArcPixels(arc,(t-e)*180/3.14159265358979323846,(t-e)*180/3.14159265358979323846);
+                sectionRotateTangent=ahead.isEmpty()||behind.isEmpty()?QPointF():(ahead[0]-behind[0])/(2*e);
+                sectionRotating=arc;sectionDragging=true;
+            }
+            sectionClipping=true;notifySection();
+            update();return;
+        }
     }
     if(cameraMode==CameraMode::Local && !designPlanePick && commandHandles.isEmpty() && designGizmoEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier && !designSelected.isEmpty()) {
         double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
@@ -891,6 +934,18 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         update();
         return;
     }
+    if(sectionDragging && sectionRotating) {
+        const QPointF d=event->position()-sectionDragFrom;const auto &T=sectionRotateTangent;
+        const double t2=T.x()*T.x()+T.y()*T.y();
+        double degrees=t2>1e-9?(d.x()*T.x()+d.y()*T.y())/t2*180/3.14159265358979323846:0;
+        if(event->modifiers()&Qt::ShiftModifier)degrees=std::round(degrees/15)*15;
+        sectionCurrent=Section::rotatedAboutVector(sectionDragStart,sectionRotateAxis,degrees,sectionRotatePivot);
+        double az=0,el=0;Section::anglesOf(sectionCurrent,&az,&el);
+        sectionReadout=QString::fromUtf8("%1%2\xC2\xB0  (az %3\xC2\xB0, el %4\xC2\xB0)").arg(degrees>=0?"+":"").arg(degrees,0,'f',1).arg(az,0,'f',1).arg(el,0,'f',1);
+        sectionReadoutAt=event->position();
+        if(sectionPanel)sectionPanel->refresh();
+        update();return;
+    }
     if(sectionDragging) {
         double anchor[3];sectionAnchor(anchor);
         const auto &n=sectionCurrent.normal;
@@ -900,6 +955,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         if(length>0)for(int k=0;k<3;++k)anchor[k]+=n[k]*(sectionDragOffset-sectionCurrent.offset)/(length*length);
         const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),{anchor[0],anchor[1],anchor[2]},{n[0],n[1],n[2]},sectionDragFrom,event->position());
         sectionCurrent.offset=sectionDragOffset+distance*length;
+        sectionReadout=QString("%1%2").arg(distance*length>=0?"+":"").arg(distance,0,'g',4);sectionReadoutAt=event->position();
         if(sectionPanel)sectionPanel->refresh();
         update();return;
     }
@@ -984,7 +1040,9 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         return;
     }
     if(sectionDragging && event->button()==Qt::LeftButton) {
-        mouseMoveEvent(event);sectionDragging=false;commitSection();return;
+        mouseMoveEvent(event);
+        // A click without travel (or the first half of a double-click) sends nothing.
+        endSectionDrag(QLineF(event->position(),sectionDragFrom).length()>=3);return;
     }
     if(designDragAxis>=0) {
         Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
@@ -1339,6 +1397,7 @@ bool Viewport::event(QEvent *event)
 
 void Viewport::keyPressEvent(QKeyEvent *event)
 {
+    if(sectionDragging && event->key()==Qt::Key_Escape){sectionCurrent=sectionDragStart;endSectionDrag(false);event->accept();return;}
     updateSketchScale();
     if (sketchController && sketchController->key(event->key(), event->modifiers())) {
         event->accept();
@@ -1444,7 +1503,12 @@ void Viewport::restoreView(const NamedView &view)
 void Viewport::homeView()
 {
     if(cameraMode==CameraMode::Local&&!presentation.home) {
-        navigation.cancelAnimation();camera.setIdentity(4);fit();return;
+        // Critique F4: Design's Home is its first, isometric view (Task 23a),
+        // not the engine's identity camera, which looks edge-on at z = 0.
+        navigation.cancelAnimation();camera.setIdentity(4);
+        const double origin[3]={0,0,0},isometric[3]={1,1,1};
+        camera.compose(Navigation::standardTarget(camera,origin,isometric,nullptr));
+        fit();return;
     }
     if(activeScene().spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
     if(presentation.home)restoreView(*presentation.home);
@@ -1520,8 +1584,59 @@ QString Viewport::presentationNotice() const
     return notes.join("\n");
 }
 
+void Viewport::endSectionDrag(bool commit)
+{
+    sectionDragging=false;sectionRotating=0;sectionReadout.clear();
+    if(commit){commitSection();return;}
+    // Nothing applied: drop the local preview and show the engine's cut again.
+    sectionCurrent=sectionDragStart;sectionClipping=sectionQueued;notifySection();update();
+}
+void Viewport::mouseDoubleClickEvent(QMouseEvent *event)
+{
+    if(sectionEnabled && event->button()==Qt::LeftButton) {
+        if(QLineF(event->position(),sectionHandlePixel()).length()<=12){sectionChoice(4);event->accept();return;}   // flip
+        if(sectionArcHit(event->position())) {   // square up to the nearest world axis
+            double pivot[3];sectionAnchor(pivot);applySectionPlane(Section::snappedToAxis(sectionCurrent,pivot));event->accept();return;
+        }
+    }
+    QOpenGLWidget::mouseDoubleClickEvent(event);
+}
+QVector<QPointF> Viewport::sectionArcPixels(int which,double from,double to) const
+{
+    QVector<QPointF> out;if(which<1 || which>2)return out;
+    double p[3],u[3],v[3],extent=0;sectionAnchor(p);Section::basis(sectionCurrent,u,v);
+    const auto unit=Section::unitized(sectionCurrent);const double *n=unit.normal;
+    for(int k=0;k<3;++k)extent=qMax(extent,sectionHigh[k]-sectionLow[k]);
+    const double r=extent*.3,*side=which==1?v:u;const int steps=from==to?0:24;
+    for(int i=0;i<=steps;++i) {
+        const double t=(from+(to-from)*(steps?double(i)/steps:0))*3.14159265358979323846/180;
+        double q[3];for(int k=0;k<3;++k)q[k]=p[k]+r*(std::cos(t)*side[k]+std::sin(t)*n[k]);
+        QPointF pixel;if(!projectPoint(q,&pixel))return {};
+        out<<pixel;
+    }
+    return out;
+}
+int Viewport::sectionArcHit(QPointF at) const
+{
+    for(int which=1;which<=2;++which) {
+        const auto line=sectionArcPixels(which);
+        for(int i=1;i<line.size();++i) {
+            const QPointF a=line[i-1],b=line[i],ab=b-a;const double l2=ab.x()*ab.x()+ab.y()*ab.y();
+            const double s=l2>0?qBound(0.,((at-a).x()*ab.x()+(at-a).y()*ab.y())/l2,1.):0;
+            if(QLineF(at,a+ab*s).length()<=9)return which;
+        }
+    }
+    return 0;
+}
+void Viewport::retryQueuedSection()
+{
+    if(!sectionQueued || !sectionEnabled || sectionDragging || sectionEditing || sectionPending)return;
+    if(!sectionRefusal || !sectionRefusal().isEmpty())return;
+    commitSection();
+}
 void Viewport::cancelSection()
 {
+    sectionQueued=false;sectionRotating=0;sectionReadout.clear();
     sectionEnabled=sectionClipping=sectionDragging=sectionPending=sectionCommitted=false;
     notifySection();
     update();
@@ -1573,8 +1688,22 @@ void Viewport::paintSection(QPainter &painter)
     const auto delta=to-from;const double length=std::hypot(delta.x(),delta.y());
     if(length>1){const auto u=delta/length;const QPointF side(-u.y()*5,u.x()*5);painter.drawLine(to,to-u*10+side);painter.drawLine(to,to-u*10-side);}
     painter.setBrush(QColor(70,195,255));painter.drawEllipse(to,5,5);
+    // Curved double arrows: drag to rotate about the plane's in-plane axes, Shift snaps to 15 degrees.
+    const QColor arcColour[]={QColor(255,150,60),QColor(120,215,110)};
+    for(int which=1;which<=2;++which) {
+        const auto arc=sectionArcPixels(which);if(arc.size()<2)continue;
+        QColor c=arcColour[which-1];if(sectionRotating && sectionRotating!=which)c.setAlpha(90);
+        painter.setPen(QPen(c,sectionRotating==which?4:3,Qt::SolidLine,Qt::RoundCap));painter.setBrush(Qt::NoBrush);
+        painter.drawPolyline(arc.constData(),int(arc.size()));
+        for(int end=0;end<2;++end) {
+            const QPointF tip=end?arc.last():arc.first(),base=end?arc[arc.size()-2]:arc[1];
+            const QPointF d=tip-base;const double l=std::hypot(d.x(),d.y());if(l<=0)continue;
+            const QPointF w=d/l,side(-w.y()*5,w.x()*5);painter.drawLine(tip,tip-w*10+side);painter.drawLine(tip,tip-w*10-side);
+        }
+    }
     painter.setPen(Theme::tokens(Theme::current()).text);
-    painter.drawText(16,100,sectionClipping?(sectionPending?"Section applying - awaiting engine snapshot":"Section preview - release to apply"):QString("Section plane %1 - drag arrow to apply").arg(presentation.sectionPlane));
+    if(!sectionReadout.isEmpty())painter.drawText(sectionReadoutAt+QPointF(14,-10),sectionReadout);
+    painter.drawText(16,100,sectionQueued?QString("Section waiting for the engine - applies at READY_MAIN"):sectionClipping?(sectionPending?"Section applying - awaiting engine snapshot":"Section preview - release to apply"):(QString("Section plane %1 - drag arrow to move, curved arrows to rotate (Shift 15\xC2\xB0), double-click arrow to flip, curve to square up, Esc cancels").arg(presentation.sectionPlane)));
     painter.restore();
 }
 // Reads one published clip_coeff row; false when any entry is missing or non-finite.
@@ -1594,7 +1723,12 @@ bool Viewport::commitSection()
 {
     if(!sectionEnabled)return false;
     const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
-    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason+"; section preview not committed");notifySection();update();return false;}
+    if(!reason.isEmpty()) {
+        // Keep the preview and apply it at the next READY_MAIN instead of dropping the edit.
+        sectionQueued=true;sectionClipping=true;
+        if(navigationStatus)navigationStatus(reason+"; section applies when the engine is ready");notifySection();update();return false;
+    }
+    sectionQueued=false;
     auto command=Section::commitCommands(presentation.sectionPlane,sectionCurrent);
     // The engine clips against every non-zero plane, including its seeded default plane 1
     // ({1,0,0,0}); left alone it keeps cutting the YZ plane whatever this tool does.
@@ -1613,10 +1747,8 @@ void Viewport::previewSectionPlane(const SectionPlane &plane)
 bool Viewport::applySectionPlane(const SectionPlane &plane)
 {
     if(!sectionEnabled)return false;
-    const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
-    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return false;}
     previewSectionPlane(plane);
-    return commitSection();
+    return commitSection();   // queues when the engine is busy, so the cut always follows the panel
 }
 QList<int> Viewport::sectionForeignPlanes() const
 {
@@ -1637,8 +1769,6 @@ bool Viewport::clearForeignSectionPlanes()
 void Viewport::sectionChoice(int choice)
 {
     if(!sectionEnabled || choice<0 || choice>4)return;
-    const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
-    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return;}
     if(choice<3)sectionCurrent=Section::axisPlane(choice,sectionLow,sectionHigh);
     else if(choice==4)sectionCurrent=Section::flipped(sectionCurrent);
     else {
@@ -1652,6 +1782,7 @@ void Viewport::sectionChoice(int choice)
 void Viewport::syncSection(const QJsonArray &coeff,bool clipView)
 {
     setProperty("engineClipCoeff",QVariant::fromValue(coeff));
+    if(sectionQueued){retryQueuedSection();if(sectionQueued || sectionPending)return;}
     if(sectionPanel && sectionEnabled)sectionPanel->refresh();   // the foreign-plane note follows the engine
     if(!sectionEnabled || sectionDragging || sectionEditing || sectionPending || !sectionCommitted)return;
     if(!clipView){cancelSection();return;}

@@ -9,7 +9,7 @@ All commands keep their shortcuts and menu paths. The bottom viewport HUD shares
 View-menu actions for Home, Fit, selection framing, standard views, perspective,
 style, lighting, section and display options. Its chevron collapses it; the
 preference is saved locally. Design uses its local camera.
-Preferences > Theme selects System, Dark or Light. Dock captions have Float and
+Edit > Preferences > Theme selects System, Dark or Light. Dock captions have Float and
 Close buttons; tabs use short labels with full-title tooltips. Status chips show
 engine state (Engine ready or busy), the open lesson, published energy, volume
 residual, counts and uncommitted camera; an indeterminate indicator appears
@@ -20,7 +20,7 @@ only while they hold a literal number.
 
 A plain launch (no `--model`, no `--verify-*` route) opens **Design** on an
 empty unsaved design while the engine waits at its start-up prompt with no
-model; Preferences > Start in switches between Design (default) and Explore /
+model; Edit > Preferences > Start in switches between Design (default) and Explore /
 Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
 
 When Evolve reaches the file-name prompt with no model, **Start evolving**
@@ -969,6 +969,35 @@ Design ribbon pixel identity against
 `planning/gui/validation/button-roles/baseline/<platform>/`. Evidence and
 before/after captures are in `planning/gui/validation/button-roles/`.
 
+## Critique fixes (2026-12-11)
+
+The `/impeccable critique` of 2026-12-11 (19 findings, mockup approved with
+two changes) changed these surfaces:
+
+- Published numbers read at a display precision (`numberdisplay.cpp`,
+  default 10 significant digits, Edit > Preferences > Number display). Labels
+  keep the exact decimal in `exactText`, the tooltip and Copy;
+  `Responsive::exactText(label, exact, display)` takes the reading text.
+- The menu bar runs File, Edit, View, Model, Evolve, Mesh, Design, Analysis,
+  Scripts, Window, Help (`Shell::orderMenuBar`); Preferences is an Edit submenu.
+- Evolve's panel rail is optional (Window > Panel rail, off by default); each
+  panel's title is a switch (`panelSwitch_<dock>`). Routes that cover the rail
+  call `WorkspaceChrome::setRailEnabled(true)` first.
+- The status bar shows one engine state at rest (the Ready chip hides);
+  workspace notes are timed. The Editor's status row moves into the window's
+  status bar while the Editor is open.
+- Plain copy for the energy trace, run result, Design header and Browser chip;
+  Stop and Force terminate are labelled; Restart engine is quiet until hovered.
+- Viewport HUD groups with dividers; the Section button uses the corner caret
+  (click toggles, press and hold or right-click for options).
+- Design Home returns to the isometric view. Model tree names elide in the
+  middle. Dock titles drop Float and Close when too narrow for the name.
+- Editor: Title-case pane headers, pill segment filters, muted hint text from
+  the token, generated `critical-fill-*` and `regime-map-*` folders hidden (FIX-028); critical
+  fill and regime map runs write under the application data folder.
+- Console: the run summary hugs its lines, and a final newline is held back,
+  so no blank line sits under the last output at the end of the scroll.
+
 ## Pinned Windows kit
 
 - Qt **6.8.3**, open-source desktop `win64_mingw`, `qtbase` and `qtsvg` archives.
@@ -1622,7 +1651,7 @@ The bottom viewport HUD (`viewporthud.cpp`) shares the production View
 QActions: Home, Fit, Zoom to selection, standard views, perspective, style,
 lighting, Section and display options. Its chevron collapses it to one button
 and the state persists locally. It hides without a snapshot and in Author; in
-Design it drives the local Design camera. Preferences > Theme offers System,
+Design it drives the local Design camera. Edit > Preferences > Theme offers System,
 Dark and Light (`theme.cpp`, Fusion palette); toolbar and registry actions
 carry Lucide icons (`gui/resources/icons/lucide/`, through Qt6::Svg). Dock
 captions have Float and Close buttons, tabs use short labels with full-title
@@ -2345,7 +2374,7 @@ an explicit `overwrite` flag may retry after affirmative elicitation;
 configured compute/disk limits remain enforced until the user changes them.
 See the [MCP2025-11-25 elicitation specification](https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation).
 
-Preferences > Automation now enables the GUI host (off by default), configures
+Edit > Preferences > Automation now enables the GUI host (off by default), configures
 project folders and budgets, and chooses overwrite/solve approval prompts.
 The first project folder is writable; additional folders are read-only.
 New clients see named consent with the OS relay PID and the current engine's
@@ -2423,6 +2452,18 @@ configuration and runs the server --version asynchronously with a five-second bo
 
 ### Evolver MCP server and research guides
 
+For desktop workflow testing, launch `evolver-gui.exe --test-mode DIR`
+with an empty directory or an existing test profile. The title and status
+bar display TEST MODE. The profile has its own automation settings, widget
+preferences, workspace, authentication discovery and session ledgers.
+On Windows, set `LOCALAPPDATA` to `DIR/local` for the test relay and attach
+to the test GUI's PID. `scripts/testloop.ps1` sets those values for the
+tester it starts and records abnormal exits and hangs. See
+[the testing guide](../doc/agent/testing.md) and
+[workflow cards](../planning/gui/test-cards/).
+Bring the test window to the foreground before running real input steps.
+Use `-OffDesktop` for unattended capture and other read-only runs.
+
 Catalog 1.32 advertises both `regime_map_run` responses: the existence stage
 returns a job record; the energy stage returns its table summary directly
 (`folder`, `points`, `boundaries`, `ranges`, `artifacts`, `winners`). Clients
@@ -2444,7 +2485,11 @@ remain min(4, cores minus 1), bounded below by 1 engine; 6 hours; 2 GB; and
 configuration to raise a budget. Attached mode uses the window's preferences.
 Headless mode owns private engines; attach requires an enabled window and user
 consent; auto tries attachment before private-engine fallback. `--toolsets`
-selects a smaller catalog. Test connection in RESEARCH checks server/catalog
+selects a smaller catalog. `--profile lean` lists only the core tools (about
+3.8k tokens instead of about 20k for every toolset); the instructions name the
+rest, and `tool_describe` loads each one on demand (`tool_run` calls a tool the
+client has not listed). `--load assist,design` lists those toolsets from the
+start. In attach mode the relay passes both options to the window. Test connection in RESEARCH checks server/catalog
 versions, rather than running a model.
 
 RESEARCH Open selects a project scoreboard; it does not start an agent. Run

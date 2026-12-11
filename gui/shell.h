@@ -513,6 +513,7 @@ public:
     // engine notification, then presents the workflow controls only when
     // their inputs changed. Pending deadlines schedule their own wakeup.
     void updateWorkflow();
+    void orderMenuBar();   // critique F8: File Edit View ... Window Help
     void presentWorkflow();
     void scheduleWorkflowWake();
     void syncDockTabs();

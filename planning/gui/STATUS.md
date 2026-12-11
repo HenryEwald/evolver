@@ -1,5 +1,11 @@
 # Integrated GUI implementation status
 
+MCP desktop test mode (2026-12-11, D-263). A launch-only profile provides
+isolated workspace and automation settings, real Qt widget input, inventory
+and screenshot evidence, crash and hang capture, and per-session ledgers.
+Ten workflow cards and separate tester and fixer prompts are available.
+[Validation](validation/mcp-test-mode/checks.txt).
+
 Visual overhaul (2026-12-10, D-262). The native header, dock controls, typography and Inspector are updated. Evolve now shows a successful Run result with exact published values and a disclosure for the live transcript. The 100% and 200% native gates passed with light and dark captures. The Windows package and copied executables are recorded with the baseline regression comparisons. [Evidence](validation/visual-overhaul/checks.txt) and [package hashes](validation/visual-overhaul/package.txt).
 
 Explorer file opening and control help (2026-12-10). The installer registers

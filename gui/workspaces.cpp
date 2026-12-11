@@ -323,7 +323,7 @@ void Shell::refreshWorkspaceBar()
             detail=QStringLiteral("An evolved surface has no editable design history. Open design or New design starts one.");
             offerFiles=true;
         } else {
-            relation=liveName.isEmpty()?QStringLiteral("The live model has no file"):QStringLiteral("Live model %1 is another file").arg(liveName);
+            relation=liveName.isEmpty()?QStringLiteral("The live model has no file"):QStringLiteral("Evolve is running a different %1").arg(liveName);
             detail=QDir::toNativeSeparators(loadedModelPath);
             offerFiles=true;
             // A datafile that carries its own design opens through the

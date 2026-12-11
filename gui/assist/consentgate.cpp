@@ -10,6 +10,7 @@ ConsentGate::ConsentGate(std::function<QString()> level, std::function<bool(cons
 
 ConsentGate::Decision ConsentGate::check(const QString &tool, const QJsonObject &args, const QString &planId) const
 {
+    if (testMode) return {true, "test-mode"};
     if (changes && !changes(tool)) return {true, {}};
     const QString current = level ? level() : QString();
     if (current == "explain")

@@ -268,6 +268,7 @@ protected:
     void mousePressEvent(QMouseEvent *) override;
     void mouseMoveEvent(QMouseEvent *) override;
     void mouseReleaseEvent(QMouseEvent *) override;
+    void mouseDoubleClickEvent(QMouseEvent *) override;
     void wheelEvent(QWheelEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
     void leaveEvent(QEvent *) override;
@@ -281,6 +282,18 @@ private:
     double sectionLow[3]={0,0,0},sectionHigh[3]={0,0,0};
     double sectionDragOffset=0;
     QPointF sectionDragFrom;
+    // CAD-style gizmo: curved arrows rotate the plane about its in-plane axes.
+    bool sectionQueued=false;            // a refused commit waits for READY_MAIN, then applies
+    int sectionRotating=0;               // 0 none, 1 about u (arc toward v), 2 about -v (arc toward u)
+    SectionPlane sectionDragStart;       // plane at press; Esc restores it
+    double sectionRotateAxis[3]={0,0,0},sectionRotatePivot[3]={0,0,0};
+    QPointF sectionRotateTangent;        // arc tangent at the grab point, pixels per radian
+    QString sectionReadout;              // live angle or distance beside the cursor
+    QPointF sectionReadoutAt;
+    QVector<QPointF> sectionArcPixels(int which,double from=-35,double to=35) const;
+    int sectionArcHit(QPointF at) const;  // 1 or 2 for an arc within reach, else 0
+    void retryQueuedSection();
+    void endSectionDrag(bool commit);
     void sectionAnchor(double out[3]) const;
     void paintSection(QPainter &);
     void cancelSection();

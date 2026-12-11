@@ -244,7 +244,9 @@ void Shell::finishAuthorBinding()
         return;
     }
     binding.state=AuthorBinding::State::Bound;
-    if(transcript) transcript->appendPlainText("[Author binding: "+authorBindingText()+"]");
+    // Critique F3: a successful binding is not console news. The status bar
+    // says it in words; the full check stays in the Author binding view.
+    statusLine("Design elements linked to the live model",4000);
     renderAuthorBinding();
 }
 
