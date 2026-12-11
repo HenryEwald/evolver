@@ -399,3 +399,38 @@ copied here.
 - Session: D-263 MCP test-mode implementation
 - Seen again: 2026-12-11, rebuilt D-263 GUI, agent-drive failed the same check on both attempts and agent-overlay passed on retry. [Evidence](validation/mcp-test-mode/checks.txt).
 - Status: open
+
+### FIX-030: evolve.runCount: The visible Run count is an enabled QSpinBox, but its catalog binding rejects set because it decl...
+
+- Date: 2026-12-11
+- Build: evolver-gui.exe built 2026-12-11
+- Kind: unusable
+- Tried: ui_act with target evolve.runCount, action set, value 10 and input real
+- Observed: The visible Run count is an enabled QSpinBox, but its catalog binding rejects set because it declares trigger.
+- Expected: GUI user guide, Open, evolve, refine and save, step 5: “Set the Workflow toolbar's Run count to 10.” The control's ui_describe entry says “Typing here sends nothing.” Setting the count should edit the spin box without running the solver.
+- Error text: evolve.runCount takes act trigger, not set
+- Workaround: Use real input with the enabled Run count QSpinBox inventory object path and action set.
+- Session: agent (evolver-mcp relay)
+- Build hash: c4d5901440786ef15a702b3df91a3b87f902130274186471d669d93db89b4482
+- Capture: C:/Users/Henry/Documents/evolver/build-cad/cube-tester-1797016269778/profile-retry/workspace/captures/93739aaafe5b4638929cc8009af06d3d.png
+- Card: cube-evolve
+- Repro steps: ["Start a fresh TEST MODE GUI and attach in the lean profile.","In Evolve, click Try the cube and wait for the model to load.","Locate evolve.runCount with ui_snapshot, then read its ui_describe entry.","Call ui_act with target evolve.runCount, action set, value 10 and input real."]
+- Triage: reproduced
+- Status: fixed in 4190ea40 ([validation](validation/desktop-debugging/checks.txt)).
+
+### FIX-031: history_get: Both calls returned {"history":[]} while the History drawer displayed the cube load and one go 10...
+
+- Date: 2026-12-11
+- Build: evolver-gui.exe built 2026-12-11
+- Kind: broken
+- Tried: history_get with session "gui" and last 5 after the toolbar load and Run, before and after opening the History drawer
+- Observed: Both calls returned {"history":[]} while the History drawer displayed the cube load and one go 10 row from Run, both marked Succeeded.
+- Expected: The history_get description says “Read recent commands, their origins and engine outcomes” and identifies History as the UI location. The GUI user guide and cube-evolve card direct the tester to inspect the completed Run in History.
+- Workaround: Read the History drawer directly.
+- Session: agent (evolver-mcp relay)
+- Build hash: c4d5901440786ef15a702b3df91a3b87f902130274186471d669d93db89b4482
+- Capture: C:/Users/Henry/Documents/evolver/build-cad/cube-tester-1797016269778/profile-retry/workspace/captures/f6cf4b9e815c44f9b8356539cedd7d60.png
+- Card: cube-evolve
+- Repro steps: ["Start a fresh TEST MODE GUI and attach in the lean profile.","Open Evolve and use Try the cube to load cube.fe.","Set the toolbar Run count to 10 and click Run once.","Open History and verify the succeeded go 10 row.","Call history_get with session gui and last 5."]
+- Triage: reproduced
+- Status: fixed in 4190ea40 ([validation](validation/desktop-debugging/checks.txt)).

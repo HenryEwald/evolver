@@ -1,0 +1,84 @@
+Desktop debugging handoff, 2026-12-11
+
+Baseline e3fed1b2, GUI SHA-256 c4d5901440786ef15a702b3df91a3b87f902130274186471d669d93db89b4482.
+Reproduced the catalog's “evolve.runCount takes act trigger, not set” error.
+In a separate baseline relay session a desktop-dispatched ten-iteration Run
+advanced the cube from revision 2 to 3 and energy 6 to 5.1124931277273991.
+Attached history_get returned an empty array. The original real-input session
+also showed the successful Load and Run in the drawer with empty attached
+history both before and after opening it. Original captures and transcripts
+remain in build-cad/cube-tester-1797016269778/profile-retry. The repeat evidence
+is in build-cad/handoff-baseline-desktop/workspace/baseline-result.json.
+Promoted the two reproduced entries to FIX-030 and FIX-031.
+Earlier baseline attempts hit a malformed tester batch and a foreground block.
+The repeat above used the same binary and the desktop's catalog dispatch.
+
+Built the GUI, relay and unit runner with Qt 6.8.3 and MinGW-w64 GCC 13.1.0.
+The source fix is 4190ea40. The final GUI SHA-256 is
+84371dbcec498bbcc6242617c99d9951435f70c4f89da6c227a8f02f79a90f97.
+The relay SHA-256 is 2a0c1f4de954eaeee52ac09a806fa9b7608a6f4d7c74a1a0d4bcd452b6523012.
+
+Native GUI / attached stdio
+
+Final regression routes passed on Windows hardware OpenGL at DPR 1.5.
+control-help 54/54, ui-real-input 6/6, evolve-history 15/15, mcp-attach 67/67.
+
+The cube rendered in hardware OpenGL. The Run count accepted 3 then 10
+with no dispatched command or revision change. A single toolbar Run
+changed energy from 6 to 5.1124931277273991 and advanced revision 1 to 2.
+Published mesh counts stayed at 14 vertices, 36 edges and 24 facets.
+The relay attached after Load and Run and read both successful rows in
+order with their desktop origins. last=1 returned Run and last=0 returned
+an empty array. The separate MCP print command added exactly one Agent
+row. An independent headless process started with empty history after
+model open and recorded one successful MCP print with the existing origin
+and bound behavior. The raw native checks and cube capture are under
+build-cad/handoff-routes-final/mcp-attach.
+
+Targeted units passed (mcpCoreTools 36/36, mcpDrift 862/862, controlHelp 32/32,
+controlHelpLint 12/12). The official MCP Python SDK suite passed 11/11
+groups, including headless command history and CLI parity. The Windows
+Python app alias failed to resolve an interpreter. The recorded interpreter
+at %LOCALAPPDATA%/Python/pythoncore-3.14-64/python.exe ran the suite.
+The CLI smoke check passed (6 to 4.90465376266204).
+
+Fresh lean MCP profiles, in card order
+
+cube-evolve (PID 28692) attached and confirmed TEST MODE. Switching to
+Evolve returned window_not_active. Read-only state was revision 1, with
+no loaded model. Load and Run were blocked in this card.
+
+mound-refine (PID 4984) attached and confirmed TEST MODE. The sample was
+loaded at startup. Read-only state was revision 2, energy 5, 18 vertices,
+40 edges and 24 facets. The first Run count edit returned window_not_active.
+Both Runs and refinement were blocked in this card.
+
+editor-command (PID 7524) attached and confirmed TEST MODE. The cube was
+loaded at startup (revision 2, energy 6, mesh 14/36/24). Scratch
+diagnostic.cmd contained print 1. Switching to Editor returned
+window_not_active. Opening, editing, saving, reopening and running were
+blocked in this card.
+
+Each fresh profile contains workspace/session-summary.json and its tool
+transcript under build-cad/handoff-<card>. The card runs used the first
+rebuilt GUI (SHA-256 0032cf0e9a20edf5a593151c50c2e2997e08eacd7ae828da72f18e754179d24).
+A subsequent rebuild initialized the history metadata fields
+explicitly in the disposable sweep row and added native cube evidence.
+The three foreground blocks produced no issue entries or new session
+ledgers. Interactive input stopped at each block.
+
+Windows package
+
+Built SurfaceEvolver-2.70a-win64-setup.exe with Inno Setup 6.7.3 under
+build-cad/handoff-package-final. Installer SHA-256
+6e19312b51753d0b37bd3ca33af3b47cf446391e6f4c684c01295dcd02cabdf5.
+The initial PowerShell wrapper treated the windeployqt DXC warning as a
+terminating error. Running the packaging script in its own process built
+the installer and retained the warning in the log.
+The install/uninstall self-test stopped at its preflight because the machine
+already has a per-user Surface Evolver installation.
+All 210 staged manifest hashes matched. The staged GUI passed verify-package
+23/23 with no EVOLVERPATH and only Windows on PATH. The first staged launch
+used the package folder as its current directory and failed the working
+directory assertion. The retry started in a separate scratch directory,
+which the GUI and engine both used.

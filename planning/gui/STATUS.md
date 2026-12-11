@@ -1,5 +1,10 @@
 # Integrated GUI implementation status
 
+Evolve Run count and attached History (2026-12-11). The Run count control
+accepts `set` through its catalog ID. Attached `history_get` reads completed
+desktop History rows, including commands sent before the relay attached.
+[Validation](validation/desktop-debugging/checks.txt).
+
 MCP desktop test mode (2026-12-11, D-263). A launch-only profile provides
 isolated workspace and automation settings, real Qt widget input, inventory
 and screenshot evidence, crash and hang capture, and per-session ledgers.
