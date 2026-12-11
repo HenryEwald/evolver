@@ -1,4 +1,5 @@
 #include "assist/assisthostimpl.h"
+#include "assist/agentdrive.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
 #include "assist/editorassist.h"
@@ -169,6 +170,10 @@ public:
         return Assist::editorPropose(shell_, path, from, to, replacement, reason);
     }
     QJsonObject editorProposal(const QString &id) override { return Assist::editorProposal(shell_, id); }
+    void act(const QJsonObject &args, std::function<void(QJsonObject)> done) override
+    {
+        Assist::uiAct(shell_, args, std::move(done));
+    }
 
     QJsonObject manual(const QString &query, int limit) override
     {

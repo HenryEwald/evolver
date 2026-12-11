@@ -3,6 +3,7 @@
 #include "schema.h"
 #include "assist/chatqueue.h"
 #include <QElapsedTimer>
+#include <QJsonDocument>
 #include <QTimer>
 #include <cmath>
 #include <memory>
@@ -492,6 +493,51 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
         if (finish(seconds == 0)) return;
         QObject::connect(timer, &QTimer::timeout, timer, [finish] { finish(false); });
         timer->start();
+    });
+
+    // D-258 Task 21: driving (plan section 4.4).
+    ToolSpec act;
+    act.name = "ui_act";
+    act.description = "Operate a visible control after the agent pointer moves to it: trigger, set, toggle or select as its "
+                      "catalog act says, or go_to_workspace; at Ask pass the approved plan_id. A value that reads back wrong "
+                      "is an error: record it with issue_record.";
+    act.inputSchema = objectSchema({{"target", prop("string", "A ui_snapshot id; for go_to_workspace evolve, design or editor")},
+                                    {"action", enumProp({"trigger", "set", "toggle", "select", "go_to_workspace"}, {})},
+                                    {"value", QJsonObject{{"description", "set: the new value; toggle: true or false (default: flip); "
+                                                                          "select: an item's text; trigger: an object of the action's inputs"}}},
+                                    {"plan_id", prop("string", "The approved plan this step belongs to")}},
+                                   {"target", "action"});
+    act.outputSchema = objectSchema({{"target", prop("string", {})}, {"action", prop("string", {})},
+                                     {"value", QJsonObject{{"description", "The value read back after the operation"}}},
+                                     {"where", prop("string", {})}, {"pointer", prop("boolean", "The agent pointer showed the step")}},
+                                    {"target", "action"});
+    add(tools, act, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+        auto *chat = host->chat();
+        if (!chat) { reply(failure(NoGui)); return; }
+        const QString target = a.value("target").toString().trimmed(), action = a.value("action").toString();
+        if (target.isEmpty()) { reply(failure("target is required")); return; }
+        if (!QStringList{"trigger", "set", "toggle", "select", "go_to_workspace"}.contains(action)) {
+            reply(failure("action must be trigger, set, toggle, select or go_to_workspace"));
+            return;
+        }
+        const auto decision = chat->plans.gate.check("ui_act", a, a.value("plan_id").toString().trimmed());
+        if (!decision.allowed) { reply(failure(decision.reason)); return; }
+        // D-246: during a lesson the agent never completes the step for the user.
+        const QString guard = action == "go_to_workspace" ? QString() : host->lessonGuard(target);
+        if (!guard.isEmpty()) { reply(failure(guard)); return; }
+        host->act(a, [reply, target, action](QJsonObject r) {
+            if (r.contains("error")) {
+                QString why = r.value("error").toString();
+                if (why.contains("reads back")) why += ". Record this with issue_record.";
+                reply(failure(why));
+                return;
+            }
+            const QJsonValue v = r.value("value");
+            reply({r, QString("%1 %2%3").arg(action, target,
+                                              v.isUndefined() ? QString() : " = " + (v.isString() ? v.toString() : QString::fromUtf8(
+                                                  QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact)).mid(1).chopped(1))),
+                   {}, false});
+        });
     });
 }
 }

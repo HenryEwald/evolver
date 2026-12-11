@@ -5,6 +5,7 @@
 #include "shell.h"
 #include "docktitle.h"
 #include "theme.h"
+#include "assist/agentdrive.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatpanel.h"
 #include <QAction>
@@ -108,9 +109,13 @@ void buildAgentDock(Shell &shell)
     };
     action("agent.dock","Agent",[dock] { dock->show(); dock->raise(); });
     auto pauseAction=action("agent.pause","Pause agent",[&shell] { if(shell.automation) shell.automation->setPaused(!shell.automation->log().paused); });
-    auto stopAction=action("agent.stop","Stop agent job",[&shell] { if(shell.automation) shell.automation->stopJob(); });
+    auto stopAction=action("agent.stop","Stop agent job",[&shell] {
+        Assist::stopAgentRun(shell,"The user pressed Stop and stopped the plan.");   // D-258 Task 21
+        if(shell.automation) shell.automation->stopJob();
+    });
     auto revokeAction=action("agent.revoke","Revoke agent",[&shell] {
         Assist::postAutomaticSummary(shell,"Revoke");   // D-258 Task 16
+        Assist::stopAgentRun(shell,"The user revoked agent access.");
         if(shell.automation) shell.automation->revoke();
         if(shell.agentOverlay) shell.agentOverlay->clear();
     });
@@ -135,10 +140,11 @@ void buildAgentDock(Shell &shell)
         budgets[2]->setText(QString("Disk GiB\n%1 / %2").arg(log.diskGb,0,'g',4).arg(log.diskLimit));
         const auto &t=Theme::tokens(Theme::current());
         for(auto tile:budgets) tile->setStyleSheet(QString("background:%1;color:%2;border:1px solid %3;border-radius:6px").arg(t.raised.name(),t.text.name(),t.border.name()));
-        pause->setEnabled(connected); stop->setEnabled(connected && log.jobActive); revoke->setEnabled(shell.automation && shell.automation->listening());
+        pause->setEnabled(connected); const bool driving=Assist::agentRunActive(shell);
+        stop->setEnabled(connected && (log.jobActive || driving)); revoke->setEnabled(shell.automation && shell.automation->listening());
         // Disabled controls name their condition (no agent attached, no job, Automation off).
         tip(pause,connected?QString("Pause or resume the attached agent"):QString("No agent is attached"));
-        tip(stop,!connected?QString("No agent is attached"):log.jobActive?QString("Stop the agent's running job"):QString("The agent has no running job"));
+        tip(stop,!connected?QString("No agent is attached"):driving?QString("Stop the agent's plan and undo its Design changes"):log.jobActive?QString("Stop the agent's running job"):QString("The agent has no running job"));
         tip(revoke,revoke->isEnabled()?QString("Revoke agent access and stop listening"):QString("Automation is not listening (Preferences > Automation)"));
         pause->setChecked(log.paused); pause->setText(log.paused?"Resume":"Pause");
         const auto level=shell.property("assistConsent").toString();

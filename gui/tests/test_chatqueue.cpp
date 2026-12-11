@@ -25,6 +25,16 @@ UNIT_SUITE(chatQueue)
         void clear(int) override {}
         QJsonObject manual(const QString &, int) override { return {}; }
         Assist::ChatQueue *chat() override { return &queue; }
+        // D-258 Task 21: ui_act's GUI half, recorded.
+        QJsonObject lastAct;
+        QString actError, guard;
+        QString lessonGuard(const QString &) override { return guard; }
+        void act(const QJsonObject &args, std::function<void(QJsonObject)> done) override
+        {
+            lastAct = args;
+            if (!actError.isEmpty()) done({{"error", actError}});
+            else done({{"target", args.value("target")}, {"action", args.value("action")}, {"value", 3}, {"where", "Design"}, {"pointer", true}});
+        }
     } fake;
     struct NoChat : Fake {
         Assist::ChatQueue *chat() override { return nullptr; }
@@ -233,6 +243,53 @@ UNIT_SUITE(chatQueue)
                 "Only explain refuses a plan with the reason");
         q.plans.level = nullptr;
         q.plans.changed = nullptr;
+    }
+
+    // D-258 Task 21: ui_act checks its arguments, the consent gate and the
+    // lesson guard before the host operates anything.
+    {
+        auto acts = [&](const QJsonObject &args) { fake.lastAct = {}; return run(tools, "ui_act", args); };
+        u.check(!tools.find("ui_act")->readOnly && acts({{"action", "set"}}).summary.contains("target")
+                    && acts({{"target", "a"}, {"action", "press"}}).summary.contains("action must") && fake.lastAct.isEmpty(),
+                "ui_act needs a target and a known action");
+        q.plans.level = [] { return QString("ask"); };
+        const auto noPlan = acts({{"target", "design.x"}, {"action", "set"}, {"value", 3}});
+        u.check(noPlan.isError && noPlan.summary.contains("ui_plan_propose") && fake.lastAct.isEmpty(),
+                "at Ask a step without a plan is refused with how to get one");
+        QVector<Assist::PlanItem> items;
+        QString why;
+        Assist::PlanBook::parse({QJsonObject{{"text", "Set it"}, {"tool", "ui_act"},
+                                             {"args", QJsonObject{{"target", "design.x"}, {"action", "set"}}}}},
+                                &items, &why);
+        const QString pid = q.plans.propose("Drive", items, &why);
+        u.check(acts({{"target", "design.x"}, {"action", "set"}, {"value", 3}, {"plan_id", pid}}).summary.contains("not approved"),
+                "a pending plan approves nothing");
+        q.plans.decide(pid, "approved");
+        const auto ok = acts({{"target", "design.x"}, {"action", "set"}, {"value", 3}, {"plan_id", pid}});
+        u.check(!ok.isError && fake.lastAct.value("plan_id") == pid && ok.structured.value("value") == 3 && ok.summary == "set design.x = 3",
+                "an approved step reaches the host and returns the value read back");
+        u.check(acts({{"target", "design.y"}, {"action", "set"}, {"plan_id", pid}}).summary.contains("no approved step")
+                    && fake.lastAct.isEmpty(),
+                "a step the plan does not cover is refused");
+        fake.guard = "Continue belongs to you during a lesson.";
+        u.check(acts({{"target", "design.x"}, {"action", "set"}, {"plan_id", pid}}).summary == fake.guard && fake.lastAct.isEmpty(),
+                "the lesson guard refuses before anything is operated");
+        fake.guard.clear();
+        fake.actError = "design.x reads back 2, not 3";
+        u.check(acts({{"target", "design.x"}, {"action", "set"}, {"value", 3}, {"plan_id", pid}}).summary.contains("issue_record"),
+                "a read-back mismatch tells the agent to record it");
+        fake.actError.clear();
+        q.plans.level = [] { return QString("edit"); };
+        u.check(!acts({{"target", "design.z"}, {"action", "toggle"}}).isError, "at Edit a step needs no plan");
+        fake.guard = "Continue belongs to you during a lesson.";
+        u.check(!acts({{"target", "design"}, {"action", "go_to_workspace"}}).isError && acts({{"target", "design.z"}, {"action", "toggle"}}).isError,
+                "the workspace switch skips the lesson guard");
+        fake.guard.clear();
+        q.plans.level = [] { return QString("explain"); };
+        u.check(acts({{"target", "design.x"}, {"action", "set"}, {"plan_id", pid}}).summary.contains("Only explain") && fake.lastAct.isEmpty(),
+                "at Explain every step is refused with the reason");
+        q.plans.level = nullptr;
+        q.plans.endChat();
     }
 
     // Task 14: the transcript, one JSON line per message or reply part.

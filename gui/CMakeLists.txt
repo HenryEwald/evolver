@@ -510,6 +510,8 @@ target_sources(evolver-gui PRIVATE verify_agentchat.cpp)
 target_sources(evolver-gui PRIVATE assist/editorassist.cpp)
 # D-258 Task 19: Explain selection, Explain error, editor_propose, route --verify-editor-assist.
 target_sources(evolver-gui PRIVATE assist/editorexplain.cpp verify_editorassist.cpp)
+# D-258 Task 21: ui_act and the agent's ghost pointer.
+target_sources(evolver-gui PRIVATE assist/agentdrive.cpp assist/ghostpointer.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)

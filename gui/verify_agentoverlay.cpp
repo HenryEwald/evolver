@@ -31,9 +31,15 @@
 //  10. Task 20: ui_plan_propose shows a plan card in the Chat tab; Edit plan
 //      returns the user's text, Cancel cancels, Approve and watch stores the
 //      steps in the consent gate; Only explain refuses; End chat hides it.
+//  11. Task 21: ui_act switches the workspace, selects a tab and toggles the
+//      grid after the agent pointer moves there and reads the value back; it
+//      refuses an unknown tab, a wrong act, an unknown target, Ask without a
+//      plan and Only explain; the OS cursor never moves.
 #include "engine.h"
 #include "shell.h"
+#include "assist/agentdrive.h"
 #include "assist/agentoverlay.h"
+#include "assist/ghostpointer.h"
 #include "assist/assisthostimpl.h"
 #include "assist/chatqueue.h"
 #include "help/controlhelp.h"
@@ -47,6 +53,8 @@
 #include "tutorial/coach.h"
 #include "verifycapture.h"
 #include <QApplication>
+#include <QAbstractButton>
+#include <QCursor>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -154,10 +162,11 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     // Task 17 adds tutorial_state and tutorial_note; --verify-tutorial-coach checks them.
     // Task 18 adds the Editor tools; section 9 checks them. Task 19 adds
     // editor_propose; --verify-editor-assist checks it. Task 20 adds
-    // ui_plan_propose; section 10 checks it.
+    // ui_plan_propose; section 10 checks it. Task 21 adds ui_act; section 11
+    // checks it.
     check(listed == names + QStringList{"chat_wait", "chat_reply", "tutorial_state", "tutorial_note",
                                         "editor_get", "editor_outline", "editor_mark", "editor_reveal", "editor_propose",
-                                        "ui_plan_propose"},
+                                        "ui_plan_propose", "ui_act"},
           "tools/list has the assist tools: " + listed.join(", "));
 
     // 2. ui_snapshot.
@@ -559,6 +568,71 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     endButton->click();
     QTest::qWait(100);
     check(!planCard->isVisible() && !chat->plans.gate.hasPlan(plan3), "End chat hides the card and forgets the approval");
+
+    // 11. Task 21: ui_act moves the agent pointer to a control and operates it
+    // through its own path; the OS cursor never moves.
+    const QPoint cursorBefore = QCursor::pos();
+    shell.setProperty("assistConsent", "edit");
+    const QJsonObject toEvolve = call("ui_act", {{"target", "evolve"}, {"action", "go_to_workspace"}});
+    QTest::qWait(200);
+    auto *pointer = Assist::ghostPointer(shell);
+    const QRect evolveButton = overlay->resolve("workspace.evolve").rect;
+    check(!toEvolve.value("isError").toBool() && shell.workspace() == Shell::Workspace::Evolve && pointer && pointer->isVisible()
+              && pointer->parentWidget() == window && structured(toEvolve).value("value") == "evolve"
+              && (pointer->pos() - evolveButton.center()).manhattanLength() <= 2,
+          "ui_act go_to_workspace switches to Evolve with the agent pointer tip on the workspace button");
+
+    // select: the Agent dock's tabs (a QTabWidget with act select).
+    tabs->setCurrentIndex(0);
+    const QJsonObject selected = call("ui_act", {{"target", "global.agentTabs"}, {"action", "select"}, {"value", "Activity"}});
+    QTest::qWait(200);
+    const QRect tabsAt = overlay->resolve("global.agentTabs").rect;
+    check(!selected.value("isError").toBool() && tabs->tabText(tabs->currentIndex()) == "Activity"
+              && structured(selected).value("value") == "Activity" && structured(selected).value("pointer").toBool()
+              && tabsAt.contains(pointer->pos()) && pointer->pos().y() < tabsAt.top() + 40,
+          "ui_act select shows the Activity tab, reads it back, and the pointer tip is on the tab");
+    Verify::captureWindow(window, out, "agent-pointer");
+    const QJsonObject noTab = call("ui_act", {{"target", "global.agentTabs"}, {"action", "select"}, {"value", "Nowhere"}});
+    check(noTab.value("isError").toBool() && structured(noTab).value("error").toString().contains("has no tab")
+              && tabs->tabText(tabs->currentIndex()) == "Activity",
+          "a tab that does not exist is refused and nothing changes");
+    call("ui_act", {{"target", "global.agentTabs"}, {"action", "select"}, {"value", "chat"}});
+    check(tabs->currentIndex() == 0, "select matches the tab text without case");
+
+    // toggle: the viewport grid (a checkable tool button), on and back.
+    auto *grid = qobject_cast<QAbstractButton *>(overlay->resolve("evolve.hud_viewport.grid").widget.data());
+    if (grid) {
+        const bool was = grid->isChecked();
+        const QJsonObject flipped = call("ui_act", {{"target", "evolve.hud_viewport.grid"}, {"action", "toggle"}});
+        check(!flipped.value("isError").toBool() && grid->isChecked() != was && structured(flipped).value("value") == !was,
+              "ui_act toggle flips the grid button and reads the new state back");
+        const QJsonObject same = call("ui_act", {{"target", "evolve.hud_viewport.grid"}, {"action", "toggle"}, {"value", !was}});
+        check(!same.value("isError").toBool() && grid->isChecked() != was, "toggle to the state it already has changes nothing");
+        call("ui_act", {{"target", "evolve.hud_viewport.grid"}, {"action", "toggle"}, {"value", was}});
+        check(grid->isChecked() == was, "toggle with a value restores the grid");
+    } else {
+        check(false, "the viewport grid button resolves");
+    }
+
+    const QJsonObject wrongAct = call("ui_act", {{"target", "global.agentTabs"}, {"action", "trigger"}});
+    check(wrongAct.value("isError").toBool() && structured(wrongAct).value("error").toString().contains("takes act select"),
+          "an action other than the catalog act binding is refused");
+    const QJsonObject unknownTarget = call("ui_act", {{"target", "no.such.control"}, {"action", "trigger"}});
+    check(unknownTarget.value("isError").toBool() && structured(unknownTarget).value("error").toString().contains("unknown target"),
+          "an unknown target is refused");
+    const QJsonObject elsewhere = call("ui_act", {{"target", "workspace.design"}, {"action", "toggle"}, {"value", true}});
+    shell.setProperty("assistConsent", "ask");
+    const QJsonObject askNoPlan = call("ui_act", {{"target", "editor"}, {"action", "go_to_workspace"}});
+    shell.setProperty("assistConsent", "explain");
+    const QJsonObject explainRefused = call("ui_act", {{"target", "editor"}, {"action", "go_to_workspace"}});
+    shell.setProperty("assistConsent", QVariant());
+    check(!elsewhere.value("isError").toBool() && shell.workspace() == Shell::Workspace::Design,
+          "toggling the Design workspace button switches through the button itself");
+    shell.selectWorkspace(Shell::Workspace::Evolve);
+    check(askNoPlan.value("isError").toBool() && structured(askNoPlan).value("error").toString().contains("ui_plan_propose")
+              && explainRefused.value("isError").toBool() && structured(explainRefused).value("error").toString().contains("Only explain"),
+          "Ask without a plan and Only explain refuse ui_act with the reason");
+    check(QCursor::pos() == cursorBefore, "the OS cursor did not move");
 
     return finish();
 }

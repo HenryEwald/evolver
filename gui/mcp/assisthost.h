@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QStringList>
+#include <functional>
 
 namespace Assist { class ChatQueue; }
 
@@ -82,6 +83,14 @@ public:
     {
         Q_UNUSED(id);
         return {{"error", "the Editor is not available"}};
+    }
+    // D-258 Task 21: ui_act, after the tool checked the consent gate and the
+    // lesson guard (gui/assist/agentdrive.h). done gets {target, action,
+    // value?, where, pointer} or {error}, after the ghost pointer arrives.
+    virtual void act(const QJsonObject &args, std::function<void(QJsonObject)> done)
+    {
+        Q_UNUSED(args);
+        done({{"error", "operating controls needs the desktop window"}});
     }
 };
 
