@@ -326,3 +326,27 @@ copied here.
 - Workaround: rerun the route
 - Session: agent (D-258 Task 22)
 - Status: open
+
+### FIX-026: ui_act: an approved plan step with partial args approves any value for the left-out keys, without limit
+
+- Date: 2026-12-10
+- Build: build-gui/gui/bin/evolver-gui.exe from branch agent-assist 8142efd8 (D-258 Task 24 audit)
+- Kind: broken
+- Tried: read `Assist::ConsentGate::check` (gui/assist/consentgate.cpp) and the `ui_plan_propose` step schema
+- Observed: a step matches when every key in its `args` equals the call's argument; keys the step leaves out match any value, and a step with no `args` approves every `ui_act` call. An approved step can be used any number of times. The plan card shows the step's `text` and `command`, not its `args`
+- Expected: at Ask, each change runs only as the user approved it (plan section 4.4): the step should pin target, action and value, show them on the card, and be used once
+- Workaround: none; the agent guide (doc/agent/ui-assist.md) tells agents to pass full args
+- Session: agent (D-258 Task 24)
+- Status: open
+
+### FIX-027: design_edit, action_run, engine_command: the Agent may level is not enforced
+
+- Date: 2026-12-10
+- Build: build-gui/gui/bin/evolver-gui.exe from branch agent-assist 8142efd8 (D-258 Task 24 audit)
+- Kind: broken
+- Tried: `rg -n "gate.check" gui` after Task 23 set the server instructions
+- Observed: only `ui_act` calls `ConsentGate::check`. At Only explain or Ask, an attached agent can still change the design with `design_edit`, run registry actions with `action_run` and send commands with `engine_command`; only the existing attached-control consent applies
+- Expected: the server instructions say "explain" allows no change and "ask" requires an approved plan, for `ui_act`, `design_edit` and `action_run`
+- Workaround: none in the application; the instructions ask agents to respect the level
+- Session: agent (D-258 Task 24)
+- Status: open

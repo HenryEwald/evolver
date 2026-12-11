@@ -12,6 +12,7 @@ Research workflow and fluid intake are in `doc/agent/research.md` and
 The repository skill is `.claude/skills/evolver-research/SKILL.md`; `.mcp.json`
 registers the local development build. GUI attachment requires enabled Automation
 preferences and user consent; the engine remains the numerical authority.
+Record broken tools, controls and features in `planning/gui/fix-ledger.md` (or with `issue_record`); read its open entries first.
 
 ## Builds must land in `bin/`
 

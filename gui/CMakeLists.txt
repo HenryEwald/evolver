@@ -515,6 +515,10 @@ target_sources(evolver-gui PRIVATE assist/agentdrive.cpp assist/ghostpointer.cpp
 # D-258 Task 22: route --verify-agent-drive.
 target_sources(evolver-gui PRIVATE verify_agentdrive.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
+# D-258 Task 24: tools.csv, instructions and guides drift test.
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpdrift.cpp)
+set_source_files_properties(tests/test_mcpdrift.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 target_sources(evolver-gui-unit PRIVATE automationhost.cpp tests/test_mcpautomationhost.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpinteraction.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdiscovery.cpp)

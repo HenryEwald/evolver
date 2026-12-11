@@ -25,3 +25,9 @@ Call `target_evaluate` after writing evidence. Leave review and trace approval t
 the person responsible; registration, a completed solve and a generated report
 do not supply that approval. Report missing checks as NOT RUN. Never commit the
 source PDF or cropped published figures.
+
+When a tool, control or feature fails or cannot be used, call `issue_record`
+right away, then continue or stop; do not repair the application mid-study.
+Before you finish, call `session_summary` with what was done. It lists the
+entries recorded this session under "Recorded for fixing"
+([fix ledger](../../../planning/gui/fix-ledger.md)).

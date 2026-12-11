@@ -94,7 +94,7 @@ void registerIssueTools(ToolRegistry &tools, SessionManager &sessions, AssistHos
     summary.description = "Post the end-of-session summary to the user's chat: what was done, notes, and the fix ledger entries "
                           "this session recorded since the last summary. Without a GUI chat it only returns the text.";
     summary.toolset = "core";
-    auto done = prop("array", "What was done, one short item each (at most 40)");
+    auto done = prop("array", "What was done, one item each (at most 40 items of at most 500 characters)");
     done["items"] = QJsonObject{{"type", "string"}};
     summary.inputSchema = objectSchema({{"done", done}, {"notes", prop("string", "Anything else the user should know")}}, {"done"});
     summary.outputSchema = objectSchema({{"posted", prop("boolean", {})}, {"recorded", prop("array", {})}, {"text", prop("string", {})}},

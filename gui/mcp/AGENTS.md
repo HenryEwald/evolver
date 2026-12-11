@@ -29,7 +29,11 @@ checks on every path touched by a tool.
 Add a row to `gui/mcp/tools.csv`, a handler in the relevant
 `gui/mcp/tools_<set>.cpp` (after Task 12 for engine tools), input and output
 schemas, and a behaviour unit test. Identify the UI location and update the
-guide text registered in `gui/mcp/app/main.cpp`. Keep file access inside
+guide: Markdown guides live in `doc/agent/` and are listed in
+`gui/mcp/hosttools.cpp` and the `agent-guides` resource in
+`gui/CMakeLists.txt`; short text guides are the map in `hosttools.cpp`. A tool
+the server instructions should name goes in `serverInstructions()` in
+`gui/mcp/version.cpp`. Keep file access inside
 allowed roots and enforce overwrite, budget and attached-control consent.
 Use the existing ActionSpec registry rather than duplicating actions.
 
@@ -47,7 +51,22 @@ Use the existing ActionSpec registry rather than duplicating actions.
 6. Before release run `gui/mcp/python/test_mcp.py` (after Task 13) and the
    --verify-mcp-equivalence and --verify-mcp-attach routes (after Task 51).
 7. A research.json format change bumps format_version; retain reading v1.
+8. Assist toolset (D-258): `ui_act` checks the Agent may level through
+   `Assist::ConsentGate`; `editor_propose` changes text only on the user's
+   Accept. Each change is shown to the user (ghost pointer, inline diff or
+   plan card). `design_edit`, `action_run` and `engine_command` do not yet
+   check the level (FIX-027). Assist tools need an
+   attached GUI and return an error without one. A new control needs a help
+   catalog entry in `gui/help/controls.json` so `ui_snapshot`, `ui_describe`
+   and `ui_act` can resolve it.
+9. Fix ledger: when an agent finds a tool, control or feature broken or
+   unusable, it records it with `issue_record` (or by editing
+   `planning/gui/fix-ledger.md` in the repository) instead of fixing it in
+   the same session. A fix sets the entry's Status to `fixed` with the
+   commit and validation link.
 
 Catalog version is reported in serverInfo (AG-15). Adding a tool or optional
-field is minor; removing or renaming a tool or field is major. No new CI job
-or enforced parity test is required; these are documented upkeep rules.
+field is minor; removing or renaming a tool or field is major. The unit suite
+`mcpDrift` (`gui/tests/test_mcpdrift.cpp`) checks that the registered tools
+equal `tools.csv` with matching toolsets, and that every tool and guide the
+server instructions name exists. Run it after any catalog or guide change.
