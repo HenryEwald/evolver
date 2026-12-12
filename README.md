@@ -39,9 +39,9 @@ Three workspaces share one engine and one live model.
 | **Editor** | Edit `.fe` source with syntax highlighting, diagnostics, navigation and run controls. |
 | **Design** | Build a fluid configuration parametrically: sketch, extrude, revolve, place fluids, set contact angles and Bond number, mesh, solve, sweep and map regimes. Saves `.evfd` files. |
 
-![Editor workspace](.github/images/editor.png)
+![Editor workspace showing the double-bubble datafile](.github/images/editor.png)
 
-![Design workspace](.github/images/design.png)
+![Design workspace with a liquid bridge between two spheres](.github/images/design.png)
 
 Other features:
 
