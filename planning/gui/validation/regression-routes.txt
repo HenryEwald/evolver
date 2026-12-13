@@ -178,3 +178,4 @@ cad-reimport
 channel-authoring
 worker-crash
 startup-failure
+settings

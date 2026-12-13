@@ -155,7 +155,7 @@ target_sources(evolver-gui PRIVATE fluid/sketchcontroller.cpp fluid/sketchpick.c
 target_sources(evolver-gui PRIVATE fluid/sketchpalette.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sketchcontroller.cpp fluid/sketchpick.cpp fluid/sketchshapes.cpp fluid/sketchdimension.cpp fluid/sketchselect.cpp fluid/sketchannotate.cpp)
 target_sources(evolver-gui PRIVATE verify_sketch.cpp)
-target_sources(evolver-gui PRIVATE verifycapture.cpp verify_designlayout.cpp verify_visualfixes.cpp verify_designstart.cpp)
+target_sources(evolver-gui PRIVATE verifycapture.cpp verify_designlayout.cpp verify_visualfixes.cpp verify_designstart.cpp verify_settings.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvestart.cpp about.cpp verify_about.cpp)
 target_sources(evolver-gui PRIVATE verify_viewportimage.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvehistory.cpp)

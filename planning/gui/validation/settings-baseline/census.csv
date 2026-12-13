@@ -1,0 +1,69 @@
+key,scope,file,line,reader,writer,default,widget_object_name
+theme,Application,gui/shell.cpp,1478,appSettings(),appSettings(),system,preferencesMenu (Theme submenu)
+theme,Application,gui/main.cpp,355,explicit QSettings(defaultFormat),-,system,-
+appearance/motion,Application,gui/motion.cpp,93,appSettings(),appSettings(),system,Appearance dialog
+display/significantDigits,Application,gui/numberdisplay.cpp,27,appSettings(),appSettings(),DefaultDigits,numberDisplayMenu
+startup/workspace,Application,gui/shell.cpp,1461,QSettings(),QSettings(),explore,preferencesMenu (Start in submenu)
+startup/workspace,Application,gui/main.cpp,790,QSettings(),-,explore,-
+viewport/hudCollapsed,Window,gui/viewporthud.cpp,20,explicit QSettings(defaultFormat),appSettings() (line 128),false,viewport HUD
+viewport/presentation,Window,gui/viewport.cpp,51,explicit QSettings(defaultFormat) group viewport,explicit QSettings (line 1496),ViewPresentation default,presentationStyle/presentationLighting/presentationShrink
+workspace/evolve/panel,Window,gui/workspacechrome.cpp,61,appSettings(),appSettings() (line 340),empty,workspace rail
+workspace/evolve/drawer,Window,gui/workspacechrome.cpp,62,appSettings(),appSettings() (line 340),empty,workspace drawer
+workspace/evolve/rail,Window,gui/workspacechrome.cpp,65,appSettings(),appSettings() (line 744),false,workspace rail
+layout/design,Window,gui/fluid/designworkspace.cpp,1066,QSettings(),QSettings() (line 993; removed shell.cpp:910),none,Design workspace docks
+design/propertiesCollapsed,Window,gui/fluid/designworkspace.cpp,790,QSettings(),QSettings() (line 469),false,Design properties pane
+design/skipSaveWarnings,Application,gui/fluid/designpanel.cpp,1004,QSettings(),QSettings() (line 1010),false,Design save warning dialog
+ide/layout,Window,gui/ide/editorworkspace.cpp,240,QSettings(),QSettings() (line 242),none,Editor splitter
+ide/minimap,Application,gui/ide/editorworkspace.cpp,466,QSettings(),QSettings() (line 2175),true,ideSettingsMenu (Minimap)
+ide/math,Application,gui/ide/editorworkspace.cpp,211,appSettings(),appSettings() (line 2196),off,ideSettingsMenu (Math view)
+ide/recent,Application,gui/ide/editorworkspace.cpp,621,QSettings(),QSettings() (line 623),empty,Editor recent files
+ide/bookmarks/<path>,Application,gui/ide/editorworkspace.cpp,727,QSettings(),QSettings settings (line 1680),empty,Editor bookmarks
+console/history,Application,gui/console/shellconsole.cpp,85,explicit QSettings(defaultFormat),appSettings() (line 250),empty,console input
+console/autoFold,Application,gui/console/shellconsole.cpp,84,explicit QSettings(defaultFormat),appSettings() (shell.cpp:311),default per console,console menu
+console/geminiKey,Application (secret),gui/console/aihelp.cpp,18,explicit QSettings(defaultFormat),explicit QSettings (line 25; remove line 24),empty,AI help key prompt
+tutorials/presentation,Application,gui/tutorial/player.cpp,503,appSettings(),appSettings() (playercard.cpp:66/72/85),coach,tutorial panel toggle
+tutorials/reduceMotion,Application,gui/tutorial/coach.cpp,35,appSettings(),none (F5),false,-
+tutorials/progress/<lesson>,Application,gui/tutorial/player.cpp,62,explicit QSettings(defaultFormat),explicit QSettings (line 680),empty,-
+automation/allowAttach,Application,gui/automationpreferences.cpp,19,readAutomationPreferences(QSettings&),writeAutomationPreferences,false,Automation dialog
+automation/projectFolders,Application,gui/automationpreferences.cpp,19,readAutomationPreferences,writeAutomationPreferences,empty,Automation dialog
+automation/fixLedger,Application,gui/automationpreferences.cpp,20,readAutomationPreferences (also fixledger.cpp:270),writeAutomationPreferences (also main.cpp:353),empty,Automation dialog
+automation/assistConsent,Application,gui/automationpreferences.cpp,22,readAutomationPreferences (agentdock.cpp:34),writeAutomationPreferences (agentdock.cpp:39),ask,Automation dialog / agent dock
+automation/askOverwrite,Application,gui/automationpreferences.cpp,23,readAutomationPreferences,writeAutomationPreferences,true,Automation dialog
+automation/askSolve,Application,gui/automationpreferences.cpp,23,readAutomationPreferences,writeAutomationPreferences,false,Automation dialog
+automation/askNewClients,Application,gui/automationpreferences.cpp,40,-,writeAutomationPreferences (always true),true,-
+automation/askOverBudget,Application,gui/automationpreferences.cpp,40,-,writeAutomationPreferences (always true),true,-
+automation/engines,Application,gui/automationpreferences.cpp,26,readAutomationPreferences (also criticalfillpanel.cpp:51 and regimepanel.cpp:46/67 via default QSettings),writeAutomationPreferences,budget default,Automation dialog
+automation/sweepPoints,Application,gui/automationpreferences.cpp,27,readAutomationPreferences,writeAutomationPreferences,200,Automation dialog
+automation/jobHours,Application,gui/automationpreferences.cpp,28,readAutomationPreferences,writeAutomationPreferences,6,Automation dialog
+automation/diskGb,Application,gui/automationpreferences.cpp,28,readAutomationPreferences,writeAutomationPreferences,2,Automation dialog
+(all automation keys),Application,gui/automation.cpp,343,explicit QSettings(defaultFormat) (also 372; test profile uses settings.ini at 346),-,-,-
+(native snapshot),Application,gui/main.cpp,312,QSettings(NativeFormat) test-mode diff,-,-,-
+evolve.conjugate_gradient,Engine,gui/evolution.cpp,336,engine state,Shell::dispatch,model,solverConjGradBox
+evolve.ribiere,Engine,gui/evolution.cpp,338,engine state,Shell::dispatch,model,solverRibiereBox
+evolve.check_increase,Engine,gui/evolution.cpp,340,engine state,Shell::dispatch,model,solverCheckIncreaseBox
+evolve.normalize_force,Engine,gui/evolution.cpp,342,engine state,Shell::dispatch,model,solverAreaNormBox
+evolve.jiggle,Engine,gui/evolution.cpp,344,engine state,Shell::dispatch,model,solverJiggleBox
+evolve.runge_kutta,Engine,gui/evolution.cpp,346,engine state,Shell::dispatch,model,solverRungeKuttaBox
+evolve.diffusion,Engine,gui/evolution.cpp,348,engine state,Shell::dispatch,model,solverDiffusionBox
+evolve.jiggle_temperature,Engine,gui/evolution.cpp,350,engine state,Shell::dispatch,model,solverToggleGroup
+evolve.diffusion_coefficient,Engine,gui/evolution.cpp,352,engine state,Shell::dispatch,model,solverToggleGroup
+evolve.scale / optimize / scale_limit / scale_scale,Engine,gui/evolution.cpp,263,engine state,Shell::dispatch,model,solverScaleGroup / solverFixScale
+converge tolerance and limit,Engine,gui/evolution.cpp,392,widget,Shell::dispatch on Run,widget default,solverConvergeTolerance / solverConvergeLimit
+flow.<word>,Engine,gui/evolution.cpp,224,engine state,openActionForm,model,solverControl_flow.<word> / flowState_<word>
+numeric actions,Engine,gui/evolution.cpp,238,engine state,openActionForm,model,numericSettingsPanel
+display backend values,Engine,gui/display.cpp,199,engine state,Shell::dispatch,model,displayBackendValues
+clip plane,Engine,gui/display.cpp,242,engine state,Shell::dispatch,model,displayClipPlane / displayClipIndex / displayClipValue / displayClipApply
+slice plane,Engine,gui/display.cpp,255,engine state,Shell::dispatch,model,displaySliceIndex / displaySliceValue / displaySliceApply
+torus display mode,Engine,gui/display.cpp,285,engine state,Shell::dispatch,model,displayTorusMode / displayTorusApply
+transform depth,Engine,gui/display.cpp,295,engine state,Shell::dispatch,model,displayTransformDepth / displayTransformDepthApply
+transform expression,Engine,gui/display.cpp,312,engine state,Shell::dispatch,model,displayTransformExpr / displayTransformExprApply
+periodic copies,Engine,gui/display.cpp,323,engine state,Shell::dispatch,model,displayCopies
+labels,Engine,gui/display.cpp,354,engine state,Shell::dispatch,model,displayLabels / displayLabelsApply
+colours,Engine,gui/display.cpp,369,engine state,Shell::dispatch,model,displayColorSelector / displayColorAttribute / displayColorValue / displayColorApply
+edge thickness,Engine,gui/display.cpp,388,engine state,Shell::dispatch,model,displayThickness / displayThicknessApply
+curve tolerance,Engine,gui/display.cpp,397,engine state,Shell::dispatch,model,displayCurveTolerance / displayCurveToleranceApply
+viewport presentation (local),Window,gui/display.cpp,126,viewport (not saved; F3/F4),viewport,ViewPresentation default,presentationPreset / presentationStyle / presentationLighting / presentationShrink
+command file (-f),Engine startup,gui/startup.cpp,228,dialog (session only; no QSettings),engine restart,empty,startupCommandFile
+quantities (-q/-a),Engine startup,gui/startup.cpp,252,dialog (session only),engine restart,none,startupQuantities
+exit_on_error / exit_on_warning / echo / preserve_ids / parser_debug / memory_debug / error_token / lex_flag / pause,Engine startup,gui/startup.cpp,240,dialog (session only),engine restart,off,startupExitOnError / startupExitOnWarning / startupEcho / startupPreserveIds / startupParserDebug / startupMemoryDebug / startupErrorToken / startupLexFlag / startupPause
+threads (-p),Engine startup,gui/startup.cpp,285,dialog (session only),engine restart,0,startupThreads

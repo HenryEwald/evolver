@@ -1128,6 +1128,7 @@ int verifyDesignSaveFollow(Shell &, Engine &, const QString &);
 int verifyDesignLayout(Shell &,Engine &,const QString &);
 int verifyVisualFixes(Shell &,Engine &,const QString &);
 int verifyDesignStart(Shell &,Engine &,const QString &);
+int verifySettings(Shell &,Engine &,const QString &);
 int verifyEvolveStart(Shell &,Engine &,const QString &);
 int verifyEvolveDrop(Shell &,Engine &,const QString &,const QString &model);
 int verifyViewportImage(Shell &,Engine &,const QString &);

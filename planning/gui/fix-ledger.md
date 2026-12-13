@@ -230,6 +230,7 @@ copied here.
 - Workaround: none; compare the failure list against this entry
 - Session: D-258 Task 7
 - R2 disposition (2026-12-12): superseded in scope by FIX-070. The full route now exceeds the 30-minute runner timeout, and engine-exited cases fail "engine restart failed" on base and candidate. PW-view-030 passed alone on both builds. The Theme > Light cases were not reached before the timeout.
+- D-275 Task 1 re-run (2026-12-13, cc4c531a sources, `QA_PAIRWISE_FAMILIES=preferences`, off-desktop with `fe/cube.fe`): 23 cases, 22 pass. The earlier "did nothing visible" and "(submenu did not open)" Theme > Light failures no longer occur. One case still fails: `PW-preferences-008	preferences	keyboard	fluid	busy	Design	themeScheme2	yes	repaint+focus+transcript	FAIL	menu Edit did not open | FAIL path: menu Edit did not open` (keyboard path, Design workspace, busy engine). Not fixed here; the Settings window work (D-275 Phase 4) moves the Theme menu.
 - Status: open
 
 ### FIX-016: control help catalog: widget entries have no command, toolbar Step, Run and Refine shadow the ribbon entries, `evolve.hud_` matches several buttons
