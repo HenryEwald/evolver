@@ -604,8 +604,10 @@ set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 
 # D-275 settings overhaul: registry, store, bindings and the Settings window.
-target_sources(evolver-gui PRIVATE settings/settingsregistry.cpp)
-target_sources(evolver-gui-unit PRIVATE settings/settingsregistry.cpp tests/test_settingsregistry.cpp)
+qt6_wrap_cpp(EVOLVER_SETTINGS_MOC settings/settingsstore.h)
+target_sources(evolver-gui PRIVATE settings/settingsregistry.cpp settings/settingsstore.cpp ${EVOLVER_SETTINGS_MOC})
+target_sources(evolver-gui-unit PRIVATE settings/settingsregistry.cpp settings/settingsstore.cpp ${EVOLVER_SETTINGS_MOC}
+  tests/test_settingsregistry.cpp tests/test_settingsstore.cpp)
 set_source_files_properties(tests/test_settingsregistry.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 

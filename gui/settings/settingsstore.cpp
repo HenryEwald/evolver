@@ -1,0 +1,145 @@
+// gui/settings/settingsstore.cpp: D-275 settings store (plan Task 4).
+#include "settings/settingsstore.h"
+#include "appsettings.h"
+#include <QSettings>
+#include <cmath>
+
+using namespace Settings;
+
+SettingsStore::SettingsStore(QObject *parent,const QString &ini,bool verification)
+    : QObject(parent),iniPath(ini),verifying(verification)
+{
+    if(!verifying) migrate();
+}
+
+SettingsStore::~SettingsStore()=default;
+
+namespace {
+// Runs f on the store: appSettings(), or the test INI file.
+template<class F> auto withSettings(const QString &iniPath,F f)
+{
+    if(!iniPath.isEmpty()) { QSettings s(iniPath,QSettings::IniFormat);return f(s); }
+    auto s=appSettings();return f(s);
+}
+} // namespace
+
+bool SettingsStore::storedInMemory(const Spec &spec) const
+{
+    return verifying || spec.scope==Scope::Window;
+}
+
+QVariant SettingsStore::validated(const Spec &spec,const QVariant &v)
+{
+    if(!v.isValid() || v.isNull()) return {};
+    const auto text=v.toString();
+    switch(spec.type) {
+    case Type::Bool:
+        if(v.typeId()==QMetaType::Bool) return v.toBool();
+        if(text=="true" || text=="false") return text=="true";
+        return {};
+    case Type::Choice:
+        for(const auto &c : spec.choices) if(c.value==text) return text;
+        return {};
+    case Type::Int: {
+        bool ok=false;const qlonglong n=text.toLongLong(&ok);
+        if(!ok || (spec.maximum>spec.minimum && (n<spec.minimum || n>spec.maximum))) return {};
+        return n;
+    }
+    case Type::Real: {
+        bool ok=false;const double x=text.toDouble(&ok);
+        if(!ok || !std::isfinite(x) || (spec.maximum>spec.minimum && (x<spec.minimum || x>spec.maximum))) return {};
+        return x;
+    }
+    case Type::Text: case Type::Secret: case Type::Path:
+        if(v.typeId()!=QMetaType::QString && v.typeId()!=QMetaType::QByteArray) return {};
+        return text;
+    case Type::Action:
+        return {};
+    }
+    return {};
+}
+
+namespace {
+bool sameValue(const Spec &spec,const QVariant &a,const QVariant &b)
+{
+    if(spec.type==Type::Real) return a.toDouble()==b.toDouble();
+    if(spec.type==Type::Int) return a.toLongLong()==b.toLongLong();
+    if(spec.type==Type::Bool) return a.toBool()==b.toBool();
+    return a.toString()==b.toString();
+}
+} // namespace
+
+QVariant SettingsStore::value(const QString &key) const
+{
+    const auto *spec=find(key);
+    if(!spec) return {};
+    if(storedInMemory(*spec)) return memory.value(key,spec->defaultValue);
+    if(spec->scope==Scope::Engine || spec->type==Type::Action) return spec->defaultValue;
+    const auto stored=validated(*spec,withSettings(iniPath,[&](QSettings &s) { return s.value(key); }));
+    return stored.isValid()?stored:spec->defaultValue;
+}
+
+void SettingsStore::setValue(const QString &key,const QVariant &v,const QString &source)
+{
+    Q_UNUSED(source)
+    const auto *spec=find(key);
+    if(!spec || spec->scope==Scope::Engine) return;
+    const auto value=validated(*spec,v);
+    if(!value.isValid()) return;
+    const bool isDefault=spec->defaultValue.isValid() && sameValue(*spec,value,spec->defaultValue);
+    if(storedInMemory(*spec)) {
+        if(isDefault) memory.remove(key); else memory.insert(key,value);
+    } else {
+        withSettings(iniPath,[&](QSettings &s) { if(isDefault) s.remove(key); else s.setValue(key,value); s.sync(); });
+    }
+    emit changed(key,isDefault?spec->defaultValue:value);
+}
+
+bool SettingsStore::isModified(const QString &key) const
+{
+    const auto *spec=find(key);
+    if(!spec || spec->scope==Scope::Engine || spec->type==Type::Action) return false;
+    if(storedInMemory(*spec)) return memory.contains(key);
+    return withSettings(iniPath,[&](QSettings &s) { return s.contains(key); });
+}
+
+void SettingsStore::reset(const QString &key,const QString &source)
+{
+    Q_UNUSED(source)
+    const auto *spec=find(key);
+    if(!spec || !isModified(key)) return;
+    if(storedInMemory(*spec)) memory.remove(key);
+    else withSettings(iniPath,[&](QSettings &s) { s.remove(key);s.sync(); });
+    emit changed(key,spec->defaultValue);
+}
+
+void SettingsStore::setVerification(bool on)
+{
+    if(on==verifying) return;
+    verifying=on;
+    memory.clear();
+}
+
+void SettingsStore::migrate()
+{
+    withSettings(iniPath,[](QSettings &store) {
+    auto *settings=&store;
+    bool wrote=false;
+    for(const auto &spec : all()) {
+        for(const auto &legacy : spec.legacyKeys) {
+            if(!settings->contains(legacy)) continue;
+            const auto old=settings->value(legacy);
+            if(!settings->contains(spec.key)) {
+                // tutorials/reduceMotion was a Bool; only "true" carries a choice.
+                QVariant moved=old;
+                if(legacy=="tutorials/reduceMotion") moved=old.toString()=="true"?QVariant("reduced"):QVariant();
+                moved=validated(spec,moved);
+                if(moved.isValid()) settings->setValue(spec.key,moved);
+            }
+            settings->remove(legacy);
+            wrote=true;
+        }
+    }
+    if(wrote) settings->sync();
+    });
+}
