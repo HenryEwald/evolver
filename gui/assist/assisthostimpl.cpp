@@ -18,6 +18,7 @@
 #include "theme.h"
 #include "tutorial/player.h"
 #include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QAbstractSlider>
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -67,6 +68,14 @@ QString inventoryText(QWidget *widget)
     const auto text=widget->property("text").toString();
     if (qobject_cast<QAbstractButton *>(widget) || qobject_cast<QLabel *>(widget))
         return text.isEmpty() ? widget->accessibleName() : text;
+    // What the control shows: the chosen item, the typed text or the value.
+    QString shown;
+    if (auto *box=qobject_cast<QComboBox *>(widget)) shown=box->currentText();
+    else if (auto *line=qobject_cast<QLineEdit *>(widget); line && line->echoMode()==QLineEdit::Normal) shown=line->text();
+    else if (auto *spin=qobject_cast<QAbstractSpinBox *>(widget)) shown=spin->text();
+    else if (auto *view=qobject_cast<QAbstractItemView *>(widget); view && view->currentIndex().isValid())
+        shown=view->currentIndex().data().toString();
+    if (!shown.isEmpty()) return shown.size()>ValueLimit ? shown.left(ValueLimit-1)+QChar(0x2026) : shown;
     return widget->accessibleName().isEmpty() ? widget->property("placeholderText").toString() : widget->accessibleName();
 }
 
@@ -100,8 +109,12 @@ QJsonValue valueOf(QWidget *c)
     else if (auto *line = qobject_cast<QLineEdit *>(c)) { if (line->echoMode() == QLineEdit::Normal) v = line->text(); }
     else if (auto *spin = qobject_cast<QAbstractSpinBox *>(c)) v = spin->text();
     else if (auto *slider = qobject_cast<QAbstractSlider *>(c)) return slider->value();
-    else if (auto *label = qobject_cast<QLabel *>(c))
-        v = Qt::mightBeRichText(label->text()) ? QTextDocumentFragment::fromHtml(label->text()).toPlainText() : label->text();
+    else if (auto *label = qobject_cast<QLabel *>(c)) {
+        if (Qt::mightBeRichText(label->text())) v = QTextDocumentFragment::fromHtml(label->text()).toPlainText();
+        // A buddy label's & marks its mnemonic; the user sees the text without it.
+        else if (label->buddy()) v = QString(label->text()).replace("&&", QChar(0xF000)).remove('&').replace(QChar(0xF000), '&').trimmed();
+        else v = label->text();
+    }
     if (v.isString() && v.toString().size() > ValueLimit) v = v.toString().left(ValueLimit - 1) + QChar(0x2026);
     return v;
 }
@@ -131,7 +144,23 @@ public:
                 if (!v.isUndefined() && !v.isNull()) row["value"] = v;
                 controls.append(row);
             }
-        return {{"workspace", ws}, {"controls", controls}, {"truncated", truncated}};
+        QJsonObject result{{"workspace", ws}, {"controls", controls}, {"truncated", truncated}};
+        // A modal dialog or popup takes the input, but its controls are often not
+        // catalogued; name it and its buttons so the caller can operate it.
+        QWidget *open = QApplication::activePopupWidget();
+        if (!open) open = QApplication::activeModalWidget();
+        if (open && open->isVisible()) {
+            const auto roots = topLevelObjects();
+            QJsonArray buttons;
+            for (auto *b : open->findChildren<QAbstractButton *>())
+                if (b->isVisible() && buttons.size() < 20)
+                    buttons.append(QJsonObject{{"object_path", objectPath(*b, roots)}, {"text", QString(b->text()).remove('&')},
+                                               {"enabled", b->isEnabled()}});
+            result["open_window"] = QJsonObject{{"kind", open == QApplication::activePopupWidget() ? "popup" : "modal"},
+                                                {"object_path", objectPath(*open, roots)}, {"class", open->metaObject()->className()},
+                                                {"title", open->windowTitle()}, {"buttons", buttons}};
+        }
+        return result;
     }
 
     bool testMode() const override { return shell_.property("testProfile").isValid(); }
@@ -163,6 +192,7 @@ public:
                 if (!entry && action->objectName().startsWith("action_"))
                     entry=Help::findByObject(action->objectName().mid(7));
                 if (entry) row["catalog_id"]=entry->id;
+                if (action->menu()) row["submenu"]=true;
                 rows.insert(key,row);
             }
         }
@@ -351,9 +381,9 @@ public:
         return Assist::editorPropose(shell_, path, from, to, replacement, reason);
     }
     QJsonObject editorProposal(const QString &id) override { return Assist::editorProposal(shell_, id); }
-    void act(const QJsonObject &args, std::function<void(QJsonObject)> done) override
+    void act(const QJsonObject &args, std::function<void(QJsonObject)> done, std::function<bool()> current) override
     {
-        Assist::uiAct(shell_, args, std::move(done));
+        Assist::uiAct(shell_, args, std::move(done), std::move(current));
     }
 
     QJsonObject manual(const QString &query, int limit) override
@@ -419,6 +449,9 @@ private:
             const auto status = Actions::availability(*spec, shell_.publishedValues(), shell_.haveEngineState());
             if (!status.explanation.isEmpty()) return status.explanation;
         }
+        // Their tooltips name the control; the state that enables them is the run.
+        if (e.object == "stopAction") return "No engine command is running.";
+        if (e.object == "forceTerminateAction") return "Available after Stop, while the engine has not yet stopped.";
         if (!c->toolTip().isEmpty()) return QTextDocumentFragment::fromHtml(c->toolTip()).toPlainText();
         return "disabled";
     }

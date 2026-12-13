@@ -8,6 +8,7 @@ void bridge_model_reset(void);
 void bridge_error(int,const char *,int);
 int bridge_input(char *,int,const char *,const char *);
 int bridge_cancel_point(void);
+int bridge_cancelled(void);
 void bridge_geometry(void);
 void bridge_repeat(int,const void *,long);
 void bridge_close(int);

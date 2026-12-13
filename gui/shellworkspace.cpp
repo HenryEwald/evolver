@@ -19,24 +19,44 @@ ShellWorkspace::ShellWorkspace(Shell &s,Mcp::SessionManager &manager,Mcp::McpSer
     QFile executable(s.engine?s.engine->executablePath():QString());
     QCryptographicHash hash(QCryptographicHash::Sha256);
     if(executable.open(QIODevice::ReadOnly) && hash.addData(&executable)) buildHash=QString::fromLatin1(hash.result().toHex());
-    s.agentPrinted=[this](const QString &text) { if(running) output=(output+text).right(65536); };
     s.agentCommandFinished=[this](const QString &outcome) {
         if(running && completedRevision<0) {
             completedRevision=revision(); shell->agentDraining=true;
-            QTimer::singleShot(100,this,[this,outcome] { finished(outcome); });
+            QTimer::singleShot(100,this,[this,outcome,token=commandActive] {
+                if(token!=commandActive || !running) return;
+                if(!shell || !shell->engine || shell->engine->failed || shell->engine->hasExited())
+                    finished("error");
+                else finished(outcome);
+            });
         }
     };
     s.agentStateChanged=[this] {
         QPointer<ShellWorkspace> guard(this);
         emit boundaryPublished(revision());
-        if(guard && querying && !numericalQuery && shell && shell->engine->stateValues.contains("element_page"))
-            finishQuery(shell->engine->elementPage,{});
+        // E2: only the reply to this workspace's own read completes it; the
+        // window's selection reads and late replies are someone else's.
+        if(guard && querying && !numericalQuery && shell && queryRequest &&
+           shell->engine->stateRequest==queryRequest) {
+            if(shell->engine->elementPageRequest==queryRequest) finishQuery(shell->engine->elementPage,{});
+            else finishQuery({},"Element page unavailable");
+        }
     };
-    s.engine->numericalStateReceived=[this](QJsonObject state,QString error) {
+    // Shell forwards the replies of whichever engine is attached (E1); a
+    // callback installed on one Engine did not survive a restart.
+    s.agentNumericalState=[this](QJsonObject state,QString error) {
         if(querying && numericalQuery) finishQuery(state,error);
+    };
+    s.agentEngineReplaced=[this] {
+        QPointer<ShellWorkspace> guard(this);
+        if(running) { completedRevision=revision(); finished("error"); }
+        if(guard) finishQuery({},"Engine replaced");
     };
     host.beforeTool=[this](const QString &tool,const QJsonObject &a,Mcp::ToolContext ctx,std::function<void(QString)> next) {
         if(a.value("session").toString()!="gui" || tool=="engine_cancel") { next({}); return; }
+        // Reads never wait for a dialog to close: history is the session's
+        // own record, and state_get answers from the published snapshot or
+        // returns busy with the dialog named.
+        if(tool=="history_get" || (tool=="state_get" && !openDialog().isEmpty())) { next({}); return; }
         awaitAvailable(ctx,std::move(next));
     };
     watch.setInterval(20);
@@ -67,7 +87,7 @@ ShellWorkspace::~ShellWorkspace()
     }
     if(server && registered) server->beforeTool=nullptr;
     if(shell && registered) {
-        if(shell->engine) shell->engine->numericalStateReceived=nullptr;
+        shell->agentNumericalState=nullptr; shell->agentEngineReplaced=nullptr;
         shell->agentPrinted=nullptr; shell->agentCommandFinished=nullptr; shell->agentStateChanged=nullptr;
         shell->agentQueryInFlight=false;
         shell->agentDraining=false;
@@ -75,14 +95,28 @@ ShellWorkspace::~ShellWorkspace()
     }
     if(sessions && sessions->find("gui")==this) sessions->close("gui");
 }
-bool ShellWorkspace::busy() const
+bool ShellWorkspace::busy() const { return engineBusy() || !openDialog().isEmpty(); }
+bool ShellWorkspace::engineBusy() const
 {
     return !registered || !shell || !shell->engine || shell->engine->failed || shell->engine->hasExited() ||
         running || querying || shell->engine->busy() ||
         (!shell->engine->ready && shell->engine->inputContext()!="file_name") ||
-        (!shell->engine->inputContext().isEmpty() && shell->engine->inputContext()!="file_name") || shell->commandDialog ||
-        QApplication::activeModalWidget() || shell->engine->bindingPagePending() ||
-        shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
+        (!shell->engine->inputContext().isEmpty() && shell->engine->inputContext()!="file_name") ||
+        shell->engine->bindingPagePending() || shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
+}
+QString ShellWorkspace::busyReason() const
+{
+    if(engineBusy()) return {};
+    const auto dialog=openDialog();
+    return dialog.isEmpty() ? QString() : "the "+dialog+" dialog is open; state_get fields energy, area, counts and revision still answer";
+}
+QString ShellWorkspace::openDialog() const
+{
+    if(shell && shell->commandDialog) return "Design command";
+    auto *dialog=QApplication::activeModalWidget();
+    if(!dialog) return {};
+    const QString title=dialog->windowTitle().trimmed();
+    return title.isEmpty() ? QString::fromLatin1(dialog->metaObject()->className()) : title;
 }
 qint64 ShellWorkspace::revision() const { return shell && shell->engine?static_cast<qint64>(shell->engine->stateRevision):-1; }
 qint64 ShellWorkspace::generation() const { return shell && shell->engine?static_cast<qint64>(shell->engine->stateGeneration):-1; }
@@ -122,6 +156,21 @@ void ShellWorkspace::rememberCapturedView(const QJsonObject &metadata)
     if(!replaced)presentation.views.append(saved);
     v->setPresentation(presentation);
 }
+// A design applied with the window's Apply is the session's applied design
+// too, under the same guard as the window's own Solve and Results.
+QString ShellWorkspace::adoptHostApply()
+{
+    if(!shell || !shell->engine || !shell->generatedStudy || !shell->generatedStudy->errors.isEmpty()) return {};
+    const auto hash=shell->design.sha256Hex();
+    if(shell->generatedDesignHash!=hash || shell->loadedDesignHash!=hash ||
+       shell->loadedDesignGeneration!=shell->engine->stateGeneration || shell->loadedModelPath.isEmpty()) return {};
+    if(appliedGeneration!=generation() || !appliedDesign || !appliedDesign->sameDocument(shell->design)) {
+        appliedStudy=std::make_shared<Fluid::GeneratedStudy>(*shell->generatedStudy);
+        appliedDesign=shell->design;
+        appliedGeneration=generation();
+    }
+    return shell->loadedModelPath;
+}
 QString ShellWorkspace::error() const
 {
     if(!shell || !shell->engine || shell->engine->failed || shell->engine->hasExited()) return "Engine unavailable";
@@ -134,7 +183,7 @@ std::optional<QJsonArray> ShellWorkspace::commandHistory(int last) const
     const auto &records=shell->historyRecords;
     for(qsizetype i=records.size(); i>0 && result.size()<last;) {
         const auto &record=records[--i];
-        if(record.disposable || record.hidden || record.outcome=="sent") continue;
+        if(!record.attached()) continue;
         QJsonObject row{{"command",record.command.left(4096)},{"truncated",record.command.size()>4096},
             {"origin",record.origin},{"outcome",record.outcome},{"ok",record.outcome=="ok"},
             {"revision",record.revision},{"time",record.time}};
@@ -159,19 +208,20 @@ void ShellWorkspace::awaitAvailable(Mcp::ToolContext ctx,std::function<void(QStr
 void ShellWorkspace::submit(const QString &command,const QString &,std::function<void(Mcp::CommandOutcome)> done)
 {
     if(busy() || (!loading && !shell->engine->ready)) { Mcp::CommandOutcome r; r.error="busy or no model"; done(r); return; }
-    running=true; cancelPending=false; completedRevision=-1; commandDone=std::move(done); output.clear(); stderrStart=shell->engine->stderrBytes.size();
+    running=true; cancelPending=false; completedRevision=-1; commandDone=std::move(done);
+    capture=std::make_shared<CommandCapture>(); shell->engine->capture=capture;
     commandActive=std::make_shared<bool>(true); shell->agentCommandActive=commandActive;
     if(!shell->dispatch(command,"Agent ("+client+")")) finished("error");
 }
 void ShellWorkspace::finished(const QString &outcome)
 {
     if(!running) return;
-    Mcp::CommandOutcome r; r.ok=outcome=="ok"; r.outcome=outcome; r.revision=completedRevision<0?revision():completedRevision; r.stdoutText=output;
+    Mcp::CommandOutcome r; r.ok=outcome=="ok"; r.outcome=outcome; r.revision=completedRevision<0?revision():completedRevision;
     if(commandActive) *commandActive=false;
     if(shell) shell->agentDraining=false;
     if(loading && !r.ok) { loadError="Model load failed: "+outcome; failedGeneration=generation(); }
     loading=false;
-    if(shell && shell->engine) r.stderrText=QString::fromUtf8(shell->engine->stderrBytes.mid(stderrStart));
+    r.collect(*capture); capture.reset();
     running=false; cancelPending=false; auto done=std::move(commandDone); commandDone=nullptr;
     if(shell) QTimer::singleShot(0,shell.data(),[s=shell] { if(s) s->requestDisplay(); });
     if(done) done(r);
@@ -179,7 +229,8 @@ void ShellWorkspace::finished(const QString &outcome)
 void ShellWorkspace::queryState(std::function<void(QJsonObject,QString)> done)
 {
     // Already published exact decimals; no side-effecting refresh command.
-    if(busy()) done({},"busy"); else done(shell->engine->stateValues,{});
+    // An open dialog does not change them, so they stay readable.
+    if(engineBusy()) done({},"busy"); else done(shell->engine->stateValues,{});
 }
 void ShellWorkspace::queryElements(const QJsonObject &request,std::function<void(QJsonObject,QString)> done)
 {
@@ -194,6 +245,7 @@ void ShellWorkspace::queryElements(const QJsonObject &request,std::function<void
     querying=true; numericalQuery=false; shell->agentQueryInFlight=true; queryDone=std::move(done); queryClock.start();
     shell->engine->lastProtocolError.clear();
     if(!shell->engine->queryElements(request)) finishQuery({},"Engine refused element query");
+    else queryRequest=shell->engine->requestId();
 }
 void ShellWorkspace::queryNumericalDetails(std::function<void(QJsonObject,QString)> done)
 {
@@ -205,6 +257,9 @@ void ShellWorkspace::queryNumericalDetails(std::function<void(QJsonObject,QStrin
 void ShellWorkspace::finishQuery(QJsonObject page,const QString &why)
 {
     if(!querying) return;
+    // A read abandoned before its reply retires its request (E2).
+    if(!why.isEmpty() && !numericalQuery && shell && shell->engine) shell->engine->expireElementRequest(queryRequest);
+    queryRequest=0;
     querying=false; numericalQuery=false; if(shell) shell->agentQueryInFlight=false;
     if(shell) QTimer::singleShot(0,shell.data(),[s=shell] { if(s) s->pumpElementQueries(); });
     auto done=std::move(queryDone); queryDone=nullptr; if(done) done(page,why);
@@ -221,7 +276,7 @@ bool ShellWorkspace::loadModel(const QString &file,QString *error)
     if(command.isEmpty()) { *error=why; return false; }
     loadError.clear(); failedGeneration=-1; loading=true;
     submit(command,{},[](Mcp::CommandOutcome) {});
-    if(running) shell->noteModelLoaded(file,int(shell->historyRecords.size())-1);
+    if(running) shell->noteModelLoaded(file,shell->lastAppliedRow);
     return running;
 }
 std::optional<Fluid::FluidDesign> ShellWorkspace::design() const { return shell?std::optional<Fluid::FluidDesign>(shell->design):std::nullopt; }

@@ -375,6 +375,14 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
             wait([&] { return alive.isNull() || !alive->isVisible(); }, b + 2000);
             check(alive.isNull() || !alive->isVisible(), "notice leaves after its life");
         }
+        // A repeated warning replaces the shown copy instead of stacking.
+        const QString repeated = "Motion route repeated warning";
+        for (int i = 0; i < 3; ++i) shell.notify(repeated, 0, int(Feedback::Kind::Warning));
+        QApplication::processEvents();
+        int copies = 0;
+        for (auto c : shell.notices->cards()) if (c->notice().text == repeated) ++copies;
+        check(copies == 1, QString("a repeated notice shows once (%1 shown)").arg(copies));
+        for (auto c : shell.notices->cards()) c->dismiss();
     }
     // 5. Error banner.
     {

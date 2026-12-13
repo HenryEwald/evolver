@@ -2,6 +2,7 @@
 #include "seedvariants.h"
 #include "evaluator.h"
 #include "../engine.h"
+#include "../jobstate.h"
 #include <QDir>
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -39,6 +40,7 @@ struct SeedSweepRunner::Impl {
     QPointer<QThread> worker;
     int index=0,emitted=0;
     bool sent=false,forced=false,childTerminal=false;
+    Jobs::Ticket run;quint64 runToken=0;   // E4: one terminal report per start
     explicit Impl(SeedSweepRunner &owner):owner(owner) {
         timer.setInterval(20);
         QObject::connect(&timer,&QTimer::timeout,&owner,[this]{tick();});
@@ -47,8 +49,7 @@ struct SeedSweepRunner::Impl {
         timer.stop();
         if(worker)QObject::disconnect(worker.data(),nullptr,&owner,nullptr);
         if(engine) {
-            engine->printed=nullptr;engine->diagnostic=nullptr;engine->commandFinished=nullptr;
-            engine->exited=nullptr;engine->status=nullptr;engine->output=nullptr;
+            engine->detachObservers();
             engine->cancel();engine->terminateOwnedProcess("Seed sweep owner destroyed");
             engine.reset();
         }
@@ -135,8 +136,12 @@ struct SeedSweepRunner::Impl {
             engine->exited=[this,token](int) {
                 if(token==life.token&&life.active())childTerminal=true;
             };
+            engine->executionStarted=[this,token] {
+                if(token==life.token && sent) record().executionId=engine->executionId();
+            };
             engine->commandFinished=[this,token](const QString &outcome,const QString &boundary) {
                 if(token!=life.token||!sent)return;
+                record().boundary=boundary;
                 if(life.boundary(token,outcome=="ok"&&boundary=="READY_MAIN")) {
                     drainClock.start();
                     if(life.failed)record().outcome="command "+outcome+" at "+boundary;
@@ -163,19 +168,19 @@ struct SeedSweepRunner::Impl {
         const QString id=record().runId;
         record().command="{ printf \"SWEEP_BEGIN_"+id+"\\n\"; fluid_sweep(); printf \"SWEEP_END_"+id+"\\n\"; }";
         if(record().command.toUtf8().size()>190){fail("private sweep command exceeds CLI line limit");return;}
-        if(owner.historyCommand)owner.historyCommand(record().command,"Seed Sweep / "+record().seed+" / "+id);
+        if(!engine->submit(record().command)){fail("private dispatcher submit refused");return;}
         sent=true;
-        if(!engine->submit(record().command))fail("private dispatcher submit refused");
-        else if(request.testCheckpoint)request.testCheckpoint(SeedSweepState::Running);
+        record().session=engine->session;
+        record().generation=engine->stateGeneration;
+        record().requestId=engine->requestId();
+        if(owner.historyCommand)owner.historyCommand(record().command,"Seed Sweep / "+record().seed+" / "+id);
+        if(request.testCheckpoint)request.testCheckpoint(SeedSweepState::Running);
     }
     void closeSeed() {
         emitRows(true);
         if(collector)record().diagnostics+=collector->diagnostics();
         if(engine){record().stdoutBytes=engine->stdoutBytes;record().stderrBytes=engine->stderrBytes;}
-        if(engine) {
-            engine->printed=nullptr;engine->diagnostic=nullptr;engine->status=nullptr;
-            engine->commandFinished=nullptr;engine->exited=nullptr;
-        }
+        if(engine)engine->detachObservers();
         if(record().outcome.isEmpty())record().outcome=life.cancelled?"stopped":life.failed?"failed":"ok";
         const bool more=index+1<request.seeds.size();
         life.childExited(life.token,more);
@@ -189,10 +194,21 @@ struct SeedSweepRunner::Impl {
     }
     void complete() {
         timer.stop();life.phase=SeedSweepState::Finished;
-        QStringList failures;
-        for(const auto &r:evidence)if(r.outcome!="ok")failures.append(r.seed+": "+r.outcome);
+        QStringList failures;bool partial=evidence.size()<request.seeds.size()&&!life.cancelled;
+        for(const auto &r:evidence)if(r.outcome!="ok") {
+            failures.append(r.seed+": "+r.outcome);
+            // E4: a seed the user stopped is a cancellation, not a failed part.
+            if(!r.outcome.startsWith("stopped"))partial=true;
+        }
+        const auto terminal=Jobs::classify(life.cancelled,false,partial);
+        // One terminal report per start, even if a late child callback
+        // reaches this path again.
+        if(!run.settle(runToken,terminal))return;
+        const auto word=terminal==Jobs::Terminal::Done?QStringLiteral("finished"):
+            terminal==Jobs::Terminal::Cancelled?QStringLiteral("stopped"):
+            QStringLiteral("partial (finished with failed seeds)");
         const auto summary=QString("Seed sweep %1; %2/%3 seeds attempted%4")
-            .arg(life.cancelled?"stopped":"finished").arg(evidence.size()).arg(request.seeds.size())
+            .arg(word).arg(evidence.size()).arg(request.seeds.size())
             .arg(failures.isEmpty()?QString():"; "+failures.join("; "));
         if(owner.finished)owner.finished(summary);
     }
@@ -246,6 +262,7 @@ void SeedSweepRunner::start(const SeedSweepRequest &request)
         return;
     }
     impl->request.directory=QFileInfo(request.directory).absoluteFilePath();
+    impl->runToken=impl->run.begin();
     impl->life.start();impl->generate();impl->timer.start();
 }
 void SeedSweepRunner::cancel()

@@ -98,7 +98,7 @@ public:
     // D-258 Task 21: ui_act, after the tool checked the consent gate and the
     // lesson guard (gui/assist/agentdrive.h). done gets {target, action,
     // value?, where, pointer} or {error}, after the ghost pointer arrives.
-    virtual void act(const QJsonObject &args, std::function<void(QJsonObject)> done)
+    virtual void act(const QJsonObject &args, std::function<void(QJsonObject)> done, std::function<bool()> )
     {
         Q_UNUSED(args);
         done({{"error", "operating controls needs the desktop window"}});

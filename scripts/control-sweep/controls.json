@@ -1,0 +1,156 @@
+{
+  "comment": "Skip list and per-control hints for the control sweep. Each skip has a reason a reviewer can audit. 'id' matches a catalog id exactly; 'pattern' is a regular expression over the catalog id; 'text' is a regular expression over the catalog title and what text.",
+  "skip": [
+    {
+      "id": "global.exitAction",
+      "reason": "Closes the application."
+    },
+    {
+      "pattern": "(^|\\.)(quit|exit)(Action)?$",
+      "reason": "Quit or exit."
+    },
+    {
+      "id": "session.quit",
+      "reason": "Closes the loaded model, which leaves every later Evolve control without a model."
+    },
+    {
+      "id": "agent.revoke",
+      "reason": "Revokes the sweep's own MCP attachment."
+    },
+    {
+      "id": "global.agentRevoke",
+      "reason": "Revokes the sweep's own MCP attachment."
+    },
+    {
+      "id": "agent.pause",
+      "reason": "Pauses the attached agent, which blocks the sweep's own calls."
+    },
+    {
+      "id": "global.agentPause",
+      "reason": "Pauses the attached agent, which blocks the sweep's own calls."
+    },
+    {
+      "id": "agent.stop",
+      "reason": "Stops agent jobs, including the sweep's."
+    },
+    {
+      "id": "global.agentStop",
+      "reason": "Stops agent jobs, including the sweep's."
+    },
+    {
+      "id": "automation.preferences",
+      "reason": "Automation preferences can turn off attachment and cut the sweep's connection."
+    },
+    {
+      "id": "global.agentConsentExplain",
+      "reason": "Changes the agent consent level that the sweep depends on."
+    },
+    {
+      "id": "global.agentConsentAsk",
+      "reason": "Changes the agent consent level that the sweep depends on."
+    },
+    {
+      "id": "global.agentConsentEdit",
+      "reason": "Changes the agent consent level that the sweep depends on."
+    },
+    {
+      "id": "evolve.forceTerminateAction",
+      "reason": "Ends the engine process; later Evolve controls would run without a model."
+    },
+    {
+      "id": "evolve.restartEngineAction",
+      "reason": "Restarts the engine and drops the loaded model for later controls."
+    },
+    {
+      "pattern": "(^|[._])(session|external)[._]?(shell|system)$",
+      "reason": "Starts an operating-system shell or external command."
+    },
+    {
+      "pattern": "external_export\\.geomview|externalManual|external_display",
+      "reason": "Geomview transport or external manual; launches or talks to an external program."
+    },
+    {
+      "pattern": "[Mm]anual",
+      "reason": "Opens the manual, which may start the system browser."
+    },
+    {
+      "id": "global.aiKeyAction",
+      "reason": "Sets a network API key."
+    },
+    {
+      "id": "research.researchLedger",
+      "reason": "Opens a file in its system program."
+    },
+    {
+      "id": "research.ribbon_research_manifest",
+      "reason": "Opens research.json in the system editor."
+    },
+    {
+      "id": "research.researchRun",
+      "reason": "Writes to the user's clipboard."
+    },
+    {
+      "text": "clipboard|system program|system editor|default browser|web browser",
+      "reason": "Touches the user's desktop (clipboard, browser or another program)."
+    },
+    {
+      "pattern": "^global\\.tutorial",
+      "reason": "Tutorial coach controls need a running lesson; card 07 covers them."
+    }
+  ],
+  "hints": {
+    "evolve.runCount": {
+      "value": "3"
+    },
+    "evolve.consoleInput": {
+      "value": "v"
+    }
+  },
+  "comment_menu_skip": "menu_skip: regular expressions over a menu action's or uncatalogued widget's text (ampersands and a trailing ellipsis removed), case-insensitive, each with a reason.",
+  "menu_skip": [
+    {
+      "menu": "^(exit|quit|close( window| application)?)$",
+      "reason": "Closes the application or its window."
+    },
+    {
+      "menu": "\\b(restart|terminate|kill)\\b|^force |force_",
+      "reason": "Restarts or ends the engine; later controls would run without a model."
+    },
+    {
+      "menu": "preferences|automation|consent|agent settings",
+      "reason": "Can turn off attachment or change consent and cut the sweep's connection."
+    },
+    {
+      "menu": "revoke|pause agent|stop agent|disconnect",
+      "reason": "Revokes or pauses the sweep's own MCP attachment."
+    },
+    {
+      "menu": "update|download|website|online|report a bug|send feedback|github",
+      "reason": "Network access or an external browser."
+    },
+    {
+      "menu": "show in (folder|explorer)|open (containing )?folder|explorer|terminal|shell|system",
+      "reason": "Opens an operating-system program."
+    },
+    {
+      "menu": "copy|clipboard|paste",
+      "reason": "Touches the user's clipboard."
+    },
+    {
+      "menu": "manual|documentation|help contents",
+      "reason": "Opens the manual, which may start the system browser."
+    },
+    {
+      "menu": "api key|sign in|log ?in",
+      "reason": "Credentials or network."
+    },
+    {
+      "menu": "^(new|close|close all|delete|remove|clear)\b.*(model|session|checkpoint|history|ledger)",
+      "reason": "Drops the loaded model or deletes data the later controls need."
+    },
+    {
+      "menu": "^float$|undock|detach",
+      "reason": "A floating dock window could open on the user's desktop."
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 // command still leaves through Shell::dispatch; help text and AI answers are
 // printed as bracketed local notes and are never sent to the engine.
 #include "../shell.h"
+#include "../appsettings.h"
 #include "../actions.h"
 #include "../engine.h"
 #include "../numberdisplay.h"
@@ -9,6 +10,7 @@
 #include "aihelp.h"
 #include "assist.h"
 #include "consoleinput.h"
+#include "transcriptview.h"
 #include "../theme.h"
 
 #include <QCoreApplication>
@@ -74,58 +76,12 @@ bool persistentHistory()
 
 void Shell::setupConsoleAssist()
 {
-    auto *console=transcript->parentWidget();
-    auto *consoleLayout=qobject_cast<QVBoxLayout *>(console->layout());
-    auto *card=new QFrame(console);
-    consoleRunSummary=card;
-    card->setObjectName("consoleRunSummary");
-    auto *summary=new QVBoxLayout(card);
-    // The user's change request (2026-12-11): the result reads as one tight
-    // block. It hugs its lines instead of spreading them over the drawer.
-    summary->setContentsMargins(8,4,8,4);
-    summary->setSpacing(1);
-    card->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
-    consoleRunCommand=new QLabel(card);
-    consoleRunCommand->setObjectName("consoleRunCommand");
-    consoleRunValues=new QLabel(card);
-    consoleRunValues->setObjectName("consoleRunValues");
-    consoleRunOutcome=new QLabel(card);
-    consoleRunOutcome->setObjectName("consoleRunOutcome");
-    for(auto *label:{consoleRunCommand,consoleRunValues,consoleRunOutcome}) {
-        label->setWordWrap(true);
-        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        summary->addWidget(label);
-    }
-    consoleFullOutput=new QToolButton(card);
-    consoleFullOutput->setObjectName("consoleFullOutput");
-    consoleFullOutput->setAutoRaise(true);
-    consoleFullOutput->setCheckable(true);
-    consoleFullOutput->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    consoleFullOutput->setText("Full command output");
-    summary->addWidget(consoleFullOutput,0,Qt::AlignLeft);
-    connect(consoleFullOutput,&QToolButton::toggled,transcript,[this](bool open) {
-        auto *bar=transcript->verticalScrollBar();
-        const bool follow=bar->value()==bar->maximum();
-        consoleFullOutput->setArrowType(open?Qt::DownArrow:Qt::RightArrow);
-        transcript->setVisible(open);
-        transcript->parentWidget()->layout()->activate();
-        if(open && follow) bar->setValue(bar->maximum());
-    });
-    connect(transcript->document(),&QTextDocument::contentsChange,card,[this](int,int removed,int added) {
-        if((removed || added) && !consoleRunSummary->isHidden()) {
-            consoleRunSummary->hide();
-            transcript->show();
-        }
-    });
-    consoleLayout->insertWidget(consoleLayout->indexOf(transcript),card);
-    // With the transcript folded, this spacer takes the drawer's spare height
-    // below the card; while the transcript shows, its stretch takes it all.
-    consoleLayout->setStretchFactor(transcript,1);
-    consoleLayout->insertSpacerItem(consoleLayout->indexOf(transcript)+1,new QSpacerItem(0,0,QSizePolicy::Minimum,QSizePolicy::Expanding));
-    card->hide();
-
     consoleInput->vocabulary.setHelp(&helpIndex());
-    QSettings settings("SurfaceEvolver","evolver-gui");
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    // The user's change request (2026-12-11): every command is a card in the
+    // transcript itself, folded by its chevron (console/transcriptview.cpp).
+    if(auto *view=dynamic_cast<Console::TranscriptView *>(transcript))
+        view->autoFold=!persistentHistory() || settings.value("console/autoFold",true).toBool();
     if(persistentHistory()) consoleInput->setHistory(settings.value("console/history").toStringList());
     consoleInput->describe=[this](const QString &word) { return describeConsoleWord(word); };
     const QString guidance="Ctrl+Space lists matches; Tab completes; Up/Down recalls history; Ctrl+L focuses the Console. Type help console, help <topic> or help <question>.";
@@ -156,40 +112,37 @@ void Shell::setupConsoleAssist()
 
 void Shell::showConsoleRunResult(const QString &command,const QString &outcome,const QString &boundary)
 {
-    // The boundary snapshot precedes command_finished. The transcript stays
-    // intact, including its selection and the reader's scroll position.
-    if(outcome!="ok" || boundary!="READY_MAIN" || editorMode || designMode ||
-       !engine->haveState || !engine->stateValues.value("model_present").toBool() ||
-       transcript->textCursor().hasSelection())
+    // The boundary snapshot precedes command_finished. The run's card takes
+    // the published values on its header and folds its iteration lines; the
+    // text stays intact, and a reader who scrolled back or is selecting text
+    // keeps the card open.
+    auto *view=dynamic_cast<Console::TranscriptView *>(transcript);
+    if(!view || outcome!="ok" || boundary!="READY_MAIN" || editorMode || designMode ||
+       !engine->haveState || !engine->stateValues.value("model_present").toBool())
         return;
-    const auto *bar=transcript->verticalScrollBar();
-    if(bar->value()!=bar->maximum()) return;
+    const auto card=view->lastCard();
+    if(!card.isValid() || card.head.text()!="> "+command) return;
     const auto &state=engine->stateValues;
     const QString area=state.value("total_area").toString();
     const QString energy=state.value("total_energy").toString();
     const QString scale=state.value("scale").toString();
     if(area.isEmpty() || energy.isEmpty() || scale.isEmpty()) return;
-    consoleRunCommand->setText("<b>&gt; "+command.toHtmlEscaped()+"</b>");
-    consoleRunValues->setText(QString("Final area <b>%1</b> &nbsp; Energy <b>%2</b> &nbsp; Scale <b>%3</b>")
-                              .arg(NumberDisplay::format(area).toHtmlEscaped(),NumberDisplay::format(energy).toHtmlEscaped(),
-                                   NumberDisplay::format(scale).toHtmlEscaped()));
-    // Critique F2: display precision; the tooltip and exactText keep the published values.
-    consoleRunValues->setToolTip(QString("Final area %1\nEnergy %2\nScale %3").arg(area,energy,scale));
-    consoleRunValues->setProperty("exactText",QString("Final area %1  Energy %2  Scale %3").arg(area,energy,scale));
     // Critique F3: name what happened, not the engine's boundary state.
     static const QRegularExpression iterations(QStringLiteral("^\\s*(?:g|go)\\s*(\\d+)\\s*;?\\s*$"));
     const auto match=iterations.match(command);
-    QString done=QStringLiteral("Run completed");
+    QString done;
     if(match.hasMatch()) {
         const int n=match.captured(1).toInt();
-        done+=QStringLiteral(" · %1 %2").arg(n).arg(n==1?"iteration":"iterations");
+        done=QStringLiteral("%1 %2 · ").arg(n).arg(n==1?"iteration":"iterations");
     }
-    consoleRunOutcome->setToolTip("Engine at "+boundary);
-    consoleRunOutcome->setText(QStringLiteral("\u2713 ")+done);
-    consoleFullOutput->setChecked(false);
-    consoleFullOutput->setArrowType(Qt::RightArrow);
-    consoleRunSummary->show();
-    transcript->hide();
+    // Critique F2: display precision; the tooltip keeps the published values.
+    view->setSummary(card.head,done+QString("Area %1 · Energy %2 · Scale %3")
+                         .arg(NumberDisplay::format(area),NumberDisplay::format(energy),NumberDisplay::format(scale)),
+                     QString("Final area %1\nEnergy %2\nScale %3\nEngine at %4").arg(area,energy,scale,boundary));
+    auto *bar=transcript->verticalScrollBar();
+    if(transcript->textCursor().hasSelection() || bar->value()!=bar->maximum()) return;
+    view->setFolded(card,true);
+    bar->setValue(bar->maximum());
 }
 
 QString Shell::describeConsoleWord(const QString &word) const
@@ -266,7 +219,8 @@ void Shell::showConsoleTips()
         "[Console]   help <topic>     the engine's help entry, then its manual anchor and related topics",
         "[Console]   help <question>  ask the AI assistant in words, e.g. help how do I refine only long edges?",
         "[Console]   Errors and warnings the engine prints are shown in red and orange.",
-        "[Console]   right-click      the console: Scroll to end, Clear console; a History row: Run again, Copy command",
+        "[Console]   command cards    click a card's arrow or outcome to fold or open its output",
+        "[Console]   right-click      the console: Scroll to end, Clear console, Fold or Show all; a History row: Run again, Copy command",
     };
     transcript->appendPlainText(tips.join('\n')+
         (AiHelp::apiKey().isEmpty()?QString("\n[Console]   AI help needs a Gemini API key: Help > AI help key..., or GEMINI_API_KEY."):QString()));
@@ -293,7 +247,7 @@ void Shell::submitConsoleLine()
     const bool main=engine->inputContext().isEmpty();
     auto accepted=[this,&text] {
         consoleInput->remember(text);
-        if(persistentHistory()) QSettings("SurfaceEvolver","evolver-gui").setValue("console/history",consoleInput->history());
+        if(persistentHistory()) appSettings().setValue("console/history",consoleInput->history());
         input->clear();
     };
     if(main && text.simplified().compare("help console",Qt::CaseInsensitive)==0) {

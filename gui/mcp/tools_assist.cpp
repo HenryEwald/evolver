@@ -82,14 +82,18 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
     snapshot.readOnly = snapshot.idempotent = true;
     snapshot.inputSchema = objectSchema({{"limit", prop("integer", "At most this many controls (1 to 200, default 200)")}}, {});
     snapshot.outputSchema = objectSchema({{"workspace", prop("string", {})}, {"controls", prop("array", {})},
-                                          {"truncated", prop("boolean", {})}}, {"workspace", "controls", "truncated"});
+                                          {"truncated", prop("boolean", {})},
+                                          {"open_window", prop("object", "A modal dialog or popup that takes the input, with its buttons")}},
+                                         {"workspace", "controls", "truncated"});
     add(tools, snapshot, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
         const double limit = a.value("limit").toDouble(SnapshotLimit);
         if (limit < 1 || limit > SnapshotLimit) { reply(failure("limit must be 1 to 200")); return; }
         const QJsonObject r = host->snapshot(int(limit));
         const int n = r.value("controls").toArray().size();
-        reply({r, QString("%1 visible controls in %2%3").arg(n).arg(r.value("workspace").toString(),
-                                                               r.value("truncated").toBool() ? " (truncated)" : ""), {}, false});
+        const QString open = r.value("open_window").toObject().value("object_path").toString();
+        reply({r, QString("%1 visible controls in %2%3%4").arg(n).arg(r.value("workspace").toString(),
+                                                                 r.value("truncated").toBool() ? " (truncated)" : "",
+                                                                 open.isEmpty() ? QString() : "; " + open + " is open"), {}, false});
     });
 
     ToolSpec inventory;
@@ -492,11 +496,10 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
     plan.description = "Show a plan card in the user's chat with numbered steps, each with the tool you will call and its resolved "
                        "command; returns approved, edited (the user's text) or cancelled. Waits up to wait_s for the choice; "
                        "poll a pending one with plan_id alone.";
-    auto stepProp = prop("array", "1 to 20 steps: {text, tool, command?, args?}; args are the arguments ui_act or another "
-                                  "tool must match, keys left out match any value");
+    auto stepProp = prop("array", "1 to 20 steps: {text, tool, args}. Supply all arguments except plan_id. Each step runs once.");
     stepProp["items"] = objectSchema({{"text", prop("string", "What the step does, at most 300 characters")},
                                       {"tool", prop("string", "The tool you will call for it, such as ui_act")},
-                                      {"command", prop("string", "The resolved command or value, shown as code")},
+                                      {"command", prop("string", "Optional note. The approved call comes from args")},
                                       {"args", prop("object", "Arguments that call must have")}}, {"text", "tool"});
     plan.inputSchema = objectSchema({{"title", prop("string", "At most 80 characters")}, {"steps", stepProp},
                                      {"plan_id", prop("string", "Poll this earlier plan instead of proposing one")},
@@ -561,11 +564,11 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
     ToolSpec act;
     act.name = "ui_act";
     act.description = "Operate a visible control after the agent pointer moves to it: trigger, set, toggle or select as its "
-                      "catalog act says, or go_to_workspace; at Ask pass the approved plan_id. A value that reads back wrong "
-                      "is an error: record it with issue_record.";
+                      "catalog act says, go_to_workspace, or dismiss (test mode, real input: Escape to the open popup or modal); "
+                      "at Ask pass the approved plan_id. A value that reads back wrong is an error: record it with issue_record.";
     act.inputSchema = objectSchema({{"target", prop("string", "A ui_snapshot id; for go_to_workspace evolve, design or editor")},
                                     {"object_path", prop("string", "A ui_inventory path (test mode with real input)")},
-                                    {"action", enumProp({"trigger", "set", "toggle", "select", "go_to_workspace"}, {})},
+                                    {"action", enumProp({"trigger", "set", "toggle", "select", "go_to_workspace", "dismiss"}, {})},
                                     {"input", enumProp({"synthetic", "real"}, "Use Qt input events and hit testing (default synthetic)")},
                                     {"value", QJsonObject{{"description", "set: the new value; toggle: true or false (default: flip); "
                                                                           "select: an item's text; trigger: an object of the action's inputs"}}},
@@ -575,33 +578,40 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
                                      {"value", QJsonObject{{"description", "The value read back after the operation"}}},
                                      {"where", prop("string", {})}, {"pointer", prop("boolean", "The agent pointer showed the step")},
                                      {"warning", prop("string", {})}, {"warnings", prop("array", {})}, {"effect", prop("object", {})},
-                                     {"covered_by", prop("string", {})}},
+                                     {"covered_by", prop("string", {})}, {"dismissed", prop("object", {})}},
                                     {"target", "action"});
-    add(tools, act, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
+    add(tools, act, host, [host](const QJsonObject &a, ToolContext ctx, ToolReply reply) {
         auto *chat = host->chat();
         if (!chat) { reply(failure(NoGui)); return; }
         const QString id = a.value("target").toString().trimmed(), path=a.value("object_path").toString().trimmed();
         const QString target=path.isEmpty() ? id : path, action=a.value("action").toString();
-        if (id.isEmpty()==path.isEmpty()) { reply(failure("pass exactly one of target and object_path")); return; }
+        if (action == "dismiss") {
+            if (!id.isEmpty() || !path.isEmpty()) { reply(failure("dismiss takes no target or object_path")); return; }
+            if (!host->testMode() || a.value("input") != "real") { reply(failure("dismiss requires test mode and real input")); return; }
+        } else if (id.isEmpty()==path.isEmpty()) { reply(failure("pass exactly one of target and object_path")); return; }
         if (!path.isEmpty() && (!host->testMode() || a.value("input")!="real")) {
             reply(failure("object_path requires test mode and real input")); return;
         }
         if (a.contains("input") && a.value("input")!="synthetic" && a.value("input")!="real") {
             reply(failure("input must be synthetic or real")); return;
         }
-        if (!QStringList{"trigger", "set", "toggle", "select", "go_to_workspace"}.contains(action)) {
-            reply(failure("action must be trigger, set, toggle, select or go_to_workspace"));
+        if (!QStringList{"trigger", "set", "toggle", "select", "go_to_workspace", "dismiss"}.contains(action)) {
+            reply(failure("action must be trigger, set, toggle, select, go_to_workspace or dismiss"));
             return;
         }
-        const auto decision = chat->plans.gate.check("ui_act", a, a.value("plan_id").toString().trimmed());
-        if (!decision.allowed) { reply(failure(decision.reason)); return; }
+        if (!ctx.admission->reserved) {
+            const auto decision = chat->plans.gate.check("ui_act", a, a.value("plan_id").toString().trimmed());
+            if (!decision.allowed) { reply(failure(decision.reason)); return; }
+        }
         // D-246: during a lesson the agent never completes the step for the user.
-        const QString guard = action == "go_to_workspace" ? QString() : host->lessonGuard(target);
+        const QString guard = action == "go_to_workspace" || action == "dismiss" ? QString() : host->lessonGuard(target);
         if (!guard.isEmpty()) { reply(failure(guard)); return; }
         host->act(a, [reply, target, action](QJsonObject r) {
             if (r.contains("error")) {
                 QString why = r.value("error").toString();
                 if (why.contains("reads back")) why += ". Record this with issue_record.";
+                if (const auto by = r.value("blocked_by").toObject(); !by.isEmpty())
+                    why += ": " + by.value("object_path").toString() + " is open; operate it or dismiss it";
                 reply({r, why, {}, true});
                 return;
             }
@@ -610,6 +620,8 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
                                               v.isUndefined() ? QString() : " = " + (v.isString() ? v.toString() : QString::fromUtf8(
                                                   QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact)).mid(1).chopped(1))),
                    {}, false});
+        }, [ctx] {
+            return !ctx.cancelled() && (!ctx.admission->current || ctx.admission->current());
         });
     });
 }

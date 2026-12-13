@@ -1,4 +1,5 @@
 #pragma once
+#include "../commandcapture.h"
 #include "../fluid/fluiddesign.h"
 #include <QObject>
 #include <QPointer>
@@ -7,7 +8,17 @@
 #include <memory>
 namespace Fluid { struct GeneratedStudy; }
 namespace Mcp {
-struct CommandOutcome { bool ok=false; QString outcome,stdoutText,stderrText,error; qint64 revision=-1; };
+struct CommandOutcome { bool ok=false; QString outcome,stdoutText,stderrText,error; qint64 revision=-1;
+    QJsonObject captureInfo;
+    void collect(const CommandCapture &c) {
+        stdoutText=c.out.tail; stderrText=c.err.tail;
+        if(!ok && error.isEmpty() && c.completed) error=c.diagnostic;
+        captureInfo={{"attribution","best_effort"},{"execution",QString::number(c.execution)},
+            {"completed",c.completed},{"stdout_bytes",QString::number(c.out.bytes)},
+            {"stderr_bytes",QString::number(c.err.bytes)},{"stdout_truncated",c.out.truncated},
+            {"stderr_truncated",c.err.truncated}};
+    }
+};
 struct ViewCapture { QByteArray png; QJsonObject metadata; QString error; };
 class Workspace:public QObject {
     Q_OBJECT
@@ -20,6 +31,8 @@ public:
     virtual qint64 generation() const { return -1; }
     virtual QString engineBuild() const { return {}; }
     virtual QString error() const { return {}; }
+    // Why busy() holds when the cause is not the engine, such as an open dialog.
+    virtual QString busyReason() const { return {}; }
     // Workspaces that own command history supply it directly to the session.
     virtual std::optional<QJsonArray> commandHistory(int) const { return std::nullopt; }
     virtual void submit(const QString &,const QString &,std::function<void(CommandOutcome)>)=0;
@@ -28,7 +41,7 @@ public:
     void queryNumericalState(std::function<void(QJsonObject,QString)> done) {
         const auto caps=capabilities();
         if(!caps.value("state_numerical_details").toBool() || caps.value("model_loaded")==QJsonValue(false)) { queryState(std::move(done)); return; }
-        if(busy()) { done({},"busy"); return; }
+        if(busy()) { const auto why=busyReason(); done({},why.isEmpty()?QString("busy"):"busy: "+why); return; }
         QPointer<Workspace> self(this);const auto g=generation(),r=revision();
         queryNumericalDetails([self,g,r,done](QJsonObject state,QString error) {
             if(!self || self->generation()!=g || self->revision()!=r) error="Numerical state source changed or closed";
@@ -56,6 +69,10 @@ public:
     std::shared_ptr<const Fluid::GeneratedStudy> appliedStudy;
     std::optional<Fluid::FluidDesign> appliedDesign;
     qint64 appliedGeneration=-1;
+    // The loaded datafile when the host's own Apply produced the current
+    // model; it then sets the three applied fields above to match. Empty when
+    // the host has no matching Apply.
+    virtual QString adoptHostApply() { return {}; }
 signals:
     void boundaryPublished(qint64 revision);
 };

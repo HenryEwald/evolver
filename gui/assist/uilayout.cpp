@@ -2,7 +2,9 @@
 #include "assist/uiinventory.h"
 #include "theme.h"
 #include <QAbstractButton>
+#include <QAbstractScrollArea>
 #include <QCheckBox>
+#include <QDockWidget>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -57,10 +59,14 @@ QList<Label> labels(QWidget &widget)
             component=QStyle::SE_RadioButtonContents;
             ink=QPalette::WindowText; paper=QPalette::Window;
         }
-        if (auto *tool=qobject_cast<QToolButton *>(button); tool && tool->toolButtonStyle()==Qt::ToolButtonIconOnly &&
-            !tool->icon().isNull()) return {};
+        auto *tool=qobject_cast<QToolButton *>(button);
+        if (tool && tool->toolButtonStyle()==Qt::ToolButtonIconOnly && !tool->icon().isNull()) return {};
+        // Text under the icon (ribbon buttons) has the full width; only
+        // text beside the icon shares it.
+        const bool beside=!button->icon().isNull() && !(tool && (tool->toolButtonStyle()==Qt::ToolButtonTextUnderIcon ||
+                                                                  tool->toolButtonStyle()==Qt::ToolButtonTextOnly));
         const int width=button->style()->subElementRect(component,&option,button).width() -
-            (button->icon().isNull() ? 0 : button->iconSize().width()+4);
+            (beside ? button->iconSize().width()+4 : 0);
         return {{QString(button->text()).replace("&&",QChar(0xF000)).remove('&').replace(QChar(0xF000),'&'),width,ink,paper}};
     }
     if (auto *line=qobject_cast<QLineEdit *>(&widget); line && !line->text().isEmpty())
@@ -71,6 +77,19 @@ QList<Label> labels(QWidget &widget)
 QRect screenRect(const QWidget &widget)
 {
     return QRect(widget.mapToGlobal(QPoint()),widget.size());
+}
+
+// A control the user reaches without the window being too small: inside a
+// scroll area's viewport (scrolling brings it into view) or inside a dock
+// that QMainWindow parked outside the window behind another dock's tab.
+bool reachableOutside(const QWidget &widget,const QRect &windowRect)
+{
+    for (auto *parent=widget.parentWidget(); parent && !parent->isWindow(); parent=parent->parentWidget()) {
+        if (auto *area=qobject_cast<QAbstractScrollArea *>(parent->parentWidget());
+            area && area->viewport()==parent && windowRect.contains(screenRect(*parent))) return true;
+        if (qobject_cast<QDockWidget *>(parent) && !windowRect.intersects(screenRect(*parent))) return true;
+    }
+    return false;
 }
 
 }
@@ -103,8 +122,12 @@ QJsonArray layoutFindings(QWidget &root)
         }
         if (!interactiveWidget(widget)) continue;
         const auto rect=screenRect(*widget);
+        // QMainWindow parks the tab bars of docks that are not tabified
+        // outside the window; nobody can see or reach them.
+        if (qobject_cast<QTabBar *>(widget) && widget->parentWidget() && widget->parentWidget()->inherits("QMainWindow") &&
+            !windowRect.intersects(rect)) continue;
         if (rect.isEmpty()) append("zero_size",*widget);
-        else if (!windowRect.contains(rect)) append("off_window",*widget);
+        else if (!windowRect.contains(rect) && !reachableOutside(*widget,windowRect)) append("off_window",*widget);
         if (!rect.isEmpty() && widget->parentWidget()) siblings[widget->parentWidget()].append(widget);
     }
     for (const auto &group : siblings)

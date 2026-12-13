@@ -3046,6 +3046,83 @@ For isolating a region of a surface. Syntax:
    but not interactive.  
 
 <hr>
+<h2>Additional command and datafile keywords</h2>
+<a name="vertices_predicted"></a>
+<a name="edges_predicted"></a>
+<a name="facets_predicted"></a>
+<a name="bodies_predicted"></a>
+<a name="facetedges_predicted"></a>
+<a name="quantities_predicted"></a>
+<a name="method_instances_predicted"></a>
+<h3>vertices_predicted, edges_predicted, facets_predicted, bodies_predicted, facetedges_predicted, quantities_predicted, method_instances_predicted</h3>
+<p>In the datafile header, follow the keyword with a nonnegative integer estimate of the number of objects of that type. The estimate does not declare any objects.</p>
+<a name="facet_edge"></a>
+<a name="facet_edges"></a>
+<a name="facetedges"></a>
+<h3>facet_edge, facet_edges, facetedges</h3>
+<p>A facetedge records an oriented incidence of an edge with a facet. The lexer accepts all three spellings for the same element type.</p>
+<a name="centerofmass"></a>
+<h3>centerofmass</h3>
+<p>On a body declaration, requests tracking of the body center of mass.</p>
+<a name="calculate_in_3d"></a>
+<h3>calculate_in_3d</h3>
+<p>A method instance flag requesting calculation in three dimensions. Its effect depends on the method.</p>
+<a name="parameter_2"></a>
+<h3>parameter_2</h3>
+<p>Follow this method instance option with a constant giving the second method parameter.</p>
+<a name="content_rank"></a>
+<h3>content_rank</h3>
+<p>An integer on a constraint or boundary declaration that orders content contributions at intersections.</p>
+<a name="no_transform"></a>
+<h3>no_transform</h3>
+<p>An edge or facet attribute excluding the element from view transformations.</p>
+<a name="no_hessian_normal"></a>
+<h3>no_hessian_normal</h3>
+<p>A vertex attribute that exempts the vertex from the Hessian normal restriction.</p>
+<a name="on_assign_call"></a>
+<h3>on_assign_call</h3>
+<p>A parameter declaration may name a procedure to run on assignment. The procedure must take no arguments.</p>
+<a name="partner_hitting"></a>
+<h3>partner_hitting</h3>
+<p>A parametric boundary option for paired vertices that meet on that boundary. See the partner attribute of a vertex.</p>
+<a name="value_of_constraint"></a>
+<h3>value_of_constraint</h3>
+<p>An element expression followed by a constraint name or number. It evaluates the constraint function rather than testing membership.</p>
+<a name="is_constraint"></a>
+<h3>is_constraint</h3>
+<p>Query a constraint property by number, for example <tt>is_constraint[1].nonnegative</tt>. Other property names include <tt>nonpositive</tt> and <tt>fixed</tt>.</p>
+<a name="normal"></a>
+<h3>normal</h3>
+<p>The normal of a constraint at a vertex is available as <tt>vertex[1].constraint[1].normal</tt>. The indices identify the vertex and constraint.</p>
+<a name="normal_vector"></a>
+<h3>normal_vector</h3>
+<p>Reserved keyword in the command lexer. For a constraint normal use the <tt>normal</tt> array attribute on the constraint at a vertex.</p>
+<a name="mpi_local_bodies"></a>
+<h3>mpi_local_bodies</h3>
+<p>In an MPI datafile, read a body only on its assigned task.</p>
+<a name="mpi_task"></a>
+<h3>mpi_task</h3>
+<p>The MPI task associated with an element in a distributed model.</p>
+<a name="no_dump"></a>
+<h3>no_dump</h3>
+<p>Use <tt>name.no_dump on</tt> to omit a variable or array from dumps. Use <tt>off</tt> to include it again.</p>
+<a name="p_force"></a>
+<a name="p_velocity"></a>
+<h3>p_force, p_velocity</h3>
+<p>For an optimizing parameter, append <tt>.p_force</tt> or <tt>.p_velocity</tt> to its name to read the parameter force or velocity.</p>
+<a name="detorus"></a>
+<h3>detorus</h3>
+<p>Converts a periodic model to an explicit model. Save the original datafile before changing topology.</p>
+<a name="facet_crosscut"></a>
+<h3>facet_crosscut</h3>
+<p><tt>facet_crosscut(facet_id,tail_id,head_id)</tt> cuts the facet between the two specified vertices.</p>
+<a name="make_thread_lists"></a>
+<h3>make_thread_lists</h3>
+<p>Rebuilds the lists used to distribute element work among threads.</p>
+<a name="replace_load"></a>
+<h3>replace_load</h3>
+<p><tt>replace_load "filename"</tt> reads a replacement datafile. The filename must be a quoted string or string expression.</p>
+<hr>
 <a href="evolver.htm#doc top">Back to top of Surface Evolver documentation.</a>
 <a href="index.htm">Index.</a>
 </body>

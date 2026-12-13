@@ -134,3 +134,19 @@ Coordinate scripts with MathWorks' MATLAB MCP Core Server `run_matlab_file` and
 tests with `run_matlab_test_file`. If that server or required source pages are
 unavailable, record the exact missing context; do not invent formulas or results.
 Finish with `target_evaluate`, then review the evidence with the user as required.
+
+## Command output
+
+In catalog 1.52, `engine_command` and `action_run` return a `capture` object
+when execution was attempted. Check `ok`, `outcome` and `revision` first.
+Use `state_get` for numerical results. An execution-matched engine error or
+a workspace failure can explain a failed command.
+
+`capture.execution` is a decimal ID (zero if unknown). `completed` indicates
+a matching engine completion, including cancelled executions. Pipe
+`attribution` is `best_effort` or `unavailable`. During the brief drain,
+text may be missing or belong to adjacent work, especially on cancellation
+or exit. `stdout_bytes` and `stderr_bytes` count observed bytes as decimal
+strings. Each tail retains at most 65,536 UTF-16 units and returns the last
+40 lines. `stdout_truncated` and `stderr_truncated` indicate clipping.
+The headless transcript file continues recording after raw retention fills.

@@ -39,6 +39,15 @@ UNIT_SUITE(mcpActions)
     }
     const auto *scale=Actions::find("evolve.scale"); const auto scaleSchema=actionSchema(*scale);
     u.check(validateArgs(scaleSchema,{{"value",0.2}},&why) && validateArgs(scaleSchema,{{"value","1/5"}},&why) && !validateArgs(scaleSchema,{{"value",true}},&why),"Number accepts literal/expression and refuses boolean");
+    for(const auto &spec:Actions::all()) {
+        const auto values=Actions::defaults(spec);
+        QString error;
+        const auto expected=Actions::preview(spec,values,&error);
+        const auto prepared=Actions::prepare(spec,values,{},false);
+        u.check(prepared.command==expected && prepared.error==error &&
+                prepared.capability.state==Actions::availability(spec,{},false).state,
+                "preserve preview bytes and unknown capability for "+spec.id);
+    }
     QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(),true); EnginePool pool(policy,[] { return new HeadlessWorkspace; });
     SessionManager sessions(pool,policy,tmp.path()); ActionWorkspace workspace; sessions.addWorkspace(&workspace,"test");
     ToolRegistry tools; tools.setEnabledToolsets({"advanced"}); registerActionTools(tools,sessions);

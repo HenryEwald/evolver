@@ -174,6 +174,24 @@ UNIT_SUITE(refCacheImportJob)
         loop.exec();
         u.check(signals_ == 0 && !job.running(), "cancel stops the job with no result");
     }
+    // E4: a second start replaces the first; only the second reports, once.
+    {
+        ImportJob job;
+        int results = 0;
+        QStringList formats;
+        QEventLoop loop;
+        QObject::connect(&job, &ImportJob::finished, [&](const RefData &d) { ++results; formats << d.format; loop.quit(); });
+        QObject::connect(&job, &ImportJob::failed, [&](const QString &) { ++results; loop.quit(); });
+        job.start({":/cad/missing.stl", "mm", "+z"});
+        job.start({":/cad/cylinder-binary.stl", "mm", "+z"});
+        QTimer::singleShot(60000, &loop, &QEventLoop::quit);
+        loop.exec();
+        QEventLoop settle;
+        QTimer::singleShot(500, &settle, &QEventLoop::quit);
+        settle.exec();
+        u.check(results == 1 && formats.size() == 1 && !job.running(),
+                "a replaced start never reports; the current one reports exactly once (" + formats.join(',') + ")");
+    }
     // The worker honours the cancel flag itself.
     {
         QString why;

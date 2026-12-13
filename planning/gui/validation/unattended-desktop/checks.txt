@@ -1,0 +1,85 @@
+Unattended desktop test input (D-264), 2026-12-11
+
+Built evolver-gui and evolver-mcp in build-cad with Qt 6.8.3 and
+MinGW-w64 GCC 13.1.0 from the working tree on top of 4425d6eb.
+GUI SHA-256 280105a7e3a3208a712200f03b5bb9946eab0f6907c1654ad797aaa2dd29e522.
+Relay SHA-256 515066f542f247eb7bcd00ab2253305ae19de83dc8667021249f8593e2409c0d.
+
+Native GUI routes (Windows hardware OpenGL)
+
+ui-real-input 9/9 and test-mode 11/11 passed on the final build. The
+fixture dialog is application modal and off the desktop. Unattended input
+reported window_blocked for the main window behind it and acted on the
+dialog's own buttons. Covered, small-target and no-effect results were
+unchanged. The cursor, Qt active window and Windows foreground stayed in
+place. An unrelated popup closed before the input acted, as a desktop
+click outside a popup does. Raw evidence is under
+build-cad/handoff-routes-unattended-2.
+
+Scripted lean relay sessions on the intermediate build (testloop
+-Unattended -OffDesktop, input real throughout)
+
+cube-evolve passed. Revision 2 to 3, energy 6 to 5.1124931277273991,
+mesh 14/36/24 unchanged. Run count read back 3 then 10 with no command.
+Attached history listed the load and Run in order; last=1 returned Run.
+Profile build-cad/handoff-cube-evolve-unattended-a.
+
+mound-refine passed on the second attempt. Energy 5 to 4.0571327823713936
+after five iterations, refinement raised facets 24 to 84 at the same
+energy, and the final five reached 3.9024899430028932. History listed
+Run, Refine, Run in completion order. The first attempt stopped after the
+first Run with "evolve.ribbon.refine missing from snapshot"; the cause
+was not isolated.
+Profiles build-cad/handoff-mound-refine-unattended-a and -b.
+
+editor-command did not complete. Attempt a found no picker field before the
+picker handling existed. Attempt b set fileNameEdit, which read back
+"diagnostic.cmd", and the script's readback check stopped there. Attempt c set the filename, then
+the picker's Open button returned window_blocked: the filename completer
+popup was the active popup. The final build closes such a popup before
+acting. The editor card was not rerun on the final build.
+Profiles build-cad/handoff-editor-command-unattended-a, -b and -c.
+
+Unattended rerun 2026-12-11 (final build, bin/evolver-gui.exe 280105a7...c9e522,
+bin/evolver-mcp.exe 515066f5...09c0d, bin/evolver-engine.exe; testloop
+-Unattended -OffDesktop; scripted lean relay, input real throughout; first
+handshake succeeded on all runs, no retry needed). No defects fixed.
+
+cube-evolve PASS. Revision 2 to 3, energy 6 to 5.1124931277273991, mesh
+14/36/24 unchanged. Run count read back 3 then 10, no command, revision and
+History unchanged. Attached history: load then go 10 (Run, ok), last=1 returns
+Run; same with drawer open. Profile build-cad/rerun-cube-evolve-631daf96264e485293c355136010b9e0.
+
+mound-refine PASS on first attempt. Energy 4.0571327823713936 after first 5
+(rev 3, facets 24); refine rev 4, facets 84, same energy; second 5 energy
+3.9024899430028932 (rev 5, facets 84). History: Run, Refine, Run in order.
+"evolve.ribbon.refine missing from snapshot" did not recur.
+Profile build-cad/rerun-mound-refine-8c3a6ed380004d9699e1b19013ee0175.
+
+editor-command FAIL (blocked at step 1). Picker fileNameEdit set (readback
+"diagnostic.cmd"); the picker Open button now returns ok (no window_blocked),
+but the picker stays open with empty file name, the original
+editor.ribbon_editor_open ui_act call never completes, and editor_get reports
+diagnostic.cmd not open (only cube.fe). Second set+Open same. Edit, save,
+reopen, run and Console output not reached. Repeated on 5 runs.
+Candidate FIX-001 (unconfirmed, session-local) in
+build-cad/rerun-editor-command-7900338256fb468e8e6ae4d0c4480794/ledger/4b969a50122a4afeac662ce298a3e789.md
+Tester-script errors: runs 1-3 had driver faults (35 s call timeout treated as
+fatal; later an undefined variable); not product defects. Python absent, driver
+patched with node.
+
+Fix for editor-command FIX-001 (2026-12-11). Cause: the unattended real-input
+`set` on a Qt file picker's fileNameEdit typed the path but never changed the
+picker's folder or selection, so Open accepted nothing and the Open trigger
+call stayed pending. gui/assist/agentdrive.cpp now navigates the picker to the
+file's folder, waits for the directory load, then selects the file through
+QFileDialog::selectFile. Verified on build-cad/gui/bin/evolver-gui.exe:
+editor-command passed on the first Open (no second attempt), file reopened as
+"print 2", one Run, History outcome ok. Console (Evolve console tab):
+"Enter command: print 2", "2", "[execution 3 completed: ok at READY_MAIN]".
+Profile build-cad/rerun-editor-command-f12a74cf101544969c6691e88e723232.
+Route checks: --verify-ui-real-input RESULT PASS; --verify-test-mode 11/11 PASS
+(needs absolute --engine and --model paths; relative engine path failed the
+"engine ready" check on the old build too). bin/evolver-gui.exe NOT updated: it
+is locked by a running GUI (PID 34684). Not fixed: ui_inventory reports "" for
+the fileNameEdit text even when the field holds the name.

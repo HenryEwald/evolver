@@ -115,6 +115,13 @@ QString validate(const ParamSpec &,const QString &value,
 QString substitute(const ParamSpec &,const QString &value);
 // The exact command this action would send, or an empty string with `error`
 // set when some parameter is not yet valid.
+struct Preparation {
+    Status capability;
+    QString command,error;
+    QStringList required,selectionFields,promptFields;
+};
+Preparation prepare(const ActionSpec &,const QMap<QString,QString> &values,
+                    const QJsonObject &state,bool haveState,bool useLetter=false);
 QString preview(const ActionSpec &,const QMap<QString,QString> &values,QString *error);
 bool applies(const ParamSpec &,const QMap<QString,QString> &values);
 // 21at: the ordered (expected prompt, reply) plan of a hessian_menu.* form,

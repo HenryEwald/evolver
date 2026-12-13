@@ -45,7 +45,7 @@ ToolHandler interactiveGeneration(ToolHandler handler,SessionManager &sessions,c
             [owner,workspace,original,revision,generation,id,design,study,error,thread,handler,args,ctx,reply,fail,tool,changes]() mutable {
                 thread->deleteLater(); if(!owner) return;
                 owner->setProperty("mcpGenerating",qMax(0,owner->property("mcpGenerating").toInt()-1));
-                if(ctx.cancelled()) { fail("Cancelled"); return; }
+                if(ctx.cancelled() || (ctx.admission->current && !ctx.admission->current())) { fail("Cancelled"); return; }
                 if(!error->isEmpty()) { fail(*error); return; }
                 if(!id.isEmpty()) {
                     const auto current=workspace?workspace->design():std::optional<Fluid::FluidDesign>{};

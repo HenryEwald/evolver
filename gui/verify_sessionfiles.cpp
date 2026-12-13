@@ -31,6 +31,11 @@ QString normalized(QByteArray bytes)
     QString text=QString::fromUtf8(bytes).replace("\r\n","\n");
     // logfile includes the prompt in CLI sessions, but the bridge publishes it.
     text.remove(QRegularExpression("Enter command: *"));
+    // Separate processes retain different amounts of allocator storage
+    // after loading files and saving History states. Keep the memory line
+    // and compare all model counts, commands, diagnostics and solver output.
+    text.replace(QRegularExpression("^Total data memory: [0-9]+ KB, or [0-9]+ MB\\.$",
+                                    QRegularExpression::MultilineOption),"Total data memory: <process>");
     return text;
 }
 QStringList energies(const QByteArray &bytes)
@@ -142,7 +147,7 @@ int verifySessionFiles(Shell &shell,Engine &active,const QString &executable,con
             continue;
         }
         const auto before=active.stdoutBytes.size();
-        check(click("filesReadRun") && shell.historyRecords.last().command==command,QString(id)+": form dispatches exact preview through History");
+        check(click("filesReadRun") && shell.historyRecords.value(shell.lastAppliedRow).command==command,QString(id)+": form dispatches exact preview through History");
         check(typed(second,command),QString(id)+": typed command finishes in independent engine");
         const auto a=active.stateValues,b=second.stateValues;
         check(a.value("counts")==b.value("counts") && a.value("total_energy")==b.value("total_energy"),
@@ -186,7 +191,7 @@ int verifySessionFiles(Shell &shell,Engine &active,const QString &executable,con
     auto guiLog=normalized(read(temp.filePath("gui-transcript.log")));
     auto typedLog=normalized(read(temp.filePath("typed-transcript.log")));
     guiLog.replace("gui-keystrokes.log","KEYLOG"); typedLog.replace("typed-keystrokes.log","KEYLOG");
-    check(!guiLog.isEmpty() && guiLog==typedLog,"transcript log equals independent typed session (log path normalized)");
+    check(!guiLog.isEmpty() && guiLog==typedLog,"transcript log equals independent typed session (log path and process memory normalized)");
     const auto keys=read(temp.filePath("gui-keystrokes.log"));
     check(!keys.isEmpty() && keys==read(temp.filePath("typed-keystrokes.log")),"keystroke logs equal byte for byte");
     QProcess cli;

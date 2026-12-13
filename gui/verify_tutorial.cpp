@@ -14,6 +14,7 @@
 //   6. Progress resumes after the lesson is closed and reopened, and a hidden
 //      target is revealed on request.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
 #include "tutorial/lesson.h"
 #include "tutorial/player.h"
@@ -177,7 +178,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
           "the dock lists the diagnostic and offers no Start");
 
     // 4. Design-only lesson.
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     check(shell.openTutorial(":/tutorials/design-tour.json"), "the Design tour opens");
     check(label("tutorialIntro").contains("You will learn") && button("tutorialStart")->isVisible()
               && !button("tutorialResume")->isVisible(),

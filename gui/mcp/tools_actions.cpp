@@ -77,7 +77,7 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
     }; tools.add(s);
     s.name="action_run"; s.title="Run action"; s.description="Validate registry parameters and submit the shared form command."; s.readOnly=false; s.destructive=true; s.idempotent=false;
     s.inputSchema=objectSchema({{"session",prop("string","Session id")},{"id",prop("string","Action registry id")},{"params",prop("object","Typed action parameters")}}, {"session","id","params"});
-    s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},
+    s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},{"capture",commandCaptureSchema()},
         {"transcript",QJsonObject{{"type",QJsonArray{"string","null"}}}},{"revision",prop("string",{})},{"error",prop("string",{})},{"usage_recorded",prop("boolean",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});
     s.handler=[&sessions](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
         const QString id=a.value("session").toString(); auto *w=sessions.find(id);
@@ -89,8 +89,6 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
         for(auto it=args.begin();it!=args.end();++it) values[it.key()]=it.value().isString()?it.value().toString():QString::number(it.value().toDouble(),'g',17);
         for(const auto &p:action->parameters) {
             if(!Actions::applies(p,values)) continue;
-            if(p.kind==ParamSpec::SelectedElement) { reply(failure("A confirmed selection capture with generation and revision is required; ordinal-only action parameters cannot establish that capture")); return; }
-            if(!p.prompt.isEmpty()) { reply(failure("This action requires an interactive prompt workflow")); return; }
             if(p.kind==ParamSpec::FilePath && !values.value(p.id).isEmpty()) {
                 const QString path=sessions.policy.resolve(values.value(p.id),sessions.project);
                 if(p.mustExist || p.directory) { if(!sessions.policy.canRead(path,&why)) { reply(failure(why)); return; } }
@@ -101,14 +99,19 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
                 values[p.id]=path;
             }
         }
-        const QString command=Actions::preview(*action,values,&why);
-        if(command.isEmpty() || !why.isEmpty()) { reply(failure(why.isEmpty()?"Action has no console command":why)); return; }
         QPointer<SessionManager> owner(&sessions); QPointer<Workspace> workspace(w);
-        w->queryState([owner,workspace,id,action,command,ctx,reply](QJsonObject state,QString error) {
+        w->queryState([owner,workspace,id,action,values,ctx,reply](QJsonObject state,QString error) {
             if(!owner || !workspace || !error.isEmpty()) { reply(failure(error.isEmpty()?"Session closed":error)); return; }
-            const auto available=Actions::availability(*action,state,true);
+            const auto prepared=Actions::prepare(*action,values,state,true);
+            if(!prepared.selectionFields.isEmpty()) { reply(failure("A confirmed selection capture with generation and revision is required; ordinal-only action parameters cannot establish that capture")); return; }
+            if(!prepared.promptFields.isEmpty()) { reply(failure("This action requires an interactive prompt workflow")); return; }
+            const auto &command=prepared.command;
+            if(command.isEmpty() || !prepared.error.isEmpty()) {
+                reply(failure(prepared.error.isEmpty()?"Action has no console command":prepared.error)); return;
+            }
+            const auto &available=prepared.capability;
             if(!available.usable()) { reply(failure(available.explanation)); return; }
-            if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
+            if(ctx.cancelled() || (ctx.admission->current && !ctx.admission->current())) { reply(failure("Cancelled")); return; }
             runWorkspaceCommand(*owner,id,command,ctx,reply,20,"action_run");
         });
     }; tools.add(s);
@@ -147,6 +150,9 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
             QFile f(file);if(!f.open(QIODevice::WriteOnly|QIODevice::NewOnly))return false;
             if(f.write(data)!=data.size()||!f.flush()){f.close();f.remove();return false;}return true;
         };
+        if(ctx.cancelled() || (ctx.admission->current && !ctx.admission->current())) {
+            reply(failure("Capture cancelled or workspace changed")); return;
+        }
         if(!write(path,capture.png)){reply(failure("Cannot write capture PNG"));return;}
         if(!write(sidecar,metadata)){if(!overwrite)QFile::remove(path);reply(failure("Cannot write capture sidecar; capture is incomplete"));return;}
         w->rememberCapturedView(capture.metadata);

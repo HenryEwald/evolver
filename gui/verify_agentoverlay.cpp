@@ -154,7 +154,7 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     auto call = [&](const QString &name, const QJsonObject &args) {
         return rpc("tools/call", {{"name", name}, {"arguments", args}});
     };
-    auto structured = [](const QJsonObject &r) { return r.value("structuredContent").toObject(); };
+    auto structured = [](const QJsonObject &r) { return Mcp::callResultData(r); };
     rpc("initialize", {{"protocolVersion", "2025-11-25"}, {"clientInfo", QJsonObject{{"name", "overlay-route"}, {"version", "1"}}}});
     QStringList listed;
     for (const auto &t : rpc("tools/list", {}).value("tools").toArray()) listed << t.toObject().value("name").toString();
@@ -251,6 +251,15 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     bool tagged = layer && layer->notes().size() == 3;
     for (int i = 0; tagged && i < 3; ++i) tagged = layer->notes()[i].label == Help::find(three[i])->title;
     check(tagged, "each tag carries the control's catalog title");
+    bool separated=layer && layer->placements().size()==3;
+    QList<QRect> markers;
+    if(layer) for(const auto &placement:layer->placements()) {
+        const QRect box(placement.marker-QPoint(8,8),QSize(16,16));
+        separated &= layer->rect().contains(box);
+        for(const auto &other:markers) separated &= !box.intersects(other);
+        markers<<box;
+    }
+    check(separated,"number markers stay in the window and apart");
     Verify::captureWindow(window, out, "highlight-numbered");
     call("ui_highlight", {{"ids", QJsonArray{three[0]}}});
     check(layer && layer->rings().size() == 1 && layer->rings()[0].primary && layer->notes().isEmpty(),
@@ -498,7 +507,7 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     const QJsonArray planSteps{
         QJsonObject{{"text", "Open the Design workspace"}, {"tool", "ui_act"},
                     {"args", QJsonObject{{"target", "global.workspace.design"}, {"action", "go_to_workspace"}}}},
-        QJsonObject{{"text", "Run ten iterations <now>"}, {"tool", "engine_command"}, {"command", "g 10"}}};
+        QJsonObject{{"text", "Run ten iterations <now>"}, {"tool", "engine_command"}, {"command", "g 10"}, {"args",QJsonObject{{"session","gui"},{"command","g 10"}}}}};
     auto propose = [&](const QString &title) {
         return structured(call("ui_plan_propose", {{"title", title}, {"steps", planSteps}, {"wait_s", 0}}));
     };
@@ -521,7 +530,7 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(300);
     check(first.value("choice") == "pending" && first.value("pending") == true && planCard->isVisible()
               && tabs->currentWidget() == panel && planTitle->text() == "Plan: Add Vane 3"
-              && planList->text().contains("Run ten iterations &lt;now&gt;") && planList->text().contains(">g 10</code>")
+              && planList->text().contains("Run ten iterations &lt;now&gt;") && planList->text().contains("engine_command") && planList->text().contains("&quot;g 10&quot;")
               && planButton("agentPlanApprove")->isVisible() && planButton("agentPlanEdit")->isVisible()
               && planButton("agentPlanCancel")->isVisible() && !planButton("agentPlanSend")->isVisible(),
           "ui_plan_propose shows the card in the Chat tab: title, numbered steps, escaped text, the command as code and three buttons");

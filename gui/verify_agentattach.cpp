@@ -2,10 +2,12 @@
 #include "engine.h"
 #include "automation.h"
 #include "automationpreferences.h"
+#include <QComboBox>
 #include "connectdialog.h"
 #include "fluid/commanddialog.h"
 #include "fluid/templates.h"
 #include "mcp/discovery.h"
+#include "mcp/toolregistry.h"
 #include "mcp/jobs.h"
 #include "mcp/sessions.h"
 #include "mcp/headlessworkspace.h"
@@ -70,7 +72,8 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     check(shell.automation&&shell.automation->listening(),"production Preferences enable isolated private listener"+(preferencesRefusal.isEmpty()?QString():": refused: "+preferencesRefusal));if(!shell.automation)return 1;
     auto env=QProcessEnvironment::systemEnvironment();env.insert("LOCALAPPDATA",local);
     QString choice="agentConsentDeny";QProcess *consenting=nullptr;bool labelled=true;int dialogs=0;QTimer consent;consent.setInterval(20);
-    QObject::connect(&consent,&QTimer::timeout,&shell,[&]{auto dialog=shell.findChild<QDialog *>("agentConsent");if(!dialog||!dialog->isVisible())return;++dialogs;labelled&=consenting&&dialog->findChild<QLabel *>("agentConsentPid")->text()==QString::number(consenting->processId())&&dialog->findChild<QLabel *>("agentConsentClient")->text().startsWith("attach-route")&&dialog->x()<0;dialog->findChild<QPushButton *>(choice)->click();});consent.start();
+    QObject::connect(&consent,&QTimer::timeout,&shell,[&]{auto dialog=shell.findChild<QDialog *>("agentConsent");if(!dialog||!dialog->isVisible())return;++dialogs;labelled&=consenting&&dialog->findChild<QLabel *>("agentConsentPid")->text()==QString::number(consenting->processId())&&dialog->findChild<QLabel *>("agentConsentClient")->text().startsWith("attach-route")&&dialog->x()<0;if(auto *level=dialog->findChild<QComboBox *>("agentConsentLevel")) level->setCurrentIndex(level->findData("edit"));
+        dialog->findChild<QPushButton *>(choice)->click();});consent.start();
     ScriptClient denied(directory+"/denied.jsonl");consenting=&denied.process;const auto history=shell.historyRecords.size();const auto document=shell.design.serialize();
     denied.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route-denied"},env);denied.send("tools/call",{{"name","engine_command"},{"arguments",QJsonObject{{"session","gui"},{"command","print 999"}}}});
     check(wait([&]{return denied.process.state()==QProcess::NotRunning;})&&denied.process.exitCode()!=0&&shell.historyRecords.size()==history&&shell.design.serialize()==document,"Deny refuses scripted relay before any model command");
@@ -124,7 +127,9 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
           matches(desktop[1],"go 10","Run"),"relay sees desktop Load and Run in order, with origin and outcome");
     check(desktop.size()==2 && recent(attached,"gui",1)==QJsonArray{desktop[1]} &&
           recent(attached,"gui",0)==QJsonArray{},"attached history honors last=1 and last=0");
-    auto result=attached.tool("engine_command",{{"session","gui"},{"command","print 41"}});check(!result["isError"].toBool()&&wait([&]{return !shell.historyRecords.isEmpty()&&shell.historyRecords.last().origin.contains("Agent (attach-route)");}),"stdio command uses shared History Agent origin");
+    auto result=attached.tool("engine_command",{{"session","gui"},{"command","print 41"}});
+    check(Mcp::callResultData(result)["capture"].toObject()["attribution"]=="best_effort","attached pipe attribution is explicit");
+    check(!result["isError"].toBool()&&wait([&]{return !shell.historyRecords.isEmpty()&&shell.historyRecords.last().origin=="Agent (attach-route)" && shell.historyRecords.last().kind==CommandHistory::Kind::Agent && shell.historyRecords.last().boundary=="READY_MAIN";}),"stdio command uses shared History Agent origin");
     const auto afterAgent=recent(attached,"gui",2).toArray();
     check(desktop.size()==2 && afterAgent.size()==2 && afterAgent[0]==desktop[1] &&
           matches(afterAgent[1],"print 41","Agent (attach-route)"),"attached command occupies one history row");
@@ -133,16 +138,16 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     const auto numericalCache=engine.stateValues;const auto numericalRevision=engine.stateRevision;
     const auto numericalHistory=shell.historyRecords.size();
     const auto numerical=attached.tool("state_get",{{"session","gui"},{"precision","full"}});
-    check(!numerical["isError"].toBool()&&numerical["structuredContent"].toObject()["detail_profile"]==QJsonValue("numerical"),"attached stdio state_get uses the explicit numerical query profile");
+    check(!numerical["isError"].toBool()&&Mcp::callResultData(numerical)["detail_profile"]==QJsonValue("numerical"),"attached stdio state_get uses the explicit numerical query profile");
     check(engine.stateValues==numericalCache&&engine.stateRevision==numericalRevision&&shell.historyRecords.size()==numericalHistory,"numerical reply preserves ordinary GUI state cache, revision and History");
     check(!engine.stateValues.contains("detail_profile")&&engine.stateValues.contains("display")&&engine.stateValues.contains("symbols"),"ordinary GUI display and source metadata remain available after numerical read");
-    const auto numericalEvents=engine.records.size();bool repeatedReads=true;
-    for(int i=0;i<25;++i){const auto reply=attached.tool("state_get",{{"session","gui"},{"precision","full"}});repeatedReads&=!reply["isError"].toBool()&&reply["structuredContent"].toObject()["detail_profile"]==QJsonValue("numerical");}
-    check(repeatedReads&&engine.records.size()==numericalEvents,"repeated numerical reads do not accumulate in ordinary GUI event retention");
+    const auto numericalEvents=engine.recordNumber;bool repeatedReads=true;
+    for(int i=0;i<25;++i){const auto reply=attached.tool("state_get",{{"session","gui"},{"precision","full"}});repeatedReads&=!reply["isError"].toBool()&&Mcp::callResultData(reply)["detail_profile"]==QJsonValue("numerical");}
+    check(repeatedReads&&engine.recordNumber==numericalEvents,"repeated numerical reads do not accumulate in ordinary GUI event retention");
     const auto captureHistory=shell.historyRecords.size();const auto captureDesign=shell.design.serialize();
     const auto captureRevision=engine.stateRevision;const auto captureGeneration=engine.stateGeneration;
     QJsonObject captureArgs{{"session","gui"},{"path",project+"/front.png"},{"saved_view","MCP front"},{"return_image",true}};
-    result=attached.tool("viewport_capture",captureArgs);const auto captureMeta=result["structuredContent"].toObject()["view"].toObject();
+    result=attached.tool("viewport_capture",captureArgs);const auto captureMeta=Mcp::callResultData(result)["view"].toObject();
     QImage captured(project+"/front.png");const auto captureSidecar=QJsonDocument::fromJson(bytes(project+"/front.png.json")).object();
     bool imageBlock=false;for(auto v:result["content"].toArray())if(v.toObject()["type"]==QJsonValue("image"))imageBlock=true;
     check(!result["isError"].toBool()&&!captured.isNull()&&captured.width()<=1024&&captured.height()<=1024&&imageBlock,"actual attached MCP returns bounded native PNG and requested image block");
@@ -150,7 +155,7 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     bool named=false;for(const auto &v:shell.viewport->presentation.views)if(v.name=="MCP front")named=true;
     check(named&&captureSidecar["matrix"].toArray().size()==shell.viewport->camera.view.size(),"capture saves actual named viewport matrix");
     const auto preserved=bytes(project+"/front.png");result=attached.tool("viewport_capture",captureArgs);
-    check(result["isError"].toBool()&&result["structuredContent"].toObject()["needs_confirmation"].toBool()&&bytes(project+"/front.png")==preserved,"capture refuses unapproved overwrite and preserves PNG");
+    check(result["isError"].toBool()&&Mcp::callResultData(result)["needs_confirmation"].toBool()&&bytes(project+"/front.png")==preserved,"capture refuses unapproved overwrite and preserves PNG");
     auto refused=captureArgs;refused["path"]=QDir(project).filePath("../outside.png");result=attached.tool("viewport_capture",refused);
     check(result["isError"].toBool()&&!QFile::exists(QDir(project).filePath("../outside.png")),"attached capture enforces output roots");
     check(engine.stateRevision==captureRevision&&engine.stateGeneration==captureGeneration&&shell.design.serialize()==captureDesign&&shell.historyRecords.size()==captureHistory,"display capture does not issue model commands or change engine/design state");
@@ -163,12 +168,49 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     result=attached.tool("design_edit",{{"session","gui"},{"what","Attach verification parameter"},{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","attach_probe"},{"value","7"},{"runtime",false}}}}});
     check(!result["isError"].toBool()&&shell.designUndo.index()==undo+1,"stdio design edit creates one Undo entry");shell.designUndo.undo();check(shell.design.serialize()==before,"Undo restores exact Design bytes");
     auto dock=shell.findChild<QDockWidget *>("agentDock");if(dock){dock->show();dock->raise();}auto pause=dock?dock->findChild<QPushButton *>("agentPause"):nullptr;if(pause)pause->click();const int queued=attached.send("tools/call",{{"name","session_list"},{"arguments",QJsonObject{}}});QTest::qWait(300);check(pause&&!attached.has(queued),"production Pause queues an actual stdio tool call");if(pause)pause->click();check(attached.receive(queued)["result"].toObject().contains("structuredContent"),"Resume releases the queued stdio call");
+    if(pause && dock) {
+        pause->click();
+        const auto historySize=shell.historyRecords.size();
+        const int calls=shell.automation?shell.automation->log().activeCalls:0;
+        const int delayed=attached.send("tools/call",{{"name","engine_command"},
+            {"arguments",QJsonObject{{"session","gui"},{"command","print 9876"}}}});
+        auto *cancel=dock->findChild<QPushButton *>("agentStop");
+        // Stop may already be enabled; wait until the relayed call is held here.
+        const bool ready=wait([&]{return shell.automation && shell.automation->log().activeCalls>calls && cancel && cancel->isEnabled();});
+        if(ready) cancel->click();
+        const auto stopped=attached.receive(delayed,3000);
+        pause->click();
+        QTest::qWait(100);
+        log<<"queued stop ready "<<ready<<" reply "<<QJsonDocument(stopped).toJson(QJsonDocument::Compact).left(400).constData()
+           <<" history "<<historySize<<"->"<<shell.historyRecords.size()<<'\n';
+        check(ready && stopped["result"].toObject()["isError"].toBool() && shell.historyRecords.size()==historySize,
+              "Stop cancels a queued change before Resume without dispatch");
+    }
     shell.runDesignAction("design.create_0");check(shell.commandDialog!=nullptr,"production command dialog opens");
-    if(shell.commandDialog){QElapsedTimer busy;busy.start();const auto refusal=attached.tool("engine_command",{{"session","gui"},{"command","print 42"}});check(busy.elapsed()>=29000&&refusal["isError"].toBool()&&refusal["structuredContent"].toObject()["error"].toString().contains("busy"),"stdio call waits for command dialog then returns busy");shell.commandDialog->reject();QTest::qWait(100);}
-    ScriptClient headless(directory+"/headless.jsonl");headless.start({"--mode","headless","--engine",engine.executablePath(),"--project",project,"--root",research},env);check(headless.initialize(),"independent headless MCP process initializes");const auto opened=headless.tool("session_open",{{"model",cube}});const auto headlessId=opened["structuredContent"].toObject()["session"].toString();check(!headlessId.isEmpty(),"budget-counted headless session opens");
+    if(shell.commandDialog){
+        const auto revision=engine.stateRevision;
+        QElapsedTimer quick;quick.start();const auto snapshot=attached.tool("state_get",{{"session","gui"},{"fields",QJsonArray{"energy","counts"}}});const auto recentRead=attached.tool("history_get",{{"session","gui"},{"last",1}});const auto detail=attached.tool("state_get",{{"session","gui"}});const auto detailData=Mcp::callResultData(detail);
+        const auto cancel=attached.tool("engine_cancel",{{"session","gui"}});
+        log<<"dialog state, history, detail and cancel elapsed ms "<<quick.elapsed()<<'\n';
+        for(const auto &reply:{snapshot,recentRead,detail})
+            if(reply["isError"].toBool()) log<<"dialog read error "<<QJsonDocument(Mcp::callResultData(reply)).toJson(QJsonDocument::Compact).left(300).constData()<<'\n';
+        check(!cancel.isEmpty() && !cancel["isError"].toBool() && revision==engine.stateRevision,
+              "cancel remains available without advancing the engine");
+        check(quick.elapsed()<2000&&!snapshot["isError"].toBool()&&!recentRead["isError"].toBool()&&(!detail["isError"].toBool()||(detailData["error"]=="busy"&&detailData["reason"].toString().contains("dialog"))),"engine reads answer or return busy within 2 s while a Design command dialog is open");}
+    if(shell.commandDialog){QElapsedTimer busy;busy.start();const auto refusal=attached.tool("engine_command",{{"session","gui"},{"command","print 42"}});check(busy.elapsed()>=29000&&refusal["isError"].toBool()&&Mcp::callResultData(refusal)["error"].toString().contains("busy"),"stdio call waits for command dialog then returns busy");shell.commandDialog->reject();QTest::qWait(100);
+        const auto read=attached.tool("state_get",{{"session","gui"}});
+        check(!read.isEmpty() && !read["isError"].toBool(),"state reads resume after dialog close");
+    }
+    ScriptClient headless(directory+"/headless.jsonl");headless.start({"--mode","headless","--engine",engine.executablePath(),"--project",project,"--root",research},env);check(headless.initialize(),"independent headless MCP process initializes");const auto opened=headless.tool("session_open",{{"model",cube}});const auto headlessId=Mcp::callResultData(opened)["session"].toString();check(!headlessId.isEmpty(),"budget-counted headless session opens");
     check(recent(headless,headlessId,5)==QJsonArray{},"headless open starts with empty MCP history");
     const auto printed=headless.tool("engine_command",{{"session",headlessId},{"command","print 42"}});
     const auto headlessRows=recent(headless,headlessId,5).toArray();
+    const auto pipeEvidence=[](const QJsonObject &reply) {
+        const auto c=Mcp::callResultData(reply)["capture"].toObject();
+        return c["completed"].toBool() && c["attribution"]=="best_effort" &&
+            c["execution"].toString().toULongLong()>0;
+    };
+    check(pipeEvidence(printed),"headless command reports best-effort pipe evidence");
     const auto headlessRow=headlessRows.isEmpty()?QJsonObject{}:headlessRows[0].toObject();
     check(printed.contains("structuredContent") && !printed["isError"].toBool() && headlessRows.size()==1 &&
           headlessRow["command"]=="print 42" && headlessRow["outcome"]=="ok" && headlessRow["ok"].toBool() &&
@@ -178,9 +220,10 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     check(Fluid::templateLibrary().size()==17,"equivalence covers all 17 templates");QJsonArray comparisons;int matched=0;
     for(const auto &name:cases){const bool isTemplate=name.startsWith("template:");const auto stem=name.section(':',1);const auto folder=project+"/paired/"+QFileInfo(stem).completeBaseName();QDir().mkpath(folder);
         result=attached.tool(isTemplate?"design_new":"design_open",isTemplate?QJsonObject{{"session","gui"},{"template",stem}}:QJsonObject{{"session","gui"},{"path",research+"/designs/"+stem}});
-        const auto input=folder+"/input.fe";bool ok=!result["isError"].toBool();result=attached.tool("design_save",{{"session","gui"},{"path",input}});ok&=!result["isError"].toBool();
-        result=headless.tool("design_open",{{"session",headlessId},{"path",input}});ok&=!result["isError"].toBool();
-        result=attached.tool("design_generate",{{"session","gui"},{"path",folder+"/attached.fe"}});ok&=!result["isError"].toBool();result=headless.tool("design_generate",{{"session",headlessId},{"path",folder+"/headless.fe"}});ok&=!result["isError"].toBool();
+        auto passed=[&](const char *step){if(result["isError"].toBool())log<<name<<' '<<step<<" error "<<QJsonDocument(Mcp::callResultData(result)).toJson(QJsonDocument::Compact).left(300).constData()<<'\n';return !result["isError"].toBool();};
+        const auto input=folder+"/input.fe";bool ok=passed("open");result=attached.tool("design_save",{{"session","gui"},{"path",input}});ok&=passed("attached save");
+        result=headless.tool("design_open",{{"session",headlessId},{"path",input}});ok&=passed("headless open");
+        result=attached.tool("design_generate",{{"session","gui"},{"path",folder+"/attached.fe"}});ok&=passed("attached generate");result=headless.tool("design_generate",{{"session",headlessId},{"path",folder+"/headless.fe"}});ok&=passed("headless generate");
         const auto a=bytes(folder+"/attached.fe"),b=bytes(folder+"/headless.fe");const bool equal=ok&&!a.isEmpty()&&a==b;matched+=equal;check(equal,"exact generated bytes "+name);int offset=0;while(offset<a.size()&&offset<b.size()&&a[offset]==b[offset])++offset;
         comparisons.append(QJsonObject{{"case",name},{"equal",equal},{"same_input_header",a.split('\n').value(0)==b.split('\n').value(0)},{"attached_sha256",hash(a)},{"headless_sha256",hash(b)},{"first_difference",offset},{"tool_ok",ok}});
     }
@@ -189,7 +232,7 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     // Use a real private solve, with a deliberately long schedule so Stop is exercised.
     result=attached.tool("design_edit",{{"session","gui"},{"what","Long cancellation verification schedule"},{"ops",QJsonArray{QJsonObject{{"op","set_study"},{"refinements",1},{"iterations",1000000},{"tolerance","1e-30"}}}}});
     result=attached.tool("design_apply",{{"session","gui"}});check(!result["isError"].toBool(),"attached design Apply validates and loads through shared dispatcher");
-    result=attached.tool("design_solve",{{"session","gui"},{"schedule","fluid_solve"}});const auto job=result["structuredContent"].toObject()["id"].toString();
+    result=attached.tool("design_solve",{{"session","gui"},{"schedule","fluid_solve"}});const auto job=Mcp::callResultData(result)["id"].toString();
     auto stop=dock?dock->findChild<QPushButton *>("agentStop"):nullptr;qint64 workerPid=0;
     const bool running=wait([&]{
         for(const auto &entry:shell.automation->sessions().listJson()) {

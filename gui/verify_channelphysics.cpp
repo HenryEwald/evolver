@@ -82,7 +82,7 @@ int verifyChannelPhysics(Shell &shell,Engine &active,const QString &directory)
     auto check=[&](bool ok,const QString &what){log<<(ok?"PASS ":"FAIL ")<<what<<'\n';log.flush();passed&=ok;return ok;};
     // As in verify_fluidgg, archive consumed evidence before releasing the
     // bounded desktop journal; exhaustive vertex paging can exceed its 4 MiB.
-    auto drain=[&]{const auto bytes=active.records.join('\n').toUtf8()+"\n";const bool ok=records.write(bytes)==bytes.size()&&records.flush();if(ok)active.releaseEventRecords();return check(ok,"engine event evidence archived");};
+    auto drain=[&]{const auto bytes=active.records.join('\n').toUtf8()+"\n";const bool ok=active.traceComplete()&&records.write(bytes)==bytes.size()&&records.flush();if(ok)active.releaseEventRecords();return check(ok,"engine event evidence archived");};
     auto save=[&](const QString &path,const QByteArray &bytes){QFile f(out.filePath(path));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
     auto wait=[](auto condition,int limit=30000){QElapsedTimer t;t.start();while(!condition()&&t.elapsed()<limit)QTest::qWait(20);return condition();};
     auto settle=[&](int limit=30000){return wait([&]{return active.ready&&!active.busy()&&active.inputContext().isEmpty();},limit)&&(QTest::qWait(120),active.ready&&!active.busy());};

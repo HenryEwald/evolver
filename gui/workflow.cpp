@@ -7,6 +7,9 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "modelhistory.h"
+#include "appsettings.h"
+#include "testwritepolicy.h"
 #include "refreshprobe.h"
 #include "numberdisplay.h"
 #include "tutorial/player.h"
@@ -64,11 +67,18 @@
 
 namespace {
 const int recentLimit=8;
-QSettings workflowSettings() { return QSettings("SurfaceEvolver","evolver-gui"); }
+QSettings workflowSettings() { return appSettings(); }
 // A viewport camera commit: view_matrix assignments sent from the Camera origin.
 bool isCameraCommit(const QString &command,const QString &origin)
 {
     return origin=="Camera" && command.startsWith("view_matrix[");
+}
+
+// D-269: Model History's own dump of a state it cannot replay. Like a camera
+// commit it is bookkeeping, not modelling: the record stays, the row is hidden.
+bool isHistoryState(const QString &command,const QString &origin)
+{
+    return origin=="History state" && command.startsWith("dump ");
 }
 
 QString droppedDatafile(const QMimeData *mime)
@@ -211,6 +221,57 @@ public:
         p->restore();
     }
 };
+
+QListWidget *makeHistoryList(std::function<void(const QString &)> replay,
+                             std::function<bool()> ready,
+                             std::function<void(QMenu *,QListWidgetItem *)> restore)
+{
+    auto *list=new QListWidget;
+    list->setObjectName("historyList");
+    list->setAccessibleName("Command history");
+    list->setAlternatingRowColors(true);
+    list->setItemDelegate(new HistoryDelegate(list));
+    list->setMouseTracking(true);
+    list->setToolTip("Recent commands with outcome and elapsed time. Save a workspace for the full record.");
+    // V13: several rows can be chosen for the Program dock's history import.
+    list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    // Double-clicking replays the recorded command through the same dispatcher.
+    QObject::connect(list,&QListWidget::itemDoubleClicked,list,[replay](QListWidgetItem *item) {
+        const auto command=item->data(Qt::UserRole).toString();
+        if(!command.isEmpty()) replay(command);
+    });
+    // Right-click: the double-click replay, and copying the exact commands.
+    list->setContextMenuPolicy(Qt::CustomContextMenu);
+    QObject::connect(list,&QWidget::customContextMenuRequested,list,[list,replay,ready,restore](const QPoint &at) {
+        QStringList commands;
+        for(int row=0;row<list->count();++row)
+            if(list->item(row)->isSelected())
+                commands<<list->item(row)->data(Qt::UserRole).toString();
+        if(commands.isEmpty())
+            if(auto *item=list->itemAt(at)) commands<<item->data(Qt::UserRole).toString();
+        commands.removeAll(QString());
+        auto *menu=new QMenu(list);
+        menu->setObjectName("historyContextMenu");
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        restore(menu,list->itemAt(at));
+        auto *again=menu->addAction("&Run again",list,[replay,command=commands.value(0)] {
+            if(!command.isEmpty()) replay(command);
+        });
+        again->setObjectName("historyRunAgain");
+        again->setEnabled(commands.size()==1 && ready());
+        again->setToolTip("Sends this command again, as a double-click does");
+        auto *copy=menu->addAction(commands.size()>1?"&Copy commands":"&Copy command",list,[commands] {
+            QGuiApplication::clipboard()->setText(commands.join("\n"));
+        });
+        copy->setObjectName("historyCopy");
+        copy->setEnabled(!commands.isEmpty());
+        menu->popup(list->viewport()->mapToGlobal(at));
+    });
+    // QA-022: the list scrolls, so a short window (911x512 at 150%) may give
+    // it less than a scroll area's default minimum height.
+    list->setMinimumHeight(list->fontMetrics().lineSpacing()+2*list->frameWidth()+4);
+    return list;
+}
 }
 
 void Shell::buildWorkflow()
@@ -264,6 +325,7 @@ void Shell::buildWorkflow()
     bar->addAction(saveAction);
     bar->addSeparator();
 
+    modelHistory=new ModelHistory(*this,bar);
     auto stepAction=bar->addAction("Step");
     stepAction->setObjectName("stepAction");
     // Phase 22: the core workflow without the mouse.
@@ -330,53 +392,13 @@ void Shell::buildWorkflow()
     modelActions={openAction,saveAction,stepAction,runAction,refineAction,
                   recentMenu->menuAction()};
 
-    historyList=new QListWidget;
-    historyList->setObjectName("historyList");
-    historyList->setAccessibleName("Command history");
-    historyList->setAlternatingRowColors(true);
-    historyList->setItemDelegate(new HistoryDelegate(historyList));
-    historyList->setMouseTracking(true);
-    historyList->setToolTip("Every command this session sent to the engine, with its outcome and elapsed time");
-    // V13: several rows can be chosen for the Program dock's history import.
-    historyList->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    // Double-clicking replays the recorded command through the same dispatcher.
-    connect(historyList,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item) {
-        const auto command=item->data(Qt::UserRole).toString();
-        if(!command.isEmpty()) dispatch(command,"History");
-    });
-    // Right-click: the double-click replay, and copying the exact commands.
-    historyList->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(historyList,&QWidget::customContextMenuRequested,this,[this](const QPoint &at) {
-        QStringList commands;
-        for(int row=0;row<historyList->count();++row)
-            if(historyList->item(row)->isSelected())
-                commands<<historyList->item(row)->data(Qt::UserRole).toString();
-        if(commands.isEmpty())
-            if(auto *item=historyList->itemAt(at)) commands<<item->data(Qt::UserRole).toString();
-        commands.removeAll(QString());
-        auto *menu=new QMenu(historyList);
-        menu->setObjectName("historyContextMenu");
-        menu->setAttribute(Qt::WA_DeleteOnClose);
-        auto *again=menu->addAction("&Run again",this,[this,command=commands.value(0)] {
-            if(!command.isEmpty()) dispatch(command,"History");
-        });
-        again->setObjectName("historyRunAgain");
-        again->setEnabled(commands.size()==1 && engine && engine->ready && !engine->busy() &&
-                          engine->inputContext().isEmpty());
-        again->setToolTip("Sends this command again, as a double-click does");
-        auto *copy=menu->addAction(commands.size()>1?"&Copy commands":"&Copy command",this,[commands] {
-            QGuiApplication::clipboard()->setText(commands.join("\n"));
-        });
-        copy->setObjectName("historyCopy");
-        copy->setEnabled(!commands.isEmpty());
-        menu->popup(historyList->viewport()->mapToGlobal(at));
-    });
-    // QA-022: the list scrolls, so a short window (911x512 at 150%) may give
-    // it less than a scroll area's default minimum height.
-    historyList->setMinimumHeight(historyList->fontMetrics().lineSpacing()+2*historyList->frameWidth()+4);
+    historyControls.list=makeHistoryList(
+        [this](const QString &command) { dispatch(command,"History"); },
+        [this] { return engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty(); },
+        [this](QMenu *menu,QListWidgetItem *item) { modelHistory->addRestore(menu,item); });
     historyDock=new QDockWidget("History",this);
     historyDock->setObjectName("history");
-    historyDock->setWidget(historyList);
+    historyDock->setWidget(historyControls.list);
     addDockWidget(Qt::BottomDockWidgetArea,historyDock);
     tabifyDockWidget(consoleDock,historyDock);
     consoleDock->raise();
@@ -493,7 +515,23 @@ QString Shell::modelOriginText() const
 
 bool Shell::dispatch(const QString &command,const QString &origin)
 {
+    using CommandHistory::Kind;
+    const auto kind=isCameraCommit(command,origin)?Kind::Camera:
+        isHistoryState(command,origin)?Kind::SavedState:
+        origin=="Console"?Kind::Console:origin.startsWith("Menu: ")?Kind::Menu:
+        origin.startsWith("Form: ")?Kind::Form:origin.startsWith("Agent (")?Kind::Agent:
+        origin=="editor" || origin=="Editor Apply" || origin=="Program: Run"?Kind::Editor:Kind::Action;
+    return dispatchInput(command,origin,kind);
+}
+
+bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHistory::Kind kind)
+{
+    const bool system=kind==CommandHistory::Kind::Display;
     if(!engine) return false;
+    if(modelHistory && modelHistory->locked() && engine->inputContext().isEmpty()) {
+        notify("Wait for model history to finish or press Stop.",4000);
+        return false;
+    }
     if(agentDraining) {
         transcript->appendPlainText("["+origin+" not sent: waiting for the agent command's output drain]");
         return false;
@@ -502,23 +540,30 @@ bool Shell::dispatch(const QString &command,const QString &origin)
     outputTap=nullptr;
     REFRESH_PROBE("Shell::dispatch");
     RefreshProbe::add("Shell::dispatch from "+origin.left(40));   // which caller sent it (an idle window should show none)
-    if(!engine->submit(command)) {
+    const auto context=engine->inputContext();
+    if(!engine->submit(command,[&] {
+        recordHistory(command,origin,kind,context);
+    })) {
         transcript->appendPlainText("["+origin+" not sent: the engine is busy, "
             "waiting for a prompt answer, or unavailable | "+command+"]");
         return false;
+    }
+    if(system) {
+        transcript->appendPlainText("> "+command);
+        return true;
     }
     // A camera commit is up to sixteen view_matrix assignments on every drag
     // release, which flooded the console and History while navigating. It is
     // navigation, not modelling: the console shows nothing and the History
     // row is hidden. The record stays, so exported scripts keep the exact
     // text (D-031).
-    if(!isCameraCommit(command,origin))
+    if(!isCameraCommit(command,origin) && !isHistoryState(command,origin))
         transcript->appendPlainText("> "+command+"\n");
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
     lastErrorDiagnostic.clear();
-    recordHistory(command,origin);
+    if(modelHistory) modelHistory->beforeCommand();
     if(tutorial) tutorial->commandSent(origin,command);
     updateWorkflow();
     return true;
@@ -757,7 +802,7 @@ bool Shell::openModel(const QString &path,const QString &origin,bool share)
              "startup file-name prompt]");
     if(sent) {
         noteRecent(absolute);
-        noteModelLoaded(absolute,int(historyRecords.size())-1,share);
+        noteModelLoaded(absolute,lastAppliedRow,share);
     }
     return sent;
 }
@@ -963,9 +1008,11 @@ bool Shell::eventFilter(QObject *object,QEvent *event)
 
 void Shell::noteModelLoaded(const QString &path,int record,bool share)
 {
+    if(modelHistory) modelHistory->newModel();
     sharedDesignDiscard.clear();
     shareDatafileLoad=share && QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0;
     ghostCandidatePath=path;ghostCandidateGeneration=engine?engine->stateGeneration+1:0;
+    checkpointOrigin.clear();
     loadedModelPath=path.isEmpty()?QString():QFileInfo(path).absoluteFilePath();
     treeNamePending=true; treeNamePath=loadedModelPath;
     treeNameFromState=engine && engine->haveState;
@@ -1005,6 +1052,10 @@ bool Shell::saveSnapshot(const QString &path)
     // A runtime snapshot is the engine's own `dump`: a datafile of the live
     // surface, distinct from saving source and from a viewport screenshot.
     QString problem;
+    if(TestWritePolicy::writeRefused(absolute,&problem)) {
+        transcript->appendPlainText("[Save snapshot refused: "+problem+"]");
+        return false;
+    }
     const auto command=Actions::preview(*Actions::find("file.dump"),
                                         {{"path",absolute}},&problem);
     if(command.isEmpty()) {
@@ -1041,14 +1092,16 @@ void Shell::pumpStop()
     if(engine->stopPending()) { stopRequest=false; return; }
     if(engine->cancel()) {
         stopRequest=false;
-        if(historyList) {
+        if(!historyPending.isEmpty()) historyRecords[historyPending.first()].stopRequested=true;
+        if(historyControls.list) {
             const auto timestamp=QDateTime::currentDateTime().toString("HH:mm:ss");
             auto item=new QListWidgetItem(timestamp+"  [Stop]  (cancel request)  - sent");
             item->setData(historyKindRole,"stop");
             item->setData(historyTimeRole,timestamp);
             item->setToolTip("Cooperative cancellation of the running execution");
-            historyList->addItem(item);
-            historyList->scrollToBottom();
+            historyControls.list->addItem(item);
+            trimHistory();
+            historyControls.list->scrollToBottom();
         }
         return;
     }
@@ -1100,6 +1153,7 @@ void Shell::refreshDesignStatus()
 void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
+    if(modelHistory) modelHistory->refresh();
     REFRESH_PROBE("Shell::updateWorkflow");
     // D-260: transitions first, immediate and in their original order. Each
     // is idempotent, so a repeated notification for the same boundary does
@@ -1123,19 +1177,17 @@ void Shell::updateWorkflow()
     // An engine that died takes the session with it. The recovery record is
     // already unclean on disk, so what is offered here is the choice, never an
     // automatic restore of something the user may not want.
-    if(engine && (engine->failed || engine->finished) && !crashNoted && recoveryScanned) {
+    if(engine && !exitConfirmed && (engine->failed || engine->finished) &&
+       !crashNoted && recoveryScanned) {
         crashNoted=true;
         recoveryPending=true;
-        recoveryRecord=QJsonObject();
-        QString newest;
-        for(const auto &entry : listCheckpoints()) if(entry.valid) newest=entry.manifestPath;
-        recoveryRecord.insert("newest_valid_checkpoint",newest);
-        recoveryRecord.insert("model_path",loadedModelPath);
-        recoveryRecord.insert("origin_model",checkpointOriginModel());
+        recoveryClaim.clear();
+        recoverySource.clear();
+        recoveryRecord=currentRecovery();
+        const auto newest=recoveryRecord.value("newest_valid_checkpoint").toString();
         recoveryNote="The engine process stopped. Nothing has been restored. "+
-            (newest.isEmpty()?QString("There is no valid checkpoint to restore."):
-                "The newest valid checkpoint is "+
-                    QDir::toNativeSeparators(newest)+".")+
+            recoveryRecord.value("description").toString()+
+            (newest.isEmpty()?QString(" Choose a checkpoint manually."):QString())+
             " Restarting the engine and restoring a checkpoint reloads a "
             "surface; it does not undo anything this session wrote.";
         transcript->appendPlainText("["+recoveryNote+"]");
@@ -1241,6 +1293,11 @@ void Shell::presentWorkflow()
             if(countsLabel) countsLabel->setText("V/E/F -");
         }
         refreshDesignStatus();
+        if(ghostGeneratePending && engine && engine->ready && !engine->busy()) {
+            ghostGeneratePending=false;
+            QTimer::singleShot(0,this,[this] { refreshDesignGhosts(); });
+        }
+        refreshFluidResultsButtons();
         refreshFeedback();   // D-252: busy line, Stop label, skeleton rows
     }
     // Files: once per changed input set; a hidden dock waits for exposure.
@@ -1324,44 +1381,104 @@ void Shell::scheduleWorkflowWake()
     if(stopRequest || !promptPlan.isEmpty() || !pendingWorkspace.isEmpty() ||
        checkpointPending || restorePending || (programRunner && programRunner->running()) ||
        (live && !engine->haveState) || (engine && !recoveryScanned)) soon(100);
-    if(autosaveEnabled && live && engine->haveState && autosaveLast.isValid() &&
-       engine->stateRevision>autosaveRevision) {
-        const qint64 due=autosaveLast.msecsTo(QDateTime::currentDateTimeUtc());
-        soon(qMax<qint64>(100,qint64(qMax(1,autosaveIntervalSeconds))*1000-due+20));
-    }
+    const auto due=autosaveDelay();
+    if(due>=0) soon(qMax<qint64>(100,due+20));
     if(checkpointDock && checkpointDock->isVisible()) soon(500);
     if(delay<0) { workflowWake->stop(); return; }
     if(!workflowWake->isActive() || workflowWake->remainingTime()>delay) workflowWake->start(int(qMin<qint64>(delay,INT_MAX)));
 }
 
-void Shell::recordHistory(const QString &command,const QString &origin)
+void Shell::recordHistory(const QString &command,const QString &origin,CommandHistory::Kind kind,
+                          const QString &context)
 {
-    if(!historyList) return;
-    const auto timestamp=QDateTime::currentDateTime().toString("HH:mm:ss");
-    auto item=new QListWidgetItem(timestamp+"  Running  ["+origin+"]  "+command);
-    // Phase 19: the same record in a form a script export can replay. It is
-    // the command that was actually sent, with the outcome the engine
-    // reported, so a reproduction script never claims a command succeeded.
-    const bool hidden=isCameraCommit(command,origin);
-    historyRecords.append({command,origin,QString("sent"),false,hidden,{},{},{}});
-    item->setData(Qt::UserRole,command);
-    item->setData(historyRecordRole,int(historyRecords.size())-1);
-    item->setData(historyKindRole,"run");
-    item->setData(historyTimeRole,timestamp);
-    item->setData(historyOutcomeRole,"running");
-    item->setData(historyOriginRole,origin);
-    item->setToolTip("Sent from "+origin+": "+command);
-    // Like the console, follow the end only when the reader is there, so a
-    // user looking back for a command to replay keeps their place.
-    const bool follow=historyAtEnd();
-    historyList->addItem(item);
-    // Camera commits are recorded for script export but not listed.
-    item->setHidden(hidden);
-    if(follow) historyList->scrollToBottom();
-    // A reply to an active prompt belongs to the same execution as the
-    // command that opened it. Keep both rows until that execution finishes.
-    historyPending.append({item,timestamp});
+    using namespace CommandHistory;
+    Record r;
+    r.command=command;
+    r.origin=origin;
+    r.outcome="sent";
+    r.id=historyRecords.size();
+    r.group=historyPending.isEmpty()?r.id:historyPending.first();
+    r.session=engine->session;
+    r.generation=engine->stateGeneration;
+    r.request=engine->requestId();
+    r.context=context;
+    r.stamp=QDateTime::currentDateTime().toString("HH:mm:ss");
+    r.kind=kind;
+    r.hidden=kind==Kind::Camera || kind==Kind::Display || kind==Kind::SavedState;
+    if(!context.isEmpty()) {
+        r.prompt=engine->promptId();
+        r.execution=engine->executionId();
+        if(!historyPending.isEmpty()) {
+            r.kind=Kind::Reply;
+            r.replay=Replay::Answer;
+        } else if(context=="file_name") {
+            r.kind=Kind::Startup;
+            r.replay=Replay::StartingModel;
+        }
+    } else if(kind!=Kind::Display && kind!=Kind::SavedState) r.replay=Replay::Command;
+    historyRecords.append(r);
+    historyPending.append(r.id);
+    if(kind!=Kind::Display && kind!=Kind::SavedState) lastAppliedRow=r.id;
     if(!historyRunTimer.isValid()) historyRunTimer.start();
+    renderHistoryRow(r.id,true);
+}
+
+static constexpr int drawerLimit=2000;
+
+void Shell::trimHistory()
+{
+    while(historyControls.list->count()>drawerLimit) delete historyControls.list->takeItem(0);
+}
+
+void Shell::rebuildHistory()
+{
+    if(!historyControls.list) return;
+    historyControls.list->clear();
+    int first=historyRecords.size(),count=0;
+    while(first && count<drawerLimit)
+        if(historyRecords.at(--first).kind!=CommandHistory::Kind::Display) ++count;
+    for(int i=first;i<historyRecords.size();++i) renderHistoryRow(i,true);
+}
+
+void Shell::renderHistoryRow(int id,bool append)
+{
+    const auto r=historyRecords.at(id);
+    if(!historyControls.list || r.kind==CommandHistory::Kind::Display) return;
+    QListWidgetItem *item=nullptr;
+    if(append) item=new QListWidgetItem;
+    else {
+        for(int i=historyControls.list->count()-1;i>=0;--i) {
+            auto candidate=historyControls.list->item(i);
+            if(candidate->data(historyRecordRole)==QVariant(id)) { item=candidate; break; }
+        }
+        if(!item) return; // cleared or evicted while running
+    }
+    const bool follow=historyAtEnd();
+    item->setData(historyRecordRole,id);
+    if(r.disposable) {
+        item->setText("["+r.origin+"] "+r.command+" — private engine: "+r.outcome);
+        item->setToolTip("Recorded private seed command; replay on the applied model is disabled.");
+    } else {
+        const bool running=r.outcome=="sent";
+        const QString label=r.outcome=="ok"?"Succeeded":r.outcome=="error"?"Failed":
+            r.outcome=="cancelled"?"Cancelled":"Interrupted";
+        const QString result=running?QString("Running"):label+" · "+QString::number(r.elapsed/1000.0,'f',3)+" s";
+        item->setText(r.stamp+"  "+result+"  ["+r.origin+"]  "+r.command);
+        item->setData(Qt::UserRole,r.command);
+        item->setData(historyKindRole,"run");
+        item->setData(historyTimeRole,r.stamp);
+        item->setData(historyOriginRole,r.origin);
+        item->setData(historyOutcomeRole,running?QString("running"):r.outcome);
+        item->setData(historyElapsedRole,r.elapsed);
+        item->setToolTip(result+(r.boundary.isEmpty()?QString():" ("+r.outcome+" at "+r.boundary+")")+
+                         "\nSent from "+r.origin+": "+r.command);
+    }
+    if(append) {
+        historyControls.list->addItem(item);
+        item->setHidden(r.hidden);
+        trimHistory();
+    }
+    if(follow) historyControls.list->scrollToBottom();
 }
 
 void Shell::finishHistory(const QString &outcome,const QString &boundary)
@@ -1369,36 +1486,31 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     const auto elapsed=historyRunTimer.isValid()?historyRunTimer.elapsed():0;
     historyRunTimer.invalidate();
     if(historyPending.isEmpty()) return;
-    const auto duration=QString::number(elapsed/1000.0,'f',3)+" s";
-    const QString label=outcome=="ok"?"Succeeded":outcome=="error"?"Failed":
-        outcome=="cancelled"?"Cancelled":"Interrupted";
-    const auto result=label+" · "+duration;
-    const bool follow=historyAtEnd();
-    const auto revision=QString::number(engine->stateRevision);
+    QList<int> rows;
+    rows.swap(historyPending);
     const auto time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
-    for(const auto &row:historyPending) {
-        auto &record=historyRecords[row.item->data(historyRecordRole).toInt()];
-        record.outcome=outcome;
-        record.revision=revision;
-        record.time=time;
-        if(outcome=="error") record.error=lastErrorDiagnostic;
-        row.item->setText(row.timestamp+"  "+result+"  ["+record.origin+"]  "+record.command);
-        row.item->setData(historyOutcomeRole,outcome=="ok"||outcome=="error"||outcome=="cancelled"?
-                          outcome:QString("interrupted"));
-        row.item->setData(historyElapsedRole,qint64(elapsed));
-        row.item->setToolTip(result+(boundary.isEmpty()?QString():" ("+outcome+" at "+boundary+")")+
-                            "\nSent from "+record.origin+": "+record.command);
-        if(record.origin=="Run" && record.command.startsWith("go "))
-            showConsoleRunResult(record.command,outcome,boundary);
+    for(int id:rows) {
+        auto &r=historyRecords[id];
+        r.outcome=outcome;
+        r.boundary=boundary;
+        r.revision=QString::number(engine->stateRevision);
+        r.endGeneration=engine->stateGeneration;
+        r.time=time;
+        r.elapsed=elapsed;
+        if(outcome=="error") r.error=lastErrorDiagnostic;
     }
-    historyPending.clear();
-    if(follow) historyList->scrollToBottom();
+    const auto first=historyRecords.at(rows.first());
+    for(int id:rows) renderHistoryRow(id,false);
+    if(first.kind==CommandHistory::Kind::Display) return;
+    if(first.origin=="Run" && first.command.startsWith("go "))
+        showConsoleRunResult(first.command,outcome,boundary);
+    if(modelHistory) modelHistory->completed(first.id,rows.size()==1);
 }
 
 bool Shell::historyAtEnd() const
 {
-    if(!historyList) return true;
-    const auto *bar=historyList->verticalScrollBar();
+    if(!historyControls.list) return true;
+    const auto *bar=historyControls.list->verticalScrollBar();
     return bar->value()>=bar->maximum();
 }
 

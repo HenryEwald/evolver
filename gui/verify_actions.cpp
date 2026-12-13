@@ -387,6 +387,22 @@ int verifyActions(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(200);
     shell.screen()->grabWindow(shell.winId()).save(directory + "/01-window.png");
 
+    const int beforeMenu=shell.historyRecords.size();
+    auto recalc=shell.findChild<QAction *>("action_evolve.recalc");
+    if(recalc && recalc->isEnabled()) recalc->trigger();
+    const bool menuDone=ready();
+    int menus=0,displays=0,forms=0;
+    for(const auto &row:shell.historyRecords) {
+        if(row.outcome!="ok" || row.boundary!="READY_MAIN" || !row.execution) continue;
+        if(row.kind==CommandHistory::Kind::Menu && row.id>=beforeMenu && row.command=="recalc") ++menus;
+        if(row.kind==CommandHistory::Kind::Form && row.command=="go 5") ++forms;
+        if(row.kind==CommandHistory::Kind::Display && row.hidden && row.command=="autodisplay on" &&
+           row.replay==CommandHistory::Replay::Audit) ++displays;
+    }
+    check(menuDone && menus==1 && forms==1 && displays==1,
+          QString("one menu, form and display execution with exact text and boundary (%1/%2/%3)")
+          .arg(menus).arg(forms).arg(displays));
+
     QFile history(directory + "/history.txt");
     if (history.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream out(&history);

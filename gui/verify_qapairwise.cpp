@@ -221,8 +221,15 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
     };
     auto restartIfGone=[&] {
         if(!(eng().failed || eng().finished)) return true;
-        if(auto restart=shell.findChild<QAction *>("restartEngineAction")) restart->trigger();
-        return wait(settled,30000);
+        auto *restart=shell.findChild<QAction *>("restartEngineAction");
+        if(!restart || !restart->isEnabled()) return false;
+        restart->trigger();
+        // After an explicit close there is no model to reload. The fresh
+        // engine can accept a file at the startup prompt (D-256).
+        return wait([&] {
+            return !eng().finished && !eng().failed && !eng().busy() &&
+                   (eng().ready || eng().inputContext()=="file_name");
+        },30000);
     };
     auto stopRun=[&] {
         if(!eng().busy()) return true;

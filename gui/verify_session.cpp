@@ -27,6 +27,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QProcess>
 #include <QPushButton>
 #include <QStatusBar>
@@ -384,6 +385,80 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
           "chdir is unavailable at the file-name prompt, which takes only a datafile name");
     check(reopen(),"Open reloads fe/cube.fe (absolute path) after the directory change");
     save("transcript.txt",shell.transcript->toPlainText().toUtf8());
+
+    // ---- Architecture E1: engine replacement is one operation ---------------
+    // A replaced engine is detached in one step; work queued against it ends
+    // once or does nothing, even when the next process publishes the same
+    // generation and revision numbers.
+    {
+        settled();
+        auto traceSince=[&](qsizetype from) {
+            return shell.lifecycleTrace.mid(qMax<qsizetype>(0,from));
+        };
+        const auto tag=[&](quint64 session) { return QString::number(session)+" "; };
+        auto at=[&](const QStringList &trace,const QString &prefix) {
+            for(int i=0;i<trace.size();++i) if(trace.at(i).startsWith(prefix)) return i;
+            return -1;
+        };
+        auto mark=shell.lifecycleTrace.size();
+        printed([&] { return shell.dispatch("g 2","Console"); });
+        auto trace=traceSince(mark);
+        const auto current=tag(shell.engineSession);
+        const int started=at(trace,current+"started"),done=at(trace,current+"finished ok");
+        check(started>=0 && done>started && at(trace.mid(started),current+"state ")>=0,
+              "a normal run is traced as started, a published state and finished ok: "+trace.join(" | "));
+        int replaced=0; QStringList numerical;
+        shell.agentEngineReplaced=[&] { ++replaced; };
+        shell.agentNumericalState=[&](QJsonObject state,QString error) {
+            numerical<<(error.isEmpty()?state.value("state").toString()+"/"+
+                        QString::number(state.size()):"error "+error);
+        };
+        // Replace an engine that is busy with a long run and has a selection
+        // query and a display request waiting behind it.
+        const auto oldSession=shell.engineSession;
+        QPointer<Engine> first(shell.engine);
+        const auto rows=shell.historyRecords.size();
+        check(shell.dispatch("g 100000","Console") && wait([&] { return engine().busy(); },10000),
+              "a long run is executing on the engine about to be replaced");
+        shell.requestElementPage(1,0);
+        shell.restartRequested();
+        check(shell.engine!=first.data() && shell.engineSession==oldSession+1 && replaced==1,
+              "restart attaches a new engine with the next local session and notifies the attached workspace once");
+        check(first && !first->stateChanged && !first->commandFinished && !first->status &&
+              !first->numericalStateReceived && !first->printed && !first->geometryChanged,
+              "every observer of the replaced engine is detached before it is deleted");
+        int interrupted=0;
+        for(auto i=rows;i<shell.historyRecords.size();++i) interrupted+=shell.historyRecords.at(i).outcome=="interrupted";
+        check(shell.historyRecords.size()>rows && shell.historyRecords.at(rows).outcome=="interrupted" && interrupted==1 &&
+              shell.elementQueue.isEmpty() && !shell.elementQueryInFlight,
+              "the interrupted run is recorded once and the queued query is dropped ("+
+              shell.historyRecords.value(rows).outcome+")");
+        check(wait([&] { return first.isNull(); },10000),"the replaced engine is deleted");
+        check(settled() && engine().stateValues.value("model_present").toBool(),
+              "the new engine loads the model and settles");
+        const auto secondGeneration=engine().stateGeneration,secondRevision=engine().stateRevision;
+        const auto secondSession=shell.engineSession;
+        // Same again from an idle engine: the third process starts from the
+        // same numbers as the second.
+        mark=shell.lifecycleTrace.size();
+        shell.requestElementPage(1,0);
+        shell.restartRequested();
+        check(settled() && engine().stateGeneration==secondGeneration && engine().stateRevision==secondRevision,
+              "the replacement publishes the same generation and revision ("+QString::number(secondGeneration)+"/"+
+              QString::number(secondRevision)+") as the engine before it");
+        trace=traceSince(mark);
+        const int attached=at(trace,tag(shell.engineSession)+"attach");
+        bool stale=false;
+        for(int i=attached+1;attached>=0 && i<trace.size();++i) stale|=trace.at(i).startsWith(tag(secondSession));
+        check(attached>=0 && !stale,"no event of the replaced session is delivered after the next attach: "+
+              trace.join(" | "));
+        check(replaced==2,"the attached workspace was notified exactly once per replacement");
+        check(engine().queryNumericalState() && wait([&] { return !numerical.isEmpty(); },10000) &&
+              !numerical.first().startsWith("error"),
+              "a numerical query on the replacement reaches the attached workspace ("+numerical.value(0)+")");
+        shell.agentEngineReplaced=nullptr; shell.agentNumericalState=nullptr;
+        save("lifecycle-trace.txt",shell.lifecycleTrace.join('\n').toUtf8());
+    }
 
     // ---- File > Exit ---------------------------------------------------------
     QStringList asked; bool discard=false;

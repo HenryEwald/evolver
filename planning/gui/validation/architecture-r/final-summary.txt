@@ -1,0 +1,26 @@
+﻿shell PASS 25/25 4s exit=0
+workflow PASS 68/68 4s exit=0
+layout PASS 13/13 4s exit=0
+files PASS 105/105 8s exit=0
+test-mode PASS 20/20 4s exit=0
+crash-capture PASS 5/5 3s exit=0
+worker-crash PASS 7/7 3s exit=0
+startup-failure PASS 1/1 3s exit=0
+mesh PASS 101/101 14s exit=0
+state PASS 37/37 5s exit=0
+geometry PASS 29/29 3s exit=0
+ide-session PASS 59/59 14s exit=0
+ide-binding-latency PASS 1/1 15s exit=0
+agent-attach PASS 73/73 76s exit=0
+design-booleans PASS 45/45 26s exit=0
+cad-body PASS 38/38 33s exit=0
+design-modify PASS 59/59 35s exit=0
+cad-reimport PASS 42/42 21s exit=0
+selection PASS 90/90 9s exit=0
+agent-overlay PASS 83/83 12s exit=0
+agent-drive PASS 25/25 9s exit=0
+design-workspace PASS 128/128 9s exit=0
+workspace-navigation PASS 181/181 53s exit=0
+workspace-visual PASS 231/231 201s exit=0
+visual-fixes PASS 511/511 89s exit=0
+TOTAL 25 routes, 25 PASS, 0 FAIL, 0 FLAKY, retry 0, 603s, parallel 3, evidence C:\Users\Henry\Documents\evolver\build-r\final-224043 (not committed)

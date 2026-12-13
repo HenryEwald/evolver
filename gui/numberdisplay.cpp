@@ -1,11 +1,12 @@
 // gui/numberdisplay.cpp: the display precision of published numbers (F2).
 #include "numberdisplay.h"
+#include "appsettings.h"
 #include <QSettings>
 #include <QRegularExpression>
 #include <cmath>
 
 namespace {
-QSettings settings() { return QSettings("SurfaceEvolver","evolver-gui"); }
+QSettings settings() { return appSettings(); }
 // Digits in the mantissa, without sign, leading zeros or the exponent.
 int mantissaDigits(const QString &text)
 {

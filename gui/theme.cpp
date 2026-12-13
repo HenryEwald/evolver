@@ -374,9 +374,7 @@ void Theme::apply(QApplication &app)
         "QWidget#workspaceLiveModelRow QLabel[mutedText=\"true\"] { color: %4; }"
         "QLabel#workspaceLiveModel { border: 1px solid transparent; border-radius: 3px; padding: 0px 2px; }"
         "QLabel#workspaceLiveModel:focus { border-color: %5; }"
-        "QFrame#consoleRunSummary { background: %7; border: 1px solid %3; border-radius: 4px; }"
-        "QLabel#commandLabel, QLabel#consoleRunCommand { color: %5; }"
-        "QLabel#consoleRunOutcome { color: %6; font-weight: 600; }"
+        "QLabel#commandLabel { color: %5; }"
         // D-244: Evolve's panel rail and its Console/History strip. Selected
         // is a fill with an accent edge; keyboard focus is an accent border.
         "QFrame#evolvePanelRail { background: %7; border-left: 1px solid %3; }"

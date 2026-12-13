@@ -1,0 +1,45 @@
+Architecture review B0-B2, 2026-12-11, FIX-026 and FIX-027
+Baseline 4425d6ebdd3d0be28f3e0eeb3da1b0fed681591c plus concurrent local edits.
+No commit. Ledger entries stay open until a fix commit.
+Qt 6.8.3, MinGW-w64 GCC 13.1.0, Release. Engine bin/evolver-engine.exe (sha256 15c0a51bb6f62487...).
+build-b-cards SHA-256 prefixes: evolver-gui ed65d4bb4a718073, evolver-gui-unit 08a90a49a9a23a72,
+evolver-mcp c628e7ba70af4bb2. Not copied to bin: another session's control sweep runs from bin.
+
+Reproduction from PowerShell at repository root with the pinned kit on PATH
+cmake -S . -B build-b-cards -DCMAKE_BUILD_TYPE=Release
+cmake --build build-b-cards --target evolver-gui evolver-gui-unit evolver-mcp --parallel 6
+& ./planning/gui/validation/regressions.ps1 -Build build-b-cards -Engine bin/evolver-engine.exe -Out build-b-cards/final-routes -Retry 0 -Routes test-mode,automation,agent-attach,agent-drive,agent-overlay,agent-chat,editor-assist,ui-real-input,ui-capture,ide-writing,files,checkpoints,agent
+
+First attempts retained under build-b-cards
+attempt1 - 10 of 13 routes passed. Three failures:
+  agent-chat 16/23: B1 classed issue_record and session_summary as protected
+  writes, so Ask refused fix-ledger records. Reclassified as unprotected: they
+  write only the ledger the user configured, not the model or project.
+  agent 53/54: the route switches consent just before reading the dock, which
+  refreshes every 200 ms. The check now waits.
+  agent-attach 69/71: Stop could fire before the relayed engine_command reached
+  the GUI, because Stop was already enabled by earlier activity. The call was
+  then admitted after Stop and ran on Resume. The route now waits for the GUI's
+  active-call count to rise. Six later runs cancelled the held call without
+  dispatch. The dialog-read check failed once and then passed in every later
+  run; failing replies are now logged.
+attach-1 - agent-attach 70/71: attached design_generate failed once for
+  capsule-R4.5-simple-vanes; passed in later runs. Step replies are now logged.
+Unit (ctest, unoptimized tree) 12875 passed, 2 failed:
+  mcpCriticalFill: the registry adds plan_id to protected schemas. The test now
+  compares without plan_id.
+  generatorGradient 17-elliptic-tube hash: the tree had no CMAKE_BUILD_TYPE.
+  Passed after reconfiguring as Release; build-cad Release also passed.
+
+Final routes, 659 checks, all PASS
+test-mode 20/20, automation 41/41, agent-attach 71/71, agent-drive 25/25,
+agent-overlay 82/82, agent-chat 23/23, editor-assist 41/41, ui-real-input 18/18,
+ui-capture 8/8, ide-writing 35/35, files 89/89, checkpoints 148/148, agent 54/54
+Units: consentGate 35, mcpDrift 895, chatQueue 55, mcpInteraction 21,
+mcpCriticalFill 37, assistTools 36, automationPreferences 17, mcpServer 77,
+mcpRegistry 20, uiLayout 8, uiObjectPath 3 - all pass.
+Full Release unit run: 404 suites, 12875 passed, 0 failed.
+
+Open
+- Intermittent attached design_generate and dialog-read failures above; logging added.
+- B2 step 2 (replace nested waits with queued continuations) is not complete.

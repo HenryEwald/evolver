@@ -10,6 +10,7 @@
 //   4. Tagged controls still take pointer and keyboard input under the
 //      overlay. Run it again with QT_SCALE_FACTOR=2 for 200% display scale.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
 #include "tutorial/exerciseview.h"
 #include "tutorial/lesson.h"
@@ -83,7 +84,7 @@ int verifyTutorialAuthor(Shell &shell, Engine &engine, const QString &directory)
     // default) has its own route, --verify-tutorial-coach.
     const Tutorial::PresentationScope presentation("panel");
     QDir(player->practiceRoot).removeRecursively();
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
 
     // 1. The folder, from the guide only.
     QFile guide(":/tutorials/README.md");

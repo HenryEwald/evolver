@@ -62,10 +62,21 @@ decision entry.
 ## Verification
 
 - Every feature has a real-window gate: a `verify_<name>.cpp` with a
-  `--verify-<name> DIR` option in `main.cpp`, listed in `CMakeLists.txt` and
-  appended once to `../planning/gui/validation/regression-routes.txt`. A gate
+  `--verify-<name> DIR` option, listed in `CMakeLists.txt` and
+  appended once to `../planning/gui/validation/regression-routes.txt`.
+  For a standard delayed Shell/Engine handler, add a row to
+  `verificationroutes.inc` with scheduling, fixture and workspace policy.
+  Keep special setup and harness options in `main.cpp`. Pair a focused unit
+  at the feature owner with its closest real route. A gate
   drives the production controls against the real engine and, where it
-  applies, compares an independent typed engine and a fresh CLI.
+  applies, compares an independent typed engine and a fresh CLI. A route that
+  must stay out of the matrix (alias, child process, separate harness) goes
+  in `route-exceptions.txt` with its reason instead. `route-inventory.ps1`
+  checks main.cpp, CMake, the runner and both lists, and must report 0 errors.
+- A route writes at least one `PASS` line to `DIR/checks.txt`, and returns
+  from the event loop normally; `main.cpp` then appends `ROUTE-EXIT <code>`,
+  which the runner requires. Each route gets a fresh settings store in
+  `DIR/settings`, so never rely on the user's preferences or on another route's.
 - Pure logic (presentation, camera and navigation, cube, render rules,
   section, theme, Model tree, fluid design, mesher, generator, sketch solver,
   units, report, results and templates) has unit tests in `tests/`, built as the
@@ -82,7 +93,9 @@ decision entry.
   `regression-routes.txt`, 107 after FM7, off-desktop windows) for the
   affected routes or the full matrix. Run windows off the
   desktop (`-qwindowgeometry 1400x900+-4000+-4000`) or minimized, never over
-  the user's screen. Routes that need keyboard focus run serially.
+  the user's screen. Routes that need keyboard focus run serially. Retries
+  are off by default; a route that passes only on `-Retry` is reported
+  FLAKY, not PASS, and its failed attempts stay in the output folder.
 - Never use the offscreen or minimal Qt platform, a software renderer or the
   mock engine for a check that requires real graphics or the real engine.
   Report blocked or headless-only validation as exactly that.

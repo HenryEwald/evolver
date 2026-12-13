@@ -69,7 +69,7 @@ void Shell::refreshRunPill()
         return;
     }
     r.progress.sample(elapsed,engine->liveProgressFrames,engine->liveProgress);
-    const auto command=historyPending.isEmpty()?QString():historyPending.first().item->data(Qt::UserRole).toString();
+    const auto command=historyPending.isEmpty()?QString():historyRecords.at(historyPending.first()).command;
     const QString word=command.trimmed().section(QRegularExpression("[\\s;(]"),0,0);
     r.pill->setDetail(Tutorial::Pill::detailFor(r.progress,command));
     r.pill->present(QString("Running %1 · %2").arg(word.isEmpty()?QString("command"):word,

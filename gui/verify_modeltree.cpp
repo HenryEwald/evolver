@@ -1,6 +1,7 @@
 // VP6 / D-142: the live Model tree, viewport context menus and hover, on the
 // real engine and real desktop OpenGL. Launched with --model fe/mound.fe.
 #include "shell.h"
+#include "modelhistory.h"
 #include "engine.h"
 #include "viewport.h"
 #include "actions.h"
@@ -33,8 +34,9 @@ int verifyModelTree(Shell &shell,Engine &engine,const QString &directory)
     QTextStream log(&checks);bool passed=true;int count=0;
     auto check=[&](bool ok,const QString &name){++count;log<<(ok?"PASS ":"FAIL ")<<name<<'\n';log.flush();passed&=ok;};
     auto wait=[&](auto condition,int timeout=60000){QElapsedTimer t;t.start();while(!condition()&&t.elapsed()<timeout)QTest::qWait(10);return condition();};
-    auto ready=[&]{return engine.ready&&!engine.busy()&&engine.inputContext().isEmpty();};
-    auto settle=[&]{return wait(ready)&&(QTest::qWait(60),ready());};
+    auto ready=[&]{return engine.ready&&!engine.busy()&&engine.inputContext().isEmpty()&&
+        !shell.modelHistory->locked()&&!shell.modelHistory->settling();};
+    auto settle=[&]{return wait(ready)&&(QTest::qWait(60),wait(ready));};
     auto run=[&](const QString &command){return shell.dispatch(command,"Model tree verification")&&settle();};
     auto &v=*shell.viewport;
     auto tree=shell.modelTree;
@@ -149,13 +151,20 @@ int verifyModelTree(Shell &shell,Engine &engine,const QString &directory)
     });
     QTest::mouseClick(&v,Qt::RightButton,Qt::NoModifier,edge);
     check(settle(),"engine ready after the context action");
-    if(history()>beforeRefine){sent=shell.historyRecords.last().command;origin=shell.historyRecords.last().origin;}
+    // D-269 can append a separate saved state after the scoped edit.
+    // Count the edit once and allow only that specific follow-up command.
+    if(history()>beforeRefine) {
+        const auto &edit=shell.historyRecords.at(beforeRefine);
+        sent=edit.command; origin=edit.origin;
+    }
+    const bool saved=history()==beforeRefine+2 && shell.historyRecords.last().origin=="History state" &&
+                     shell.historyRecords.last().command.startsWith("dump ");
     log<<"edge context menu: "<<offered.join(" | ")<<'\n'<<"panel preview "<<expected<<" sent "<<sent<<" origin "<<origin<<'\n';
     check(selectedType==ElementKey::Edge,"right click selected the edge through the click path");
     for(const auto &want:{"Inspect","Zoom to","Refine","Equiangulate","Delete","Dissolve","Set fixed","Unset fixed","Set colour...","Pop"})
         check(offered.contains(want),QString("edge menu offers %1").arg(want));
     check(refineEnabled,"Refine enabled once the engine confirms the selection");
-    check(!expected.isEmpty()&&sent==expected&&origin=="Mesh refine (selection)"&&history()==beforeRefine+1,
+    check(!expected.isEmpty()&&sent==expected&&origin=="Mesh refine (selection)"&&(history()==beforeRefine+1 || saved),
           "context Refine sends exactly the Mesh panel's scoped Refine command");
 
     // ---- stale selection after load ------------------------------------------

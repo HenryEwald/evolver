@@ -16,6 +16,7 @@
 // screenshot and the history script are client documents.
 #include "theme.h"
 #include "shell.h"
+#include "historyscript.h"
 #include "refreshprobe.h"
 #include "workspacechrome.h"
 #include "responsive.h"
@@ -24,6 +25,8 @@
 #include "feedback.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "testwritepolicy.h"
+#include "atomicwrite.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QClipboard>
@@ -202,6 +205,7 @@ namespace {
 bool overwriteRefused(Shell *shell,const QString &path,Shell::FileKind writing,
                       QString *why)
 {
+    if(TestWritePolicy::writeRefused(path,why)) return true;
     auto found=Shell::fileKind(path);
     if(found==Shell::FileKind::DatafileWithDesign && writing==Shell::FileKind::Datafile)
         found=Shell::FileKind::Datafile;
@@ -402,40 +406,20 @@ bool Shell::exportHistoryScript(const QString &path)
         transcript->appendPlainText("[History script refused: "+why+"]");
         return false;
     }
-    QFile file(absolute);
-    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate|QIODevice::Text)) {
-        transcript->appendPlainText("[History script could not be written to "+absolute+"]");
-        return false;
-    }
     QStringList lines;
     lines<<QString::fromLatin1(scriptMarker)
-         <<"// Written "+QDateTime::currentDateTimeUtc().toString(Qt::ISODate)+" UTC"
-         <<"// Every line below is a command this session actually sent to the"
-         <<"// engine, in order. Run it in the plain CLI with:"
-         <<"//     evolver -f <this file> <the model below>";
-    if(!loadedModelPath.isEmpty())
-        lines<<"// Model: "+QDir::toNativeSeparators(loadedModelPath);
-    if(engine && !engine->options.isEmpty())
-        lines<<"// Engine options: "+engine->options.join(' ');
-    int skipped=0;
-    QStringList body;
-    for(const auto &record : historyRecords) {
-        if(record.command.trimmed().isEmpty()) continue;
-        // A command the engine rejected is not part of a reproduction; it is
-        // recorded as a comment so the script still tells the whole story.
-        if(record.outcome=="error") {
-            body<<"// [not replayed: the engine reported an error] "+record.command;
-            ++skipped; continue;
-        }
-        // `q` would leave the surface in the middle of the script.
-        body<<record.command;
-    }
-    lines<<"// Commands: "+QString::number(body.size()-skipped)+
-           ", commented out after an engine error: "+QString::number(skipped);
-    lines<<""<<body;
+         <<"// Written "+QDateTime::currentDateTimeUtc().toString(Qt::ISODate)+" UTC";
+    lines<<CommandHistory::script(historyRecords,engine?engine->session:QString(),
+                                  engine?engine->launchModel:QString(),engine?engine->options:QStringList());
     const auto text=lines.join('\n')+'\n';
-    if(file.write(text.toUtf8())!=text.toUtf8().size()) return false;
-    file.close();
+    auto bytes=text.toUtf8();
+#ifdef Q_OS_WIN
+    bytes.replace("\n","\r\n"); // preserve QFile Text output
+#endif
+    if(!AtomicWrite::replace(absolute,bytes,&why)) {
+        transcript->appendPlainText("[History script save failed: "+why+"]");
+        return false;
+    }
     lastScriptPath=absolute;
     transcript->appendPlainText("[History script written to "+absolute+"]");
     renderFiles();
@@ -529,6 +513,28 @@ QJsonObject Shell::workspaceDocument() const
         entry.insert("command",record.command);
         entry.insert("origin",record.origin);
         entry.insert("outcome",record.outcome);
+        entry.insert("row_id",record.id);
+        entry.insert("group_id",record.group);
+        entry.insert("session",record.session);
+        entry.insert("revision",record.revision);
+        entry.insert("time",record.time);
+        entry.insert("error",record.error);
+        entry.insert("elapsed_ms",record.elapsed);
+        entry.insert("replay",record.replay==CommandHistory::Replay::Command?"command":
+                     record.replay==CommandHistory::Replay::Answer?"answer":
+                     record.replay==CommandHistory::Replay::StartingModel?"starting_model":"audit");
+        entry.insert("owner",record.disposable?"private":record.kind==CommandHistory::Kind::Display?"system":"applied");
+        entry.insert("disposable",record.disposable);
+        entry.insert("hidden",record.hidden);
+        entry.insert("boundary",record.boundary);
+        entry.insert("context",record.context);
+        entry.insert("generation",QString::number(record.generation));
+        entry.insert("end_generation",QString::number(record.endGeneration));
+        entry.insert("request_id",QString::number(record.request));
+        entry.insert("execution_id",QString::number(record.execution));
+        entry.insert("prompt_id",QString::number(record.prompt));
+        entry.insert("stop_requested",record.stopRequested);
+        if(record.disposable) entry.insert("run_id",record.runId);
         history.append(entry);
     }
     document.insert("history",history);
@@ -558,14 +564,11 @@ bool Shell::saveWorkspace(const QString &path)
         transcript->appendPlainText("[Workspace refused: "+why+"]");
         return false;
     }
-    QFile file(absolute);
-    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate)) {
-        transcript->appendPlainText("[Workspace could not be written to "+absolute+"]");
+    const auto bytes=QJsonDocument(workspaceDocument()).toJson(QJsonDocument::Indented);
+    if(!AtomicWrite::replace(absolute,bytes,&why)) {
+        transcript->appendPlainText("[Workspace save failed: "+why+"]");
         return false;
     }
-    const auto bytes=QJsonDocument(workspaceDocument()).toJson(QJsonDocument::Indented);
-    if(file.write(bytes)!=bytes.size()) return false;
-    file.close();
     lastWorkspacePath=absolute;
     workspaceNote="Workspace saved. It records how this session was set up; it "
                   "is not the surface and not the source.";
@@ -724,11 +727,13 @@ void Shell::buildFilesPanel()
     layout->setContentsMargins(8,8,8,8);
 
     auto status=new QLabel;
+    filesControls.status=status;
     status->setObjectName("filesStatus");
     status->setWordWrap(true);
     status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(status);
-    auto exactPaths=new QLabel;exactPaths->setObjectName("filesExactPaths");layout->addWidget(exactPaths);
+    auto exactPaths=new QLabel;filesControls.exactPaths=exactPaths;
+    exactPaths->setObjectName("filesExactPaths");layout->addWidget(exactPaths);
     layout->addWidget(buildSessionFilesPanel());
     layout->addWidget(buildExternalPanel());
 
@@ -857,8 +862,7 @@ void Shell::buildFilesPanel()
     auto reproduceForm=new QFormLayout(reproduce);
     auto script=new QPushButton("Export history as a script..."); Theme::setRole(script,"command","terminal");
     script->setObjectName("filesExportScript");
-    script->setToolTip("Every command this session sent, as a command file the "
-                       "plain CLI runs with -f.");
+    script->setToolTip("Export successful applied commands for CLI replay. Check the starting model and warnings in the script.");
     connect(script,&QPushButton::clicked,this,[this] {
         const auto suggestion=lastScriptPath.isEmpty()?
             QDir(QDir::currentPath()).filePath("session.cmd"):lastScriptPath;
@@ -869,6 +873,7 @@ void Shell::buildFilesPanel()
     reproduceForm->addRow("History script",script);
 
     auto profile=new QLabel;
+    filesControls.profile=profile;
     profile->setObjectName("filesLaunchProfile");
     profile->setWordWrap(true);
     profile->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -934,8 +939,8 @@ void Shell::renderFiles()
     filesPresented=filesInputs();
     renderSessionFiles();
     renderExternalPanel();
-    auto status=filesDock->findChild<QLabel *>("filesStatus");
-    auto profile=filesDock->findChild<QLabel *>("filesLaunchProfile");
+    auto status=filesControls.status.data();
+    auto profile=filesControls.profile.data();
     if(!status || !profile) return;
     auto shown=[](const QString &path) {
         return path.isEmpty()?QString("-"):QDir::toNativeSeparators(path);
@@ -960,7 +965,7 @@ void Shell::renderFiles()
     paths<<"Last export: "+shown(lastExportPath)+(lastExportFormat.isEmpty()?QString():" ("+lastExportFormat+")");
     paths<<"Last screenshot: "+shown(lastImagePath);
     paths<<"Last history script: "+shown(lastScriptPath);
-    if(auto exactPaths=filesDock->findChild<QLabel *>("filesExactPaths"))Responsive::exactText(exactPaths,paths.join('\n'));
+    if(auto exactPaths=filesControls.exactPaths.data())Responsive::exactText(exactPaths,paths.join('\n'));
 
     QStringList settings;
     if(engine) {

@@ -18,6 +18,7 @@
 //      Step finishes the lesson. Its energy matches a fresh CLI run of the
 //      same practice copy.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
 #include "tutorial/exerciseview.h"
 #include "tutorial/lesson.h"
@@ -96,7 +97,7 @@ int verifyTutorialTube(Shell &shell, Engine &engine, const QString &directory)
     auto *ws = shell.editorWorkspace;
     ws->askYesNo = [](const QString &) { return true; };   // save before Apply; discard on close
     shell.confirmDiscard = [](const QString &) { return true; };
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     const QString fixture = QDir::current().absoluteFilePath("gui/tutorials/fixtures/elliptic-tube.fe");
     QByteArray fixtureBytes;
     {

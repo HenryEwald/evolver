@@ -13,6 +13,7 @@
 #include "shell.h"
 #include "engine.h"
 #include "install.h"
+#include "ide/editorworkspace.h"
 #include "mcp/hosttools.h"
 #include "mcp/jobs.h"
 #include "mcp/sessions.h"
@@ -70,10 +71,24 @@ struct AutomationRuntime::State {
         Mcp::registerHostTools(tools,resources,sessions,pool,jobs,cli,root.filePath("doc"),assist.get());
         Mcp::registerPrompts(prompts);
     }
+    QString identity(const QString &tool,const QJsonObject &args) const {
+        auto *w=sessions.find(args.value("session").toString("gui"));
+        QString id=sessions.project;
+        if(tool=="ui_act" && shell.editorWorkspace && args.value("target").toString().startsWith("editor.")) {
+            auto *editor=shell.editorWorkspace;
+            id+="/"+editor->pathAt(editor->currentIndex())+"/"+QString::number(quintptr(editor->currentEditor()));
+        }
+        if(w) {
+            id+="/"+QString::number(quintptr(w))+"/"+QString::number(w->generation());
+            if(const auto d=w->design()) id+="/"+d->id;
+        }
+        return id;
+    }
     QString key(const QString &tool,const QJsonObject &args) const {
-        auto *w=sessions.find(args.value("session").toString());
-        QJsonObject value{{"tool",tool},{"args",args}};
-        if(w) { value["generation"]=double(w->generation()); value["revision"]=double(w->revision());
+        auto *w=sessions.find(args.value("session").toString("gui"));
+        QJsonObject value{{"tool",tool},{"args",args},{"target",identity(tool,args)}};
+        if(shell.chat) value["policy"]=QString::number(shell.chat->plans.gate.generation());
+        if(w) { value["generation"]=QString::number(w->generation()); value["revision"]=QString::number(w->revision());
             if(const auto d=w->design()) value["design"]=d->sha256Hex(); }
         return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(value).toJson(QJsonDocument::Compact),QCryptographicHash::Sha256).toHex());
     }
@@ -88,6 +103,11 @@ Mcp::McpServer *AutomationRuntime::server() const { return state->server; }
 void AutomationRuntime::revoke()
 {
     auto &s=*state;
+    if(s.shell.chat) {
+        s.shell.chat->plans.endChat();
+        s.shell.chat->plans.gate.identity={};
+        s.shell.chat->plans.gate.prepare={};
+    }
     s.log.client.clear(); s.log.paused=false; s.log.activeCalls=0; s.log.questions={};
     s.workspace.reset(); s.server=nullptr; s.host.stop();
     s.jobs.cancelAll();
@@ -102,7 +122,9 @@ bool AutomationRuntime::start(QString *error)
         state->log.client=name; state->log.paused=false;
         if(!name.isEmpty()) return;
         state->log.activeCalls=0; state->log.questions={};
-        auto &s=*state; s.workspace.reset(); s.server=nullptr;
+        auto &s=*state;
+        if(s.shell.chat) s.shell.chat->plans.endChat();
+        s.workspace.reset(); s.server=nullptr;
         s.shell.setProperty("testLedgerPath",QVariant());
         s.shell.setProperty("testLedgerSession",QVariant());
         s.jobs.cancelAll(); s.approved.clear(); s.tickets.clear();
@@ -122,23 +144,69 @@ bool AutomationRuntime::start(QString *error)
             if(s.shell.chat) s.shell.chat->ledgerMark=Assist::markLedger(FixLedger(ledger));
             server.setProperty("instructionsSuffix", QString(
                 "\nTest mode: run one workflow card per session. Record defects with issue_record and reproduction steps, "
-                "never fix them, then call session_summary. Read evolver://guide/testing."));
+                "never fix them, then call session_summary. Read evolver://guide/testing.") +
+                (s.shell.property("testUnattended").toBool()
+                    ? "\nUnattended test input: use input real with the GUI's own widgets and Qt file dialogs."
+                    : ""));
         }
         // D-258 Task 13: a hint for clients that listen; chat_wait stays the source of truth.
         if(auto *chat=s.assist->chat()) chat->notifyAgent=[target=QPointer<Mcp::McpServer>(&server)](const Assist::ChatMessage &m,int unread) {
             if(target) target->notify("notifications/evolver/chat",{{"id",m.id},{"unread",unread}});
         };
+        if(s.shell.chat) {
+            auto &book=s.shell.chat->plans;
+            book.endChat();
+            book.gate.setTestMode(testing);
+            book.gate.prepare=[this](Assist::PlanStep &step,QString *why) {
+                const auto *spec=state->tools.find(step.tool);
+                auto &args=step.args;
+                if(!spec || !Mcp::protectedCall(step.tool,args) || args.contains("plan_id")) {
+                    *why="Propose a changing tool with its complete arguments, without plan_id";
+                    return false;
+                }
+                if(!Mcp::validateArgs(spec->inputSchema,args,why)) return false;
+                const auto properties=spec->inputSchema.value("properties").toObject();
+                if(properties.contains("overwrite") && !args.contains("overwrite")) args["overwrite"]=false;
+                if(step.tool=="engine_command" && !args.contains("timeout_s")) args["timeout_s"]=20;
+                if(step.tool=="ui_act") {
+                    if(!args.contains("input")) args["input"]="synthetic";
+                    if(args.value("action")!="dismiss" && args.value("target").toString().trimmed().isEmpty() &&
+                       args.value("object_path").toString().isEmpty()) { *why="A control target is required"; return false; }
+                }
+                for(const auto field:{"path","to_file","model","project"})
+                    if(args.value(field).isString())
+                        args[field]=state->policy.resolve(args.value(field).toString(),state->sessions.project);
+                return true;
+            };
+            book.gate.identity=[this](const QString &tool,const QJsonObject &args) {
+                return state->identity(tool,args);
+            };
+        }
         const auto previous=server.beforeTool;
         server.beforeTool=[this,previous](const QString &tool,const QJsonObject &args,Mcp::ToolContext ctx,std::function<void(QString)> next) {
             auto &s=*state;
+            if(Mcp::protectedCall(tool,args) && !ctx.admission->current && s.shell.chat) {
+                auto &gate=s.shell.chat->plans.gate;
+                const auto epoch=gate.generation();
+                const auto key=s.key(tool,args);
+                const auto target=s.identity(tool,args);
+                const auto level=assistConsent(s.shell);
+                ctx.admission->current=[self=QPointer<AutomationRuntime>(this),server=s.server,epoch,key,target,level,tool,args] {
+                    if(!self || !server) return false;
+                    auto &s=*self->state;
+                    return s.server==server && s.shell.chat && s.shell.chat->plans.gate.generation()==epoch &&
+                        assistConsent(s.shell)==level && s.identity(tool,args)==target && s.key(tool,args)==key;
+                };
+            }
             if(!s.log.paused || tool=="job_cancel" || tool=="engine_cancel") { previous(tool,args,ctx,next); return; }
             if(s.queued>=32) { next("Paused call queue is full"); return; }
             ++s.queued;
             auto *timer=new QTimer(s.server); timer->setInterval(20);
             connect(timer,&QTimer::timeout,this,[this,timer,previous,tool,args,ctx,next] {
-                if(state->log.paused && !ctx.cancelled()) return;
+                const bool stale=ctx.admission->current && !ctx.admission->current();
+                if(state->log.paused && !ctx.cancelled() && !stale) return;
                 timer->stop(); timer->deleteLater(); --state->queued;
-                if(ctx.cancelled()) next("Cancelled"); else previous(tool,args,ctx,next);
+                if(ctx.cancelled() || stale) next("Cancelled"); else previous(tool,args,ctx,next);
             }); timer->start();
         };
         connect(&server,&Mcp::McpServer::callStarted,this,[this] { ++state->log.activeCalls; });
@@ -150,6 +218,10 @@ bool AutomationRuntime::start(QString *error)
                 if (tool=="ui_snapshot" && shell.property("verifyCrashCapture").toBool()) {
                     shell.setProperty("verifyCrashCapture",false);
                     QTimer::singleShot(200,guard,&McpCrashGuard::verifyCrash);
+                }
+                if (tool=="ui_snapshot" && shell.property("verifyHangCapture").toBool()) {
+                    shell.setProperty("verifyHangCapture",false);
+                    QTimer::singleShot(0,guard,&McpCrashGuard::verifyHang);
                 }
             }
             if(tool=="session_close" && outcome=="done") Assist::postAutomaticSummary(state->shell,"session_close");   // D-258 Task 16
@@ -163,12 +235,29 @@ bool AutomationRuntime::start(QString *error)
             auto refuse=[reply](const QString &why) { reply({{{"error",why}},why,{},true}); };
             if(tool=="session_close" && args.value("session")=="gui") { refuse("The GUI session belongs to the user; disconnect the relay instead"); return; }
             if(s.sessions.property("testProfile").isValid()) {
-                if(s.shell.chat && (tool=="design_edit" || tool=="action_run" || tool=="engine_command")) {
-                    const auto decision=s.shell.chat->plans.gate.check(tool,args,args.value("plan_id").toString());
+                if(ctx.admission->current && !ctx.admission->current()) { refuse("Test target changed"); return; }
+                run(); return;
+            }
+            if(Mcp::protectedCall(tool,args)) {
+                const auto admission=ctx.admission;
+                if(!admission->current || !admission->current()) { refuse("Attachment, policy or target changed"); return; }
+                if(admission->reserved) { run(); return; } // same call, explicitly confirmed overwrite
+                const auto id=args.value("plan_id").toString();
+                const auto decision=s.shell.chat->plans.gate.check(tool,args,id,false);
+                if(!decision.allowed) { refuse(decision.reason); return; }
+                run=[this,invoke=run,admission,ctx,tool,args,id,refuse] {
+                    if(ctx.cancelled() || !admission->current() || state->log.paused || admission->reserved) {
+                        refuse("Cancelled, paused or workspace changed"); return;
+                    }
+                    const auto decision=state->shell.chat->plans.gate.check(tool,args,id);
                     if(!decision.allowed) { refuse(decision.reason); return; }
-                }
-                run();
-                return;
+                    admission->reserved=true;
+                    // A new pause after admission must also stop delayed commits.
+                    admission->current=[self=QPointer<AutomationRuntime>(this),valid=admission->current] {
+                        return self && !self->state->log.paused && valid();
+                    };
+                    invoke();
+                };
             }
             const bool solve=s.preferences.askSolve && QStringList{"design_solve","sweep_run","critical_fill_find","stability_check","engine_command","action_run","design_apply","replay_cli","oracle_solve","session_open"}.contains(tool);
             bool overwrite=false;
@@ -237,7 +326,14 @@ bool AutomationRuntime::start(QString *error)
 }
 const AgentLog &AutomationRuntime::log() const { return state->log; }
 void AutomationRuntime::setPaused(bool paused) { state->log.paused=paused; }
-bool AutomationRuntime::stopJob() { const auto id=state->jobs.current(); return !id.isEmpty() && state->jobs.cancel(id); }
+bool AutomationRuntime::stopJob()
+{
+    if(state->shell.chat) state->shell.chat->plans.endChat();
+    state->approved.clear();
+    state->tickets.clear();
+    const auto id=state->jobs.current();
+    return !id.isEmpty() && state->jobs.cancel(id);
+}
 bool AutomationRuntime::answer(const QString &id,const QJsonObject &answer)
 { return state->server && state->server->answerQuestion(id,answer); }
 void Shell::configureAutomation()

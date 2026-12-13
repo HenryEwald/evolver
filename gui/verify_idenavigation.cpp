@@ -226,7 +226,10 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
     check(moundProcedures==5 && go->projectScope(),"Ctrl+T searches the project's symbols");
     QTest::keyClick(go->input(),Qt::Key_Escape);
 
-    // The find bar: Ctrl+F angle, F3, Esc.
+    // The find bar: Ctrl+F angle, F3, Esc. A diagnostic survives Find.
+    using SB=QsciScintillaBase;
+    ed->SendScintilla(SB::SCI_SETINDICATORCURRENT,21UL);
+    ed->SendScintilla(SB::SCI_INDICATORFILLRANGE,0UL,1L);
     ed->setFocus(); ed->setCursorPosition(0,0);
     QTest::keyClick(ed,Qt::Key_F,Qt::ControlModifier);
     FindBar *find=ws->findBar();
@@ -241,6 +244,9 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
     check(findShot.save(out.filePath("find-bar.png")),"capture find-bar.png");
     QTest::keyClick(find->findEdit(),Qt::Key_Escape);
     check(!find->isVisible(),"Esc closes the find bar");
+    check(ed->SendScintilla(SB::SCI_INDICATORVALUEAT,21UL,0L)!=0,"Find preserves diagnostic indicator");
+    ed->SendScintilla(SB::SCI_SETINDICATORCURRENT,21UL);
+    ed->SendScintilla(SB::SCI_INDICATORCLEARRANGE,0UL,1L);
 
     // Card G: project search for angle without comments, the preview, Cancel.
     ed->setFocus();
@@ -325,6 +331,15 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
     }
     Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
     if(mode) mode->setCurrentIndex(0);
+    {
+        auto *closing=new EditorWorkspace(&shell);
+        check(closing->openFile(copy,&why),"open a second workspace for close during indexing");
+        closing->openGoTo("@",true);
+        check(closing->closeDocument(closing->currentIndex()),"close indexed document with delivery pending");
+        QElapsedTimer elapsed; elapsed.start();
+        delete closing;
+        check(elapsed.elapsed()<2000,"workspace closes without waiting for the project scan");
+    }
     QTest::qWait(100);
     log<<(passed?"ROUTE PASS\n":"ROUTE FAIL\n");
     return passed?0:1;

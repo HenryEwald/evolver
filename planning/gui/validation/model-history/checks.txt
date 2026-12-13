@@ -1,0 +1,76 @@
+Evolve model history, 2026-12-12, D-268
+
+Windows desktop, Qt 6.8.3, MinGW-w64 13.1.0, NVIDIA RTX 4080 SUPER.
+No numerical or protocol changes. Working tree includes unrelated edits.
+Built evolver-gui with cmake --build build-c-cards --target evolver-gui
+--parallel 12. The first link ran before verifyModelHistory was defined.
+After compiling the route, the first real-window run passed 18/18.
+The visual gate expected the prior menu list (68/69). Added History to
+the expected order and changed its mnemonic to Alt+Y to keep Alt+H for Help.
+
+A concurrent rebuild used the same cache. Stopped the overlapping make
+job and copied the 538 compiled objects and CMake response files into
+build-c-cards/history-copy/gui. Linked with the pinned c++.exe using
+@CMakeFiles/evolver-gui.dir/objects1.rsp and linkLibs.rsp directly.
+Intermediate history-final run, regression runner -Parallel 1 -Retry 0
+model-history 21/21, evolve-history 15/15, console 61/61, workflow 66/66,
+visual-overhaul 69/69. Usability 68/70 failed on a missing shortcut and
+large_long_solve_event_loop_max_gap 374.37 ms (limit 100 ms).
+Added Ctrl+Alt+Z, rebuilt modelhistory.cpp with CMake's flags and includes,
+and relinked the isolated copy. No threshold changes.
+
+Fresh CLI bin/evolver.exe -x fe/cube.fe, go 1, 'r', go 10.
+At load and after each command print %.17g energy and body[1].volume
+and %d facet_count. The initial GUI run and restored values matched
+these strings exactly. The target volume is 1.
+
+State     Energy              Facets  Volume
+Original  6                       24  1
+Step      5.1390725291861354      24  0.99997838791262295
+Refine    5.1390725291861346      96  0.99997838791262295
+Run       4.9034270299159139      96  1.000000001290422
+
+The first in-process staging command treated windeployqt's warning about
+dxcompiler.dll and dxil.dll as a PowerShell error. Running stage.ps1 via
+powershell -File succeeded. The existing per-user installation blocks
+selftest.ps1 before installation. No existing installation was replaced.
+
+Closeout, 2026-12-12. Incremental cmake --build build-c-cards was already
+current. Routes with -Minimized -Parallel 1: model-history 21/21,
+evolve-history 15/15, console 61/61, workflow 66/66, visual-overhaul 69/69.
+Usability failed only its keyboard and exposed-window checks, which need an
+unminimized window, and the long-solve gap (284.69 ms). Rerun off-desktop,
+same session, one route at a time: pre-change bin/evolver-gui.exe (built
+2026-12-11 23:53) 69/69 with large_long_solve gap 55.59 ms; new build 70/70
+with 33.18 ms. The 374 ms and 284 ms gaps came from minimized runs, not from
+model history. Copied the new evolver-gui.exe to bin/ and checked it with cmp.
+
+Saved states, 2026-12-12, D-269. Built evolver-gui in build-c-cards with
+the pinned MinGW 13.1.0 kit. The working tree includes unrelated edits.
+A concurrent session changed modelhistory.* (it shared modelStateSignature).
+The final build includes that change.
+
+First runs: model-history 32/32. With visible dump rows, evolve-history
+14/15 and console 60/61 failed because the tests count History rows. The
+dump rows are now hidden like camera commits. A print, printf, list or help
+that changes no published value is no longer a step. evolve-history now
+counts only visible rows. tutorial-p5 failed 48/58: it clicked Check my
+result while the hidden dump after fluid_solve and report was still
+running. Its settled test now waits for History to settle. usability failed
+6 focus and shortcut checks when it was run minimized. It needs keyboard focus.
+
+Final runs: model-history 33/33, evolve-history 15/15, console 61/61 and
+files 89/89 were minimized. usability 70/70 and tutorial-p5 60/60 were run
+off the desktop. Earlier in the same build, workflow 66/66, checkpoints
+148/148, visual-overhaul 69/69 and agent-attach 73/73 passed.
+
+Route values (cube.fe). Values after loading a dump agree to about 2e-15:
+branch 5.1124560843145934 / 24 / 0.9999872903375967
+after dump 5.1124560843145836 / 24 / 0.9999872903375937
+procedure 4.9106709034891605 / 96 / 1.0000000775969735, dump 4.9106709034891551
+step after 4.9074971906467137, dump + go 3 replay 4.9074971906467146
+
+CLI fidelity: bin/evolver.exe -f, p5_AR1.5_th40_plug.fe, fluid_solve
+(115 s), dump 2192407 bytes, reload:
+A (live)   E 0.45134750656982625  V 2.738617670913194   F 10298  P -1.6262473574845702
+B (reload) E 0.45134750656982625  V 2.7386176709131962  F 10298  P -1.6262473574845699

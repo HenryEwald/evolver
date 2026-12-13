@@ -19,6 +19,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSaveFile>
+#include "testwritepolicy.h"
 #include <QSplitter>
 #include <QTableWidget>
 #include <QTimer>
@@ -99,6 +100,10 @@ void FiguresPanel::capture()
     if(selected->dimension!=shell.viewport->camera.dimension||selected->view.size()!=selected->dimension*selected->dimension){message->setText("Saved view is incompatible with this viewport");return;}
     const auto file=path("figures/"+id+"/replication.png",true),sidecar=path("figures/"+id+"/replication.png.json",true);
     if(file.isEmpty()||sidecar.isEmpty()){message->setText("Figure path is outside the project");return;}
+    QString refusal;
+    if(TestWritePolicy::writeRefused(file,&refusal) || TestWritePolicy::writeRefused(sidecar,&refusal)) {
+        message->setText(refusal); return;
+    }
     const bool overwrite=QFile::exists(file)||QFile::exists(sidecar);
     if(overwrite&&QMessageBox::question(this,"Replace replication figure?","Replace the replication image and its saved-view record?")!=QMessageBox::Yes)return;
     capturing=true;QDir().mkpath(QFileInfo(file).absolutePath());shell.viewport->restoreView(*selected);auto timer=new QTimer(this);timer->setInterval(50);const auto started=QDateTime::currentMSecsSinceEpoch();
@@ -111,6 +116,8 @@ void FiguresPanel::capture()
         for(int i=0;i<actual.view.size();++i)if(!std::isfinite(actual.view[i])||std::fabs(actual.view[i]-selected->view[i])>1e-10*std::max(1.0,std::fabs(selected->view[i]))){message->setText("Viewport moved away from the saved view; capture refused");return;}
         QJsonArray matrix;for(auto v:actual.view)matrix.append(v);
         const QJsonObject record{{"target",id},{"saved_view",selected->name},{"dimension",selected->dimension},{"matrix",matrix},{"workspace",shell.designMode?"design":"simulation"},{"design_sha256",shell.design.sha256Hex()},{"display_only",true},{"captured_at",QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}};
+        QString refusal;
+        if(TestWritePolicy::writeRefused(sidecar,&refusal)) { message->setText(refusal); return; }
         QSaveFile metadata(sidecar);const auto bytes=QJsonDocument(record).toJson();if(!shell.saveViewportImage(file)||!metadata.open(QIODevice::WriteOnly)||metadata.write(bytes)!=bytes.size()||!metadata.commit()){message->setText("Cannot save complete figure evidence");return;}reload();
     });timer->start();
 }

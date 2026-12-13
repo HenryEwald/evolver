@@ -1,0 +1,79 @@
+2026-12-12   Architecture review E1-E4   D-272
+Baseline 4425d6eb plus shared uncommitted work (A-D, D-264 to D-271).
+No commit. Pinned Qt 6.8.3, MinGW GCC 13.1.0. Engine bin/evolver-engine.exe,
+which matches build-native/bin (cmp). No engine, protocol or numerical change.
+NVIDIA GeForce RTX 4080 SUPER, real off-desktop windows, -Retry 0.
+
+Build
+cmake -S . -B build-e -G "MinGW Makefiles" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64 -DCMAKE_MAKE_PROGRAM=C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe -DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON -DEVOLVER_BUILD_MCP=ON -DEVOLVER_WITH_OCCT=OFF
+cmake --build build-e --target evolver-gui evolver-mcp evolver-gui-unit --parallel 12
+The first build overlapped header edits and failed to compile. The edited
+headers were touched and the tree was rebuilt in full.
+
+Unit suites (build-e/gui/bin/evolver-gui-unit.exe <suite>)
+engineFrames 14/14 (new; E2 frames fed to Engine without a process)
+jobState 14/14 (new; E4 shared identity and terminal rule)
+refCacheImportJob 11/11 (adds: a replaced start never reports)
+mcpDrift 895/895, MCP jobs, pool, seed sweep state, core, study and
+sweep plan suites all pass.
+
+First real-window run (build-e/first)
+regressions.ps1 -Build build-e -Engine bin/evolver-engine.exe -Retry 0 -Parallel 3 -Out build-e/first -Routes session,startup,workflow,ide-session,agent-attach,checkpoints,selection,actions,mesh,state,geometry,live-geometry,viewport,constraint-surfaces,ide-binding-latency,usability,navigation,fluid-sweep,critical-fill,regime-map,research-ui
+16/21 passed. agent-attach 73/73, checkpoints 153/153, selection 90/90,
+mesh 101/101, navigation 142/142, usability 70/70, fluid-sweep 49/49,
+regime-map 53/53, live-geometry 32/32, viewport 62/62.
+Failures and disposition:
+- session 85/88 and startup 164/170: help/whereami text, D-269 dump rows
+  in History, and GUI vs CLI output for the -q/-a cases. The pre-E build
+  build-d/checked fails the same checks (build-e/baseline-d). All ten new
+  E1 checks in session pass.
+- critical-fill 34/39 (FIX-051 and two following checks) and
+  constraint-surfaces 51/54 (FIX-052): identical on build-d/checked
+  (build-e/baseline-d2).
+- state 36/37, intermittent, 3 of 4 runs on build-e and 0 of 2 on the
+  pre-E build. The event streams of a passing pre-E run and a failing E
+  run are identical. The D-269 automatic model-history dump lands inside
+  the 200 ms window of the no-op check (revision 8 -> 9). Verifier fix:
+  wait for a quiet boundary before reading the field. The first attempt
+  waited after fetching the field and crashed once (0xC0000005) when the
+  dump rebuilt the panel; the wait now precedes the lookup. Then 10/10
+  state runs and bridge 50/50.
+
+Second run, final binaries (build-e/second, -Parallel 3)
+cad-import 73/73, files 105/105, model-history 39/39, session-files 70/70,
+evolve-history 17/17, console 61/61. cad-convert 46/51 on both builds,
+recorded as FIX-069.
+
+E1 evidence (session/checks.txt, lifecycle-trace.txt)
+A long run, a queued element page and a display request were pending at
+restart. Old observers were detached before deletion. The run was
+recorded once as interrupted and the queue dropped. The replacement
+published the same generation/revision (1/2) as the engine before it, and
+no event of the replaced session arrived after the next attach. The
+attached workspace was notified once per replacement. A numerical query
+on the replacement reached the attached workspace. Before E1 the
+ShellWorkspace callback stayed on the first Engine object, so a numerical
+read after any restart could only time out.
+
+E3 measurement (checkpoints/checks.txt)
+One 13,279-byte checkpoint: fresh read and hash 347 us, cached listing
+339 us, so the saving on this store is small. A repeated listing now reads
+no files when sizes and times are unchanged. Hashing cost scales with dump
+size, so larger stores save more.
+A changed dump is read again and rejected (SHA-256). Removal and restore
+still read the files themselves. The sweep watcher now serializes the run
+snapshot once instead of on every 20 ms tick, with the same comparison.
+This was not profiled separately. The usability, navigation and
+ide-binding-latency budgets pass.
+
+Hashes
+evolver-gui.exe 8ac0520373b6f082d370190e2f5f4123c7ca9709f387e7c4050510722813d9ea
+evolver-mcp.exe 2318d983556af509d73805236a0d9b8ee40deccdcee6979a9260af5a1a3bb2d4
+evolver-gui-unit.exe f5eff7d010acda9b59ae67f7a71b767c77d2b2bd89d7e22678d44e7587f1f0a2
+evolver-engine.exe 2ed5c5bbc3fdb2877c1cba522b28b0ca75af225f294956cea443f4bdf6064bda
+
+Not done
+No package/selftest run. regime-map ran 964 s at parallel 3. No CAD-on
+(OCCT) build, so cad-convert ran only in its no-OCCT form. The
+private-child failure and resume-after-interruption cases of E4 are
+covered only by the existing fluid-sweep and regime-map routes.

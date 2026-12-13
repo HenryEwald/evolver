@@ -194,6 +194,17 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
             const auto d=w->design();
             if(!d) { reply(failure("Session has no design")); return; }
+            // In an attached window, a design applied with the window's own
+            // Apply is applied for these tools too.
+            if(name=="results_get" || name=="design_solve") {
+                const auto current=applied->value(id);
+                if(!applied->contains(id) || current.generation!=w->generation() || !current.design.sameDocument(*d)) {
+                    const auto file=w->adoptHostApply(); QFile loaded(file);
+                    if(!file.isEmpty() && w->appliedStudy && w->appliedDesign && loaded.open(QIODevice::ReadOnly))
+                        (*applied)[id]={*w->appliedDesign,*w->appliedStudy,w->appliedGeneration,file,
+                                        QString::fromLatin1(QCryptographicHash::hash(loaded.readAll(),QCryptographicHash::Sha256).toHex())};
+                }
+            }
             if(name=="design_solve") {
                 const double wait=a.value("wait_s").toDouble(15);
                 if(!std::isfinite(wait) || wait<0 || wait>20) { reply(failure("wait_s must be between 0 and 20")); return; }
@@ -297,7 +308,10 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             if(name=="results_get") {
                 if(!applied->contains(id) || applied->value(id).generation<0 || applied->value(id).generation!=w->generation() || !applied->value(id).design.sameDocument(*d)) { reply(failure("Apply this design before requesting results")); return; }
                 if(w->engineBuild().isEmpty()) { reply(failure("Engine build provenance unavailable")); return; }
-                const auto source=applied->value(id); const QString path=uniquePath(sessions,"report.txt");
+                const auto source=applied->value(id);
+                // A film study (no fluid body) generates no fluid_report; calling it is a syntax error.
+                if(source.study.bodyNames.isEmpty()) { reply(failure("The applied design has no fluid body, so its model defines no fluid_report; read energy and area with state_get")); return; }
+                const QString path=uniquePath(sessions,"report.txt");
                 if(!store(sessions,path,{},false,&why) || !sessions.policy.canRead(path,&why)) { reply(fileFailure(why)); return; }
                 const auto command="{ "+Actions::find("fluid.report")->commandTemplate+"; } >>> "+Actions::quoteString(path);
                 const bool full=a.value("precision")==QJsonValue("full");
@@ -388,7 +402,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     for(const auto &value:state.value("bodies").toArray()) { const auto b=value.toObject(); if(b.value("volume").toString().toDouble()*b.value("target_volume").toString().toDouble()<0) { reply(failure("Apply refused: generated facets face inward")); return; } }
                     QString why; QFile file(path);
                     if(!w || w->busy() || !w->design() || !w->design()->sameDocument(*d)) { reply(failure("Design changed or session busy during validation")); return; }
-                    if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
+                    if(ctx.cancelled() || (ctx.admission->current && !ctx.admission->current())) { reply(failure("Cancelled")); return; }
                     if(!sessions.policy.canRead(path,&why) || !file.open(QIODevice::ReadOnly) || file.readAll()!=bytes) { reply(failure("Generated file changed during validation")); return; }
                     if(!w->loadModel(path,&why)) { reply(failure(why)); return; }
                     const QString command="load "+Actions::quoteString(path),origin="Agent ("+sessions.clientName+")";

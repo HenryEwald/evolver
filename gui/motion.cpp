@@ -1,6 +1,7 @@
 // gui/motion.cpp
 // The motion vocabulary (motion.h, D-252).
 #include "motion.h"
+#include "appsettings.h"
 #include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
@@ -28,7 +29,7 @@ QHash<Key, QPointer<QVariantAnimation>> &live()
     static QHash<Key, QPointer<QVariantAnimation>> map;
     return map;
 }
-QSettings settings() { return QSettings("SurfaceEvolver", "evolver-gui"); }
+QSettings settings() { return appSettings(); }
 } // namespace
 
 int Motion::base(Token token)

@@ -211,7 +211,7 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     check(!titles.isEmpty() && titles[0].endsWith("Run gogo in session"),"the ▶ menu runs gogo in the session: "+titles.join(" | "));
     check(idle(180000),QString("gogo finishes (%1 ms)").arg(t.elapsed()));
     bool gogoRecord=false;
-    for(const auto &r:shell.historyRecords) if(r.origin=="editor" && r.command=="gogo") gogoRecord=true;
+    for(const auto &r:shell.historyRecords) if(r.origin=="editor" && r.kind==CommandHistory::Kind::Editor && r.command=="gogo") gogoRecord=true;
     check(gogoRecord,"History records gogo with origin editor");
 
     // 3. Run selection from an untitled script: the energy at 17 digits.
@@ -288,7 +288,9 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     check(bottom && bottom->currentWidget()==consolePage && debugBar && debugBar->isVisible(),
           "at the Debug prompt the Console tab is shown with the prompt buttons");
     auto *whereami=shell.findChild<QToolButton *>("ideDebugWhereami");
-    check(whereami && !whereami->isEnabled() && !whereami->toolTip().isEmpty(),"Where am I is off with the published reason: "+(whereami?whereami->toolTip():QString()));
+    const auto trace=shell.engine->stateValues["capabilities"].toObject()["whereami"];
+    check(whereami && trace.isBool() && whereami->isEnabled()==trace.toBool() && !whereami->toolTip().isEmpty(),
+          "Where am I follows the published stack trace capability: "+(whereami?whereami->toolTip():QString()));
     if(bottom) bottom->setCurrentWidget(consolePage);
     for(auto scheme:{Theme::Scheme::Dark}) {
         Theme::setOverride(scheme); Theme::apply(*qApp); ws->applyTheme(scheme);

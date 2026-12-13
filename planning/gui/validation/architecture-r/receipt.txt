@@ -1,0 +1,33 @@
+﻿Surface Evolver desktop release receipt
+created                2026-12-12 22:51:40 -05:00
+host                   DESKTOP, Microsoft Windows 11 Home build 26300
+commit                 4425d6ebdd3d0be28f3e0eeb3da1b0fed681591c (Record desktop debugging validation)
+tracked diff           175 files, sha256 71d1b05c79b2c36783c1883bc4eca1e8a69ca5a820b5b8b0b55a0444a6f87c1e
+untracked              67 files, sha256 1e643028ef86ad50bce1ca499626fc3ac9bbd861dd7f38572f8662edb1719d75
+evolver-gui.exe        91706774c4656bfb0cac8e00482ec62e014c7e4483e25573118273f7a36c07b7 2026-12-12 22:39:25 build-r/gui/bin/evolver-gui.exe
+evolver-mcp.exe        0dfa4989737fec64a07bfc0b276db485f726c3f9f1a08bb0470748232f7a7162 2026-12-12 20:37:38 build-r/gui/bin/evolver-mcp.exe
+evolver-gui-unit.exe   a8055408b2aeac9ead4fdde7c793ab173339f968a98e32674c8a16996b3a57f8 2026-12-12 22:39:28 build-r/gui/bin/evolver-gui-unit.exe
+evolver-cadimport.exe  5b6cd6f0c3cdcd47cadddeb77c157bababbf1179cfdbff623456531a5fe011ff 2026-12-12 20:37:53 build-r/gui/bin/evolver-cadimport.exe
+evolver-engine.exe     2ed5c5bbc3fdb2877c1cba522b28b0ca75af225f294956cea443f4bdf6064bda 2026-12-12 01:05:29 bin/evolver-engine.exe
+bin/evolver-gui.exe    matches the candidate
+bin/evolver-mcp.exe    matches the candidate
+bin/evolver-engine.exe matches the candidate
+build tree             C:\Users\Henry\Documents\evolver\build-r
+generator              MinGW Makefiles, Release
+compiler               C:/Qt/Tools/mingw1310_64/bin/c++.exe (c++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0)
+Qt                     C:/Qt/6.8.3/mingw_64 (6.8.3.0)
+CAD mode               EVOLVER_WITH_OCCT=ON, helper present
+flags                  EVOLVER_BUILD_CLI=OFF; EVOLVER_BUILD_GUI=ON; EVOLVER_BUILD_MCP=ON; EVOLVER_WITH_OCCT=ON; CMAKE_CXX_FLAGS=; CMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG
+graphics               NVIDIA GeForce RTX 4080 SUPER, driver 32.0.16.1088 (2026-07-21), 1920x1080
+graphics               AMD Radeon(TM) Graphics, driver 32.0.21042.62 (2026-09-17), x
+display scale          96 dpi (1x)
+settings seed          each route: fresh INI store in <route>/settings and checkpoint store in <route>/checkpoint-store (gui/main.cpp); test-mode routes use their profile
+fixtures               fe/ 88 files, sha256 3ff49a05fbc1067175bcca074e2432e1cc31705d8f46ad6cf371d4c90ca7286d
+matrix                 sha256 e2686814f98314458e5f90f1e1ab35cffac2031103a018c98876b193722d246d
+inventory              ROUTES 180 declared = 175 matrix + 2 alias + 1 child + 2 separate harness; 0 errors
+summary                build-r/final-224043-summary.txt sha256 536d3c84e6e36973d24cc1d85a5158ad47b0b6017ec4ce396560820b353c4c6e
+  total                TOTAL 25 routes, 25 PASS, 0 FAIL, 0 FLAKY, retry 0, 603s, parallel 3, evidence C:\Users\Henry\Documents\evolver\build-r\final-224043 (not committed)
+exception              not rerun on this binary, see architecture-r/checks.txt R2.2 (earlier binary bdbd02ee): motion, visual-styles, design-layout fail identically on base build-e; qa-pairwise FIX-070; channel-authoring FIX-072; files FIX-071 intermittent
+exception              full 175-route matrix not run
+exception              installer lifecycle not run: existing per-user install
+install lifecycle      not covered by this receipt; see packaging/windows/selftest.ps1 evidence for the staged package

@@ -1,5 +1,12 @@
 # Native desktop console and fixture workspace
 
+The engine keeps recent diagnostic events up to 10,000 entries or 4 MiB of
+serialized UTF-8. Older entries expire without interrupting a solve. Each
+raw pipe prefix remains capped at 2 MiB. Attached and headless commands
+collect separate decoded tails even after those prefixes fill. MCP catalog
+1.52 adds capture metadata to `engine_command` and `action_run`.
+See [command output](../doc/agent/research.md#command-output).
+
 The Workflow and Workspace toolbars share one row in D-253 button roles
 (D-254): Open and Save, then Step, Run count, Run (the filled action), Stop,
 Force terminate, Refine and the live model's name on the left; Focus console,
@@ -82,9 +89,12 @@ row while they fit and wrap long rows. Tables can scroll within their own
 frames. Compact paths
 and expressions retain their full tooltip and exact Copy text.
 
-After a successful toolbar Run, the Console shows the command, published
-area, energy, scale and completion boundary. **Full command output** opens
-the original transcript. Incoming output restores the live transcript.
+The Console draws each command, from its `> ` line to its
+`[execution N completed` line, as a card that folds its output under the
+header (`console/transcriptview.cpp`). Folding hides blocks only; the
+transcript's plain text is unchanged. After a successful toolbar Run, the
+run's card shows the iterations and published area, energy and scale on its
+header and folds; the tooltip keeps the exact values.
 
 In Design, the footer's **Applied:** label identifies the engine's model,
 which can differ from the open document. The stage chip shows Empty, Not
@@ -492,6 +502,51 @@ indistinguishable to the engine:
 | Refine | `'r'` (whole model) |
 | Stop | the protocol cancel request, not a command |
 
+The Evolve History drawer shows up to 2,000 recent rows. Workspace saves
+retain the full window history, including private seed runs and the system
+display request. The transcript echoes the display request, which has no drawer row. Attached
+History omits private, hidden and unfinished rows.
+
+**Export history as a script** writes completed input groups for the current
+engine. Start the CLI with the model named in the header. A startup path
+selects that model. Later load commands and camera commits run in order.
+Private runs, system display setup, temporary state saves, earlier sessions
+and unfinished or unsuccessful groups appear as comments. Check external
+files and output paths before running a script. A failed or stopped command
+can leave partial changes, so replay can produce a different result.
+While the engine is logging commands, Model History defers temporary
+state dumps until logging stops. Steps that need a dump can share that
+saved state.
+
+In Evolve, **Undo** (`Ctrl+Alt+Z`) moves back one model step. Open its arrow or **History**
+for **Redo**, **Undo all** and the states of the current model. Right-click
+a supported command in the History drawer for **Restore this state**.
+These actions keep the current camera. The window holds the previous frame
+while the engine reconstructs the target, then shows the restored model and
+panels together. If the engine requests input, the window shows the prompt.
+Step, Run and Refine each count as one step. A new edit replaces the forward
+branch. Opening another file or restarting the engine clears the timeline.
+
+History reloads the unchanged source file and repeats supported operations
+through the dispatcher. The first restore asks before running startup code
+again. Keep dependencies unchanged. External effects cannot be reversed.
+History checks the engine's energy, area, counts and body values at each
+step. If a check fails the live model stays at the last engine result.
+Some steps cannot be replayed. These include a procedure such as
+`fluid_solve`, a cancelled or failed command, and a prompt exchange. History
+saves the result of such a step with the engine's own `dump` (D-269) and
+never runs the command again. A restore loads the nearest saved state and
+replays only supported steps after it. After a saved state, the checks allow
+1e-9 relative, because a dump keeps 15 significant digits. Solver history,
+Hessian factorizations and the random stream are not saved. Saved states are
+temporary files under `%TEMP%\evolver-history`. They are deleted when the
+timeline resets or the window closes. Each window can keep 512 MB of saved
+states, and the oldest are deleted first. A report (`print`, `printf`,
+`list`, `help`) that changes no published value is not a step. If a dump
+fails, returning to a listed state discards all later changes after
+confirmation. Checkpoints and document Undo remain separate.
+Use `--verify-model-history DIR` to exercise the controls with the real engine.
+
 The History dock records the exact command and where it came from. Each run
 shows Running until completion, then Succeeded, Failed or Cancelled with the
 elapsed time from the engine's start to its completion. Time spent waiting for
@@ -851,15 +906,18 @@ the list of what a restore does not put back.
 - **Rejection** is by reading the files: a missing dump, a wrong size, a wrong
   SHA-256, a manifest that is not JSON or is from an unknown version, or a
   data file whose bytes are not an engine dump. A rejected checkpoint stays
-  listed with its reason instead of disappearing.
-- **Autosave** is bounded: at most one per interval, only when the engine's
-  state revision has moved, at most the configured number kept, and the oldest
-  deleted when a new one is written. Checkpoints you labelled are never
-  rotated out.
-- **Crash restart** is a choice, never automatic. A recovery record marks a
-  live session and is marked clean when the window closes; an unclean record,
-  or an engine process that dies during a session, offers restoring the newest
-  valid checkpoint, reloading the recorded model, or continuing.
+  listed with its reason. Delete can remove a rejected manifest alone.
+  Shared dumps, aliases and uncertain pairs require manual inspection.
+- **Autosave** tracks each engine and model generation separately. The first
+  ready boundary sets a baseline. After changes the window keeps up to the
+  configured count of its own verified autosaves. Rotation also keeps the
+  newest ten autosaves and ten recovery records across inactive owners (or the configured count if
+  higher). Labelled checkpoints and other live windows are excluded.
+- **Crash restart** requires an explicit choice. Each window locks a private
+  recovery record in the shared store and removes it on clean shutdown.
+  Suggestions match the engine, generation and model in the interrupted
+  session. For older records choose a checkpoint manually. Dismiss an offer
+  to see the next interrupted session.
 
 What a restore does **not** put back is listed in the panel and in every
 manifest: files the session wrote and anything a shell command did are not
@@ -893,6 +951,10 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   snippets, go to definition, references, peek, rename and renumber,
   project search and Go to anything read that index. `manualindex` reads the
   shipped `doc/*.htm` topics for F1, hover and completion details.
+  Project Go To indexes up to 500 datafiles and command files. Open buffers
+  take precedence. A root change cancels the old scan. A changed file drops
+  out of the results until the next scan. Find highlights and diagnostic
+  squiggles use separate indicators.
 - **Checks.** `felint` runs local checks with quick fixes; Validate
   (Ctrl+Shift+V, and 1.2 s after the last edit) loads the bytes in a
   throwaway preview engine, never the session, and lists the engine's
@@ -995,7 +1057,8 @@ two changes) changed these surfaces:
 - Editor: Title-case pane headers, pill segment filters, muted hint text from
   the token, generated `critical-fill-*` and `regime-map-*` folders hidden (FIX-028); critical
   fill and regime map runs write under the application data folder.
-- Console: the run summary hugs its lines, and a final newline is held back,
+- Console: every command is a foldable card in the transcript (the separate
+  run summary is gone), and a final newline is held back,
   so no blank line sits under the last output at the end of the scroll.
 
 ## Pinned Windows kit
@@ -2466,8 +2529,15 @@ to the test GUI's PID. `scripts/testloop.ps1` sets those values for the
 tester it starts and records abnormal exits and hangs. See
 [the testing guide](../doc/agent/testing.md) and
 [workflow cards](../planning/gui/test-cards/).
-Bring the test window to the foreground before running real input steps.
-Use `-OffDesktop` for unattended capture and other read-only runs.
+Ordinary test profiles require foreground focus for real input.
+For unattended cards, add `--test-unattended` to `--test-mode DIR`, or pass
+`-Unattended -OffDesktop` to `scripts/testloop.ps1`. In that mode real input
+hit-tests within Evolver's own Qt windows, respects modal dialogs, and leaves
+the Windows foreground and cursor with the user. File pickers use Qt widgets.
+Test mode writes only inside the profile: Save, Save As, exports, snapshots,
+checkpoints and CSV files aimed elsewhere are refused with a message that
+names Save As into `DIR/workspace`, and nothing is written. Settings go to
+the profile's INI files, never the Windows registry.
 
 Catalog 1.32 advertises both `regime_map_run` responses: the existence stage
 returns a job record; the energy stage returns its table summary directly
@@ -2504,6 +2574,12 @@ report uses recorded evidence. Read `doc/agent/research.md` and
 `evolver://guide/fluid-statics`. MATLAB handoff uses
 `doc/agent/matlab-contract.md` and `research/lib/matlab/`. The repository research
 skill is `.claude/skills/evolver-research/SKILL.md`.
+
+Attached changes follow the Agent dock level. Explain blocks document changes,
+engine commands and writes. Ask requires one approved step per invocation,
+including repeated calls. Send the complete arguments in each step and add
+the returned `plan_id` to the call. Edit keeps file, overwrite, solve and budget
+checks. Local editor proposals still need Accept. See [UI assist](../doc/agent/ui-assist.md).
 
 `--verify-agent-attach DIR` (Task51) drives an actual child `evolver-mcp --mode
 attach` through production consent, History, Undo, Pause/Resume, Stop, Revoke and

@@ -1,0 +1,74 @@
+Control sweep (scripts/control-sweep), 2026-12-11
+Native Windows Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-cad working tree (D-266),
+test windows 1280x800 off-desktop at DPR 1.5, cube.fe. Raw packs stay in
+build-gui-main/control-sweep/ (not committed).
+
+Unit and route checks on the final build
+- evolver-gui-unit: mcpRegistry 20, mcpServer 77, mcpDrift 895, mcpInteraction 20,
+  uiLayout 8, chatQueue 55: all pass.
+- gui/mcp/python/test_mcp.py (official SDK 1.27.1): 11/11 groups pass.
+- Routes: ui-real-input 18/18, test-mode 20/20, agent-attach 71/71, ui-capture 8/8,
+  ui-inventory 5/5, agent-drive 25/25, crash-capture 5/5, hang-capture 5/5.
+- ui-real-input "a check box wider than its label toggles" fails with the fix
+  disabled (negative check done).
+- motion 45/47: the repeated-notice check passes; the 2 rail checks are FIX-039.
+- node --test scripts/control-sweep/test/sweep.test.js: 22/22.
+- 23-route batch (regressions-sweepfix5): no failures from this work.
+  design-layout and visual-styles match their recorded baselines; ide-editor,
+  tutorial, tutorial-coach, motion and workspace-visual fail on routes not
+  updated after e3fed1b2 (FIX-039).
+
+Sweeps
+Handoff baseline: stub, 3 workspaces, 89 visited, 51 ok, 38 flagged, 6 min;
+devstral, Evolve catalog only, 26 visited, 6 flagged, 161 s.
+
+- Stub, before the real-input fixes (evolve,design, limit 8): visited 51,
+  ok 35, flagged 6, blocked 10.
+- Stub, after (same flags): visited 51, ok 50, flagged 1, blocked 0.
+- devstral-64k, evolve+design+editor, 60 min (testloop cap stopped it; Editor
+  not reached): visited 490, ok 450, flagged 18, unclear 21, blocked 1;
+  376 judge calls, 63 rejected (17%); GPU peak 15970 MiB, mean 15713 MiB of
+  16376; model split 15-35% CPU. Replaying its rejected answers through the
+  per-field quote rule validates 16 of 20 unclear controls.
+- qwen3:latest, same scope and build plus the notice fix: done in 40 min,
+  visited 544, ok 490, flagged 24, unclear 28, blocked 2; 411 judge calls,
+  58 rejected (14%); GPU peak 9048 MiB, mean 8564 MiB, 100% GPU.
+  Agreement with devstral on 489 controls judged by both: 440 (90%).
+  Of its 6 broken verdicts, none checked so far is a real defect
+  (self-contradicting agentChip; pop_enjoin/disjoin with no engine field
+  in evidence; Create checkpoint works when reproduced by hand).
+- devstral -Vision, 10 controls: 7 opinions, all "no layout problem"; it
+  missed the runCountLabel clip measured by ui_capture (61 of 70 px) and
+  described an error message that was not shown.
+- Hang restart: -FirstGuiArgs --verify-hang-capture; testloop wrote hang.dmp,
+  hang.json and a ledger entry, the launcher restarted the GUI and the
+  driver resumed to "limit"; gui_starts 2.
+- Final stub, 3 workspaces, stopped by request after about 10 min
+  (sweep-20261212-023116): visited 462, ok 452, flagged 9, blocked 1;
+  window layout rows 1 (runCountLabel), down from 12 before the A6 fix.
+  Remaining flags: no_effect on fitViewAction, agentChatSend (empty
+  message), design.ribbon and editor.ribbonPage_Editor (containers),
+  ribbon_design_duplicate (nothing selected), ribbon_editor_comment;
+  small_target on ribbonGroupLabel_DESIGN_CREATE/MODIFY and
+  agentChatTranscript. Unconfirmed; not merged.
+
+Reproduced by hand and recorded in planning/gui/fix-ledger.md
+- FIX-040 test-mode writes outside the profile (fixed).
+- FIX-041 engine reads stall while a dialog is open (fixed; probe: busy in 16 ms).
+- FIX-042 real input: dialog Cancel over the viewport, wide check boxes,
+  controls below the fold (fixed; probe: Cancel closes the dialog).
+- FIX-043 repeated notice stacks over the dialog buttons (fixed).
+- Design Apply refused in sweeps: the launcher's datafile copy sat outside
+  the profile; the launcher now creates the profile and copies the datafile
+  into <profile>/workspace (stub run: Apply ok, Cancel no longer covered).
+Not reproduced: state_get timeouts after Window > Refresh state and
+File > Create checkpoint (limited-field state_get answers in under 35 ms).
+
+Not verified: one opencode call returning an MCP error (opencode 1.14.41 with
+devstral and qwen3 streams back an empty reply; Ollama alone makes the tool
+call). The error result shape is checked through the official Python SDK.
+
+Assessment: the deterministic checks (server warnings, layout measurement,
+crash and hang capture) found every confirmed defect. The LLM judge and the
+vision opinion added no confirmed finding. Use the stub judge as a regression
+sweep; treat model verdicts as an optional second pass.

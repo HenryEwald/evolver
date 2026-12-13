@@ -554,6 +554,10 @@ std::optional<FluidDesign> applyFeature(const FluidDesign &d, CommandKind kind, 
         f.dims[spec.key] = text;
     }
     f.role = old && old->role == Role::Obstacle ? Role::Obstacle : fixedRole(kind);
+    // A new curved tank wall needs CONVEX gap energy, or a wetting contact
+    // line bunches and winds around the wall (doc/energies.htm, gap energy).
+    if (!old && (kind == CommandKind::CylinderTank || kind == CommandKind::DomedTank))
+        f.convex = true;
     if (hasRoleChoice(kind) && !findRole(v.get("role"), &f.role)) {
         return refuse(why, "Unknown role " + v.get("role"));
     }

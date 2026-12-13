@@ -48,6 +48,9 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
     for(const auto &f:d.features)if(!f.suppressed){
         exact|=f.role==Role::Wall&&f.kind==FeatureKind::Extrude&&!tube(f)&&(f.wallSurface=="auto"||f.wallSurface=="exact");
         symmetry|=f.role==Role::Constraint&&f.dims.value("symmetry_plane")=="true";
+        // D-270: a curved tank wall without gap energy lets a contact line bunch.
+        if(f.role==Role::Wall&&!f.convex&&(f.kind==FeatureKind::CylinderTank||f.kind==FeatureKind::DomedTank))
+            add(DesignCheck::Warning,"convex_off","Contact edges can cut across the curved tank wall; turn on CONVEX gap energy in Properties.",f.id);
         if(!tube(f))continue;
         QString why;const auto host=wallProfile(d,f.id,&why);
         if(!host){invalid.insert(f.id);if(why.contains("star-shaped")||why.contains("too concave"))add(DesignCheck::Error,"profile_not_star","Profile too concave for a level-set wall.",f.id);continue;}hosts.insert(f.id,*host);

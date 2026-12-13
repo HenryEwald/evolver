@@ -144,7 +144,7 @@ void Shell::renderSession()
     else if(modelPresentEngine==engine) {
         // Close model or a typed q released the model this engine held.
         modelPresentEngine=nullptr;
-        noteModelLoaded(QString(),int(historyRecords.size())-1);
+        noteModelLoaded(QString(),lastAppliedRow);
     }
     if(commandHelpDialog)
         if(auto refresh=commandHelpDialog->property("refresh").value<QObject *>())

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "verificationroutes.h"
 #include "about.h"
 #include "constraintview.h"
 #include "crashguard.h"
@@ -31,6 +32,8 @@
 #include <QJsonObject>
 #include "actions.h"
 #include "tutorial/lesson.h"
+#include "tutorial/player.h"
+#include "testwritepolicy.h"
 
 static QString prepareTestProfile(const QString &path)
 {
@@ -89,14 +92,15 @@ static int dumpHelpSeed(const QString &path)
 class VerificationWindows : public QObject
 {
 public:
-    explicit VerificationWindows(QWidget &root,bool preserveForeground) : root(root),preserveForeground(preserveForeground) {}
+    explicit VerificationWindows(QWidget &root,bool preserveForeground,bool offDesktop)
+        : root(root),preserveForeground(preserveForeground),offDesktop(offDesktop) {}
 protected:
     bool eventFilter(QObject *object, QEvent *event) override
     {
         if (preserveForeground && event->type()==QEvent::Polish)
             if (auto *window=qobject_cast<QWidget *>(object); window && window->isWindow())
                 window->setAttribute(Qt::WA_ShowWithoutActivating);
-        if (event->type() == QEvent::Show || event->type() == QEvent::Move)
+        if (offDesktop && (event->type() == QEvent::Show || event->type() == QEvent::Move))
             if (auto window = qobject_cast<QWidget *>(object))
                 if (window->isWindow()) {
                     if (event->type() == QEvent::Show) window->setWindowOpacity(0.99);
@@ -108,6 +112,7 @@ protected:
 private:
     QWidget &root;
     bool preserveForeground;
+    bool offDesktop;
 };
 
 int verifyJiggle(Shell &,Engine &,const QString &,const QString &);
@@ -225,14 +230,15 @@ int main(int argc, char **argv)
 {
     // Desktop OpenGL is required for the native feasibility gate.
     QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
-    bool verifying = false, testWindowGeometry=false;
+    bool verifying = false, testWindowGeometry=false, testUnattended=false;
     for (int i = 1; i < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]).startsWith("--verify") ||
             QString::fromLocal8Bit(argv[i])=="--author-fluid-templates") verifying = true;
         else if (QString::fromLocal8Bit(argv[i])=="-qwindowgeometry") testWindowGeometry=true;
+        else if (QString::fromLocal8Bit(argv[i])=="--test-unattended") testUnattended=true;
     // Set before QApplication so the verification pickers use Qt widgets and
     // their existing QTimer automation, rather than a native modal loop.
-    if (verifying) QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    if (verifying || testUnattended) QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QSurfaceFormat format;
     format.setVersion(2,1);
     format.setDepthBufferSize(24);
@@ -244,7 +250,7 @@ int main(int argc, char **argv)
     QApplication app(argc,argv);
     app.setApplicationVersion(QStringLiteral(EVOLVER_RELEASE_VERSION));
     const auto args = app.arguments();
-    QString testProfilePath, verifyTestModeDir, verifyUiRealInputDir, verifyUiInventoryDir, verifyUiCaptureDir, verifyCrashCaptureDir;
+    QString testProfilePath, verifyTestModeDir, verifyUiRealInputDir, verifyUiInventoryDir, verifyUiCaptureDir, verifyCrashCaptureDir, verifyHangCaptureDir;
     QVariantMap nativeBefore;
     bool testModeRequested = false;
     for (int i = 1; i < args.size(); ++i) {
@@ -265,6 +271,8 @@ int main(int argc, char **argv)
             verifyUiCaptureDir = QFileInfo(args[++i]).absoluteFilePath();
         } else if (args[i] == "--verify-crash-capture" && i + 1 < args.size()) {
             verifyCrashCaptureDir = QFileInfo(args[++i]).absoluteFilePath();
+        } else if (args[i] == "--verify-hang-capture" && i + 1 < args.size()) {
+            verifyHangCaptureDir = QFileInfo(args[++i]).absoluteFilePath();
         }
     }
     if (!verifyTestModeDir.isEmpty() && !testModeRequested) {
@@ -286,6 +294,14 @@ int main(int argc, char **argv)
     if (!verifyCrashCaptureDir.isEmpty() && !testModeRequested) {
         testModeRequested = true;
         testProfilePath = QDir(verifyCrashCaptureDir).filePath("profile");
+    }
+    if (!verifyHangCaptureDir.isEmpty() && !testModeRequested) {
+        testModeRequested = true;
+        testProfilePath = QDir(verifyHangCaptureDir).filePath("profile");
+    }
+    if (testUnattended && !testModeRequested) {
+        qCritical("--test-unattended requires --test-mode DIR");
+        return 2;
     }
     const QString testProfile = testModeRequested ? prepareTestProfile(testProfilePath) : QString();
     if (testModeRequested && testProfile.isEmpty()) {
@@ -311,16 +327,32 @@ int main(int argc, char **argv)
         for(int size:{16,24,32,48,64,128,256})icon.addFile(QString(":/app/png/%1.png").arg(size),QSize(size,size));
         app.setWindowIcon(icon);
     }
-    // This route exercises persistent controls in a private settings store.
+    // Review R1: every verification route keeps its preferences in a private
+    // store inside its evidence folder, so routes never read or change the
+    // user's settings or each other's when run in parallel. Before this, only
+    // an explicit list of routes did, and the rest shared the registry.
     // --verify-layout compares Reset layout with the startup layout, which a
     // user's saved layout would otherwise decide.
-    for(int i=1;i+1<argc;++i) if(QString::fromLocal8Bit(argv[i])=="--verify-automation" || QString::fromLocal8Bit(argv[i])=="--verify-agent" || QString::fromLocal8Bit(argv[i])=="--verify-agent-chat" || QString::fromLocal8Bit(argv[i])=="--verify-agent-overlay" || QString::fromLocal8Bit(argv[i])=="--verify-editor-assist" || QString::fromLocal8Bit(argv[i])=="--verify-agent-drive" || QString::fromLocal8Bit(argv[i])=="--verify-visual-overhaul" || QString::fromLocal8Bit(argv[i])=="--verify-acceleration-ui" || QString::fromLocal8Bit(argv[i])=="--verify-critical-fill" || QString::fromLocal8Bit(argv[i])=="--verify-regime-map" || QString::fromLocal8Bit(argv[i])=="--verify-channel-physics" || QString::fromLocal8Bit(argv[i])=="--verify-research-ui" || QString::fromLocal8Bit(argv[i])=="--verify-agent-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-attach" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-equivalence" || QString::fromLocal8Bit(argv[i])=="--verify-mcp-capture" || QString::fromLocal8Bit(argv[i])=="--verify-control-ledger" || QString::fromLocal8Bit(argv[i])=="--verify-ui-sweep" || QString::fromLocal8Bit(argv[i])=="--verify-visual-styles" || QString::fromLocal8Bit(argv[i])=="--verify-motion" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-navigation" || QString::fromLocal8Bit(argv[i])=="--verify-workspace-visual" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-exercise" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-tube" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-practice" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-author" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-coach" || QString::fromLocal8Bit(argv[i])=="--verify-tutorial-p5" || QString::fromLocal8Bit(argv[i])=="--verify-ide-binding-latency" || QString::fromLocal8Bit(argv[i])=="--verify-ide-preview" || QString::fromLocal8Bit(argv[i])=="--verify-layout") {
-        if (!testProfile.isEmpty()) break;
-        const auto settings=QDir(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath("settings");
+    QString routeEvidence;
+    for (int i = 1; i + 1 < argc; ++i) {
+        const auto option = QString::fromLocal8Bit(argv[i]);
+        if (option == "--verify" || option.startsWith("--verify-")) {
+            routeEvidence = QFileInfo(QString::fromLocal8Bit(argv[i + 1])).absoluteFilePath();
+            break;
+        }
+    }
+    if (testProfile.isEmpty() && !routeEvidence.isEmpty()) {
+        const auto settings=QDir(routeEvidence).absoluteFilePath("settings");
         QDir().mkpath(settings); QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,settings);
+        QSettings::setPath(QSettings::IniFormat,QSettings::SystemScope,QDir(settings).filePath("system"));
+        // A development build otherwise finds the repository's
+        // planning/gui/fix-ledger.md, so Report broken or issue_record in a
+        // route would edit it. Routes that choose a ledger still override.
+        QSettings(QSettings::IniFormat,QSettings::UserScope,"SurfaceEvolver","evolver-gui")
+            .setValue("automation/fixLedger",QDir(routeEvidence).filePath("app-data/fix-ledger.md"));
     }
-    QSettings themeSettings("SurfaceEvolver","evolver-gui");
+    QSettings themeSettings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     const auto scheme=verifying?QString("system"):themeSettings.value("theme","system").toString();
     Theme::setOverride(scheme=="dark"?std::optional<Theme::Scheme>(Theme::Scheme::Dark):
         scheme=="light"?std::optional<Theme::Scheme>(Theme::Scheme::Light):std::nullopt);
@@ -343,8 +375,8 @@ int main(int argc, char **argv)
     QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&app,[&app]{Theme::apply(app);});
     Shell shell;
     const bool preserveForeground=!testProfile.isEmpty() || qEnvironmentVariableIsSet("EVOLVER_VERIFY_NO_FOCUS");
-    VerificationWindows verificationWindows(shell,preserveForeground);
-    if (verifying) app.installEventFilter(&verificationWindows);
+    VerificationWindows verificationWindows(shell,preserveForeground,verifying || testWindowGeometry);
+    if (verifying || testUnattended) app.installEventFilter(&verificationWindows);
     const auto available = shell.screen()->availableGeometry();
     shell.resize(qMin(1280,available.width()-40),qMin(800,available.height()-60));
     shell.move(available.center() - QPoint(shell.width()/2,shell.height()/2));
@@ -362,20 +394,32 @@ int main(int argc, char **argv)
         // docks (layout: "reset restores every dock"). Each verification run
         // keeps its own store in its evidence folder; a route that chooses
         // its store (--verify-checkpoints, ide-port routes) still overrides.
-        for (int i = 1; i + 1 < argc; ++i)
-            if (QString::fromLocal8Bit(argv[i]).startsWith("--verify-")) {
-                shell.checkpointRoot = QDir(QFileInfo(QString::fromLocal8Bit(argv[i+1])).absoluteFilePath()).filePath("checkpoint-store");
-                break;
-            }
+        // Review R1: so do the other application-data folders a route reaches
+        // through production controls. Workflow's Start the tutorial copied
+        // cube.fe into the user's tutorial practice folder; chat transcripts
+        // and Study output went to the user's data folders too. Routes that
+        // choose their own folders still override these.
+        if (!routeEvidence.isEmpty()) {
+            const QDir evidence(routeEvidence);
+            shell.checkpointRoot = evidence.filePath("checkpoint-store");
+            if (shell.tutorial) shell.tutorial->practiceRoot = evidence.filePath("app-data/tutorials");
+            if (shell.chat) shell.chat->transcriptFolder = evidence.filePath("app-data/chat");
+            shell.setProperty("criticalFillDirectory", evidence.filePath("app-data/critical-fill"));
+            shell.setProperty("regimeMapDirectory", evidence.filePath("app-data/regime-map"));
+        }
     }
     if (!testProfile.isEmpty()) {
         const QDir profile(testProfile);
         shell.setProperty("testProfile",testProfile);
+        TestWritePolicy::setProfile(testProfile);
+        shell.setProperty("testUnattended",testUnattended);
         shell.setProperty("verifyCrashCapture",!verifyCrashCaptureDir.isEmpty());
+        shell.setProperty("verifyHangCapture",!verifyHangCaptureDir.isEmpty());
         shell.setProperty("automationDiscoveryDirectory",profile.filePath("local/SurfaceEvolver/agents"));
         shell.checkpointRoot=profile.filePath("checkpoints");
         if (shell.chat) shell.chat->transcriptFolder=profile.filePath("workspace/chat");
         if (testWindowGeometry) shell.move(-4000,-4000);
+        if (testUnattended && testWindowGeometry) shell.setWindowOpacity(0.99);
         new McpCrashGuard(testProfile,&shell);
         shell.setAttribute(Qt::WA_ShowWithoutActivating);
         shell.setWindowTitle(shell.windowTitle() + " [TEST MODE]");
@@ -402,7 +446,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
-        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
+        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifyEvolutionDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir,verifyResearchUiDir,verifyAgentAttachDir;
         QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir,verifyChannelPhysicsDir,verifyChannelAuthoringDir,verifyRegimeMapDir,verifyIdeSpikeDir,verifyIdeEditorDir,verifyIdeWritingDir,verifyIdeNavigationDir,verifyIdeDiagnosticsDir,verifyIdeSessionDir,verifyIdeMathDir,verifyIdePreviewDir;
         QString verifyIdePortSelectorsDir;
@@ -444,8 +488,9 @@ int main(int argc, char **argv)
         QString verifyLiveGeometryDir;
         QString verifyIdeBindingLatencyDir;
         QString verifyConstraintSurfacesDir;
+        VerificationRoutes routes;
         QStringList verifying;
-        QString verifyDesignStartDir,verifyEvolveStartDir,verifyAboutDir,verifyViewportImageDir,verifyEvolveHistoryDir;
+        QString verifyEvolveStartDir,verifyAboutDir,verifyViewportImageDir,verifyEvolveHistoryDir,verifyModelHistoryDir,verifyPointerDir;
         QString verifyEvolveDropDir;
         QString verifyDesignLayoutDir;
         QString verifyVisualFixesDir;
@@ -497,6 +542,7 @@ int main(int argc, char **argv)
         QString verifyGravityDir;
         QString verifyDisplayEntryDir,verifyDisplayTextDir,verifyDisplayBackendDir,verifyCameraCommandsDir;
         for(int i=1;i<args.size();i++) {
+            if(args[i]=="--test-unattended") continue;
             // Explorer and Open with pass the filename as a single argument.
             if(i+1==args.size() && model.isEmpty() && !args[i].startsWith('-')) {
                 const QFileInfo file(args[i]);
@@ -510,17 +556,19 @@ int main(int argc, char **argv)
             else if(option=="--directory") { directory=QFileInfo(value).absoluteFilePath(); directoryGiven=true; }
             else if(option=="--test-mode" || option=="--verify-test-mode" ||
                     option=="--verify-ui-real-input" || option=="--verify-ui-inventory" ||
-                    option=="--verify-ui-capture" || option=="--verify-crash-capture") {}
+                    option=="--verify-ui-capture" || option=="--verify-crash-capture" ||
+                    option=="--verify-hang-capture") {}
             else if(option=="--verify-bridge") verification=value;
             else if(option=="--verify-tank-reference") verifyTankReferenceDir=value;
             else if(option=="--verify-live-geometry") verifyLiveGeometryDir=value;
             else if(option=="--verify-constraint-surfaces") verifyConstraintSurfacesDir=value;
-            else if(option=="--verify-design-start") verifyDesignStartDir=value;
             else if(option=="--verify-evolve-start") verifyEvolveStartDir=value;
             else if(option=="--verify-evolve-drop") verifyEvolveDropDir=value;
             else if(option=="--verify-about") verifyAboutDir=value;
             else if(option=="--verify-viewport-image") verifyViewportImageDir=value;
             else if(option=="--verify-evolve-history") verifyEvolveHistoryDir=value;
+            else if(option=="--verify-model-history") verifyModelHistoryDir=value;
+            else if(option=="--verify-pointer") verifyPointerDir=value;
             else if(option=="--verify-state") verifyStateDir=value;
             // The phase-08 acceptance run asserts that the engine publishes no
             // geometry until a display is requested, so the shell's own
@@ -631,9 +679,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-fluid-core") verifyFluidCoreDir=value;
             else if(option=="--verify-workflow") verifyWorkflowDir=value;
             else if(option=="--verify-actions") verifyActionsDir=value;
-            else if(option=="--verify-selection") verifySelectionDir=value;
             else if(option=="--verify-evolution") verifyEvolutionDir=value;
-            else if(option=="--verify-mesh") verifyMeshDir=value;
             else if(option=="--verify-model") verifyModelDir=value;
             else if(option=="--verify-analysis") verifyAnalysisDir=value;
             else if(option=="--verify-critical-point") verifyCriticalPointDir=value;
@@ -689,7 +735,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-camera-commands") verifyCameraCommandsDir=value;
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
-            else return 2;
+            else if(!routes.parse(option,value)) return 2;
             if (!value.isEmpty() && (option.startsWith("--verify-") || option == "--author-fluid-templates"))
                 verifying.append(value);
         }
@@ -712,14 +758,9 @@ int main(int argc, char **argv)
         shell.relaunchRequested=[&,directory,enginePath=executable]
                 (const QStringList &options,const QString &wanted) {
             if(!QFileInfo(enginePath).isFile()) return;
-            auto old=shell.engine;
-            auto next=new Engine(&shell);
-            next->options=options;
-            if (!testProfile.isEmpty() && !next->options.contains("--sandbox")) next->options.append("--sandbox");
-            shell.attachEngine(next);
-            old->deleteLater();
-            shell.noteModelLoaded(wanted,-1,true);
-            next->launch(enginePath,wanted,directory);
+            auto next=options;
+            if (!testProfile.isEmpty() && !next.contains("--sandbox")) next.append("--sandbox");
+            shell.replaceEngine(next,wanted,enginePath,directory);
         };
         shell.restartRequested=[&,model,directory,enginePath=executable]() mutable {
             if(!QFileInfo(enginePath).isFile()) {
@@ -728,15 +769,9 @@ int main(int argc, char **argv)
                 if(selected.isEmpty()) return;
                 enginePath=QFileInfo(selected).absoluteFilePath();
             }
-            auto old=shell.engine;
-            auto next=new Engine(&shell);
             // 21ad: a restart keeps the launch profile the engine ran with, so
             // an engine that -x ended comes back with -x.
-            next->options=old->options;
-            shell.attachEngine(next);
-            old->deleteLater();
-            shell.noteModelLoaded(model,-1,true);
-            next->launch(enginePath,model,directory);
+            shell.replaceEngine(shell.engine->options,model,enginePath,directory);
         };
         engine->launch(executable,model,directory);
         if (!verifyTestModeDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {
@@ -751,7 +786,7 @@ int main(int argc, char **argv)
         if (!verifyUiCaptureDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {
             app.exit(Assist::verifyUiCapture(shell,verifyUiCaptureDir));
         });
-        const bool routeRunning = !verifying.isEmpty() && verifyDesignStartDir.isEmpty();
+        const bool routeRunning = !verifying.isEmpty() && !routes.usesStartupPreference();
         const QString preference = QSettings().value("startup/workspace").toString();
         if (startWorkspace(!model.isEmpty(), routeRunning, preference) == StartWorkspace::Design)
             QTimer::singleShot(0, &shell, [&shell] { shell.startUntitledDesign(); });
@@ -869,9 +904,7 @@ int main(int argc, char **argv)
         if(!verifyDesignLayoutDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyDesignLayoutDir] {
             app.exit(verifyDesignLayout(shell,*engine,verifyDesignLayoutDir));
         });
-        if(!verifyDesignStartDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyDesignStartDir] {
-            app.exit(verifyDesignStart(shell,*engine,verifyDesignStartDir));
-        });
+        routes.schedule(shell,*engine);
         if(!verifyEvolveStartDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolveStartDir] {
             app.exit(verifyEvolveStart(shell,*engine,verifyEvolveStartDir));
         });
@@ -883,6 +916,12 @@ int main(int argc, char **argv)
         });
         if(!verifyViewportImageDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyViewportImageDir] {
             app.exit(verifyViewportImage(shell,*engine,verifyViewportImageDir));
+        });
+        if(!verifyPointerDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyPointerDir] {
+            app.exit(verifyPointer(shell,*engine,verifyPointerDir));
+        });
+        if(!verifyModelHistoryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelHistoryDir] {
+            app.exit(verifyModelHistory(shell,*engine,verifyModelHistoryDir));
         });
         if(!verifyEvolveHistoryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolveHistoryDir] {
             app.exit(verifyEvolveHistory(shell,*engine,verifyEvolveHistoryDir));
@@ -1009,14 +1048,8 @@ int main(int argc, char **argv)
         if(!verifyActionsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyActionsDir] {
             app.exit(verifyActions(shell,*engine,verifyActionsDir));
         });
-        if(!verifySelectionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifySelectionDir] {
-            app.exit(verifySelection(shell,*engine,verifySelectionDir));
-        });
         if(!verifyEvolutionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolutionDir] {
             app.exit(verifyEvolution(shell,*engine,verifyEvolutionDir));
-        });
-        if(!verifyMeshDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyMeshDir] {
-            app.exit(verifyMesh(shell,*engine,verifyMeshDir));
         });
         if(!verifyModelDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelDir] {
             app.exit(verifyModel(shell,*engine,verifyModelDir));
@@ -1166,5 +1199,14 @@ int main(int argc, char **argv)
             app.exit(verifyStartupFailure(shell,*engine,verifyStartup));
         });
     }
-    return app.exec();
+    const int code = app.exec();
+    // Review R1: the route's terminal line. The regression runner requires it
+    // to match the process exit code, so a route that stops early, or crashes
+    // while the window is torn down after its last PASS, cannot pass.
+    if (!routeEvidence.isEmpty()) {
+        QFile checks(QDir(routeEvidence).filePath("checks.txt"));
+        if (checks.exists() && checks.open(QIODevice::Append | QIODevice::Text))
+            checks.write("ROUTE-EXIT " + QByteArray::number(code) + "\n");
+    }
+    return code;
 }

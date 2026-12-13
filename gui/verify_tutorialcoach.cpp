@@ -21,6 +21,7 @@
 //      without its answers; tutorial_note marks the step with help; Ask agent
 //      opens the Chat tab with lesson and step chips.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
 #include "tutorial/card.h"
 #include "tutorial/coach.h"
@@ -129,7 +130,7 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
     player->practiceRoot = out.filePath("practice");
     QDir(player->practiceRoot).removeRecursively();
     const Tutorial::PresentationScope presentation("coach");
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     qunsetenv("EVOLVER_TUTORIAL_REDUCE_MOTION");
     auto *card = player->card();
     auto *coach = player->overlay();
@@ -448,7 +449,7 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
                          "feedback": [{"value": 0.941, "text": "That is a·b; take its square root."}]}}
   }})");
     }
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     check(shell.openTutorial(quizFile, &why), "the quiz lesson opens: " + why);
     QTest::mouseClick(primary, Qt::LeftButton);
     check(wait([&] { return player->session().state() == Tutorial::Session::State::Active; }, 3000), "Start enters the tour");
@@ -538,6 +539,10 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
                   && chip("lesson")->toolTip().contains("Coach quizzes"),
               "Ask agent opens the Chat tab with Lesson and Step chips: "
                   + (chip("step") ? chip("step")->toolTip().section('\n', 0, 0) : QString("(no step chip)")));
+        for(const auto &key:QStringList{"workspace","lesson","step"}) {
+            auto *button=chip(key);
+            check(button && button->width()>=button->sizeHint().width(),"full chip width for "+key);
+        }
         Verify::captureWindow(&shell, out, "ask-agent");
         check(player->session().current() == 1, "Ask agent completes nothing");
         if (agentDock && !dockWasShown) agentDock->hide();
@@ -638,6 +643,37 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         const QRect line3 = player->targetRect("editor.line:3");
         check(line3.isValid() && line3.height() < 60, "editor.line:3 resolves to one line of the practice copy: " + rect(line3));
         player->close();
+    }
+    // A second click on Files hides Project. Show target must never toggle
+    // an already open pane closed, and must select the Problems tab.
+    if (auto *ws=shell.editorWorkspace) {
+        const auto path=out.filePath("editor-panels.json");
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(R"({"format_version":2,"id":"verify-editor-panels","title":"Editor panels",
+              "modules":["project","problems"],"library":{
+                "project":{"kind":"read","workspace":"Editor","target":"editor.projectTree","title":"Project","text":"Locate Project."},
+                "problems":{"kind":"read","workspace":"Editor","target":"editor.problems","title":"Problems","text":"Locate Problems."}
+              }})");
+            f.close();
+        }
+        ws->activate("Files",false);
+        ws->activate("Files");
+        auto *bottom=ws->findChild<QTabWidget *>("ideBottom");
+        if (bottom) { bottom->setCurrentIndex(1); bottom->hide(); }
+        check(shell.openTutorial(path,&why),"open Editor panels lesson "+why);
+        auto reveal=[&](const QString &id) {
+            rest();
+            if (primary->text()=="Show target") QTest::mouseClick(primary,Qt::LeftButton);
+            return wait([&] { return player->targetRect(id).isValid(); },3000);
+        };
+        QTest::mouseClick(primary,Qt::LeftButton);
+        check(reveal("editor.projectTree"),"Show target restores the hidden Project pane");
+        QTest::mouseClick(primary,Qt::LeftButton);
+        check(reveal("editor.problems") && bottom && bottom->currentIndex()==0,
+              "Show target restores the drawer and selects Problems");
+        player->close();
+        if (bottom) bottom->show();
     }
     // design.parameter:NAME on the tube fixture (template 17), after the learner selects AR in the browser.
     {
@@ -766,7 +802,7 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
                                   "feedback": [{"answer": "a", "text": "a alone is not the length scale."}]}]}}
   }})");
     }
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     check(shell.openTutorial(blankFile, &why), "the blank lesson opens: " + why);
     QTest::mouseClick(primary, Qt::LeftButton);
     check(wait([&] { return player->exercise() && player->exercise()->alive(); }, 8000), "Start opens the practice copy with a choice blank");
@@ -859,7 +895,7 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         shell.openDesign(design, &why2, true);
         QTest::qWait(400);
     }
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     check(shell.openTutorial(tryFile, &why), "the try lesson opens: " + why);
     QTest::mouseClick(primary, Qt::LeftButton);
     check(wait(settled) && wait([&] { return player->session().state() == Tutorial::Session::State::Active; }, 5000),

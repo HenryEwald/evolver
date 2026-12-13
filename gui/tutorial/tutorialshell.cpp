@@ -2,6 +2,7 @@
 // The player reaches the window only through these callbacks; a practice
 // model is opened through Shell::openModel, the same route as File > Open.
 #include "shell.h"
+#include "../appsettings.h"
 #include "tutorial/player.h"
 #include "assist/chatpanel.h"
 #include "tutorial/catalogview.h"
@@ -159,7 +160,7 @@ void Shell::buildTutorials(QMenu *help)
     panel->setObjectName("tutorialPanelAction");
     panel->setCheckable(true);
     panel->setToolTip("Show lessons in the Tutorial panel instead of the coach card");
-    panel->setChecked(QSettings("SurfaceEvolver", "evolver-gui").value("tutorials/presentation", "coach").toString() == "panel");
+    panel->setChecked(appSettings().value("tutorials/presentation", "coach").toString() == "panel");
     connect(panel, &QAction::toggled, this, [this](bool on) { tutorial->setPresentation(on ? "panel" : "coach"); });
     tutorial->presentationChanged = [panel](const QString &mode) {
         const QSignalBlocker block(panel);

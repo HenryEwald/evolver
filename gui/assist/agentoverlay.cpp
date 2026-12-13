@@ -86,8 +86,7 @@ QWidget *AgentOverlay::findControl(const QString &object, bool *exposed) const
     QWidget *w = host_.window;
     if (!w) return nullptr;
     *exposed = true;
-    for (auto *c : w->findChildren<QWidget *>(object))
-        if (consider(c)) return c;
+    if (auto *c=Tutorial::Coach::namedTarget(w,object,false,&fallback)) return c;
     for (auto *b : w->findChildren<QToolButton *>())
         if (matchesAction(b->defaultAction(), object) && consider(b)) return b;
     for (auto *a : w->findChildren<QAction *>()) {
@@ -132,10 +131,7 @@ AgentOverlay::Resolved AgentOverlay::resolveInspector(const QString &key) const
     QWidget *root = dock ? static_cast<QWidget *>(dock) : host_.window;
     QWidget *fallback = nullptr;
     for (auto *c : root->findChildren<QWidget *>()) {
-        const QString row = c->property("inspectorRowKey").toString();
-        if (!((!row.isEmpty() && row.compare("label/" + key + ":", Qt::CaseInsensitive) == 0)
-              || c->objectName() == "parameter_" + key || c->objectName() == key))
-            continue;
+        if (!Tutorial::Coach::inspectorTarget(c,key)) continue;
         if (exposedIn(c)) {
             r.widget = c;
             break;
@@ -361,6 +357,7 @@ void AgentOverlay::refresh()
         if (it.value() && !scenes.contains(it.key())) it.value()->hide();
     for (auto it = scenes.begin(); it != scenes.end(); ++it) {
         auto *layer = layerFor(it.key());
+        layer->setTagContext(true,{},Coach::controlRects(it.key()));
         layer->setScene(it->rings, it->notes, Coach::ScrimPolicy::None);
         layer->show();
         layer->raise();   // above a lesson's coach in the same window

@@ -10,6 +10,9 @@ entries it added under "Recorded for fixing" in its session summary.
 The next session reads the open entries first. A fix sets `Status` to
 `fixed` and adds the commit and the validation link.
 
+The [desktop architecture review](2026-12-11-architecture-review.md) groups
+the production risks into implementation cards with validation steps.
+
 Open rows of the UI sweep stay in
 [validation/ui-sweep/bugs.md](validation/ui-sweep/bugs.md) and are not
 copied here.
@@ -49,7 +52,7 @@ copied here.
 - Expected: Show target raises the Editor side panel on Project (or the bottom drawer on Problems), as `Player` already does for docks and `editor.line:N` (gui/tutorial/player.cpp, parameterised-target reveal). gui/tutorials/README.md lists both as catalog targets.
 - Workaround: Removed both stops from research/aae518-project5/project5-lesson.json.
 - Session: agent (Project 5 course authoring)
-- Status: open
+- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
 
 
 ### FIX-002: regression routes `ide-editor`, `ide-math`, `ide-port-debugger`: fail before and after the Editor lag fix
@@ -76,6 +79,7 @@ copied here.
 - Session: agent (latency section 1 page split)
 - Audit: The shared runner now schedules this focus-sensitive route alone.
   The first audit batch passed 90/90. [Evidence](validation/route-audit/checks.txt).
+- R2 disposition (2026-12-12, build-r): selection passed 90/90 on the first attempt in the R2 batch, scheduled alone. No change; keep open until repeated runs stay clean.
 - Status: open
 ### FIX-004: regression route `files`: Softimage export fails when the output directory path is long
 
@@ -123,6 +127,7 @@ copied here.
 - Expected: an idle window dispatches nothing (D-260), and every run passes.
 - Workaround: rerun. `Shell::dispatch` now also tallies "Shell::dispatch from <origin>", so the route report names the sender if this recurs.
 - Session: agent (latency section 3)
+- R2 disposition (2026-12-12, build-r): ide-binding-latency passed; both five-second idle windows counted no refresh or dispatch. Not reproduced in one run; keep open.
 - Status: open
 
 ### FIX-008: generator (Cylindrical tank): rotation round-off written into constraint formulas
@@ -224,6 +229,7 @@ copied here.
 - Expected: every case passes (`gui/verify_qapairwise.cpp`)
 - Workaround: none; compare the failure list against this entry
 - Session: D-258 Task 7
+- R2 disposition (2026-12-12): superseded in scope by FIX-070. The full route now exceeds the 30-minute runner timeout, and engine-exited cases fail "engine restart failed" on base and candidate. PW-view-030 passed alone on both builds. The Theme > Light cases were not reached before the timeout.
 - Status: open
 
 ### FIX-016: control help catalog: widget entries have no command, toolbar Step, Run and Refine shadow the ribbon entries, `evolve.hud_` matches several buttons
@@ -248,7 +254,7 @@ copied here.
 - Expected: markers and tags stay inside the window and clear of other controls, as the tutorial coach's tag placement does with `setTagContext` (plan section 4.2).
 - Workaround: highlight without `numbered`, or one target at a time.
 - Session: agent (D-258 Task 12)
-- Status: open
+- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
 
 ### FIX-018: Agent dock Chat tab: the transcript shows about four lines at the default dock size
 
@@ -260,7 +266,7 @@ copied here.
 - Expected: the transcript gets most of the dock height, so a reply or a session summary can be read without scrolling (plan section 4.3).
 - Workaround: undock or enlarge the Agent dock, or scroll the transcript.
 - Session: agent (D-258 Task 16)
-- Status: open
+- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
 
 ### FIX-019: Agent dock Chat tab: context chips squeeze to unreadable text when three or more are shown
 
@@ -272,7 +278,7 @@ copied here.
 - Expected: every chip shows its label and a readable value, wrapping to a second row when the dock is narrow (plan section 4.3).
 - Workaround: hover a chip for its tooltip, or widen the Agent dock.
 - Session: agent (D-258 Task 17)
-- Status: open
+- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
 
 ### FIX-020: Editor find bar: match highlights use indicator 21, the error squiggle indicator
 
@@ -284,7 +290,7 @@ copied here.
 - Expected: find matches use their own indicator, so error squiggles keep their wavy red style and survive Find (plan 5.7 problem indicators).
 - Workaround: edit or Validate after a find to redraw the problem squiggles.
 - Session: agent (D-258 Task 18)
-- Status: open
+- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
 
 ### FIX-021: Editor keyword hover: 38 lexyy.c keywords have no manual topic, so hovering them shows nothing
 
@@ -296,7 +302,7 @@ copied here.
 - Expected: each keyword hover and F1 reaches the manual section that documents it (a `manual_anchor` row in `contexts.csv` where the manual covers it under another anchor, or a short manual entry).
 - Workaround: search the manual (Help > Manual, or `manual_lookup`) for the word.
 - Session: agent (D-258 Task 19)
-- Status: open
+- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
 
 ### FIX-022: design.checks: the Design Checks dock stays visible in the Evolve workspace
 
@@ -332,6 +338,7 @@ copied here.
 - Expected: the route finishes every time with exit 0
 - Workaround: rerun the route
 - Session: agent (D-258 Task 22)
+- Root cause (2026-12-12, D-273): not an application lifetime fault. After check 43 the route presses keys on `QApplication::focusWidget()`. When the off-desktop window has lost Qt activation that is null, QTest::keyClick fails QTEST_ASSERT, and Qt's qAbort on MinGW calls RaiseFailFastException: exit 0xC0000602 with no message, because a GUI-subsystem process sends qFatal to the debugger, not to stderr. A five-line Qt program calling `QTest::keyClick(QApplication::focusWidget(),Qt::Key_Right)` with no focus widget exits 0xC0000602 with `ASSERT: "widget" in file qtestkeyboard.h, line 194`. Three historical first attempts all stopped after check 43. Fix: `WorkspaceEvidence::keyOnFocus` restores the focus fixture and counts it; workspace-navigation adds a deterministic regression that deactivates the window first; workspace-visual uses the helper. Uncommitted, so the status stays open. See planning/gui/validation/architecture-r/checks.txt.
 - Status: open
 
 ### FIX-025: engine_command: engine_command on attached session "gui" returns only the bare string "Command error" for a faili...
@@ -398,6 +405,7 @@ copied here.
 - Workaround: Rerun and inspect the short real-input fixture, which passed its cursor and active-window check.
 - Session: D-263 MCP test-mode implementation
 - Seen again: 2026-12-11, rebuilt D-263 GUI, agent-drive failed the same check on both attempts and agent-overlay passed on retry. [Evidence](validation/mcp-test-mode/checks.txt).
+- R2 disposition (2026-12-12, D-273): agent-drive now counts synthesized mouse input with a low-level hook (gui/verify_osinput.h) and allows a moved cursor only when hardware events explain it. First run: hook on, injected 0, hardware 0, passed 25/25. No application code calls SendInput, SetCursorPos or QCursor::setPos. agent-overlay still compares cursor samples, because its verifier was being edited by another session; it passed 83/83 in the same batch. Uncommitted; status stays open.
 - Status: open
 
 ### FIX-030: evolve.runCount: The visible Run count is an enabled QSpinBox, but its catalog binding rejects set because it decl...
@@ -434,3 +442,510 @@ copied here.
 - Repro steps: ["Start a fresh TEST MODE GUI and attach in the lean profile.","Open Evolve and use Try the cube to load cube.fe.","Set the toolbar Run count to 10 and click Run once.","Open History and verify the succeeded go 10 row.","Call history_get with session gui and last 5."]
 - Triage: reproduced
 - Status: fixed in 4190ea40 ([validation](validation/desktop-debugging/checks.txt)).
+
+### FIX-032: Checkpoint cleanup can remove a dump without proving ownership
+
+- Date: 2026-12-11
+- Build: source review at 4425d6eb plus local work, no executable run
+- Kind: broken
+- Tried: Compare readCheckpoint, deleteCheckpoint and automatic rotation in gui/checkpoints.cpp.
+- Observed: Cleanup uses the recorded dump path even for invalid pairs. Rotation selects automatic entries before checking validity or ownership.
+- Expected: Delete only verified, exclusively owned checkpoint pairs. Allow explicit removal of a bad manifest without deleting unverified data.
+- Workaround: Preserve the store before cleanup.
+- Session: GUI architecture review 2026-12-11
+- Status: open
+
+### FIX-033: Autosave can stall after model replacement or engine restart
+
+- Date: 2026-12-11
+- Build: source review at 4425d6eb plus local work, no executable run
+- Kind: broken
+- Tried: Compare src/bridge.c generation reset with Shell::pumpAutosave and the workflow wake timer.
+- Observed: The bridge resets revision to zero. Both GUI comparisons retain the previous model's scalar autosaveRevision.
+- Expected: Track the autosave mark by engine session and generation, then compare revisions within that identity.
+- Workaround: Create a manual checkpoint.
+- Session: GUI architecture review 2026-12-11
+- Status: open
+
+### FIX-034: Recovery can offer a checkpoint from a different session
+
+- Date: 2026-12-11
+- Build: source review at 4425d6eb plus local work, no executable run
+- Kind: broken
+- Tried: Trace writeRecoveryRecord, scanForRecovery and the crash branch of updateWorkflow.
+- Observed: Each window uses the same recovery.json and selects the newest valid entry across the store without matching its recorded session or model.
+- Expected: Distinguish live, clean and interrupted owners. Offer only matching recovery candidates automatically.
+- Workaround: Inspect model and checkpoint details manually before choosing a restore.
+- Session: GUI architecture review 2026-12-11
+- Status: open
+
+### FIX-035: Session evidence exhaustion interrupts the live engine
+
+- Date: 2026-12-11
+- Build: source review at 4425d6eb plus local work, no executable run
+- Kind: broken
+- Tried: Trace Engine::event, Engine::failure and callers of releaseEventRecords. See D-216.
+- Observed: The desktop evidence count or byte limit invokes failure and kills the child even for valid traffic. D-216 addressed headless reads only.
+- Expected: Bound diagnostic storage while keeping healthy sessions usable and retaining protocol limits.
+- Workaround: Checkpoint frequently.
+- Session: GUI architecture review 2026-12-11
+- Seen again: 2026-12-11, evolver-gui build-b-cards, fluid-statics MCP test loop. Template "Zero-thickness vane tank", Run generated fluid solve: the console received over 8000 lines, 2229 of them "Zero area for facet" warnings. After about 7 minutes the status read "FAILED: engine exit 62097; unfinished requests abandoned" (62097 = 0xF291, the QProcess::kill code). The CLI ran the same schedule to completion in 511 s.
+- Status: fixed (uncommitted, 2026-12-11). Engine::event keeps the newest 10000 records within 4 MiB, counts evicted records in droppedRecords and no longer calls failure. Validation: the vane-tank solve completes in the test GUI in 7.7 min. Total area 5.6139116789 and 3746 facets match the CLI. gui-unit passes.
+
+### FIX-036: History script includes disposable seed commands
+
+- Date: 2026-12-11
+- Build: source review at 4425d6eb plus local work, no executable run
+- Kind: broken
+- Tried: Compare fluid/sweeppanel.cpp historyCommand and gui/files.cpp exportHistoryScript with ShellWorkspace::commandHistory.
+- Observed: The script appends nonempty commands except engine errors, including successful disposable rows that the drawer excludes from applied replay.
+- Expected: Keep private runs visible in the audit trail. Never execute them in applied-model replay (D-208).
+- Workaround: Inspect exported scripts before replay.
+- Session: GUI architecture review 2026-12-11
+- Status: open
+
+### FIX-037: MCP command stderr disappears after raw retention fills
+
+- Date: 2026-12-11
+- Build: source review at 4425d6eb plus local work, no executable run
+- Kind: broken
+- Tried: Compare Engine::drain with finishCommand in HeadlessWorkspace and finished in ShellWorkspace.
+- Observed: Both compute stderr from an offset in the first 2 MiB retained for the whole session. Once full, later slices are empty.
+- Expected: Capture bounded per-command output independently with explicit truncation and attribution status.
+- Workaround: Consult the live transcript while available.
+- Session: GUI architecture review 2026-12-11
+- Status: open
+
+### FIX-038: Project Go To can accept obsolete worker results
+
+- Date: 2026-12-11
+- Build: source review at 4425d6eb plus local work, no executable run
+- Kind: broken
+- Tried: Trace refreshProjectIndex and goToSources in gui/ide/editorworkspace.cpp.
+- Observed: The queued project result inserts all built entries after pruning without checking the current root, latest scan or current file stamps.
+- Expected: Reject superseded project results as for revision-checked document indexing.
+- Workaround: Reopen project Go To after outstanding scans finish.
+- Session: GUI architecture review 2026-12-11
+- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+
+### FIX-039: Routes still assume the Evolve panel rail and the Editor's own status row (stale after e3fed1b2)
+
+- Date: 2026-12-11
+- Build: build-cad/gui/bin/evolver-gui.exe (4425d6eb plus control-sweep A1-A5 working tree)
+- Kind: broken
+- Tried: regressions.ps1 -Build build-cad over 23 routes (results in build-cad/regressions-sweepfix5).
+- Observed: e3fed1b2 made the Evolve panel rail optional and off by default (critique F6) and moved the Editor status row `ideStatus` into the window status bar (critique F19). Routes not updated for either change fail: ide-editor 80/85 (`object ideStatusPosition exists`, encoding/newline/large-file status read from `EditorWorkspace` children); tutorial 60/61 (`every catalog target resolves to a visible control in its workspace: missing evolve.panelRail`); tutorial-coach 140/142 (checks 88-89, Show target reveals an Inspector row); motion 43/46 (`rail edge travels on a panel change`, rail retarget, `Ctrl+End scrolls to the end and clears the pill`); workspace-visual 192/231 (one-click panel checks miss inspector, evolution, mesh, selection at every scale). The user's registry has no `workspace/evolve/rail` key, so the default (off) applied before and after the appSettings change.
+- Expected: Routes enable the rail where they test it (`WorkspaceChrome::setRailEnabled(true)`, as verify_motion's film section already does) and find the status labels through the shell. The tutorial catalog target `evolve.panelRail` points at a control that is hidden by default; retarget it to the panel title switch (`panelSwitch_<dock>`) or show the rail during that step.
+- Workaround: Enable Window > Panel rail before following the tutorial step.
+- Session: control-sweep continuation 2026-12-11
+- Status: open
+
+### FIX-040: Test mode: Editor Save and Format rewrote fe/cube.fe outside the test profile
+
+- Date: 2026-12-11
+- Build: bin/evolver-gui.exe before D-266
+- Kind: broken
+- Tried: control sweep with `--test-mode <profile> --model fe/cube.fe`, Editor ribbon Format then Save / Save all.
+- Observed: fe/cube.fe in the repository was rewritten in place. Test mode also wrote recent models, console history, theme, tutorial and viewport settings to the user's registry.
+- Expected: Test mode keeps test data and output in the profile (doc/agent/testing.md).
+- Workaround: The sweep launcher passes a copy of the datafile from `<profile>-data/`.
+- Session: control sweep 2026-12-11
+- Status: fixed in the working tree (D-266 test write policy and appSettings; `--verify-test-mode` 12/12 checks an Editor Save of an outside file; registry diff around a test-mode run is empty)
+
+### FIX-041: state_get, history_get: no answer and no busy while a Design command dialog is open
+
+- Date: 2026-12-11
+- Build: bin/evolver-gui.exe before D-266
+- Kind: unusable
+- Tried: Design > Create Box (and Cylinder, Sphere, Plate, Cylindrical tank, Extrude, Revolve, Domed tank, Move, Place, Rotate), then state_get and history_get on session gui.
+- Observed: Both calls waited up to 30 s in `ShellWorkspace::beforeTool`, because busy() counted any open dialog. UI tools still answered.
+- Expected: Reads answer or return busy at once.
+- Workaround: Leave the workspace to close the dialog.
+- Session: control sweep 2026-12-11
+- Status: fixed in the working tree (D-266 dialog reads; agent-attach 68/68 checks an answer or busy within 2 s; live probe with Domed tank open returned busy with the dialog named in 16 ms)
+
+### FIX-042: ui_act real input: Design command dialog OK/Cancel, wide check boxes and scrolled panels refused or missed
+
+- Date: 2026-12-11
+- Build: bin/evolver-gui.exe before D-266
+- Kind: broken
+- Tried: Unattended real input at 1280x800 off-desktop (DPR 1.5): Design > Create Domed tank > Cancel; Evolve > Display check boxes (Sampling box, Automatic sampling box, Surface outlines); Display panel controls below the fold.
+- Observed: Cancel returned `covered` with an empty `covered_by` (hit test used the window's visibleRegion, which had a hole under the dialog over the OpenGL viewport). Check boxes returned no_effect with no `clicked` signal (the click went to the widget centre, past the label). Controls below the fold returned target_not_visible.
+- Expected: A user can press each of these controls.
+- Workaround: none
+- Session: control sweep 2026-12-11
+- Status: fixed in the working tree (D-266 real-input targeting; ui-real-input 18/18 with wide check box and scroll fixtures, the check box check fails without the fix; live probe Cancel closes the dialog; stub sweep blocked 10 to 0, flagged 6 to 1)
+
+### FIX-043: Notices: a repeated warning stacks three identical cards over the Design command dialog's OK and Cancel
+
+- Date: 2026-12-11
+- Build: bin/evolver-gui.exe (D-266 working tree), 1280x800 off-desktop test window
+- Kind: covered
+- Tried: control sweep (devstral, sweep-20261212-003802): Editor ribbon actions on the open datafile with an unsaved Design, then Design > Create Domed tank, then OK and Cancel.
+- Observed: `Shell::syncDesignDatafile` posted "Design has unsaved changes. Open the live datafile after saving them." on each call. Warnings stay until dismissed, so three identical cards stacked bottom-right and `ui_act` returned `covered` by `notice` for `design.commandDialogOk` and `design.commandDialogCancel` (before.png in the pack).
+- Expected: One notice per message; dialog buttons stay reachable.
+- Workaround: Dismiss the notices.
+- Session: control sweep 2026-12-11
+- Triage: reproduced (sweep capture shows the three cards over the buttons; `--verify-motion` posts the same warning three times)
+- Status: fixed in the working tree (`NoticeHost::post` replaces a shown card with the same kind and text; motion route check "a repeated notice shows once" passes). A single notice can still overlap a dialog placed bottom-right; not changed.
+
+### FIX-044: ui_act real input: list and tree rows cannot be selected, so the Design template library is unreachable
+
+- Date: 2026-12-11
+- Build: evolver-gui, build-b-cards, working tree after 4425d6eb
+- Kind: unusable
+- Tried: File > New design from template, then `ui_act` `select` on `/QMainWindow[0]/designTemplateDialog/designTemplateList` with input real
+- Observed: "object path does not name a visible interactive control"; `ui_inventory` listed only the list's scroll bars. Only the default first template (Sessile drop) could be opened.
+- Expected: a tester can select any row a user can click (doc/agent/testing.md: "Use ui_snapshot and ui_describe to find the controls a user would use").
+- Workaround: none
+- Session: fluid-statics MCP test loop 2026-12-11
+- Triage: reproduced
+- Status: fixed (uncommitted, 2026-12-11). interactiveWidget includes QAbstractItemView. A real `select` finds the row by display text, opens folded tree parents, scrolls the row into view and clicks it. A missing row returns the first 20 row names. Validation: `--verify-ui-real-input` adds "a list row out of view is scrolled to and selected by a click" and passes. Ten templates (Sessile drop through Spline tank) opened by name in the test loop.
+
+### FIX-045: results_get, design_solve, topology_get, stability_check: a design applied with the window's Apply is "not applied"
+
+- Date: 2026-12-11
+- Build: evolver-gui and evolver-mcp, build-b-cards, working tree after 4425d6eb
+- Kind: broken
+- Tried: attached session `gui`; Design > Apply and open Evolve on Elliptic tube, Scripts > Run generated fluid solve, then `results_get {"session":"gui"}`
+- Observed: "Apply this design before requesting results", while the document strip read "Applied" and "Live model ell.generated.fe is this design"
+- Expected: an attached agent can read results for the design the user applied (doc/agent/fluid-statics.md, Solve and verify).
+- Workaround: call design_apply through MCP, which reloads the model
+- Session: fluid-statics MCP test loop 2026-12-11
+- Triage: reproduced
+- Status: fixed (uncommitted, 2026-12-11). New Workspace::adoptHostApply. ShellWorkspace adopts the window's Apply under the same guard as the window's own Solve: generated study, design hash and engine generation. Validation: results_get answered on UI-applied Elliptic tube, Liquid ring, Liquid bridge between two spheres, Double bubble, Two-layer and Spline tank.
+
+### FIX-046: Console: output stops following after Apply from Design ("↓ N new lines" without scrolling)
+
+- Date: 2026-12-11
+- Build: evolver-gui, build-b-cards, working tree after 4425d6eb
+- Kind: broken
+- Tried: Apply and open Evolve, then Scripts > Run generated fluid solve, without touching the console
+- Observed: the console stayed on lines from early in the solve and showed "↓ 2269 new lines". The final lines never came into view.
+- Expected: the console follows the tail while the reader has not scrolled back (D-252 S11)
+- Workaround: click the new-lines pill
+- Session: fluid-statics MCP test loop 2026-12-11
+- Triage: reproduced
+- Status: fixed (uncommitted, 2026-12-11). TranscriptView::followTail records the reader's own scrolling, and the output path uses it. A following view stays at the end when the range grows. Showing the console scrolls to the end if it was following. Validation: after Apply and solve on Liquid bridge between two spheres and Double bubble, the console showed the final report line and no pill. gui-unit passes.
+
+### FIX-047: Save design: a typed suffix other than .fe or .evfd writes a file that Open design does not list
+
+- Date: 2026-12-11
+- Build: evolver-gui, build-b-cards, working tree after 4425d6eb
+- Kind: broken
+- Tried: Save design, file name `sessile.evdesign`
+- Observed: the design was written as `sessile.evdesign`, which the Open design filter (*.fe *.evfd) hides
+- Expected: the saved file takes the selected file type's suffix
+- Workaround: the All files filter
+- Session: fluid-statics MCP test loop 2026-12-11
+- Triage: reproduced
+- Status: fixed (uncommitted, 2026-12-11). Save and Save As append the selected filter's suffix and ask before replacing an existing file. Not yet exercised through the dialog after the change.
+
+### FIX-048: Fluid results: wetted area and normal force omit the face area enclosed by a wetted wall corner
+
+- Date: 2026-12-11
+- Build: evolver-gui, build-b-cards, working tree after 4425d6eb
+- Kind: broken
+- Tried: templates "Liquid ring in a cylindrical tank" and "Spline tank": Apply, Run generated fluid solve, then results_get (and Results > Update report)
+- Observed: Ring: the floor row "Tank / Ring liquid" reports wetted area -7.29e-06 m^2 and normal force -3.10e-04 N. Spline: "Floor / Fill" reports wetted area 0 although the fill covers the whole floor. The floor quantity is the contact-line integral of (0,0,x). It gives minus the disk inside the inner contact circle and nothing for the area out to the wall corner. For the ring that missing area is about pi R^2 = 23.4 mm^2, so the true floor area is about 16.1 mm^2. Energy omits the same constant (energy_constant 0).
+- Expected: the wetted area is the area of the face under the liquid, and the normal force uses that area.
+- Workaround: add the face area inside the corner by hand
+- Session: fluid-statics MCP test loop 2026-12-11
+- Triage: reproduced
+- Status: open
+
+### FIX-049: Save design review warns "centroid not available ... (open boundary)" on every bundled drop template
+
+- Date: 2026-12-11
+- Build: evolver-gui, build-b-cards, working tree after 4425d6eb
+- Kind: unusable
+- Tried: New design from template (Sessile drop, Elliptic tube, Liquid ring), then Save design
+- Observed: the "Check these warnings" dialog opens for each template with only "centroid not available for <body> (open boundary)". The user guide documents this as expected for open bodies.
+- Expected: documented, expected limits do not interrupt every save as warnings (at most info), so real warnings stand out
+- Workaround: "Don't show this when there are only warnings"
+- Session: fluid-statics MCP test loop 2026-12-11
+- Triage: reproduced
+- Status: open
+
+### FIX-050: Evolve viewport: the "N facets, M edges" notice has no backdrop and is unreadable over light geometry
+
+- Date: 2026-12-11
+- Build: evolver-gui, build-b-cards, working tree after 4425d6eb
+- Kind: layout
+- Tried: Apply Liquid bridge between two spheres or Elliptic tube, then view Evolve
+- Observed: at the top left only "ts, 0 edges" can be read, where the text runs past the grey sphere or tube wall. The camera mini-icons at the top right are just as faint.
+- Expected: overlay text is readable over any scene
+- Workaround: none
+- Session: fluid-statics MCP test loop 2026-12-11
+- Triage: unconfirmed (seen in ui_capture grabs only)
+- Status: open
+
+### FIX-051: Study rebuild commits a partially typed convergence limit
+
+- Date: 2026-12-12
+- Build: build-c-cards and pre-C build-a-cards, Qt 6.8.3 Windows, hardware GL at DPR 1.5
+- Kind: data
+- Tried: Run the critical-fill route. Set maximum convergence iterations to 6000, type 7 without accepting the edit and dispatch print 3+3.
+- Observed: The Study panel rebuilt from revision 3 to 6. The field lost its modified flag and the document limit became 7. Copy as JSON and convergence checks then failed.
+- Expected: The modified field keeps the pending text and the document retains 6000 until the user accepts the edit.
+- Workaround: Finish editing before submitting an engine command.
+- Session: architecture C1 and C2, planning/gui/validation/architecture-c/checks.txt
+- Triage: reproduced
+- Status: open
+
+### FIX-052: Zero-thickness vane reference fails preview checks
+
+- Date: 2026-12-12
+- Build: build-c-cards and pre-C build-a-cards with build-native engine
+- Kind: display
+- Tried: Run the constraint-surfaces route with fe/vanetank-zero-thickness.fe.
+- Observed: The selection and clipping defaults, vane extent and patch containment checks fail on both builds. The local opacity and command checks pass.
+- Expected: Verify the fixture and defaults against the intended guard and vane patches before relying on this preview.
+- Workaround: none verified
+- Session: architecture C1 and C2, planning/gui/validation/architecture-c/checks.txt
+- Triage: reproduced
+- Status: open
+
+### FIX-053: Stop on the run pill does not stop a procedure such as fluid_solve
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe with the 2026-12-10 build-native engine
+- Kind: engine
+- Tried: Run fluid_solve from a Project 5 design and press Stop on the run pill (or the toolbar Stop) during a `go 300` stage.
+- Observed: The cancel was acknowledged, but only the current counted loop ended. The REPEAT node cleared breakflag, so the procedure went on to its next stage and the run continued.
+- Expected: Stop ends the whole typed command.
+- Workaround: Force terminate after 10 seconds.
+- Session: Claude Code, 2026-12-12
+- Triage: reproduced with a protocol client against the real engine
+- Status: fixed. src/evaltree.c: when a bridge Stop is consumed by a counted repetition or a loop test and the outermost command has more to do, the evaluator takes BREAKFULL (error 2073), as D-076 does for command files; the outcome stays cancelled. A typed g N or the D-046 convergence loop that ends the command still stops quietly. Checked with gui/protocol/test_real_engine.py (exit 0) and a fluid_solve Stop on research/aae518-project5/submission/p5_AR1.5_th40_plug.fe (cancelled in 0.01 s).
+
+### FIX-054: Design Results: an explicit report or stability result is cleared at once ("Results cleared after revision")
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe (2026-12-12 01:36) in test mode, unattended
+- Kind: broken
+- Tried: Liquid bridge between two spheres and Drop on an inclined plate: Apply, Solve (or Run), then Results > Update report, then Check stability.
+- Observed: The report table stayed empty and the status read "Results cleared after revision; Update report explicitly." History showed the report at revision 8 and the engine at revision 9 with no visible command. Model History dumps a hidden "History state" after any command it cannot replay (the redirected report), and Autosave dumps also advance the revision; `retireFluidResults` cleared the report on any revision change.
+- Expected: A report stays until the model changes.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Repro steps: ["Open a template, save it inside the test profile and Apply.","Solve.","Results > Update report."]
+- Triage: reproduced on two designs
+- Status: fixed (uncommitted, 2026-12-12). `modelStateSignature` (moved public from modelhistory.cpp) is stored with the report; `retireFluidResults` keeps the report when only the revision moved and the signature is unchanged. Validation: report and stability retained on bridge2, ell, plates, rod designs in the test GUI.
+
+### FIX-055: Design Results: Update report is disabled under a historical report, with tooltip "Explicit fluid_report() through History"
+
+- Date: 2026-12-12
+- Build: build-e2 GUI in test mode
+- Kind: unusable
+- Tried: After a report on one template, create, save, Apply and Solve another template, then Update report.
+- Observed: ui_act refused "it is disabled: Explicit fluid_report() through History" (the enabled tooltip). The user had to find Dismiss first.
+- Expected: The applied open design can report; a new report replaces the historical one (finishFluidResults already resets it).
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Repro steps: ["Report on Liquid bridge between two spheres.","New design from template Liquid ring in a cylindrical tank; save, Apply, Solve.","Results > Update report."]
+- Triage: reproduced
+- Status: fixed (uncommitted). Update report no longer requires the absence of a historical report; the next-step note says Update report reads the open design's own results when it is applied. Validation: Elliptic tube report replaced the historical one through the UI.
+
+### FIX-056: Design Results: a Stability row widens Value until every value scrolls out of view
+
+- Date: 2026-12-12
+- Build: build-e2 GUI in test mode
+- Kind: layout
+- Tried: Liquid bridge between parallel plates: Update report, Check stability.
+- Observed: The Value column grew to the width of the Stability summary and its Ritz list; the table showed only Quantity, with a horizontal scroll bar.
+- Expected: Values remain readable at the default dock width.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Triage: reproduced
+- Status: fixed (uncommitted). ResultsTable caps section width at 3/5 of the viewport so long values wrap. Also: a non-numeric value ("unavailable") no longer gets the unit appended in the stacked layout, and dimensionless area and volume units show as 1, not 1^2 and 1^3 (fluidCentroidResults updated). Validation: rod-plate bridge capture shows wrapped Stability text beside its values.
+
+### FIX-057: Design STUDY ribbon Stop is enabled when nothing is running
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe in test mode
+- Kind: broken
+- Tried: ui_snapshot on the STUDY ribbon of an idle applied design.
+- Observed: design.ribbon_design_study_stop enabled while the Study panel's Stop was disabled.
+- Expected: Both follow designFacts().running.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Triage: reproduced
+- Status: fixed (uncommitted). renderDesignPanels sets the ribbon Stop with the panel Stop. Validation: idle snapshot shows disabled_reason "No solve or sweep is running."
+
+### FIX-058: Test tooling: misleading disabled reasons, unnamed modal blocks and unreadable control values
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe in test mode
+- Kind: wrong-doc
+- Tried: Drive Save design, the Evolve toolbar and the Sweep dialog through ui_snapshot, ui_inventory, ui_act and ui_capture.
+- Observed: (1) disabled_reason for evolve.stop was "Stop (Shift+F5)" and for evolve.forceTerminateAction "Force terminate (Window menu)", the tooltips. (2) After the file picker's Save, the Save review opened once the picker's loop returned, so the reply had no effect.opened, and the next press failed with a bare "window_blocked". (3) ui_inventory text was empty for combo boxes, line edits, spin boxes and item views. (4) A missed combo select listed no items, unlike list views. (5) evolve.runCountLabel value was " Run &count ". (6) ui_capture reported off_window for controls in a dock parked behind another dock tab and below a scroll area's fold.
+- Expected: Agents can read what a user sees and recover from a blocking window.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Triage: reproduced
+- Status: fixed (uncommitted). assisthostimpl.cpp (reasons for Stop and Force terminate, shown values in inventory, buddy label mnemonics), agentdrive.cpp (`blocked_by` on window_blocked, combo items on a miss), tools_assist.cpp (summary names the open window), uilayout.cpp (scroll-area and parked-dock exemptions; two uiLayout checks). Validation: uiLayout 10/10, assistTools 36/36, live probes in the test GUI.
+
+### FIX-059: Stability: near-zero sliding modes on plate walls are not counted as neutral
+
+- Date: 2026-12-12
+- Build: build-e2 GUI with bin engine
+- Kind: broken
+- Tried: Check stability on Liquid bridge between parallel plates and Liquid bridge between a rod end and a plate.
+- Observed: "Stable: no negative eigenvalues; 0 neutral; lambda_min 5.35767e-06" (plates) and 4.57212e-05 (rod), each a pair of equal Ritz values about 1e-3 of the next one: the bridge sliding along the plate. parseStability counts a value as neutral only when |lambda| <= 1e-6, an absolute threshold that depends on mesh scale.
+- Expected: Rigid sliding modes on unbounded plates are reported as neutral, or the summary says the threshold is absolute.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Triage: unconfirmed (physics ruling needed before changing the classification)
+- Status: open
+
+### FIX-060: Applying a second design ends the engine with exit 3 (ghost study generated on the GUI thread during the load)
+
+- Date: 2026-12-12
+- Build: build-e2 GUI (working tree) with bin/evolver-engine.exe, test mode, unattended
+- Kind: crash
+- Tried: Liquid bridge between a rod end and a plate: Apply, Solve, Update report, Check stability. Then New design from template Two-layer liquid in a box tank, save inside the profile and Apply and open Evolve.
+- Observed: History showed the `load` as "Command interrupted"; the status bar read "FAILED: engine exit 3; unfinished requests abandoned" and the agent relay later lost the session. Reproduced three times, also with no MCP calls during the load. The same commands in the CLI and over a scripted protocol client did not fail. A temporary stall probe showed one `engine stateChanged` call taking 4.1 s, all of it `refreshDesignGhosts` running `Fluid::generate(design)` for the newly loaded design. The engine's writer has a 2 s deadline for a frame that cannot progress (planning/gui/protocol.md, Deadlines); the GUI reads the socket on its main thread, so the stall failed the bridge and `bridge_input` exited with code 3.
+- Expected: Applying a design never ends the engine.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Repro steps: ["Apply and solve Liquid bridge between a rod end and a plate.","Check stability.","New design from template Two-layer liquid in a box tank; save; Apply and open Evolve."]
+- Triage: reproduced (3 of 3)
+- Status: fixed (uncommitted). refreshDesignGhosts defers the generation while the engine is busy or not ready (`ghostGeneratePending`); updateWorkflow runs it once the engine is idle, then refreshes the Results buttons. Validation: the same sequence loads Two-layer (2 bodies, 3084 facets) and the 4.4 s generation now runs after command_finished. Remaining risk: any other GUI-thread stall of 2 s or more while the engine streams can end the engine the same way; reading the socket off the GUI thread would remove the class.
+
+### FIX-061: Restart engine ends the attached MCP session with no message
+
+- Date: 2026-12-12
+- Build: build-e2 GUI and relay, test mode
+- Kind: unusable
+- Tried: ui_act on evolve.restartEngineAction from an attached relay.
+- Observed: The relay exited (code 2) and the client saw a closed stream with nothing on stderr. Shell::attachEngine resets the AutomationRuntime for every new engine, which aborts the peer socket and publishes a new discovery record.
+- Expected: The client learns why the session ended, or the session survives an engine restart.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Triage: reproduced
+- Status: partly fixed (uncommitted). gui/mcp/relay.cpp prints "The window closed the attached session: Automation stopped or the engine was replaced. Attach again to continue." before exiting. Keeping the session across an engine restart needs a decision (sessions hold the engine).
+
+### FIX-062: Design Results buttons stay disabled after History's hidden state dump; fluid-results route fails
+
+- Date: 2026-12-12
+- Build: build-c-cards and build-e2 (both fail before the fix)
+- Kind: broken
+- Tried: regressions.ps1 -Routes fluid-results and visual-fixes.
+- Observed: fluid-results FAIL 180/200 ("fluidResultsUpdate production control enabled" for sessile, pendant, inclined, bridge) on the peer build and on this one; visual-fixes VF-9 and VF-14 failed intermittently. After a solve, Model History dispatches a hidden "History state" dump; the Results panel was built while that dump ran and its buttons were never re-evaluated.
+- Expected: Update report becomes available as soon as the engine is idle.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Triage: reproduced on two builds
+- Status: fixed (uncommitted). `Shell::fluidReportReady` and `refreshFluidResultsButtons` (called from updateWorkflow) re-enable Update report, Check stability and Virtual work with their tooltips. verify_fluidresults waits for a control to enable before clicking; verify_visualfixes `settle` waits for History's dump. Validation: fluid-results 206/206, visual-fixes 511/511.
+
+### FIX-063: results_get on a film design sends fluid_report anyway and leaves a syntax error in History
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe (build-e2), test mode
+- Kind: broken
+- Tried: Apply and solve the Catenoid film template, then results_get on session gui.
+- Observed: The tool dispatched `{ fluid_report(); } >>> ...`; the engine answered "syntax error", History recorded an error and the error banner stayed over the next design. The Results panel already refuses ("The loaded model defines no fluid_report").
+- Expected: results_get refuses before dispatching.
+- Session: Claude Code, 2026-12-12 (evolver-e2)
+- Triage: reproduced
+- Status: fixed (uncommitted). tools_study.cpp refuses when the applied study has no fluid body. Validation: the live catenoid call returns the refusal and History has no report command.
+
+### FIX-064: Cylindrical tank fill with a wetting angle tangles its contact line and reports wrong values silently
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe (build-e2), test mode
+- Kind: broken
+- Tried: New design; Create Cylindrical tank (radius 0.5, height 2); Fill tank 0.8; contact angle 30; gravity direction (0.5, 0, -1), Bond 3; Save, Apply, Solve, Update report.
+- Observed: Contact length 10.85 for a 3.14 circumference, angle min 0.0001 and max 94 for a 30 degree input, crumpled rim in the viewport. The CLI reproduced it from the saved datafile; at 90 degrees the line stayed clean. Two causes: the tank wall was not CONVEX, so contact-line vertices bunched to exploit chord gaps and the line wound around the wall; and the dimensionless design kept water tension 72.75 while the Bond number multiplied gravity directly (effective Bond 3/72.75).
+- Expected: A stable meniscus with the input contact angle and the typed Bond number (doc/energies.htm, gap energy; D-186).
+- Session: Claude Code, 2026-12-12 (desktop MCP test pass)
+- Triage: reproduced
+- Status: fixed (uncommitted, D-270). A direct dimensionless Bond number is scaled by the liquid tension; new Cylindrical and Domed tanks start CONVEX; CONVEX curved walls evolve at gap constant 4 and report at 1; Checks warns on a non-CONVEX tank wall. Validation: same UI steps give contact length 3.148, edges at most 0.017, measured angle 30.5 to 32.4 degrees, no guard warning.
+
+### FIX-065: ui_act real set inside a dialog presses Return and closes it
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe (build-e2), test mode
+- Kind: unusable
+- Tried: Create Cylindrical tank, then real `set` on design.commandField_height.
+- Observed: The value was typed and Return accepted the command dialog, so the next field and OK reported "not on screen; it is in Design".
+- Expected: Each field can be set before OK.
+- Session: Claude Code, 2026-12-12 (desktop MCP test pass)
+- Triage: reproduced
+- Status: fixed (uncommitted). agentdrive.cpp commits a field in a QDialog or the Design command dialog with Tab. Validation: height then radius then OK created the tank.
+
+### FIX-066: Test tooling gaps: ribbon tabs unbound, open modal invisible to ui_snapshot, engine_command text hides output
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe (build-e2), test mode
+- Kind: unusable
+- Tried: ui_act select on design.ribbonTabs; ui_snapshot while Save's review dialog was open; engine_command `print ...`.
+- Observed: "design.ribbonTabs has no catalog act binding"; ui_snapshot listed main-window controls with no hint of /QMainWindow[0]/saveReview; engine_command's text item said only "Command completed" (stdout only in structuredContent).
+- Expected: Controls a user clicks are operable; the snapshot names what holds the input; printed output is readable.
+- Session: Claude Code, 2026-12-12 (desktop MCP test pass)
+- Triage: reproduced
+- Status: fixed (uncommitted, catalog 1.53.0). ribbonTabs act select; ui_snapshot adds `open_window` with its buttons and names it in the summary; engine_command's summary appends up to 2000 characters of stdout. Validation: live calls in the test GUI.
+
+### FIX-067: Results wording after Apply and duplicate wall row names
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe (build-e2), test mode
+- Kind: layout
+- Tried: Apply and Solve a tank fill, open Results.
+- Observed: Status read "Design changed; Apply and Update report explicitly." while the strip said Applied; the tank's flat and curved faces both appeared as "Cylindrical tank 1 / Cylindrical tank 1 fill".
+- Expected: Status names the next step; rows are distinguishable.
+- Session: Claude Code, 2026-12-12 (desktop MCP test pass)
+- Triage: reproduced
+- Status: fixed (uncommitted). An applied design shows "This design is applied. Update report reads the engine's current results."; rows read "(face 1, flat)" and "(face 2, curved)". Validation: results_get rows in the test GUI.
+
+### FIX-068: Fluid setup, Results and save review controls are uncatalogued
+
+- Date: 2026-12-12
+- Build: bin/evolver-gui.exe (build-e2), test mode
+- Kind: uncatalogued
+- Tried: ui_snapshot with the Fluid setup and Results docks open, and with the save review dialog open.
+- Observed: Only the dock ids appear; contact angle, gravity, Bond, fill fields, Update report and saveReview buttons are reachable only by inventory path. The Fill tank dialog also exposes only `height` (catalog label "Height"), not its tank, fluid and fraction fields.
+- Expected: Visible interactive controls have help catalog entries (gui/mcp/AGENTS.md).
+- Session: Claude Code, 2026-12-12 (desktop MCP test pass)
+- Triage: reproduced
+- Status: open
+
+### FIX-069: CAD convert viewport picks select nothing
+
+- Date: 2026-12-12
+- Build: build-e (architecture E, no OCCT) and pre-E build-d/checked, Qt 6.8.3 Windows, hardware GL
+- Kind: broken
+- Tried: Run the cad-convert route serially with -Retry 0.
+- Observed: "a viewport pick on the dish selects it alone", "the list follows the viewport: Cylinder 1", both Ctrl-pick checks and the QT_SCALE_FACTOR 2 child run fail. The other 46 checks pass. Both builds fail the same five checks.
+- Expected: A viewport pick on a recognised face selects it and the face list follows (D-259).
+- Session: architecture E1-E4, planning/gui/validation/architecture-e/checks.txt
+- Triage: reproduced
+- Status: open
+
+### FIX-070: regression route `qa-pairwise`: engine-exited cases cannot restart the engine, and the full run exceeds 30 minutes
+
+- Date: 2026-12-12
+- Build: build-r (architecture R, OCCT on) and pre-R build-e, Qt 6.8.3 Windows, hardware GL, engine bin/evolver-engine.exe
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-r -Routes qa-pairwise -Retry 0`, then `QA_PAIRWISE_CASES=PW-file-005,PW-evolve-005,PW-docks-050,PW-docks-051,PW-view-030` on build-r and build-e.
+- Observed: the full run reached 196 of 262 cases in 30 minutes and was killed by the runner's default timeout. 39 of the 196 failed, almost all with "FAIL engine restart failed" after an engine-exited case (`restartIfGone`, gui/verify_qapairwise.cpp). In the five-case subset, PW-file-005, PW-evolve-005 and PW-docks-051 fail the same way on both builds; PW-view-030 and PW-docks-050 pass. This is a different failure from the 23 Theme > Light cases in FIX-015.
+- Expected: Restart engine after an engine-exited case reaches a ready or file-name prompt within 30 s, and the whole route finishes within the runner timeout.
+- Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
+- Triage: reproduced on base and candidate
+- Status: open
+
+### FIX-071: regression route `files`: "a Unicode workspace path commits" fails intermittently under parallel load
+
+- Date: 2026-12-12
+- Build: build-r (architecture R, OCCT on)
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-r -Retry 0 -Parallel 3` with 20 other routes, then `-Routes files` alone three times.
+- Observed: 104/105 in the parallel batch: `Shell::saveWorkspace` on `save-λ.evw` returned false right after the deliberate short-write check left that file in place. Three serial runs passed 105/105. The pre-R build passed in its own two-route batch. The route logs no reason for the refusal.
+- Expected: The commit succeeds every time (A4 atomic replacement), or the route logs why it was refused.
+- Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
+- Triage: intermittent, 1 of 4 runs
+- Status: open
+
+### FIX-072: regression route `channel-authoring`: blob placement, Solve and Update report fail; the route was outside the matrix
+
+- Date: 2026-12-12
+- Build: build-r (architecture R, OCCT on) and pre-R build-e
+- Kind: broken
+- Tried: `regressions.ps1 -Routes channel-authoring -Retry 0` on both builds. The route was not in regression-routes.txt until review R1 added it.
+- Observed: both builds 114/120 with the same six failures: "seed preview for blob" (empty), "only the bridge may be refused on this AR 2 ellipse (blob)", "blob placed", "Solve returns to a ready boundary", "control fluidResultsUpdate visible and enabled", "Update report shows Interface shape". The route log reads "A blob needs a centre and a radius: click the wall" after the single wall click (gui/fluid/placefluid.cpp:98). The route passed when checkpoint B was approved on 2026-11-03.
+- Expected: The checkpoint B journey passes as approved (gui/verify_channelui.cpp, Task 40), or the route follows the current blob placement gesture.
+- Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
+- Triage: reproduced on base and candidate
+- Status: open

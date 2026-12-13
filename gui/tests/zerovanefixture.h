@@ -76,6 +76,10 @@ inline QString build(Fluid::FluidDesign *out, const Options &o = {})
     if (!next)
         return "Domed tank: " + why;
     d = *next;
+    // The homework baseline predates D-270's CONVEX default for new tanks.
+    for (auto &f : d.features)
+        if (f.id == tankContext.newId)
+            f.convex = false;
     CommandContext gasContext;
     gasContext.newId = stableId("feature/gas");
     gasContext.sketch = d.sketches[0].id;

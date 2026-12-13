@@ -13,17 +13,23 @@
 #include <algorithm>
 namespace Mcp {
 static ToolResult failure(const QString &error) { return {{{"error",error}},error,{},true}; }
+QJsonObject commandCaptureSchema()
+{
+    return objectSchema({{"attribution",prop("string","best_effort or unavailable")},
+        {"completed",prop("boolean","Matching command_finished received")},
+        {"execution",prop("string","Engine execution ID, zero if unknown")},
+        {"stdout_bytes",prop("string","Observed bytes")},{"stderr_bytes",prop("string","Observed bytes")},
+        {"stdout_truncated",prop("boolean","Tail clipped")},{"stderr_truncated",prop("boolean","Tail clipped")}},
+        {"attribution","completed"});
+}
+static bool clipped(const QString &text)
+{ return text.count('\n')+(text.endsWith('\n')?0:1)>40; }
 static QString tail(const QString &text)
 { auto lines=text.split('\n'); if(!lines.isEmpty() && lines.last().isEmpty()) lines.removeLast(); return lines.mid(qMax<qsizetype>(0,lines.size()-40)).join('\n'); }
-// Clients may show only the text of an error result, so a failure names its
-// cause there: the workspace error, else the engine's last stderr line.
+// A delayed stderr line may belong to a previous command.
 static QString failureSummary(const CommandOutcome &outcome)
 {
     QString why=outcome.error.trimmed();
-    if(why.isEmpty()) {
-        const auto lines=outcome.stderrText.split('\n');
-        for(auto i=lines.size()-1; i>=0 && why.isEmpty(); --i) why=lines[i].trimmed();
-    }
     return "Command "+(outcome.outcome.isEmpty()?QString("failed"):outcome.outcome)+(why.isEmpty()?QString():": "+why.left(500));
 }
 static QJsonObject link(const QString &file,const QString &mime)
@@ -50,6 +56,9 @@ void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QStrin
         if(pending->done) return;
         pending->done=true; if(watch) { watch->stop(); watch->deleteLater(); }
         if(!owner) return;
+        if(pending->cancelled && outcome.ok) {
+            outcome.ok=false; outcome.outcome="cancelled"; outcome.error="Cancelled while awaiting result";
+        }
         if(pending->timedOut) { outcome.ok=false; outcome.outcome="timeout"; outcome.error="Command timed out"; }
         QJsonObject row{{"command",command.left(4096)},{"truncated",command.size()>4096},{"origin",origin},{"outcome",outcome.outcome},{"ok",outcome.ok},
             {"revision",QString::number(outcome.revision)},{"time",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}};
@@ -59,13 +68,22 @@ void runWorkspaceCommand(SessionManager &sessions,const QString &id,const QStrin
         if(!file.isEmpty() && owner->policy.canRead(file,&why)) content.append(link(file,"text/plain"));
         QJsonObject result{{"ok",outcome.ok},{"outcome",outcome.outcome},{"stdout_tail",tail(outcome.stdoutText)},{"stderr_tail",tail(outcome.stderrText)},
             {"transcript",content.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(QUrl::fromLocalFile(file).toString())},{"revision",QString::number(outcome.revision)}};
+        auto info=outcome.captureInfo;
+        if(info.isEmpty()) info={{"attribution","unavailable"},{"completed",false}};
+        if(clipped(outcome.stdoutText)) info["stdout_truncated"]=true;
+        if(clipped(outcome.stderrText)) info["stderr_truncated"]=true;
+        result["capture"]=info;
         if(!outcome.error.isEmpty()) result["error"]=outcome.error;
         if(pending->timedOut && timeout<requestedTimeout) { result["needs_confirmation"]=true; result["kind"]="over_budget"; }
         if(!ctx.jobUsage && !usageTool.isEmpty() && owner->charge) {
             owner->usageRecorded=true; owner->charge(usageTool,id,pending->clock.nsecsElapsed()/1e9);
             if(!owner->usageRecorded) result["usage_recorded"]=false;
         }
-        reply({result,outcome.ok?"Command completed":failureSummary(outcome),content,!outcome.ok});
+        // Clients that read only the text item still see what the command printed.
+        QString printed=tail(outcome.stdoutText).remove(QChar('\r')).trimmed();
+        if(printed.size()>2000) printed="..."+printed.right(2000);
+        const QString summary=outcome.ok?(printed.isEmpty()?QString("Command completed"):"Command completed:\n"+printed):failureSummary(outcome);
+        reply({result,summary,content,!outcome.ok});
     };
     QObject::connect(watch.data(),&QTimer::timeout,&sessions,[owner,w,pending,ctx,id,timeout,complete] {
         if(pending->done) return;
@@ -137,7 +155,7 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
     const auto session=prop("string","Session id"); ToolSpec s; s.toolset="core"; s.outputSchema={{"type","object"}};
     s.name="engine_command"; s.title="Run command"; s.description="Run console text in the named engine session. Hessian commands fail on gap energy (CONVEX constraints); see evolver://guide/research for the workaround."; s.destructive=true;
     const QJsonObject nullableString{{"type",QJsonArray{"string","null"}}};
-    s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},
+    s.outputSchema=objectSchema({{"ok",prop("boolean",{})},{"outcome",prop("string",{})},{"stdout_tail",prop("string",{})},{"stderr_tail",prop("string",{})},{"capture",commandCaptureSchema()},
         {"transcript",nullableString},{"revision",prop("string",{})},{"error",prop("string",{})},{"usage_recorded",prop("boolean",{})}}, {"ok","outcome","stdout_tail","stderr_tail","transcript","revision"});
     s.inputSchema=objectSchema({{"session",session},{"command",prop("string","Evolver console source")},{"timeout_s",prop("number","Timeout in seconds")}}, {"session","command"});
     s.handler=[&sessions](const QJsonObject &a,ToolContext c,ToolReply r) { runWorkspaceCommand(sessions,a.value("session").toString(),a.value("command").toString(),c,r,a.value("timeout_s").toDouble(20),"engine_command"); }; tools.add(s);
@@ -158,6 +176,7 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
         if(a.contains("fields")) { fields.clear(); for(const auto &f:a.value("fields").toArray()) { if(!f.isString() || !allowed.contains(f.toString())) { r(failure("Unknown state field")); return; } fields.append(f.toString()); } }
         const bool full=a.value("precision")==QJsonValue("full"); QPointer<Workspace> guard(w);
         auto receive=[r,fields,full,guard](QJsonObject v,QString error) {
+            if(error.startsWith("busy: ")) { r({{{"error","busy"},{"reason",error.mid(6)}},error,{},true}); return; }
             if(!error.isEmpty()) { r(failure(error)); return; }
             QJsonObject o{{"detail_truncated",v.value("detail_truncated")},{"values_stale",v.value("values_stale")},{"volumes_current",v.value("volumes_current")},
                 {"units",QJsonObject{{"energy","engine_energy"},{"area","model_length^2"}}}};
@@ -201,6 +220,9 @@ void registerCoreTools(ToolRegistry &tools,SessionManager &sessions)
             if(ctx.cancelled()) { r(failure("Cancelled")); return; }
             if(!error.isEmpty()) { r(failure(error)); return; }
             if(!path.isEmpty()) {
+                if(!guard || (ctx.admission->current && !ctx.admission->current())) {
+                    r(failure("Export cancelled or workspace changed")); return;
+                }
                 QString why;
                 if(!owner || !owner->policy.canWrite(path,&why) || !owner->policy.canWrite(path+".json",&why)) { r(failure(why.isEmpty()?"Session closed":why)); return; }
                 r(exportPage(page,path,id,guard?guard->revision():-1));

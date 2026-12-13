@@ -123,11 +123,11 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     }
     check(unpickable&&meshPick,"visible constraint surfaces are excluded from picking while model elements remain pickable");
     opacity->setValue(0);QTest::qWait(100);const auto clear=shell.viewport->grabFramebuffer();
-    const auto localEnergy=energy();const auto records=engine.records.size();
+    const auto localEnergy=energy();const auto records=engine.recordNumber;
     opacity->setValue(35);QTest::qWait(150);const auto colored=shell.viewport->grabFramebuffer();
     int changed=0;for(int y=2;y<clear.height()-2;++y)for(int x=2;x<clear.width()-2;++x)if(clear.pixel(x,y)!=colored.pixel(x,y))++changed;
     check(changed>1000,"translucent tank and vane colors change real interior pixels");
-    check(energy()==localEnergy&&engine.records.size()==records,"opacity changes are local and send no commands");
+    check(energy()==localEnergy&&engine.recordNumber==records,"opacity changes are local and send no commands");
     const auto builds=preview().value("builds").toString();
     check(shell.runAction("evolve.go",{{"count","10"}},"Constraint view gate")&&settle(),"bubble evolves with constraints visible");
     check(preview().value("builds").toString()==builds,"mesh motion uses cached constraint samples");

@@ -6184,3 +6184,255 @@ gate used by `ui_act`. FIX-027 remains open for normal sessions.
 The tester runs one workflow card per session and records defects for a
 separate fixer. Qt input targets Evolver widgets. Verification uses native
 windows and leaves desktop input ownership with the user.
+
+## D-264 - Unattended input in isolated test profiles (2026-12-11)
+
+`--test-unattended` is a launch-only option for D-263 test profiles.
+The existing real widget-event path uses Qt hit testing inside the target
+window. It checks the application's modal window and popup before dispatch
+and when the queued input runs. An unrelated popup, such as a file
+picker's filename completer, closes first, as a desktop click outside it
+would. Qt file pickers expose real widgets to
+inventory and capture. The queued operation releases the relay's read
+callback before a click can enter a modal loop. Ordinary test and production
+sessions keep the Windows foreground check.
+
+## D-265 - Checkpoint ownership and recovery across windows (2026-12-11)
+
+D-060's single marker lets one clean close erase another window's crash.
+Each window now holds a process lock and atomically publishes a separate
+record. Closing retires its own marker. A recovery offer reserves its marker
+until dismissed, recovered or released on exit. The optional engine UUID
+distinguishes reused generation numbers. Legacy manifests remain readable
+for explicit restore. Legacy markers cannot identify the engine reliably.
+
+A valid restore alone cannot authorize removal. Require a local same-base
+pair with unique physical identities and no other manifest reference.
+Allow explicit removal of a rejected manifest alone. Rotation considers
+verified autosaves only, keeps each live owner's quota separate, and
+bounds inactive autosaves and inactive recovery markers separately at the
+greater of ten and the configured count. This allows more than one interrupted session to retain a recent
+dump without keeping a separate quota forever for each past window.
+
+## D-266 - Test-driver contract: error shape, opened windows, dialog reads, write policy (2026-12-11)
+
+These changes let a scripted driver (scripts/control-sweep) and MCP clients
+that validate results run a whole control sweep without a proxy or human help.
+
+- Error results. A tool error carries `isError: true`, a summary text item
+  and the error object as a second text item, with no `structuredContent`.
+  Clients validate `structuredContent` against the output schema, which an
+  error object never matches. `Mcp::callResultData()` reads either shape.
+- Opened windows. A real `ui_act` press that opens a menu, popup or modal
+  dialog replies at once with `effect.opened` (`kind`, `object_path`,
+  `class`); a 25 ms watch inside the press sees windows whose `exec()` would
+  hold the call. The new `dismiss` action (no target) sends Escape to the
+  active popup or modal, as a user would.
+- Real-input targeting. Points are computed in the target window's own
+  coordinates and hit-tested with `childAt`; the window's `visibleRegion()`
+  had a hole under the Design command dialog over the OpenGL viewport.
+  A point outside the window returns `target_outside_window` with `point`
+  and `window_rect`, never `covered` with no occluder. Check boxes and radio
+  buttons are aimed at their style click rect. Enclosing scroll areas are
+  scrolled to the control first and the reply says `scrolled: true`.
+- Dialog reads. MCP tools no longer wait for an open dialog: `history_get`
+  answers, and `state_get` answers energy, area, counts and revision from
+  the published snapshot; numerical tables return `busy` with the dialog
+  named in `reason` (`Workspace::busyReason`).
+- Test write policy. In test mode, every document write (Editor Save,
+  Save As and Save all, Design save, exports, images, scripts, snapshots,
+  checkpoints, result and sweep CSV) outside the profile is refused with a
+  visible reason and nothing is written (`gui/testwritepolicy.h`).
+- Settings store. `appSettings()` (`gui/appsettings.h`) opens the
+  application settings in `QSettings::defaultFormat()`, so test profiles and
+  verification routes keep recent models, console history, theme, tutorial
+  and viewport settings in their INI store instead of the user's registry.
+- Layout checks. `ui_capture` skips dock tab bars that QMainWindow parks
+  outside the window and measures text under a tool button's icon at the
+  full button width.
+- Hang capture. `--verify-hang-capture DIR` (test profile `DIR/profile`)
+  blocks the GUI thread for 12 s once the first `ui_snapshot` is answered,
+  a real hang rather than a kill, so the 10 s watchdog writes `hang.dmp`
+  and `hang.json` and testloop records it. Route `hang-capture`, beside
+  `crash-capture`; both use a real Python, not the WindowsApps alias.
+
+## D-267 - Session diagnostics and command evidence (2026-12-11)
+
+D-216 releases consumed headless pages. Ordinary desktop events can also
+exhaust the 10,000-record or 4 MiB evidence budget during a healthy solve.
+Evict the oldest retained events, report losses and preserve monotonic
+positions across release. D-234 private replies remain excluded. Protocol
+validation, transport queues and active requests retain their own limits.
+
+D-009 uses independent output pipes. Slicing a saturated raw prefix loses
+later errors, and a timer cannot establish which command wrote a byte.
+Capture decoded tails independently, label their attribution best effort
+and use only matching structured diagnostics or workspace errors as causes.
+The short drain remains a latency allowance. Protocol v1 is unchanged.
+
+## D-268 - Evolve model history (2026-12-12)
+
+The command log records executions, including failed ones. Running a row
+again cannot return to its result after the mesh has changed. Keep that log
+intact and index a separate timeline by original record. Use the existing
+Open and dispatch paths to reconstruct a selected prefix of supported steps.
+The engine remains the authority. Check the original file bytes before
+loading and compare published values at every reconstructed boundary.
+Ask before repeating startup code. A new edit retires forward states.
+
+D-010 still applies. External effects, included files and hidden solver
+state cannot be rolled back or certified by comparing published values.
+Never repeat an unrecognized command, a prompt exchange or partial execution.
+Warn before abandoning such changes. A replay error stops at the live result.
+Checkpoint restore and document Undo are unchanged. No protocol changes.
+
+## D-269 - Saved states for model history (2026-12-12)
+
+Under D-268, the first command History could not replay ended the timeline:
+a user procedure such as `fluid_solve`, a failed or cancelled command, or a
+prompt exchange. History now keeps the result as a saved state. When the
+engine is next idle, History sends the registry `file.dump` command with
+origin `History state` and writes the dump to a per-window folder
+(`%TEMP%/evolver-history/<uuid>`, or `history-states` in a test profile).
+The record stays for audit. Its History row and console echo are hidden, as
+for camera commits, and script export writes it as a comment. Commands that
+finish before the dump is written are folded into that state.
+
+A restore loads the nearest saved state at or before the target, or the
+source file, then replays only supported steps after it. The command itself
+is never repeated, so D-268 still holds. Before loading, History checks each
+dump's size and SHA-256. After a dump, published values must agree to 1e-9
+relative plus 1e-12 absolute, and counts must match exactly. `src/dump.c`
+writes `%17.15g`, so exact equality is impossible (phase 19 audit). A
+Project 5 `fluid_solve` dump (2.2 MB, 10298 facets) reloaded with an
+identical energy, and the volume differed by 6e-16 relative. The D-010
+limits stay: solver history, Hessian factorizations, the random stream and
+external effects are not saved. A `print`, `printf`, `list` or `help` that
+leaves every published value unchanged is not a step. Saved states share a
+512 MB budget, and the oldest are deleted first. A state whose dump was
+deleted, or that would need a deleted dump, stays listed but disabled.
+History removes the folder on reset and on exit. Folders older than two
+days are removed at startup. If a dump fails, the D-268 one-way boundary
+applies. No engine or protocol changes.
+
+## D-270 - Dimensionless Bond scaling and curved-wall gap energy (2026-12-12)
+
+A desktop test pass built a Cylindrical tank with a 30 degree water fill in a
+new (dimensionless) design. Two faults combined. First, D-186 took σ0 = 1, but
+a new design keeps the library water tension 72.75, so facets carried tension
+72.75 while the typed Bond number multiplied gravity directly: the effective
+Bond number was Bo/72.75. Second, the tank wall was not CONVEX, so contact-line
+vertices bunched to exploit the chord gaps (doc/energies.htm, gap energy), the
+line wound around the wall and `fluid_solve` reported a 10.85 contact length
+for a 3.14 circumference without any refusal. The engine reproduced both from
+the saved datafile.
+
+Amends D-186: σ0 stays 1 and material tensions stay pure numbers, but a direct
+dimensionless Bond number is multiplied by the liquid's emitted tension, in the
+body's bond parameter and in the load-ramp base. Results divides each bond
+parameter by its tension parameter, so it reports Bo. A design whose liquid
+tension is 1, or that has no gravity (the tube templates keep 72.75 with no
+gravity), generates the same file. Changing σ0 instead was rejected: it would
+have changed the research-validated tube templates' gap energy and pressures.
+
+New Cylindrical and Domed tank walls start CONVEX, from the Design commands
+and from `design_edit add_feature`. A CONVEX curved (revolution) contact uses
+the prism contacts' gap schedule: evolve with `gap_evolve` (default 4), then
+report after five iterations at `gap_constant` (default 1), both in units of
+the liquid's tension. One gap constant is global, so convex contacts must agree. `GeneratedStudy::gapConstant` now also
+reports the gap energy of these walls to stability and critical-point checks.
+On the test tank the contact line stays uniform at length π with k = 4,
+while k = 1 still bunches on the 13-edge seed mesh.
+
+## D-271 - Command accounting and script replay (2026-12-12)
+
+A cancelled run appeared as executable input in a History script. A private
+seed could do the same, while camera commits and temporary state dumps
+both had hidden rows but needed opposite replay rules. D-031, D-208 and
+D-269 therefore need separate display and replay decisions.
+
+Keep an append-only record of accepted inputs for the window lifetime.
+An execution groups its opening row and prompt answers. Engine IDs are
+local to a session. Stop marks the execution whose cancellation was
+requested. The drawer shows up to 2,000 recent rows and can be rebuilt
+during execution. Automatic display setup stays in the transcript and
+workspace audit, outside the drawer, attached History and executable input.
+
+Export the current engine segment from its known starting model. Preserve
+successful command groups, explicit loads and camera assignments in order.
+Comment excluded input line by line outside prompt exchanges. An error or
+cancellation can leave partial changes, so warn that replay may differ.
+Workspace History retains earlier sessions and private provenance.
+
+D-269 dumps appeared in all three user logs, including keystroke files
+intended for CLI replay. Defer an automatic dump while the engine reports
+an active log. The existing rule for folding steps before a dump still
+applies. See [D1 and D2 evidence](validation/architecture-d/checks.txt).
+
+## D-272 - Engine lifetime, read correlation and job terminal states (2026-12-12)
+
+Architecture review E1-E4. An engine restart replaced the Engine object,
+but each owner cleared its own callbacks. The MCP workspace's numerical
+reply callback stayed on the first engine, so after a restart that read
+could only time out. Element pages were matched by a counter, so a late
+reply or an attached agent's read could fill the window's browser.
+
+Replace the engine through one Shell operation. It detaches every
+observer at once, gives the new engine the next local session number and
+settles an attached workspace's command or read once. Deferred work
+checks that number. The same generation and revision in a new process
+never identify old work.
+
+Each element read keeps its request ID. A consumer takes only the page for
+its own request. A read that stops waiting retires its ID, so a late reply
+updates state but supplies no page. A stale or overtaken geometry
+transaction is read to its end and dropped. Malformed chunks, duplicates
+and truncation remain terminal, as v1 requires. The main and Editor views
+are cleared together.
+
+Checkpoint listings reuse a pair while its manifest and dump keep their
+size and modification time. Removal and restore still read the files.
+Jobs share one rule: a missing or failed part is partial, a Stop without
+results is cancelled, and only a run with neither is done. Each start
+reports its terminal state once. See
+[E checks](validation/architecture-e/checks.txt).
+
+## D-273 - Route inventory, first-attempt results and per-route user data (2026-12-12)
+
+Architecture review R1-R2. A regression run did not prove what it
+appeared to. Twelve `--verify-*` routes were outside the matrix, and
+channel-authoring had stopped passing unseen. The runner retried a failed
+route once by default and reported the retry's result. A route that wrote
+notes but no check, or crashed after its last check while the window was
+torn down, could pass. Only an explicit list of 32 routes used private
+settings; the rest wrote the user's registry (Recent models), and every
+route could write the user's tutorial practice, chat and study folders.
+
+`route-inventory.ps1` reconciles main.cpp declarations, parse statements,
+handlers, compiled sources, runner arguments and serial names with the
+matrix and `route-exceptions.txt`, which names each alias, child process
+and separate harness with its reason. It must report 0 errors.
+
+The runner keeps the first attempt: `-Retry` defaults to 0, and a pass
+after a failure is FLAKY, not PASS, with every failed attempt kept. A
+route passes only with at least one PASS line, no FAIL line and a
+terminal line. The GUI appends `ROUTE-EXIT <code>` to the route's
+checks.txt when its event loop returns, and the runner requires it to
+match the process exit code. PowerShell harness routes end with
+`RESULT PASS|FAIL`. Unknown or repeated route names are refused.
+
+Every verification route gets a fresh INI settings store, checkpoint
+store, tutorial practice folder, chat transcript folder, Study output
+folders and fix ledger inside its evidence folder. Routes that choose
+their own folders still override them. The production defaults, including
+consent, are unchanged; ordinary use is unaffected.
+
+FIX-024 was not an application lifetime fault. QTest::keyClick on a null
+`focusWidget()` fails QTEST_ASSERT, and Qt's qAbort on MinGW raises
+RaiseFailFastException (exit 0xC0000602). The off-desktop route window
+loses Qt activation when another window takes the foreground. Workspace
+verifiers now restore the window's focus fixture before a key and count
+each restore. FIX-029's cursor check counts synthesized mouse input with a
+low-level hook instead of comparing desktop cursor samples.
+`release-receipt.ps1` freezes the identity of a candidate run. See
+[R checks](validation/architecture-r/checks.txt).

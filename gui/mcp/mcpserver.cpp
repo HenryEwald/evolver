@@ -108,7 +108,7 @@ void McpServer::receive(const QByteArray &line)
             auto call=std::make_shared<Call>(); call->timer.start(); calls.insert(requestKey,call);
             QPointer<McpServer> self(this);
             ToolContext ctx; ctx.requestId=m.id; ctx.progressToken=p.value("_meta").toObject().value("progressToken");
-            ctx.cancelled=[self,call] { return !self || call->cancelled; };
+            ctx.cancelled=[self,call] { return !self || call->cancelled || call->finished; };
             ctx.loadTools=[self](const QStringList &names) { return self?self->loadTools(names):QStringList{}; };
             const auto questionContext=ctx;
             ctx.ask=[self,questionContext](const QString &text,const QJsonObject &schema,const QString &ticket,ToolContext::QuestionReply done) {
@@ -126,7 +126,10 @@ void McpServer::receive(const QByteArray &line)
                 emit self->callObserved(name,args,call->cancelled?"cancelled":r.isError?"error":"done",call->timer.elapsed());
                 emit self->callFinished(name,r.isError,call->timer.elapsed());
             };
-            const auto handler=spec->handler; const auto input=spec->inputSchema;
+            const auto handler=[invoke=spec->handler,name](QJsonObject arguments,ToolContext context,ToolReply done) {
+                if(name!="ui_act" && protectedCall(name,arguments)) arguments.remove("plan_id");
+                invoke(arguments,context,done);
+            }; const auto input=spec->inputSchema;
             ToolReply reply=[self,ctx,complete,args,handler,input,name](const ToolResult &r) {
                 if(!self) return;
                 if(!r.structured.value("needs_confirmation").toBool() || r.structured.contains("question_id") || ctx.cancelled()) { complete(r); return; }
@@ -135,14 +138,25 @@ void McpServer::receive(const QByteArray &line)
                 for(const auto &field:{"session","run","path","file","to_file","output","destination"})
                     if(args.value(field).isString()) message+="\n"+QString(field)+": "+args.value(field).toString();
                 message+="\nBudget limits remain in force; only the user can change the configured budget.";
-                ctx.ask(message,schema,{},[self,ctx,complete,args,handler,input,r](QJsonObject answer) {
+                ctx.ask(message,schema,{},[self,ctx,complete,args,handler,input,r,name](QJsonObject answer) {
                     if(!self || ctx.cancelled()) { complete(r); return; }
                     const bool approved=answer.value("action")=="accept" && answer.value("content").toObject().value("approve").toBool();
                     if(approved && r.structured.value("kind")=="overwrite" && input.value("properties").toObject().contains("overwrite")) {
                         auto retry=args; retry["overwrite"]=true;
                         QString why; if(!validateArgs(input,retry,&why)) { complete({{{"error",why}},"Invalid confirmed request",{},true}); return; }
-                        try { handler(retry,ctx,complete); }
-                        catch(...) { complete({{{"error","Confirmed request failed"}},"Tool failed",{},true}); }
+                        auto resume=[self,ctx,complete,retry,handler,name](QString reason) {
+                            if(!self || ctx.cancelled() || !reason.isEmpty()) {
+                                if(reason.isEmpty()) reason="Cancelled";
+                                complete({{{"error",reason}},reason,{},true}); return;
+                            }
+                            auto run=[ctx,complete,retry,handler] {
+                                if(ctx.cancelled()) { complete({{},"Cancelled",{},true}); return; }
+                                try { handler(retry,ctx,complete); }
+                                catch(...) { complete({{{"error","Confirmed request failed"}},"Tool failed",{},true}); }
+                            };
+                            if(self->authorizeTool) self->authorizeTool(name,retry,ctx,complete,run); else run();
+                        };
+                        if(self->beforeTool) self->beforeTool(name,retry,ctx,resume); else resume({});
                         return;
                     }
                     auto result=r; result.structured["confirmation"]=answer;

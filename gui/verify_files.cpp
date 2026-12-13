@@ -5,6 +5,10 @@
 // plain command-line Evolver in a separate process, and the four kinds of save
 // are identified from their own bytes rather than from their names.
 #include "engine.h"
+#include "fluid/seedhistory.h"
+#include "fluid/seedvariants.h"
+#include "tests/zerovanefixture.h"
+#include "historyscript.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
@@ -26,6 +30,10 @@
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QWindow>
+#include "atomicwrite.h"
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 #include <QtTest/QTest>
 
 namespace {
@@ -154,6 +162,30 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         return wait([&] { return shell.promptPlan.isEmpty(); }) && ready();
     };
 
+    {
+        using namespace CommandHistory;
+        Record r;
+        r.session="live"; r.id=r.group=0; r.boundary="READY_MAIN";
+        r.command="first\r\nsecond\rthird\nfourth";
+        r.replay=Replay::Command;
+        for(const auto &outcome:QStringList{"error","sent","interrupted","cancelled","ok"}) {
+            r.outcome=outcome;
+            r.disposable=outcome=="ok";
+            const auto lines=script({r},"live","cube.fe",{});
+            check(std::all_of(lines.cbegin(),lines.cend(),[](const QString &line) {
+                return line.startsWith("//") && !line.contains('\r');
+            }) && lines.join('\n').contains("fourth"),"all excluded physical lines commented: "+outcome);
+        }
+        r.disposable=false; r.command="go 7"; r.hidden=true;
+        check(script({r},"live","cube.fe",{}).contains(r.command) &&
+              !script({r},"live",{},{}).contains(r.command) &&
+              !script({r},"new","cube.fe",{}).contains(r.command),
+              "hidden applied command needs its own session and a known starting model");
+        Record reply=r;
+        reply.id=1; reply.replay=Replay::Answer; reply.outcome="sent"; reply.command="2";
+        check(!script({r,reply},"live","cube.fe",{}).contains(r.command),
+              "unfinished prompt chain cannot replay its first command");
+    }
     check(shell.isVisible() && shell.windowHandle()->isExposed(),"real window is exposed");
     check(shell.filesDock!=nullptr,"the Files panel is integrated in the dockable shell");
 
@@ -165,6 +197,43 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     } else check(ready(),"engine is ready with a real model");
     check(shell.runAction("evolve.go",{{"count","5"}},"Files gate") && ready(),
           "five iterations run through the shared registry");
+
+    // A real disposable solve between two applied inputs. Use the same
+    // history adapter as the Study panel, including the private completion.
+    Fluid::SeedSweepRequest request;
+    check(ZeroVaneFixture::build(&request.design).isEmpty(),"seed sweep fixture built");
+    request.design.gravity.bond="0.3";
+    request.design.sweep.to=request.design.sweep.from;
+    request.design.study.refinements=0;
+    request.design.sweep.maxIterations=1;
+    request.design.sweep.pushes.clear();
+    request.seeds={Fluid::standardSeeds(4).at(2)}; // W2, single fill
+    request.seeds.first().sweep=true;
+    request.executable=engine().executablePath();
+    request.directory=engine().workingDirectory();
+    Fluid::SeedSweepRunner runner(nullptr);
+    Fluid::SeedHistory seedHistory(shell,&runner);
+    runner.start(request);
+    check(wait([&] { return !runner.active(); }),"private sweep finished");
+    seedHistory.finish(&runner);
+    const auto seed=runner.records().value(0);
+    note("seed "+seed.seed+" "+seed.outcome+" "+seed.boundary);
+    const auto seedId=seedHistory.ids.value(seed.runId,-1);
+    const auto privateRow=shell.historyRecords.value(seedId);
+    check(seedId>=0 && seed.outcome=="ok" && privateRow.disposable && !privateRow.attached() &&
+          privateRow.session!=engine().session && privateRow.execution && privateRow.boundary=="READY_MAIN",
+          "accepted private command has its own execution and stays outside attached History: "+seed.outcome);
+    bool privateShown=false;
+    for(int i=0;i<shell.historyList->count();++i) {
+        auto item=shell.historyList->item(i);
+        if(item->text().contains(seed.runId) && !seed.runId.isEmpty())
+            privateShown=!item->isHidden() && !item->data(Qt::UserRole).isValid();
+    }
+    check(privateShown,"private evidence is visible without a Run again command");
+    const auto evidence=shell.workspaceDocument()["history"].toArray();
+    check(seedId>=0 && seedId<evidence.size() && evidence.at(seedId)["disposable"].toBool() &&
+          evidence.at(seedId)["command"].toString()==seed.command,"workspace preserves private provenance");
+    check(shell.dispatch("print 401","Console") && ready(),"applied command follows private run");
 
     // The main work area has a space in its name. It is deliberately ASCII,
     // because the commands written here are replayed by the *plain* CLI later
@@ -265,6 +334,13 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     check(Shell::fileKind(sourceFile)==Shell::FileKind::CommandFile,
           "the source document identifies itself as an Evolver command file");
 
+    const auto unicode=at(QStringLiteral("save-\u03bb.evw"));
+    QString issue;
+    check(AtomicWrite::replace(unicode,"original",&issue) &&
+          !AtomicWrite::replace(unicode,"replacement",&issue,
+              [](QSaveFile &file,const QByteArray &data) { return file.write(data.left(2)); }) &&
+          head(unicode)=="original","a short write preserves the prior Unicode-path file");
+    check(shell.saveWorkspace(unicode),"a Unicode workspace path commits");
     const auto script=at("session.cmd");
     check(shell.exportHistoryScript(script),"the history exports as a command script");
     check(Shell::fileKind(script)==Shell::FileKind::HistoryScript,
@@ -272,6 +348,17 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
 
     const auto workspace=at("session.evw");
     check(shell.saveWorkspace(workspace),"the workspace saves");
+#ifdef Q_OS_WIN
+    check(head(script).contains("\r\n") && !head(workspace).contains("\r\n"),
+          "history uses Windows text endings and workspace JSON retains LF");
+    const auto oldBytes=head(unicode);
+    HANDLE held=CreateFileW(reinterpret_cast<LPCWSTR>(unicode.utf16()),GENERIC_READ,
+        FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
+    check(held!=INVALID_HANDLE_VALUE && !shell.saveWorkspace(unicode) &&
+          head(unicode)==oldBytes && shell.lastWorkspacePath==workspace,
+          "a failed replacement preserves workspace bytes and last successful path");
+    if(held!=INVALID_HANDLE_VALUE) CloseHandle(held);
+#endif
     check(Shell::fileKind(workspace)==Shell::FileKind::Workspace,
           "the workspace identifies itself as a workspace");
 
@@ -399,6 +486,12 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         const auto text=QString::fromUtf8(file.readAll());
         check(text.startsWith("// Surface Evolver GUI history script"),
               "the script names itself in its first line");
+        const auto lines=text.split('\n');
+        check(text.contains(seed.runId) && lines.indexOf("go 5")>=0 &&
+              lines.indexOf("print 401")>lines.indexOf("go 5") &&
+              std::none_of(lines.cbegin(),lines.cend(),[](const QString &line) {
+                  return !line.startsWith("//") && line.contains("fluid_sweep()");
+              }),"private seed stays in comments between ordered applied inputs");
         check(text.contains("go 5"),
               "the script carries the commands the session actually sent");
         check(text.contains("// Engine options: "),
@@ -414,7 +507,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         const auto replayDir=QDir(QDir(directory).absolutePath()).filePath("cli-replay");
         QDir().mkpath(replayDir);
         QFile scriptFile(finalScript), countedReplay(QDir(replayDir).filePath("replay.cmd"));
-        const QByteArray report="printf \"REPLAY %.17g\\n\", total_energy\n";
+        const QByteArray report="printf \"REPLAY %.17g\\n\", total_energy\n"
+            "printf \"MESH %d %d %d %.17g\\n\",vertex_count,edge_count,facet_count,body[1].volume-body[1].target\n";
         const bool replayOpened=scriptFile.open(QIODevice::ReadOnly|QIODevice::Text) &&
             countedReplay.open(QIODevice::WriteOnly|QIODevice::Text);
         const auto scriptBytes=replayOpened?scriptFile.readAll():QByteArray();
@@ -449,6 +543,14 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         const auto match=replayed.match(out);
         check(match.hasMatch(),"the CLI replay printed its own total energy");
         note("CLI replay energy "+match.captured(1));
+        const auto mesh=QRegularExpression("MESH (\\d+) (\\d+) (\\d+) (\\S+)").match(out);
+        const auto counts=engine().stateValues["counts"].toObject();
+        const auto body=engine().stateValues["bodies"].toArray().first().toObject();
+        const double residual=body["volume"].toString().toDouble()-body["target_volume"].toString().toDouble();
+        note(mesh.captured()+" GUI residual "+QString::number(residual,'g',17));
+        check(mesh.hasMatch() && mesh.captured(1)==counts["vertices"].toString() &&
+              mesh.captured(2)==counts["edges"].toString() && mesh.captured(3)==counts["facets"].toString() &&
+              qAbs(mesh.captured(4).toDouble()-residual)<1e-12,"CLI counts match and volume residual agrees within 1e-12");
         if(match.hasMatch()) {
             const double gui=energy.toDouble(),cliEnergy=match.captured(1).toDouble();
             const double relative=gui!=0?qAbs(gui-cliEnergy)/qAbs(gui):qAbs(cliEnergy);
@@ -490,6 +592,10 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     check(wait([&] { return shell.pendingWorkspace.isEmpty(); }),
           "the restored workspace finishes applying against the new engine");
 
+    const auto restarted=CommandHistory::script(shell.historyRecords,engine().session,
+                                                engine().launchModel,engine().options);
+    check(!restarted.contains("go 5") && !restarted.contains("print 401") &&
+          restarted.join('\n').contains("previous engine"),"restart keeps previous inputs as audit comments");
     // ---- 7. spaced and non-ASCII paths against the bridge engine ----------
     // These run after the reproduction script so they are not replayed by the
     // plain CLI, whose ANSI codepage behaviour is deliberately unchanged.

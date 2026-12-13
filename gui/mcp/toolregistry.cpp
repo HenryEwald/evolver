@@ -1,9 +1,45 @@
 #include "toolregistry.h"
+#include <QJsonDocument>
 #include <QRegularExpression>
 namespace Mcp {
+Effect effect(const QString &name,const QJsonObject &args)
+{
+    if(name=="elements_query") return args.contains("to_file")?Effect::Write:Effect::Inspect;
+    if(name=="engine_cancel" || name=="job_cancel") return Effect::Cancel;
+    if(name=="editor_propose" || name=="ui_plan_propose") return Effect::Propose;
+    static const QSet<QString> navigation{"editor_reveal","editor_mark","ui_highlight","ui_callout","ui_clear"};
+    static const QSet<QString> inspect{
+        "session_list","state_get","history_get","issue_list","ui_snapshot","ui_inventory","ui_capture",
+        "ui_describe","manual_lookup","chat_wait","chat_reply","tutorial_state","tutorial_note","editor_get",
+        "editor_outline","actions_list","design_get","reference_faces","job_status","job_wait","job_result",
+        "acceleration_compute","scales_compute","topology_get","checks_get","moments_get","target_list",
+        "target_get","ledger_query","ui_ask","tool_describe","tool_run",
+        // Fix-ledger records go to the ledger the user configured, not to the model or project.
+        "issue_record","session_summary"};
+    static const QSet<QString> engine{
+        "session_open","session_close","engine_command","action_run","design_apply","design_solve",
+        "results_get","sweep_run","replay_cli","oracle_solve","critical_fill_find","stability_check",
+        "existence_find","regime_map_run"};
+    static const QSet<QString> writes{
+        "viewport_capture","design_save","design_generate","export_data",
+        "project_create","target_evaluate","assumption_add","discrepancy_add","discrepancy_update",
+        "figure_register","report_build"};
+    if(navigation.contains(name)) return Effect::Navigate;
+    if(inspect.contains(name)) return Effect::Inspect;
+    if(engine.contains(name)) return Effect::Engine;
+    if(writes.contains(name)) return Effect::Write;
+    return Effect::Document; // ui_act, Design changes, project_open and unknown operations
+}
+
 void ToolRegistry::add(ToolSpec spec)
 {
     for(const auto &s:specs) if(s.name==spec.name) { Q_ASSERT_X(false,"ToolRegistry","duplicate tool"); return; }
+    if(protectedCall(spec.name,{{"to_file",true}})) {
+        auto properties=spec.inputSchema.value("properties").toObject();
+        if(!properties.contains("plan_id"))
+            properties["plan_id"]=QJsonObject{{"type","string"},{"description","Approved attached step"}};
+        spec.inputSchema["properties"]=properties;
+    }
     specs.append(std::move(spec));
 }
 void ToolRegistry::setEnabledToolsets(const QSet<QString> &sets)
@@ -30,8 +66,27 @@ QVector<const ToolSpec *> ToolRegistry::enabledTools() const
 QJsonObject ToolRegistry::callResultJson(const ToolResult &r) const
 {
     QJsonArray content{QJsonObject{{"type","text"},{"text",r.summary.split('\n').mid(0,3).join('\n')}}};
+    // Error details travel as a second text item, not structuredContent:
+    // clients validate structuredContent against the success outputSchema
+    // and would replace the real error with a schema mismatch.
+    if(r.isError && !r.structured.isEmpty())
+        content.append(QJsonObject{{"type","text"},{"text",QString::fromUtf8(QJsonDocument(r.structured).toJson(QJsonDocument::Compact))}});
     for(const auto &item:r.extraContent) content.append(item);
-    return {{"content",content},{"structuredContent",r.structured},{"isError",r.isError}};
+    if(r.isError) return {{"content",content},{"isError",true}};
+    return {{"content",content},{"structuredContent",r.structured},{"isError",false}};
+}
+QJsonObject callResultData(const QJsonObject &result)
+{
+    if(result.contains("structuredContent")) return result.value("structuredContent").toObject();
+    if(!result.value("isError").toBool()) return {};
+    const auto content=result.value("content").toArray();
+    for(qsizetype i=1;i<content.size();++i) {
+        const auto item=content.at(i).toObject();
+        if(item.value("type")!="text") continue;
+        const auto doc=QJsonDocument::fromJson(item.value("text").toString().toUtf8());
+        if(doc.isObject()) return doc.object();
+    }
+    return {};
 }
 void ResourceRegistry::add(ResourceSpec spec) { specs.append(std::move(spec)); }
 static QJsonObject resourceJson(const ResourceSpec &s)

@@ -5,6 +5,7 @@
 // cancel and a timeout; exactly one of finished or failed per start, and
 // nothing after cancel.
 #include "refcache.h"
+#include "../jobstate.h"
 #include <QObject>
 #include <atomic>
 #include <memory>
@@ -36,7 +37,7 @@ private:
     void run(const Body &);
     QThread *worker = nullptr;
     std::shared_ptr<std::atomic_bool> stop;
-    int generation = 0;
+    Jobs::Ticket ticket;   // E4: identity of the current start
 };
 // The worker's body, callable without a thread (tests, the helper):
 // read, heal, convert to SI and hash the source. `report` receives stages.

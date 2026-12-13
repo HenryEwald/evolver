@@ -1,0 +1,26 @@
+Evolve history view continuity, 2026-12-12
+Windows, Qt 6.8.3, MinGW-w64 13.1.0, RTX 4080 SUPER, real engine.
+Used build-d CMake object targets and response files, linked the updated
+GUI directly into build-d/undo-final/gui/bin. Shared bin unchanged.
+
+First test compile had a duplicate local name. After correcting it,
+model-history passed 37/38. The display block also adopted the camera
+during replay. Deferred that refresh with geometry. An intermediate
+diagnostic link failed as its objects were rebuilt. The final link passed.
+
+regressions.ps1 -Build build-d/undo-final -Parallel 2 -Retry 0
+model-history 39/39, viewport 62/62, navigation 142/142,
+camera-commands 180/180, evolve-history 17/17, workflow 68/68.
+Undo retained the frame through seven geometry and state events. The next
+Step published the same oblique, panned and zoomed camera within 1e-12.
+Display 80/81 on both the pre-change build-d GUI and the updated build.
+Both failed the lastDispatched assertion for the graphics edge toggle.
+
+stage.ps1 -GuiBuild build-d/undo-final -Out build-d/package-undo -NoCad
+PowerShell redirection treated windeployqt's missing dxcompiler.dll and
+dxil.dll warning as fatal. Running directly succeeded. Staged package
+passed 23/23 off desktop with EVOLVERPATH unset and only Windows on PATH.
+selftest.ps1 stopped at the existing per-user installation.
+SHA-256
+GUI 12033b37578444106d61713afe73c85c5432d4d70a0128b71ee972be49592574
+Installer 68fac4927d31c65cdb8589ba708a9455bc89415672d25c3a612c4f02700c6e9d

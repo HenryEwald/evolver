@@ -162,8 +162,6 @@ void Shell::setEditorMode(bool on)
     // transcript, one input) and gives it back on leaving.
     if(on) {
         if(QWidget *console=consoleDock->widget()) {
-            consoleRunSummary->hide();
-            transcript->show();
             consoleDock->setWidget(nullptr);
             editorWorkspace->setConsoleWidget(console);
         }

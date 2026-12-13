@@ -122,6 +122,7 @@ void acquireTopologyInput(Workspace &w,const Fluid::FluidDesign &d,const QString
     if(timeoutMs<1 || timeoutMs>60000) { fail("Topology acquisition timeout must be 1..60000 ms"); return; }
     if(w.busy()) { fail("busy"); return; }
     if(voxels<2 || voxels>256) { fail("voxels must be 2..256"); return; }
+    w.adoptHostApply();
     if(!w.appliedStudy || !w.appliedDesign || w.appliedGeneration<0 || w.appliedGeneration!=w.generation() || !w.appliedDesign->sameDocument(d) || !w.design() || !w.design()->sameDocument(d)) { fail("Apply this design before topology acquisition"); return; }
     const auto &study=*w.appliedStudy;
     QString body;
@@ -180,6 +181,7 @@ namespace {
 // CC-8/CC-10 through MCP: the applied FluidShape's free surface, read in one engine command.
 void interfaceTopology(SessionManager &sessions,QPointer<Workspace> w,const QString &feature,ToolContext ctx,ToolReply reply)
 {
+    w->adoptHostApply();
     const auto study=w->appliedStudy; const auto design=*w->design(); QString why;
     if(!study || !w->appliedDesign || w->appliedGeneration!=w->generation() || !w->appliedDesign->sameDocument(design)) { reply(failure("Apply this design before interface classification")); return; }
     const auto *shape=design.feature(feature);

@@ -396,7 +396,7 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
         {"06-rod-bridge", "7f4c015d7b4a14b51f37e7171f208f9a294082a883458e956469f4f1d0684127", 251696},
         {"07-sphere-bridge", "7a0069378daac5a05f91274a78624c676e27903db2de4d4a1cff10538042ad60", 449035},
         {"08-solder-column", "1eaee20bd8da1f05e8d5c58122cf24829a45135f4fd6fc497f8d967fe10489fc", 177158},
-        {"09-tank-ring", "0002e3c96d1fd2baae8d6855db9aea2f1be65ae4d7db88a83a8368b5b1a54241", 317763},   // FIX-012: volconst -1.73e-17 is now +1.73e-17 (patch seam sign)
+        {"09-tank-ring", "8913f147973538166abf8bb7fa2c9405d97b0984b56d3eea57caed307ed2daa9", 317864},   // D-270: CONVEX gap schedule (FIX-012 volconst sign before)
         {"10-two-layer", "a14105649b43de180220686556640693c1939fa9d680a1b9c933cfcd7f052c51", 830379},
         {"11-bubble-in-drop", "410421ae5c2361a8addfba3e6f0bc40526d3a548b1460fa16b66ca0f2c045683", 1613156},
         {"12-double-bubble", "95311e16f61ae14058df2e90896fdb233566717ef61aef0478c14cbe2dfad4b1", 257063},

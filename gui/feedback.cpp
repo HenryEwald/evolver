@@ -258,6 +258,14 @@ NoticeCard *NoticeHost::post(const Notice &input)
     Announce::say(parentWidget(), QString(n.text).replace(QLatin1Char('\n'), QLatin1String(". ")),
                   n.kind == Feedback::Kind::Error);
     if (!Feedback::overlaysEnabled()) return nullptr;
+    // A repeated notice replaces the shown copy instead of stacking: warnings
+    // stay until dismissed, and three copies covered the Design command
+    // dialog's OK and Cancel.
+    for (auto same : cards())
+        if (same->notice().kind == n.kind && same->notice().text == n.text) {
+            shown.removeAll(same);
+            same->deleteLater();
+        }
     auto card = new NoticeCard(this, n);
     shown.append(card);
     // At most three: the oldest leaves at once.

@@ -1,8 +1,11 @@
 #include "energytrace.h"
+#include "appsettings.h"
 #include "workspacebar.h"
 #include <QHeaderView>
 #include <QStyle>
 #include "shell.h"
+#include "modelhistory.h"
+#include <QUuid>
 #include "about.h"
 #include "refreshprobe.h"
 #include "appearancedialog.h"
@@ -39,9 +42,11 @@
 #include "responsive.h"
 #include "numberdisplay.h"
 #include "console/consoleinput.h"
+#include "console/transcriptview.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
+#include <QMessageBox>
 #include <QDir>
 #include <QTextDocument>
 #include <QDockWidget>
@@ -240,18 +245,18 @@ Shell::Shell()
     inspectorLayout->setSpacing(4);
     auto stateValues = new QWidget;
     stateValues->setObjectName("inspectorValues");
-    inspectorForm = new QFormLayout(stateValues);
-    inspectorForm->setProperty("compactNumericRows",true);
-    inspectorForm->setContentsMargins(0,2,0,2);
-    inspectorForm->setVerticalSpacing(4);
+    inspectorControls.state = new QFormLayout(stateValues);
+    inspectorControls.state->setProperty("compactNumericRows",true);
+    inspectorControls.state->setContentsMargins(0,2,0,2);
+    inspectorControls.state->setVerticalSpacing(4);
     energyTrace=new EnergyTrace(stateValues);
     energyTrace->hide();
     auto engineLabel=new QLabel("Disconnected",stateValues);
     engineLabel->setObjectName("engineLabel");
     engineLabel->setWordWrap(true);
     engineLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    inspectorForm->addRow(engineLabel);
-    inspectorForm->addRow(new QLabel("No engine state published yet"));
+    inspectorControls.state->addRow(engineLabel);
+    inspectorControls.state->addRow(new QLabel("No engine state published yet"));
     auto scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setWidget(stateValues);
@@ -262,7 +267,7 @@ Shell::Shell()
     auto console = new QWidget;
     auto layout = new QVBoxLayout(console);
     layout->setContentsMargins(6,4,6,4);
-    transcript = new QPlainTextEdit;
+    transcript = new Console::TranscriptView;
     transcript->setReadOnly(true);
     transcript->setMaximumBlockCount(2000);
     // QA-022: the transcript scrolls; a short window may give it less than the
@@ -287,6 +292,25 @@ Shell::Shell()
         clear->setObjectName("consoleClear");
         clear->setToolTip("Empties the console view only; History and the engine are unchanged");
         clear->setEnabled(!transcript->document()->isEmpty());
+        // Command cards: fold or open every card, and the automatic fold.
+        if(auto *view=dynamic_cast<Console::TranscriptView *>(transcript)) {
+            menu->addSeparator();
+            auto *foldAll=menu->addAction("&Fold all command output",this,[view] { view->foldAll(true); });
+            foldAll->setObjectName("consoleFoldAll");
+            auto *openAll=menu->addAction("&Show all command output",this,[view] { view->foldAll(false); });
+            openAll->setObjectName("consoleUnfoldAll");
+            const bool any=!view->cards().isEmpty();
+            foldAll->setEnabled(any); openAll->setEnabled(any);
+            auto *autoFold=menu->addAction("Fold finished commands &automatically");
+            autoFold->setObjectName("consoleAutoFold");
+            autoFold->setCheckable(true);
+            autoFold->setChecked(view->autoFold);
+            autoFold->setToolTip("When a command starts, fold the previous successful command's long output");
+            connect(autoFold,&QAction::toggled,this,[view](bool on) {
+                view->autoFold=on;
+                appSettings().setValue("console/autoFold",on);
+            });
+        }
         Assist::addConsoleMenuItems(*this,transcript,menu,at);   // D-258 Task 19: Explain error
         menu->popup(transcript->viewport()->mapToGlobal(at));
     });
@@ -522,13 +546,7 @@ Shell::~Shell()
     // Every one of these callbacks captures this shell and its widgets. A late
     // engine event or viewport gesture during teardown must not reach a
     // half-destroyed window, so they are detached before anything is deleted.
-    if(engine) {
-        engine->output=nullptr; engine->status=nullptr; engine->exited=nullptr;
-        engine->stateChanged=nullptr; engine->geometryChanged=nullptr;
-        engine->executionStarted=nullptr;
-        engine->bindingPageReceived=nullptr;
-        engine->commandFinished=nullptr; engine->diagnostic=nullptr; engine->printed=nullptr;
-    }
+    if(engine) engine->detachObservers();
     if(viewport) {
         viewport->picked=nullptr; viewport->submitCommand=nullptr;
         viewport->cameraChanged=nullptr;
@@ -540,19 +558,19 @@ Shell::~Shell()
 
 void Shell::renderState()
 {
-    if(!inspectorForm) return;
+    if(!inspectorControls.state) return;
     // D-152: replace the inspector at one published boundary. Avoid layout
     // work for intermediate rows that will immediately be removed/replaced.
     struct LayoutBatch {
         QLayout *layout; bool enabled;
         explicit LayoutBatch(QLayout *l):layout(l),enabled(l->isEnabled()){l->setEnabled(false);}
         ~LayoutBatch(){layout->setEnabled(enabled);}
-    } batch(inspectorForm);
+    } batch(inspectorControls.state);
     struct ResponsiveState {
         QWidget *page;
         ~ResponsiveState(){Responsive::tame(page,page->parentWidget());}
-    } responsiveState{inspectorForm->parentWidget()};
-    Responsive::KeepTypedEdits keepEdits(inspectorForm->parentWidget(),
+    } responsiveState{inspectorControls.state->parentWidget()};
+    Responsive::KeepTypedEdits keepEdits(inspectorControls.state->parentWidget(),
         engine && engine->haveState?QString::number(engine->stateGeneration):QString());
     // D-154: retain matching label rows instead of destroying and recreating
     // their widgets at every revision. Every displayed string is refreshed.
@@ -574,23 +592,23 @@ void Shell::renderState()
         delete r.labelItem;delete r.fieldItem;
       }
     };
-    for(auto form:inspectorForm->parentWidget()->findChildren<QFormLayout *>())
+    for(auto form:inspectorControls.state->parentWidget()->findChildren<QFormLayout *>())
         if(form->property("inspectorSectionForm").toBool()) collect(form);
-    collect(inspectorForm);
+    collect(inspectorControls.state);
     publishedParameters.clear();
     const bool have=engine && engine->haveState;
     // Capability filtering is one rule, applied to every registry-backed
     // control from the engine's own published capability map (phase 11).
     refreshActionAvailability();
     if(!have) {
-        inspectorForm->addRow(engineLabel);
+        inspectorControls.state->addRow(engineLabel);
         engineLabel->show();
-        inspectorForm->addRow(new QLabel("No engine state published yet"));
+        inspectorControls.state->addRow(new QLabel("No engine state published yet"));
         return;
     }
     const auto values=engine->stateValues;
     const auto counts=values.value("counts").toObject();
-    auto form=inspectorForm;
+    auto form=inspectorControls.state;
     auto row=[&rows,&form](const QString &caption,const QString &value,const char *name,bool numeric=true) {
         const QString key="label/"+(name?QString::fromLatin1(name):caption+"/"+form->parentWidget()->objectName());
         const auto previous=rows.old.take(key);
@@ -647,7 +665,7 @@ void Shell::renderState()
             body->setVisible(expanded);
             toggle->setArrowType(expanded?Qt::DownArrow:Qt::RightArrow);
         }
-        inspectorForm->addRow(section);
+        inspectorControls.state->addRow(section);
         return section->findChild<QFormLayout *>("inspectorSectionForm");
     };
     auto engineDetails=[&] {
@@ -675,7 +693,7 @@ void Shell::renderState()
             firstBody.value("target_volume").toString().toDouble();
         row("Volume residual:",QString::number(residual,'g',17),"stateBodyResidual");
     }
-    inspectorForm->addRow(energyTrace);
+    inspectorControls.state->addRow(energyTrace);
     energyTrace->show();
     row("Total area:",values.value("total_area").toString(),"stateArea");
     row("Scale:",values.value("scale").toString(),"stateScale");
@@ -837,28 +855,35 @@ void Shell::renderState()
 // and the camera; this only decodes what arrived and hands it to the viewport.
 void Shell::renderGeometry()
 {
-    if(!engine) return;
+    if(!engine || (modelHistory && modelHistory->holdingFrame())) return;
+    // E2: the main view and the Editor preview show one picture. Whatever
+    // removes it from one removes it from both.
+    auto invalidate=[this](const QString &why) {
+        viewport->clearSnapshot(why);
+        if(editorPreview) editorPreview->clearSnapshot(why);
+    };
     if(!engine->haveGeometry) {
-        viewport->clearSnapshot("No model geometry published yet");
-        if(editorPreview) editorPreview->clearSnapshot("No model geometry published yet");
+        invalidate("No model geometry published yet");
         geometryShown=0; geometryGenerationShown=0;
-        return;
-    }
-    if(engine->geometryEncoding!="evolver-primitives-v2" && engine->geometryEncoding!="evolver-primitives-v3") {
-        viewport->clearSnapshot("Unsupported geometry encoding "+engine->geometryEncoding);
         return;
     }
     if(engine->geometrySnapshot==geometryShown &&
        engine->geometryGeneration==geometryGenerationShown) return;
+    // A rejected snapshot counts as handled, so it is reported once rather
+    // than decoded again at every later boundary.
+    geometryShown=engine->geometrySnapshot;
+    geometryGenerationShown=engine->geometryGeneration;
+    if(engine->geometryEncoding!="evolver-primitives-v2" && engine->geometryEncoding!="evolver-primitives-v3") {
+        invalidate("Unsupported geometry encoding "+engine->geometryEncoding);
+        return;
+    }
     const auto snapshot=Snapshot::decode(engine->geometryBytes,engine->geometryManifest);
     if(!snapshot.valid) {
         // A snapshot the client cannot read is reported, never half-drawn.
         transcript->appendPlainText("[Geometry snapshot rejected: "+snapshot.error+"]");
-        viewport->clearSnapshot("Snapshot rejected: "+snapshot.error);
+        invalidate("Snapshot rejected: "+snapshot.error);
         return;
     }
-    geometryShown=engine->geometrySnapshot;
-    geometryGenerationShown=engine->geometryGeneration;
     // D-204: a live frame is drawn like any snapshot; selections still
     // reconfirm against the engine, so it only changes the label.
     viewport->liveFrame=engine->geometryProvisional;
@@ -876,9 +901,7 @@ void Shell::requestDisplay()
     if(!engine || !autoDisplay || displayRequested || !engine->ready || agentDraining) return;
     if(!engine->stateValues.value("model_present").toBool()) return;
     displayRequested=true;
-    if(engine->submit("autodisplay on"))
-        transcript->appendPlainText("> autodisplay on");   // no blank line after the note (2026-12-11)
-    else displayRequested=false;
+    if(!dispatchInput("autodisplay on","System",CommandHistory::Kind::Display)) displayRequested=false;
 }
 
 void Shell::resetLayout()
@@ -912,8 +935,28 @@ void Shell::resetLayout()
     input->setFocus();
 }
 
+void Shell::traceLifecycle(const QString &event)
+{
+    lifecycleTrace.append(QString::number(engineSession)+" "+event);
+    if(lifecycleTrace.size()>400) lifecycleTrace.remove(0,lifecycleTrace.size()-400);
+}
+
+Engine *Shell::replaceEngine(const QStringList &options,const QString &model,
+                             const QString &executable,const QString &directory)
+{
+    auto old=engine;
+    auto next=new Engine(this);
+    next->options=options;
+    attachEngine(next);
+    if(old && old!=next) old->deleteLater();
+    noteModelLoaded(model,-1,true);
+    next->launch(executable,model,directory);
+    return next;
+}
+
 void Shell::attachEngine(Engine *controller)
 {
+    checkpointEngineId=QUuid::createUuid().toString(QUuid::WithoutBraces);
     energyTrace->clear();
     automation.reset();
     QTimer::singleShot(0,this,[this] { configureAutomation(); });
@@ -927,20 +970,18 @@ void Shell::attachEngine(Engine *controller)
     ghostCandidatePath.clear();ghostCandidateGeneration=0;ghostCheckedGeneration=0;ghostFileDesignHash.clear();ghostFileHeader.clear();
     if(engine) {
         finishHistory("interrupted",QString());
-        engine->output=nullptr;
-        engine->printed=nullptr;
-        engine->status=nullptr;
-        engine->exited=nullptr;
+        // An attached workspace's command or query on the old engine ends
+        // here, once, before any state of the new engine is visible.
+        if(agentEngineReplaced) agentEngineReplaced();
         // A replaced engine is deleted later; its callbacks capture this shell,
         // so detach them all rather than leave one able to fire during teardown.
-        engine->stateChanged=nullptr;
-        engine->bindingPageReceived=nullptr;
-        engine->geometryChanged=nullptr;
-        engine->executionStarted=nullptr;
-        engine->commandFinished=nullptr;
-        engine->diagnostic=nullptr;
+        if(engine!=controller) engine->detachObservers();
+        traceLifecycle("detach");
     }
     engine=controller;
+    const quint64 session=++engineSession;
+    traceLifecycle("attach");
+    if(modelHistory) modelHistory->reset();
     refreshEngineChip();
     findChild<QLabel *>("engineLabel")->setText(
         "Live console; authoritative state published at safe boundaries");
@@ -953,7 +994,7 @@ void Shell::attachEngine(Engine *controller)
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
     selectionNote.clear(); browsePage=QJsonObject();
-    elementQueue.clear(); elementQueryInFlight=false; elementPagesApplied=0;
+    elementQueue.clear(); elementQueryInFlight=false; elementQueryRequest=0; elementPagesApplied=0;
     treeNamePending=false;
     treeDatafile.clear();
     sharedDatafile.clear();
@@ -1035,7 +1076,11 @@ void Shell::attachEngine(Engine *controller)
         // bottom on every chunk and dropped any text they were selecting to
         // copy; insertion goes through a document cursor instead.
         auto *bar=transcript->verticalScrollBar();
-        const bool follow=replace || bar->value()>=bar->maximum();
+        // The view tracks whether the reader is at the end from their own
+        // scrolling; the range can lag the text after a hide or show.
+        auto *view=dynamic_cast<Console::TranscriptView *>(transcript);
+        const bool follow=replace || (view ? view->followTail : bar->value()>=bar->maximum());
+        if(view) view->followTail=follow;
         const int keptScroll=bar->value();
         transcript->setUpdatesEnabled(false);
         // D-152: lay out the retained text once, after insertion and eviction.
@@ -1062,9 +1107,14 @@ void Shell::attachEngine(Engine *controller)
         if(consoleJump) consoleJump->linesArrived(int(text.count(newline)),follow);
     };
     // 21ae: Command help shows the text its own request printed.
+    engine->numericalStateReceived=[this](QJsonObject state,QString error) {
+        if(agentNumericalState) agentNumericalState(state,error);
+    };
     engine->printed=[this](const QString &text) { receiveSweepOutput(text);Critical::engineOutput(*this,text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
     engine->status=[this](const QString &text) {
         REFRESH_PROBE("engine status");
+        if(modelHistory && (!engine->inputContext().isEmpty() || engine->failed || engine->finished))
+            modelHistory->resumeUpdates();
         if(engine->failed || engine->finished) finishHistory("interrupted",QString());
         refreshEngineChip();
         refreshConsoleVocabulary();
@@ -1095,9 +1145,20 @@ void Shell::attachEngine(Engine *controller)
         }
         observeHandoff();   // D-244 stage 5
     };
-    engine->commandFinished=[this](const QString &outcome,const QString &at) {
+    engine->commandFinished=[this,session](const QString &outcome,const QString &at) {
         REFRESH_PROBE("engine commandFinished");
+        traceLifecycle("finished "+outcome);
+        const bool display=!historyPending.isEmpty() &&
+            historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
         finishHistory(outcome,at);
+        auto pump=[this,session] {
+            if(!currentEngineSession(session)) return;
+            pumpElementQueries();refreshConstraintView(*this);
+        };
+        if(display) {
+            QTimer::singleShot(0,this,pump);
+            return;
+        }
         if(outcome=="error" && errorBanner && !lastDispatched.isEmpty())   // D-252 S9
             errorBanner->showError(lastDispatched,lastErrorDiagnostic);
         if(agentCommandActive) *agentCommandActive=false;
@@ -1117,7 +1178,7 @@ void Shell::attachEngine(Engine *controller)
         observeHandoff();   // D-244 stage 5: the load's own outcome
         // A boundary snapshot arrives before the engine is ready again, so a
         // query queued while it was busy gets its turn here.
-        QTimer::singleShot(0,this,[this] { pumpElementQueries();refreshConstraintView(*this); });
+        QTimer::singleShot(0,this,pump);
     };
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
         if(item.severity=="error" && lastErrorDiagnostic.isEmpty()) lastErrorDiagnostic=item.text.trimmed();
@@ -1125,16 +1186,22 @@ void Shell::attachEngine(Engine *controller)
         // D-238 Task 24: the Editor lists them for the document they name.
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
     };
-    engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
+    engine->exited=[this](int code) {
+        traceLifecycle("exited "+QString::number(code));
+        if(!isVisible()) return; if(closingEngine) close();
+    };
     engine->bindingPageReceived=[this](const QJsonObject &page) { receiveBindingPage(page); };
-    engine->stateChanged=[this] {
+    engine->stateChanged=[this,session] {
         REFRESH_PROBE("engine stateChanged");
+        traceLifecycle("state "+QString::number(engine->stateGeneration)+"/"+QString::number(engine->stateRevision)+
+                       " "+engine->stateName);
         if(tutorial) tutorial->stateChanged();   // a prediction compares published values
         refreshEngineChip();
         refreshConsoleVocabulary();
         retireFluidResults();
         Critical::engineStateChanged(*this);   // D-243
-        if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration) {
+        if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration &&
+           !(modelHistory && modelHistory->holdingFrame())) {
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");
             if(editorPreview) editorPreview->clearSnapshot("Waiting for model geometry");
         }
@@ -1162,7 +1229,8 @@ void Shell::attachEngine(Engine *controller)
         renderAnalysis();
         // The display panel is a view of the same published snapshot, and it
         // also hands the renderer the engine settings the picture depends on.
-        renderDisplay();
+        // Like geometry, the display block can replace the viewport camera.
+        if(!modelHistory || !modelHistory->holdingFrame()) renderDisplay();
         // D-154: updateWorkflow below refreshes Files and Checkpoints from
         // this same published boundary; avoid doing each refresh twice.
         // 21ae: the published working directory and the model's presence.
@@ -1172,10 +1240,12 @@ void Shell::attachEngine(Engine *controller)
         if(editorWorkspace) editorWorkspace->sessionChanged();   // D-238 Task 27 (IDE-6)
         observeHandoff();   // D-244 stage 5: the state the load published
         if(agentStateChanged) agentStateChanged();
-        QTimer::singleShot(0,this,[this] { requestDisplay(); });
+        QTimer::singleShot(0,this,[this,session] { if(currentEngineSession(session)) requestDisplay(); });
     };
     engine->executionStarted=[this] {
         REFRESH_PROBE("engine executionStarted");
+        traceLifecycle("started");
+        for(int id:historyPending) historyRecords[id].execution=engine->executionId();
         historyRunTimer.start();
         updateWorkflow();
     };
@@ -1293,8 +1363,21 @@ void Shell::attachEngine(Engine *controller)
         restart->setObjectName("restartEngineAction");
         restart->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_N));
         connect(restart,&QAction::triggered,this,[this] {
-            if((engine->failed || engine->finished) && restartRequested) restartRequested();
-            else transcript->appendPlainText("[Stop or close the current engine before restarting]");
+            if(!relaunchRequested && !restartRequested) { transcript->appendPlainText("[This window cannot start an engine]"); return; }
+            // A live engine is replaced like Startup options does; its
+            // in-memory surface is lost, so ask first.
+            if(!engine->failed && !engine->finished && QMessageBox::question(this,"Restart engine",
+                   "The engine is running. Restart it? The current surface and any unsaved engine state are lost.",
+                   QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
+            // Restart reloads the model open before it, with the same options.
+            if(relaunchRequested) {
+                transcript->appendPlainText("[Restarting the engine with "+
+                    (loadedModelPath.isEmpty()?QString("no model"):QFileInfo(loadedModelPath).fileName())+"]");
+                relaunchRequested(engine->options,loadedModelPath);
+            } else {
+                transcript->appendPlainText("[Restarting the engine]");
+                restartRequested();
+            }
         });
         // 21ad: the engine's command-line options, composed with named
         // controls; applying them restarts the engine.
@@ -1392,14 +1475,14 @@ void Shell::attachEngine(Engine *controller)
         });
         auto themes=preferences->addMenu("Theme");
         const QStringList schemes={"System","Dark","Light"};
-        setProperty("themeScheme",viewport->property("verification").toBool()?0:QStringList{"system","dark","light"}.indexOf(QSettings("SurfaceEvolver","evolver-gui").value("theme","system").toString()));
+        setProperty("themeScheme",viewport->property("verification").toBool()?0:QStringList{"system","dark","light"}.indexOf(appSettings().value("theme","system").toString()));
         for(int i=0;i<schemes.size();++i) {
             auto a=themes->addAction(schemes[i]);a->setCheckable(true);a->setObjectName("themeScheme"+QString::number(i));
             connect(a,&QAction::triggered,this,[this,i] {
                 // D-252 S16: a live scheme change crossfades the whole window.
                 Motion::crossfade(this,[this,i] {
                     Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
-                    if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("theme",QStringList{"system","dark","light"}[i]);
+                    if(!viewport->property("verification").toBool())appSettings().setValue("theme",QStringList{"system","dark","light"}[i]);
                     Theme::apply(*qApp);setProperty("themeScheme",i);
                     if(browser)renderDesign();
                     if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
@@ -1421,6 +1504,7 @@ void Shell::attachEngine(Engine *controller)
         const QHash<QString,ChromeStyle> chrome={
             {"openModelAction",{"folder-open","help",false}},{"saveSnapshotAction",{"save","help",false}},
             {"stepAction",{"step-forward","command",true}},{"runAction",{"play","primary",true}},
+            {"modelUndo",{"ev-undo","command",true}},
             // Critique F15: Stop and Force terminate carry their names; an
             // empty square read as a checkbox.
             {"stopAction",{"square","command",true}},{"forceTerminateAction",{"octagon-x","caution",true}},
@@ -1540,9 +1624,7 @@ void Shell::closeEvent(QCloseEvent *event)
         exitPending=false;
         if(exitObserved) exitObserved(engine?engine->exitCode():-1,exitEnginePid);
     }
-    // Phase 20: the window is closing on purpose, so this session's recovery
-    // record is marked clean. A record that is still unclean on the next
-    // start is what makes a crash recognisable rather than guessed at.
+    // Retire only this window's marker on a clean exit.
     if(recoveryScanned) writeRecoveryRecord(true);
     QMainWindow::closeEvent(event);
 }

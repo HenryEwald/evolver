@@ -156,6 +156,10 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
     check(awaitSnapshot(0), "the viewport shows the opened model");
     check(historyText(0).contains("cube model.fe") && historyText(0).contains("[Open"),
           "History records the Open with the command actually sent");
+    const auto startup=shell.historyRecords.value(0);
+    check(startup.kind==CommandHistory::Kind::Startup && startup.outcome=="ok" &&
+          startup.session==engine.session && startup.boundary=="READY_MAIN" && startup.execution,
+          "startup path recorded once with the engine execution and boundary");
     log << "history row 0: " << historyText(0) << '\n';
     check(shell.recentModels.contains(spacedCube), "the opened model is in the recent list");
     check(wait([&] { return shell.windowTitle() == QFileInfo(spacedCube).fileName() + " - Surface Evolver"; }),
@@ -300,6 +304,12 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
     type("q");
     check(wait([&] { return engine.ready; }), "q leaves the graphics prompt");
 
+    const auto answer=shell.historyRecords.value(shell.lastAppliedRow);
+    const auto commandRow=shell.historyRecords.value(answer.group);
+    check(answer.kind==CommandHistory::Kind::Reply && answer.command=="q" && answer.prompt &&
+          answer.id!=answer.group && answer.execution==commandRow.execution && answer.request==commandRow.request &&
+          answer.boundary=="READY_MAIN" && answer.outcome==commandRow.outcome,
+          "graphics answer and opening command share request, execution and completion");
     // ---- 7. save a snapshot ------------------------------------------------
     const auto dumped = QDir(directory).absoluteFilePath("journey-cube.dmp");
     QFile::remove(dumped);

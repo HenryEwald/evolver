@@ -16,7 +16,7 @@
 namespace Ide {
 namespace {
 using SB=QsciScintillaBase;
-constexpr int MatchIndicator=21;
+constexpr int MatchIndicator=26; // 21-23 diagnostics, 24-25 Assist
 
 QToolButton *toggle(const QString &text,const QString &tip,const QString &name)
 {

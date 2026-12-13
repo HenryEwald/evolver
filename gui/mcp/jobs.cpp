@@ -1,5 +1,6 @@
 #include "jobs.h"
 #include "schema.h"
+#include "../jobstate.h"
 #include <QPointer>
 #include <algorithm>
 #include <cmath>
@@ -48,10 +49,11 @@ void JobHandle::complete(const QString &state,const QJsonObject &result)
     cancelHook={}; const auto value=record; auto ready=std::move(waiters); waiters.clear();
     for(auto &done:ready) done(value);
 }
+// E4: the terminal rule every runner shares (jobstate.h).
 void JobHandle::finish(const QJsonObject &result)
-{ complete(result.value("partial").toBool()?"partial":cancelRequested?"cancelled":"done",result); }
+{ complete(Jobs::terminalWord(Jobs::classify(cancelRequested,false,result.value("partial").toBool())),result); }
 void JobHandle::fail(const QString &error,const QJsonObject &details)
-{ auto result=details; result["error"]=error; complete(cancelRequested?"cancelled":"failed",result); }
+{ auto result=details; result["error"]=error; complete(Jobs::terminalWord(Jobs::classify(cancelRequested,true,false)),result); }
 JobManager::JobManager(QObject *parent):QObject(parent)
 {
     budgetTimer.setInterval(20);

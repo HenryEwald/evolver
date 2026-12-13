@@ -44,6 +44,8 @@ UNIT_SUITE(mcpDrift)
     for (auto it = rows.begin(); it != rows.end(); ++it) {
         const auto *spec = tools.find(it.key());
         u.check(spec, "tools.csv row is registered: " + it.key());
+        if (spec && protectedCall(it.key(),{{"to_file","out.csv"}}))
+            u.check(spec->inputSchema.value("properties").toObject().contains("plan_id"),"plan_id on "+it.key());
         if (spec) u.check(spec->toolset == it.value(), "toolset of " + it.key() + " is " + it.value());
     }
     for (const auto &name : registered) u.check(rows.contains(name), "registered tool is in tools.csv: " + name);

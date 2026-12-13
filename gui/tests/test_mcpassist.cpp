@@ -27,7 +27,7 @@ UNIT_SUITE(assistTools)
             calls << QString("capture:%1:%2:%3").arg(target,theme).arg(checks);
             return {{"path","fixture.png"},{"device_pixel_ratio",1},{"width",100},{"height",100},{"findings",QJsonArray{}}};
         }
-        void act(const QJsonObject &args, std::function<void(QJsonObject)> done) override
+        void act(const QJsonObject &args, std::function<void(QJsonObject)> done, std::function<bool()> ) override
         {
             calls << "act:" + args.value("input").toString();
             done({{"error","covered"},{"covered_by","fixtureCover"}});

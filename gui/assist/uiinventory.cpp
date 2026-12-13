@@ -1,5 +1,6 @@
 #include "assist/uiinventory.h"
 #include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QAbstractSlider>
 #include <QAbstractSpinBox>
 #include <QApplication>
@@ -52,7 +53,7 @@ bool interactiveWidget(const QWidget *widget)
     return qobject_cast<const QAbstractButton *>(widget) || qobject_cast<const QLineEdit *>(widget) ||
            qobject_cast<const QAbstractSpinBox *>(widget) || qobject_cast<const QComboBox *>(widget) ||
            qobject_cast<const QTabBar *>(widget) || qobject_cast<const QAbstractSlider *>(widget) ||
-           qobject_cast<const QPlainTextEdit *>(widget);
+           qobject_cast<const QPlainTextEdit *>(widget) || qobject_cast<const QAbstractItemView *>(widget);
 }
 
 QString widgetPath(const QWidget &widget) { return objectPath(widget,topLevelObjects()); }

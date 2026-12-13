@@ -25,13 +25,13 @@ bool Shell::runFileScope(const QString &scope,const QString &path)
     if(scope!="permload" && scope!="addload") return false;
     const auto action=Actions::fileReadAction(scope);
     if(!runAction(action,{{"path",path}},"Files: "+scope)) return false;
-    if(scope=="permload") noteModelLoaded(path,int(historyRecords.size())-1);
+    if(scope=="permload") noteModelLoaded(path,lastAppliedRow);
     else {
         // A combined surface has no single saved generator (D-076).
         modelOrigin=ModelOrigin::Program; modelLoadDescription=lastDispatched;
         loadedModelPath.clear(); modelLoadBytes.clear();
         noteLiveDesign();
-        modelLoadRecord=int(historyRecords.size())-1;
+        modelLoadRecord=lastAppliedRow;
     }
     return true;
 }

@@ -36,7 +36,9 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     for(auto p:state["parameters"].toArray()){auto o=p.toObject();parameters[o["name"].toString()]=number(o["value"]);}
     for(auto p:state["quantities"].toArray()){auto o=p.toObject();quantities[o["name"].toString()]=number(o["value"]);}
     for(auto i=report.quantities.cbegin();i!=report.quantities.cend();++i)quantities[i.key()]=i.value();
-    for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_"))out.bond[i.key().mid(5)]=i.value();
+    // D-270: a dimensionless bond parameter carries the liquid's tension; report Bo.
+    for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_")){
+        const double tension=parameters.value("tension_"+i.key().mid(5),1);out.bond[i.key().mid(5)]=tension>0?i.value()/tension:i.value();}
     if(s.scales.capillary)out.capillaryLength=L;
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i){PhysicalResults::Body b;b.name=i.value();
         for(auto p:state["bodies"].toArray()){auto o=p.toObject();if(o["ordinal"].toString()!=i.key())continue;b.volume=number(o["volume"])*L*L*L;b.target=number(o["target_volume"])*L*L*L;b.pressure=number(o["pressure"])*S/L;pressures[i.key()]=number(o["pressure"]);}
@@ -45,7 +47,11 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
         if(report.freeAreas.contains(i.key()))b.freeArea=report.freeAreas.value(i.key())*L*L;
         out.bodies.append(b);
     }
-    for(const auto &w:s.reportWalls){PhysicalResults::Wall p;p.name=w.name+" / "+s.bodyNames.value(w.body,w.body);p.planar=w.planar;
+    // A wall with several contact faces (a tank's side and bottom) names each face.
+    QHash<QString,int> faceCount,faceIndex;for(const auto &w:s.reportWalls)++faceCount[w.name+"\n"+w.body];
+    for(const auto &w:s.reportWalls){PhysicalResults::Wall p;const QString key=w.name+"\n"+w.body;
+        const QString face=faceCount.value(key)>1?QString(" (face %1, %2)").arg(++faceIndex[key]).arg(w.planar?"flat":"curved"):QString();
+        p.name=w.name+face+" / "+s.bodyNames.value(w.body,w.body);p.planar=w.planar;
         p.wettedArea=quantities.value(w.area,NAN)*L*L;p.contactLength=quantities.value(w.length,NAN)*L;p.inputAngle=parameters.value(w.theta,NAN);
         for(const auto &r:report.walls)if(r.wall==w.label&&r.body==w.body){p.angleMean=r.angleMean;p.angleMin=r.angleMin;p.angleMax=r.angleMax;
             const double bond=parameters.value(w.bond,0),heightWork=bond==0?0:bond*quantities.value(w.heightMoment,NAN);
@@ -116,6 +122,8 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &stored) {
         add("E*",r.energy/(r.sigma0*Lref*Lref),"1");
         for(const auto &w:r.walls)add(w.name+" Wetted area A*",w.wettedArea/(Lref*Lref),"1");
     }
+    // A dimensionless length has unit 1, and so do its area and volume.
+    for(auto &row:rows)if(row.unit.startsWith("1^"))row.unit="1";
     return rows;
 }
 QString virtualWorkCommand(const QString &parameter) {

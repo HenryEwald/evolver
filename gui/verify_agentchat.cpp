@@ -12,6 +12,7 @@
 #include "assist/chatqueue.h"
 #include "assist/fixledger.h"
 #include "mcp/discovery.h"
+#include "mcp/toolregistry.h"
 #include "verifycapture.h"
 #include <QAction>
 #include <QCryptographicHash>
@@ -136,7 +137,7 @@ int verifyAgentChat(Shell &shell, Engine &engine, const QString &directory)
         return QJsonObject{};
     };
     auto tool = [&](const QString &name, const QJsonObject &args) {
-        return rpc("tools/call", {{"name", name}, {"arguments", args}}).value("structuredContent").toObject();
+        return Mcp::callResultData(rpc("tools/call", {{"name", name}, {"arguments", args}}));
     };
     rpc("initialize", {{"protocolVersion", "2025-11-25"}, {"capabilities", QJsonObject{}},
                        {"clientInfo", QJsonObject{{"name", "chat-route"}, {"version", "1"}}}});
@@ -155,6 +156,8 @@ int verifyAgentChat(Shell &shell, Engine &engine, const QString &directory)
     check(dock && tabs && panel && view && input, "Agent dock with the Chat tab");
     if (!dock || !tabs || !panel || !view || !input) return finish();
     tabs->setCurrentWidget(panel);
+    check(wait([&] { return view->viewport()->height() >= 8*view->fontMetrics().lineSpacing(); }),
+          "Chat transcript has room for eight lines");
     input->setPlainText("Where is Pause?");
     shell.findChild<QPushButton *>("agentChatSend")->click();
     auto message = tool("chat_wait", {{"wait_s", 5}});

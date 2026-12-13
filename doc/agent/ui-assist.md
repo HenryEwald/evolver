@@ -56,8 +56,15 @@ to the user, do not retry around it.
 ## Plans and acting
 
 `ui_plan_propose` shows a plan card with 1 to 20 numbered steps. Give each
-step its `text`, the `tool` you will call and, for `ui_act`, the full `args`
-you will pass (target, action and value). The user approves, edits or
+step its `text`, the `tool` you will call and the complete `args` without
+`plan_id`. Include the session, target, action, value and exact command text
+where applicable. Repeat identical steps explicitly. Each invocation consumes
+one step even on failure. Attach the approved `plan_id` to each changing call.
+This covers model loads, Design edits and Apply, engine commands, saved views,
+exports and research writes. Reading a page with `elements_query` needs no plan.
+Adding `to_file` requires one. Cancel stays available. Editor proposals still
+need local Accept. Changing the level or plan, ending chat or disconnecting
+invalidates approval. The user approves, edits or
 cancels. An edited plan returns the user's text: read it and propose again.
 
 `ui_act` operates a visible control after the agent pointer moves to it:

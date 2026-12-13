@@ -58,7 +58,9 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         QTest::qWait(50);
         return shown;
     };
-    auto click=[&](const QString &id){auto button=shell.findChild<QPushButton *>(id);check(button&&button->isEnabled(),id+" production control enabled");if(button&&button->isEnabled())button->click();};
+    // A user waits for a control to enable; History's state dump after a solve
+    // keeps the engine busy for a moment after the solve boundary.
+    auto click=[&](const QString &id){wait([&]{auto b=shell.findChild<QPushButton *>(id);return b&&b->isEnabled();});auto button=shell.findChild<QPushButton *>(id);check(button&&button->isEnabled(),id+" production control enabled");if(button&&button->isEnabled())button->click();};
     auto load=[&](FluidDesign d,const QString &name,bool solve=true){
         if(name!="sessile") {
             save("before-"+name+"-engine-stdout.txt",engine->stdoutBytes);

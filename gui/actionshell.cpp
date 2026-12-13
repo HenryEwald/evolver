@@ -40,9 +40,8 @@ bool Shell::haveEngineState() const
 
 QString Shell::captureMeshOperand(const ParamSpec &parameter,QString *value)
 {
-    if(!engine || !engine->ready || engine->busy() || selectionStale ||
-       !selection.isSet() || selection.fingerprint.isEmpty() ||
-       selection.generation!=engine->stateGeneration || selection.revision!=engine->stateRevision ||
+    if(!engine || !engine->ready || engine->busy() || !selectionIdentityProblem().isEmpty() ||
+       selection.fingerprint.isEmpty() ||
        !parameter.choices.contains(selection.typeWord()) || selection.ordinal>INT_MAX)
         return QString();
     // Bound retained captures. An evicted form refuses; it cannot retarget.
@@ -328,7 +327,8 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     if(action.id=="fluid.report")return updateFluidReport();
     if(action.id=="fluid.sweep")return runFluidSweep();
     if(action.id=="fluid.virtual_work"||action.id=="fluid.stability")return runFluidResultsAction(action.id,values.value("offset"));
-    const auto status=Actions::availability(action,publishedValues(),haveEngineState());
+    const auto prepared=Actions::prepare(action,values,publishedValues(),haveEngineState(),useLetterDefinition);
+    const auto &status=prepared.capability;
     if(!status.usable()&&!(designMode&&action.id.startsWith("viewport."))) {
         transcript->appendPlainText("["+action.title+" not sent: "+
                                     status.explanation+"]");
@@ -356,11 +356,8 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
         transcript->appendPlainText("["+action.title+" not sent: "+flagProblem+"]");
         return false;
     }
-    ActionSpec effective=action;
-    if(useLetterDefinition && !action.letterTemplate.isEmpty())
-        effective.commandTemplate=action.letterTemplate;
-    QString problem;
-    const auto command=Actions::preview(effective,values,&problem);
+    QString problem=prepared.error;
+    const auto &command=prepared.command;
     if(command.isEmpty()) {
         transcript->appendPlainText("["+action.title+" not sent: "+problem+"]");
         return false;

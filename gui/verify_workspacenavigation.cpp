@@ -190,6 +190,19 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
     // The same six switches by keyboard: Tab onto the bar, arrow keys to the
     // destination, Enter. Focus stays on the bar.
     if(WorkspaceEvidence::barButton(shell,0)) {
+        // FIX-024 regression: with the window deactivated there is no focus
+        // widget. Pressing a key then aborted the process with 0xC0000602;
+        // the helper restores the window's focus fixture and presses it.
+        WorkspaceEvidence::barButton(shell,0)->setFocus(Qt::TabFocusReason);
+        QApplication::setActiveWindow(nullptr);
+        QTest::qWait(50);
+        const bool lost=QApplication::focusWidget()==nullptr;
+        const int refocusBefore=WorkspaceEvidence::refocusCount();
+        const bool pressed=WorkspaceEvidence::keyOnFocus(shell,Qt::Key_Home);
+        check(lost && pressed && WorkspaceEvidence::refocusCount()==refocusBefore+1 &&
+              QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,0),
+              "a key with no focus widget restores the bar's focus instead of aborting (FIX-024)");
+        const int refocusAtStart=WorkspaceEvidence::refocusCount();
         for(int target : order) {
             const int from=WorkspaceEvidence::current(shell);
             const QString name=names().value(from)+" to "+names().value(target)+" by keyboard";
@@ -198,9 +211,11 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
             start->setFocus(Qt::TabFocusReason);
             QTest::qWait(50);
             const int steps=(target-from+3)%3;
-            for(int i=0;i<steps;++i) QTest::keyClick(QApplication::focusWidget(),Qt::Key_Right);
+            bool keyed=true;
+            for(int i=0;i<steps;++i) keyed&=WorkspaceEvidence::keyOnFocus(shell,Qt::Key_Right);
             const bool onTarget=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,target);
-            QTest::keyClick(QApplication::focusWidget(),Qt::Key_Return);
+            keyed&=WorkspaceEvidence::keyOnFocus(shell,Qt::Key_Return);
+            if(!keyed) log<<"NOTE "<<name<<": the window had no focus widget for a key\n";
             const bool switched=WorkspaceEvidence::settle(shell,target);
             const auto after=snapshot();
             record(name,after);
@@ -211,15 +226,19 @@ int verifyWorkspaceNavigation(Shell &shell,Engine &engine,const QString &directo
         }
         // Left, Home and End move too; Space chooses.
         WorkspaceEvidence::barButton(shell,0)->setFocus(Qt::TabFocusReason);
-        QTest::keyClick(QApplication::focusWidget(),Qt::Key_Left);
+        WorkspaceEvidence::keyOnFocus(shell,Qt::Key_Left);
         const bool wrapped=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,2);
-        QTest::keyClick(QApplication::focusWidget(),Qt::Key_Home);
+        WorkspaceEvidence::keyOnFocus(shell,Qt::Key_Home);
         const bool home=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,0);
-        QTest::keyClick(QApplication::focusWidget(),Qt::Key_End);
+        WorkspaceEvidence::keyOnFocus(shell,Qt::Key_End);
         const bool end=QApplication::focusWidget()==WorkspaceEvidence::barButton(shell,2);
-        QTest::keyClick(QApplication::focusWidget(),Qt::Key_Space);
+        WorkspaceEvidence::keyOnFocus(shell,Qt::Key_Space);
         const bool spaced=WorkspaceEvidence::settle(shell,2);
         check(wrapped && home && end && spaced,"Left wraps, Home and End move, Space chooses");
+        // Evidence for FIX-024: how often the window lost its focus fixture
+        // during the keyboard switches (another window took the foreground).
+        log<<"MEASURED keyboard switches needed the focus fixture restored "
+           <<(WorkspaceEvidence::refocusCount()-refocusAtStart)<<" times\n";
         WorkspaceEvidence::userSwitch(shell,0);
     } else {
         log<<"SKIP keyboard switches: this build has no workspace bar\n";

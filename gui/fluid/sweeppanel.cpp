@@ -5,11 +5,14 @@
 #include "../actions.h"
 #include "sweepplot.h"
 #include "seedsweeprunner.h"
+#include "seedhistory.h"
 #include "seedvariants.h"
 #include "../theme.h"
 #include "../responsive.h"
 #include "../ribbon.h"
 #include "lifecycle.h"
+#include "../testwritepolicy.h"
+#include <QStatusBar>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QElapsedTimer>
@@ -256,46 +259,30 @@ bool Shell::runFluidSweep()
         runner->rowAdded=[this,refresh](const Fluid::SweepRow &row) {
             fluidSweepRows.append(row);if(!refresh->isActive())refresh->start();
         };
-        runner->historyCommand=[this](const QString &command,const QString &origin) {
-            // Keep the exact private command in History, with no applied replay
-            // role and no applied-engine pending execution index.
-            historyRecords.append({command,origin,"private child",true,false,{},{},{}});
-            if(historyList) {
-                auto item=new QListWidgetItem("["+origin+"] "+command+" — private engine",historyList);
-                item->setData(historyRecordRole,int(historyRecords.size())-1);
-                item->setToolTip("Recorded private seed command; replay on the applied model is disabled.");
-                historyList->scrollToBottom();
-            }
-        };
+        auto seedRows=std::make_shared<Fluid::SeedHistory>(*this,runner);
         auto watch=new QTimer(runner);watch->setInterval(20);
         connect(&designUndo,&QUndoStack::indexChanged,watch,[this,runner,snapshot=design] {
             if(runner->active()&&!design.sameDocument(snapshot)) {
                 setProperty("fluidSeedSweepHistorical",true);cancelSeedSweep();
             }
         });
-        connect(watch,&QTimer::timeout,this,[this,runner,refresh,snapshot=design] {
+        // E3: the run's snapshot is serialized once, not on every 20 ms tick;
+        // the live document is compared by the same bytes sameDocument uses.
+        const auto snapshotBytes=design.serialize();const auto snapshotText=design.userText;
+        connect(watch,&QTimer::timeout,this,[this,runner,refresh,snapshotBytes,snapshotText] {
             const auto tag=QString::number(runner->phase())+"/"+QString::number(runner->records().size());
             if(runner->active()&&runner->property("uiProgressTag").toString()!=tag) {
                 runner->setProperty("uiProgressTag",tag);if(!refresh->isActive())refresh->start();
             }
-            if(runner->active()&&!design.sameDocument(snapshot)) {
+            if(runner->active()&&(design.userText!=snapshotText||design.serialize()!=snapshotBytes)) {
                 setProperty("fluidSeedSweepHistorical",true);
                 fluidSweepStatus="Design changed; historical seed results; stopping private run.";runner->cancel();
             }
         });
-        runner->finished=[this,applied,pid,session,generation,revision,state,modelBytes,loadedHash,refresh,watch,snapshot=design](const QString &summary) {
+        runner->finished=[this,seedRows,applied,pid,session,generation,revision,state,modelBytes,loadedHash,refresh,watch,snapshot=design](const QString &summary) {
             QElapsedTimer completionClock;completionClock.start();
             refresh->stop();watch->stop();fluidSweepActive=false;
-            for(const auto &seed:seedSweepRunner->records())for(int i=0;i<historyRecords.size();++i) {
-                auto &h=historyRecords[i];
-                if(!h.disposable||!h.origin.endsWith(seed.runId))continue;
-                h.outcome=seed.outcome;
-                if(historyList)for(int k=0;k<historyList->count();++k) {
-                    auto item=historyList->item(k);
-                    if(item->data(historyRecordRole).isValid()&&item->data(historyRecordRole).toInt()==i)
-                        item->setText("["+h.origin+"] "+h.command+" — private engine: "+h.outcome);
-                }
-            }
+            seedRows->finish(seedSweepRunner);
             const bool unchanged=applied&&engine==applied.data()&&applied->childProcessId()==pid&&applied->session==session&&
                 applied->stateGeneration==generation&&applied->stateRevision==revision&&applied->stateValues==state&&
                 modelLoadBytes==modelBytes&&loadedDesignHash==loadedHash;
@@ -356,7 +343,9 @@ void Shell::finishFluidSweep(const QString &outcome)
 }
 bool Shell::exportFluidSweep(const QString &path)
 {
-    if(fluidSweepRows.isEmpty())return false;
+    if(fluidSweepRows.isEmpty()) return false;
+    QString refusal;
+    if(TestWritePolicy::writeRefused(path,&refusal)) { statusBar()->showMessage(refusal); return false; }
     QSaveFile file(path);const auto bytes=Fluid::sweepCsv(fluidSweepRows);
     return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size()&&file.commit();
 }

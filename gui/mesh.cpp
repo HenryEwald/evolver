@@ -79,6 +79,22 @@ QMap<QString,QString> flatten(const QJsonObject &object)
 
 }
 
+QString Shell::selectionIdentityProblem() const
+{
+    if(!engine || !engine->haveState) return "the engine has published no state yet";
+    if(!selection.isSet())
+        return "nothing is selected - pick an element in the viewport "
+               "or the element browser first";
+    if(selectionStale || selection.revision!=engine->stateRevision)
+        return "the selection is not confirmed at the current revision; "
+               "the engine is being asked whether that ID still names "
+               "the same element";
+    if(selection.generation!=engine->stateGeneration)
+        return "the selection belongs to a model generation that has "
+               "been replaced";
+    return {};
+}
+
 QString Shell::meshSelectionSelector(QString *why) const
 {
     auto refuse=[why](const QString &reason) {
@@ -89,16 +105,8 @@ QString Shell::meshSelectionSelector(QString *why) const
         return refuse("the engine has published no state yet");
     if(!engine->stateValues.value("model_present").toBool())
         return refuse("no model is loaded");
-    if(!selection.isSet())
-        return refuse("nothing is selected - pick an element in the viewport "
-                      "or the element browser first");
-    if(selectionStale || selection.revision!=engine->stateRevision)
-        return refuse("the selection is not confirmed at the current revision; "
-                      "the engine is being asked whether that ID still names "
-                      "the same element");
-    if(selection.generation!=engine->stateGeneration)
-        return refuse("the selection belongs to a model generation that has "
-                      "been replaced");
+    const auto problem=selectionIdentityProblem();
+    if(!problem.isEmpty()) return refuse(problem);
     if(why) why->clear();
     // The unoriented reference: a mesh operation acts on the element, and the
     // orientation a pick happened to see is not part of what is operated on.

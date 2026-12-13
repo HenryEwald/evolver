@@ -87,7 +87,10 @@ UNIT_SUITE(mcpCriticalFill)
         findCriticalFill(tools,sessions,pool,jobs,invalid,{},[&](ToolResult v){r=v;});
         u.check(r.isError && !r.structured.contains("id"),"shared entry rejects invalid controls before engine admission");
     }
-    u.check(criticalFillSchema()==tool->inputSchema,"panel and MCP share one spec schema");
+    // The registry adds the attached-approval plan_id to every protected tool.
+    auto registered=tool->inputSchema; auto properties=registered.value("properties").toObject();
+    properties.remove("plan_id"); registered["properties"]=properties;
+    u.check(criticalFillSchema()==registered,"panel and MCP share one spec schema");
     policy.budget.engines=0; tool->handler(args,{},[&](ToolResult v) { r=v; });
     u.check(r.isError && r.structured.value("needs_confirmation").toBool(),"engine budget asks before launching"); policy.budget.engines=4;
     policy.budget.diskGb=0; tool->handler(args,{},[&](ToolResult v) { r=v; }); const QString id=r.structured.value("id").toString();

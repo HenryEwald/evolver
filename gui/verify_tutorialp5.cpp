@@ -16,7 +16,9 @@
 //   6. The recap lists every step.
 // Run at 100% and with QT_SCALE_FACTOR=2.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
+#include "modelhistory.h"
 #include "tutorial/card.h"
 #include "tutorial/coach.h"
 #include "tutorial/player.h"
@@ -75,7 +77,9 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
         while (!condition() && t.elapsed() < limit) QTest::qWait(20);
         return condition();
     };
-    auto settled = [&] { return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState; };
+    // D-269: History saves the result of fluid_solve with a hidden dump right after it.
+    auto settled = [&] { return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState &&
+                                !(shell.modelHistory && shell.modelHistory->settling()); };
     auto rect = [](const QRect &r) { return QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); };
     auto *player = shell.tutorial;
 
@@ -93,7 +97,7 @@ int verifyTutorialP5(Shell &shell, Engine &engine, const QString &directory)
     player->practiceRoot = out.filePath("practice");
     QDir(player->practiceRoot).removeRecursively();
     const Tutorial::PresentationScope presentation("coach");
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     qunsetenv("EVOLVER_TUTORIAL_REDUCE_MOTION");
     auto *card = player->card();
     auto *coach = player->overlay();

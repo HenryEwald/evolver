@@ -8,7 +8,7 @@ ConsentGate::ConsentGate(std::function<QString()> level, std::function<bool(cons
 {
 }
 
-ConsentGate::Decision ConsentGate::check(const QString &tool, const QJsonObject &args, const QString &planId) const
+ConsentGate::Decision ConsentGate::check(const QString &tool, const QJsonObject &args, const QString &planId, bool consume)
 {
     if (testMode) return {true, "test-mode"};
     if (changes && !changes(tool)) return {true, {}};
@@ -21,20 +21,27 @@ ConsentGate::Decision ConsentGate::check(const QString &tool, const QJsonObject 
     if (planId.isEmpty())
         return {false, "The user set Agent may to Ask before each change. Propose a plan with ui_plan_propose and "
                        "pass its plan_id once the user approves it."};
-    const auto plan = plans.constFind(planId);
-    if (plan == plans.constEnd()) return {false, "Plan " + planId + " is not approved."};
-    for (const auto &step : *plan) {
-        if (step.tool != tool) continue;
-        bool matches = true;
-        for (auto it = step.args.begin(); it != step.args.end() && matches; ++it)
-            matches = args.value(it.key()) == it.value();
-        if (matches) return {true, {}};
+    auto plan = plans.find(planId);
+    if (plan == plans.end()) return {false, "Plan " + planId + " is not approved."};
+    PlanStep call{tool,args,{}};
+    call.args.remove("plan_id");
+    QString why;
+    if(prepare && !prepare(call,&why)) return {false,why};
+    const auto &actual=call.args;
+    for (int i=0;i<plan->size();++i) {
+        const auto &step=plan->at(i);
+        if (step.tool!=tool || step.args!=actual) continue;
+        if (identity && step.binding!=identity(tool,actual))
+            return {false,"Approved target changed. Propose a new plan."};
+        if (consume) plan->removeAt(i);
+        return {true, {}};
     }
     return {false, "Plan " + planId + " has no approved step for " + tool + " with these arguments."};
 }
 
 void ConsentGate::approvePlan(const QString &planId, const QVector<PlanStep> &steps)
 {
+    clearPlans();
     plans.insert(planId, steps);
 }
 

@@ -1,3 +1,4 @@
+#include "../fluid/studytransaction.h"
 #include "designops.h"
 #include "../fluid/units.h"
 #include "../fluid/geometry.h"
@@ -211,7 +212,12 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
         }
         if (op == "suppress_feature") {
             if (!o.contains("suppressed")) return fail("Missing suppressed");
-            return boolean("suppressed",d.features[index].suppressed);
+            bool value=false;
+            if(!boolean("suppressed",value)) return false;
+            const auto next=setSuppressed(d,d.features[index].id,value);
+            if(!next) return fail("Unknown or ambiguous feature identity");
+            d=*next;
+            return true;
         }
         if (op == "move_seed") {
             auto &f = d.features[index];
@@ -229,6 +235,8 @@ bool applyOne(Fluid::FluidDesign &d, const QJsonObject &o, QString &error)
             if (!kinds.contains(kind)) return fail("Unknown feature kind: " + kind);
             f.kind = static_cast<FeatureKind>(kinds.indexOf(kind));
         }
+        // Same default as the Design commands: new curved tank walls are CONVEX.
+        if (index < 0 && (f.kind == FeatureKind::CylinderTank || f.kind == FeatureKind::DomedTank)) f.convex = true;
         if (!role.isEmpty()) {
             if (!roles.contains(role)) return fail("Unknown feature role: " + role);
             f.role = static_cast<Role>(roles.indexOf(role));

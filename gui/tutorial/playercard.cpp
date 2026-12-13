@@ -4,6 +4,7 @@
 // it sends nothing to the engine. A workspace change is the learner's own
 // click: the coach rings the workspace button and offers "Go to W".
 #include "tutorial/player.h"
+#include "../appsettings.h"
 #include "tutorial/card.h"
 #include "tutorial/coach.h"
 #include "tutorial/lessonmap.h"
@@ -59,7 +60,7 @@ QPushButton *cardButton(const char *name, const QString &text)
 
 PresentationScope::PresentationScope(const QString &mode)
 {
-    QSettings settings("SurfaceEvolver", "evolver-gui");
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     had = settings.contains("tutorials/presentation");
     was = settings.value("tutorials/presentation").toString();
     settings.setValue("tutorials/presentation", mode);
@@ -67,7 +68,7 @@ PresentationScope::PresentationScope(const QString &mode)
 
 PresentationScope::~PresentationScope()
 {
-    QSettings settings("SurfaceEvolver", "evolver-gui");
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     if (had) settings.setValue("tutorials/presentation", was);
     else settings.remove("tutorials/presentation");
 }
@@ -81,7 +82,7 @@ QString Player::kindOf(const Step &s)
 void Player::setPresentation(const QString &mode)
 {
     const QString m = mode == "panel" ? "panel" : "coach";
-    QSettings("SurfaceEvolver", "evolver-gui").setValue("tutorials/presentation", m);
+    appSettings().setValue("tutorials/presentation", m);
     if (m == presentation_) return;
     presentation_ = m;
     if (presentationChanged) presentationChanged(m);

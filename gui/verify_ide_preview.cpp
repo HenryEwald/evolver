@@ -334,7 +334,7 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
     check(wait([&] { return shell.authorBinding.state==Binding::Bound && view->isValid() &&
                             view->paintedTriangles()>0; }),
           "bound source IDs and painted the OpenGL preview");
-    check(!bindingRequests.isEmpty() && std::none_of(engine.records.cbegin(),engine.records.cend(),
+    check(engine.traceComplete() && !bindingRequests.isEmpty() && std::none_of(engine.records.cbegin(),engine.records.cend(),
         [&](const QString &record) {
             if(!record.contains("\"element_page\"")) return false;
             const auto json=QJsonDocument::fromJson(record.toUtf8()).object();

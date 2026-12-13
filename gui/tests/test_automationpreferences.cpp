@@ -37,6 +37,12 @@ UNIT_SUITE(automationPreferences)
 UNIT_SUITE(consentGate)
 {
     using Assist::ConsentGate;
+    for(const auto &name:{"engine_command","session_open","design_apply","design_edit","action_run",
+                          "viewport_capture","ui_act","design_save","project_create"})
+        u.check(Mcp::protectedCall(name,{}),QString("attached change: ")+name);
+    for(const auto &name:{"engine_cancel","job_cancel","editor_propose","editor_reveal","state_get","elements_query"})
+        u.check(!Mcp::protectedCall(name,{}),QString("no plan: ")+name);
+    u.check(Mcp::protectedCall("elements_query",{{"to_file","data.csv"}}),"element export requires consent");
     QString level="explain";
     Mcp::ToolRegistry registry; registry.setEnabledToolsets({"assist"});
     Mcp::ToolSpec read; read.name="ui_snapshot"; read.toolset="assist"; read.readOnly=true; registry.add(read);
@@ -48,8 +54,12 @@ UNIT_SUITE(consentGate)
     level="ask"; d=gate.check("ui_act",act,{});
     u.check(!d.allowed && d.reason.contains("ui_plan_propose"),"ask without a plan names ui_plan_propose");
     u.check(!gate.check("ui_act",act,"p1").allowed,"ask refuses an unapproved plan");
-    gate.approvePlan("p1",{{"ui_act",QJsonObject{{"target","design.plate"}}}});
+    gate.approvePlan("p1",{{"ui_act",act},{"ui_act",act}});
+    auto changed=act; changed["value"]="1.00";
+    u.check(!gate.check("ui_act",changed,"p1").allowed,"extra arguments are not approved");
+    u.check(gate.check("ui_act",act,"p1").allowed,"first identical step reserved");
     u.check(gate.hasPlan("p1") && gate.check("ui_act",act,"p1").allowed,"an approved plan step covers its call");
+    u.check(!gate.check("ui_act",act,"p1").allowed,"spent steps cannot replay");
     d=gate.check("ui_act",QJsonObject{{"target","design.wall"},{"action","trigger"}},"p1");
     u.check(!d.allowed && d.reason.contains("no approved step"),"a plan does not cover other arguments");
     u.check(!gate.check("engine_command",{},"p1").allowed,"unknown tools count as changing");

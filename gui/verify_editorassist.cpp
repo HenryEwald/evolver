@@ -16,6 +16,7 @@
 //      until Accept; Accept is one undo step and runs Check; Reject, a stale
 //      range and a newer proposal are handled.
 #include "shell.h"
+#include <QTimer>
 #include "engine.h"
 #include "assist/assisthostimpl.h"
 #include "assist/chatqueue.h"
@@ -39,6 +40,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QTabWidget>
 #include <QTextBlock>
 #include <QTextStream>
@@ -219,7 +221,12 @@ int verifyEditorAssist(Shell &shell, Engine &engine, const QString &directory)
                   && error.value("call_sites").toArray().size() >= 1 && error.value("manual") == "debugging.htm#syntax debugging",
               "Explain error posts the number, the message, the kb_error call sites and the manual section");
         note(m.text);
-        emit shell.transcript->customContextMenuRequested(QPoint(4, 4));
+        // The transcript's first line, by its own position: folded command
+        // cards change which line a fixed point lands on.
+        shell.transcript->verticalScrollBar()->setValue(0);
+        QTest::qWait(50);
+        const QTextCursor top(shell.transcript->document()->firstBlock());
+        emit shell.transcript->customContextMenuRequested(shell.transcript->cursorRect(top).center());
         bool offered = false;
         for (auto *mm : shell.transcript->findChildren<QMenu *>()) {
             offered |= mm->isVisible() && mm->findChild<QAction *>("consoleExplainError");
@@ -252,7 +259,7 @@ int verifyEditorAssist(Shell &shell, Engine &engine, const QString &directory)
             int topics = 0, shown = 0;
             QStringList missed;
             for (const auto &w : words) {
-                if (!manual.find(w)) continue;
+                if (!manual.find(w)) { missed << w; continue; }
                 ++topics;
                 const QString text = w + '\n';
                 const auto index = Ide::FeIndex::build(text, script ? "hover.cmd" : "hover.fe", script, 0);
@@ -262,7 +269,7 @@ int verifyEditorAssist(Shell &shell, Engine &engine, const QString &directory)
                 if (h.valid && excerpt) ++shown;
                 else missed << w;
             }
-            check(words.size() > 100 && shown * 100 >= topics * 95,
+            check(words.size() > 100 && shown == words.size(),
                   QString("%1: %2 of the %3 keywords with a manual topic (of %4) show it on hover").arg(name).arg(shown).arg(topics).arg(words.size()));
             if (!missed.isEmpty()) note("no hover: " + missed.join(' '));
         }
@@ -362,5 +369,10 @@ int verifyEditorAssist(Shell &shell, Engine &engine, const QString &directory)
     e->setText(original);
     e->setModified(false);
     note("line 7 before: " + line7.trimmed());
+    const auto pending=propose(args).structured.value("proposal_id").toString();
+    QTimer::singleShot(30,ws,[ws,index] { ws->closeDocument(index); });
+    const auto closed=propose({{"proposal_id",pending},{"wait_s",3}});
+    check(!pending.isEmpty() && closed.structured.value("choice")=="withdrawn",
+          "closing the editor withdraws a waiting proposal");
     return finish();
 }

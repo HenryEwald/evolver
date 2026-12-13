@@ -7,10 +7,22 @@
 # one-line-per-route result is meant to be committed, via -Summary.
 #
 # Each route line reads: <route> <status> <passed>/<checks> <seconds>s [note]
-#   PASS   exit 0 and no FAIL line
+#   PASS   exit 0, at least one PASS line, no FAIL line, and a terminal line
+#          that matches the exit code (see below)
 #   KNOWN  every FAIL line is in that route's known-failure file (see $known)
+#   FLAKY  failed first and passed on a retry (-Retry); every attempt is kept
 #   FAIL   anything else; its unexpected FAIL lines are printed under it
-# The script exits 1 if any route is FAIL.
+# The script exits 1 if any route is FAIL. FLAKY routes are listed in the
+# TOTAL line and do not count as passed.
+#
+# Terminal line (review R1). The GUI appends "ROUTE-EXIT <code>" to the
+# route's checks.txt when its event loop returns, before the window is torn
+# down. A missing line means the process ended some other way (crash, kill,
+# early return); a line that disagrees with the process exit code means it
+# crashed during teardown after its last check. Harness routes run by
+# PowerShell (crash-capture, hang-capture) end with "RESULT PASS|FAIL"
+# instead. A "RESULT FAIL" or "ROUTE FAIL" line fails the route even when no
+# FAIL line precedes it.
 #
 # Windows are placed off the desktop (-qwindowgeometry 1600x960+-4000+-4000),
 # so they are exposed and painted but never cover the screen. -Minimized starts
@@ -25,9 +37,11 @@
 # the others: bridge, selection and shell assert keyboard focus, which only the
 # foreground window gets, and workflow asserts the startup prompt.
 #
-# A FAIL route is run once more, alone, and its line says "passed on retry" if
-# it then passes. That happens when another window holds the foreground (for
-# example while you type elsewhere during the run). -Retry 0 disables it.
+# Retries are off by default, so the first attempt is the result (review R1).
+# -Retry N runs a FAIL route up to N more times, alone; one that then passes
+# is FLAKY, with its first result on the line. Foreground contention (typing
+# elsewhere during the run) is the usual cause. Every failed attempt stays in
+# <Out>/<route>-attempt-<n>.
 #
 # A route still running after -TimeoutMinutes (default 30) is killed with its
 # engine processes and reported as FAIL "timeout", so one hung route cannot
@@ -38,10 +52,12 @@
 #   planning/gui/validation/regressions.ps1 [-Build build-21-gui] [-Parallel 4]
 #       [-Engine build-native/bin/evolver-engine.exe]
 #       [-Routes a,b] [-Out dir] [-Summary planning/gui/validation/21j-native/regressions.txt]
-#       [-TimeoutMinutes 30]
+#       [-TimeoutMinutes 30] [-Retry 0]
+# -RouteList replaces regression-routes.txt; tests/regressions-fixtures.ps1
+# uses it to run the status rules against a stand-in GUI.
 param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
-      [int]$Parallel=4,[string]$Summary,[int]$Retry=1,[string]$Engine='bin/evolver-engine.exe',
-      [int]$TimeoutMinutes=30)
+      [int]$Parallel=4,[string]$Summary,[int]$Retry=0,[string]$Engine='bin/evolver-engine.exe',
+      [double]$TimeoutMinutes=30,[string]$RouteList)
 $here=Split-Path -Parent $MyInvocation.MyCommand.Path
 # Qt spells a Windows drive letter in upper case (QFileInfo::absoluteFilePath),
 # and routes compare their own paths with the GUI's. A shell started in
@@ -55,16 +71,35 @@ $env:EVOLVERPATH="$PWD\fe;$PWD\doc"
 $gui="$Build/gui/bin/evolver-gui.exe"
 if(-not (Test-Path $gui)){ throw "no GUI build at $gui" }
 if(-not $Out){ $Out="$Build/regressions" }
-if(-not $Routes){
-    $Routes=Get-Content "$here/regression-routes.txt" | Where-Object { $_ -and -not $_.StartsWith('#') }
-}
+if(-not $RouteList){ $RouteList="$here/regression-routes.txt" }
+$matrix=@(Get-Content $RouteList | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+if(-not $Routes){ $Routes=$matrix }
+# A misspelt route would otherwise start the GUI with an unknown option and
+# fail for the wrong reason. Routes outside the matrix must be listed in
+# route-exceptions.txt (see route-inventory.ps1).
+$exceptionNames=@(Get-Content "$here/route-exceptions.txt" | ForEach-Object { $_.Trim() } |
+    Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { ($_ -split '\s+')[0] })
+$Routes=@($Routes | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$unknown=@($Routes | Where-Object { $matrix -notcontains $_ -and $exceptionNames -notcontains $_ })
+if($unknown){ throw "unknown route(s): $($unknown -join ', '); add them to regression-routes.txt or route-exceptions.txt" }
+$duplicate=@($Routes | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+if($duplicate){ throw "route(s) requested twice: $($duplicate -join ', ')" }
 # Phase 24 closes the archived CRLF expectations and separator defect.
 # Keep historical evidence, but every new failure must now fail the batch.
 $known=@{}
 # Keep the VP1 orbit benchmark isolated, like phase 22's usability measurement.
 $serial='console','bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles','fluid-core','fluid-physics','fluid-multiphase','sketch','model-tree','fluid-results','fluid-templates','sketch-tools','design-commands','cad-import','cad-convert','cad-section','design-booleans','cad-body','design-modify','cad-reimport','design-interaction','fluid-walls','tank-reference','constraint-surfaces','live-geometry','design-layout','fluid-vanes','visual-fixes','qa-pairwise','control-ledger','workspace-navigation','workspace-visual','tutorial-exercise','tutorial-tube','tutorial-practice','tutorial-author','tutorial-coach','tutorial-p5','control-help','agent-overlay','agent-chat','editor-assist','agent-drive'
-$serial += 'selection'
-$serial += 'evolve-start','about','viewport-image','evolve-history','evolve-drop','visual-overhaul'
+$catalog=& "$here/verification-routes.ps1"
+foreach($route in $Routes){
+    if($catalog.ContainsKey($route) -and !$catalog[$route].NoModel -and
+       !(Test-Path -LiteralPath 'fe/cube.fe' -PathType Leaf)){
+        throw "Missing fixture fe/cube.fe for $route"
+    }
+}
+$serial += @($catalog.Keys | Where-Object { $catalog[$_].Serial })
+$serial += 'evolve-start','about','viewport-image','evolve-history','evolve-drop','visual-overhaul','pointer'
+# Review R1: channel authoring drives sketch tools with keyboard focus.
+$serial += 'channel-authoring'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1600x960+-4000+-4000')}
 $engine=(Resolve-Path -LiteralPath $Engine).Path
@@ -87,15 +122,17 @@ function Start-Route($route){
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
         'evolve-start' { @('--engine',$engine,'--directory','.','--verify-evolve-start',$dir) }
         'evolve-drop' { @('--engine',$engine,'--directory','.','--verify-evolve-drop',$dir) }
-        'design-start' { @('--engine',$engine,'--directory','.','--verify-design-start',$dir) }
+        { $catalog[$_].NoModel } { @('--engine',$engine,'--directory','.',"--verify-$route",$dir) }
         'control-ledger' { @('--engine',$engine,'--directory','.','--verify-control-ledger',$dir) }
         'ui-sweep' { @('--engine',$engine,'--directory','.','--verify-ui-sweep',$dir) }
+        # The route checks that a missing engine leaves a usable window.
+        'startup-failure' { @('--engine',(Join-Path $routePath 'no-such-engine.exe'),'--directory','.','--verify-startup-failure',$dir) }
         'shell'    { @('--verify',$dir) }
         default    { @('--engine',$engine,'--model','fe/cube.fe','--directory','.',"--verify-$route",$dir) }
     }
     $clock=[Diagnostics.Stopwatch]::StartNew()
-    if ($route -eq 'crash-capture') {
-        $capture=Join-Path $workspacePath 'gui/tests/verify_crash_capture.ps1'
+    if ($route -in 'crash-capture','hang-capture') {
+        $capture=Join-Path $workspacePath "gui/tests/verify_$($route -replace '-','_').ps1"
         $hostArgs=@('-NoProfile','-File',('"{0}"' -f $capture),'-Directory',('"{0}"' -f $routePath),
                     '-Gui',('"{0}"' -f [IO.Path]::GetFullPath($gui)))
         $process=Start-Process -PassThru -WindowStyle Hidden -FilePath (Get-Process -Id $PID).Path -ArgumentList $hostArgs `
@@ -131,12 +168,27 @@ function Get-Result($job){
     $fails=@($lines | Where-Object { $_ -like 'FAIL *' })
     $expected=if($known[$job.Route]){ @(Get-Content $known[$job.Route] | Where-Object { $_ -like 'FAIL *' }) }else{ @() }
     $unexpected=@($fails | Where-Object { $expected -notcontains $_ })
-    $status=if($timedOut -or -not $lines){'FAIL'}elseif($unexpected.Count){'FAIL'}
-            elseif($fails.Count){'KNOWN'}elseif($job.Process.ExitCode -ne 0){'FAIL'}else{'PASS'}
-    $note=if($timedOut){"timeout after $TimeoutMinutes min, killed"}
-          elseif(-not $lines){'no checks.txt'}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}
-          elseif($status -eq 'FAIL'){"exit $($job.Process.ExitCode)"}else{''}
-    $exit=if($null -eq $job.Process.ExitCode){'null'}else{[string]$job.Process.ExitCode}
+    $code=$job.Process.ExitCode
+    $exit=if($null -eq $code){'null'}else{[string]$code}
+    $harness=$job.Route -in 'crash-capture','hang-capture'
+    $routeExit=@($lines | Where-Object { $_ -match '^ROUTE-EXIT -?\d+$' })
+    $verdicts=@($lines | Where-Object { $_ -match '^(RESULT|ROUTE) (PASS|FAIL)\b' })
+    $terminal=if($harness){ if($verdicts){ $verdicts[-1] } }elseif($routeExit){ $routeExit[-1] }
+    # The first applicable reason decides the status and the note.
+    $why=if($timedOut){"timeout after $TimeoutMinutes min, killed"}
+         elseif(-not (Test-Path $file)){'no checks.txt'}
+         elseif(-not $lines){'empty checks.txt'}
+         elseif($null -eq $code){'no exit code'}
+         elseif($unexpected.Count){"exit $exit"}
+         elseif($pass -eq 0 -and -not $fails.Count){'no PASS or FAIL lines'}
+         elseif(-not $terminal){"no terminal line (exit $exit)"}
+         elseif(-not $harness -and $routeExit.Count -gt 1){'more than one ROUTE-EXIT line'}
+         elseif(-not $harness -and $terminal -ne "ROUTE-EXIT $code"){"crashed after checks: $terminal, process exit $exit"}
+         elseif(@($verdicts | Where-Object { $_ -match ' FAIL\b' }).Count){"$($verdicts[-1]) without a FAIL line"}
+         elseif($code -ne 0 -and -not $fails.Count){"exit $exit"}
+         else{''}
+    $status=if($why){'FAIL'}elseif($fails.Count){'KNOWN'}else{'PASS'}
+    $note=if($why){$why}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}else{''}
     $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s exit=$exit $note".TrimEnd()
     [pscustomobject]@{ Status=$status; Lines=@($text)+($unexpected | ForEach-Object { "    $_" }) }
 }
@@ -168,7 +220,12 @@ foreach($route in @($Routes | Where-Object { $results[$_].Status -eq 'FAIL' })){
         }
         if(Test-Path -LiteralPath $failedPath){ Move-Item -LiteralPath $failedPath -Destination $attemptPath }
         $again=Get-Result (Start-Route $route)
-        if($again.Status -ne 'FAIL'){ $again.Lines[0]+=" (passed on retry; first run: $first)" }
+        if($again.Status -ne 'FAIL'){
+            # A pass after a failure is not a pass: report it as FLAKY.
+            $again.Lines[0]=($again.Lines[0] -replace "^$([regex]::Escape($route)) $($again.Status) ","$route FLAKY ")+
+                " (attempt $($i+2) $($again.Status.ToLower()); first: $first; attempts kept in $route-attempt-*)"
+            $again.Status='FLAKY'
+        }
         $results[$route]=$again
     }
 }
@@ -176,7 +233,10 @@ foreach($route in @($Routes | Where-Object { $results[$_].Status -eq 'FAIL' })){
 $report=@()
 foreach($route in $Routes){ $report+=$results[$route].Lines }
 $bad=@($Routes | Where-Object { $results[$_].Status -eq 'FAIL' }).Count
-$report+="TOTAL $($Routes.Count) routes, $bad FAIL, $([int]$clock.Elapsed.TotalSeconds)s, parallel $Parallel, evidence $Out (not committed)"
+$flaky=@($Routes | Where-Object { $results[$_].Status -eq 'FLAKY' })
+$passed=@($Routes | Where-Object { $results[$_].Status -eq 'PASS' }).Count
+$flakyText=if($flaky){" ($($flaky -join ','))"}else{''}
+$report+="TOTAL $($Routes.Count) routes, $passed PASS, $bad FAIL, $($flaky.Count) FLAKY$flakyText, retry $Retry, $([int]$clock.Elapsed.TotalSeconds)s, parallel $Parallel, evidence $Out (not committed)"
 $report
 if($Summary){ $report | Set-Content -Encoding utf8 $Summary }
 if($bad){ exit 1 }

@@ -66,9 +66,16 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
         shell.input->setText(command);
         QTest::keyClick(shell.input,Qt::Key_Return);
     };
-    auto rowText=[&](int row) { return list->item(row)?list->item(row)->text():QString(); };
+    // D-269: hidden bookkeeping rows (camera commits, History saved states)
+    // are not counted, so row numbers follow what the reader sees.
+    auto shown=[&](int row)->QListWidgetItem * {
+        for(int i=0;i<list->count();++i) if(!list->item(i)->isHidden() && row--==0) return list->item(i);
+        return nullptr;
+    };
+    auto shownCount=[&] { int n=0; for(int i=0;i<list->count();++i) n+=!list->item(i)->isHidden(); return n; };
+    auto rowText=[&](int row) { return shown(row)?shown(row)->text():QString(); };
     auto completed=[&](int row,const QString &command,const QString &outcome,const QString &label) {
-        auto item=list->item(row);
+        auto item=shown(row);
         if(!item || item->data(Qt::UserRole).toString()!=command) return -1.0;
         const int i=item->data(Shell::historyRecordRole).toInt();
         if(shell.historyRecords.value(i).outcome!=outcome) return -1.0;
@@ -77,21 +84,21 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
         return match.hasMatch()?match.captured(1).toDouble():-1.0;
     };
 
-    const int success=list->count();
+    const int success=shownCount();
     QTest::mouseClick(stepButton,Qt::LeftButton);
     check(wait([&] { return engine.ready && completed(success,"go 1","ok","Succeeded")>=0; }),
           "the Step command succeeds and its row displays the final elapsed time");
     const auto successText=rowText(success);
 
     const QString badCommand="print history_check_unknown_name";
-    const int error=list->count();
+    const int error=shownCount();
     type(badCommand);
     check(wait([&] { return engine.ready && completed(error,badCommand,"error","Failed")>=0; }),
           "a real recoverable console error is timed and marked Failed on its own row");
     const auto errorText=rowText(error);
 
     const QString longCommand="g 1000000";
-    const int cancel=list->count();
+    const int cancel=shownCount();
     type(longCommand);
     QTest::mouseClick(history,Qt::LeftButton);
     check(list->isVisible() && wait([&] {
@@ -102,9 +109,12 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     check(wait([&] { return engine.ready && completed(cancel,longCommand,"cancelled","Cancelled")>=1.0; }) &&
           rowText(cancel+1).contains("[Stop]") && !pill->isVisible(),
           "live Stop cancels the timed command and leaves the separate Stop request row");
+    const auto stopped=shell.historyRecords.value(shell.lastAppliedRow);
+    check(stopped.stopRequested && stopped.outcome=="cancelled" && stopped.command==longCommand &&
+          stopped.boundary=="READY_MAIN","Stop is attached to the execution it cancelled");
     const auto cancelText=rowText(cancel);
 
-    if(auto item=list->item(success)) {
+    if(auto item=shown(success)) {
         list->scrollToItem(item);
         const auto pos=list->visualItemRect(item).center();
         QTest::mouseClick(list->viewport(),Qt::LeftButton,Qt::NoModifier,pos);
@@ -117,7 +127,7 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     check(rowText(success)==successText && rowText(error)==errorText && rowText(cancel)==cancelText,
           "all three earlier rows retain their exact duration and outcome after replay");
 
-    const int graphics=list->count();
+    const int graphics=shownCount();
     type("s");
     check(wait([&] { return engine.inputContext()=="graphics"; }),"the graphics command opens a real engine prompt");
     QTest::qWait(120);
@@ -131,7 +141,7 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     const bool saved=shell.exportHistoryScript(exported.fileName()) && exported.open(QIODevice::ReadOnly|QIODevice::Text);
     const auto body=saved?QString::fromUtf8(exported.readAll()).split('\n'):QStringList();
     check(body.count("go 1")==2 && body.contains("// [not replayed: the engine reported an error] "+badCommand) &&
-          body.contains(longCommand) && body.contains("s") && body.contains("q") &&
+          !body.contains(longCommand) && body.contains("// [not replayed: unfinished or cancelled] "+longCommand) && body.contains("s") && body.contains("q") &&
           std::none_of(body.cbegin(),body.cend(),[](const QString &line) {
               return line.contains(" · ") || line.contains("cancel request");
           }),"script export keeps exact command lines and the existing error comment");
@@ -153,7 +163,7 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
 
     // Exercise another dispatch from the ready notification itself, as a
     // workflow queue can do. The prior row must already have its own result.
-    const int first=list->count();
+    const int first=shownCount();
     const auto status=engine.status;
     bool queued=true;
     engine.status=[&](const QString &message) {
@@ -171,7 +181,25 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     check(both && completed(first,badCommand,"error","Failed")>=0,
           "dispatch from the ready notification leaves the failed and successful rows with their own results");
 
-    const int interrupted=list->count();
+    bool acceptedBeforeStatus=false;
+    engine.status=[&](const QString &message) {
+        if(message.startsWith("RUNNING:") && shell.lastAppliedRow>=0) {
+            const auto &r=shell.historyRecords.at(shell.lastAppliedRow);
+            acceptedBeforeStatus=r.command=="print 123" && r.request==engine.requestId() && r.outcome=="sent";
+        }
+        status(message);
+    };
+    const bool sent=shell.dispatch("print 123","Console");
+    engine.status=status;
+    const int id=shell.lastAppliedRow;
+    list->clear();
+    shell.rebuildHistory();
+    check(sent && acceptedBeforeStatus && wait([&] { return engine.ready; }) &&
+          shell.historyRecords.at(id).execution==engine.executionId() &&
+          shell.historyRecords.at(id).boundary=="READY_MAIN" &&
+          shell.historyRecords.at(id).outcome=="ok" && list->count()>0,
+          "accepted before synchronous status, completion survives clearing and rebuilding History");
+    const int interrupted=shownCount();
     type("s");
     const bool waiting=wait([&] { return engine.inputContext()=="graphics"; });
     if(waiting) engine.terminateOwnedProcess("History verification interrupted the engine");

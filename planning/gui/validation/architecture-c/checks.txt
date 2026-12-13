@@ -1,0 +1,133 @@
+Architecture C1 / C2, 2026-12-11
+Base 4425d6eb with concurrent local edits including an existing oldest-first
+eviction loop. No shared bin replacement or ledger closure. D-267 extends
+D-216 without changing protocol v1. No numerical or engine C changes.
+
+Initial observations
+HEAD terminates on either retention cap. The working tree already evicted,
+but size-based waits stop advancing once full. The old adapters sliced
+stderr from a frozen 2 MiB prefix. Late bytes could never enter that slice.
+Record consumers audited with rg. Bridge and viewport waits, local opacity
+and attached numerical read checks use monotonic positions. Binding absence
+and bridge archives require complete evidence. Channel physics and fluid GG
+check their bounded drains before releasing. Workflow checks positive event
+presence. Other snapshot logs (live geometry, critical fill, fluid results,
+templates, tank reference, constraint surfaces) only export retained data.
+
+Build and first attempts
+Qt 6.8.3 MinGW-w64 13.1.0, separate default-config no-CAD cache.
+PowerShell split unquoted policy version as 3 and .5. Corrected invocation
+cmake -S . -B build-c-cards -G "MinGW Makefiles" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64" -DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON -DEVOLVER_BUILD_MCP=ON -DEVOLVER_OUTPUT_DIRECTORY="$PWD/build-c-cards/bin"
+cmake --build build-c-cards --target evolver-gui evolver-mcp evolver-gui-unit --parallel 10
+cmake --build build-c-cards --target evolver-gui --parallel 6
+SDK launcher first attempted before executable existed. Reran after linking.
+Real Python Peer probe, 950 repartition warnings in one submission gave
+unexpected control EOF. 43 batches of 248 yielded 10836 events, last 10000
+serialized in 4115183 bytes. Transport limits unchanged.
+
+PASS cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+Cube 6 -> 4.90465376266204
+PASS cmake -S gui/protocol -B build-c-cards/protocol -G "MinGW Makefiles" with Python3_EXECUTABLE from py
+cmake --build build-c-cards/protocol --parallel 2
+ctest --test-dir build-c-cards/protocol --output-on-failure (2/2, codec and adversarial)
+PASS py gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+
+PASS build-c-cards/gui/bin/evolver-gui-unit.exe with individual suite names
+commandCapture 3/3, mcpCoreTools 36/36, mcpDrift 895/895.
+PASS py -I gui/mcp/python/test_mcp.py --server build-c-cards/gui/bin/evolver-mcp.exe
+(runpy wrapper redirected RAW to build-c-cards/sdk to avoid other sessions).
+First transcript assertion incorrectly used session alias h2 as directory.
+Reading the returned file URI fixed the test. Final 11 groups passed using
+SDK 1.27.1. Includes prompt timeout, cancellation and recovery, two short
+markers after >2 MiB stderr, retained file, close during drain. A separate
+SDK probe terminated only its newly spawned test child after command_finished
+and received an error during the drain. Attached revoke is covered by agent-attach.
+Cube g 10, r, g 10 energy 4.9046537626620408 equals fresh p1 CLI at 17 digits.
+Catalog 1.52.0 adds capture to engine_command and action_run. tools.csv
+registration and toolsets unchanged.
+
+Normal routes, off desktop on NVIDIA RTX 4080 SUPER
+planning/gui/validation/regressions.ps1 -Build build-c-cards -Engine build-native/bin/evolver-engine.exe -Out build-c-cards/routes1 -Retry 0 -Parallel 3 -Routes bridge,state,geometry,live-geometry,ide-binding-latency,agent-attach,fluid-sweep,console,agent-drive,fluid-results,critical-fill,viewport,constraint-surfaces,ide-preview
+bridge PASS 50/50 3s exit=0
+state PASS 37/37 4s exit=0
+geometry PASS 29/29 4s exit=0
+live-geometry PASS 32/32 11s exit=0
+ide-binding-latency PASS 1/1 17s exit=0
+agent-attach PASS 73/73 150s exit=0
+fluid-sweep PASS 49/49 46s exit=0
+console PASS 61/61 9s exit=0
+agent-drive PASS 25/25 11s exit=0
+fluid-results PASS 206/206 111s exit=0
+critical-fill FAIL 34/39 120s exit=1 exit 1
+    FAIL an engine-driven Study rebuild keeps the value being typed and changes no design (7 sent 1 oldGone 1 rev 3->6 modified 0 cap 7)
+    FAIL the design still holds the committed cap
+    FAIL Copy as JSON preserves exact shared job spec
+    FAIL sphere gradient event bracket width <= fixed0.05
+    FAIL table IDs match completed converged probe records
+viewport PASS 62/62 5s exit=0
+constraint-surfaces FAIL 51/54 64s exit=1 exit 1
+    FAIL file defaults select the tank guard itself and both bounded vane planes, with tank clipping
+    FAIL both zero-thickness vane planes include axial strips and both dome caps without truncation
+    FAIL vane triangle vertices and interiors remain inside the physical patches and tank
+ide-preview PASS 40/40 6s exit=0
+
+Critical-fill repeated 34/39. Same five failures on isolated copy of the
+pre-C build-a-cards GUI 49bcbdff73bdfd8d2acb7093fba97540445a74b5985f266827524380923de785
+using the same native engine. See FIX-051. C2 exit remains open.
+
+Bridge stress, EVOLVER_VERIFY_RETENTION=1
+First 53/58. A 248-warning burst overloaded the separate writer queue on
+Windows after 119 retained events. Replaced with one outstanding real
+graphics prompt at a time, unchanged production caps. First desktop run
+completed 10001 reads, 9727 evictions, 4183202 peak bytes, 274 peak entries.
+Peak GUI process working set 482856960 bytes sampled separately via
+Get-Process PeakWorkingSet64, including window, GL and other allocations.
+Second 57/58. Combined state assertion still failed. Waited for automatic
+display, took a value copy of energy instead of a mutable JSON reference
+and separated byte, exact-state and geometry assertions.
+Only verify_bridge.cpp changed after normal routes. For the two fixture
+iterations the same pinned kit relinked the CMake objects in separate output
+directories to avoid writing an executable in use by other checks.
+From build-c-cards/gui, with final output under ../checked/gui/bin
+mingw32-make verify_bridge.cpp.obj
+c++.exe -mwindows @CMakeFiles/evolver-gui.dir/objects1.rsp -o ../checked/gui/bin/evolver-gui.exe -Wl,--out-implib,../checked/gui/libevolver-gui.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/evolver-gui.dir/linkLibs.rsp
+The matching MCP executable was copied unchanged.
+planning/gui/validation/regressions.ps1 -Build build-c-cards/checked -Engine build-native/bin/evolver-engine.exe -Out build-c-cards/stress3 -Routes bridge -Parallel 1 -Retry 0
+PASS 61/61. Headless 10112 events, 106 evictions, peak 10000 and 2930019 bytes.
+Headless g 10 energy 5.1124931277273991. Short stderr retained after raw cap.
+Desktop tiny limit 3 wrapped repeatedly. 600 normal reads, 326 evictions,
+peak 4182610 bytes and 274 entries. Energy 6 -> 6, revision 2 -> 2.
+Same child, valid EVGEOMS2, Stop acknowledged, cancelled and follow-up succeeded.
+
+Package
+packaging/windows/stage.ps1 -GuiBuild build-c-cards/checked -EngineBuild build-native -Out build-c-cards/package-checked -NoCad
+windeployqt warned about dxcompiler.dll and dxil.dll. All 210 manifest hashes matched.
+packaging/windows/selftest.ps1 -Installer <package>/SurfaceEvolver-2.70a-win64-setup.exe -OffDesktop -Out <package>/selftest
+BLOCKED before installation by existing per-user installation.
+Staged --verify-package first failed working-directory equality. With both
+WorkingDirectory and --directory set to scratch2, only Windows on PATH,
+EVOLVERPATH cleared and the window off desktop, PASS 23/23.
+
+SHA-256
+GUI normal routes d9b272f34c0d5336826492f5b239302d3e8ab444c5499bb233923b28d514da2a
+GUI final 2450438c5c83a6a10ceea5b8bd65c7d07352d4bbffd32a78bf3b7d742251ea4a
+MCP 484a02de97f14fd0dedbc951689c04031a7d96a9628f360bbebc0ab708410320
+CLI 1c0b3e2c9cfb6f64fb4260efab3e9cc1e15ff9fcaea4cfee7b0e1b202a0f2993
+engine 15c0a51bb6f624874f21e532b3ed40ff9436becce6c5f0b54f3da739350d72b7
+installer 0a5584d425fe6beb26479ddf8d5933f616173714dfed4d5fd2aa40c355b65135
+
+Extra viewport regression
+constraint-surfaces 51/54 on the normal and final builds and the isolated
+pre-C build-a-cards baseline. The three identical vane failures are FIX-052.
+Local opacity sent no engine commands. No fluid, geometry or Study changes.
+
+The baseline and retry commands used the same runner, -Retry 0 with a new
+-Out for each run and -Routes critical-fill or -Routes constraint-surfaces.
+The final stress binary differs from the normal route binary only in the
+opt-in verification fixture. No CMake or kit change in source.
+
+Explicit attachment gates on the final binary
+planning/gui/validation/regressions.ps1 -Build build-c-cards/checked -Engine build-native/bin/evolver-engine.exe -Retry 0 -Parallel 1 -Out build-c-cards/aliases -Routes mcp-attach,mcp-equivalence
+PASS mcp-attach 73/73 and mcp-equivalence 73/73.
+PASS git diff --check. C1 exit routes passed. C2 implementation present,
+exit still open pending FIX-051. Installer self-test remains unverified.

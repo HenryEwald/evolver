@@ -250,6 +250,13 @@ int verifyMesh(Shell &shell, Engine &engine, const QString &directory)
           "mesh_counts carries the refine, equiangulate and pop counters");
 
     // Reading published state is not an operation: a query must repeat it.
+    // D-269 saves the loaded model with its own dump at the next idle
+    // boundary, which moves the revision once. Let that settle first so the
+    // query below is measured on its own (the state route does the same).
+    wait([&] {
+        const auto revision = engine.stateRevision; QTest::qWait(400);
+        return engine.ready && !engine.busy() && engine.stateRevision == revision;
+    });
     const auto revisionBefore = engine.stateRevision;
     const auto meshBefore = meshCounts();
     check(engine.queryState() && ready() &&
@@ -330,8 +337,12 @@ int verifyMesh(Shell &shell, Engine &engine, const QString &directory)
     check(divideField != nullptr, "the whole-model edge_divide control has a field");
     if (divideField) divideField->setText("0.3");
     const auto edgesBeforeDivide = counts("edges");
+    const int divideRow = historyCount();
     button("meshDivideApply")->click();
-    check(ready() && lastHistory().contains("edge_divide 0.3"),
+    // D-269 may append a history dump before ready() returns. Check the
+    // command added by Apply, even when the dump is now the last row.
+    check(ready() && historyCount() > divideRow &&
+          shell.historyList->item(divideRow)->text().contains("edge_divide 0.3"),
           "the Apply button sent the non-interactive edge_divide spelling");
     settle();
     check(counts("edges") > edgesBeforeDivide && meshCount("edge_refines").toInt() > 0,

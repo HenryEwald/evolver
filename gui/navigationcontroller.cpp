@@ -15,7 +15,12 @@ NavigationController::NavigationController(Viewport &viewport):v(viewport)
         if(t>=1) {timer.stop();v.camera.compose(target);preview();commit();}
         else {v.camera.compose(Navigation::interpolate(start,target,Navigation::easeOut(t)));preview();}
     });
+    // A wheel burst commits once when it stops. A commit per notch made the
+    // engine go busy and idle per notch, so Run and the status bar flickered.
+    wheelSettle.setSingleShot(true);wheelSettle.setInterval(250);
+    QObject::connect(&wheelSettle,&QTimer::timeout,&v,[this] {if(!dragging)commit();});
 }
+void NavigationController::flushWheel() {if(wheelSettle.isActive()){wheelSettle.stop();commit();}}
 void NavigationController::preview() {v.previewing=true;v.update();if(v.cameraChanged)v.cameraChanged();}
 void NavigationController::commit() {v.commitCamera();if(afterCommit)afterCommit();}
 void NavigationController::cancelAnimation()
@@ -24,7 +29,7 @@ void NavigationController::cancelAnimation()
 }
 void NavigationController::animateTo(const CameraParts &parts)
 {
-    cancelAnimation();start=v.camera.decompose();target=parts;
+    flushWheel();cancelAnimation();start=v.camera.decompose();target=parts;
     // A sheared block is not a rotation; don't feed it to quaternion slerp.
     // D-252: the duration is Motion::Camera (250 ms); Reduced and Off make the
     // change instant, and presentation.animate stays the per-view switch.
@@ -36,7 +41,7 @@ void NavigationController::animateTo(const CameraParts &parts)
 }
 void NavigationController::press(QMouseEvent *e)
 {
-    cancelAnimation();pressed=last=current=e->position().toPoint();dragging=changed=false;
+    flushWheel();cancelAnimation();pressed=last=current=e->position().toPoint();dragging=changed=false;
     v.setProperty("navigationNote",QString());
     gesture=Navigation::classifyDrag(v.presentation.preset,e->buttons(),e->modifiers());
     // While sketching, left-drag draws; right-drag and Alt+left-drag orbit in every preset.
@@ -104,7 +109,10 @@ void NavigationController::wheel(QWheelEvent *e)
     v.camera.viewPointAtPixel(e->position().x(),e->position().y(),v.width(),v.height(),q);
     // In perspective, use the displayed pick depth so the point stays fixed.
     if(v.presentation.perspective) {auto p=v.pickAt(e->position().toPoint());if(p.hit)v.camera.viewPoint(p.point,q);}
-    Navigation::zoomAbout(v.camera,q,std::pow(Viewport::zoomPerNotch,e->angleDelta().y()/120.0));preview();commit();e->accept();
+    Navigation::zoomAbout(v.camera,q,std::pow(Viewport::zoomPerNotch,e->angleDelta().y()/120.0));
+    // No preview() here: its "release to commit" status text has no release
+    // to wait for, and showing then clearing it reflowed the status bar.
+    v.previewing=true;v.update();wheelSettle.start();e->accept();
 }
 void NavigationController::paint(QPainter &p)
 {

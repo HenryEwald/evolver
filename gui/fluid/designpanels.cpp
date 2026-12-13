@@ -114,7 +114,9 @@ void Shell::renderDesignPanels()
     if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
     // Hidden docks retain their controls while their form rebuild is deferred.
     // Keep cancellation available across workspace changes as activity changes.
-    if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(designFacts().running);
+    const bool running=designFacts().running;
+    if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(running);
+    if(ribbon)ribbon->setActionEnabled("design.study_stop",running,running?"Stop the running solve or sweep safely.":"No solve or sweep is running.");
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock}) {
         if (!dock || !dock->isVisible() || !dock->property("designPanelExposed").toBool())
         continue;

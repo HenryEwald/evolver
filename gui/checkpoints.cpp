@@ -16,10 +16,8 @@
 //     in phase 19 (`planning/gui/validation/19-dump-reload/audit.txt`);
 //   * an *autosave* is the same thing, bounded: at most one per interval, at
 //     most `autosaveKeep` kept, the oldest deleted when a new one is written;
-//   * a *recovery record* marks a live session and is marked clean when the
-//     window closes, so a session that crashed is recognisable on the next
-//     start and the user is offered explicit choices rather than an automatic
-//     restore of something they may not want.
+//   * each live window locks its own recovery record. An unclean shutdown
+//     leaves the record available for an explicit choice on a later start.
 //
 // A manifest whose dump is missing, the wrong size, the wrong hash, or not an
 // engine dump at all is rejected and named; it is never partially applied.
@@ -32,6 +30,8 @@
 #include "engine.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "testwritepolicy.h"
+#include "atomicwrite.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QCryptographicHash>
@@ -62,6 +62,11 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#else
+#include <sys/stat.h>
+#endif
 
 namespace {
 
@@ -256,26 +261,133 @@ QList<Shell::Checkpoint> Shell::listCheckpoints() const
 {
     QList<Checkpoint> found;
     QDir directory(checkpointDirectory());
-    const auto names=directory.entryList(QStringList{"*.evc"},QDir::Files,QDir::Name);
-    for(const auto &name : names)
-        found.append(readCheckpoint(directory.absoluteFilePath(name)));
+    const auto names=directory.entryList(QStringList{"*.evc"},QDir::Files|QDir::Hidden|QDir::System,QDir::Name);
+    // E3: each listing used to read and hash every dump again. A pair whose
+    // manifest and dump have the same size and modification time as at the
+    // last read is reused for presentation. Removal and restore still read
+    // the files themselves (removePair, beginRestore).
+    auto stamp=[](const QString &path) {
+        const QFileInfo info(path);
+        return info.exists()?QString::number(info.size())+"@"+
+            QString::number(info.lastModified().toMSecsSinceEpoch()):QStringLiteral("absent");
+    };
+    QHash<QString,CachedCheckpoint> kept;
+    for(const auto &name : names) {
+        const auto path=directory.absoluteFilePath(name);
+        const auto manifestStamp=stamp(path);
+        const auto cached=checkpointCache.constFind(path);
+        if(cached!=checkpointCache.cend() && cached->manifestStamp==manifestStamp &&
+           cached->dumpStamp==stamp(cached->entry.dumpPath)) {
+            found.append(cached->entry); kept.insert(path,*cached); continue;
+        }
+        ++checkpointReads;
+        auto entry=readCheckpoint(path);
+        kept.insert(path,{manifestStamp,entry.dumpPath.isEmpty()?QString():stamp(entry.dumpPath),entry});
+        found.append(entry);
+    }
+    checkpointCache=kept;
     std::sort(found.begin(),found.end(),[](const Checkpoint &a,const Checkpoint &b) {
-        return a.createdUtc<b.createdUtc;
+        if(a.createdUtc!=b.createdUtc) return a.createdUtc<b.createdUtc;
+        return a.manifestPath<b.manifestPath;
     });
     return found;
 }
 
+namespace {
+struct PhysicalFile {
+    QString id;
+    bool single=false;
+};
+
+PhysicalFile physicalFile(const QString &path)
+{
+#ifdef Q_OS_WIN
+    auto native=QDir::toNativeSeparators(path);
+    HANDLE h=CreateFileW(reinterpret_cast<LPCWSTR>(native.utf16()),0,
+        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr);
+    if(h==INVALID_HANDLE_VALUE) return {};
+    BY_HANDLE_FILE_INFORMATION info{};
+    bool ok=GetFileInformationByHandle(h,&info);
+    CloseHandle(h);
+    if(!ok) return {};
+    return {QString("%1/%2/%3").arg(info.dwVolumeSerialNumber)
+        .arg(info.nFileIndexHigh).arg(info.nFileIndexLow),info.nNumberOfLinks==1};
+#else
+    struct stat info{};
+    if(stat(QFile::encodeName(path).constData(),&info)) return {};
+    return {QString("%1/%2").arg(info.st_dev).arg(info.st_ino),info.st_nlink==1};
+#endif
+}
+
+enum class Ownership { Pair, InvalidManifest, Uncertain };
+
+Ownership classifyPair(bool local,bool valid,bool paired,bool exclusive)
+{
+    if(!local) return Ownership::Uncertain;
+    if(!valid) return Ownership::InvalidManifest;
+    return paired && exclusive?Ownership::Pair:Ownership::Uncertain;
+}
+
+Ownership ownership(const QString &root,const Shell::Checkpoint &entry)
+{
+    const QFileInfo m(entry.manifestPath),d(entry.dumpPath),dir(root);
+    const bool local=dir.isDir() && !dir.isSymLink() && !dir.isJunction() &&
+        dir.canonicalFilePath()==dir.absoluteFilePath() &&
+        m.absolutePath()==dir.absoluteFilePath() && m.suffix()=="evc" &&
+        m.isFile() && !m.isSymLink() && physicalFile(m.filePath()).single;
+    const auto name=entry.document.value("dump").toObject().value("file").toString();
+    bool paired=name==m.completeBaseName()+".dmp" && !d.isSymLink() &&
+        d.absolutePath()==dir.absoluteFilePath();
+    if(!local || !entry.valid || !paired)
+        return classifyPair(local,entry.valid,paired,false);
+    const auto id=physicalFile(entry.dumpPath);
+    bool exclusive=id.single;
+    // Include references in damaged or newer-version manifests too.
+    for(const auto &other:QDir(root).entryInfoList({"*.evc"},
+            QDir::Files|QDir::Hidden|QDir::System)) {
+        if(other.absoluteFilePath()==m.absoluteFilePath()) continue;
+        QFile file(other.absoluteFilePath());
+        if(!file.open(QIODevice::ReadOnly)) { exclusive=false; break; }
+        const auto ref=QJsonDocument::fromJson(file.readAll()).object()
+            .value("dump").toObject().value("file").toString();
+        if(ref.isEmpty()) continue;
+        const auto target=QDir(root).absoluteFilePath(ref);
+        if(target.compare(d.absoluteFilePath(),Qt::CaseInsensitive)==0 ||
+           physicalFile(target).id==id.id) { exclusive=false; break; }
+    }
+    return classifyPair(local,entry.valid,paired,exclusive);
+}
+
+bool removePair(const QString &root,const QString &path,QString *problem,
+                const Shell::Checkpoint *rotating=nullptr)
+{
+    auto refuse=[&](QString why) {
+        if(problem) *problem=path+" - "+why;
+        return false;
+    };
+    QString why;
+    if(TestWritePolicy::writeRefused(root,&why)) return refuse(why);
+    QLockFile lock(QDir(root).filePath(".cleanup.lock"));
+    if(!lock.tryLock()) return refuse("checkpoint store busy or read-only, retry later");
+    auto entry=Shell::readCheckpoint(path);
+    auto kind=ownership(root,entry);
+    if(kind==Ownership::Uncertain || (rotating &&
+       (kind!=Ownership::Pair || !entry.automatic || entry.document!=rotating->document)))
+        return refuse("ownership uncertain or checkpoint changed, inspect the files");
+    QFile manifest(entry.manifestPath);
+    if(!manifest.remove()) return refuse(manifest.errorString());
+    if(kind==Ownership::Pair) {
+        QFile dump(entry.dumpPath);
+        if(!dump.remove()) return refuse("manifest removed, could not remove "+
+            entry.dumpPath+" ("+dump.errorString()+")");
+    }
+    return true;
+}
+}
+
 bool Shell::deleteCheckpoint(const QString &manifestPath,QString *problem)
 {
-    const auto checkpoint=readCheckpoint(manifestPath);
-    // A manifest that cannot be validated is still removable: Delete exists to
-    // clear one out. The dump beside it goes only when the manifest named one.
-    bool ok=true;
-    if(!checkpoint.dumpPath.isEmpty() && QFileInfo(checkpoint.dumpPath).isFile())
-        ok=QFile::remove(checkpoint.dumpPath) && ok;
-    if(QFileInfo(manifestPath).isFile())
-        ok=QFile::remove(QFileInfo(manifestPath).absoluteFilePath()) && ok;
-    if(!ok && problem) *problem="the checkpoint's files could not all be removed";
+    const bool ok=removePair(checkpointDirectory(),manifestPath,problem);
     renderCheckpoints();
     return ok;
 }
@@ -309,14 +421,18 @@ bool Shell::beginCheckpoint(const QString &label,bool automatic,QString *problem
     if(!promptPlan.isEmpty())
         return refuse("an export is still answering the engine's prompts");
 
+    if(!recoveryScanned) scanForRecovery();
+    if(automatic && !recoveryLock) return refuse("cannot lock this session's recovery record");
     const auto directory=checkpointDirectory();
+    if(QString policy; TestWritePolicy::writeRefused(directory,&policy)) return refuse(policy);
     const auto stamp=QDateTime::currentDateTimeUtc();
     const auto used=label.trimmed().isEmpty()?
         (automatic?QString("Autosave "):QString("Checkpoint "))+
             stamp.toString("yyyy-MM-dd HH:mm:ss")+" UTC":
         label.trimmed();
     const auto base=(automatic?QString("auto-"):QString("cp-"))+
-        stamp.toString("yyyyMMdd-HHmmsszzz")+"-"+slugOf(used);
+        stamp.toString("yyyyMMdd-HHmmsszzz")+"-"+slugOf(used)+"-"+
+        QUuid::createUuid().toString(QUuid::WithoutBraces);
     const auto dumpPath=QDir(directory).absoluteFilePath(base+".dmp");
     const auto manifestPath=QDir(directory).absoluteFilePath(base+".evc");
     if(QFileInfo::exists(dumpPath) || QFileInfo::exists(manifestPath))
@@ -331,9 +447,11 @@ bool Shell::beginCheckpoint(const QString &label,bool automatic,QString *problem
     // an interrupted create leaves a `.dmp` with no `.evc` beside it - which is
     // not a checkpoint at all, rather than a checkpoint that lies.
     QJsonObject pending;
+    pending.insert("engine_id",checkpointEngineId);
+    pending.insert("generation",QString::number(engine->stateGeneration));
     pending.insert("label",used);
     pending.insert("automatic",automatic);
-    pending.insert("created_utc",stamp.toString(Qt::ISODate));
+    pending.insert("created_utc",stamp.toString(Qt::ISODateWithMs));
     pending.insert("dump_path",dumpPath);
     pending.insert("manifest_path",manifestPath);
     pending.insert("diagnostics_before",engine->diagnostics.size());
@@ -357,9 +475,7 @@ void Shell::pumpCheckpoint()
     const bool automatic=pendingCheckpoint.value("automatic").toBool();
     auto abandon=[&](const QString &why) {
         checkpointPending=false; pendingCheckpoint=QJsonObject();
-        // Nothing half-written is left behind that a later scan could read as
-        // a checkpoint: the dump goes with the failed attempt.
-        if(QFileInfo(dumpPath).isFile()) QFile::remove(dumpPath);
+        // An incomplete pair does not establish ownership for cleanup.
         checkpointNote="Checkpoint \""+label+"\" was not written: "+why;
         transcript->appendPlainText("["+checkpointNote+"]");
         renderCheckpoints();
@@ -373,6 +489,10 @@ void Shell::pumpCheckpoint()
     }
     if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty()) return;
 
+    if(!engine->haveState || pendingCheckpoint.value("engine_id")!=checkpointEngineId ||
+       pendingCheckpoint.value("generation")!=QString::number(engine->stateGeneration)) {
+        abandon("the engine or model changed during the dump"); return;
+    }
     if(!QFileInfo(dumpPath).isFile()) {
         abandon("the engine wrote no file at "+QDir::toNativeSeparators(dumpPath)); return;
     }
@@ -398,6 +518,7 @@ void Shell::pumpCheckpoint()
     document.insert("automatic",automatic);
     document.insert("created_utc",pendingCheckpoint.value("created_utc"));
     document.insert("session",sessionId);
+    document.insert("engine_id",checkpointEngineId);
     QJsonObject dump;
     dump.insert("file",QFileInfo(dumpPath).fileName());
     dump.insert("bytes",QString::number(bytes));
@@ -456,45 +577,29 @@ void Shell::pumpCheckpoint()
         "planning/gui/validation/19-dump-reload/audit.txt.");
     document.insert("not_restored",QJsonArray::fromStringList(notRestoredNotes()));
 
-    QFile file(manifestPath);
-    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate)) {
-        abandon("the manifest could not be written"); return;
+    QString problem;
+    if(!AtomicWrite::replace(manifestPath,QJsonDocument(document).toJson(),&problem)) {
+        abandon(problem); return;
     }
-    const auto bytesOut=QJsonDocument(document).toJson(QJsonDocument::Indented);
-    if(file.write(bytesOut)!=bytesOut.size()) {
-        file.close(); QFile::remove(manifestPath);
-        abandon("the manifest could not be written in full"); return;
-    }
-    file.close();
     // Read it straight back through exactly the path a restore uses. A
     // checkpoint this window cannot validate is not offered as one.
     const auto written=readCheckpoint(manifestPath);
     if(!written.valid) {
-        QFile::remove(manifestPath);
         abandon("the manifest it just wrote does not validate: "+written.problem);
         return;
     }
     checkpointPending=false; pendingCheckpoint=QJsonObject();
     lastCheckpointManifest=manifestPath;
     if(automatic) {
-        autosaveLast=QDateTime::currentDateTimeUtc();
-        autosaveRevision=engine->stateRevision;
+        autosave={checkpointEngineId,engine->stateGeneration,engine->stateRevision,
+                  QDateTime::currentDateTimeUtc()};
     }
     checkpointNote="Checkpoint \""+label+"\" written and validated: energy "+
         written.energy+", "+QDir::toNativeSeparators(written.dumpPath)+".";
     transcript->appendPlainText("["+checkpointNote+
         " It restores the surface, not the session: the Checkpoints panel lists "
         "what it does not put back.]");
-    if(automatic) {
-        // Bounded: the oldest autosaves go when a new one arrives.
-        QList<Checkpoint> autos;
-        for(const auto &entry : listCheckpoints()) if(entry.automatic) autos.append(entry);
-        while(autos.size()>qMax(1,autosaveKeep)) {
-            const auto oldest=autos.takeFirst();
-            QString ignored;
-            deleteCheckpoint(oldest.manifestPath,&ignored);
-        }
-    }
+    if(automatic && recoveryLock) rotateAutosaves();
     writeRecoveryRecord(false);
     renderCheckpoints();
 }
@@ -641,33 +746,46 @@ void Shell::pumpRestore()
              restoreReport.energyAfter+", relative difference "+
              restoreReport.relative+" exceeds "+
              QString::number(checkpointFidelity,'g',3)+".";
+    const bool recovering=pendingRestore.value("recovering").toBool();
     finish(note);
+    if(recovering && restoreReport.withinFidelity) resolveRecovery();
 }
 
 // ---------------------------------------------------------------------------
 // Bounded autosave.
 // ---------------------------------------------------------------------------
 
+// Negative means there is no deadline. Zero also schedules the initial
+// boundary, even when the first published revision is zero.
+qint64 Shell::autosaveDelay() const
+{
+    if(checkpointPending || restorePending || !engine || engine->failed ||
+       engine->finished || !engine->ready || engine->busy() ||
+       !engine->inputContext().isEmpty() || !engine->haveState ||
+       !engine->stateValues.value("model_present").toBool() ||
+       !promptPlan.isEmpty() || !pendingWorkspace.isEmpty()) return -1;
+    // attachEngine queues the one-time "autodisplay on" after the first
+    // state callback. It advances revision without any user edit. Establish
+    // the initial mark at its completed boundary, never in the gap before it.
+    if(autoDisplay && !displayRequested && !agentDraining) return -1;
+    if(autosave.engineId!=checkpointEngineId ||
+       autosave.generation!=engine->stateGeneration || !autosave.last.isValid()) return 0;
+    if(!autosaveEnabled || engine->stateRevision<=autosave.revision) return -1;
+    return qMax<qint64>(0,qint64(qMax(1,autosaveIntervalSeconds))*1000-
+                        autosave.last.msecsTo(QDateTime::currentDateTimeUtc()));
+}
+
 void Shell::pumpAutosave()
 {
-    if(!autosaveEnabled || checkpointPending || restorePending) return;
-    if(!engine || engine->failed || engine->finished) return;
-    if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty()) return;
-    if(!engine->haveState || !engine->stateValues.value("model_present").toBool()) return;
-    if(!promptPlan.isEmpty() || !pendingWorkspace.isEmpty()) return;
-    // Something has to have happened since the last autosave, and enough time
-    // has to have passed. That is the whole policy, and it is why an idle
-    // window writes nothing at all.
-    if(engine->stateRevision<=autosaveRevision) return;
-    if(!autosaveLast.isValid()) {
-        // The first published boundary of a session establishes the mark to
-        // autosave *from*; it is not itself autosaved.
-        autosaveRevision=engine->stateRevision;
-        autosaveLast=QDateTime::currentDateTimeUtc();
+    if(autosaveDelay()!=0) return;
+    const auto now=QDateTime::currentDateTimeUtc();
+    if(autosave.engineId!=checkpointEngineId ||
+       autosave.generation!=engine->stateGeneration || !autosave.last.isValid()) {
+        autosave={checkpointEngineId,engine->stateGeneration,engine->stateRevision,now};
+        writeRecoveryRecord(false);
         return;
     }
-    if(autosaveLast.secsTo(QDateTime::currentDateTimeUtc())<qMax(1,autosaveIntervalSeconds))
-        return;
+    autosave.last=now; // throttle failed attempts without acknowledging the revision
     QString problem;
     beginCheckpoint(QString(),true,&problem);
 }
@@ -676,26 +794,154 @@ void Shell::pumpAutosave()
 // Crash restart and the recovery record.
 // ---------------------------------------------------------------------------
 
-void Shell::writeRecoveryRecord(bool clean)
+namespace {
+QString ownerPath(const QString &root,const QString &session)
 {
-    if(sessionId.isEmpty()) return;
+    if(QUuid(session).isNull() || QUuid(session).toString(QUuid::WithoutBraces)!=session)
+        return {};
+    return QDir(root).filePath("recovery-"+session+".json");
+}
+
+QSharedPointer<QLockFile> claim(const QString &path)
+{
+    auto lock=QSharedPointer<QLockFile>::create(path+".lock");
+    lock->setStaleLockTime(0); // a live process can keep a window open indefinitely
+    return lock->tryLock()?lock:QSharedPointer<QLockFile>();
+}
+
+QJsonObject readRecord(const QString &path)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)) return {};
+    auto record=QJsonDocument::fromJson(file.readAll()).object();
+    if(record.value("kind")!=QString::fromLatin1(recoveryKind) ||
+       record.value("recovery_version").toInt()!=1 ||
+       record.value("clean_exit")!=false) return {};
+    return record;
+}
+
+bool matches(const Shell::Checkpoint &entry,const QJsonObject &record)
+{
+    return entry.valid && !record.value("engine_id").toString().isEmpty() &&
+        !record.value("state_generation").toString().isEmpty() &&
+        !entry.originModel.isEmpty() &&
+        !record.value("session").toString().isEmpty() &&
+        entry.document.value("session")==record.value("session") &&
+        entry.document.value("engine_id")==record.value("engine_id") &&
+        entry.document.value("state_generation")==record.value("state_generation") &&
+        !entry.modelPath.isEmpty() && entry.modelPath==record.value("model_path").toString() &&
+        entry.originModel==record.value("origin_model").toString();
+}
+
+void selectRecovery(QJsonObject &record,const QList<Shell::Checkpoint> &entries)
+{
+    QString newest,description=record.value("origin_model").toString();
+    const Shell::Checkpoint *candidate=nullptr;
+    bool ambiguous=false;
+    for(const auto &entry:entries) if(matches(entry,record)) {
+        ambiguous=candidate && candidate->createdUtc==entry.createdUtc;
+        candidate=&entry;
+    }
+    if(candidate && !ambiguous &&
+       ownership(QFileInfo(candidate->manifestPath).absolutePath(),*candidate)==Ownership::Pair) {
+        newest=candidate->manifestPath;
+        description=candidate->originModel+" - "+candidate->label+" ("+candidate->createdUtc+")";
+    }
+    record.insert("newest_valid_checkpoint",newest);
+    record.insert("description",description);
+}
+}
+
+void Shell::rotateAutosaves()
+{
+    const auto root=checkpointDirectory();
+    QList<Checkpoint> mine,abandoned;
+    const auto entries=listCheckpoints();
+    for(const auto &entry:entries) {
+        if(!entry.automatic || !entry.valid ||
+           !QFileInfo(entry.manifestPath).fileName().startsWith("auto-") ||
+           ownership(root,entry)!=Ownership::Pair) continue;
+        const auto owner=entry.document.value("session").toString();
+        if(owner==sessionId) mine.append(entry);
+        else {
+            auto path=ownerPath(root,owner);
+            if(!path.isEmpty() && claim(path)) abandoned.append(entry);
+        }
+    }
+    auto trim=[&](QList<Checkpoint> &items,int keep) {
+        while(items.size()>keep) {
+            auto entry=items.takeFirst();
+            const auto owner=entry.document.value("session").toString();
+            QSharedPointer<QLockFile> lock;
+            if(owner!=sessionId) {
+                lock=claim(ownerPath(root,owner));
+                if(!lock) continue;
+            }
+            QString problem;
+            if(!removePair(root,entry.manifestPath,&problem,&entry)) {
+                checkpointNote+=" Rotation failed: "+problem;
+                transcript->appendPlainText("[Rotation failed: "+problem+"]");
+            }
+        }
+    };
+    trim(mine,qMax(1,autosaveKeep));
+    trim(abandoned,qMax(10,autosaveKeep));
+}
+
+QJsonObject Shell::currentRecovery() const
+{
     QJsonObject record;
     record.insert("kind",QString::fromLatin1(recoveryKind));
     record.insert("recovery_version",checkpointVersion);
     record.insert("session",sessionId);
+    record.insert("engine_id",checkpointEngineId);
     record.insert("updated_utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-    record.insert("clean_exit",clean);
+    record.insert("clean_exit",false);
     record.insert("model_path",loadedModelPath);
     record.insert("origin_model",checkpointOriginModel());
-    if(engine) record.insert("engine_options",QJsonArray::fromStringList(engine->options));
-    QString newest;
-    for(const auto &entry : listCheckpoints()) if(entry.valid) newest=entry.manifestPath;
-    record.insert("newest_valid_checkpoint",newest);
-    QFile file(QDir(checkpointDirectory()).filePath("recovery.json"));
-    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate)) return;
-    file.write(QJsonDocument(record).toJson(QJsonDocument::Indented));
-    file.close();
+    if(engine) {
+        record.insert("engine_options",QJsonArray::fromStringList(engine->options));
+        record.insert("state_generation",QString::number(engine->stateGeneration));
+    }
+    selectRecovery(record,listCheckpoints());
+    return record;
+}
+
+void Shell::writeRecoveryRecord(bool clean)
+{
+    if(!recoveryLock) return;
+    if(crashNoted && recoveryPending && recoverySource.isEmpty()) return;
+    const auto path=ownerPath(checkpointDirectory(),sessionId);
+    QString problem;
+    if(TestWritePolicy::writeRefused(path,&problem)) return;
+    if(clean) {
+        if(QFileInfo::exists(path) && !QFile::remove(path))
+            transcript->appendPlainText("[Could not clear recovery record "+path+"]");
+        return;
+    }
+    const auto record=currentRecovery();
+    if(!AtomicWrite::replace(path,QJsonDocument(record).toJson(),&problem)) {
+        transcript->appendPlainText("[Recovery save failed: "+problem+"]");
+        return;
+    }
     if(!recoveryPending) recoveryRecord=record;
+}
+
+void Shell::resolveRecovery()
+{
+    if(!recoverySource.isEmpty()) {
+        if(!recoveryClaim || readRecord(recoverySource).value("session")!=recoveryRecord.value("session") ||
+           !QFile::remove(recoverySource)) {
+            transcript->appendPlainText("[Could not clear recovery record "+recoverySource+"]");
+            return;
+        }
+    }
+    recoveryClaim.clear();
+    recoverySource.clear();
+    recoveryPending=false;
+    recoveryNote.clear();
+    recoveryScanned=false;
+    scanForRecovery();
 }
 
 void Shell::scanForRecovery()
@@ -704,27 +950,45 @@ void Shell::scanForRecovery()
     recoveryScanned=true;
     if(sessionId.isEmpty())
         sessionId=QUuid::createUuid().toString(QUuid::WithoutBraces);
-    QFile file(QDir(checkpointDirectory()).filePath("recovery.json"));
-    if(file.open(QIODevice::ReadOnly)) {
-        const auto previous=QJsonDocument::fromJson(file.readAll()).object();
-        file.close();
-        if(previous.value("kind").toString()==QString::fromLatin1(recoveryKind) &&
-           !previous.value("clean_exit").toBool() &&
-           previous.value("session").toString()!=sessionId) {
-            recoveryPending=true;
-            recoveryRecord=previous;
-            const auto newest=previous.value("newest_valid_checkpoint").toString();
-            recoveryNote="A previous session (last seen "+
-                previous.value("updated_utc").toString()+" UTC) did not close "
-                "normally. "+(newest.isEmpty()?
-                    QString("It left no valid checkpoint."):
-                    "Its newest valid checkpoint is "+
-                        QDir::toNativeSeparators(newest)+".")+
-                " Nothing has been restored: choose below.";
-            transcript->appendPlainText("["+recoveryNote+"]");
-        }
+    const auto root=checkpointDirectory();
+    const auto own=ownerPath(root,sessionId);
+    if(TestWritePolicy::writeRefused(own,nullptr)) return;
+    if(!recoveryLock) recoveryLock=claim(own);
+    if(!recoveryLock) {
+        transcript->appendPlainText("[Cannot lock recovery record "+own+"]");
+        return;
     }
-    // This session is live from here until the window closes cleanly.
+    int inactive=0;
+    for(const auto &info:QDir(root).entryInfoList({"recovery-*.json","recovery.json"},
+                                                  QDir::Files,QDir::Time)) {
+        auto path=info.absoluteFilePath();
+        if(path==own || info.isSymLink()) continue;
+        auto lock=claim(path);
+        if(!lock) continue;
+        auto previous=readRecord(path);
+        if(previous.isEmpty()) continue;
+        if(info.fileName()=="recovery.json") previous.remove("engine_id");
+        else if(path!=ownerPath(root,previous.value("session").toString())) continue;
+        else if(++inactive>qMax(10,autosaveKeep)) {
+            // Only retire our own format, never legacy or live markers.
+            if(!QUuid(previous.value("engine_id").toString()).isNull() &&
+               physicalFile(path).single && !QFile::remove(path))
+                transcript->appendPlainText("[Could not retire recovery record "+path+"]");
+            continue;
+        }
+        if(recoveryPending) continue;
+        selectRecovery(previous,listCheckpoints());
+        recoveryClaim=lock;
+        recoverySource=path;
+        recoveryPending=true;
+        recoveryRecord=previous;
+        recoveryNote="A previous session (last seen "+previous.value("updated_utc").toString()+
+            ") did not close normally. "+previous.value("description").toString()+
+            (previous.value("newest_valid_checkpoint").toString().isEmpty()?
+                QString(" Choose a checkpoint manually."):QString())+
+            " Nothing has been restored: choose below.";
+        transcript->appendPlainText("["+recoveryNote+"]");
+    }
     writeRecoveryRecord(false);
     renderCheckpoints();
     // Startup finishes arranging the default docks on the next event turn.
@@ -745,35 +1009,42 @@ void Shell::buildCheckpointsPanel()
     layout->setContentsMargins(8,8,8,8);
 
     auto status=new QLabel;
+    checkpointControls.status=status;
     status->setObjectName("checkpointStatus");
     status->setWordWrap(true);
     status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(status);
-    auto exactPaths=new QLabel;exactPaths->setObjectName("checkpointExactPaths");layout->addWidget(exactPaths);
+    auto exactPaths=new QLabel;checkpointControls.exactPaths=exactPaths;
+    exactPaths->setObjectName("checkpointExactPaths");layout->addWidget(exactPaths);
 
     // Recovery comes first because it is the only group that is ever about
     // something that already went wrong. It stays hidden otherwise.
     auto recovery=new QGroupBox("Recover a session that did not finish");
+    checkpointControls.recovery=recovery;
     recovery->setObjectName("checkpointRecovery");
     auto recoveryLayout=new QVBoxLayout(recovery);
     auto recoveryText=new QLabel;
+    checkpointControls.recoveryText=recoveryText;
     recoveryText->setObjectName("checkpointRecoveryText");
     recoveryText->setWordWrap(true);
     recoveryLayout->addWidget(recoveryText);
     auto restoreNewest=new QPushButton("Restore the newest valid checkpoint"); Theme::setRole(restoreNewest,"command","rotate-ccw");
+    checkpointControls.restoreNewest=restoreNewest;
     restoreNewest->setObjectName("checkpointRecoverRestore");
     restoreNewest->setToolTip("Loads that checkpoint's dump through the engine's "
                               "ordinary load route, then reports the difference.");
     connect(restoreNewest,&QPushButton::clicked,this,[this] {
         const auto newest=recoveryRecord.value("newest_valid_checkpoint").toString();
-        if(newest.isEmpty()) {
+        auto verified=recoveryRecord;
+        selectRecovery(verified,listCheckpoints());
+        if(newest.isEmpty() || verified.value("newest_valid_checkpoint")!=newest) {
             transcript->appendPlainText("[That session left no valid checkpoint]");
             return;
         }
         if(engine && (engine->failed || engine->finished) && restartRequested)
             restartRequested();
         QString problem;
-        if(beginRestore(newest,&problem)) { recoveryPending=false; renderCheckpoints(); }
+        if(beginRestore(newest,&problem)) pendingRestore.insert("recovering",true);
     });
     recoveryLayout->addWidget(restoreNewest);
     auto reloadModel=new QPushButton("Reload the recorded model only"); Theme::setRole(reloadModel,"command","refresh-cw");
@@ -792,16 +1063,13 @@ void Shell::buildCheckpointsPanel()
         if(engine && (engine->failed || engine->finished) && restartRequested)
             restartRequested();
         checkpointOrigin.clear();
-        if(openModel(model)) { recoveryPending=false; renderCheckpoints(); }
+        if(openModel(model)) resolveRecovery();
     });
     recoveryLayout->addWidget(reloadModel);
     auto dismiss=new QPushButton("Continue without recovering"); Theme::setRole(dismiss,"command","arrow-right");
     dismiss->setObjectName("checkpointRecoverDismiss");
     connect(dismiss,&QPushButton::clicked,this,[this] {
-        recoveryPending=false;
-        recoveryNote.clear();
-        writeRecoveryRecord(false);
-        renderCheckpoints();
+        resolveRecovery();
     });
     recoveryLayout->addWidget(dismiss);
     recovery->setVisible(false);
@@ -814,6 +1082,7 @@ void Shell::buildCheckpointsPanel()
     label->setPlaceholderText("A name for this state, e.g. \"after the first refine\"");
     createForm->addRow("Label",label);
     auto createButton=new QPushButton("Create checkpoint"); Theme::setRole(createButton,"primary","save");
+    checkpointControls.createButton=createButton;
     createButton->setObjectName("checkpointCreate");
     createButton->setToolTip("Runs the engine's own `dump`, then records what that "
                              "dump was taken from. Only at a ready boundary with a "
@@ -828,10 +1097,12 @@ void Shell::buildCheckpointsPanel()
     auto saved=new QGroupBox("Saved checkpoints");
     auto savedLayout=new QVBoxLayout(saved);
     auto list=new QListWidget;
+    checkpointControls.list=list;
     list->setObjectName("checkpointList");
     list->setAlternatingRowColors(true);
     savedLayout->addWidget(list);
     auto restoreButton=new QPushButton("Restore selected"); Theme::setRole(restoreButton,"caution","rotate-ccw");
+    checkpointControls.restoreButton=restoreButton;
     restoreButton->setObjectName("checkpointRestore");
     restoreButton->setToolTip("Replaces the live surface with the checkpoint's "
                               "dump. This is not an Undo and reverses nothing "
@@ -852,10 +1123,12 @@ void Shell::buildCheckpointsPanel()
         if(!item) { transcript->appendPlainText("[Select a checkpoint first]"); return; }
         const auto manifest=item->data(Qt::UserRole).toString();
         if(QMessageBox::question(this,"Delete checkpoint",
-               "Delete "+QFileInfo(manifest).fileName()+" and its dump? This "
-               "removes the files permanently.")!=QMessageBox::Yes) return;
+               "Delete "+QFileInfo(manifest).fileName()+" permanently? A verified pair "
+               "includes its dump. For a rejected entry only the manifest is removed.")
+               !=QMessageBox::Yes) return;
         QString problem;
-        deleteCheckpoint(manifest,&problem);
+        if(!deleteCheckpoint(manifest,&problem))
+            QMessageBox::warning(this,"Checkpoint deletion failed",problem);
     });
     savedLayout->addWidget(deleteButton);
     layout->addWidget(saved);
@@ -866,7 +1139,14 @@ void Shell::buildCheckpointsPanel()
     enabled->setObjectName("checkpointAutosaveEnabled");
     enabled->setChecked(autosaveEnabled);
     connect(enabled,&QCheckBox::toggled,this,[this](bool on) {
-        autosaveEnabled=on; renderCheckpoints();
+        autosaveEnabled=on;
+        if(on) {
+            // Changes made while disabled do not start an idle save.
+            this->autosave.last=QDateTime();
+            pumpAutosave();
+        }
+        scheduleWorkflowWake();
+        renderCheckpoints();
     });
     autosaveForm->addRow(QString(),enabled);
     auto interval=new QSpinBox;
@@ -877,7 +1157,7 @@ void Shell::buildCheckpointsPanel()
     interval->setToolTip("At most one autosave per this many seconds, and only "
                          "when the engine's state revision has moved.");
     connect(interval,&QSpinBox::valueChanged,this,[this](int value) {
-        autosaveIntervalSeconds=value; renderCheckpoints();
+        autosaveIntervalSeconds=value; scheduleWorkflowWake(); renderCheckpoints();
     });
     autosaveForm->addRow("At most one per",interval);
     auto keep=new QSpinBox;
@@ -943,10 +1223,10 @@ void Shell::renderCheckpoints()
 {
     if(!checkpointDock) return;
     REFRESH_PROBE("Shell::renderCheckpoints");
-    auto status=checkpointDock->findChild<QLabel *>("checkpointStatus");
-    auto list=checkpointDock->findChild<QListWidget *>("checkpointList");
-    auto recovery=checkpointDock->findChild<QGroupBox *>("checkpointRecovery");
-    auto recoveryText=checkpointDock->findChild<QLabel *>("checkpointRecoveryText");
+    auto status=checkpointControls.status.data();
+    auto list=checkpointControls.list.data();
+    auto recovery=checkpointControls.recovery.data();
+    auto recoveryText=checkpointControls.recoveryText.data();
     if(!status || !list || !recovery || !recoveryText) return;
 
     QStringList lines;
@@ -963,14 +1243,16 @@ void Shell::renderCheckpoints()
     status->setText(lines.join("<br>"));
     QStringList paths;paths<<"Store: "+QDir::toNativeSeparators(checkpointDirectory());
     if(!checkpointOrigin.isEmpty())paths<<"Origin datafile: "+QDir::toNativeSeparators(checkpointOrigin);
-    if(auto exactPaths=checkpointDock->findChild<QLabel *>("checkpointExactPaths"))Responsive::exactText(exactPaths,paths.join('\n'));
+    if(auto exactPaths=checkpointControls.exactPaths.data())Responsive::exactText(exactPaths,paths.join('\n'));
 
     recovery->setVisible(recoveryPending);
+    if(auto button=checkpointControls.restoreNewest.data())
+        button->setEnabled(!recoveryRecord.value("newest_valid_checkpoint").toString().isEmpty());
     if(recoveryPending) recoveryText->setText(recoveryNote.toHtmlEscaped());
 
     {
-    auto restoreButton=checkpointDock->findChild<QPushButton *>("checkpointRestore");
-    auto createButton=checkpointDock->findChild<QPushButton *>("checkpointCreate");
+    auto restoreButton=checkpointControls.restoreButton.data();
+    auto createButton=checkpointControls.createButton.data();
     const bool live=engine && !engine->failed && !engine->finished;
     const bool ready=live && engine->ready && !engine->busy() &&
         engine->inputContext().isEmpty();

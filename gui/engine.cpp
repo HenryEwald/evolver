@@ -90,6 +90,14 @@ Engine::~Engine()
 #endif
     evg_decoder_free(&decoder);
 }
+void Engine::detachObservers()
+{
+    output=nullptr; printed=nullptr; status=nullptr; exited=nullptr;
+    stateChanged=nullptr; executionStarted=nullptr; geometryChanged=nullptr;
+    commandFinished=nullptr; diagnostic=nullptr;
+    bindingPageReceived=nullptr; numericalStateReceived=nullptr;
+    controlSent=nullptr; capture.reset();
+}
 void Engine::launch(const QString &executable,const QString &model,const QString &directory)
 {
     if(!QFileInfo(executable).isAbsolute() || !QFileInfo(executable).isFile() ||
@@ -117,7 +125,7 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     QStringList args{"--bridge",QString::number(server.serverPort()),session};
     args<<options;
     args<<extraArguments;
-    if(!model.isEmpty()) args<<QFileInfo(model).absoluteFilePath();
+    if(!model.isEmpty()) { launchModel=QFileInfo(model).absoluteFilePath(); args<<launchModel; }
     process.setProgram(executable); process.setArguments(args);
     if(status) status("STARTING: isolated real C engine");
     startup.start(5000); process.start();
@@ -142,7 +150,7 @@ void Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
     socket->flush();
     if(controlSent) controlSent(fields);
 }
-bool Engine::submit(const QString &text)
+bool Engine::submit(const QString &text,const std::function<void()> &accepted)
 {
     if(failed || finished || stopping || cancelRequested || (!ready && context.isEmpty())) return false;
     const auto bytes=text.toUtf8();
@@ -182,7 +190,11 @@ bool Engine::submit(const QString &text)
                  {"chunk_index",QString::number(i)},{"final",i==parts.size()-1}},
                  {{"request_id",QString::number(request)},{"model_generation",QString::number(generation)}});
     }
-    ready=false; if(status) status("RUNNING: waiting for interpreter completion"); return true;
+    ready=false;
+    // Status observers run synchronously and must see the accepted row.
+    if(accepted) accepted();
+    if(status) status("RUNNING: waiting for interpreter completion");
+    return true;
 }
 // Queries use the owner at a ready boundary and never carry Evolver source,
 // so state inspection cannot advance the solver. A query consumes its own
@@ -297,6 +309,7 @@ void Engine::drain(bool error)
     }
     if(bytes.isEmpty()) {finalize();return;}
     const QString text=error?errDecoder(bytes):outDecoder(bytes);
+    if(auto c=capture.lock()) (error?c->err:c->out).append(text,bytes.size());
     if(output) output(text);
     // 21ae: the engine's own standard output alone, without the notes the
     // client adds to the console.
@@ -326,6 +339,7 @@ bool Engine::event(const cJSON *j)
         ++staleStates;
         return true;
     }
+    const bool expiredElementReply=type=="state_snapshot" && expiredElementRequests.remove(replyRequest);
     // D-234: private query replies are delivered below, not accumulated in
     // the desktop's ordinary event evidence on every read-only MCP call.
     const bool numericalReply=type=="state_snapshot" &&
@@ -336,13 +350,26 @@ bool Engine::event(const cJSON *j)
     const bool transientElementReply=type=="state_snapshot" && transientElementRequest &&
         replyRequest==transientElementRequest;
     const bool retain=!numericalReply && !transientElementReply;
-    if(retain && records.size()>=10000) { failure("Session event retention limit reached"); return false; }
     char *raw=cJSON_PrintUnformatted(j);
     const auto record=QString::fromUtf8(raw); cJSON_free(raw);
     if(retain) {
+        ++recordNumber;
+        const auto previous=droppedRecords;
+        // A long solve prints far more than the evidence bound; it keeps the
+        // newest events instead of interrupting a healthy session (FIX-035).
         recordBytes+=record.toUtf8().size();
-        if(recordBytes>4*1024*1024) { failure("Session event retention byte limit reached"); return false; }
         records.append(record);
+        while(!records.isEmpty() && (records.size()>recordLimit || recordBytes>recordByteLimit)) {
+            recordBytes-=records.constFirst().toUtf8().size();
+            records.removeFirst();
+            ++droppedRecords;
+        }
+        peakRecordBytes=qMax(peakRecordBytes,recordBytes);
+        peakRecordCount=qMax(peakRecordCount,records.size());
+        if(previous!=droppedRecords && (!evictionNotice.isValid() || evictionNotice.elapsed()>=60000)) {
+            evictionNotice.start();
+            qWarning()<<"Engine diagnostic trace incomplete, evicted events:"<<droppedRecords;
+        }
     }
     if(!negotiated) {
         if(type!="capabilities" || str(p,"role")!="engine" ||
@@ -359,7 +386,9 @@ bool Engine::event(const cJSON *j)
             expiredBindingRequests.clear();
             stateRevision=0; haveState=false; stateValues={};
             // A replaced model invalidates its geometry and its revisions too.
-            discardGeometry(); haveGeometry=false; geometryBytes.clear();
+            // A transaction in flight is read to its end and dropped.
+            if(pending) beginDiscard(); else discardGeometry();
+            haveGeometry=false; geometryBytes.clear();
             geometryBytes.squeeze(); geometryManifest={}; geometryRevision=0;
             geometryGeneration=g;
             if(geometryChanged) geometryChanged();
@@ -407,20 +436,27 @@ bool Engine::event(const cJSON *j)
             auto boundaryValues=values;
             boundaryValues.remove("element_page");
             stateValues=boundaryValues;
+        } else if(expiredElementReply) {
+            // Nobody waits for this page any more; the boundary still counts.
+            auto boundaryValues=values;
+            boundaryValues.remove("element_page");
+            stateValues=boundaryValues;
+            ++staleStates;
         } else {
             stateValues=values;
         }
         stateName=payload.value("state").toString();
         stateFormat=payload.value("real_format").toObject();
         stateGeneration=g; stateRevision=revision; haveState=true;
+        stateRequest=expiredElementReply?0:replyRequest;
         // An element page is only ever the answer to the query that asked for
         // one, so an ordinary boundary snapshot leaves the last page in place
         // rather than clearing it; a new generation invalidates it outright.
         if(haveElementPage && elementPageGeneration!=g) {
             elementPage=QJsonObject(); haveElementPage=false;
         }
-        if(!transientElementReply && values.contains("element_page")) {
-            elementPage=page;
+        if(!transientElementReply && !expiredElementReply && values.contains("element_page")) {
+            elementPage=page; elementPageRequest=replyRequest;
             elementPageGeneration=g; elementPageRevision=revision;
             haveElementPage=true; ++elementPages;
         }
@@ -446,6 +482,7 @@ bool Engine::event(const cJSON *j)
             id(j,"execution_id")<=execution) return false;
         execution=id(j,"execution_id"); active=true; ready=false; liveProgress=QJsonObject();
         finishBindingPage();
+        if(auto c=capture.lock(); c && !c->execution) c->execution=execution;
         if(executionStarted) executionStarted();
         return true;
     }
@@ -455,6 +492,7 @@ bool Engine::event(const cJSON *j)
         if(cancelObserved && str(p,"outcome")!="cancelled") return false;
         active=false; cancelRequested=cancelObserved=false; liveProgress=QJsonObject();
         context.clear(); boundary=str(p,"boundary"); ready=boundary=="READY_MAIN" && !stopping;
+        if(auto c=capture.lock(); c && c->execution==execution) c->completed=true;
         const auto result="[execution "+QString::number(execution)+" completed: "+
             str(p,"outcome")+" at "+boundary+"]";
         if(output) output(result+"\n");
@@ -482,6 +520,8 @@ bool Engine::event(const cJSON *j)
         item.generation=id(j,"model_generation");
         if(diagnostics.size()>=512) diagnostics.removeFirst();
         diagnostics.append(item);
+        if(auto c=capture.lock(); c && c->execution && c->execution==execution &&
+           !c->completed && item.severity=="error") c->diagnostic=item.text.left(4096);
         if(diagnostic) diagnostic(item);
         return true;
     }
@@ -512,16 +552,16 @@ bool Engine::event(const cJSON *j)
         }
         if(!chunks || chunks>EVG_CHUNKS_MAX || size<chunks ||
             size>EVG_GEOMETRY_MAX || size>chunks*EVG_CHUNK_MAX) return false;
-        if(g!=generation || (haveGeometry && g==geometryGeneration &&
-                view<=geometryRevision)) {
-            ++staleGeometry; return true;
-        }
-        if(haveState && (g!=stateGeneration || revision<stateRevision)) {
-            ++staleGeometry; return true;
-        }
         pending=true; pendingSnapshot=snapshot; pendingChunks=chunks;
-        pendingBytes=size; pendingIndex=0; pendingGeneration=g;
+        pendingBytes=size; pendingIndex=0; pendingReceived=0; pendingGeneration=g;
         pendingState=revision; pendingRevision=view;
+        // E2: a stale snapshot is still a well-formed transaction. Its chunks
+        // and end are validated as usual and then dropped, never published.
+        if(g!=generation || (haveGeometry && g==geometryGeneration &&
+                view<=geometryRevision) ||
+           (haveState && (g!=stateGeneration || revision<stateRevision))) {
+            beginDiscard(); return true;
+        }
         pendingEncoding=str(p,"encoding");
         pendingProvisional=cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(p,"provisional"));
         pendingManifest=QJsonDocument::fromJson(record.toUtf8())
@@ -534,10 +574,14 @@ bool Engine::event(const cJSON *j)
             id(j,"model_generation")!=pendingGeneration ||
             id(j,"state_revision")!=pendingState ||
             id(j,"geometry_revision")!=pendingRevision ||
-            pendingIndex!=pendingChunks ||
-            static_cast<quint64>(pendingGeometry.size())!=pendingBytes) {
+            pendingIndex!=pendingChunks || pendingReceived!=pendingBytes) {
             discardGeometry(); return false;
         }
+        // A newer model or boundary published meanwhile overtakes the frame.
+        if(!pendingDiscard && (pendingGeneration!=generation ||
+           (haveState && (pendingGeneration!=stateGeneration || pendingState<stateRevision))))
+            beginDiscard();
+        if(pendingDiscard) { discardGeometry(); return true; }
         geometryBytes=pendingGeometry; geometryManifest=pendingManifest;
         geometryEncoding=pendingEncoding; geometryGeneration=pendingGeneration;
         geometryRevision=pendingRevision; geometrySnapshot=pendingSnapshot;
@@ -552,11 +596,17 @@ bool Engine::event(const cJSON *j)
 }
 void Engine::discardGeometry()
 {
-    pending=false; pendingProvisional=false;
+    pending=false; pendingProvisional=false; pendingDiscard=false;
     pendingGeometry.clear(); pendingGeometry.squeeze();
     pendingManifest={}; pendingEncoding.clear();
-    pendingSnapshot=pendingChunks=pendingBytes=pendingIndex=0;
+    pendingSnapshot=pendingChunks=pendingBytes=pendingIndex=pendingReceived=0;
     pendingGeneration=pendingState=pendingRevision=0;
+}
+void Engine::beginDiscard()
+{
+    if(!pendingDiscard) ++staleGeometry;
+    pendingDiscard=true;
+    pendingGeometry.clear(); pendingGeometry.squeeze(); pendingManifest={};
 }
 bool Engine::geometryChunk(const unsigned char *bytes,size_t n)
 {
@@ -572,11 +622,13 @@ bool Engine::geometryChunk(const unsigned char *bytes,size_t n)
     if(sequence!=++receiveSequence) return false;
     if(!pending || g!=pendingGeneration || snapshot!=pendingSnapshot ||
         count!=pendingChunks || index!=pendingIndex) { discardGeometry(); return false; }
-    if(static_cast<quint64>(pendingGeometry.size())+(n-32)>pendingBytes) {
+    if(pendingReceived+(n-32)>pendingBytes) {
         discardGeometry(); return false;
     }
-    pendingGeometry.append(reinterpret_cast<const char *>(bytes+32),
-        static_cast<qsizetype>(n-32));
+    if(!pendingDiscard)
+        pendingGeometry.append(reinterpret_cast<const char *>(bytes+32),
+            static_cast<qsizetype>(n-32));
+    pendingReceived+=n-32;
     ++pendingIndex;
     return true;
 }

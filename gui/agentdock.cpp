@@ -8,6 +8,7 @@
 #include "assist/agentdrive.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatpanel.h"
+#include "assist/chatqueue.h"
 #include <QAction>
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -38,6 +39,7 @@ bool setAssistConsent(Shell &shell,const QString &level,QString *error)
     QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     auto preferences=readAutomationPreferences(settings); preferences.assistConsent=level;
     if(!writeAutomationPreferences(settings,preferences,error)) return false;
+    if(shell.chat && assistConsent(shell)!=level) shell.chat->plans.endChat();
     shell.setProperty("assistConsent",level); return true;
 }
 
@@ -141,7 +143,7 @@ void buildAgentDock(Shell &shell)
         const auto &t=Theme::tokens(Theme::current());
         for(auto tile:budgets) tile->setStyleSheet(QString("background:%1;color:%2;border:1px solid %3;border-radius:6px").arg(t.raised.name(),t.text.name(),t.border.name()));
         pause->setEnabled(connected); const bool driving=Assist::agentRunActive(shell);
-        stop->setEnabled(connected && (log.jobActive || driving)); revoke->setEnabled(shell.automation && shell.automation->listening());
+        stop->setEnabled(connected && (log.jobActive || driving || log.activeCalls>0)); revoke->setEnabled(shell.automation && shell.automation->listening());
         // Disabled controls name their condition (no agent attached, no job, Automation off).
         tip(pause,connected?QString("Pause or resume the attached agent"):QString("No agent is attached"));
         tip(stop,!connected?QString("No agent is attached"):driving?QString("Stop the agent's plan and undo its Design changes"):log.jobActive?QString("Stop the agent's running job"):QString("The agent has no running job"));
@@ -149,7 +151,7 @@ void buildAgentDock(Shell &shell)
         pause->setChecked(log.paused); pause->setText(log.paused?"Resume":"Pause");
         const auto level=shell.property("assistConsent").toString();
         for(auto b:consentGroup->buttons()) if(b->property("level")==level && !b->isChecked()) b->setChecked(true);
-        pauseAction->setEnabled(connected); stopAction->setEnabled(connected && log.jobActive); revokeAction->setEnabled(revoke->isEnabled());
+        pauseAction->setEnabled(connected); stopAction->setEnabled(stop->isEnabled()); revokeAction->setEnabled(revoke->isEnabled());
         if(*rowsKey!=log.rowsRevision) {
         *rowsKey=log.rowsRevision; calls->clear();
         for(const auto &row:log.rows) calls->addItem(row.time.toLocalTime().toString("HH:mm:ss")+"  "+row.tool+"  "+row.arguments+"\n"+row.outcome+"  "+QString::number(row.milliseconds)+" ms");

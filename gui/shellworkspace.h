@@ -17,6 +17,7 @@ public:
     qint64 generation() const override;
     QString engineBuild() const override;
     QString error() const override;
+    QString busyReason() const override;
     std::optional<QJsonArray> commandHistory(int last) const override;
     void submit(const QString &,const QString &,std::function<void(Mcp::CommandOutcome)>) override;
     void queryState(std::function<void(QJsonObject,QString)>) override;
@@ -30,18 +31,24 @@ public:
     QString transcriptPath() const override { return {}; }
     Mcp::ViewCapture captureView(const QString &,bool) override;
     void rememberCapturedView(const QJsonObject &) override;
+    QString adoptHostApply() override;
     void awaitAvailable(Mcp::ToolContext,std::function<void(QString)>);
+    // busy() without an open dialog: the engine itself cannot take a request.
+    bool engineBusy() const;
+    // The open command or modal dialog's title, or empty.
+    QString openDialog() const;
 private:
     QPointer<Shell> shell;
     QPointer<Mcp::SessionManager> sessions;
     QPointer<Mcp::McpServer> server;
-    QString client,buildHash,output,loadError;
+    QString client,buildHash,loadError;
     qint64 failedGeneration=-1;
     qint64 completedRevision=-1;
     std::shared_ptr<bool> commandActive;
     QTimer watch;
     QElapsedTimer queryClock;
-    qsizetype stderrStart=0;
+    quint64 queryRequest=0;   // E2: the element read this workspace waits on
+    std::shared_ptr<CommandCapture> capture;
     bool running=false,querying=false,numericalQuery=false,registered=false,loading=false,cancelPending=false;
     std::function<void(Mcp::CommandOutcome)> commandDone;
     std::function<void(QJsonObject,QString)> queryDone;

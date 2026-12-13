@@ -1,0 +1,15 @@
+# Verification routes deliberately outside regression-routes.txt (review R1).
+# route-inventory.ps1 requires every --verify-<name> in gui/main.cpp to be in
+# exactly one of the matrix and this file. One line per route:
+#   <name> <kind>:<target> -- <reason and how it runs>
+# Kinds:
+#   alias-of:<route>         same parse statement and handler as a matrix route;
+#                            never counted as an independent implementation
+#   child-of:<route>[,...]   started as a child process by the named matrix routes
+#   harness:<path>           run by a separate script, with arguments the
+#                            regression runner cannot supply
+mcp-attach alias-of:agent-attach -- verifyAgentAttach with the same assertions; name kept for gui/README.md and gui/mcp/AGENTS.md invocations
+mcp-equivalence alias-of:agent-attach -- verifyAgentAttach with the same assertions; name kept for documented invocations
+layout child-of:usability,ide-port-chrome -- started at QT_SCALE_FACTOR 1, 1.5 and 2 by usability and at three scales by ide-port-chrome, which require RESULT PASS and exit 0 from each child
+package harness:packaging/windows/selftest.ps1 -- runs in the staged or installed GUI with no EVOLVERPATH; needs the package layout, so a build-tree run proves nothing
+qa-explore harness:planning/gui-qa/tools/explore.ps1 -- exploration across QT_SCALE_FACTOR values in parallel; reports findings, not a pass/fail gate

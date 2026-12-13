@@ -4,9 +4,11 @@
 #include "motion.h"
 #include "motionwidgets.h"
 #include "theme.h"
+#include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QAbstractScrollArea>
 #include <QApplication>
+#include <QComboBox>
 #include <QDialog>
 #include <QEvent>
 #include <QLabel>
@@ -16,8 +18,10 @@
 #include <QPlainTextEdit>
 #include <QScrollBar>
 #include <QSplitter>
+#include <QSlider>
 #include <QSplitterHandle>
 #include <QStyleFactory>
+#include <QTabBar>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -40,6 +44,28 @@ void fade(QWidget *w, const char *key, double to)
 bool scrolls(QWidget *w)
 {
     return qobject_cast<QAbstractItemView *>(w) || qobject_cast<QPlainTextEdit *>(w);
+}
+
+// Pointer feedback: controls a click acts on show a pointing hand while
+// enabled. A widget that chose its own cursor keeps it; text fields keep the
+// I-beam and splitter handles their resize arrows from Qt.
+const char *const CursorKey = "motionCursor";
+
+bool clickable(const QWidget *w)
+{
+    if (qobject_cast<const QAbstractButton *>(w) || qobject_cast<const QTabBar *>(w) || qobject_cast<const QSlider *>(w))
+        return true;
+    auto combo = qobject_cast<const QComboBox *>(w);
+    return combo && !combo->isEditable();
+}
+
+void pointTo(QWidget *w)
+{
+    // A shape set later by the widget's owner wins over this one.
+    const auto shape = w->cursor().shape();
+    if (!w->property(CursorKey).toBool() || (w->testAttribute(Qt::WA_SetCursor) && shape != Qt::PointingHandCursor && shape != Qt::ArrowCursor))
+        return;
+    w->setCursor(w->isEnabled() ? Qt::PointingHandCursor : Qt::ArrowCursor);
 }
 
 // Fields marked invalid inside a parent, drawn as a 3 px ring around each.
@@ -79,6 +105,11 @@ void MotionStyle::polish(QWidget *w)
     if (!w) return;
     if (fills(w) || qobject_cast<QDialog *>(w) || qobject_cast<QSplitterHandle *>(w) || qobject_cast<QSplitter *>(w))
         w->installEventFilter(this);
+    if (clickable(w) && (w->property(CursorKey).toBool() || !w->testAttribute(Qt::WA_SetCursor))) {
+        w->setProperty(CursorKey, true);
+        pointTo(w);
+        w->installEventFilter(this);
+    }
     if (scrolls(w)) {
         auto area = static_cast<QAbstractScrollArea *>(w);
         area->viewport()->installEventFilter(this);
@@ -188,6 +219,9 @@ bool MotionStyle::eventFilter(QObject *object, QEvent *event)
     auto w = qobject_cast<QWidget *>(object);
     if (!w) return QProxyStyle::eventFilter(object, event);
     switch (event->type()) {
+    case QEvent::EnabledChange:
+        pointTo(w);
+        break;
     case QEvent::Paint:
         if (fills(w)) paintFill(w);
         // A parent paints the ring of its invalid children around them.

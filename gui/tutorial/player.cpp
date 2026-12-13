@@ -1,5 +1,8 @@
+#include <QToolButton>
+#include "ide/editorworkspace.h"
 // Guided tutorials: native player, dock and overlay (see player.h).
 #include "theme.h"
+#include "../appsettings.h"
 #include "tutorial/player.h"
 #include "tutorial/placement.h"
 #include "tutorial/coach.h"
@@ -55,7 +58,7 @@ QString settingsKey(const QString &id) { return "tutorials/progress/" + id; }
 
 QJsonObject savedProgress(const QString &id)
 {
-    QSettings s("SurfaceEvolver", "evolver-gui");
+    QSettings s(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     return QJsonDocument::fromJson(s.value(settingsKey(id)).toByteArray()).object();
 }
 
@@ -497,7 +500,7 @@ bool Player::open(const QString &path, QList<Diagnostic> *diagnostics)
     resumeIndex_ = lesson.valid() ? Session::resumeIndex(lesson, savedProgress(lesson.id)) : -1;
     setFeedback(QString());
     // D-251: the coach card is the default; the dock is the optional Lesson panel.
-    presentation_ = QSettings("SurfaceEvolver", "evolver-gui").value("tutorials/presentation", "coach").toString() == "panel"
+    presentation_ = appSettings().value("tutorials/presentation", "coach").toString() == "panel"
                         ? "panel" : "coach";
     if (presentationChanged) presentationChanged(presentation_);
     cardOpen_ = true;
@@ -663,7 +666,7 @@ void Player::saveProgress()
 {
     const auto &l = session_.lesson();
     if (!l.valid() || preview_) return;   // an author preview leaves the learner's progress alone
-    QSettings s("SurfaceEvolver", "evolver-gui");
+    QSettings s(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     auto record = session_.progress();
     const auto snapshot = exerciseSnapshot();
     if (!snapshot.isEmpty()) record.insert("exercise", snapshot);
@@ -1149,11 +1152,7 @@ QWidget *Player::resolveParameterised(const QString &targetId, bool includeScrol
         auto *dock = w->findChild<QDockWidget *>("inspector");
         QWidget *root = dock ? static_cast<QWidget *>(dock) : w;
         for (auto *c : root->findChildren<QWidget *>()) {
-            if (!shown(c)) continue;
-            const QString row = c->property("inspectorRowKey").toString();
-            if ((!row.isEmpty() && row.compare("label/" + key + ":", Qt::CaseInsensitive) == 0)
-                || c->objectName() == "parameter_" + key || c->objectName() == key)
-                return c;
+            if (shown(c) && Coach::inspectorTarget(c,key)) return c;
         }
         return nullptr;
     }
@@ -1177,11 +1176,7 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
     // isVisible() also holds for a control in a covered dock tab, and a panel
     // rebuild can leave a twin for a moment: prefer one that is exposed.
     QWidget *fallback = nullptr;
-    for (auto *c : w->findChildren<QWidget *>(info->objectName)) {
-        if (!c->isVisible() || c->window() != w) continue;
-        if (!c->visibleRegion().isEmpty()) return c;
-        if (!fallback) fallback = c;
-    }
+    if (auto *c=Coach::namedTarget(w,info->objectName,true,&fallback)) return c;
     if (fallback) return fallback;
     for (auto *a : w->findChildren<QAction *>(info->objectName)) {
         if (actionOut) *actionOut = a;
@@ -1294,6 +1289,16 @@ void Player::revealTarget()
                     else { d->show(); d->raise(); }
                     break;
                 }
+        // Only an explicit Show target may open a collapsed section.
+        if (t.startsWith(QLatin1String("evolve.inspector:")))
+            if (auto *dock=host_.window->findChild<QDockWidget *>("inspector"))
+                for (auto *field:dock->findChildren<QWidget *>()) {
+                    if (!Coach::inspectorTarget(field,key)) continue;
+                    for (auto *p=field->parentWidget(); p && p!=dock; p=p->parentWidget())
+                        for (auto *toggle:p->findChildren<QToolButton *>(QString(),Qt::FindDirectChildrenOnly))
+                            if (toggle->property("inspectorSection").toBool()) toggle->setChecked(true);
+                    break;
+                }
         // The dock can rebuild its rows when raised. Scroll the current row
         // into view after that update, if the learner is still on this target.
         QTimer::singleShot(0, this, [this, t, token = session_.token()] {
@@ -1306,6 +1311,12 @@ void Player::revealTarget()
     const auto *info = findTarget(viewedTarget());
     if (!info) return;
     QWidget *c = host_.window->findChild<QWidget *>(info->objectName);
+    if (info->objectName == "ideProjectTree" || info->objectName == "ideBottom")
+        for (auto *parent = c; parent; parent = parent->parentWidget())
+            if (auto *workspace = dynamic_cast<Ide::EditorWorkspace *>(parent)) {
+                workspace->revealPanel(info->objectName);
+                break;
+            }
     // A control its panel builds only while shown: open that panel.
     if (!info->dock.isEmpty() && (!c || !c->isVisible() || c->visibleRegion().isEmpty()))
         if (auto *d = host_.window->findChild<QDockWidget *>(info->dock)) {
@@ -1381,16 +1392,7 @@ void Player::refresh()
     QRect dockRect;
     if (dock_ && dock_->isVisible() && !dock_->isFloating())
         dockRect = QRect(dock_->mapTo(host_.window, QPoint(0, 0)), dock_->size());
-    // Buttons and fields a tag should leave uncovered when it can.
-    QList<QRect> controls;
-    if (!notes.isEmpty())
-        for (auto *c : host_.window->findChildren<QWidget *>()) {
-            if (!(qobject_cast<QAbstractButton *>(c) || qobject_cast<QLineEdit *>(c) || qobject_cast<QAbstractSpinBox *>(c)
-                  || qobject_cast<QComboBox *>(c))
-                || !c->isVisible() || c->window() != host_.window || (dock_ && dock_->isAncestorOf(c)))
-                continue;
-            controls << QRect(c->mapTo(host_.window, QPoint(0, 0)), c->size());
-        }
+    const auto controls = notes.isEmpty() ? QList<QRect>() : Coach::controlRects(host_.window,dock_);
     overlay_->setTagContext(tags_->isChecked(), dockRect, controls);
     feedFloating(s);
     // A hotspot quiz takes the clicks on its target until it is answered.

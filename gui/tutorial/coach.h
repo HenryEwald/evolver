@@ -45,6 +45,10 @@ public:
     void setScene(const QList<Ring> &rings, const QList<Note> &notes, ScrimPolicy policy, double dim = 0.55);
     // Where tags may go: whether they are shown, the docked Lesson panel and
     // the buttons and fields they should leave uncovered.
+    static bool inspectorTarget(QWidget *field,const QString &key);
+    static QWidget *namedTarget(QWidget *window,const QString &name,bool mainWindowOnly,
+                                QWidget **fallback);
+    static QList<QRect> controlRects(QWidget *window,QWidget *dock=nullptr);
     void setTagContext(bool tags, const QRect &dock, const QList<QRect> &controls);
     // The milestone 2 surface the routes use: the primary target's rectangle,
     // the tag placements and the notes.

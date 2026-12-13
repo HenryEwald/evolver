@@ -73,7 +73,9 @@ Scales designScales(const FluidDesign &d, double sigma, double rho, double ambie
         return {1, value(d.units.lengthScale), gravity, false};
     return Fluid::scales(sigma, rho, ambient, gravity, d.gravity.enabled, volume);
 }
-double bodyBond(const FluidDesign &d, double rho, double ambient, double gravity, const Scales &scales,
+// tension is the liquid's emitted tension parameter: D-270 scales a direct
+// dimensionless Bond number by it, so Bo keeps its meaning for any tension.
+double bodyBond(const FluidDesign &d, double rho, double ambient, double gravity, const Scales &scales, double tension,
                 const std::function<double(const QString &)> &value, QStringList &errors)
 {
     if (d.units.system != "dimensionless" || d.gravity.bond.isEmpty())
@@ -92,7 +94,7 @@ double bodyBond(const FluidDesign &d, double rho, double ambient, double gravity
         errors.append("Bond reference density must be finite and positive");
         return NAN;
     }
-    return d.gravity.enabled ? requested * ((rho - ambient) / reference) : 0;
+    return d.gravity.enabled ? requested * ((rho - ambient) / reference) * tension : 0;
 }
 // D-259 Task 19 (plan 4.6): the roles of holes a Cut made in walls. A sealed
 // hole is display only, so its loop is dropped and the wall's constraint
@@ -255,7 +257,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(!out.errors.isEmpty())return out;
     g=unit(g);out.scales=common?*common:designScales(d,sigma,rho,rhoA,gravity,liquid->volume,value);
     if(!(out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid model scales");return out;}
-    const double initialBond=bodyBond(complete?*complete:d,rho,rhoA,gravity,out.scales,value,out.errors);
+    const double initialBond=bodyBond(complete?*complete:d,rho,rhoA,gravity,out.scales,sigma/out.scales.sigma0,value,out.errors);
     if(!out.errors.isEmpty())return out;
     const QString fluidName=name(fluid->name)+suffix,tension=identifier("tension_"+fluidName),bondName=identifier("bond_"+fluidName);
     const bool gradient=d.acceleration.model=="gradient" || d.acceleration.model=="both";
@@ -293,7 +295,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         }
         if(!(reference>0)||!std::isfinite(reference))out.errors.append("load ramp reference density must be finite and positive");
         if(!out.errors.isEmpty())return out;
-        const long double base=loadDesign.units.system=="dimensionless"&&!loadDesign.gravity.bond.isEmpty()?value(loadDesign.gravity.bond):
+        const long double base=loadDesign.units.system=="dimensionless"&&!loadDesign.gravity.bond.isEmpty()?value(loadDesign.gravity.bond)*(sigma/out.scales.sigma0):
             static_cast<long double>(reference)*gravity*out.scales.L0*out.scales.L0/out.scales.sigma0;
         out.requestedBaseBond=loadDesign.gravity.enabled?double(base):0;
         // Finite nonnegative densities cannot overflow when subtracted.
@@ -509,6 +511,22 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 auto lhs=x*x+y*y+z*z;
                 if(r.type!=SurfaceType::Sphere){auto axial=x*r.a.x+y*r.a.y+z*r.a.z;lhs=lhs-axial*axial;if(r.type==SurfaceType::Cone){auto q=axial-Poly::constant(3,r.s0);lhs=lhs-q*q*(r.k*r.k);}}
                 contact.formula=lhs.text({"x","y","z"})+"="+num(r.type==SurfaceType::Cone?0:r.R*r.R);
+                // A CONVEX curved wall evolves with gap constant 4, which keeps
+                // contact-line vertices spread on a coarse seed mesh, and reports
+                // with 1, the best gap-area approximation (doc/energies.htm).
+                if(contact.convex) {
+                    // Gap constants are in units of the liquid's tension (D-270).
+                    const double report=value(wallFeature->dims.value("gap_constant","1"))*sigma/out.scales.sigma0;
+                    const double evolve=value(wallFeature->dims.value("gap_evolve","4"))*sigma/out.scales.sigma0;
+                    if(!std::isfinite(report)||!std::isfinite(evolve)||report<0||evolve<0) {
+                        out.errors.append("gap constants must be finite and nonnegative on "+wallFeature->name);continue;
+                    }
+                    if(gapConstant&&(*gapConstant!=report||*gapEvolve!=evolve)) {
+                        out.errors.append("convex contacts must share gap_constant and gap_evolve");continue;
+                    }
+                    gapConstant=report;gapEvolve=evolve;contact.convex=report!=0;
+                    if(report!=0)out.model.settings.physicalSettings["gap_constant"]=num(evolve);
+                }
             }
             if (!c.prism && (representation == "levelset" || representation == "boundary")) {
                 if (!c.profile)

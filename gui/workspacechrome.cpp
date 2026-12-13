@@ -1,4 +1,5 @@
 #include "docktitle.h"
+#include "appsettings.h"
 #include <QApplication>
 // gui/workspacechrome.cpp
 // D-244: Evolve's panel rail and bottom drawer strip (workspacechrome.h).
@@ -50,7 +51,7 @@ const Pane *pane(const QString &name)
 namespace {
 // D-252 QoL 6: the Evolve rail panel and drawer pane the user left, across
 // switches and restarts. Verification routes neither read nor write it.
-QSettings memory() { return QSettings("SurfaceEvolver","evolver-gui"); }
+QSettings memory() { return appSettings(); }
 }
 
 WorkspaceChrome::WorkspaceChrome(Shell &s)

@@ -75,6 +75,7 @@
 #include <QRegularExpression>
 #include <QWidgetAction>
 #include "ribbonmodel.h"
+#include "../testwritepolicy.h"
 #include <QStyleFactory>
 #include <QStyleOptionToolButton>
 #include <memory>
@@ -257,7 +258,8 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
 
 EditorWorkspace::~EditorWorkspace()
 {
-    for(const auto &t:indexThreads) if(t) t->wait();
+    if(projectWorker) projectWorker->requestInterruption();
+    for(const auto &t:indexThreads) if(t) t->requestInterruption();
 }
 
 void EditorWorkspace::buildRibbon()
@@ -607,6 +609,10 @@ QWidget *EditorWorkspace::buildStatus()
 void EditorWorkspace::setProjectRoot(const QString &folder)
 {
     const auto index=projectModel->setRootPath(folder);
+    if(projectIndex.current.root!=projectModel->rootPath()) {
+        if(projectWorker) projectWorker->requestInterruption();
+        projectIndex.begin(projectModel->rootPath(),{});
+    }
     projectTree->setRootIndex(projectFilter->mapFromSource(index));
 }
 
@@ -769,6 +775,7 @@ void EditorWorkspace::setCurrent(int index) { if(index>=0 && index<docs.size()) 
 bool EditorWorkspace::saveAs(int index,const QString &path,QString *why)
 {
     if(index<0 || index>=docs.size()) return false;
+    if(TestWritePolicy::writeRefused(path,why)) return false;
     auto &d=docs[index];
     const QString text=d.editor->text();
     const QByteArray bytes=d.state.toBytes(text);
@@ -1026,13 +1033,25 @@ void EditorWorkspace::runIndex(FeEditor *editor)
     const bool large=largeFile(index);
     const quint64 revision=docs[index].state.revision;
     QPointer<FeEditor> target(editor);
-    QThread *thread=QThread::create([this,target,text,path,script,large,revision] {
+    // The QThread object lives on the GUI thread until deleteLater. Queue
+    // both deliveries on it so neither worker ever dereferences a closed tab
+    // or workspace. Deliver the binding before building the retained view.
+    QPointer<EditorWorkspace> owner(this);
+    QThread *thread=QThread::create([owner,target,text,path,script,large,revision] {
+        auto *job=QThread::currentThread();
         auto ix=std::make_shared<const FeIndex>(FeIndex::build(text,path,script,revision));
-        auto issues=std::make_shared<const QVector<LintIssue>>(lint(text,*ix));     // Task 24: same revision
-        QMetaObject::invokeMethod(this,[this,target,ix,issues] { if(target) indexReady(target,ix,issues); },Qt::QueuedConnection);
+        if(job->isInterruptionRequested()) return;
+        auto issues=std::make_shared<const QVector<LintIssue>>(lint(text,*ix));
+        QMetaObject::invokeMethod(job,[owner,target,ix,issues] {
+            if(owner && target) owner->indexReady(target,ix,issues);
+        },Qt::QueuedConnection);
+        if(job->isInterruptionRequested()) return;
         auto view=std::make_shared<const IndexView>(makeIndexView(*ix,text,large));
-        QMetaObject::invokeMethod(this,[this,target,view] { if(target) viewReady(target,view); },Qt::QueuedConnection);
+        QMetaObject::invokeMethod(job,[owner,target,view] {
+            if(owner && target) owner->viewReady(target,view);
+        },Qt::QueuedConnection);
     });
+    connect(editor,&QObject::destroyed,thread,[thread] { thread->requestInterruption(); });
     connect(thread,&QThread::finished,thread,&QObject::deleteLater);
     indexThreads.removeAll(nullptr);
     indexThreads.append(thread);
@@ -1713,15 +1732,7 @@ const QVector<EditorCommand> &editorCommands()
     };
     return list;
 }
-QStringList projectFiles(const QString &root)
-{
-    QStringList out;
-    if(root.isEmpty()) return out;
-    QDirIterator it(root,{"*.fe","*.cmd"},QDir::Files,QDirIterator::Subdirectories);
-    while(it.hasNext() && out.size()<500) out<<QFileInfo(it.next()).absoluteFilePath();
-    out.sort(Qt::CaseInsensitive);
-    return out;
-}
+
 }
 
 void EditorWorkspace::openGoTo(const QString &prefix,bool projectScope)
@@ -1734,7 +1745,8 @@ GoToSources EditorWorkspace::goToSources(bool projectScope)
 {
     GoToSources src;
     const QString root=projectModel->rootPath();
-    for(const auto &path:projectFiles(root)) {
+    const auto files=ProjectIndex::paths(root);
+    for(const auto &path:files) {
         GoToCandidate c; c.kind=QStringLiteral("file"); c.label=QFileInfo(path).fileName(); c.path=path; c.line=0;
         c.detail=QDir(root).relativeFilePath(path);
         src.files<<c;
@@ -1743,7 +1755,7 @@ GoToSources EditorWorkspace::goToSources(bool projectScope)
     QSet<QString> open;
     for(int i=0;i<docs.size();++i) {
         const QString path=docs[i].untitled?docs[i].title:docs[i].state.path;
-        open.insert(QFileInfo(path).absoluteFilePath());
+        open.insert(QFileInfo(path).absoluteFilePath().toCaseFolded());
         if(docs[i].untitled) { GoToCandidate c; c.kind=QStringLiteral("file"); c.label=c.path=docs[i].title; c.line=0; src.files<<c; }
         if(i!=current && !projectScope) continue;
         const auto ix=indexOrBuild(i);
@@ -1754,9 +1766,11 @@ GoToSources EditorWorkspace::goToSources(bool projectScope)
             src.currentPath=path; src.lineCount=docs[i].editor->lines();
         }
     }
-    if(projectScope)
-        for(auto it=projectIndex.cbegin();it!=projectIndex.cend();++it)
-            if(!open.contains(it.key())) src.symbols<<it->symbols;
+    if(projectScope && projectIndex.current.root==root)
+        for(const auto &path:files)
+            if(!open.contains(path.toCaseFolded()) && projectIndex.entries.contains(path) &&
+               ProjectIndex::stamp(path)==projectIndex.current.files.value(path))
+                src.symbols<<projectIndex.entries.value(path);
     for(const auto &c:editorCommands()) {
         GoToCandidate g; g.kind=QStringLiteral("command"); g.label=QString::fromUtf8(c.title); g.detail=QString::fromUtf8(c.key);
         g.command=QString::fromUtf8(c.id); src.commands<<g;
@@ -1773,34 +1787,45 @@ GoToSources EditorWorkspace::goToSources(bool projectScope)
 
 // Ctrl+T: an FeIndex of every .fe and .cmd under the project root, built on a
 // worker and cached by file stamp (Task 19).
+static ProjectIndex::Sources projectSources(const QString &root)
+{
+    ProjectIndex::Sources sources;
+    for(const auto &path:ProjectIndex::paths(root)) {
+        const auto stamp=ProjectIndex::stamp(path);
+        if(stamp.first.isValid()) sources.insert(path,stamp);
+    }
+    return sources;
+}
+
 void EditorWorkspace::refreshProjectIndex()
 {
-    QVector<QPair<QString,QDateTime>> missing;
-    const QStringList files=projectFiles(projectModel->rootPath());
-    for(const auto &path:files) {
-        const QDateTime stamp=QFileInfo(path).lastModified();
-        if(projectIndex.value(path).stamp!=stamp) missing.append({path,stamp});
-    }
-    for(auto it=projectIndex.begin();it!=projectIndex.end();) it=files.contains(it.key())?std::next(it):projectIndex.erase(it);
-    if(missing.isEmpty()) return;
-    ++projectPending;
-    QThread *thread=QThread::create([this,missing] {
-        QHash<QString,ProjectEntry> built;
-        for(const auto &[path,stamp]:missing) {
+    const QString root=projectModel->rootPath();
+    if(!projectIndex.begin(root,projectSources(root))) return;
+    if(projectWorker) projectWorker->requestInterruption();
+    if(!projectIndex.pending) return;
+    const auto scan=projectIndex.current;
+    QStringList missing;
+    for(const auto &path:scan.files.keys())
+        if(!projectIndex.entries.contains(path)) missing<<path;
+    auto built=std::make_shared<ProjectIndex::Results>();
+    auto thread=QThread::create([missing,built] {
+        for(const auto &path:missing) {
+            if(QThread::currentThread()->isInterruptionRequested()) break;
             QFile f(path); if(!f.open(QIODevice::ReadOnly)) continue;
-            const QString text=DocumentState::fromBytes(f.readAll(),path).text();
+            const auto bytes=f.readAll();
+            if(f.error()!=QFile::NoError || QThread::currentThread()->isInterruptionRequested()) continue;
+            const QString text=DocumentState::fromBytes(bytes,path).text();
             const auto ix=FeIndex::build(text,path,path.endsWith(".cmd",Qt::CaseInsensitive),0);
-            built.insert(path,{stamp,symbolCandidates(ix,path),{}});
+            built->insert(path,symbolCandidates(ix,path));
         }
-        QMetaObject::invokeMethod(this,[this,built] {
-            for(auto it=built.cbegin();it!=built.cend();++it) projectIndex.insert(it.key(),it.value());
-            --projectPending;
-            if(gotoBox->isVisible() && gotoBox->projectScope()) gotoBox->reload();
-        },Qt::QueuedConnection);
     });
+    projectWorker=thread;
+    connect(thread,&QThread::finished,this,[this,scan,built] {
+        if(scan.generation!=projectIndex.current.generation) return;
+        if(projectIndex.finish(scan,*built,projectSources(projectModel->rootPath())) &&
+           gotoBox->isVisible() && gotoBox->projectScope()) gotoBox->reload();
+    },Qt::QueuedConnection);
     connect(thread,&QThread::finished,thread,&QObject::deleteLater);
-    indexThreads.removeAll(nullptr);
-    indexThreads.append(thread);
     thread->start();
 }
 
@@ -1854,7 +1879,21 @@ void EditorWorkspace::openProjectSearch(bool replace)
     projectSearch->focusQuery(replace);
 }
 
-void EditorWorkspace::activate(const QString &name)
+void EditorWorkspace::revealPanel(const QString &object)
+{
+    if(object=="ideProjectTree") activate("Files",false);
+    if(object=="ideBottom") {
+        bottom->show();
+        bottom->setCurrentWidget(problems);
+        if(auto *split=qobject_cast<QSplitter *>(bottom->parentWidget())) {
+            auto sizes=split->sizes();
+            if(sizes.size()==2 && sizes.last()<100)
+                split->setSizes({qMax(120,split->height()-180),180});
+        }
+    }
+}
+
+void EditorWorkspace::activate(const QString &name,bool toggle)
 {
     QToolButton *button=activityButtons.value(name);
     if(name==u"Search") { openProjectSearch(false); return; }
@@ -1885,7 +1924,7 @@ void EditorWorkspace::activate(const QString &name)
     const QStringList panes{"Files","Outline","Bookmarks"};
     const int pane=panes.indexOf(name);
     if(pane<0 || !sideSplit) return;
-    const bool current=button && sideSplit->isVisible() && activityButtons.value(name)->property("ideCurrent").toBool();
+    const bool current=toggle && button && sideSplit->isVisible() && activityButtons.value(name)->property("ideCurrent").toBool();
     for(const QString &p:panes) if(auto b=activityButtons.value(p)) { b->setChecked(p==name); b->setProperty("ideCurrent",p==name); }
     if(current) {                               // a second click hides the side panel
         sideSplit->hide(); button->setChecked(false); button->setProperty("ideCurrent",false);
@@ -1960,6 +1999,8 @@ int EditorWorkspace::replaceInProject(const QVector<FileMatches> &matches)
         bool ok=false;
         const QByteArray bytes=replaceInBytes(in.readAll(),f.path,f.matches,&ok);
         in.close();
+        QString refusal;
+        if(TestWritePolicy::writeRefused(f.path,&refusal)) { failed<<refusal; continue; }
         QSaveFile out(f.path);
         if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) { failed<<f.path; continue; }
         done+=int(f.matches.size());
@@ -2053,6 +2094,8 @@ bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path
         const DocumentState state=DocumentState::fromBytes(in.readAll(),f); in.close();
         bool ok=false; const QString text=applyEdits(state.text(),byFile[f],&ok);
         const QByteArray bytes=state.toBytes(text);
+        QString refusal;
+        if(TestWritePolicy::writeRefused(f,&refusal)) { failed<<refusal; continue; }
         QSaveFile out(f);
         if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) failed<<f;
     }

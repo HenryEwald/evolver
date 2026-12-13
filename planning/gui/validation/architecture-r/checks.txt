@@ -1,0 +1,203 @@
+2026-12-12   Architecture review R1-R2   D-273
+Baseline 4425d6eb plus shared uncommitted work (A-F, D-264 to D-272); a G
+session edited the runner, inventory and main.cpp route table at the same
+time (see Concurrent work). No commit. Pinned Qt 6.8.3, MinGW GCC 13.1.0,
+OCCT 7.8.1 (CAD on). Engine bin/evolver-engine.exe (unchanged, sha256
+2ed5c5bb...). NVIDIA GeForce RTX 4080 SUPER, real off-desktop windows,
+-Retry 0 everywhere. Base for comparisons: build-e (E candidate, 8ac05203...,
+the binary in bin/ at the start of this session), which has no R changes.
+
+Build
+cmake -S . -B build-r -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64 -DCMAKE_MAKE_PROGRAM=C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe -DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON -DEVOLVER_BUILD_MCP=ON -DEVOLVER_WITH_OCCT=ON -DOpenCASCADE_DIR=C:/occt/7.8.1-mingw1310/cmake
+cmake --build build-r --target evolver-gui evolver-gui-unit evolver-mcp evolver-cadimport --parallel 16
+First attempt failed to link (Actions::prepare undefined) while another
+session was mid-edit in actions.cpp; the next build passed.
+Candidate hashes (sha256)
+evolver-gui.exe       bdbd02ee9519ed1f86dd8ba19ca81f19451dfc2311aefb5492d386ac11145aa8
+evolver-mcp.exe       0dfa4989737fec64a07bfc0b276db485f726c3f9f1a08bb0470748232f7a7162
+evolver-gui-unit.exe  3393220054ccf3a792f13ba0cb93fb708a2764f4f6c1a91ef5e441205e6047c1
+evolver-cadimport.exe 5b6cd6f0c3cdcd47cadddeb77c157bababbf1179cfdbff623456531a5fe011ff
+mcpDrift 895/895.
+
+R1.1 Route inventory (route-inventory.ps1, route-exceptions.txt)
+Review snapshot: 180 quoted names, 168 matrix routes, 12 unaccounted.
+Now: 180 declared = 175 matrix + 2 alias + 1 child + 2 separate harness,
+0 errors. Added to the matrix after running each: design-booleans 45/45,
+cad-body 38/38, design-modify 59/59, cad-reimport 42/42 (CAD on),
+worker-crash 7/7, startup-failure 1/1 (new runner case: missing engine),
+channel-authoring 114/120 (FIX-072, same six failures on build-e: it had
+stopped passing while outside the matrix). Exceptions: mcp-attach and
+mcp-equivalence alias agent-attach (same parse statement and handler);
+layout is a child of usability and ide-port-chrome (layout passed 13/13
+when run directly); package runs in packaging/windows/selftest.ps1;
+qa-explore runs in planning/gui-qa/tools/explore.ps1. channel-authoring
+joined the serial list (sketch tools with keyboard focus).
+tests/route-inventory-fixtures.ps1 10/10: clean tree 0 errors; missing
+callback, unparsed name, missing definition, duplicate, unknown, unlisted,
+listed twice, wrong alias and missing harness are each reported.
+
+R1.2 Runner truth (regressions.ps1)
+-Retry defaults to 0. A pass after a failure is FLAKY and does not count as
+PASS; every failed attempt stays in <route>-attempt-<n>. A route passes only
+with >= 1 PASS line, no FAIL line, and a terminal line matching the exit
+code: gui/main.cpp appends "ROUTE-EXIT <code>" when the event loop returns,
+before teardown; PowerShell harness routes end with RESULT PASS|FAIL.
+RESULT FAIL or ROUTE FAIL without a FAIL line fails. Unknown or repeated
+route names are refused before any run.
+tests/regressions-fixtures.ps1 with a stand-in GUI (tests/fake-route.c),
+24/24: pass; missing, empty and note-only checks.txt; partial (no
+terminal line); failed; RESULT FAIL alone; two terminal lines; timeout;
+crash after the last PASS (ROUTE-EXIT 0, process 0xC0000005); crash before
+it; FAIL with retry off; FLAKY with retry 1 and its kept attempt; TOTAL
+counts; unknown and repeated names refused.
+Against the pre-R binary the runner now reports every route "no terminal
+line", as intended: the old build cannot prove it finished.
+
+R1.3 Per-route user data (gui/main.cpp)
+Every --verify route (not only the 32 listed before) gets a fresh INI
+store in <route>/settings with automation/fixLedger pointing into the
+route, plus <route>/checkpoint-store, app-data/tutorials, app-data/chat,
+app-data/critical-fill and app-data/regime-map. Routes that set their own
+folders still override. Test-mode profiles are unchanged.
+user-data-snapshot.ps1 hashes HKCU\Software\SurfaceEvolver (and the
+no-organization keys), the GUI's AppData, discovery, temp and Documents
+folders and the repository fix ledger.
+- files,state,mesh,geometry at parallel 2, pre-R build-e: the user's
+  HKCU\...\evolver-gui\recentModels changed (hash 02340092 -> 702F8CDB).
+  This session's comparison run changed it; the value was not restored.
+- Same four routes, candidate: no change.
+- 13-route exit run, first candidate build: AppData\Local\evolver-gui\
+  tutorials\evolve-first-run\cube.fe was rewritten (workflow's Start the
+  tutorial). Fixed with the app-data folders above.
+- 21-route R2 batch, final candidate: no change from this run. Two chat
+  transcripts appeared in AppData\Local\SurfaceEvolver\automation\chat
+  during it; their contents name build-f/dpr1/editor-assist, the other
+  session's older binary, which lacks this change.
+Consent: the fresh store keeps production defaults; agent-overlay 83/83,
+agent-drive 25/25 and test-mode 20/20 pass with them.
+Not isolated: evolver-mcp child processes read their own (native)
+settings; the GUI's agent discovery file stays in %LOCALAPPDATA%
+(removed at exit; no residue seen in any snapshot).
+
+R1 exit shapes, first candidate build (build-r/r1-exit-203824, parallel 3)
+shell 25/25, workflow 68/68, layout 13/13, files 105/105, test-mode 20/20,
+crash-capture 5/5, worker-crash 7/7, startup-failure 1/1, design-booleans
+45/45, cad-body 38/38, design-modify 59/59, cad-reimport 42/42 PASS;
+channel-authoring FAIL 114/120 (FIX-072). Every PASS ended ROUTE-EXIT 0.
+
+R2.1 FIX-024 (workspace-navigation exit 0xC0000602)
+Three historical first attempts (build-cad sweepfix5, t22-fix4, t22-fix5)
+all stopped after check 43, "the bar names the live model". The next code
+presses keys on QApplication::focusWidget(). Proof program (scratch, Qt
+6.8.3 MinGW): QTest::keyClick(QApplication::focusWidget(),Qt::Key_Right)
+with no focus widget exits -1073740286 = 0xC0000602 and prints
+ASSERT: "widget" in file qtestkeyboard.h, line 194. Qt's qAbort uses
+RaiseFailFastException on MinGW; a GUI-subsystem process sends the qFatal
+text to the debugger, so stderr.txt stayed empty. The off-desktop window
+loses Qt activation whenever another window takes the foreground.
+Not the Inspector fix and not a Shell teardown fault.
+Fix: WorkspaceEvidence::keyOnFocus (verify_workspacecommon.h) restores the
+focus fixture main.cpp sets up and counts each restore. New deterministic
+check deactivates the window, presses a key and requires focus back on the
+bar. workspace-visual uses the same helper. Others still calling
+QTest::keyClick(QApplication::focusWidget()) directly: verify_qapairwise
+(1), verify_tutorialauthor (2), verify_tutorialcoach (1; being edited by
+another session).
+Candidate: design-workspace 128/128 then workspace-navigation 181/181
+(new check passes; "focus fixture restored 0 times"), workspace-visual
+231/231.
+Stress target, no retry (build-r/stress, log build-r/r2-stress.txt):
+- 20 consecutive fresh workspace-navigation runs: 20 PASS 181/181.
+- 10 mixed-order runs, alternating design-workspace > workspace-navigation
+  and workspace-visual > design-workspace > workspace-navigation: every
+  navigation and design-workspace run passed. workspace-visual failed once
+  (mixed 4, 230/231: "[child 2] keyboard focus is drawn on every chrome
+  control", a focus-drawing check in its scale-2 child; the baseline in the
+  visual-overhaul evidence had keyboard-focus failures too) and passed 4.
+- No process crash in 30 navigation runs. The focus fixture was restored 0
+  times in all 30, so no run lost activation by itself: the stress series
+  shows the route is stable, while the crash path is covered by the
+  deterministic check and the proof program, not by the stress runs.
+
+R2.2 Historical red routes, candidate vs base, first attempts
+Candidate batch build-r/r2-first-205520 (21 routes, parallel 3, 2350 s):
+16 PASS, 5 FAIL. Base batch build-r/r2-base-213528 on build-e.
+- mesh 101/101 (was 100/101 on both builds: D-269's automatic dump moved
+  the revision inside the read-only query check; same quiet-boundary wait
+  as the E state fix). state 37/37, geometry 29/29.
+- selection 90/90 (FIX-003 not reproduced). ide-binding-latency PASS, idle
+  windows "none" (FIX-007 not reproduced). ide-session 59/59.
+- agent-drive 25/25 with the hook check: injected 0, hardware 0 (FIX-029).
+  agent-overlay 83/83 with its old cursor comparison.
+- workspace-navigation 181/181, workspace-visual 231/231, design-workspace
+  128/128, visual-fixes 511/511.
+- motion 44/47: rail edge travel and mid-transition retarget fail on both
+  builds; the long-command busy line (3 ms) failed on the candidate only.
+  It failed on both builds in the visual-overhaul evidence: timing budget,
+  not a regression.
+- visual-styles 199/234 on both builds: two missing DPR 1.5 Design ribbon
+  references, 30 Undo button spacing checks, and three show_expr and
+  98304-facet display checks. Identical lists.
+- design-layout 163/170 on both builds: identical seven failures (ribbon
+  collapse at 1366 and 1600, Browser bounds, scale 1.5 and 2 children).
+- files 104/105 in the parallel batch (FIX-071); 105/105 three times alone.
+- qa-pairwise: killed at the 30-minute timeout after 196 of 262 cases;
+  39 failed, mostly "engine restart failed" (FIX-070). Five-case subset
+  identical on base and candidate.
+- channel-authoring: identical six failures on both builds (FIX-072).
+- critical-fill (FIX-051, sweep row 23) and sweep row 14 were not rerun:
+  row 23 needs an attended foreground run; row 14 is an engine message on
+  a form, low impact. Dispositions unchanged.
+
+R2.3 Release receipt (release-receipt.ps1)
+Records commit, tracked-diff and untracked-file hashes, executable and
+helper hashes and whether bin/ matches, build tree, generator, compiler,
+Qt, CAD mode and flags, graphics adapters and drivers, display scale,
+settings seed, fixture hash, matrix hash and inventory total, first-attempt
+summaries with every non-PASS line, named exceptions, and that install,
+upgrade and uninstall are outside it. D-140 accepted the install pre-check
+for phase 23 only; installer lifecycle still needs selftest.ps1 on a
+staged package on a machine without the per-user install.
+The runs above used candidate bdbd02ee. The G session then changed the
+runner, inventory and main.cpp route table, so a final candidate was
+built after the tree had been quiet for 15 minutes (see Final candidate).
+
+Final candidate (build-r rebuilt 22:39 from the quiet tree, after G)
+evolver-gui.exe       91706774c4656bfb0cac8e00482ec62e014c7e4483e25573118273f7a36c07b7
+evolver-gui-unit.exe  a8055408b2aeac9ead4fdde7c793ab173339f968a98e32674c8a16996b3a57f8
+evolver-mcp.exe       0dfa4989... and evolver-cadimport.exe 5b6cd6f0... (unchanged)
+route-inventory 0 errors; inventory fixtures 16/16 and runner fixtures
+23/23 (both as extended by G); mcpDrift 895/895.
+First-attempt batch build-r/final-224043, 25 routes, -Retry 0, parallel 3,
+603 s: 25 PASS, 0 FAIL, 0 FLAKY. shell 25, workflow 68, layout 13, files
+105, test-mode 20, crash-capture 5, worker-crash 7, startup-failure 1,
+mesh 101, state 37, geometry 29, ide-session 59, ide-binding-latency 1,
+agent-attach 73, design-booleans 45, cad-body 38, design-modify 59,
+cad-reimport 42, selection 90, agent-overlay 83, agent-drive 25,
+design-workspace 128, workspace-navigation 181, workspace-visual 231,
+visual-fixes 511. User-data snapshot before and after: no change.
+Copied to bin/ and verified with cmp: evolver-gui.exe, evolver-mcp.exe,
+evolver-gui-unit.exe, evolver-cadimport.exe. bin/evolver-engine.exe
+matches build-native. bin/evolver-gui.exe --verify-geometry: 29 PASS,
+ROUTE-EXIT 0. Installer package hashes are now stale.
+Receipt: receipt.txt here, with final-summary.txt (sha256 536d3c84...).
+It names as exceptions the routes not rerun on this binary, the full
+matrix and the installer lifecycle.
+
+Concurrent work
+An F session (F1-F4) edited actions, shell, Design, tutorial and Assist
+sources during the first builds. A G session (G1-G3) then moved standard
+route dispatch into gui/verificationroutes.inc, extended route-inventory,
+regressions.ps1, both fixture scripts and release-receipt.ps1, rewrote
+STATUS.md as a pointer (archive STATUS-2026-12-12.md) and set the next card
+to R2 candidate validation. This session stopped editing those files when
+it saw the change. Its main.cpp edits (routeEvidence, ROUTE-EXIT,
+app-data folders, fix ledger) were present after the G edit.
+
+Not done
+No package or selftest run. No full 175-route matrix; motion,
+visual-styles, design-layout, qa-pairwise and channel-authoring were
+compared with the base on candidate bdbd02ee, not rerun on the final one. agent-overlay,
+qa-pairwise and the tutorial verifiers keep their old patterns (listed
+above). The recentModels value this session's base run changed was not
+restored.

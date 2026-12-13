@@ -10,6 +10,7 @@
 #include "shell.h"
 #include "actions.h"
 #include <QCoreApplication>
+#include <QCheckBox>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -28,6 +29,7 @@
 #include <QRegularExpression>
 #include <QTextStream>
 #include <QWindow>
+#include <QUuid>
 #include <QtTest/QTest>
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -182,6 +184,38 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     note("checkpoint dump "+QDir::toNativeSeparators(evolved.dumpPath));
     note("checkpoint sha256 "+evolved.dumpSha256);
     check(evolved.label=="evolved and refined","the checkpoint carries its label");
+    // E3: listing an unchanged store reuses what it read; a changed file is
+    // read and hashed again, so a damaged dump is never shown as valid.
+    {
+        const auto reads=shell.checkpointReads;
+        QElapsedTimer listing; listing.start();
+        const auto fresh=Shell::readCheckpoint(evolved.manifestPath);
+        const auto freshNs=listing.nsecsElapsed(); listing.restart();
+        const auto again=shell.listCheckpoints();
+        note("E3 one checkpoint: fresh read and hash "+QString::number(freshNs/1000)+" us, cached listing "+
+             QString::number(listing.nsecsElapsed()/1000)+" us (dump "+QString::number(evolved.dumpBytes)+" bytes)");
+        check(fresh.valid && shell.checkpointReads==reads && again.size()==1 && again.first().valid &&
+              again.first().dumpSha256==evolved.dumpSha256,
+              "listing the unchanged store again reads and hashes no checkpoint");
+        QString copyManifest,copyDump;
+        const bool copied=copyCheckpoint(evolved,shell.checkpointDirectory(),"e3-cache-copy",&copyManifest,&copyDump);
+        auto withCopy=shell.listCheckpoints();
+        auto copyEntry=[&](const QList<Shell::Checkpoint> &entries) {
+            for(const auto &entry:entries) if(QFileInfo(entry.manifestPath)==QFileInfo(copyManifest)) return entry;
+            return Shell::Checkpoint();
+        };
+        const auto afterCopy=shell.checkpointReads;
+        check(copied && withCopy.size()==2 && copyEntry(withCopy).valid && afterCopy==reads+1,
+              "a new checkpoint in the store is read once, the unchanged one is reused");
+        QTest::qWait(20);
+        check(flipByte(copyDump,QFileInfo(copyDump).size()/2),"one byte of the copy's dump is changed");
+        withCopy=shell.listCheckpoints();
+        check(!copyEntry(withCopy).valid && copyEntry(withCopy).problem.contains("SHA-256") &&
+              shell.checkpointReads==afterCopy+1,
+              "the changed dump is read again and rejected ("+copyEntry(withCopy).problem+")");
+        QFile::remove(copyManifest); QFile::remove(copyDump);
+        check(shell.listCheckpoints().size()==1,"the copy is removed from the store");
+    }
     check(Shell::fileKind(evolved.dumpPath)==Shell::FileKind::Snapshot,
           "the checkpoint's data file identifies itself as an engine dump");
     check(evolved.energy==evolvedEnergy,
@@ -324,10 +358,56 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
         for(int i=0;i<listWidget->count();++i)
             if(listWidget->item(i)->text().contains("REJECTED")) showsRejection=true;
     check(showsRejection,"the panel lists the damaged checkpoint as REJECTED with its reason");
-    check(QFile::remove(manifest) && QFile::remove(dump),
-          "the damaged checkpoint is removed from the live store again");
-    shell.checkpointListKey.clear();
-    shell.renderCheckpoints();
+    check(shell.deleteCheckpoint(manifest,&problem) && QFileInfo::exists(dump),
+          "deleting a rejected manifest preserves the unverified dump");
+    QFile::remove(dump);
+
+    const auto sentinel=QDir(damaged).absoluteFilePath("sentinel.dmp");
+    const auto unsafe=QDir(store).absoluteFilePath("auto-outside.evc");
+    auto forged=evolved.document;
+    auto target=forged.value("dump").toObject();
+    target.insert("file",sentinel);
+    forged.insert("dump",target);
+    forged.insert("automatic",true);
+    QFile out(unsafe);
+    check(QFile::copy(evolved.dumpPath,sentinel) && out.open(QIODevice::WriteOnly) &&
+          out.write(QJsonDocument(forged).toJson())>0,"external sentinel fixture created");
+    out.close();
+    shell.rotateAutosaves();
+    check(!shell.deleteCheckpoint(unsafe,&problem) && Shell::readCheckpoint(unsafe).valid,
+          "even a valid hash cannot authorize removal outside the store");
+    QFile::remove(unsafe);
+    const auto duplicate=QDir(store).filePath("duplicate.evc");
+    check(QFile::copy(evolved.manifestPath,duplicate) &&
+          !shell.deleteCheckpoint(evolved.manifestPath,&problem) &&
+          !shell.deleteCheckpoint(duplicate,&problem) &&
+          Shell::readCheckpoint(evolved.manifestPath).valid,
+          "both sides of a shared reference are protected");
+    QFile::remove(duplicate);
+#ifdef Q_OS_WIN
+    auto alias=QDir(store).filePath("alias.dmp");
+    check(CreateHardLinkW(reinterpret_cast<LPCWSTR>(alias.utf16()),
+                          reinterpret_cast<LPCWSTR>(evolved.dumpPath.utf16()),nullptr) &&
+          !shell.deleteCheckpoint(evolved.manifestPath,&problem) &&
+          Shell::readCheckpoint(evolved.manifestPath).valid,
+          "a second physical name prevents deletion");
+    QFile::remove(alias);
+    auto held=CreateFileW(reinterpret_cast<LPCWSTR>(evolved.manifestPath.utf16()),
+        GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
+    check(held!=INVALID_HANDLE_VALUE && !shell.deleteCheckpoint(evolved.manifestPath,&problem) &&
+          problem.contains(evolved.manifestPath) && QFileInfo::exists(evolved.dumpPath),
+          "a locked manifest reports its path and leaves the dump intact");
+    if(held!=INVALID_HANDLE_VALUE) CloseHandle(held);
+    check(copyCheckpoint(evolved,store,"cp-locked-dump",&manifest,&dump),
+          "partial failure fixture created");
+    held=CreateFileW(reinterpret_cast<LPCWSTR>(dump.utf16()),GENERIC_READ,
+        FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
+    check(held!=INVALID_HANDLE_VALUE && !shell.deleteCheckpoint(manifest,&problem) &&
+          problem.contains(dump) && QFileInfo::exists(dump),
+          "partial deletion identifies the locked dump that remains");
+    if(held!=INVALID_HANDLE_VALUE) CloseHandle(held);
+    QFile::remove(dump);
+#endif
 
     // ---- 5. external side effects are never claimed to be reversed --------
     const auto sideEffect=QDir(directory).filePath("side-effect.dmp");
@@ -377,7 +457,9 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
           "the random stream is NOT put back by a restore, exactly as the panel says");
 
     // ---- 6. bounded autosave ----------------------------------------------
-    shell.autosaveEnabled=false;
+    auto automatic=shell.checkpointDock->findChild<QCheckBox *>("checkpointAutosaveEnabled");
+    if(!automatic) { check(false,"autosave control exists"); return 1; }
+    automatic->setChecked(false);
     const int before=QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size();
     check(shell.runAction("evolve.go",{{"count","1"}},"Checkpoints gate") && ready(),
           "the model changes with autosave off");
@@ -385,11 +467,9 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     check(QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size()==before,
           "autosave off writes nothing at all");
 
-    shell.autosaveEnabled=true;
+    automatic->setChecked(true);
     shell.autosaveIntervalSeconds=1;
     shell.autosaveKeep=2;
-    shell.autosaveLast=QDateTime();
-    shell.autosaveRevision=0;
     for(int i=0;i<5;++i) {
         shell.runAction("evolve.go",{{"count","1"}},"Checkpoints gate");
         ready();
@@ -420,7 +500,30 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     check(QDir(store).entryList(QStringList{"*.dmp"},QDir::Files).size()==
               shell.listCheckpoints().size(),
           "each dump in the store belongs to exactly one manifest");
-    shell.autosaveEnabled=false;
+    const auto high=shell.autosave.revision;
+    const auto firstEngine=shell.checkpointEngineId;
+    const auto cube=QFileInfo("fe/cube.fe").absoluteFilePath();
+    auto verifyNextModel=[&](const QString &name) {
+        const auto prior=shell.lastCheckpointManifest;
+        note(name+" initial revision "+QString::number(engine().stateRevision)+
+             " baseline "+QString::number(shell.autosave.revision));
+        QTest::qWait(1300);
+        check(shell.lastCheckpointManifest==prior,name+" idle boundary writes nothing");
+        check(shell.runAction("evolve.go",{{"count","1"}},"Checkpoints gate") && ready() &&
+              engine().stateRevision<high,name+" advances below the previous save mark");
+        QTest::qWait(1400);
+        const bool finished=settled();
+        const auto saved=Shell::readCheckpoint(shell.lastCheckpointManifest);
+        check(finished && saved.valid && saved.automatic && saved.manifestPath!=prior &&
+              saved.generation==engine().stateGeneration &&
+              saved.document.value("engine_id")==shell.checkpointEngineId,
+              name+" saves at the configured interval");
+        QTest::qWait(1300);
+        check(shell.lastCheckpointManifest==saved.manifestPath,name+" dump causes no feedback");
+    };
+    check(shell.openModel(cube) && ready(),"reload after a high autosave revision");
+    verifyNextModel("reload");
+    automatic->setChecked(false);
 
     // ---- 7. the checkpoint is a real datafile to the plain CLI ------------
     const auto cli=QFileInfo(engine().executablePath()).dir().filePath("evolver.exe");
@@ -473,6 +576,24 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     for(const auto &entry : shell.listCheckpoints())
         if(entry.label=="before the crash") beforeCrash=entry;
     check(beforeCrash.valid,"that checkpoint validates");
+    // Keep another real owner live through the interruption, with a newer
+    // checkpoint of the same model. Its shutdown must touch only its record.
+    auto peer=std::make_unique<Shell>();
+    peer->checkpointRoot=store;
+    peer->move(-4000,-4000);
+    peer->show();
+    auto other=new Engine(peer.get());
+    peer->attachEngine(other);
+    peer->noteModelLoaded(cube,-1,true);
+    other->launch(engine().executablePath(),cube,QDir::currentPath());
+    check(wait([&] { return other->ready && other->haveState && peer->recoveryScanned; }) &&
+          !peer->recoveryPending,"another live owner receives no crash prompt");
+    check(peer->beginCheckpoint("another window",false,&problem) &&
+          wait([&] { return !peer->checkpointPending; }) &&
+          Shell::readCheckpoint(peer->lastCheckpointManifest).valid,
+          "second window checkpoints into the same store");
+    const auto peerFile=QDir(store).filePath("recovery-"+peer->sessionId+".json");
+    check(QFileInfo::exists(peerFile),"second window owns its own record");
     check(shell.runAction("evolve.go",{{"count","5"}},"Checkpoints gate") && ready(),
           "the surface moves on from it");
     check(energy()!=beforeCrash.energy,"the live surface is no longer the checkpointed one");
@@ -494,10 +615,18 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
           "the offer says plainly that nothing has been restored");
     check(shell.recoveryNote.contains("does not undo anything this session wrote"),
           "and that restarting does not undo what the session wrote");
+    check(shell.recoveryRecord.value("newest_valid_checkpoint")==beforeCrash.manifestPath &&
+          shell.recoveryNote.contains(beforeCrash.label) &&
+          shell.recoveryNote.contains(beforeCrash.createdUtc),
+          "crash choice identifies its own checkpoint despite another window's newer save");
+    peer->close();
+    check(wait([&] { return !peer->isVisible(); }),"peer completes an ordinary clean exit");
+    peer.reset();
+    check(!QFileInfo::exists(peerFile),"clean close retires only the peer record");
     auto recoveryBox=shell.checkpointDock->findChild<QWidget *>("checkpointRecovery");
     check(recoveryBox && recoveryBox->isVisible(),
           "the recovery choices are visible in the panel");
-    const auto recoveryFile=QDir(store).filePath("recovery.json");
+    const auto recoveryFile=QDir(store).filePath("recovery-"+shell.sessionId+".json");
     {
         QFile file(recoveryFile);
         check(file.open(QIODevice::ReadOnly),"the recovery record is on disk");
@@ -523,6 +652,17 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     note("post-crash restore relative difference "+shell.restoreReport.relative);
     check(energy()==shell.restoreReport.energyAfter,
           "the recovered session's published energy is the reported one");
+    check(firstEngine!=shell.checkpointEngineId,"replacement engine has a fresh identity");
+    automatic->setChecked(true);
+    verifyNextModel("recovered model");
+    const auto restarted=shell.checkpointEngineId;
+    shell.relaunchRequested(engine().options,cube);
+    check(ready() && shell.checkpointEngineId!=restarted &&
+          engine().stateGeneration==evolved.generation,
+          "a new engine reuses the original generation with autosave enabled");
+    verifyNextModel("replacement engine");
+    automatic->setChecked(false);
+
     check(shell.dispatch("print 98760","Checkpoints gate") &&
           wait([&] { return shell.engine->ready &&
                             shell.engine->stdoutBytes.contains("98760"); }),
@@ -542,7 +682,7 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
         record.insert("model_path",shell.loadedModelPath);
         record.insert("origin_model",shell.loadedModelPath);
         record.insert("newest_valid_checkpoint",beforeCrash.manifestPath);
-        QFile file(recoveryFile);
+        QFile file(QDir(store).filePath("recovery.json"));
         file.open(QIODevice::WriteOnly|QIODevice::Truncate);
         file.write(QJsonDocument(record).toJson());
         file.close();
@@ -553,12 +693,37 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
           "an unclean record from another session is recognised on a scan");
     check(shell.recoveryNote.contains("did not close normally"),
           "and it is described as a session that did not finish");
-    shell.recoveryPending=false;
+    check(shell.recoveryRecord.value("newest_valid_checkpoint").toString().isEmpty(),
+          "legacy recovery cannot suggest another session's checkpoint");
+    shell.resolveRecovery();
     shell.writeRecoveryRecord(true);
     shell.recoveryScanned=false;
     shell.scanForRecovery();
     check(!shell.recoveryPending,
           "a record marked clean is not offered as a crash on the next scan");
+
+    QStringList stale;
+    for(int i=0;i<2;++i) {
+        auto record=shell.currentRecovery();
+        const auto id=QUuid::createUuid().toString(QUuid::WithoutBraces);
+        record.insert("session",id);
+        stale<<QDir(store).filePath("recovery-"+id+".json");
+        QFile file(stale.last());
+        check(file.open(QIODevice::WriteOnly) && file.write(QJsonDocument(record).toJson())>0,
+              "interrupted owner record staged");
+    }
+    shell.recoveryScanned=false;
+    shell.scanForRecovery();
+    check(shell.recoveryPending && shell.recoveryRecord.value("newest_valid_checkpoint")
+          .toString().isEmpty(),"missing owner dump gives only manual choices");
+    shell.writeRecoveryRecord(false);
+    check(QFileInfo::exists(stale.first()) && QFileInfo::exists(stale.last()),
+          "another interruption would preserve both unresolved records");
+    shell.resolveRecovery();
+    check(shell.recoveryPending,"the other interrupted session is offered next");
+    shell.resolveRecovery();
+    check(!shell.recoveryPending && !QFileInfo::exists(stale.first()) &&
+          !QFileInfo::exists(stale.last()),"dismissed recoveries do not return");
 
     log << "engine generation " << shell.engine->stateGeneration << " revision "
         << shell.engine->stateRevision << '\n';

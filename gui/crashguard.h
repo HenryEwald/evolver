@@ -9,6 +9,9 @@ public:
     ~McpCrashGuard() override;
     void observe(const QString &tool,const QJsonObject &arguments,const QString &outcome);
     static void verifyCrash();
+    // --verify-hang-capture: blocks the calling (GUI) thread past the
+    // watchdog's 10 s limit, then returns.
+    static void verifyHang();
 
 private:
     struct State;

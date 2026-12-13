@@ -18,6 +18,7 @@
 //      and the first document keeps its text. The fresh copy passes and the
 //      lesson finishes. The bundled fixture is unchanged.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
 #include "tutorial/exerciseview.h"
 #include "tutorial/lesson.h"
@@ -96,7 +97,7 @@ int verifyTutorialExercise(Shell &shell, Engine &engine, const QString &director
     const Tutorial::PresentationScope presentation("panel");
     QDir(player->practiceRoot).removeRecursively();
     shell.editorWorkspace->askYesNo = [](const QString &) { return true; };
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     const QString fixture = QDir::current().absoluteFilePath("gui/tutorials/fixtures/cube-exercise.fe");
     QByteArray fixtureBytes;
     {

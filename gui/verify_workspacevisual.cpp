@@ -193,6 +193,9 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
     const QString cube = QFileInfo(shell.loadedModelPath).fileName();
     check(cube == "cube.fe", at + ": the live model is cube.fe");
 
+    // As in workspace-navigation, exercise the optional Window > Panel rail
+    // in its enabled state. The default layout may leave it hidden.
+    chrome->setRailEnabled(true);
     // ---- Permanent targets at each scheme and size ----------------------
     const QStringList schemes{"System", "Dark", "Light"};
     for (const int schemeIndex : {1, 2}) {
@@ -510,9 +513,9 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
         auto console = chrome->selector("console"), history = chrome->selector("history");
         console->setFocus(Qt::TabFocusReason);
         QTest::qWait(30);
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Right);
+        WorkspaceEvidence::keyOnFocus(shell, Qt::Key_Right);  // FIX-024: never a null widget
         const bool moved = QApplication::focusWidget() == history;
-        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        WorkspaceEvidence::keyOnFocus(shell, Qt::Key_Return);
         QTest::qWait(150);
         check(moved && dockNamed("history")->isVisible() && dockNamed("console")->isHidden(),
               "Right moves from Console to History and Enter opens History");
@@ -525,7 +528,7 @@ int verifyWorkspaceVisual(Shell &shell, Engine &engine, const QString &directory
         bar(2)->setFocus(Qt::TabFocusReason);
         bool onTasks = false;
         for (int i = 0; i < 60 && !onTasks; ++i) {
-            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+            WorkspaceEvidence::keyOnFocus(shell, Qt::Key_Tab);
             onTasks = QApplication::focusWidget() == tabs;
         }
         Announce::clear();

@@ -12,6 +12,8 @@ import site
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 # -I excludes the user's SDK directory. Admit that directory only, without
 # processing .pth files or adding this checkout to the import path (R-13).
@@ -45,6 +47,19 @@ RAW = ROOT / 'build-mcp-gui/mcp-conformance'
 def require(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+def error_data(result):
+    """Error results carry their JSON object as a text item after the summary."""
+    for content in result.content[1:]:
+        if content.type == 'text':
+            try:
+                value = json.loads(content.text)
+            except ValueError:
+                continue
+            if isinstance(value, dict):
+                return value
+    return None
 
 
 def cli_energy(cli, model, commands='g 10\nr\ng 10\n'):
@@ -120,7 +135,10 @@ async def check(args, project):
                 async def call(name, arguments, error=False):
                     result = await session.call_tool(name, arguments)
                     require(result.isError == error, f'{name}: {result.model_dump()}')
-                    require(result.structuredContent is not None, f'{name}: missing structuredContent')
+                    if error:
+                        require(result.structuredContent is None and error_data(result) is not None, f'{name}: error details belong in a JSON text item')
+                    else:
+                        require(result.structuredContent is not None, f'{name}: missing structuredContent')
                     for content in result.content:
                         if content.type == 'text':
                             require(len(content.text.splitlines()) <= 3, f'{name}: summary over three lines')
@@ -134,7 +152,10 @@ async def check(args, project):
                 sid = opened.structuredContent['session']
                 require(opened.structuredContent['capabilities']['external_processes'] is False, 'Engine not sandboxed')
                 for command in ('g 10', 'r', 'g 10'):
-                    await call('engine_command', {'session': sid, 'command': command})
+                    command_result = await call('engine_command', {'session': sid, 'command': command})
+                    capture = command_result.structuredContent['capture']
+                    require(capture['attribution'] == 'best_effort' and capture['completed']
+                            and int(capture['execution']) > 0, 'Missing command capture metadata')
                 state = await call('state_get', {'session': sid, 'precision': 'full'})
                 observed = state.structuredContent['energy']
                 require(isinstance(observed, str), 'Full engine energy is not a decimal string')
@@ -179,8 +200,22 @@ async def check(args, project):
                 await asyncio.sleep(0.1)
                 await call('engine_cancel', {'session': sid})
                 cancelled = await asyncio.wait_for(running, timeout=10)
-                require(cancelled.isError and cancelled.structuredContent.get('outcome') == 'cancelled', f'Cancellation outcome: {cancelled.model_dump()}')
-                await call('engine_command', {'session': sid, 'command': 'print 123'})
+                require(cancelled.isError and (error_data(cancelled) or {}).get('outcome') == 'cancelled', f'Cancellation outcome: {cancelled.model_dump()}')
+                prompt = await call('engine_command', {'session': sid, 'command': 's', 'timeout_s': 0.4}, error=True)
+                require(error_data(prompt)['outcome'] == 'timeout', 'Prompt did not time out')
+                resumed = await call('engine_command', {'session': sid, 'command': 'print 123'})
+                require('123' in resumed.structuredContent['stdout_tail'] and
+                        not resumed.structuredContent['stderr_tail'], 'Stale prompt output')
+                flood = 'for (inx := 1; inx <= 2200; inx += 1) errprintf "' + 'x' * 1024 + '\\n"'
+                large = await call('engine_command', {'session': sid, 'command': flood})
+                require(large.structuredContent['capture']['stderr_truncated'], 'Missing stderr clipping flag')
+                for marker in ('late-first', 'late-second'):
+                    late = await call('engine_command', {'session': sid, 'command': f'errprintf "{marker}\\n"'})
+                    require(marker in late.structuredContent['stderr_tail'], 'Short diagnostic lost after raw cap')
+                require('late-first' not in late.structuredContent['stderr_tail'], 'Previous capture reused')
+                transcript = Path(url2pathname(urlsplit(late.structuredContent['transcript']).path))
+                require(transcript.stat().st_size > 2 * 1024 * 1024 and
+                        b'late-second' in transcript.read_bytes()[-4096:], 'Transcript lost late stderr')
                 print('PASS 4 cancellation: g 100000 cancelled; subsequent command works', flush=True)
 
                 try:
@@ -193,7 +228,7 @@ async def check(args, project):
                     foreign = Path(outside) / 'cube.fe'
                     foreign.write_bytes((ROOT / 'fe/cube.fe').read_bytes())
                     denied = await call('session_open', {'model': str(foreign)}, error=True)
-                    require('outside allowed roots' in str(denied.structuredContent), 'Outside-root refusal reason')
+                    require('outside allowed roots' in str(error_data(denied)), 'Outside-root refusal reason')
                 await asyncio.to_thread(bad_utf8, server, engine, project, env)
                 print('PASS 5 errors: unknown tool, bad arguments, outside root and invalid UTF-8 refused', flush=True)
 
@@ -205,9 +240,22 @@ async def check(args, project):
                 print(f'PASS 6 registry: {len(actions.structuredContent["actions"])} rows; parameterless quoted refine works', flush=True)
 
                 denied = await call('engine_command', {'session': sid, 'command': 'system "echo hi"'}, error=True)
-                require('--sandbox' in str(denied.structuredContent), 'Missing sandbox engine diagnostic')
+                require('--sandbox' in str(error_data(denied)), 'Missing sandbox engine diagnostic')
                 await call('engine_command', {'session': sid, 'command': 'print 456'})
+                offset = transcript.stat().st_size
+                draining = asyncio.create_task(session.call_tool('engine_command', {'session': sid, 'command': 'print 457'}))
+                with transcript.open('rb') as log:
+                    for _ in range(200):
+                        log.seek(offset)
+                        if b'completed: ok' in log.read():
+                            break
+                        await asyncio.sleep(0.005)
+                    else:
+                        raise AssertionError('No engine completion in transcript')
                 await call('session_close', {'session': sid})
+                closed = await asyncio.wait_for(draining, timeout=5)
+                require(closed.isError and (error_data(closed) or {}).get('outcome') == 'cancelled',
+                        'Close during drain returned stale success')
                 remaining = await call('session_list', {})
                 require(remaining.structuredContent['sessions'] == [], 'Closed session retained')
                 print('PASS 7 sandbox: engine refuses system; recovery and session close work', flush=True)

@@ -378,5 +378,7 @@ UNIT_SUITE(fluidCentroidResults)
     u.check(obstacleCsv.contains("half-thickness 1 mm")&&obstacleCsv.contains("about 1200")&&obstacleCsv.contains("overlap corrections"),"obstacle ignored note converts thickness and volume to active units");
     Units dimensionless;
     dimensionless.system="dimensionless";
-    u.check(toCsv(results,dimensionless).contains("\"1^3\""),"dimensionless complement/obstacle rows use effective units");
+    const auto dimensionlessCsv=toCsv(results,dimensionless);
+    u.check(!dimensionlessCsv.contains("\"mm")&&!dimensionlessCsv.contains("1^")&&dimensionlessCsv.contains("\"1\""),
+            "dimensionless complement/obstacle rows use effective units, with volume unit 1");
 }

@@ -1,5 +1,7 @@
 #pragma once
 #include <QObject>
+#include <memory>
+#include "commandcapture.h"
 #include <QProcess>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -15,6 +17,7 @@ extern "C" {
 }
 class Engine : public QObject
 {
+    friend struct EngineFrameTest;
 public:
     struct Diagnostic {
         QString severity,code,text,sourceFile,sourceKind;
@@ -35,7 +38,11 @@ public:
     // this list and a restart applies it, so a session that was run with `-x`
     // or a different thread count is reproduced rather than described.
     QStringList options{"-p1"};
-    bool submit(const QString &text);
+    bool submit(const QString &text,const std::function<void()> &accepted={});
+    quint64 requestId() const { return request; }
+    quint64 executionId() const { return execution; }
+    quint64 promptId() const { return prompt; }
+    QString launchModel;
     bool cancel();
     bool forceTerminate();
     // An owned disposable process has its own five-second lifecycle deadline;
@@ -68,6 +75,14 @@ public:
     quint64 bindingPages=0;
     QJsonObject elementPage;
     quint64 elementPageGeneration=0,elementPageRevision=0,elementPages=0;
+    // Architecture E2: the request whose reply set elementPage. A consumer
+    // keeps requestId() after its queryElements and takes only its own page.
+    quint64 elementPageRequest=0;
+    // The request answered by the last applied snapshot (0 when unsolicited).
+    quint64 stateRequest=0;
+    // A consumer that stopped waiting retires its request; a late reply still
+    // updates the published state but contributes no element page.
+    void expireElementRequest(quint64 id) { if(id) expiredElementRequests.insert(id); }
     bool haveElementPage=false;
     static bool staleSnapshot(quint64 generation,quint64 revision,
                               quint64 currentGeneration,quint64 currentRevision,
@@ -120,7 +135,14 @@ public:
     QList<Diagnostic> diagnostics;
     std::function<void(const Diagnostic &)> diagnostic;
     QString boundary,session;
+    // Recent engine events, bounded to 10000 records and 4 MiB. The oldest
+    // records give way to new ones; droppedRecords counts them (FIX-035).
     QStringList records;
+    quint64 recordNumber=0,droppedRecords=0;
+    qsizetype recordBytes=0,peakRecordBytes=0,peakRecordCount=0;
+    qsizetype recordLimit=10000,recordByteLimit=4*1024*1024;
+    bool traceComplete() const { return droppedRecords==0; }
+    std::weak_ptr<CommandCapture> capture;
     // Optional observation of frames already queued to the transport. Verifiers
     // use this to distinguish background GUI commands from private worker input.
     std::function<void(const QJsonObject &)> controlSent;
@@ -132,6 +154,9 @@ public:
     std::function<void(const QString &)> output;
     std::function<void(const QString &)> status;
     std::function<void(int)> exited;
+    // Architecture E1: a replaced engine keeps running until deleteLater, so
+    // every observer it could still call is dropped here in one place.
+    void detachObservers();
 private:
     QString directory,launchedExecutable,searchPathValue,engineVersion;
     QStringList extraArguments;
@@ -145,7 +170,7 @@ private:
     void finishBindingPage(const QJsonObject &page={});
     QElapsedTimer bindingPageDeadline;
     quint64 transientElementRequest=0,bindingGeneration=0,bindingRevision=0;
-    QSet<quint64> expiredBindingRequests;
+    QSet<quint64> expiredBindingRequests,expiredElementRequests;
     QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;
@@ -162,12 +187,16 @@ private:
     QJsonObject pendingManifest;
     QString pendingEncoding;
     quint64 pendingSnapshot=0,pendingChunks=0,pendingBytes=0,pendingIndex=0;
-    quint64 pendingGeneration=0,pendingState=0,pendingRevision=0;
-    bool pending=false,pendingProvisional=false;
+    quint64 pendingGeneration=0,pendingState=0,pendingRevision=0,pendingReceived=0;
+    // E2: a transaction that can no longer be published (stale at begin, or
+    // invalidated or overtaken before its end) is still read to its end, so
+    // its well-formed chunks are not mistaken for a protocol violation.
+    bool pending=false,pendingProvisional=false,pendingDiscard=false;
+    void beginDiscard();
     void failure(const QString &);
     void drain(bool error);
     void finalize();
-    qsizetype recordBytes=0;
+    QElapsedTimer evictionNotice;
     bool childExited=false;
     bool drainScheduled[2]={false,false};
     int childCode=0;

@@ -284,10 +284,8 @@ ActionSpec make(const QString &id,const QString &title,const QString &menu,
 
 // The reviewed registry. Each command form is one `src/command.yac` accepts;
 // each manual reference is a page in this checkout's `doc/`.
-QList<ActionSpec> build()
+void registerSession(QList<ActionSpec> &list)
 {
-    QList<ActionSpec> list;
-
     list << make("startup.load","Open model...","File",
         "Load an Evolver datafile through the engine.",
         "open load datafile model file fe",
@@ -630,7 +628,10 @@ QList<ActionSpec> build()
         "kraynikpopedge","toggle.htm","kraynikpopedge","model_loaded","","kraynikpopedge {state}",
         {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
     list.last().coverageRow="toggle.topology";
+}
 
+void registerSolver(QList<ActionSpec> &list)
+{
     // ---- phase 13: first-order solver and scale settings ------------------
     // Each control sends the command that changes exactly the setting it
     // names, so pressing one can never quietly move another. Second-order and
@@ -987,7 +988,10 @@ QList<ActionSpec> build()
         "check consistency verify topology",
         "single.htm","check","model_loaded","",
         "check");
+}
 
+void registerAnalysis(QList<ActionSpec> &list)
+{
     // ---- phase 16: quantities and second-order analysis ------------------
     list << make("quantity.modulus","Set quantity modulus...","Quantities",
         "Set the multiplier on a named quantity.",
@@ -1557,7 +1561,10 @@ QList<ActionSpec> build()
         "single.htm","O","edge_popping","O",
         "'O'");
     list.last().letterTemplate="O";
+}
 
+void registerMesh(QList<ActionSpec> &list)
+{
     // ---- phase 14: mesh operations, with scope always explicit ------------
     // A whole-model operation and a selection-scoped one are different
     // commands, never the same command with an inferred argument (D-050): a
@@ -1837,7 +1844,10 @@ QList<ActionSpec> build()
         "task_exec mpi exec task","commands.htm","task_exec","model_loaded","","task_exec 0,{command}",
         {quotedParam("command","Command text","The command, sent as an Evolver string literal.","print total_energy")});
     list.last().coverageRow="parallel.mpi";
+}
 
+void registerParameters(QList<ActionSpec> &list)
+{
     // ---- phase 15: parameters, bodies, constraints and boundaries ---------
     // Each entry is one runtime command. None of them writes a declaration:
     // declaring a parameter, constraint or boundary is datafile source, and
@@ -2132,7 +2142,10 @@ QList<ActionSpec> build()
         {countParam("vertex","Vertex number","Current engine vertex number.","1",1,1000000000),
          numberParam("radius","Cut-off radius","A positive radius; this removes geometry outside it.","1")});
     list.last().coverageRow="display.zoom_fit_center";
+}
 
+void registerDisplay(QList<ActionSpec> &list)
+{
     // ---- phase 17: advanced display ------------------------------------
     // Every entry here is a spelling the engine already accepts. The
     // visibility group goes through `show_trans "..."`, which is exactly the
@@ -2291,7 +2304,10 @@ QList<ActionSpec> build()
         "misc.htm","opacity","model_loaded","",
         "set facet opacity {value}",
         {numberParam("value","Opacity","0 is transparent, 1 is opaque.","1")});
+}
 
+void registerFiles(QList<ActionSpec> &list)
+{
     // ---- phase 19: files, exports and reproducibility --------------------
     list << make("session.system","Run external command...","File",
         "Run a noninteractive command with the engine's system interpreter. "
@@ -2439,7 +2455,10 @@ QList<ActionSpec> build()
         "keylogfile keylog off stop input",
         "commands.htm","keylogfile","","",
         "keylogfile off",{},true);
+}
 
+void registerViewport(QList<ActionSpec> &list)
+{
     // VD-2 / VP2: these controls compute an ordinary shared camera, then the
     // viewport commits its round-trip values once through Shell::dispatch.
     const QStringList navigationIds={"front","right","top","back","left","bottom","isometric","home","perspective","selection"};
@@ -2471,6 +2490,10 @@ QList<ActionSpec> build()
         auto spec=list.last();spec.id=QString("viewport.section_%1").arg(i);spec.title=sectionTitles[i];
         list<<spec;
     }
+}
+
+void registerDesign(QList<ActionSpec> &list)
+{
     const QStringList designIds={"new","open","save","save_as","move","rotate","place","duplicate","delete","suppress","preview_mesh","fill_tank","new_template","add_parameter","remove_fluid"};
     const QStringList designTitles={"New design","Open design...","Save design","Save design As...","Move feature","Rotate feature","Place on face","Duplicate feature","Delete feature","Suppress feature","Preview design mesh","Fill tank","New design from template...","Add design parameter","Remove fluid"};
     for(int i=0;i<designIds.size();++i) {
@@ -2806,6 +2829,10 @@ QList<ActionSpec> build()
                        "critical fill topology moments","../gui/user-guide.html","critical-fill","","","",{},false);
         spec.coverageRow="design."+entry.first;list.append(spec);
     }
+}
+
+void registerAutomation(QList<ActionSpec> &list)
+{
     auto automation=make("automation.preferences","Automation…","Preferences","Configure agent attachment, consent and project budgets.",
                          "agent MCP automation consent","../gui/user-guide.html","automation","","", "",{},false);
     automation.coverageRow="automation.connect";
@@ -2821,12 +2848,45 @@ QList<ActionSpec> build()
         spec.coverageRow=QString(entry.id)=="research.figures"?"research.figures":QString(entry.id)=="help.connect_agent"?"help.connect_agent":"research.workspace";spec.ribbonTab="RESEARCH";spec.ribbonGroup=entry.group;spec.ribbonOrder=list.size();spec.icon="ev-results";list.append(spec);
     }
     for(auto &spec:list)if(spec.id=="agent.dock"){spec.ribbonTab="RESEARCH";spec.ribbonGroup="AGENT";spec.icon="ev-settings";}
+}
+
+QList<ActionSpec> build()
+{
+    QList<ActionSpec> list;
+
+    registerSession(list);
+    registerSolver(list);
+    registerAnalysis(list);
+    registerMesh(list);
+    registerParameters(list);
+    registerDisplay(list);
+    registerFiles(list);
+    registerViewport(list);
+    registerDesign(list);
+    registerAutomation(list);
     return list;
 }
 
 }
 
 namespace Actions {
+
+Preparation prepare(const ActionSpec &action,const QMap<QString,QString> &values,
+                    const QJsonObject &state,bool haveState,bool useLetter)
+{
+    Preparation result;
+    result.capability=availability(action,state,haveState);
+    for(const auto &p:action.parameters) {
+        if(!applies(p,values)) continue;
+        if(!p.optional) result.required<<p.id;
+        if(p.kind==ParamSpec::SelectedElement) result.selectionFields<<p.id;
+        if(!p.prompt.isEmpty()) result.promptFields<<p.id;
+    }
+    ActionSpec effective=action;
+    if(useLetter && !action.letterTemplate.isEmpty()) effective.commandTemplate=action.letterTemplate;
+    result.command=preview(effective,values,&result.error);
+    return result;
+}
 
 const QList<ActionSpec> &all()
 {

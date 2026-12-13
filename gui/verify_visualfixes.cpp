@@ -1,6 +1,7 @@
 #include "numberdisplay.h"
 #include "verify_workspacecommon.h"
 #include "shell.h"
+#include "modelhistory.h"
 #include "engine.h"
 #include "responsive.h"
 #include "theme.h"
@@ -67,10 +68,16 @@ int verifyVisualFixes(Shell &shell, Engine &engine, const QString &directory)
             QTest::qWait(20);
         return predicate();
     };
+    // History writes a hidden state dump after a step it cannot replay (a
+    // solve or a report); the engine is idle only once that dump is done.
+    auto idle = [&] {
+        return engine.ready && !engine.busy() && engine.inputContext().isEmpty() &&
+               (!shell.modelHistory || !shell.modelHistory->settling());
+    };
     auto settle = [&] {
-        const bool ready = wait([&] { return engine.ready && !engine.busy() && engine.inputContext().isEmpty(); });
+        const bool ready = wait(idle);
         QTest::qWait(150);
-        return ready && engine.ready && !engine.busy();
+        return ready && wait(idle);
     };
     const QSize sizes[] = {QSize(1000, 768), QSize(1280, 800), QSize(1600, 960)};
     auto resizeTo = [&](QSize size) {

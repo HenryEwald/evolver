@@ -1,7 +1,8 @@
+#include <QTemporaryDir>
 // Editor workspace Task 19: Go to anything queries and ranking (D-238,
 // mockup card H).
 #include "unit.h"
-#include "ide/fegoto.h"
+#include "ide/projectindex.h"
 
 #include <QFile>
 
@@ -21,6 +22,36 @@ QStringList labels(const QVector<GoToCandidate> &rows)
 
 UNIT_SUITE(gotobox)
 {
+    {
+        QTemporaryDir root;
+        u.check(root.isValid(),"temporary project");
+        if(root.isValid()) {
+            for(int i=0;i<501;++i) {
+                QFile f(root.filePath(QString::number(i)+".fe"));
+                if(!f.open(QIODevice::WriteOnly)) break;
+            }
+            u.check(ProjectIndex::paths(root.path()).size()==500,"bounded project membership");
+        }
+        ProjectIndex cache;
+        const ProjectIndex::Stamp stamp{QDateTime::currentDateTimeUtc(),12};
+        ProjectIndex::Sources files{{"a",stamp},{"b",stamp},{"c",stamp}};
+        cache.begin("A",files);
+        const auto old=cache.current;
+        u.check(!cache.begin("A",files),"duplicate scan coalesced");
+        cache.begin("B",files);
+        const auto latest=cache.current;
+        auto live=files;
+        live.remove("b");
+        live["c"].second++;
+        ProjectIndex::Results results{{"a",{}},{"b",{}},{"c",{}}};
+        u.check(cache.finish(latest,results,live) && cache.entries.size()==1 &&
+                cache.entries.contains("a"),"deleted and modified sources rejected");
+        u.check(!cache.finish(old,results,files) && cache.entries.size()==1,"late root rejected");
+        cache.begin("B",live);
+        const auto stale=cache.current;
+        cache.begin("B",files);
+        u.check(!cache.finish(stale,results,live) && cache.pending,"old completion cannot clear pending");
+    }
     const QString mound=readFe("mound.fe");
     const auto ix=FeIndex::build(mound,"mound.fe",false,1);
     GoToSources src;

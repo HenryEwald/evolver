@@ -204,7 +204,7 @@ bool ImportJob::running() const { return worker && worker->isRunning(); }
 
 void ImportJob::cancel()
 {
-    ++generation;                             // results of earlier starts are dropped
+    ticket.cancel();                          // results of earlier starts are dropped
     if (stop)
         stop->store(true);
 }
@@ -243,33 +243,38 @@ void ImportJob::run(const Body &body)
         worker = nullptr;
     }
     stop = std::make_shared<std::atomic_bool>(false);
-    const int mine = ++generation;
+    const quint64 mine = ticket.begin();
     const auto flag = stop;
     QPointer<ImportJob> self(this);
     // Results come back as queued calls on this object's thread and are
-    // dropped when cancel() or a later start() changed the generation.
-    const auto post = [self, mine](std::function<void(ImportJob *)> call) {
+    // dropped when cancel() or a later start() replaced this start's ticket.
+    // E4: the terminal result settles the ticket, so exactly one of finished
+    // or failed reaches the owner per start.
+    const auto post = [self, mine](Jobs::Terminal terminal, std::function<void(ImportJob *)> call) {
         if (!self)
             return;
-        QMetaObject::invokeMethod(self.data(), [self, mine, call] {
-            if (self && self->generation == mine)
-                call(self.data());
+        QMetaObject::invokeMethod(self.data(), [self, mine, terminal, call] {
+            if (!self || !self->ticket.current(mine))
+                return;
+            if (terminal != Jobs::Terminal::None && !self->ticket.settle(mine, terminal))
+                return;
+            call(self.data());
         }, Qt::QueuedConnection);
     };
     worker = QThread::create([body, flag, post] {
         QString why;
         const auto cancelled = [flag] { return flag->load(); };
         const auto report = [post](int percent, const QString &stage) {
-            post([percent, stage](ImportJob *job) { emit job->progress(percent, stage); });
+            post(Jobs::Terminal::None, [percent, stage](ImportJob *job) { emit job->progress(percent, stage); });
         };
         auto data = body(cancelled, report, &why);
         if (flag->load())
             return;
         if (data) {
             auto shared = std::make_shared<RefData>(std::move(*data));
-            post([shared](ImportJob *job) { emit job->finished(*shared); });
+            post(Jobs::Terminal::Done, [shared](ImportJob *job) { emit job->finished(*shared); });
         } else {
-            post([why](ImportJob *job) { emit job->failed(why); });
+            post(Jobs::Terminal::Failed, [why](ImportJob *job) { emit job->failed(why); });
         }
     });
     worker->start();

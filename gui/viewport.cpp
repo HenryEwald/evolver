@@ -24,6 +24,7 @@
 #include <QMenu>
 #include <QTimer>
 #include <QToolTip>
+#include <QScopeGuard>
 
 namespace {
 double designTurn(const Viewport &v,Fluid::Vec3 anchor,int axis,QPointF from,QPointF to)
@@ -47,7 +48,7 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
     // QA-023: 150 px lets Design with the Console dock fit 911x512 (1366x768 at 150%).
     setMinimumSize(240, 150);
     setMouseTracking(true);
-    QSettings preferences("SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
+    QSettings preferences(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
     QStringList warnings;
     bool verifying=false;for(const auto &arg:QCoreApplication::arguments())if(arg.startsWith("--verify"))verifying=true;
     setProperty("verification",verifying);
@@ -168,12 +169,11 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
         camerastate = "\nThe engine published no view matrix; using a local camera";
         if (camera.isEmpty()) camera.setIdentity(qMax(2, int(scene.spaceDimension) + 1));
     }
-    notice = QString("%1 facets, %2 edges").arg(scene.facets.size()).arg(scene.edges.size());
-    if(!scene.constraintFacets.isEmpty())notice+=QString(" · %1 constraint triangles").arg(scene.constraintFacets.size());
-    notice += camerastate;
+    notice = camerastate;
     if (scene.facets.isEmpty() && scene.edges.isEmpty() && !emptyModelNote.isEmpty()) notice += "\n" + emptyModelNote;
     if (scene.truncated) notice += " (snapshot truncated at the protocol ceiling)";
     if (scene.dropped) notice += QString(" (%1 primitive(s) dropped as non-finite)").arg(scene.dropped);
+    notice = notice.trimmed();
     updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
@@ -429,8 +429,7 @@ void Viewport::paintGL()
     else if (cameraMode == CameraMode::Local)
         text.clear();
     else if (live)
-        text = notice + (liveFrame ? "\nLive frame — published while the command runs" : "") +
-               (previewing ? "\nCamera preview — release to commit to the engine" : "");
+        text = (notice + (liveFrame ? "\nLive frame — published while the command runs" : "")).trimmed();
     else
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
     // Wrap clear of the view cube in the top-right corner.
@@ -761,10 +760,11 @@ void Viewport::updateHover()
     auto p=pickAt(hoverPixel);
     hoverMilliseconds << clock.nsecsElapsed()/1e6;
     if(hoverMilliseconds.size()>4096)hoverMilliseconds.remove(0,2048);
-    if(!p.hit || p.synthetic) {clearHover();return;}
+    if(!p.hit || p.synthetic) {clearHover();updatePointer(hoverPixel);return;}
     const bool same=hover.hit && hover.type==p.type && hover.id==p.id;
     hover=p;
     if(same)return;
+    updatePointer(hoverPixel);
     setProperty("hoverTip",QString());QToolTip::hideText();
     sceneRenderer.setHover(elementSegments(p.type,p.id));
 }
@@ -821,8 +821,62 @@ void Viewport::leaveEvent(QEvent *event)
     QOpenGLWidget::leaveEvent(event);
 }
 
+// Pointer feedback: a closed hand while a handle or the camera is held, an
+// open hand over a draggable handle, a pointing hand over anything a click
+// acts on (view cube, origin plane, hovered element), a cross while sketching.
+// A press that has not yet travelled keeps the shape it had.
+void Viewport::updatePointer(const QPointF &at)
+{
+    using G=Navigation::Gesture;
+    Qt::CursorShape shape=Qt::ArrowCursor;
+    const G gesture=navigation.dragGesture();
+    if(commandHandleDragging || sectionDragging || designDragAxis>=0 || gesture==G::Orbit)shape=Qt::ClosedHandCursor;
+    else if(gesture==G::Pan)shape=Qt::SizeAllCursor;
+    else if(gesture==G::Zoom)shape=Qt::SizeVerCursor;
+    else if(gesture==G::BoxZoom || sketchController)shape=Qt::CrossCursor;
+    else if(QGuiApplication::mouseButtons()!=Qt::NoButton)return;
+    else if(cameraMode==CameraMode::Local && !designPlanePick && commandHandleAt(at)>=0)shape=Qt::OpenHandCursor;
+    else if(sectionEnabled && (QLineF(at,sectionHandlePixel()).length()<=12 || sectionArcHit(at)))shape=Qt::OpenHandCursor;
+    else if(designGizmoAxisAt(at)>=0)shape=Qt::OpenHandCursor;
+    else if(cubeHit(at).kind!=ViewCube::HitKind::None)shape=Qt::PointingHandCursor;
+    else if(designPlanePick && designPlaneHover>=0)shape=Qt::PointingHandCursor;
+    else if(hover.hit && hoverActive())shape=Qt::PointingHandCursor;
+    if(cursor().shape()!=shape)setCursor(shape);
+    setProperty("pointerShape",int(shape));
+}
+
+// The translate arrow or rotate ring of the design gizmo within 8 px, else -1.
+int Viewport::designGizmoAxisAt(const QPointF &pixel) const
+{
+    if(cameraMode!=CameraMode::Local || designPlanePick || !commandHandles.isEmpty() || !designGizmoEnabled || designSelected.isEmpty())return -1;
+    double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
+    double closest=8;int axis=-1;
+    for(int k=0;k<3;++k) {
+        const auto end=designAxisPixel(k),delta=end-centre;const double length=QPointF::dotProduct(delta,delta);
+        if(length>=100) {
+            const double t=QPointF::dotProduct(pixel-centre,delta)/length;
+            const double distance=std::hypot((pixel-centre-delta*qBound(0.0,t,1.0)).x(),(pixel-centre-delta*qBound(0.0,t,1.0)).y());
+            if(t>0.2&&t<1.1&&distance<closest){closest=distance;axis=k;}
+        }
+        if(designRotate) {
+            double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,designGeometry.high[i]-designGeometry.low[i]);
+            const double radius=qMax(extent*0.2,0.0002);QPointF previous;
+            for(int i=0;i<=64;++i) {
+                double q[3]={p[0],p[1],p[2]};q[(k+1)%3]+=radius*std::cos(i*2*M_PI/64);q[(k+2)%3]+=radius*std::sin(i*2*M_PI/64);
+                QPointF current;projectPoint(q,&current);
+                if(i>0){const auto segment=current-previous;const double len=QPointF::dotProduct(segment,segment);
+                    if(len>1e-10){auto offset=pixel-previous;offset-=segment*qBound(0.0,QPointF::dotProduct(offset,segment)/len,1.0);
+                        const double distance=std::hypot(offset.x(),offset.y());if(distance<closest){closest=distance;axis=k;}}}
+                previous=current;
+            }
+        }
+    }
+    return axis;
+}
+
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
+    const auto pointer=qScopeGuard([this,event]{updatePointer(event->position());});
     if (cameraMode == CameraMode::Local && !sketchController && !designPlanePick &&
         event->button() == Qt::LeftButton && event->modifiers() == Qt::NoModifier &&
         pressCommandHandle(event->position()))
@@ -870,29 +924,8 @@ void Viewport::mousePressEvent(QMouseEvent *event)
             update();return;
         }
     }
-    if(cameraMode==CameraMode::Local && !designPlanePick && commandHandles.isEmpty() && designGizmoEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier && !designSelected.isEmpty()) {
-        double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
-        double closest=8;int axis=-1;
-        for(int k=0;k<3;++k) {
-            const auto end=designAxisPixel(k),delta=end-centre;const double length=QPointF::dotProduct(delta,delta);
-            if(length>=100) {
-                const double t=QPointF::dotProduct(event->position()-centre,delta)/length;
-                const double distance=std::hypot((event->position()-centre-delta*qBound(0.0,t,1.0)).x(),(event->position()-centre-delta*qBound(0.0,t,1.0)).y());
-                if(t>0.2&&t<1.1&&distance<closest){closest=distance;axis=k;}
-            }
-            if(designRotate) {
-                double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,designGeometry.high[i]-designGeometry.low[i]);
-                const double radius=qMax(extent*0.2,0.0002);QPointF previous;
-                for(int i=0;i<=64;++i) {
-                    double q[3]={p[0],p[1],p[2]};q[(k+1)%3]+=radius*std::cos(i*2*M_PI/64);q[(k+2)%3]+=radius*std::sin(i*2*M_PI/64);
-                    QPointF current;projectPoint(q,&current);
-                    if(i>0){const auto segment=current-previous;const double len=QPointF::dotProduct(segment,segment);
-                        if(len>1e-10){auto offset=event->position()-previous;offset-=segment*qBound(0.0,QPointF::dotProduct(offset,segment)/len,1.0);
-                            const double distance=std::hypot(offset.x(),offset.y());if(distance<closest){closest=distance;axis=k;}}}
-                    previous=current;
-                }
-            }
-        }
+    if(cameraMode==CameraMode::Local && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier) {
+        const int axis=designGizmoAxisAt(event->position());
         if(axis>=0) {
             navigation.cancelAnimation();
             if(designDragStarted&&!designDragStarted(axis))return;
@@ -904,6 +937,7 @@ void Viewport::mousePressEvent(QMouseEvent *event)
 }
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
+    const auto pointer=qScopeGuard([this,event]{updatePointer(event->position());});
     if (commandHandleDragging) {
         moveCommandHandle(event->position());
         return;
@@ -993,6 +1027,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
 }
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
+    const auto pointer=qScopeGuard([this,event]{updatePointer(event->position());});
     if (commandHandleDragging && event->button() == Qt::LeftButton) {
         moveCommandHandle(event->position());
         commandHandleDragging = false;
@@ -1458,7 +1493,7 @@ void Viewport::setPresentation(const ViewPresentation &next)
     if (presentation == applied) return;
     presentation = applied;
     navigationActions[8]->setChecked(presentation.perspective);
-    QSettings preferences("SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
+    QSettings preferences(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
     auto defaults=presentation;defaults.home.reset();defaults.views.clear();defaults.perspective=false;
     // The Design grid default never becomes the Evolver workspace default.
     if(cameraMode==CameraMode::Local)

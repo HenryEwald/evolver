@@ -86,6 +86,10 @@ def main():
             else:
                 response = rpc(process, 2, "tools/call", {"name": "ui_snapshot", "arguments": {"limit": 20}})
                 assert not response.get("isError"), response
+                if sys.argv[1:] == ["hang"]:
+                    # The GUI thread blocks once the first call is answered;
+                    # this call waits on it, as a tester does during a hang.
+                    rpc(process, 3, "tools/call", {"name": "ui_snapshot", "arguments": {"limit": 1}})
         finally:
             process.stdin.close()
             try:

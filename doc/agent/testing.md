@@ -11,7 +11,35 @@ Pass `input: "real"` to `ui_act`. Test profiles also accept inventory
 object paths with real input. Real input delivers Qt events after a hit
 test. If the window is minimized or another application owns the foreground,
 record the blocked step in the summary and stop or continue with read-only
-checks. Leave foreground ownership and the system cursor to the user.
+checks in ordinary test mode. Leave foreground ownership and the system
+cursor to the user.
+
+For unattended input, launch with `--test-mode DIR --test-unattended`, or
+pass `-Unattended -OffDesktop` to `scripts/testloop.ps1`. Look for “Unattended
+test input” in initialize. Keep using `input: "real"` with the same controls.
+The test GUI hit-tests its own windows and honors its modal dialogs and popups.
+It scrolls a panel to bring a control below the fold into view first, as a
+user would, and reports `scrolled: true`. A press that opens a menu, popup or
+modal dialog replies at once with `effect.opened` (`kind`, `object_path`,
+`class`) while the window stays open. Operate the opened window, or call
+`ui_act` with `action: "dismiss"` and no target to send Escape to it. For a
+Qt file picker, inventory its `fileNameEdit`, set a path inside the profile,
+then trigger the picker's Open or Save button.
+
+`target_outside_window` means no part of the window lies under the
+control's centre; `point` and `window_rect` are in the window's own
+coordinates. `covered` names the widget that does. Error results put the
+error object in a second text item after the summary, with no
+`structuredContent`.
+
+Test mode writes only inside the test profile. Save, Save As, exports,
+snapshots, checkpoints and CSV files aimed elsewhere are refused with
+“Test mode writes only inside the test profile” and nothing is written.
+Settings go to the profile, not the Windows registry. Tools that read the
+engine answer while a dialog is open: `history_get` always, and `state_get`
+with `fields` limited to energy, area, counts and revision. Asking for
+bodies, quantities or variables returns `busy` with the dialog named in
+`reason`.
 
 Capture each failure with `ui_capture`. Save the path and the exact
 observation, including any error or warning. Look for the expected behavior
@@ -55,3 +83,6 @@ The tester and fixer MCP prompts are `test-workflow-card` and
 `scripts/testloop.ps1` with the profile, tester executable and arguments.
 The runner provides `EVOLVER_GUI_PID`, `EVOLVER_TEST_PROFILE` and the
 profile's discovery location through `LOCALAPPDATA` to the tester process.
+It records a crash, or a hang when the GUI thread stops answering for
+10 s, in the profile's ledger with a native dump. The regression routes
+`crash-capture` and `hang-capture` check both.

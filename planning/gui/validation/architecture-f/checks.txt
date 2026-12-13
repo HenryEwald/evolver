@@ -1,0 +1,240 @@
+2026-12-12  Architecture review F1 to F4
+Shared working tree. No commit, no change to protocol, solver or physics.
+Qt 6.8.3 MinGW 13.1.0. build-f is separate from the other sessions.
+Engine bin/evolver-engine.exe matches build-native/bin byte for byte.
+OCCT helper copied from build-cad into the isolated test directory.
+Raw checks and screenshots stay under build-f.
+
+F1  D-238, D-261
+ProjectIndex compares root, generation, membership, timestamp and length.
+gotobox checks A after B, same-root supersession, coalescing, deletion,
+changed stamp and a 501-file directory. The GUI route closes a document and
+destroys its workspace before returning to the event loop. Separate binding
+and retained IndexView delivery still run in order. The stamp cannot detect
+a rewrite with both the same byte length and the same modification time.
+
+F2  D-061 to D-063, D-238, D-256
+Design and MCP use the same feature suppression edit. Study generation
+takes a value copy and distinguishes the closed self-check option. Preview
+and Apply reject a changed source, path or hash. No authoring codecs changed.
+Consumer review covered SourceDocument import, ModelDocument emission,
+ProgramDocument read sections and expression text in the Design generator,
+Editor and MCP. documentstate round-trips the repository datafiles and
+command files and exercises encodings and mixed line endings.
+
+F3
+Compared the registration bodies against HEAD after removing only the
+function boundaries and blank lines. All nonblank statements match in
+order, including IDs, defaults, manual anchors, coverage and menu order.
+mcpActions compared each default preparation to preview and availability.
+Official Python MCP SDK 1.27.1 conformance passed 11 groups.
+
+F4
+History callbacks still use Shell dispatch. Files and Checkpoints hold
+guarded pointers. The Inspector keeps its row objects and Qt ownership.
+No transition fields were moved and the workflow transition order is unchanged.
+The first sweep exposed missing reasons for disabled Redo, Undo all and
+tutorial Back. The first focused tutorial run failed Inspector caption
+and collapsed topology lookup, 146/148. The hidden Editor pane checks passed.
+The first focused History sweep passed, but the empty history reason could
+also appear after a model load. Updated the wording to refer to recorded steps.
+
+Build attempts
+PowerShell split the unquoted policy version. Quoting 3.5 configured correctly.
+First link used an actions object built before prepare was added. Rebuild
+also exposed an incorrect FlowLayout namespace. Both were corrected.
+CMake reported built targets for GUI, unit and MCP. Later GUI links used the
+same generated Makefile objects and linker response files with a separate
+output path while the original executable was in use.
+The first stage attempt treated a windeployqt dxcompiler/dxil warning as
+terminating under PowerShell redirection. Running stage in its own process
+allowed deployment to finish. Existing per-user install blocks selftest.
+
+Focused units
+gotobox 27 passed, 0 failed
+feindex 29 passed, 0 failed
+documentstate 15 passed, 0 failed
+manualindex 8 passed, 0 failed
+fehover 15 passed, 0 failed
+fluidDesignJson 34 passed, 0 failed
+designUndo 12 passed, 0 failed
+designCommandModel 103 passed, 0 failed
+generatedAuthorIds 6 passed, 0 failed
+mcpDesignOps 104 passed, 0 failed
+mcpDesignOps2 45 passed, 0 failed
+mcpActions 563 passed, 0 failed
+mcpDrift 895 passed, 0 failed
+tutorialPlacement 8 passed, 0 failed
+
+Real-window attempts (Windows, off desktop, retry 0)
+First verification build. The full UI sweep took 582 s, 2253 passed, 7 failed, 27 skipped.
+Five failures were missing History reasons and one was tutorial Back.
+The remaining failure is the known cube default new_facet(1,2,3), row 14
+of validation/ui-sweep/bugs.md. Edges 1,2,3 do not close. Kept the command
+and defaults per F3. The full sweep was not repeated.
+The original workspace-visual route assumed the optional panel rail was
+visible. Enabled it explicitly in the test as in workspace-navigation.
+Stopped the obsolete queue after starting workspace-visual. Retained its
+raw results and ran remaining checks with the new executable.
+actions ROUTE-EXIT 0
+checkpoints ROUTE-EXIT 0
+design-datafile ROUTE-EXIT 0
+design-save-follow ROUTE-EXIT 0
+files ROUTE-EXIT 0
+ide-binding-latency ROUTE-EXIT 0
+ide-diagnostics ROUTE-EXIT 0
+ide-navigation ROUTE-EXIT 0
+ide-preview ROUTE-EXIT 0
+ide-session ROUTE-EXIT 0
+ide-writing ROUTE-EXIT 0
+qa-forms ROUTE-EXIT 0
+qa-inventory ROUTE-EXIT 0
+ui-sweep ROUTE-EXIT 1
+workflow ROUTE-EXIT 0
+workspace-navigation ROUTE-EXIT 0
+workspace-visual ROUTE-EXIT 1
+
+Native 150% desktop, revised GUI (build-f-final)
+
+finalnative
+tutorial-coach PASS 148/148 38s
+agent-overlay PASS 83/83 13s
+agent-chat PASS 24/24 4s
+editor-assist PASS 41/41 5s
+evolve-history PASS 17/17 6s
+model-tree FAIL 57/61 10s
+workflow PASS 68/68 5s
+workspace-navigation PASS 180/180 60s
+ide-navigation PASS 69/69 12s
+model-history PASS 39/39 6s
+design-commands PASS 316/316 111s
+design-workspace PASS 128/128 11s
+fluid-core PASS 102/102 252s
+cad-import PASS 83/83 25s
+cad-reimport PASS 42/42 48s
+qa-pairwise FAIL 5/5 368s
+control-help PASS 54/54 22s
+control-ledger PASS 38/38 23s
+agent-drive PASS 25/25 11s
+selection PASS 90/90 10s
+
+historycheck
+ui-sweep PASS 12/12 10s
+
+visual
+workspace-visual FAIL 230/231 209s
+
+extras
+ide-port-lexical PASS 52/52 5s
+ide-port-definitions PASS 20/20 4s
+ide-port-aliases PASS 59/59 9s
+ide-port-macros PASS 40/40 7s
+mcp-attach PASS 73/73 141s
+mcp-equivalence PASS 73/73 141s
+
+dpr1
+workflow PASS 68/68 4s
+workspace-navigation PASS 180/180 57s
+evolve-history PASS 17/17 6s
+model-tree FAIL 57/61 10s
+tutorial-coach FAIL 147/148 33s
+agent-overlay PASS 83/83 12s
+agent-chat PASS 24/24 4s
+editor-assist PASS 41/41 5s
+
+dpr2
+workflow PASS 68/68 5s
+workspace-navigation FAIL 43/43 12s
+evolve-history PASS 17/17 6s
+model-tree FAIL 57/61 10s
+tutorial-coach FAIL 147/148 42s
+agent-overlay PASS 83/83 14s
+agent-chat PASS 24/24 4s
+editor-assist PASS 41/41 5s
+
+rel
+model-tree PASS 61/61 19s
+ide-navigation PASS 69/69 12s
+agent-overlay PASS 83/83 13s
+tutorial-coach PASS 148/148 30s
+
+rel1
+model-tree PASS 61/61 19s
+
+rel2
+model-tree PASS 61/61 17s
+
+pairwise
+qa-pairwise FAIL 6/7 909s
+
+relvisual
+workspace-visual PASS 60/60 54s
+
+coach1
+tutorial-coach PASS 148/148 29s
+
+coach2
+tutorial-coach PASS 148/148 33s
+
+navigation2
+workspace-navigation PASS 181/181 57s
+
+pairsingle
+qa-pairwise PASS 7/7 5s
+
+Native checks use NVIDIA GeForce RTX 4080 SUPER hardware OpenGL, Qt windows
+off the desktop. Corrected effective DPR 1 and 2 with multipliers 2/3 and
+4/3 on this 150% desktop. workspace-visual also launched its 1.25 child.
+The first native visual pass after enabling the rail failed only the Apply
+focus check (230/231). DPR 2 workspace-navigation ended after 43 checks,
+exit -1073740286. The tutorial route's scale assertion compared effective DPR
+with the multiplier, failing once each at actual DPR 1 and 2. Relvisual,
+navigation2 and coach1/2 use separate runs. Coach sets the explicit factor
+with QT_ENABLE_HIGHDPI_SCALING=0.
+The historycheck sweep filters History menu items and tutorial Back.
+It reached both History commands in three states. It did not reproduce
+the navigation sequence that shows the disabled Back button.
+
+Design
+fluid-core fresh CLI energies at 1e-12 relative, all differences zero
+sessile-90.fe: CLI replay energy a 3.838405652643647 b 3.838405652643647 relative 0 tolerance 9.9999999999999998e-13
+sessile-60.fe: CLI replay energy a 2.6047430361434918 b 2.6047430361434918 relative 0 tolerance 9.9999999999999998e-13
+mound-5.fe: CLI replay energy a 25.38071720439703 b 25.38071720439703 relative 0 tolerance 9.9999999999999998e-13
+mound--2.fe: CLI replay energy a 6.3414024030621983 b 6.3414024030621983 relative 0 tolerance 9.9999999999999998e-13
+
+MCP attach and equivalence each passed 73 checks, including identical
+generated bytes for 17 templates and 7 designs. Editor port checks cover
+comments, opaque syntax, program emission, aliases and macros. No decoder
+or authoring model edits. Editor assist checks all 197 datafile and 289
+command keywords against the manual and the hover implementation.
+
+Model tree
+The unoptimized run failed 4 assertions on each scale. The test looked
+at the last record after Refine, a D-269 History dump, then raced that
+save when refining the large fixture. It now checks the original record,
+permits only one separate History dump and waits for History to settle.
+Release checks use the original 8 ms limit. Engine 98304 facets, rendered
+snapshot 69904 facets, 60 hover samples per run.
+rel1 hover pickAt samples 60 median ms 4.92315 min 3.6424 max 5.325
+rel hover pickAt samples 60 median ms 4.7735 min 3.7728 max 6.0984
+rel2 hover pickAt samples 60 median ms 4.67195 min 3.6821 max 5.4536
+
+QA pairwise
+Stopped the first attempt after eight failed restarts at the file prompt.
+The revised harness requires a live nonbusy engine, accepts the startup
+file prompt and retains the prior main-prompt check. Full run and focused
+reruns are separate above. The full run passed 261 of 262 cases, including
+all 46 engine exits. PW-view-030 failed to open Standard views after reload.
+That case passed alone. The isolated native visual, DPR 2 navigation and
+both explicit-scale coach reruns also passed.
+
+Release build and installer
+CMake Release build-f-release, GUI, MCP and CAD helper, Qt 6.8.3, GCC 13.1.0,
+OCCT 7.8.1. Python conformance passed 11 groups again. stage.ps1 completed.
+staged-selftest stopped at the installed per-user copy guard. No installation
+was replaced. The shared bin directory was left unchanged by this session.
+evolver-cadimport.exe df3c47caffcb9abfc74b65e418c5d49e916b445f5c5f3c386a6b6b58db8dd897
+evolver-gui.exe 736548cf114f19c97a7eaa162bc69022c3f053a0e27afc6de32adbf7cbbffae1
+evolver-mcp.exe b8da03ed9fc857de79b417acacd7047a37a10e25279b5112f8f39cc09a2783e2
+evolver-gui-unit.exe 8a698aaa9d5c1e1250dde92e7f3e3237947382518bc0ec76d292a90baf2a75c9
+SurfaceEvolver-2.70a-win64-setup.exe f34e526908ecf25aa4d9ec5acb385f64e5dc2e1f89239b4d49df6ee3c7fbfffb

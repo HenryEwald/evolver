@@ -9,7 +9,19 @@
 namespace Fluid { struct GeneratedStudy; struct FluidDesign; }
 namespace Mcp {
 struct ToolResult { QJsonObject structured; QString summary; QJsonArray extraContent; bool isError=false; };
+// Attached consent is separate from the MCP readOnly hint. Some tools
+// navigate or prepare a local proposal, and elements_query also exports.
+enum class Effect { Inspect, Navigate, Propose, Cancel, Document, Engine, Write };
+Effect effect(const QString &name,const QJsonObject &args);
+inline bool protectedCall(const QString &name,const QJsonObject &args)
+{ return effect(name,args)>=Effect::Document; }
+
+struct Admission {
+    bool reserved=false;
+    std::function<bool()> current;
+};
 struct ToolContext {
+    std::shared_ptr<Admission> admission=std::make_shared<Admission>();
     bool jobUsage=false; // internal only: command time is already included by a server job
     QJsonValue requestId,progressToken;
     std::function<void(double,double,const QString &)> progress=[](double,double,const QString &) {};
@@ -48,6 +60,9 @@ private:
     QVector<ToolSpec> specs;
     QSet<QString> enabled={"core","design","jobs","research","physics"};
 };
+// A tools/call result's structured object: structuredContent on success, the
+// JSON text item that error results carry in its place.
+QJsonObject callResultData(const QJsonObject &result);
 struct ResourceSpec {
     QString uri,name,title,description,mimeType;
     std::function<std::optional<QByteArray>(const QString &)> read;

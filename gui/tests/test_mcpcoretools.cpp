@@ -1,4 +1,5 @@
 #include "unit.h"
+#include <QStringDecoder>
 #include "mcp/tools_core.h"
 #include "mcp/sessions.h"
 #include <QDir>
@@ -35,6 +36,28 @@ public:
     QString transcriptPath() const override { return transcript; }
 };
 }
+UNIT_SUITE(commandCapture)
+{
+    CommandCapture capture;
+    QStringDecoder decode(QStringDecoder::Utf8);
+    QByteArray prefix(16384,'a');
+    for(int i=0;i<129;++i) capture.err.append(decode(prefix),prefix.size());
+    const auto euro=QByteArray::fromHex("e282ac");
+    capture.err.append(decode(euro.left(1)),1);
+    capture.err.append(decode(euro.mid(1)),2);
+    capture.err.append(" late error",11);
+    u.check(capture.err.tail.endsWith(QString::fromUtf8(euro)+" late error") &&
+        capture.err.tail.size()==65536 && capture.err.truncated &&
+        capture.err.bytes==129*16384+14,"split UTF-8 and late stderr beyond raw retention");
+    capture.execution=27; capture.completed=true; capture.diagnostic="matched error";
+    Mcp::CommandOutcome failed; failed.collect(capture);
+    u.check(failed.error=="matched error" && failed.stdoutText.isEmpty() &&
+        failed.captureInfo["attribution"]=="best_effort","only published error explains failure");
+    CommandCapture next;
+    Mcp::CommandOutcome interrupted; interrupted.collect(next);
+    u.check(interrupted.stderrText.isEmpty() && interrupted.error.isEmpty() &&
+        !interrupted.captureInfo["completed"].toBool(),"interrupted capture cannot reuse previous result");
+}
 UNIT_SUITE(mcpCoreTools)
 {
     using namespace Mcp; QTemporaryDir tmp; FakeWorkspace w; w.transcript=QDir(tmp.path()).filePath("transcript.txt");
@@ -65,14 +88,14 @@ UNIT_SUITE(mcpCoreTools)
     u.check(r.summary=="Command failed: fixture failure","failure summary carries the cause for text-only clients");
     w.error.clear(); w.stderrLine="ERROR 1604: Cannot do gap energy Hessian.";
     r=call("engine_command",{{"command","hessian"}});
-    u.check(r.isError && r.summary=="Command failed: ERROR 1604: Cannot do gap energy Hessian.","engine stderr error reaches the summary");
+    u.check(r.isError && r.summary=="Command failed","unattributed stderr cannot explain a command failure");
     w.fail=false; w.stderrLine.clear(); w.error="fixture failure";
     ToolContext jobContext; jobContext.jobUsage=true; const int beforeReport=charges;
     runWorkspaceCommand(sessions,"fake","fluid_report()",jobContext,[&](ToolResult result) { jobReply=result; },20,"results_get");
     u.check(!jobReply.isError && charges==beforeReport,"internal job report does not enter interactive ledger");
     r=call("history_get",{}); u.check(r.structured["history"].toArray()[0].toObject()["outcome"]=="ok","outcome in session history");
     bool failureRow=false; for(const auto &v:r.structured["history"].toArray()) failureRow|=v.toObject()["error"].toString().contains("ERROR 1604");
-    u.check(failureRow,"failed command keeps its cause in session history");
+    u.check(!failureRow,"history excludes uncorrelated stderr");
     r=call("state_get",{}); u.near(r.structured["energy"].toDouble(),1.23456789,1e-15,"compact state energy");
     u.check(r.structured["bodies"].toObject()["units"].toObject()["volume"]=="model_length^3" && r.structured["revision"]=="9","body column units and revision");
     u.check(r.structured["variables"].toObject()["label"]=="123","numeric-looking string variable preserved");

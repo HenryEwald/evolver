@@ -66,6 +66,11 @@ QString PlanBook::propose(const QString &title, const QVector<PlanItem> &items, 
     plan.id = QString("plan-%1").arg(++next_);
     plan.title = t;
     plan.items = items;
+    for (auto &item : plan.items) {
+        if (gate.prepare && !gate.prepare(item.call,why)) return {};
+        if (gate.identity) item.call.binding=gate.identity(item.call.tool,item.call.args);
+    }
+    gate.clearPlans();
     for (auto &p : plans_)
         if (p.choice == "pending") {
             p.choice = "cancelled";

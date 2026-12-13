@@ -102,9 +102,11 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     // since `from`. Pausing a fixed time instead would race: a command_started
     // arrives before the prompt, and a letter typed too early is refused as
     // busy and silently does nothing.
-    auto awaitGraphics = [&](qsizetype from) {
+    auto awaitGraphics = [&](quint64 from) {
         return wait([&] {
-            for (qsizetype i = from; i < engine.records.size(); ++i)
+            const auto base=engine.recordNumber-engine.records.size();
+            if(from<base) return false;
+            for (qsizetype i = from-base; i < engine.records.size(); ++i)
                 if (engine.records.at(i).contains("\"input_context\":\"graphics\""))
                     return true;
             return false;
@@ -213,10 +215,10 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
           "the published camera equals the interpreter's view_matrix exactly");
 
     const auto beforeSpin = snapshots();
-    auto mark = engine.records.size();
+    auto mark = engine.recordNumber;
     type("s");
     check(awaitGraphics(mark), "typed s reaches the engine's graphics prompt");
-    mark = engine.records.size();
+    mark = engine.recordNumber;
     type("r");
     check(awaitGraphics(mark), "the graphics prompt returns after the typed r");
     check(run("q"), "typed q leaves the graphics prompt for READY_MAIN");
@@ -301,10 +303,10 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     const Camera beforeZoom = readView("prezoom");
     Camera expectedZoom = beforeZoom;
     expectedZoom.zoom(Viewport::zoomPerNotch);
-    mark = engine.records.size();
+    mark = engine.recordNumber;
     type("s");
     check(awaitGraphics(mark), "the graphics prompt opens for the zoom");
-    mark = engine.records.size();
+    mark = engine.recordNumber;
     type("z");
     check(awaitGraphics(mark), "the graphics prompt returns after the typed z");
     check(run("q"), "leaving the graphics prompt after z");
@@ -351,7 +353,7 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
         shell.viewport->grabFramebuffer().save(directory + "/oblique.png");
     }
 
-    mark=engine.records.size();type("s");
+    mark=engine.recordNumber;type("s");
     check(awaitGraphics(mark),"graphics prompt for refused camera commit");
     const auto promptHistory=shell.historyRecords.size();
     shell.viewport->orbit(5,2);

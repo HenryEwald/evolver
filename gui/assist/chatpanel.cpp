@@ -1,4 +1,6 @@
+#include "responsive.h"
 #include "assist/chatpanel.h"
+#include <QJsonDocument>
 #include "agentdock.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"
@@ -243,8 +245,8 @@ std::function<void()> buildPlanCard(Shell &shell, ChatQueue &chat, QFrame *card)
         QString html = "<ol style=\"margin-left:0px;-qt-list-indent:1\">";
         for (const auto &item : p->items) {
             html += "<li>" + item.text.toHtmlEscaped();
-            if (!item.command.isEmpty())
-                html += QString("<br><code style=\"background:%1\">%2</code>").arg(t.raised.name(), item.command.toHtmlEscaped());
+            const auto call=item.call.tool+" "+QString::fromUtf8(QJsonDocument(item.call.args).toJson(QJsonDocument::Compact));
+            html += "<br><code style='white-space:pre-wrap'>"+call.toHtmlEscaped()+"</code>";
             html += "</li>";
         }
         steps->setText(html + "</ol>");
@@ -356,6 +358,7 @@ QWidget *buildChatPanel(Shell &shell)
     layout->addWidget(banner);
     auto *view = new QTextBrowser;
     view->setObjectName("agentChatTranscript");
+    view->setMinimumHeight(8 * view->fontMetrics().lineSpacing() + 12);
     view->setOpenLinks(false);
     view->setOpenExternalLinks(false);
     layout->addWidget(view, 1);
@@ -365,7 +368,7 @@ QWidget *buildChatPanel(Shell &shell)
     layout->addWidget(card);
     auto *chips = new QWidget;
     chips->setObjectName("agentChatContext");
-    auto *chipRow = new QHBoxLayout(chips);
+    auto *chipRow = new FlowLayout(chips);
     chipRow->setContentsMargins(0, 0, 0, 0);
     chipRow->setSpacing(4);
     layout->addWidget(chips);
@@ -373,7 +376,7 @@ QWidget *buildChatPanel(Shell &shell)
     input->setObjectName("agentChatInput");
     input->setPlaceholderText("Ask the agent (Enter sends, Shift+Enter for a new line)");
     input->setTabChangesFocus(true);
-    input->setFixedHeight(input->fontMetrics().lineSpacing() * 3 + 12);
+    input->setFixedHeight(input->fontMetrics().lineSpacing() * 2 + 12);
     layout->addWidget(input);
     auto *buttons = new QHBoxLayout;
     auto *status = new QLabel;
@@ -417,7 +420,7 @@ QWidget *buildChatPanel(Shell &shell)
             auto *chip = new QToolButton;
             chip->setObjectName("agentChatChip_" + c.key);
             const QString text = c.label + ": " + c.value;
-            chip->setText(chip->fontMetrics().elidedText(text, Qt::ElideMiddle, 180) + "  " + QChar(0x00d7));
+            chip->setText(chip->fontMetrics().elidedText(text, Qt::ElideMiddle, 280) + "  " + QChar(0x00d7));
             chip->setToolTip(text + "\nClick to leave this out of the next message");
             chip->setAccessibleName("Remove " + text);
             const auto &t = Theme::tokens(Theme::current());
@@ -429,7 +432,7 @@ QWidget *buildChatPanel(Shell &shell)
             });
             chipRow->addWidget(chip);
         }
-        chipRow->addStretch(1);
+        chips->updateGeometry();
     };
     auto refresh = [chat, banner, end] {
         const bool listening = chat->agentListening();

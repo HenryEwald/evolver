@@ -78,7 +78,10 @@ int verifyFluidGg(Shell &shell,Engine &active,const QString &directory)
     auto save=[&](const QString &name,const QByteArray &bytes){QFile f(out.filePath(name));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
     auto wait=[&](auto predicate,int limit=90000){QElapsedTimer t;t.start();while(!predicate()&&t.elapsed()<limit&&!engine.failed&&!engine.finished)QTest::qWait(20);return predicate();};
     auto settle=[&]{QTest::qWait(20);return wait([&]{return engine.ready&&!engine.busy()&&engine.inputContext().isEmpty();});};
-    auto drain=[&]{records.write(engine.records.join('\n').toUtf8());records.write("\n");records.flush();engine.releaseEventRecords();};
+    auto drain=[&]{const auto bytes=engine.records.join('\n').toUtf8()+"\n";
+        if(!engine.traceComplete() || records.write(bytes)!=bytes.size() || !records.flush())
+            check(false,"incomplete engine event archive");
+        engine.releaseEventRecords();};
     auto command=[&](const QString &text){
         const auto before=engine.diagnostics.size();
         if(!engine.submit(text)||!settle())return false;

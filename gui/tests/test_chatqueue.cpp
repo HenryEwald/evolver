@@ -29,7 +29,7 @@ UNIT_SUITE(chatQueue)
         QJsonObject lastAct;
         QString actError, guard;
         QString lessonGuard(const QString &) override { return guard; }
-        void act(const QJsonObject &args, std::function<void(QJsonObject)> done) override
+        void act(const QJsonObject &args, std::function<void(QJsonObject)> done, std::function<bool()> ) override
         {
             lastAct = args;
             if (!actError.isEmpty()) done({{"error", actError}});
@@ -179,8 +179,8 @@ UNIT_SUITE(chatQueue)
                     && !PlanBook::parse({"step"}, &items, &bad),
                 "parse refuses no steps, 21 steps, missing text or tool, non-object args, long commands and non-objects");
         const QJsonArray steps{QJsonObject{{"text", "Open Design"}, {"tool", "ui_act"},
-                                           {"args", QJsonObject{{"target", "global.workspace.design"}}}},
-                               QJsonObject{{"text", "Run 10 steps"}, {"tool", "engine_command"}, {"command", "g 10"}}};
+                                           {"args", QJsonObject{{"target", "global.workspace.design"}, {"action","trigger"}}}},
+                               QJsonObject{{"text", "Run 10 steps"}, {"tool", "engine_command"}, {"command", "g 10"}, {"args",QJsonObject{{"command","g 10"}}}}};
         u.check(PlanBook::parse(steps, &items, &bad) && items.size() == 2 && items[1].command == "g 10"
                     && items[0].call.args.value("target") == "global.workspace.design",
                 "parse keeps text, command, tool and args");
@@ -259,7 +259,7 @@ UNIT_SUITE(chatQueue)
         QVector<Assist::PlanItem> items;
         QString why;
         Assist::PlanBook::parse({QJsonObject{{"text", "Set it"}, {"tool", "ui_act"},
-                                             {"args", QJsonObject{{"target", "design.x"}, {"action", "set"}}}}},
+                                             {"args", QJsonObject{{"target", "design.x"}, {"action", "set"}, {"value",3}}}}},
                                 &items, &why);
         const QString pid = q.plans.propose("Drive", items, &why);
         u.check(acts({{"target", "design.x"}, {"action", "set"}, {"value", 3}, {"plan_id", pid}}).summary.contains("not approved"),
@@ -271,6 +271,7 @@ UNIT_SUITE(chatQueue)
         u.check(acts({{"target", "design.y"}, {"action", "set"}, {"plan_id", pid}}).summary.contains("no approved step")
                     && fake.lastAct.isEmpty(),
                 "a step the plan does not cover is refused");
+        q.plans.level = [] { return QString("edit"); };
         fake.guard = "Continue belongs to you during a lesson.";
         u.check(acts({{"target", "design.x"}, {"action", "set"}, {"plan_id", pid}}).summary == fake.guard && fake.lastAct.isEmpty(),
                 "the lesson guard refuses before anything is operated");

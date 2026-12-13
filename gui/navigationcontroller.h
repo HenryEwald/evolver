@@ -16,12 +16,13 @@ public:
     void animateTo(const CameraParts &);
     void cancelAnimation();
     bool isDragging() const { return dragging; }
+    Navigation::Gesture dragGesture() const { return dragging?gesture:Navigation::Gesture::None; }
     bool animating() const { return timer.isActive(); }
     void paint(QPainter &);
     std::function<void()> afterCommit;
 private:
     Viewport &v;
-    QTimer timer;
+    QTimer timer,wheelSettle;
     QElapsedTimer elapsed;
     CameraParts start,target;
     QPoint pressed,last,current;
@@ -29,5 +30,5 @@ private:
     Navigation::Gesture gesture=Navigation::Gesture::None;
     bool dragging=false,changed=false,cubePress=false;
     int span=250;
-    void preview(); void commit();
+    void preview(); void commit(); void flushWheel();
 };

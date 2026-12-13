@@ -31,7 +31,8 @@ public:
     qint64 processId() const { return engine.childProcessId(); }
 private:
     Engine engine{this}; Policy *policy=nullptr;
-    QString sessionId,directory,pendingLoad,failure,operation,commandOutput,commandError,finishedOutcome,buildHash;
+    QString sessionId,directory,pendingLoad,failure,operation,buildHash;
+    quint64 queryRequest=0;   // E2: the request this workspace waits on
     QFile transcript;
     QTimer timer; QElapsedTimer elapsed,closingClock;
     std::optional<Fluid::FluidDesign> document;
@@ -39,7 +40,7 @@ private:
     std::function<void(QJsonObject,QString)> queryDone;
     std::function<void()> closeDone;
     bool launched=false,closing=false,cancelPending=false;
-    qsizetype stderrStart=0;
+    std::shared_ptr<CommandCapture> capture;
     void tick();
     void finishCommand(const QString &outcome,const QString &error={});
 };

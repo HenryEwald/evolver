@@ -20,7 +20,9 @@ preconditions, expected outcomes, stop condition and budget.
    and check their documented behavior with `ui_describe`. Use
    `ui_act` with `input: "real"`. Use published engine values when
    checking counts and energy. Keep test files in the profile workspace.
-4. Leave the OS cursor and foreground ownership with the user. If
+4. For unattended cards, launch testloop with `-Unattended -OffDesktop` and
+   confirm the “Unattended test input” initialize instructions. Leave the OS
+   cursor and foreground ownership with the user. If
    `ui_act` returns `window_not_active`, record which step was blocked
    and stop the interactive portion. Continue any applicable read-only
    checks. A foreground block alone is a setup result.
@@ -43,6 +45,5 @@ $profile = Join-Path $PWD "build-gui-main/test-cube-$([Guid]::NewGuid().ToString
 scripts/testloop.ps1 -Profile $profile -Tester claude -TesterArgs @('-p', $prompt) -Runs 1
 ```
 
-Bring the TEST MODE window to the foreground before the card's interactive
-steps. For an unattended read-only start, choose the `dark-theme` card
-in the prompt and add `-OffDesktop` to the launcher.
+Bring the TEST MODE window to the foreground for interactive steps in an
+ordinary profile. An unattended profile can deliver real input off the desktop.

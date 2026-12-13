@@ -5,7 +5,7 @@ if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
                   CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "13.1.0"))
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
 endif ()
-add_executable(evolver-gui WIN32 main.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
+add_executable(evolver-gui WIN32 main.cpp verificationroutes.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
   workflow.cpp actions.cpp actionform.cpp actionshell.cpp constraintview.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
   display.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
@@ -39,12 +39,14 @@ target_link_libraries(evolver-gui-unit PRIVATE Qt6::Gui)
 set_target_properties(evolver-gui-unit PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
 target_compile_options(evolver-gui-unit PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)
 add_test(NAME gui-unit COMMAND evolver-gui-unit)
-target_sources(evolver-gui PRIVATE fluid/sweepdialog.cpp fluid/sweeppanel.cpp fluid/sweepplot.cpp fluid/sweepplotmodel.cpp verify_fluidsweep.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/sweepplotmodel.cpp tests/test_sweepplot.cpp)
-target_sources(evolver-gui PRIVATE fluid/regimeplot.cpp fluid/regimeplotmodel.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/regimeplotmodel.cpp tests/test_regimeplot.cpp)
-target_sources(evolver-gui PRIVATE fluid/regimeview.cpp fluid/regimeviewmodel.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/regimeviewmodel.cpp tests/test_regimeview.cpp)
+# Keep per-target compile definitions, resources and unit registration.
+set(fluid_plot_models
+  fluid/sweepplotmodel.cpp fluid/regimeplotmodel.cpp fluid/regimeviewmodel.cpp)
+target_sources(evolver-gui PRIVATE ${fluid_plot_models}
+  fluid/sweepdialog.cpp fluid/sweeppanel.cpp fluid/sweepplot.cpp verify_fluidsweep.cpp
+  fluid/regimeplot.cpp fluid/regimeview.cpp)
+target_sources(evolver-gui-unit PRIVATE ${fluid_plot_models}
+  tests/test_sweepplot.cpp tests/test_regimeplot.cpp tests/test_regimeview.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_startchoice.cpp)
 
 target_sources(evolver-gui PRIVATE responsive.cpp numberdisplay.cpp)
@@ -83,31 +85,18 @@ target_sources(evolver-gui-unit PRIVATE fluid/fluiddesign.cpp
 target_sources(evolver-gui-unit PRIVATE authoring/programdocument.cpp authoring/programsource.cpp authoring/sourceimport.cpp)
 target_sources(evolver-gui-unit PRIVATE actions.cpp)
 target_sources(evolver-gui-unit PRIVATE install.cpp selection.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_units.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_dimensionless.cpp)
-target_sources(evolver-gui PRIVATE fluid/units.cpp fluid/oracles.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/units.cpp fluid/oracles.cpp)
+set(fluid_calculations
+  fluid/units.cpp fluid/oracles.cpp fluid/evaluator.cpp fluid/poly.cpp fluid/wallfields.cpp)
+set(fluid_geometry
+  fluid/geometry.cpp fluid/booleans.cpp fluid/featuremods.cpp fluid/mesher.cpp fluid/generator.cpp)
+target_sources(evolver-gui PRIVATE ${fluid_calculations} ${fluid_geometry}
+  verify_designbooleans.cpp verify_fluidcore.cpp)
+target_sources(evolver-gui-unit PRIVATE ${fluid_calculations} ${fluid_geometry}
+  tests/test_units.cpp tests/test_dimensionless.cpp tests/test_evaluator.cpp
+  tests/test_poly.cpp tests/test_wallfields.cpp tests/test_geometry.cpp
+  tests/test_booleans.cpp tests/test_mesher.cpp tests/test_generator.cpp)
 qt_add_resources(evolver-gui fluid PREFIX "/fluid" BASE fluid FILES fluid/fluids.json)
 qt_add_resources(evolver-gui-unit fluid-unit PREFIX "/fluid" BASE fluid FILES fluid/fluids.json)
-target_sources(evolver-gui-unit PRIVATE tests/test_evaluator.cpp)
-target_sources(evolver-gui PRIVATE fluid/evaluator.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/evaluator.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_poly.cpp)
-target_sources(evolver-gui PRIVATE fluid/poly.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/poly.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_wallfields.cpp)
-target_sources(evolver-gui PRIVATE fluid/wallfields.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/wallfields.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_geometry.cpp)
-target_sources(evolver-gui PRIVATE fluid/geometry.cpp fluid/booleans.cpp fluid/featuremods.cpp verify_designbooleans.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/geometry.cpp fluid/booleans.cpp fluid/featuremods.cpp tests/test_booleans.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_mesher.cpp)
-target_sources(evolver-gui PRIVATE fluid/mesher.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/mesher.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_generator.cpp)
-target_sources(evolver-gui PRIVATE fluid/generator.cpp)
-target_sources(evolver-gui-unit PRIVATE fluid/generator.cpp)
-target_sources(evolver-gui PRIVATE verify_fluidcore.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_viewcube.cpp)
 target_sources(evolver-gui PRIVATE viewcube.cpp)
 target_sources(evolver-gui-unit PRIVATE viewcube.cpp)
@@ -170,7 +159,9 @@ target_sources(evolver-gui PRIVATE verifycapture.cpp verify_designlayout.cpp ver
 target_sources(evolver-gui PRIVATE verify_evolvestart.cpp about.cpp verify_about.cpp)
 target_sources(evolver-gui PRIVATE verify_viewportimage.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvehistory.cpp)
+target_sources(evolver-gui PRIVATE modelhistory.cpp verify_modelhistory.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvedrop.cpp)
+target_sources(evolver-gui PRIVATE verify_pointer.cpp)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/VERSION")
 file(STRINGS "${PROJECT_SOURCE_DIR}/VERSION" EVOLVER_RELEASE_VERSION)
 if(NOT EVOLVER_RELEASE_VERSION MATCHES "^[0-9]+\\.[0-9]+[a-z]?$")
@@ -571,6 +562,7 @@ list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/oracles.cpp fluid/report.cpp flui
   fluid/sweepprocedure.cpp fluid/sweepintegration.cpp authoring/sourceimport.cpp authoring/validation.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesigntools.cpp tests/test_mcpcadtools.cpp)
 target_sources(evolver-gui-unit PRIVATE engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c tests/test_mcppool.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_engineframes.cpp tests/test_jobstate.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpcoretools.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpactions.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdesignops.cpp)
@@ -606,7 +598,7 @@ if(WIN32)
 endif()
 
 # D-221 console aids: completion, history, check, detailed and AI help.
-target_sources(evolver-gui PRIVATE console/assist.cpp console/consoleinput.cpp console/aihelp.cpp console/shellconsole.cpp verify_console.cpp)
+target_sources(evolver-gui PRIVATE console/assist.cpp console/consoleinput.cpp console/aihelp.cpp console/shellconsole.cpp console/transcriptview.cpp verify_console.cpp)
 target_sources(evolver-gui-unit PRIVATE console/assist.cpp tests/test_consoleassist.cpp)
 set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")

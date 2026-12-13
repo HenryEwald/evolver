@@ -1,0 +1,55 @@
+Architecture review A1-A4, 2026-12-11, D-060 and D-265
+Baseline 4425d6ebdd3d0be28f3e0eeb3da1b0fed681591c plus concurrent local edits.
+No commit or shared bin replacement. The isolated build includes those local edits.
+Qt 6.8.3, MinGW-w64 GCC 13.1.0, native engine and CLI from build-native.
+The engine and CLI match bin by SHA-256. No engine or protocol changes.
+
+Reproduction from PowerShell at repository root with the pinned kit on PATH
+cmake -S . -B build-a-cards -G "MinGW Makefiles" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64" -DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON -DEVOLVER_BUILD_MCP=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-a-cards --target evolver-gui evolver-mcp --parallel 16
+cmake --build build-a-cards --target evolver-gui --parallel 12
+& ./planning/gui/validation/regressions.ps1 -Build build-a-cards -Engine build-native/bin/evolver-engine.exe -Out build-a-cards/verified-routes -Summary build-a-cards/verified-routes.txt -Retry 0 -Routes checkpoints,files,session,workflow,workspace-navigation,design-save-follow,ide-editor
+
+First attempts retained under build-a-cards
+Unquoted policy split at the decimal. Quoted the value. An in-progress build
+still referenced autosaveLast and autosaveRevision in workflow.cpp.
+first.txt - missing Release setting, all seven exited 0xc0000005 before checks.
+GDB showed QWidget::actions in Shell::buildWorkflow. Used the documented Release kit.
+release-routes.txt - checkpoints 142/143, ide-editor 80/85, five routes passed.
+The Editor status row moved to the shared QStatusBar in F19. Updated its gate.
+final-routes.txt - checkpoints 142/143. Moving the print after idle did not fix it.
+candidate-routes.txt - checkpoints 146/148. With the checkbox and a second engine
+both fresh engines saved during idle. The queued initial autodisplay command
+advances revision. Defer the baseline until the display request has run.
+First stage attempt redirected native warnings to PowerShell errors. Running
+stage without that redirection allowed windeployqt to finish. It warned that
+dxcompiler.dll and dxil.dll were unavailable.
+
+Final verified-routes, 679 checks
+checkpoints PASS 148/148 27s exit=0
+files PASS 89/89 4s exit=0
+session PASS 77/77 22s exit=0
+workflow PASS 66/66 4s exit=0
+workspace-navigation PASS 180/180 56s exit=0
+design-save-follow PASS 34/34 9s exit=0
+ide-editor PASS 85/85 13s exit=0
+Disposable stores only. Real second window, engine interruption, clean peer
+exit, two simulated abandoned records, legacy marker, reload and generation
+reuse. The crash test killed an engine, not the desktop process. The gate
+also verifies aliases, partial deletion, rejected manifests and an external
+sentinel, short writes and a locked destination. CLI replay relative energy
+difference 5.43e-16, post-crash restore 1.73e-15, tolerance 1e-12.
+
+& ./packaging/windows/stage.ps1 -GuiBuild build-a-cards -EngineBuild build-native -Out build-a-cards/package-verified -NoCad
+Staged GUI with only Windows on PATH and no EVOLVERPATH
+evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --directory <package>/scratch --verify-package <package>/verify
+PASS 23/23. Rehashed all 210 staged files against MANIFEST.sha256, 0 mismatches.
+& ./packaging/windows/selftest.ps1 -Installer "$PWD/build-a-cards/package-verified/SurfaceEvolver-2.70a-win64-setup.exe" -OffDesktop -Out "$PWD/build-a-cards/package-verified/selftest"
+BLOCKED before installation by the existing per-user installation. No clean-machine result.
+
+SHA-256
+installer sha256 4d581e02e06e078212578fa9777fe40ef5d0dd3d3332d944001daf3aba10f920
+gui sha256 49bcbdff73bdfd8d2acb7093fba97540445a74b5985f266827524380923de785
+engine sha256 15c0a51bb6f624874f21e532b3ed40ff9436becce6c5f0b54f3da739350d72b7
+cli sha256 1c0b3e2c9cfb6f64fb4260efab3e9cc1e15ff9fcaea4cfee7b0e1b202a0f2993
+mcp sha256 616803b283db443bff05e8c5c66234aee5846b17349007a2a149f55e9eefcb27

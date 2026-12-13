@@ -10,20 +10,26 @@ HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
     sessionId=QUuid::createUuid().toString(QUuid::Id128);
     timer.setInterval(20); connect(&timer,&QTimer::timeout,this,[this] { tick(); });
     engine.output=[this](const QString &text) { if(transcript.isOpen()) { transcript.write(text.toUtf8()); transcript.flush(); } };
-    engine.printed=[this](const QString &text) { if(operation=="command") commandOutput=(commandOutput+text).right(65536); };
     engine.commandFinished=[this](const QString &outcome,const QString &) {
         if(operation=="command" || operation=="load") {
-            finishedOutcome=outcome;
+            const auto revision=engine.stateRevision;
             // stdout is a separate pipe; let queued drains run before replying.
-            QTimer::singleShot(100,this,[this,outcome] { if(finishedOutcome==outcome) finishCommand(outcome); });
+            QTimer::singleShot(100,this,[this,outcome,revision,token=capture] {
+                if(token!=capture) return;
+                if(engine.failed || engine.hasExited() || engine.stateRevision!=revision)
+                    finishCommand("error","Engine exited or changed during output drain");
+                else finishCommand(outcome);
+            });
         }
     };
     engine.stateChanged=[this] {
         emit boundaryPublished(revision());
-        if(queryDone && operation!="numerical") {
+        // E2: only the reply to this workspace's own request completes it.
+        if(queryDone && operation!="numerical" && engine.stateRequest==queryRequest) {
             const bool elements=operation=="elements";
-            const auto value=elements?engine.elementPage:engine.stateValues;
-            const QString error=elements && !engine.stateValues.contains("element_page")?"Element page unavailable":QString();
+            const bool own=engine.elementPageRequest==queryRequest;
+            const auto value=elements?(own?engine.elementPage:QJsonObject()):engine.stateValues;
+            const QString error=elements && !own?"Element page unavailable":QString();
             auto done=std::move(queryDone); queryDone=nullptr; operation.clear(); done(value,error);
         }
     };
@@ -57,7 +63,8 @@ QJsonObject HeadlessWorkspace::capabilities() const { return engine.stateValues.
 void HeadlessWorkspace::submit(const QString &command,const QString &origin,std::function<void(CommandOutcome)> done)
 {
     if(busy() || !engine.ready) { CommandOutcome r; r.error=failure.isEmpty()?"busy or no model":failure; done(r); return; }
-    operation="command"; cancelPending=false; commandDone=std::move(done); commandOutput.clear(); commandError.clear(); finishedOutcome.clear(); stderrStart=engine.stderrBytes.size(); elapsed.start();
+    operation="command"; cancelPending=false; commandDone=std::move(done);
+    capture=std::make_shared<CommandCapture>(); engine.capture=capture; elapsed.start();
     if(transcript.isOpen()) transcript.write(("\n# "+origin+": "+command+"\n").toUtf8());
     if(!engine.submit(command)) finishCommand("error","Engine refused command");
 }
@@ -65,9 +72,9 @@ void HeadlessWorkspace::finishCommand(const QString &outcome,const QString &erro
 {
     if(operation!="command" && operation!="load") return;
     CommandOutcome r; r.ok=outcome=="ok" && error.isEmpty(); r.outcome=outcome; r.error=error;
-    r.stdoutText=commandOutput; r.stderrText=QString::fromUtf8(engine.stderrBytes.mid(stderrStart)); r.revision=static_cast<qint64>(engine.stateRevision);
+    r.collect(*capture); capture.reset(); engine.capture.reset(); r.revision=static_cast<qint64>(engine.stateRevision);
     if(operation=="load" && !r.ok) failure=error.isEmpty()?"Model load failed: "+outcome:error;
-    operation.clear(); cancelPending=false; finishedOutcome.clear(); auto done=std::move(commandDone); commandDone=nullptr;
+    operation.clear(); cancelPending=false; auto done=std::move(commandDone); commandDone=nullptr;
     if(done) done(r);
 }
 void HeadlessWorkspace::queryState(std::function<void(QJsonObject,QString)> done)
@@ -77,6 +84,7 @@ void HeadlessWorkspace::queryState(std::function<void(QJsonObject,QString)> done
     engine.releaseEventRecords();
     operation="state"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear();
     if(!engine.queryState()) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused state query"); }
+    else queryRequest=engine.requestId();
 }
 void HeadlessWorkspace::queryElements(const QJsonObject &request,std::function<void(QJsonObject,QString)> done)
 {
@@ -84,6 +92,7 @@ void HeadlessWorkspace::queryElements(const QJsonObject &request,std::function<v
     engine.releaseEventRecords();
     operation="elements"; queryDone=std::move(done); elapsed.start(); engine.lastProtocolError.clear(); engine.elementPage={};
     if(!engine.queryElements(request)) { auto cb=std::move(queryDone); queryDone=nullptr; operation.clear(); cb({},"Engine refused element query"); }
+    else queryRequest=engine.requestId();
 }
 void HeadlessWorkspace::queryNumericalDetails(std::function<void(QJsonObject,QString)> done)
 {
@@ -129,12 +138,14 @@ void HeadlessWorkspace::tick()
     }
     if(cancelPending && operation=="command") engine.cancel();
     if(!pendingLoad.isEmpty() && ready()) {
-        const QString file=pendingLoad; pendingLoad.clear(); operation="load"; finishedOutcome.clear();
+        const QString file=pendingLoad; pendingLoad.clear(); operation="load";
+        capture=std::make_shared<CommandCapture>(); engine.capture=capture;
         QString quoted=file; quoted.replace("\\","\\\\").replace("\"","\\\"");
         const QString command=engine.inputContext()=="file_name"?file:"load \""+quoted+"\"";
         if(!engine.submit(command)) finishCommand("error","Engine refused model load");
     }
     if(queryDone && (!engine.lastProtocolError.isEmpty() || elapsed.elapsed()>10000)) {
+        if(operation=="elements") engine.expireElementRequest(queryRequest);
         auto done=std::move(queryDone); queryDone=nullptr; operation.clear();
         done({},engine.lastProtocolError.isEmpty()?"State query timed out":engine.lastProtocolError);
     }

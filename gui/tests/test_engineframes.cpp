@@ -1,0 +1,129 @@
+// gui/tests/test_engineframes.cpp
+// Architecture E2: element-page correlation and stale geometry transactions,
+// fed to Engine's frame handlers without a process or a socket.
+#include "unit.h"
+#include "engine.h"
+#include <QJsonDocument>
+#include <QJsonObject>
+
+struct EngineFrameTest {
+    Engine &e;
+    quint64 sequence = 0;
+    explicit EngineFrameTest(Engine &engine) : e(engine) { e.session = "s"; e.negotiated = true; }
+    bool control(const QString &type, QJsonObject fields, const QJsonObject &payload = {}) {
+        fields.insert("protocol_version", 1);
+        fields.insert("message_type", type);
+        fields.insert("session_id", "s");
+        fields.insert("sequence", QString::number(++sequence));
+        fields.insert("payload", payload);
+        const auto text = QJsonDocument(fields).toJson(QJsonDocument::Compact);
+        cJSON *j = cJSON_Parse(text.constData());
+        const bool ok = j && e.event(j);
+        cJSON_Delete(j);
+        return ok;
+    }
+    bool chunk(quint64 g, quint64 snapshot, quint32 index, quint32 count, const QByteArray &data) {
+        QByteArray frame;
+        auto be = [&frame](quint64 v, int bytes) {
+            for (int i = bytes - 1; i >= 0; --i) frame.append(char((v >> (8 * i)) & 0xff));
+        };
+        be(++sequence, 8); be(g, 8); be(snapshot, 8); be(index, 4); be(count, 4);
+        frame.append(data);
+        return e.geometryChunk(reinterpret_cast<const unsigned char *>(frame.constData()), size_t(frame.size()));
+    }
+    static QJsonObject ids(quint64 g, quint64 revision, quint64 request = 0) {
+        return {{"model_generation", QString::number(g)}, {"state_revision", QString::number(revision)},
+                {"request_id", QString::number(request)}};
+    }
+    bool invalidate(quint64 g) { return control("state_invalidated", ids(g, 0)); }
+    bool state(quint64 g, quint64 revision, quint64 request = 0, const QJsonObject &page = {}) {
+        QJsonObject values{{"model_present", true}};
+        if (!page.isEmpty()) values.insert("element_page", page);
+        return control("state_snapshot", ids(g, revision, request),
+                       {{"state", "READY_MAIN"}, {"values", values}, {"real_format", QJsonObject()}});
+    }
+    bool begin(quint64 g, quint64 revision, quint64 view, quint64 snapshot, int chunks, int bytes) {
+        auto fields = ids(g, revision);
+        fields.insert("geometry_revision", QString::number(view));
+        fields.insert("snapshot_id", QString::number(snapshot));
+        return control("geometry_begin", fields,
+                       {{"chunk_count", QString::number(chunks)}, {"byte_count", QString::number(bytes)},
+                        {"encoding", "evolver-primitives-v2"}, {"manifest", QJsonObject()}});
+    }
+    bool end(quint64 g, quint64 revision, quint64 view, quint64 snapshot) {
+        auto fields = ids(g, revision);
+        fields.insert("geometry_revision", QString::number(view));
+        fields.insert("snapshot_id", QString::number(snapshot));
+        return control("geometry_end", fields);
+    }
+    bool diagnostic() {
+        QJsonObject fields{{"execution_id", "0"}, {"request_id", QString::number(e.request)}};
+        return control("diagnostic", fields, {{"severity", "warning"}, {"code", "x"}, {"text", "between chunks"}});
+    }
+    // Two chunks of four bytes each, as one transaction.
+    bool transaction(quint64 g, quint64 revision, quint64 view, quint64 snapshot) {
+        return begin(g, revision, view, snapshot, 2, 8) && chunk(g, snapshot, 0, 2, "abcd") &&
+               chunk(g, snapshot, 1, 2, "efgh") && end(g, revision, view, snapshot);
+    }
+    bool pending() const { return e.pending; }
+    void ready() { e.ready = true; }
+};
+
+UNIT_SUITE(engineFrames)
+{
+    {
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        u.check(t.invalidate(1) && t.state(1, 1), "generation 1 revision 1 is published");
+        u.check(t.transaction(1, 1, 1, 1) && engine.haveGeometry && engine.geometrySnapshot == 1 &&
+                engine.geometryBytes == "abcdefgh", "a well-formed transaction publishes its bytes");
+        const auto stale = engine.staleGeometry;
+        u.check(t.transaction(1, 1, 1, 2) && engine.geometrySnapshot == 1 && engine.staleGeometry == stale + 1 &&
+                !t.pending(), "a stale transaction (same geometry revision) is read to its end and dropped, not terminal");
+        u.check(t.begin(1, 1, 2, 3, 2, 8) && t.chunk(1, 3, 0, 2, "ijkl") && t.diagnostic() &&
+                t.chunk(1, 3, 1, 2, "mnop") && t.end(1, 1, 2, 3) && engine.geometrySnapshot == 3 &&
+                engine.geometryBytes == "ijklmnop", "a diagnostic between chunks is allowed");
+        u.check(t.begin(1, 1, 3, 4, 2, 8) && t.chunk(1, 4, 0, 2, "qrst") && t.state(1, 2) &&
+                t.chunk(1, 4, 1, 2, "uvwx") && t.end(1, 1, 3, 4) && engine.geometrySnapshot == 3 &&
+                !t.pending(), "a newer state between chunks overtakes the frame: dropped at its end");
+        u.check(t.begin(1, 2, 4, 5, 2, 8) && t.chunk(1, 5, 0, 2, "abcd") && t.invalidate(2) &&
+                t.chunk(1, 5, 1, 2, "efgh") && t.end(1, 2, 4, 5) && !engine.haveGeometry && !t.pending(),
+                "invalidation discards a pending frame; its remaining chunks are consumed");
+        u.check(t.state(2, 1) && t.begin(2, 1, 1, 6, 2, 8) && t.chunk(2, 6, 0, 2, "abcd") &&
+                !t.chunk(2, 6, 0, 2, "abcd"), "a duplicate chunk index stays terminal");
+    }
+    {
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        t.invalidate(1); t.state(1, 1);
+        u.check(t.begin(1, 1, 1, 1, 2, 8) && t.chunk(1, 1, 0, 2, "abcd") && !t.end(1, 1, 1, 1),
+                "a truncated transfer (end before the last chunk) stays terminal");
+    }
+    {
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        t.invalidate(1); t.state(1, 1);
+        u.check(t.begin(1, 0, 1, 1, 2, 8) && t.pending() && t.chunk(1, 1, 0, 2, "abcd") &&
+                !t.chunk(1, 1, 1, 2, "efghi"), "an oversized chunk of a stale transaction stays terminal");
+    }
+    {
+        // Late element reply A after B at the same revision.
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        t.invalidate(1); t.state(1, 1); t.ready();
+        u.check(engine.queryElements({{"type", "vertex"}}), "query A is accepted");
+        const auto a = engine.requestId();
+        engine.expireElementRequest(a);   // its consumer timed out
+        u.check(engine.queryElements({{"type", "edge"}}), "query B is accepted");
+        const auto b = engine.requestId();
+        const auto pages = engine.elementPages;
+        u.check(t.state(1, 1, a, {{"type", "vertex"}}) && engine.elementPages == pages &&
+                engine.stateRequest == 0 && !engine.stateValues.contains("element_page"),
+                "the late reply to expired A keeps its boundary but contributes no page");
+        u.check(t.state(1, 1, b, {{"type", "edge"}}) && engine.elementPages == pages + 1 &&
+                engine.elementPageRequest == b && engine.stateRequest == b &&
+                engine.elementPage.value("type").toString() == "edge", "B's reply is B's page");
+        u.check(t.state(1, 1, 0) && engine.stateRequest == 0 && engine.elementPageRequest == b,
+                "an unsolicited boundary answers no request and keeps the last page's request");
+    }
+}

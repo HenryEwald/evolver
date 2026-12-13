@@ -1,4 +1,5 @@
 #include "actions.h"
+#include "console/transcriptview.h"
 #include "energytrace.h"
 #include "numberdisplay.h"
 #include "engine.h"
@@ -125,7 +126,7 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
     for(auto action:menus) if(action->menu()) menuNames<<action->text().remove('&');
     // Critique F8 (2026-12-11): Windows order, Preferences under Edit.
     check(menuNames==QStringList{"File","Edit","View","Model","Evolve","Mesh","Design","Analysis",
-                                 "Scripts","Window","Help"},
+                                 "Scripts","History","Window","Help"},
           "menu bar follows the Windows order ("+menuNames.join(", ")+")");
     auto searchAction=shell.findChild<QAction *>("actionSearchAction");
     auto stop=shell.findChild<QAction *>("stopAction");
@@ -189,19 +190,34 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
     const auto afterRun=energy();
     check(currentSample() && afterRun!=originalEnergy && exact("energyTraceBaseline")==originalEnergy,
           "completed Run adds exact energy "+afterRun+" to the same model trace");
-    const auto *summary=shell.findChild<QLabel *>("consoleRunValues");
-    auto *fullOutput=button("consoleFullOutput");
+    // The user's change request (2026-12-11): the Run is a folded card in the
+    // transcript, its header carrying the published values.
+    auto *view=dynamic_cast<Console::TranscriptView *>(shell.transcript);
+    const auto card=view?view->lastCard():Console::TranscriptView::Card();
     const auto originalOutput=shell.transcript->toPlainText();
-    check(summary && summary->isVisible() && summary->text().contains(NumberDisplay::format(afterRun)) &&
-          summary->toolTip().contains(afterRun) &&
-          !shell.transcript->isVisible() && originalOutput.contains("area:"),
-          QString("Run summary shows published energy and retains the real output (visible %1, scroll %2/%3, text %4)")
-              .arg(summary && summary->isVisible()).arg(scroll->value()).arg(scroll->maximum())
-              .arg(summary?summary->text():QString()));
-    check(click(fullOutput) && shell.transcript->isVisible() &&
-          shell.transcript->toPlainText()==originalOutput && click(fullOutput) &&
-          !shell.transcript->isVisible(),"Full command output reveals and folds the original transcript");
+    QTest::qWait(60);
+    const auto areas=card.isValid()?view->toggleAreas(card.head):QList<QRect>();
+    check(card.isValid() && card.finished && view->folded(card.head) && shell.transcript->isVisible() &&
+          view->summary(card.head).contains(NumberDisplay::format(afterRun)) &&
+          view->exactSummary(card.head).contains(afterRun) && originalOutput.contains("area:") && !areas.isEmpty(),
+          QString("Run card shows published energy and retains the real output (folded %1, scroll %2/%3, summary %4)")
+              .arg(card.isValid() && view->folded(card.head)).arg(scroll->value()).arg(scroll->maximum())
+              .arg(card.isValid()?view->summary(card.head):QString()));
+    auto toggle=[&] {
+        const auto spots=view->toggleAreas(card.head);
+        if(spots.isEmpty()) return false;
+        QTest::mouseClick(view->viewport(),Qt::LeftButton,{},spots.first().center());
+        QTest::qWait(60);
+        return true;
+    };
+    check(card.isValid() && toggle() && !view->folded(card.head) && card.last.isVisible() &&
+          shell.transcript->toPlainText()==originalOutput && toggle() && view->folded(card.head) &&
+          !card.last.isVisible(),"the card's chevron reveals and folds the original output");
     shell.transcript->verticalScrollBar()->setValue(shell.transcript->verticalScrollBar()->maximum());
+    QTest::qWait(100);
+    // A fold must shrink the scroll range, or the end shows hidden lines' space.
+    check(view->viewport()->rect().contains(view->cursorRect(QTextCursor(card.head)).center()),
+          "the folded Run card stays in view at the transcript's end");
     for(int theme:{1,2}) {
         if(auto scheme=shell.findChild<QAction *>("themeScheme"+QString::number(theme))) scheme->trigger();
         const QString suffix=theme==1?"-dark":"-light";

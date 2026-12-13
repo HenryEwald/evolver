@@ -148,3 +148,10 @@ void McpCrashGuard::verifyCrash()
     RaiseException(EXCEPTION_ACCESS_VIOLATION,EXCEPTION_NONCONTINUABLE,0,nullptr);
 #endif
 }
+
+void McpCrashGuard::verifyHang()
+{
+#ifdef Q_OS_WIN
+    Sleep(12000);
+#endif
+}

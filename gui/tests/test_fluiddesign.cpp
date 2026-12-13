@@ -1,3 +1,4 @@
+#include "fluid/studytransaction.h"
 #include "unit.h"
 #include "sidesignfixture.h"
 #include "fluid/fluiddesign.h"
@@ -50,6 +51,14 @@ UNIT_SUITE(fluidDesignJson)
     plate.role = Role::Wall; plate.dims = {{"width", "10"}, {"depth", "10"}, {"thickness", "1"}};
     plate.origin = {"0", "0", "-1"};
     d.features.append(plate);
+    const StudyRequest request(d);
+    const auto changed=setSuppressed(d,plate.id,true);
+    u.check(changed && changed->feature(plate.id)->suppressed && !d.feature(plate.id)->suppressed,
+            "suppression edits only the returned document");
+    u.check(!setSuppressed(d,"missing",true),"stale selection refused");
+    u.check(request.matches(d) && !request.matches(d,{true}) && changed && !request.matches(*changed),
+            "study identity includes document and closed-wall option");
+
     QString error;
     const auto back = FluidDesign::fromJson(d.toJson(), &error);
     u.check(back.has_value() && error.isEmpty(), "round trip parses");

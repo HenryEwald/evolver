@@ -4,8 +4,9 @@ param(
     [Parameter(Mandatory)][string]$Tester,
     [string[]]$TesterArgs = @(),
     [ValidateRange(1,100)][int]$Runs = 3,
-    [ValidateRange(5,3600)][int]$TimeoutSeconds = 180,
+    [ValidateRange(5,43200)][int]$TimeoutSeconds = 180,
     [string[]]$GuiArgs = @(),
+    [switch]$Unattended,
     [switch]$OffDesktop,
     [string]$Gui = (Join-Path $PSScriptRoot '../bin/evolver-gui.exe')
 )
@@ -70,6 +71,7 @@ for ($run = 1; $run -le $Runs; $run++) {
     $previousPid = $env:EVOLVER_GUI_PID
     try {
         $launch = @('--test-mode',$profilePath) + $GuiArgs
+        if ($Unattended) { $launch += '--test-unattended' }
         if ($OffDesktop) { $launch = @('-qwindowgeometry','1280x800+-4000+-4000') + $launch }
         $guiProcess = Start-Process -FilePath $guiPath -ArgumentList (($launch | ForEach-Object { Quote-Arg $_ }) -join ' ') -PassThru
         $null = $guiProcess.Handle

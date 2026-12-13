@@ -21,6 +21,7 @@
 //      previews a valid lesson from its last step with the practice model and
 //      saves no progress.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
 #include "tutorial/catalogview.h"
 #include "tutorial/exerciseview.h"
@@ -108,7 +109,7 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
     // default) has its own route, --verify-tutorial-coach.
     const Tutorial::PresentationScope presentation("panel");
     QDir(player->practiceRoot).removeRecursively();
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");
+    appSettings().remove("tutorials/progress");
     QStringList opened;
     player->openUrl = [&](const QString &url) { opened << url; return true; };   // no browser in a route
 
@@ -360,7 +361,7 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
     check(combo && combo->count() == 3, "the step picker lists the three steps");
     if (combo) combo->setCurrentIndex(2);
     shell.openModel(QDir::current().absoluteFilePath("fe/cube.fe"), "route");
-    QSettings("SurfaceEvolver", "evolver-gui").remove("tutorials/progress");   // the first lesson shared this id
+    appSettings().remove("tutorials/progress");   // the first lesson shared this id
     wait(settled);
     check(click("tutorialPreviewStart") && wait(settled) && current() == 2 && player->previewing()
               && player->session().completedCount() == 0 && label("tutorialTitle").startsWith("Preview:"),
@@ -370,9 +371,9 @@ int verifyTutorialPractice(Shell &shell, Engine &engine, const QString &director
     check(button("tutorialPredictRecord")->isVisible(), "the previewed step is live: its prediction can be recorded");
     QTest::qWait(200);
     const QString key = "tutorials/progress/" + player->session().lesson().id;
-    check(!QSettings("SurfaceEvolver", "evolver-gui").contains(key), "a preview saves no progress");
+    check(!appSettings().contains(key), "a preview saves no progress");
     click("tutorialExit");
-    check(!QSettings("SurfaceEvolver", "evolver-gui").contains(key), "exiting a preview saves no progress either");
+    check(!appSettings().contains(key), "exiting a preview saves no progress either");
 
     log << (passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return passed ? 0 : 1;

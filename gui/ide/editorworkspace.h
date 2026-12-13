@@ -7,7 +7,7 @@
 #include "ide/documentstate.h"
 #include "ide/fecompletion.h"
 #include "ide/idenavigation.h"
-#include "ide/fegoto.h"
+#include "ide/projectindex.h"
 #include "ide/fesearch.h"
 #include "ide/ferename.h"
 #include "ide/manualindex.h"
@@ -136,7 +136,7 @@ public:
     // actions for ">" and `runAction` opens one; Shell sets both.
     void openGoTo(const QString &prefix,bool projectScope=false);
     GoToBox *goToBox() const { return gotoBox; }
-    bool projectIndexReady() const { return projectPending==0; }
+    bool projectIndexReady() const { return !projectIndex.pending; }
     std::function<QVector<QPair<QString,QString>>()> actionTitles;   // (id, title)
     std::function<void(const QString &id)> runAction;
     // Task 20: find and replace in the file (Ctrl+F, Ctrl+H) and the project
@@ -263,7 +263,8 @@ public:
     // The activity bar: "Files", "Outline", "Bookmarks" show and focus that
     // side pane (a second click on the current one hides the side panel);
     // "Search" opens project search; "Settings" opens the editor options menu.
-    void activate(const QString &name);
+    void activate(const QString &name,bool toggle=true);
+    void revealPanel(const QString &object);
 
 protected:
     void resizeEvent(QResizeEvent *) override;
@@ -359,9 +360,8 @@ private:
     SearchPanel *projectSearch=nullptr;
     RenamePreview *renamer=nullptr;
     QVector<SearchFile> searchFiles(const QString &filter);
-    struct ProjectEntry { QDateTime stamp; QVector<GoToCandidate> symbols, elements; };
-    QHash<QString,ProjectEntry> projectIndex;   // Ctrl+T, cached by file stamp
-    int projectPending=0;
+    ProjectIndex projectIndex;
+    QPointer<QThread> projectWorker;
     GoToSources goToSources(bool projectScope);
     void refreshProjectIndex();
     void goToChosen(const GoToCandidate &);

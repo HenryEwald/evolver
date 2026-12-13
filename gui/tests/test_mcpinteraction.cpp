@@ -19,7 +19,7 @@ UNIT_SUITE(mcpInteraction)
     McpServer server(tools,resources,prompts,out);
     auto initialize=[&](QJsonObject capability) { server.receive(encodeRequest(1,"initialize",{{"protocolVersion","2025-11-25"},{"capabilities",QJsonObject{{"elicitation",capability}}}})); };
     auto call=[&](int id,const QString &name,QJsonObject a) { server.receive(encodeRequest(id,"tools/call",{{"name",name},{"arguments",a}})); return parseMessage(out.lines.last()); };
-    auto structured=[&] { return parseMessage(out.lines.last()).result.toObject().value("structuredContent").toObject(); };
+    auto structured=[&] { return callResultData(parseMessage(out.lines.last()).result.toObject()); };
     initialize({});
     auto request=call(10,"ui_ask",{{"question","Choose a schedule"},{"options",QJsonArray{"short","long"}}});
     u.check(request.kind==RpcMessage::Request && request.method=="elicitation/create" && request.params.value("mode")=="form","empty elicitation capability supports form requests");
@@ -29,11 +29,22 @@ UNIT_SUITE(mcpInteraction)
     request=call(11,"ui_ask",{{"question","Choose"},{"options",QJsonArray{"yes","no"}}});
     server.receive(encodeResult(request.id,QJsonObject{{"action","accept"},{"content",QJsonObject{{"answer","forged"}}}}));
     u.check(structured().value("action")=="cancel","invalid enum answer never establishes acceptance");
+    std::shared_ptr<Admission> initial;
+    int admissions=0;
+    server.authorizeTool=[&](const QString &,const QJsonObject &a,ToolContext ctx,ToolReply reply,std::function<void()> run) {
+        if(!admissions++) initial=ctx.admission;
+        else if(ctx.admission!=initial || !a.value("overwrite").toBool()) {
+            reply({{},"Wrong confirmation",{},true}); return;
+        }
+        run();
+    };
     request=call(12,"save",{{"path","data/result.csv"}});
     u.check(writes==0 && request.method=="elicitation/create","overwrite waits without writing");
     u.check(request.params.value("message").toString().contains("data/result.csv"),"overwrite approval names its concrete destination");
     server.receive(encodeResult(request.id,QJsonObject{{"action","accept"},{"content",QJsonObject{{"approve",true}}}}));
     u.check(writes==1 && structured().value("saved").toBool(),"explicit approval retries with overwrite through the original handler");
+    u.check(admissions==2,"confirmation rechecks authorization with the same call identity");
+    server.authorizeTool={};
     request=call(13,"save",{});
     server.receive(encodeResult(request.id,QJsonObject{{"action","decline"}}));
     u.check(writes==1 && parseMessage(out.lines.last()).result.toObject().value("isError").toBool(),"declining causes no write");

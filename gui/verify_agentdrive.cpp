@@ -33,6 +33,7 @@
 #include "mcp/assisthost.h"
 #include "mcp/tools_assist.h"
 #include "verifycapture.h"
+#include "verify_osinput.h"
 #include <QApplication>
 #include <QCursor>
 #include <QDir>
@@ -92,7 +93,9 @@ int verifyAgentDrive(Shell &shell, Engine &engine, const QString &directory)
     Assist::ChatQueue *chat = shell.chat;
     if (!check(chat && shell.agentOverlay, "Shell owns the chat and the agent overlay")) return finish();
     chat->transcriptFolder = out.filePath("chat");
-    const QPoint cursorBefore = QCursor::pos();
+    // FIX-029: count synthesized mouse input instead of comparing two desktop
+    // cursor samples, which the user's own mouse also changes.
+    VerifyOsInput::Watch osInput;
 
     // The fake client: the assist tools over the real GUI host. A call waits
     // for its reply with the event loop running.
@@ -308,6 +311,9 @@ int verifyAgentDrive(Shell &shell, Engine &engine, const QString &directory)
     check(refused.isError && error(refused) == "The user stopped plan " + plan4 + ".", "the plan's next step is refused: " + error(refused));
     Verify::captureWindow(&shell, out, "after-esc");
 
-    check(QCursor::pos() == cursorBefore, "the OS cursor did not move");
+    QString osDetail;
+    const bool untouched = osInput.untouched(&osDetail);
+    note("OS mouse during the route: " + osDetail);
+    check(untouched, "no synthesized mouse input and the OS cursor did not move except by hardware");
     return finish();
 }

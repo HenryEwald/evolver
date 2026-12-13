@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include "testwritepolicy.h"
 #include <QSet>
 #include <cmath>
 namespace Research {
@@ -123,7 +124,9 @@ QByteArray projectBytes(const Project &p) {
 }
 bool saveProject(const Project &p,QString *error) {
     error->clear(); QSet<QString> ids; for(const auto &t:p.targets) { if(t.id.isEmpty() || ids.contains(t.id)) { *error="Invalid/duplicate target ID"; return false; } ids.insert(t.id); }
-    const auto path=QDir(p.directory).filePath("research.json"); QFile current(path);
+    const auto path=QDir(p.directory).filePath("research.json");
+    if(TestWritePolicy::writeRefused(path,error)) return false;
+    QFile current(path);
     if((!current.exists() && !p.originalBytes.isEmpty()) || (current.exists() && (!current.open(QIODevice::ReadOnly) || current.size()>16*1024*1024 || current.readAll()!=p.originalBytes))) { *error="research.json changed on disk; reload before saving"; return false; }
     current.close(); const auto bytes=projectBytes(p); if(!p.originalBytes.isEmpty() && bytes==p.originalBytes) return true; QSaveFile file(path);
     if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) { *error="Cannot save research.json: "+file.errorString(); return false; } return true;

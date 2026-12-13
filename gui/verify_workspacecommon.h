@@ -9,6 +9,7 @@
 #include "shell.h"
 #include "viewport.h"
 #include <QAbstractButton>
+#include <QApplication>
 #include <QAction>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -38,6 +39,32 @@ inline QAbstractButton *barButton(Shell &shell,int index)
 {
     static const char *objects[]={"workspaceEvolve","workspaceEditor","workspaceDesign"};
     return index>=0 && index<3?shell.findChild<QAbstractButton *>(objects[index]):nullptr;
+}
+
+// FIX-024 (review R2): QTest::keyClick on a null widget fails QTEST_ASSERT,
+// and Qt's qAbort on MinGW then calls RaiseFailFastException, so the route
+// ended with exit 0xC0000602 and no message. The off-desktop route window
+// loses Qt activation whenever another window takes the foreground, and
+// QApplication::focusWidget() is then null. Re-establish the focus fixture
+// main.cpp sets up (the window's own last focus child comes back), count it,
+// and press the key there. False when the window still has no focus widget.
+inline int &refocusCount()
+{
+    static int count=0;
+    return count;
+}
+
+inline bool keyOnFocus(Shell &shell,Qt::Key key)
+{
+    if(!QApplication::focusWidget()) {
+        ++refocusCount();
+        QApplication::setActiveWindow(&shell);
+        QTest::qWait(50);
+    }
+    auto widget=QApplication::focusWidget();
+    if(!widget) return false;
+    QTest::keyClick(widget,key);
+    return true;
 }
 
 inline bool settle(Shell &shell,int index,int limit=3000)

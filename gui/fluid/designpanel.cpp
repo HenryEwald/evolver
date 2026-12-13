@@ -1,3 +1,4 @@
+#include "studytransaction.h"
 #include "theme.h"
 #include "../tutorial/player.h"
 #include "ide/feeditor.h"
@@ -31,6 +32,7 @@
 #include "sketchgeom.h"
 #include "profiles.h"
 #include <QQuaternion>
+#include <QMessageBox>
 #include <QCryptographicHash>
 #include "../theme.h"
 #include "../responsive.h"
@@ -74,6 +76,7 @@
 #include "../engine.h"
 #include "../authoring/editordocument.h"
 #include "../authoring/validation.h"
+#include "../testwritepolicy.h"
 
 namespace {
 const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost","Film","Boundary curve","Constraint","Obstacle"};
@@ -882,9 +885,19 @@ bool Shell::runDesignAction(const QString &id)
         designSelection=parameter.id;applyDesignEdit(after,"Add parameter");return true;
     }
     if(operation=="open"||operation=="save"||operation=="save_as") {
-        const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;All files (*)"):
-            operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)");
+        QString filter;
+        auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;All files (*)"):
+            operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)",&filter);
         if(path.isEmpty())return false;
+        // Another suffix would save a file that Open design does not list;
+        // take the chosen type's suffix, as the dialog's filter shows.
+        const auto suffix=QFileInfo(path).suffix().toLower();
+        if(operation!="open" && suffix!="fe" && suffix!="evfd") {
+            path+=filter.contains("evfd")?".evfd":".fe";
+            if(QFileInfo::exists(path) &&
+               QMessageBox::question(this,"Save design",QDir::toNativeSeparators(path)+" already exists.\n\nReplace it?",
+                                     QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes) return false;
+        }
         if(operation!="open"&&!reviewDesignSave(path)){notify("Save cancelled");return false;}
         QString why;const bool ok=operation=="open"?openDesignFile(path,&why):saveDesign(path,&why);
         if(!ok&&!why.isEmpty())notify(why,8000);
@@ -899,7 +912,13 @@ bool Shell::runDesignAction(const QString &id)
         after.parameters.removeIf([&](const auto &p){return p.id==designSelection;});
         after.features.removeIf([&](const auto &f){return f.id==designSelection;});after.angles.removeIf([&](const auto &a){return a.wall==designSelection;});
         Fluid::stripAppliesTo(after,designSelection);
-    } else if(operation=="suppress") {for(auto &f:after.features)if(f.id==designSelection)f.suppressed=!f.suppressed;}
+    } else if(operation=="suppress") {
+        const auto *feature=design.feature(designSelection);
+        if(!feature) return false;
+        const auto next=Fluid::setSuppressed(design,designSelection,!feature->suppressed);
+        if(!next) return false;
+        after=*next;
+    }
     else if(operation=="preview_mesh") {designMeshPreview=true;renderDesign();return true;}
     else return false;
     applyDesignEdit(after,operation+" feature");return true;
@@ -923,6 +942,7 @@ QByteArray Shell::designFileBytes(QStringList *problems) const
 namespace {
 bool writeDesignBytes(const QString &path,const QByteArray &bytes,QString *why)
 {
+    if(TestWritePolicy::writeRefused(path,why)) return false;
     const QFileInfo target(path);
     const auto fail=[&](const QString &reason,const QString &help) {
         if(why) *why=QString("Could not save \"%1\". %2 %3")
@@ -1056,7 +1076,7 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
 
 bool Shell::generateDesignStudy()
 {
-    generatedStudy=Fluid::generate(design);generatedDesignHash=design.sha256Hex();
+    if(!Fluid::prepareStudy(design,generatedStudy,generatedDesignHash)) return false;
     if(generatedStudy->errors.isEmpty()) {
         Fluid::GeneratedText text;
         text.text=Fluid::emitDatafile(*generatedStudy);
@@ -1138,6 +1158,9 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
                 resolveHandoff(handoff.fail(handoffId,studyStatus));
         };
         if(!current)studyStatus="Apply and open Evolve ended before validation finished; nothing was loaded.";
+        else if(design.sha256Hex().toUtf8()!=hash || designPath!=path || designFileBytes(nullptr)!=source)
+            studyStatus=apply?"The design changed during validation. Click Apply again to check and load the current design.":
+                              "The design changed during validation. Preview the current design again.";
         else if(!result.accepted) {
             QStringList errors;
             for(const auto &diagnostic:result.engineDiagnostics) {
@@ -1158,8 +1181,6 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
         else if(!apply)studyStatus="Preview accepted. Active simulation unchanged.";
         else if(!activeEngine || engine!=activeEngine.data() || modelLoadRecord!=loadBefore)
             studyStatus="The engine session or live model changed during validation. Click Apply again to load into the current session.";
-        else if(design.sha256Hex().toUtf8()!=hash||designPath!=path||designFileBytes(nullptr)!=source)
-            studyStatus="The design changed during validation. Click Apply again to check and load the current design.";
         else {
             bool inward=false;
             for(const auto &v:result.state.value("bodies").toArray()) {
@@ -1300,7 +1321,12 @@ void Shell::refreshDesignGhosts()
         if(matches) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
     }
     if(loadedDesignHash!=design.sha256Hex()||loadedDesignGeneration!=engine->stateGeneration){viewport->setGhostScene({});return;}
-    if(!generatedStudy||generatedDesignHash!=loadedDesignHash){generatedStudy=Fluid::generate(design);generatedDesignHash=design.sha256Hex();}
+    if(!generatedStudy||generatedDesignHash!=loadedDesignHash) {
+        if(!engine->ready||engine->busy()){ghostGeneratePending=true;viewport->setGhostScene({});return;}
+        if(!Fluid::prepareStudy(design,generatedStudy,generatedDesignHash)) return;
+        refreshFluidResultsButtons();
+    }
+    ghostGeneratePending=false;
     if(!generatedStudy->errors.isEmpty())return;
     QStringList errors;auto solids=Fluid::evaluate(design,&errors);solids.removeIf([](const Fluid::Solid &s){return s.role!=Fluid::Role::Wall;});
     const double scale=1/generatedStudy->scales.L0;

@@ -19,7 +19,7 @@ UNIT_SUITE(generatorGradient)
         {":/fluid/templates/06-rod-bridge.fe","023b1efe70590fad7fceee61a6a96a4037c173bbf9196377ea4dd5ade3e176bb"},
         {":/fluid/templates/07-sphere-bridge.fe","edae9f37c4c81ed913cc4efe47f1356c4662686ce7d7fad5630e471496c75765"},
         {":/fluid/templates/08-solder-column.fe","c28315b99666f60558a352f8985962f7235aa91bf55294c0e7c5775344124765"},
-        {":/fluid/templates/09-tank-ring.fe","c45c29bbb866786ba0a70aaf7544968cee9ce0aa1e3d11aa60db64020ed083a9"},   // FIX-012: volconst sign of a 1.7e-17 round-off
+        {":/fluid/templates/09-tank-ring.fe","a5532bb84dee776b8fda42cc53db01d0ce59fda49d300fd881f7cad3b39c49fb"},   // D-270: CONVEX gap schedule (evolve 4, report 1)
         {":/fluid/templates/10-two-layer.fe","f22a2f4f49f7bda0331ca47a1a247d48e9f616ed7ef76e5c6f9861ffe987ea8a"},
         {":/fluid/templates/11-bubble-in-drop.fe","c5a6edc6a84741f1a7cfbbe519a32b3c2477b81e977a7a4daa3dcfb0af281dd4"},
         {":/fluid/templates/12-double-bubble.fe","0044a4a0ee0c17fbe35beff4ebcb7e6f226f9dd1d8fe8a406fe8bb8f9c6ec6fe"},

@@ -24,7 +24,7 @@ class GhostPointer;
 
 // args {target, action, value?, plan_id?}. done gets {target, action, value?
 // (read back), where, pointer} or {error}.
-void uiAct(Shell &, const QJsonObject &args, std::function<void(QJsonObject)> done);
+void uiAct(Shell &, const QJsonObject &args, std::function<void(QJsonObject)> done, std::function<bool()> current);
 // A plan's macro is open or the pointer is on its way.
 bool agentRunActive(Shell &);
 // Esc or Stop: see above. `why` goes to a step that is waiting.

@@ -48,6 +48,82 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
         check(shell.input->text().isEmpty(),"console answers NO_MODEL filename prompt");
     }
     check(wait([&] { return engine.ready; }),"real engine startup at READY_MAIN");
+    // Opt in to long-session traffic before the normal parity and Stop checks.
+    const bool stress=qEnvironmentVariableIsSet("EVOLVER_VERIFY_RETENTION");
+    const auto child=engine.childProcessId();
+    if(stress && engine.ready) {
+        // One short control reply at a time avoids saturating the separate
+        // writer queue. Blank graphics input simply repeats the real prompt.
+        Engine worker(nullptr);
+        worker.options={"-p1"};
+        worker.launch(engine.executablePath(),QFileInfo("fe/cube.fe").absoluteFilePath(),QDir::currentPath());
+        const bool ready=wait([&]{return worker.ready;});
+        const auto workerPid=worker.childProcessId();
+        worker.releaseEventRecords();
+        bool prompts=ready && worker.submit("s");
+        QElapsedTimer deadline; deadline.start();
+        for(int i=0;i<=10001 && prompts;++i) {
+            while(worker.inputContext().isEmpty() && !worker.failed && deadline.elapsed()<60000)
+                QCoreApplication::processEvents(QEventLoop::AllEvents,5);
+            prompts=worker.inputContext()=="graphics" && worker.submit(i==10001?"q":" ");
+        }
+        prompts=prompts && wait([&]{return worker.ready;});
+        log<<"worker events "<<worker.recordNumber<<" evicted "<<worker.droppedRecords
+           <<" peak bytes "<<worker.peakRecordBytes<<" peak count "<<worker.peakRecordCount<<'\n';
+        check(prompts && worker.droppedRecords && worker.peakRecordCount==10000 &&
+              worker.peakRecordBytes<=4194304,"real command count limit");
+        check(worker.submit("g 10") && wait([&]{return worker.ready;}) &&
+              worker.stateValues["total_energy"]=="5.1124931277273991" &&
+              worker.childProcessId()==workerPid,"headless parity after count eviction");
+        const auto flood="for (inx := 1; inx <= 2200; inx += 1) errprintf \"" +
+            QString(1024,'x')+"\\n\"";
+        check(worker.submit(flood) && wait([&]{return worker.ready && worker.stderrDropped>0;}),
+              "raw stderr prefix saturated");
+        auto capture=std::make_shared<CommandCapture>();
+        worker.capture=capture;
+        check(worker.submit("errprintf \"late evidence\\n\"") &&
+              wait([&]{return worker.ready && capture->err.tail.contains("late evidence");}) &&
+              capture->completed && capture->execution && !worker.stderrBytes.contains("late evidence"),
+              "short diagnostic retained after raw stderr fills");
+        worker.stop(); check(wait([&]{return worker.finished;}),"headless stress shutdown");
+        check(wait([&]{return engine.ready && engine.haveGeometry;}),
+              "automatic display settled before state baseline");
+        const auto energy=engine.stateValues.value("total_energy").toString();
+        const auto revision=engine.stateRevision;
+        auto read=[&] {
+            const auto before=engine.recordNumber;
+            if(!engine.queryState()) return false;
+            QElapsedTimer clock; clock.start();
+            while(engine.recordNumber==before && !engine.failed && clock.elapsed()<5000)
+                QCoreApplication::processEvents(QEventLoop::AllEvents,5);
+            return engine.recordNumber>before && !engine.failed;
+        };
+        engine.releaseEventRecords();
+        engine.recordLimit=3;
+        bool ok=true;
+        for(int i=0;i<12 && ok;++i) ok=read();
+        check(ok && engine.records.size()==3 && engine.droppedRecords>=9,
+              "multiple wraps with tiny count limit");
+        engine.recordLimit=10000;
+        engine.releaseEventRecords();
+        const auto dropped=engine.droppedRecords;
+        const auto start=engine.recordNumber;
+        for(int i=0;i<600 && ok;++i) ok=read();
+        log<<"events "<<engine.recordNumber-start<<" evicted "<<engine.droppedRecords-dropped
+           <<" peak bytes "<<engine.peakRecordBytes<<" peak count "<<engine.peakRecordCount
+           <<" pid "<<child<<'\n';
+        check(ok && engine.droppedRecords>dropped && engine.peakRecordBytes<=4194304 &&
+              engine.peakRecordCount<=10000 && !engine.traceComplete(),"byte eviction bounded");
+        const auto after=engine.stateValues.value("total_energy").toString();
+        log<<"energy "<<energy<<" -> "<<after<<" revision "<<revision<<" -> "<<engine.stateRevision<<'\n';
+        check(energy=="6" && after==energy && engine.stateRevision==revision,
+              "long state reads retain exact energy and revision");
+        check(engine.childProcessId()==child && engine.haveGeometry &&
+              engine.geometryBytes.startsWith("EVGEOMS2"),"same child and valid geometry after reads");
+        engine.releaseEventRecords();
+        check(!engine.recordBytes && engine.records.isEmpty(),"release resets retained bytes and count");
+    }
+    const auto lostAtStart=engine.droppedRecords;
     const QString load="load \"cube\"";
     shell.input->setText(load); QTest::keyClick(shell.input,Qt::Key_Return);
     check(wait([&] { return engine.ready; }),"real GUI load via interpreter loadjumpbuf");
@@ -59,11 +135,11 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
             "printf \"BRIDGE g10 %.17g\\n\",total_energy","r","g 10",
             "printf \"BRIDGE energy %.17g counts %d %d %d %d\\n\",total_energy,vertex_count,edge_count,facet_count,body_count",
             "v","C"}) {
-        const auto before=engine.records.size();
+        const auto before=engine.recordNumber;
         shell.input->setFocus(); shell.input->setText(command);
         QTest::keyClick(shell.input,Qt::Key_Return);
         check(shell.input->text().isEmpty(),QString("console submitted ")+command);
-        check(wait([&] { return engine.ready && engine.records.size()>before; }),
+        check(wait([&] { return engine.ready && engine.recordNumber>before; }),
               QString("verified completion ")+command);
         check(shell.input->hasFocus(),"output preserves input focus");
     }
@@ -86,25 +162,25 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
     shell.input->setText("printf \"Graphics command: more> Enter command: \"");
     QTest::keyClick(shell.input,Qt::Key_Return);
     check(wait([&] { return engine.ready; }),"prompt-looking output leaves engine ready");
-    const auto graphicsStart=engine.records.size();
+    const auto graphicsStart=engine.recordNumber;
     shell.input->setText("s"); QTest::keyClick(shell.input,Qt::Key_Return);
-    check(wait([&] { return engine.records.size()>graphicsStart &&
-        engine.records.last().contains("\"input_context\":\"graphics\""); }),
+    check(wait([&] { return engine.recordNumber>graphicsStart &&
+        engine.records.value(engine.records.size()-1).contains("\"input_context\":\"graphics\""); }),
         "real graphics input context appears in GUI");
     shell.input->setText("q"); QTest::keyClick(shell.input,Qt::Key_Return);
     check(wait([&] { return engine.ready; }),"graphics q returns to surface console");
-    const auto subStart=engine.records.size();
+    const auto subStart=engine.recordNumber;
     shell.input->setText("subcommand"); QTest::keyClick(shell.input,Qt::Key_Return);
-    check(wait([&] { return engine.records.size()>subStart &&
-        engine.records.last().contains("\"input_context\":\"subshell\""); }),
+    check(wait([&] { return engine.recordNumber>subStart &&
+        engine.records.value(engine.records.size()-1).contains("\"input_context\":\"subshell\""); }),
         "real nested subshell context appears in GUI");
     shell.input->setText("q"); QTest::keyClick(shell.input,Qt::Key_Return);
     check(wait([&] { return engine.ready; }),"subshell q returns to surface console");
-    const auto stopStart=engine.records.size();
+    const auto stopStart=engine.recordNumber;
     shell.input->setText("g 1000000");
     QTest::keyClick(shell.input,Qt::Key_Return);
-    check(wait([&] { return engine.records.size()>stopStart &&
-        engine.records.last().contains("command_started"); }),"long run starts");
+    check(wait([&] { return engine.recordNumber>stopStart &&
+        engine.records.value(engine.records.size()-1).contains("command_started"); }),"long run starts");
     auto stop=shell.findChild<QAction *>("stopAction");
     check(stop!=nullptr,"Stop action present");
     if(stop) stop->trigger();
@@ -116,6 +192,7 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
     QTest::keyClick(shell.input,Qt::Key_Return);
     check(wait([&] { return engine.ready && engine.stdoutBytes.contains("67890"); }),
           "valid command works after error and Stop");
+    check(engine.childProcessId()==child,"same child after Stop and follow-up");
     shell.screen()->grabWindow(shell.winId()).save(directory+"/window.png");
     check(!engine.records.isEmpty(),"structured event evidence retained");
     shell.close(); check(wait([&] { return engine.finished; }),"clean shutdown acknowledgment and child exit");
@@ -126,6 +203,7 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
         QFile file(directory+"/"+pair.first); if(file.open(QIODevice::WriteOnly)) file.write(pair.second);
     }
     QFile events(directory+"/events.jsonl");
+    check(engine.droppedRecords==lostAtStart,"complete command trace after reads");
     if(events.open(QIODevice::WriteOnly)) events.write((engine.records.join('\n')+"\n").toUtf8());
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; return passed?0:1;
 }
@@ -237,8 +315,9 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
     const auto revisionBefore=engine.stateRevision;
     const auto countsBefore=QJsonDocument(counts()).toJson(QJsonDocument::Compact);
     const auto staleBefore=engine.staleStates;
+    const auto queryStart=engine.recordNumber;
     check(engine.queryState(),"state query accepted at the ready boundary");
-    check(wait([&] { return engine.records.last().contains("\"message_type\":\"state_snapshot\""); }),
+    check(wait([&] { return engine.recordNumber>queryStart && engine.records.value(engine.records.size()-1).contains("\"message_type\":\"state_snapshot\""); }),
           "query answered with a snapshot");
     check(engine.stateValues.value("total_energy").toString()==energyBefore &&
           QJsonDocument(counts()).toJson(QJsonDocument::Compact)==countsBefore &&
@@ -252,6 +331,13 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
           "no snapshot needed detail truncation for this model");
     // Numeric no-op: submit the engine's own published decimal string back.
     check(run("ideal_rad := 1/3"),"parameter assignment applied by the engine");
+    // D-269 saves the model state with its own dump at the next idle
+    // boundary, which rebuilds the panel. Let that settle first so the
+    // no-op is measured on its own and the field below is the live one.
+    wait([&] {
+        const auto revision=engine.stateRevision; QTest::qWait(400);
+        return engine.ready && !engine.busy() && engine.stateRevision==revision;
+    });
     auto field=shell.findChild<QLineEdit *>("parameter_ideal_rad");
     check(field!=nullptr,"published parameter appears as an editable field");
     if(field) {
@@ -268,7 +354,10 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
         check(engine.stateRevision==revisionAtNoop &&
               shell.findChild<QLineEdit *>("parameter_ideal_rad") &&
               shell.findChild<QLineEdit *>("parameter_ideal_rad")->text()==published,
-              "no-op edit runs no execution and preserves the value exactly");
+              "no-op edit runs no execution and preserves the value exactly (revision "+
+              QString::number(revisionAtNoop)+" -> "+QString::number(engine.stateRevision)+", field "+
+              (shell.findChild<QLineEdit *>("parameter_ideal_rad")?
+               shell.findChild<QLineEdit *>("parameter_ideal_rad")->text():QString("missing"))+")");
         auto pending=shell.findChild<QLineEdit *>("parameter_ideal_rad");
         pending->setText("0.5");
         QTest::keyClick(pending,Qt::Key_Return);
@@ -285,7 +374,7 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
               "second no-op commit is still exact");
     }
     shell.input->setText("g 1000000"); QTest::keyClick(shell.input,Qt::Key_Return);
-    check(wait([&] { return engine.records.last().contains("command_started"); }),
+    check(wait([&] { return engine.records.value(engine.records.size()-1).contains("command_started"); }),
           "long run starts");
     check(!engine.queryState(),"state query is refused while a command is executing");
     auto stop=shell.findChild<QAction *>("stopAction");
@@ -301,6 +390,7 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
         if(file.open(QIODevice::WriteOnly)) file.write(pair.second);
     }
     QFile events(directory+"/events.jsonl");
+    check(engine.traceComplete(),"complete event trace");
     if(events.open(QIODevice::WriteOnly)) events.write((engine.records.join('\n')+"\n").toUtf8());
     QFile state(directory+"/state.json");
     if(state.open(QIODevice::WriteOnly))
@@ -414,6 +504,7 @@ int verifyGeometry(Shell &shell,Engine &engine,const QString &directory)
         if(file.open(QIODevice::WriteOnly)) file.write(pair.second);
     }
     QFile events(directory+"/events.jsonl");
+    check(engine.traceComplete(),"complete event trace");
     if(events.open(QIODevice::WriteOnly)) events.write((engine.records.join('\n')+"\n").toUtf8());
     QFile snapshot(directory+"/geometry.bin");
     if(snapshot.open(QIODevice::WriteOnly)) snapshot.write(engine.geometryBytes);

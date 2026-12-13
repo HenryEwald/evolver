@@ -66,6 +66,7 @@ void acquireInterface(Workspace &w,const FluidDesign &d,const GeneratedStudy &st
     const auto fail=[&](const QString &why) { reply({},why); };
     if(cancelled && cancelled()) { fail("Cancelled"); return; }
     if(w.busy()) { fail("busy"); return; }
+    w.adoptHostApply();
     if(!w.appliedDesign || w.appliedGeneration<0 || w.appliedGeneration!=w.generation() || !w.appliedDesign->sameDocument(d) || !w.design() || !w.design()->sameDocument(d)) { fail("Apply this design before interface acquisition"); return; }
     QStringList bodies; for(auto it=study.bodyFeatures.begin();it!=study.bodyFeatures.end();++it) if(it.value()==feature) bodies<<it.key();
     if(bodies.size()!=1) { fail("No single applied body for this feature"); return; }

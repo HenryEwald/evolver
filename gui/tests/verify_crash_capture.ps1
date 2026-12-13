@@ -8,8 +8,12 @@ function Check([bool]$condition, [string]$description) {
     if ($condition) { Add-Content -LiteralPath $checks "PASS $description" }
     else { Add-Content -LiteralPath $checks "FAIL $description"; $script:passed = $false }
 }
+# The WindowsApps python is the Store installer alias, not an interpreter.
+$python = Get-Command -CommandType Application python -All -ErrorAction SilentlyContinue |
+    Where-Object { $_.Source -notmatch '\\WindowsApps\\' } | Select-Object -First 1
+$python = if ($python) { $python.Source } else { Join-Path $root 'build-mcp-gui/mcp-sdk-venv/Scripts/python.exe' }
 $options = @{
-    Profile=$profile; Gui=$Gui; Runs=1; Tester='python'; OffDesktop=$true
+    Profile=$profile; Gui=$Gui; Runs=1; Tester=$python; OffDesktop=$true
     TesterArgs=@((Join-Path $PSScriptRoot 'testmode_tester.py'))
     GuiArgs=@('--verify-crash-capture',$Directory,'--engine',(Join-Path $root 'bin/evolver-engine.exe'),
               '--model',(Join-Path $root 'fe/cube.fe'))

@@ -1,4 +1,5 @@
 #include "viewporthud.h"
+#include "appsettings.h"
 #include "viewport.h"
 #include "theme.h"
 #include "actions.h"
@@ -15,7 +16,7 @@ ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
 {
     setObjectName("viewportHud");setAccessibleName("Viewport controls");
     auto row=new QHBoxLayout(this);row->setSizeConstraint(QLayout::SetNoConstraint);row->setContentsMargins(6,4,6,4);row->setSpacing(2);
-    QSettings settings("SurfaceEvolver","evolver-gui");
+    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     collapsed=!viewport->property("verification").toBool() && settings.value("viewport/hudCollapsed",false).toBool();
     hide();
 }
@@ -124,7 +125,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     collapse=button(collapseAction,"chevron-down");controls.removeOne(collapse);
     connect(collapseAction,&QAction::triggered,this,[this](bool on){
         collapsed=on;
-        if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("viewport/hudCollapsed",collapsed);
+        if(!viewport->property("verification").toBool())appSettings().setValue("viewport/hudCollapsed",collapsed);
         sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
         if(triggered)triggered("collapse");
         if(designLayout&&layoutRequested)layoutRequested();

@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <cstdio>
 namespace Mcp {
 bool Relay::attach(const AgentDiscovery &record,const QString &client,QString *error) {
     error->clear(); socket.setReadBufferSize(LineReader::MaxLine+1); socket.connectToServer(record.pipe);
@@ -18,7 +19,12 @@ bool Relay::attach(const AgentDiscovery &record,const QString &client,QString *e
     return true;
 }
 int Relay::run() {
-    connect(&socket,&QLocalSocket::disconnected,this,[] { QCoreApplication::exit(2); });
+    connect(&socket,&QLocalSocket::disconnected,this,[] {
+        // The window ends the session when Automation stops or the engine is
+        // replaced (Restart engine, or a new engine after an exit).
+        std::fputs("The window closed the attached session: Automation stopped or the engine was replaced. Attach again to continue.\n",stderr);
+        QCoreApplication::exit(2);
+    });
     connect(&socket,&QLocalSocket::readyRead,this,[this] {
         replies.append(socket.readAll());
         for(;;) { QByteArray line; QString error; if(replies.next(&line,&error)) stdio.send(line+'\n'); else { if(!error.isEmpty()) { socket.abort(); QCoreApplication::exit(2); } break; } }

@@ -48,6 +48,8 @@ struct SeedSweepRequest {
 };
 struct SeedSweepRecord {
     QString runId, seed, designHash, generatedHash, provenance, candidatePath, outcome, command;
+    QString session,boundary;
+    quint64 generation=0,requestId=0,executionId=0;
     qint64 pid=0;
     QByteArray source, stdoutBytes, stderrBytes;
     QStringList diagnostics;

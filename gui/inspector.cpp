@@ -100,7 +100,7 @@ void Shell::buildSelectionPanel()
     detailLayout->addWidget(note);
     auto properties = new QWidget;
     properties->setObjectName("selectionProperties");
-    selectionForm = new QFormLayout(properties);
+    inspectorControls.selection = new QFormLayout(properties);
     auto scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setWidget(properties);
@@ -177,6 +177,7 @@ void Shell::pumpElementQueries()
     if (!engine->queryElements(elementQueue.first())) return;
     elementQueue.removeFirst();
     elementQueryInFlight = true;
+    elementQueryRequest = engine->requestId();
     refreshFeedback();   // D-252 S14: skeleton rows if the read is slow
 }
 
@@ -334,13 +335,21 @@ void Shell::applyElementPage()
                        " no longer names anything");
         elementQueue.clear();
         elementQueryInFlight = false;
+        elementQueryRequest = 0;
         browsePage = QJsonObject();
         renderBrowser();
         return;
     }
-    if (engine->elementPages != elementPagesApplied) {
+    if (engine->elementPages != elementPagesApplied &&
+        (!elementQueryRequest || engine->elementPageRequest != elementQueryRequest)) {
+        // E2: a page this window did not ask for (an attached agent's read)
+        // or a late answer to one it no longer waits on changes nothing here.
+        elementPagesApplied = engine->elementPages;
+        ++foreignElementPages;
+    } else if (engine->elementPages != elementPagesApplied) {
         elementPagesApplied = engine->elementPages;
         elementQueryInFlight = false;
+        elementQueryRequest = 0;
         const auto page = engine->elementPage;
         if (page.value("by_id").toBool()) {
             const auto entry = elementEntry(page, selection.packedId);
@@ -387,6 +396,7 @@ void Shell::applyElementPage()
     } else if (engine->ready) {
         // No page arrived with this snapshot, so nothing is in flight.
         elementQueryInFlight = false;
+        elementQueryRequest = 0;
     }
     // A revision move has to be reconfirmed before anything is edited.
     if (selection.isSet() && engine->haveState && !selectionStale &&
@@ -527,21 +537,21 @@ void Shell::renderSelection()
                form->objectName()=="actionForm_analysis.oid" ||
                (Actions::find(form->objectName().mid(11)) && Actions::find(form->objectName().mid(11))->coverageRow=="analysis.geometry_queries")) form->refresh();
     }
-    if (!selectionForm) return;
+    if (!inspectorControls.selection) return;
     struct ResponsiveSelection {
         QWidget *page;
         ~ResponsiveSelection(){Responsive::tame(page,page->parentWidget());}
-    } responsiveSelection{selectionForm->parentWidget()};
+    } responsiveSelection{inspectorControls.selection->parentWidget()};
     // Every published snapshot rebuilds these rows, which used to wipe a
     // value the user was typing and take the focus away mid-run. A field's
     // typed text, caret and focus are carried over while the same element is
     // still selected; an untouched field shows the newly published value.
-    const Responsive::KeepTypedEdits keepTyped(selectionForm->parentWidget(),
+    const Responsive::KeepTypedEdits keepTyped(inspectorControls.selection->parentWidget(),
         selection.isSet() ? QString("%1/%2/%3").arg(selection.generation).arg(selection.packedId)
                                 .arg(selection.inverted ? "-" : "+") : QString());
     auto summary = persistentControl<QLabel *>("selectionSummary");
     auto note = persistentControl<QLabel *>("selectionNote");
-    while (selectionForm->rowCount()) selectionForm->removeRow(0);
+    while (inspectorControls.selection->rowCount()) inspectorControls.selection->removeRow(0);
 
     // A reload retires every selection: an ID from another generation names
     // nothing in this one, and guessing would be retargeting.
@@ -555,7 +565,7 @@ void Shell::renderSelection()
     if (summary) summary->setText(selectionSummary());
     if (note) note->setText(selectionNote);
     if (!selection.isSet() || selectionEntry.isEmpty()) {
-        selectionForm->addRow(new QLabel(selection.isSet()
+        inspectorControls.selection->addRow(new QLabel(selection.isSet()
             ? "Waiting for the engine's answer"
             : "Click an element in the viewport, or pick one from the browser"));
         return;
@@ -566,7 +576,7 @@ void Shell::renderSelection()
         auto label = new QLabel(value.isEmpty() ? QString("-") : value);
         label->setTextInteractionFlags(Qt::TextSelectableByMouse);
         if (name) label->setObjectName(name);
-        selectionForm->addRow(caption, label);
+        inspectorControls.selection->addRow(caption, label);
     };
     auto ref = [&](const QString &caption, const char *key, const char *name) {
         const auto r = entry.value(QString::fromLatin1(key)).toObject();
@@ -599,7 +609,7 @@ void Shell::renderSelection()
             // typed text, even if the engine refused the value.
             if (dispatch(command(field->text()), "Inspector")) field->setModified(false);
         });
-        selectionForm->addRow(caption, field);
+        inspectorControls.selection->addRow(caption, field);
     };
 
     row("Type:", entry.value("type").toString(), "selectionType");
@@ -629,14 +639,14 @@ void Shell::renderSelection()
         value->setWordWrap(true); value->setTextInteractionFlags(Qt::TextSelectableByMouse);
         value->setMinimumWidth(0);
         value->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-        selectionForm->addRow(attribute+":",value);
+        inspectorControls.selection->addRow(attribute+":",value);
         auto button=new QPushButton("Read "+attribute+"...");
         button->setObjectName("inspect_"+attribute);
         button->setEnabled(status.usable() && !selectionStale && engine && engine->ready && !engine->busy());
         button->setToolTip(status.usable()?action->summary:status.explanation);
         connect(button,&QPushButton::clicked,this,[this,attribute] { openActionForm("analysis."+attribute); });
         Theme::setRole(button,"command","search");
-        selectionForm->addRow(button);
+        inspectorControls.selection->addRow(button);
     }
 
     if (word == "vertex") {

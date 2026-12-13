@@ -64,8 +64,9 @@ Use the existing ActionSpec registry rather than duplicating actions.
 8. Assist toolset (D-258): `ui_act` checks the Agent may level through
    `Assist::ConsentGate`; `editor_propose` changes text only on the user's
    Accept. Each change is shown to the user (ghost pointer, inline diff or
-   plan card). `design_edit`, `action_run` and `engine_command` do not yet
-   check the level (FIX-027). Assist tools need an
+   plan card). Classify new tools in `Mcp::effect`. The attached host gates
+   document, engine and file changes, including exports by mixed tools.
+   Ask requires exact one-use steps. Assist tools need an
    attached GUI and return an error without one. A new control needs a help
    catalog entry in `gui/help/controls.json` so `ui_snapshot`, `ui_describe`
    and `ui_act` can resolve it.

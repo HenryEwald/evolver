@@ -2560,6 +2560,13 @@ int bridge_cancel_point(void)
   UNLOCK();
   return observed;
 }
+/* Whether the current execution has observed a Stop (owner thread only). */
+int bridge_cancelled(void)
+{
+  int c;
+  LOCK(); c=bridge.active && bridge.cancelled; UNLOCK();
+  return c;
+}
 int bridge_input(char *result,int max,const char *context,const char *prompt_text)
 {
   int stop; size_t n=0;

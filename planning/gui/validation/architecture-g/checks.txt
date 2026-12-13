@@ -1,0 +1,123 @@
+Architecture G1-G3, 2026-12-12
+HEAD 4425d6ebdd3d0be28f3e0eeb3da1b0fed681591c plus shared local changes.
+No shared bin deployment. Raw output in build-g. Qt 6.8.3, GCC 13.1.0.
+PowerShell PATH prepended C:\Qt\Tools\mingw1310_64\bin and C:\Qt\6.8.3\mingw_64\bin.
+EVOLVERPATH="$PWD\fe;$PWD\doc"
+
+cmake -S . -B build-g -G 'MinGW Makefiles' '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON -DEVOLVER_BUILD_MCP=ON -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build build-g --parallel 14
+Clean second configure using build-g-cad with the same options plus
+-DEVOLVER_WITH_OCCT=ON -DOpenCASCADE_DIR=C:/occt/7.8.1-mingw1310/cmake
+cmake --build build-g-cad --target evolver-cadimport --parallel 3
+OCCT 7.8.1 helper built. CAD only adds the separate helper.
+
+The initial PowerShell invocation split the unquoted policy version.
+Quoting the argument fixed configuration. The original build started with
+the baseline source list while main.cpp was edited. It failed at link on
+three VerificationRoutes symbols. Rerunning the build regenerated the list.
+A focused unit invocation during the link hit a file lock. Once linked,
+sweepPlot passed 95/95 and startChoice passed 4/4.
+
+G1
+Saved compile_commands.json, flags.make and link.txt under build-g/before
+before factoring. Compared sorted commands by target and hashed flags/link.
+GUI 538 -> 539 commands (11 Qt resources), only verificationroutes.cpp added.
+Units 451 -> 451 (10 resources). MCP 152 -> 152 (3 resources). No removals,
+changed compile commands, flags or link command changes. The GUI uses Qt Test,
+OpenGLWidgets and PrintSupport definitions absent from units. Both set
+CJSON_NESTING_LIMIT=16. Keep separate compilation and existing resource,
+moc and test registrations. No new library, bridge or kit change.
+
+Incremental compile sample, seconds, single observations under different load.
+Use compiler .obj.d dependencies to select affected objects. For each run
+mingw32-make -C BUILD -f gui/CMakeFiles/TARGET.dir/build.make -B OBJECT
+serially without touching shared source timestamps. Excludes relinking.
+Baseline build-g, refactored build-g-cad (same GUI/unit configuration).
+sweepplotmodel.cpp 2 -> 2 objects 7.95 -> 6.60
+sweepplot.h        4 -> 4 objects 16.63 -> 13.60
+The header additionally rebuilt sweepplot and sweeppanel. No speedup claim.
+
+G2
+powershell -NoProfile -File planning/gui/validation/route-inventory.ps1 -Quiet
+180 declared = 175 matrix + 2 aliases + 1 child + 2 harnesses, zero errors.
+powershell -NoProfile -File planning/gui/validation/tests/route-inventory-fixtures.ps1 -Work build-g/route-inventory-final
+powershell -NoProfile -File planning/gui/validation/tests/regressions-fixtures.ps1 -Work build-g/regressions-final
+Both PASS, including missing table, detached dispatch, unlisted pilot,
+ordinary/serial/no-model policy, missing cube fixture and unknown route.
+
+G3
+Previous STATUS preserved alongside the pointer. Two IDE line links retargeted.
+metrics.ps1 reports 0/10 on the real CSV. Two temporary synthetic rows
+produced 3.5 median registration files, 60 median seconds and 1/2 first passes.
+No future observations or merged sweep counts inferred.
+
+Build and pilot evidence
+The first full ctest ran on the original unit link. Windows locked that output
+on two link attempts. The GUI was also locked by fluid-core when relinking
+the mesh verifier. Used the generated CMake archive and final compiler/link
+command with just the output path redirected to build-g/final/gui/bin.
+No compiler/link flag changes. First four guesses for additional suite
+names selected zero tests. Used UNIT_SUITE identifiers below.
+Final evolver-gui-unit.exe <suite> (252 checks, zero failures)
+sweepPlot 95, startChoice 4, regimeplot 29, fluidGeometry 24, fluidMesher 22,
+fluidGenerator 16, fluidUnits 39, regimeview 15, booleansPlatePort 8.
+
+powershell -NoProfile -File planning/gui/validation/regressions.ps1 -Build build-g -Engine build-native/bin/evolver-engine.exe -Routes mesh,selection,design-start,fluid-sweep,fluid-core,design-booleans -Parallel 2 -Out build-g/routes -Summary build-g/summary.txt
+Initial GUI 413192192883f59f49ec798cd558de08612ccab92ed44fbce40f5f6d197fc660
+Mesh failed the edge_divide spelling check. history.txt shows successful
+edge_divide 0.3 followed by a D-269 History state dump. The build-r comparison
+passed 101/101 with the same history sequence. The old check used the last
+row after an asynchronous wait. The verifier now checks the row added by
+Apply, preserving engine readiness and all numerical and topology checks.
+No application command changed. Raw comparison under build-g/r-baseline.
+
+Staging
+Passing -NoCad through a single-string splat failed parameter binding.
+Explicit -NoCad worked. The dxcompiler/dxil warning was nonfatal.
+Initial staged --verify-package passed 23 checks without CAD, 25 with CAD.
+Initial installer hashes, base then CAD
+21a4b6f8c2af39f70d33ccf59533f5277ef46dc08dd9ede2238da2435657ddd5
+5eb47b21e455af6f59c6415b399d9a944c5441b93911268dc2d9bd9fccd6b6ed
+
+Initial route totals (retry 0)
+mesh 100/101, selection 90/90, design-start 17/17, fluid-sweep 49/49,
+fluid-core 102/102, design-booleans 45/45. Only mesh changed afterward.
+
+Final build
+cmake --build build-g --target evolver-gui evolver-mcp --parallel 8
+powershell -NoProfile -File planning/gui/validation/regressions.ps1 -Build build-g/final -Engine build-native/bin/evolver-engine.exe -Routes mesh,selection,design-start -Parallel 2 -Out build-g/final-routes -Summary build-g/final-summary.txt
+mesh PASS 101/101 16s exit=0
+selection PASS 90/90 10s exit=0
+design-start PASS 17/17 4s exit=0
+TOTAL 3 routes, 3 PASS, 0 FAIL, 0 FLAKY, retry 0, 26s, parallel 2, evidence C:\Users\Henry\Documents\evolver\build-g\final-routes (not committed)
+--verify-no-such-route build-g/unsupported exited 2 as expected.
+powershell -NoProfile -File packaging/windows/stage.ps1 -GuiBuild build-g/final -EngineBuild build-native -Out build-g/final-package-base -NoCad
+powershell -NoProfile -File packaging/windows/stage.ps1 -GuiBuild build-g-cad -EngineBuild build-native -Out build-g/final-package-cad
+CAD uses the same GUI and MCP plus the separately built OCCT helper.
+For CAD overlay stage-cad on stage. In each package use a new scratch folder
+as working directory and --directory, Windows-only PATH, EVOLVERPATH cleared.
+stage/evolver-gui.exe -qwindowgeometry 1600x960+-4000+-4000 --directory <scratch> --verify-package <scratch>
+Base PASS 23, CAD PASS 25, both ROUTE-EXIT 0.
+powershell -NoProfile -File packaging/windows/selftest.ps1 -Installer <package>/SurfaceEvolver-2.70a-win64-setup.exe -OffDesktop -Out <package>/selftest
+Both stopped at the existing per-user installation guard. No installation,
+upgrade or uninstall tested. No full 175-route candidate certification.
+
+Final SHA256
+build-g\final\gui\bin\evolver-gui-unit.exe 8F68E10F6E10C78E728C261A5CDD9169C206530B78C1B8312A0D2483AA5E8772
+build-g\final\gui\bin\evolver-gui.exe 3AA244AEBF0C5540619732C68D30EC7D0BAA5178C8E68AD85BAE02843568A33E
+build-g\final\gui\bin\evolver-mcp.exe 90D69AA1794B30DBE990942D5BB4B5EA0F9029154DA8429629FF128F8EAB7E57
+build-native\bin\evolver-engine.exe 2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+build-g-cad\gui\bin\evolver-cadimport.exe 4EB1C9988EDE7D6159E082ADDD40E78FCFB2085533F76C150AC13A89E1D4A00A
+build-g\final-package-base\SurfaceEvolver-2.70a-win64-setup.exe 402A9E543168D33EF7C196FB1DC5A7F970806E2FB6A628BB8390620AAFE7B649
+build-g\final-package-cad\SurfaceEvolver-2.70a-win64-setup.exe 49A1E0E87DFAFE8411191A78528480775441CE4BA209F0F88A1850CB9DC3697B
+
+ctest --test-dir build-g -R ^gui-unit$ --output-on-failure
+Initial unit link, unoptimized, 407 suites, 13439 passed, 1 failed (1262s).
+generatorGradient exact 17-elliptic-tube.fe SHA256 mismatch
+observed 3de47a1ab7f9904a953896f3280f5b121335d6c4f69a29172d6eea703731dc0a
+expected 1ace405d3d2ca12f54cd1e7c0431325efa7c32f837800ef190929309780b5b52
+See ../architecture-b/checks.txt for the earlier unoptimized failure.
+build-r/gui/bin/evolver-gui-unit.exe generatorGradient (Release) PASS 140/140.
+The final executables were copied into the isolated build-g output directory
+after the locks cleared. Incremental CMake checks for all three targets passed.
+build-g/gui/bin/evolver-gui-unit.exe generatorGradient on final link reproduced the same mismatch, 139 passed and 1 failed. No hash or generator change.

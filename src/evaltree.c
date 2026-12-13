@@ -81,6 +81,26 @@ int debugging_flag;
 #undef get_localp
 #define get_localp(id) (newstack + localstack + localbase->list[(id)&GLOBMASK].offset)
 
+#ifdef EVOLVER_BRIDGE
+/* A GUI Stop ends the whole typed command. The construct that consumes it
+   (a counted repetition, or a loop whose test sees breakflag) ends quietly
+   only when the next node ends the outermost command, as for a typed g 100
+   or the D-046 convergence loop. Anywhere else the rest of the command,
+   such as the next stage of a procedure, would run on, so take the legacy
+   interrupt level: error 2073 at this node; the outcome stays cancelled. */
+static int command_ends_at(struct treenode *next)
+{ while ( next->type == CMDLIST_NODE || next->type == COMMAND_BLOCK_NODE )
+    next++;  /* no action, just hold the tree together */
+  return next->type == FINISHED_NODE;
+}
+#define STOP_REST(next) \
+  if ( bridge_cancelled() && !(command_ends_at(next) && \
+       (this_frame->flags & BASE_OF_EVAL) && \
+       (this_frame->flags & BASE_OF_WHOLE_STACK)) ) breakflag = BREAKFULL
+#else
+#define STOP_REST(next)
+#endif
+
 REAL eval (
   struct expnode *ex_original,   /* expression tree */
   REAL *params,         /* vector of parameters */
@@ -954,7 +974,10 @@ REAL eval (
         break_check();
 #endif
         if ( breakflag  ) 
-        { bridge_repeat(2,stacktop,0); stacktop -= 2; breakflag = 0; break; }
+        { bridge_repeat(2,stacktop,0); stacktop -= 2; breakflag = 0;
+          STOP_REST(node+1);
+          break;
+        }
         if ( (gocount > 0) && !breakflag )
           { node = rnode;  /* do again */
              /* loop increment will step over REPEAT_INIT_ node */
@@ -1003,7 +1026,9 @@ REAL eval (
          *(size_t*)(newstack + localstack + node->stackpos) = stacktop - (newstack + localstack) - 1;
          /* jumptest if expr false */
          if ( (*(stacktop--) == 0.) || breakflag )
-           node += node->op1.skipsize;
+         { node += node->op1.skipsize;
+           if ( breakflag ) { STOP_REST(node+1); }
+         }
          break;
 
       case WHILE_END_NODE:
@@ -1025,6 +1050,7 @@ REAL eval (
          /* loop back if true */
          if ( *(stacktop--) && !breakflag )
            node += node->op1.skipsize;
+         else if ( breakflag ) { STOP_REST(node+1); }
          break;
 
       case FOR_ENTRY_NODE:
@@ -1036,7 +1062,9 @@ REAL eval (
          if ( *(stacktop--) && !breakflag )
            node += node->op1.skipsize;  /* loop body */
          else
-           node += node->op2.jumpsize; /* break out of loop */
+         { node += node->op2.jumpsize; /* break out of loop */
+           if ( breakflag ) { STOP_REST(node+1); }
+         }
          break;
 
       case FOR_TOP_NODE:

@@ -346,5 +346,8 @@ private:
     bool hoverRequested=false;
     class QTimer *hoverTip=nullptr;
     void updateHover();
+    // Pointer shape for the surface under the cursor or the gesture in progress.
+    void updatePointer(const QPointF &pixel);
+    int designGizmoAxisAt(const QPointF &pixel) const;
     QVector<double> elementSegments(int type,quint64 id) const;
 };

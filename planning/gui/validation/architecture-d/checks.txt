@@ -1,0 +1,106 @@
+2026-12-12   Architecture review D1 / D2   FIX-036
+Baseline 4425d6eb plus shared uncommitted changes including A, B, C and Model History.
+No commit or shared binary replacement. The ledger stays open pending a fix commit.
+Pinned Qt 6.8.3, GCC 13.1.0. Engine and CLI copied from bin into build-d/native/bin
+and matched against build-native/bin. No engine, protocol or numerical change.
+
+Before
+build-c-cards/regressions/evolve-history/checks.txt recorded Cancelled for
+g 1000000. Its history.cmd still contained the executable line. The old
+export loop also emitted every disposable row and only prefixed the first
+line of a failed submission. Completion dereferenced a stored drawer item.
+
+Build
+cmake -S . -B build-d -G "MinGW Makefiles" "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64 -DCMAKE_MAKE_PROGRAM=C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe -DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON -DEVOLVER_BUILD_MCP=ON -DEVOLVER_WITH_OCCT=OFF
+cmake --build build-d --target evolver-gui evolver-mcp --parallel 12
+First configure split unquoted 3.5 in PowerShell. Quoting the argument fixed it.
+A build overlapping header edits failed to link old submit/completed signatures.
+A second link found objects.a locked. The next build linked but all 12 routes
+in build-d/first crashed before checks (access violation or heap corruption).
+main.cpp.obj and other units were compiled across the shell.h write. Forced a
+recompile of objects dated through 30 seconds after that edit. Used the same
+CMake-generated MinGW rules and linker arguments, replacing the intermediate
+whole archive with its input response file as in architecture C.
+mingw32-make -C build-d -f gui/CMakeFiles/evolver-gui.dir/direct.make -j12 gui/CMakeFiles/evolver-gui.dir/build
+From build-d/gui the link uses c++.exe -mwindows @CMakeFiles/evolver-gui.dir/objects1.rsp -o bin/evolver-gui.exe -Wl,--out-implib,libevolver-gui.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/evolver-gui.dir/linkLibs.rsp
+
+Real window runs, with off-desktop hardware windows and no automatic retries
+planning/gui/validation/regressions.ps1 -Build build-d -Engine build-d/native/bin/evolver-engine.exe -Retry 0 -Parallel 2 -Out build-d/second -Routes files,evolve-history,fluid-sweep,camera-commands,session-files,actions,workflow,console,ide-session,ide-port-runtime-commands,model-history,design-start,agent-attach
+10/13 passed. Files 104/105. The private W4 ring reached a real engine error
+(vertex 3 hits more constraints than dimension), with no leakage into replay.
+Changed the fixture to a single W2 fill of 0.8 at Bond 0.3. Independent
+four-seed probe used build-d/gui/seedprobe.exe 0. W2 completed at READY_MAIN
+with projection warnings. W1, W3 and W4 gave constraint errors. These are
+command provenance checks only. No claim of converged seed physics.
+Session-files 64/70. The form check read a later D-269 dump and temporary
+dumps contaminated all three engine logs. Read the accepted row and defer
+automatic state saves while any engine log is active. IDE-session 58/59.
+The engine publishes whereami=true. Compare the control with the capability.
+planning/gui/validation/regressions.ps1 -Build build-d -Engine build-d/native/bin/evolver-engine.exe -Retry 0 -Parallel 2 -Out build-d/candidate -Routes agent-attach,files,session-files,ide-session,actions,fluid-sweep,camera-commands,ide-port-runtime-commands,model-history,design-start,evolve-history,workflow,console
+11/13 passed. Session-files 69/70. After normalizing the log filename,
+only process memory differed (1651 vs 1653 KB). Normalize just the numbers
+on that line, retaining exact command, solver output and diagnostic checks.
+Agent-attach 70/73. Another session changed the generator between builds.
+Template 09 differed at gap_constant, and 16 and 17 also differed. The prior
+matched pair passed 24/24. No changes to the attachment equivalence criteria.
+
+Final isolated build
+Keep the GUI and MCP at the same pre-concurrent-edit baseline for other
+sessions' files. In build-d, use mingw32-make -f gui/CMakeFiles/evolver-gui.dir/build.make
+-j4 for modelhistory.cpp.obj, verify_actions.cpp.obj, verify_sessionfiles.cpp.obj
+and fluid/seedsweeprunner.cpp.obj under gui/CMakeFiles/evolver-gui.dir.
+In build-d/gui/pinned, ar x ../CMakeFiles/evolver-gui.dir/objects.a
+generator.cpp.obj designpanels.cpp.obj designcommandmodel.cpp.obj agentdrive.cpp.obj
+assisthostimpl.cpp.obj tools_core.cpp.obj designops.cpp.obj
+In build-d/gui, substitute only those paths in objects1.rsp as pinned/objects.rsp.
+c++.exe -mwindows @pinned/objects.rsp -o ../checked/gui/bin/evolver-gui.exe -Wl,--out-implib,../checked/gui/libevolver-gui.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/evolver-gui.dir/linkLibs.rsp
+Copied the paired evolver-mcp.exe unchanged to checked/gui/bin. This checks
+the D changes independently of later edits to fluid generation and MCP.
+planning/gui/validation/regressions.ps1 -Build build-d/checked -Engine build-d/native/bin/evolver-engine.exe -Retry 0 -Parallel 3 -Out build-d/checked-routes -Routes agent-attach,files,session-files,ide-session,actions,fluid-sweep,camera-commands,ide-port-runtime-commands,model-history,design-start,evolve-history,workflow,console
+agent-attach PASS 73/73 144s exit=0
+files PASS 105/105 9s exit=0
+session-files PASS 70/70 18s exit=0
+ide-session PASS 59/59 14s exit=0
+actions PASS 71/71 4s exit=0
+fluid-sweep PASS 49/49 34s exit=0
+camera-commands PASS 180/180 20s exit=0
+ide-port-runtime-commands PASS 22/22 6s exit=0
+model-history PASS 33/33 6s exit=0
+design-start PASS 17/17 3s exit=0
+evolve-history PASS 17/17 5s exit=0
+workflow PASS 68/68 4s exit=0
+console PASS 61/61 9s exit=0
+13 routes, 825 checks, 0 failures, no retries. NVIDIA GeForce RTX 4080 SUPER.
+
+The files gate runs a production SeedSweepRunner on W2 between applied inputs.
+The private command is visible but has no replay action. Workspace history
+retains its run ID and bytes. The plain CLI loads cube.fe and runs the
+exported script. GUI and CLI energy 5.1124931277273991, relative difference
+0 (limit 1e-12). Counts 14 vertices, 36 edges, 24 facets. Body 1 volume
+residual 0 in each process (absolute difference limit 1e-12).
+Also checked long mixed-CR/LF audit lines, empty prompt answers, a failed
+reply, a new starting model, restart and private work with build-d/policy.exe.
+The permanent policy and integration checks are in verify_files.cpp,
+verify_evolvehistory.cpp, verify_workflow.cpp and the other affected routes.
+
+Package
+The first staging command redirected stderr. Windows PowerShell promoted
+windeployqt's optional dxcompiler.dll/dxil.dll warning to an error. Ran again
+without redirection in a new directory (desktop OpenGL).
+& ./packaging/windows/stage.ps1 -GuiBuild build-d/checked -EngineBuild build-d/native -Out build-d/package-checked -NoCad
+& ./packaging/windows/selftest.ps1 -Installer build-d/package-checked/SurfaceEvolver-2.70a-win64-setup.exe -OffDesktop -Out build-d/package-checked/selftest
+Installer test stopped at the pre-existing per-user installation (2.30c).
+Left the installation untouched. Staged --verify-package passed 23/23 with
+EVOLVERPATH unset, only Windows and System32 on PATH, --directory and
+WorkingDirectory both build-d/package-checked/scratch, off desktop.
+All four staged executable hashes matched the isolated binaries.
+210 manifest entries, 0 mismatches
+evolver-engine.exe 2ed5c5bbc3fdb2877c1cba522b28b0ca75af225f294956cea443f4bdf6064bda
+evolver-gui.exe 48f69692d8e3fd902a63827b66d348777fcf18718a0f5747036dab46a86ad96a
+evolver-mcp.exe 726e0ca206b6e1afd59424cb97775d73c2b6eb54366e4528ab231fb4e36fe4ce
+evolver.exe f72dd92ec23712d326d0a48a2fdc3bc9a4c8094065aeb35d0da36ab54a7f90b0
+SurfaceEvolver-2.70a-win64-setup.exe 380cb5254b1b6b70e7d6402a3119788ba24dafbf222f2ecbc9b9d0279ec11c02
+
+git diff --check passed. No shared bin changes. Before release, rebuild both
+targets together after the other sessions finish and run the installer gate
+on a clean machine. Keep FIX-036 open until the fix commit.

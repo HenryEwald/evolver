@@ -127,7 +127,7 @@ bool ProgramRunner::dispatchRun(QString *why)
         if(why) *why="the simulation did not accept the read command (busy, or no model)";
         return false;
     }
-    runs.append({int(shell->historyRecords.size())-1,runEmission.source,QString(),pendingRunCheckpoint,
+    runs.append({shell->lastAppliedRow,runEmission.source,QString(),pendingRunCheckpoint,
                  shell->engine->stateGeneration});
     pendingRunCheckpoint.clear();
     status="Running the whole program in the simulation: read \""+runPath+"\".";
@@ -212,7 +212,10 @@ void ProgramRunner::commandFinished(const QString &outcome,const QString &bounda
     // History has just recorded the outcome of the command that finished.
     if(run.record<0 || run.record>=shell->historyRecords.size() ||
        shell->historyRecords[run.record].outcome=="sent") return;
-    run.outcome=outcome;
+    const auto &record=shell->historyRecords.at(run.record);
+    if(record.session!=shell->engine->session || record.execution!=shell->engine->executionId() ||
+       record.outcome!=outcome || record.boundary!=boundary) return;
+    run.outcome=record.outcome;
     if(!run.checkpoint.isEmpty() && Shell::readCheckpoint(run.checkpoint).valid) lastRunCheckpoint=run.checkpoint;
     // 21aa: a load block ran, so the simulation now holds another model.
     if(shell->engine && shell->engine->stateGeneration!=run.generation) noteRunLoad(run);

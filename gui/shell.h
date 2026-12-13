@@ -1,5 +1,6 @@
 #pragma once
 
+#include "commandhistory.h"
 #include "selection.h"
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
@@ -12,6 +13,8 @@
 #include "handoff.h"
 #include <QUndoStack>
 #include <QDateTime>
+#include <QLockFile>
+#include <QSharedPointer>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
@@ -41,6 +44,8 @@ class QDialog;
 class QDockWidget;
 class QFormLayout;
 class QLabel;
+class QGroupBox;
+class QPushButton;
 class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
@@ -121,6 +126,19 @@ public:
     QString tutorialRegionAt(const QString &target, const QPoint &windowPos);   // D-251: hotspot regions
     void resetLayout();
     void attachEngine(Engine *);
+    // Architecture E1: the one replacement path. Starts a new engine with the
+    // given launch options and model, attaches it, and retires the old one.
+    Engine *replaceEngine(const QStringList &options,const QString &model,
+                          const QString &executable,const QString &directory);
+    // Monotonic local identity of the attached engine. Deferred work captures
+    // it and does nothing once another engine has been attached, even when
+    // the new process publishes the same generation and revision numbers.
+    quint64 engineSession=0;
+    bool currentEngineSession(quint64 session) const { return session==engineSession && engine; }
+    // A bounded record of lifecycle events in delivery order, each tagged with
+    // the engine session it came from (verification evidence).
+    QStringList lifecycleTrace;
+    void traceLifecycle(const QString &event);
     // Rebuilds the inspector from the engine's last published snapshot. Engine
     // values are shown exactly as published; unapplied edits stay marked
     // pending so a display value is never mistaken for an applied one.
@@ -136,6 +154,11 @@ public:
     std::function<void(const QString &)> agentPrinted;
     std::function<void(const QString &)> agentCommandFinished;
     std::function<void()> agentStateChanged;
+    // D-234 numerical replies of whichever engine is attached now.
+    std::function<void(QJsonObject,QString)> agentNumericalState;
+    // Called once when the engine is replaced, so an attached workspace can
+    // settle a command or query the old engine will never answer.
+    std::function<void()> agentEngineReplaced;
     bool agentQueryInFlight=false;
     bool agentDraining=false;
     std::shared_ptr<bool> agentCommandActive;
@@ -295,6 +318,10 @@ public:
     // generation: the embedded design's hash, or the generated header line.
     quint64 ghostCheckedGeneration=0;
     QString ghostFileDesignHash,ghostFileHeader;
+    // The ghost needs a generated study, which can take seconds. It waits for
+    // an idle engine: a GUI thread that stops reading for 2 s while the engine
+    // streams a load ends the engine (protocol write deadline, exit 3).
+    bool ghostGeneratePending=false;
     QString ghostCandidatePath;
     QPointer<Authoring::DisposableValidation> studyValidation;
     bool generateDesignStudy();
@@ -329,6 +356,8 @@ public:
     bool exportFluidResults(const QString &);
     void finishFluidResults(const QString &);
     void retireFluidResults();
+    bool fluidReportReady() const;   // Update report, stability and virtual work can be sent now
+    void refreshFluidResultsButtons();
     std::optional<Fluid::PhysicalResults> fluidResults;
     std::optional<Fluid::ReportSource> fluidResultsSource;
     struct HistoricalReport { Fluid::PhysicalResults results; Fluid::ReportSource source; };
@@ -339,6 +368,7 @@ public:
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
+    QJsonObject fluidResultsSignature;   // modelStateSignature when the report was read
     QString fluidResultsSession;
     bool applyValidatedSource(const QString &path,const QByteArray &source,QString *why=nullptr);
     // D-238 Task 30: whole-program Runs without the Program dock (Design Solve).
@@ -449,9 +479,6 @@ public:
     // history, the lexical check, detailed help and optional AI help.
     ConsoleInput *consoleInput=nullptr;
     QLabel *consoleHint=nullptr;
-    QWidget *consoleRunSummary=nullptr;
-    QLabel *consoleRunCommand=nullptr, *consoleRunValues=nullptr, *consoleRunOutcome=nullptr;
-    class QToolButton *consoleFullOutput=nullptr;
     AiHelp *aiHelp=nullptr;
     QString consolePendingNote;     // local help text printed when the command finishes
     void setupConsoleAssist();
@@ -605,6 +632,8 @@ public:
     void receiveBindingPage(const QJsonObject &page);
     QList<QJsonObject> elementQueue;
     bool elementQueryInFlight=false;
+    // E2: the request ID of the read in flight; only its reply is applied.
+    quint64 elementQueryRequest=0,foreignElementPages=0;
     QJsonObject browsePage;
 
     // ---- phase 13: first-order evolution controls ------------------------
@@ -662,6 +691,10 @@ public:
     // The element generator a selection-scoped operation would carry, or an
     // empty string with `why` set when there is nothing it may safely name.
     QString meshSelectionSelector(QString *why) const;
+    // E2: why the selection cannot name an element at the current published
+    // boundary (empty when it can). Callers add their own type and
+    // orientation rules.
+    QString selectionIdentityProblem() const;
     // A selection-scoped mesh operation with the selection's own generator,
     // refused (and said so) while no selection is confirmed.
     bool runSelectionMeshAction(const QString &actionId,const QString &origin,
@@ -742,6 +775,11 @@ public:
     QString promptPlanName;
     void pumpPromptPlan();
 
+    struct FilesControls {
+        QPointer<QLabel> status;
+        QPointer<QLabel> profile;
+        QPointer<QLabel> exactPaths;
+    } filesControls;
     QDockWidget *filesDock=nullptr;
     void buildFilesPanel();
     void renderFiles();
@@ -770,15 +808,18 @@ public:
     // recorded camera is committed as ordinary view_matrix assignments.
     QJsonObject pendingWorkspace;
     void pumpWorkspace();
-    struct HistoryRecord {
-        QString command,origin,outcome;
-        bool disposable=false,hidden=false;
-        QString revision,time,error;
-    };
+    using HistoryRecord=CommandHistory::Record;
     // The History list's rows carry their record index in this role; a
     // [Stop] row is not a record and has none.
     static constexpr int historyRecordRole=Qt::UserRole+1;
+    // Append-only for the window lifetime. Row IDs are immutable offsets,
+    // independent of the drawer, private jobs and engine replacements.
     QList<HistoryRecord> historyRecords;
+    int lastAppliedRow=-1;
+    void renderHistoryRow(int id,bool append);
+    void rebuildHistory();
+    void trimHistory();
+    bool dispatchInput(const QString &,const QString &,CommandHistory::Kind);
     QString lastExportPath,lastWorkspacePath,lastScriptPath,lastImagePath;
     QString lastSourceSavePath,lastExportFormat;
     QString workspaceNote;
@@ -859,6 +900,11 @@ public:
     // at all comes back with `valid` false and `problem` saying which.
     static Checkpoint readCheckpoint(const QString &manifestPath);
     QList<Checkpoint> listCheckpoints() const;
+    // E3: what the last listing read, keyed by manifest path, with the size
+    // and modification time of the manifest and dump it was read from.
+    struct CachedCheckpoint { QString manifestStamp,dumpStamp; Checkpoint entry; };
+    mutable QHash<QString,CachedCheckpoint> checkpointCache;
+    mutable quint64 checkpointReads=0;
     // Create a checkpoint of the live surface. Refused unless the engine is
     // ready at a main boundary with a model and a published snapshot: a
     // checkpoint exists only for validated state.
@@ -890,11 +936,20 @@ public:
     bool autosaveEnabled=true;
     int autosaveIntervalSeconds=120,autosaveKeep=5;
     void pumpAutosave();
-    quint64 autosaveRevision=0;
-    QDateTime autosaveLast;
-    // Crash restart. A recovery record is written beside the checkpoints
-    // while a session is live and marked clean when the window closes; a
-    // record that is not clean is a session that did not finish.
+    struct AutosaveState {
+        QString engineId;
+        quint64 generation=0,revision=0;
+        QDateTime last;
+    } autosave;
+    QString checkpointEngineId;
+    qint64 autosaveDelay() const;
+    QSharedPointer<QLockFile> recoveryLock,recoveryClaim;
+    QString recoverySource;
+    void resolveRecovery();
+    QJsonObject currentRecovery() const;
+    void rotateAutosaves();
+    // Each live owner holds a lock until shutdown. A second lock reserves
+    // an interrupted owner's record while its recovery choices are visible.
     void writeRecoveryRecord(bool clean);
     void scanForRecovery();
     QJsonObject recoveryRecord;
@@ -903,6 +958,16 @@ public:
     // Rebuilding the list hashes every dump, so it is rebuilt only when the
     // store actually changed; the key is the entry names, sizes and times.
     QString checkpointListKey=QStringLiteral(" not scanned");
+    struct CheckpointControls {
+        QPointer<QLabel> status;
+        QPointer<QListWidget> list;
+        QPointer<QGroupBox> recovery;
+        QPointer<QLabel> recoveryText;
+        QPointer<QLabel> exactPaths;
+        QPointer<QPushButton> restoreNewest;
+        QPointer<QPushButton> restoreButton;
+        QPointer<QPushButton> createButton;
+    } checkpointControls;
     QDockWidget *checkpointDock=nullptr;
     void buildCheckpointsPanel();
     void renderCheckpoints();
@@ -942,7 +1007,11 @@ public:
     Assist::ChatQueue *chat=nullptr;
 
     QDockWidget *historyDock=nullptr;
-    QListWidget *historyList=nullptr;
+    struct HistoryControls {
+        QListWidget *list=nullptr;
+    } historyControls;
+    QListWidget *&historyList=historyControls.list; // Existing verification and replay clients.
+    class ModelHistory *modelHistory=nullptr;
     QSpinBox *runCount=nullptr;
     QLabel *stateLabel=nullptr,*energyLabel=nullptr,*residualLabel=nullptr,*countsLabel=nullptr;
     QLabel *appliedModelLabel=nullptr,*designLifecycleChip=nullptr;
@@ -969,7 +1038,7 @@ private:
     void buildActionMenus();
     QMap<QString,QAction *> registryActions;
     bool historyAtEnd() const;
-    void recordHistory(const QString &command,const QString &origin);
+    void recordHistory(const QString &,const QString &,CommandHistory::Kind,const QString &context);
     void finishHistory(const QString &outcome,const QString &boundary);
     void pumpStop();
     void noteRecent(const QString &path);
@@ -977,8 +1046,7 @@ private:
     QMenu *recentMenu=nullptr;
     QList<QAction *> modelActions;
     QAction *stopAction=nullptr,*forceAction=nullptr;
-    struct PendingHistoryRow { QListWidgetItem *item; QString timestamp; };
-    QList<PendingHistoryRow> historyPending;
+    QList<int> historyPending;
     QElapsedTimer historyRunTimer;
     bool stopRequest=false;
     QString lastSnapshotPath;
@@ -990,7 +1058,9 @@ private:
     void buildHeader();
     bool workspaceSwitching=false;
     QPointer<QWidget> workspaceFocus[3];
-    QFormLayout *inspectorForm=nullptr,*selectionForm=nullptr;
+    struct InspectorControls {
+        QFormLayout *state=nullptr,*selection=nullptr;
+    } inspectorControls;
     quint64 elementPagesApplied=0;
     QMap<QString,QString> publishedParameters,pendingEdits;
     // Viewport wiring (phase 09).
@@ -1062,6 +1132,8 @@ int verifyEvolveStart(Shell &,Engine &,const QString &);
 int verifyEvolveDrop(Shell &,Engine &,const QString &,const QString &model);
 int verifyViewportImage(Shell &,Engine &,const QString &);
 int verifyEvolveHistory(Shell &,Engine &,const QString &);
+int verifyModelHistory(Shell &,Engine &,const QString &);
+int verifyPointer(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
 int verifyFluidSweep(Shell &,Engine &,const QString &);

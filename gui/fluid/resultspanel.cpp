@@ -8,6 +8,7 @@
 #include "../actions.h"
 #include "../theme.h"
 #include "../responsive.h"
+#include "../modelhistory.h"
 #include <QApplication>
 #include <QClipboard>
 #include <QAction>
@@ -18,6 +19,8 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QSaveFile>
+#include "../testwritepolicy.h"
+#include <QStatusBar>
 #include <QUuid>
 #include <QVBoxLayout>
 #include <QTableWidget>
@@ -55,11 +58,18 @@ public:
     void formatValues() {
         const bool stacked=width()<Responsive::StackWidth;
         setColumnHidden(2,stacked);
+        // A long value (the Stability summary with its Ritz values) wraps
+        // instead of widening Value until every value scrolls out of view.
+        horizontalHeader()->setMaximumSectionSize(qMax(120,viewport()->width()*3/5));
         for(int row=0;row<rowCount();++row) {
             auto value=item(row,1),unit=item(row,2);
             if(!value||!unit)continue;
-            value->setText(Fluid::displayValue(value->data(Qt::UserRole).toString())+
-                (stacked&&!unit->text().isEmpty()?" "+unit->text():QString()));
+            // "unavailable" or "not applicable" takes no unit.
+            const auto raw=value->data(Qt::UserRole).toString();
+            const bool numeric=raw.startsWith("about ")||
+                (!raw.isEmpty()&&(raw.front().isDigit()||raw.front()=='-'||raw.front()=='+'||raw.front()=='.'));
+            value->setText(Fluid::displayValue(raw)+
+                (stacked&&numeric&&!unit->text().isEmpty()?" "+unit->text():QString()));
         }
         resizeRowsToContents();
     }
@@ -148,32 +158,37 @@ QWidget *Shell::buildFluidResults() {
     // and build its auxiliary controls only when the Report page is exposed.
     auto buildControls=[this,widget,layout,historical] {
         layout->addWidget(criticalFillResults(*this));
+        const bool applied=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
+        // An edit note outlives the Apply that answered it; say what applies now.
+        const QString idleStatus=applied&&fluidResultsStatus.startsWith("Design changed")?
+            QString("This design is applied. Update report reads the engine's current results."):fluidResultsStatus;
         const QString reportStatus=fluidResults&&fluidResultsSource?
-            QString::fromUtf8("Explicit report \xc2\xb7 ")+Fluid::provenanceLine(*fluidResultsSource):fluidResultsStatus;
+            QString::fromUtf8("Explicit report \xc2\xb7 ")+Fluid::provenanceLine(*fluidResultsSource):idleStatus;
         auto label=new QLabel(reportStatus+(fluidResults?"\n"+fluidResults->warnings.join('\n'):QString()));label->setObjectName("fluidResultsStatus");label->setWordWrap(true);layout->addWidget(label);
         const auto capability=Actions::availability(*Actions::find("fluid.report"),publishedValues(),haveEngineState());
         const auto facts=designFacts();
         const bool unknown=capability.state==Actions::Availability::Unknown;
         const QString unknownReason="Engine capability not yet published";
         const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
-        auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");Theme::setRole(update,"primary","refresh-cw");layout->addWidget(update,0,Qt::AlignLeft);update->setEnabled(!historical&&capability.usable()&&matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
+        auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");Theme::setRole(update,"primary","refresh-cw");layout->addWidget(update,0,Qt::AlignLeft);update->setEnabled(fluidReportReady());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
         auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidResultsCsv");Theme::setRole(csv,"command","save");layout->addWidget(csv,0,Qt::AlignLeft);csv->setEnabled((fluidResults&&fluidResultsSource)||historical);if(!csv->isEnabled())csv->setToolTip("No report to export yet: Update report after a solve, or open a saved result");connect(csv,&QPushButton::clicked,this,[this]{
             const Fluid::ReportSource *source = fluidResults && fluidResultsSource ? &*fluidResultsSource : fluidHistoricalReport ? &fluidHistoricalReport->source : nullptr;
             const QString suggested = source ? source->designName + "-report-" + source->made.toString("yyyyMMdd-HHmm") + ".csv" : QString();
             const auto file=QFileDialog::getSaveFileName(this,"Export fluid results",suggested,"CSV (*.csv)");if(!file.isEmpty())exportFluidResults(file);
         });
         auto walls=new QComboBox;walls->setObjectName("fluidResultsWall");if(generatedStudy){QSet<QString> offsets;for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()&&!offsets.contains(w.offset)){offsets.insert(w.offset);walls->addItem(w.name,w.offset);}}layout->addWidget(walls);walls->setVisible(walls->count()>0);
-        auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");Theme::setRole(vw,"command","move-3d");layout->addWidget(vw,0,Qt::AlignLeft);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
-        vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
+        auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");vw->setProperty("hasWalls",walls->count()>0);Theme::setRole(vw,"command","move-3d");layout->addWidget(vw,0,Qt::AlignLeft);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
+        vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");vw->setProperty("readyTip",vw->toolTip());update->setProperty("readyTip",QString("Explicit fluid_report() through History"));
         connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
-        auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");Theme::setRole(stability,"command","target");layout->addWidget(stability,0,Qt::AlignLeft);stability->setEnabled(update->isEnabled());stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
+        auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");Theme::setRole(stability,"command","target");layout->addWidget(stability,0,Qt::AlignLeft);stability->setEnabled(update->isEnabled());stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");stability->setProperty("readyTip",QString("Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures"));connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
         const QString reportReason=unknown?unknownReason:Fluid::reportPrerequisite(facts);
         const QString workReason=unknown?unknownReason:Fluid::virtualWorkPrerequisite(facts);
         const QString stabilityReason=unknown?unknownReason:Fluid::stabilityPrerequisite(facts);
         if(!update->isEnabled()&&!reportReason.isEmpty())update->setToolTip(reportReason);
         if(!vw->isEnabled()&&!workReason.isEmpty())vw->setToolTip(workReason);
         if(!stability->isEnabled()&&!stabilityReason.isEmpty())stability->setToolTip(stabilityReason);
-        QString reason=historical?QString("Historical report: Apply the open design to get its own results."):
+        QString reason=historical?(matched?QString("Historical report: Update report reads the open design's own results."):
+                                            QString("Historical report: Apply the open design to get its own results.")):
             !reportReason.isEmpty()?reportReason:!workReason.isEmpty()?workReason:stabilityReason;
         auto next=new QLabel(reason);next->setObjectName("fluidResultsNextStep");next->setWordWrap(true);
         next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
@@ -189,6 +204,26 @@ QWidget *Shell::buildFluidResults() {
     tabs->setCurrentIndex(fluidResultsTab);
     connect(tabs,&QTabWidget::currentChanged,this,[this](int index){fluidResultsTab=index;});
     return tabs;
+}
+bool Shell::fluidReportReady() const {
+    const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
+    return matched&&Actions::availability(*Actions::find("fluid.report"),publishedValues(),haveEngineState()).usable()&&
+           engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty();
+}
+// The Results controls are built with the panel. A History state dump or an
+// Autosave that ends after that build must not leave them disabled.
+void Shell::refreshFluidResultsButtons() {
+    auto update=findChild<QPushButton *>("fluidResultsUpdate");
+    if(!update||update->isEnabled()==fluidReportReady())return;
+    const bool ready=fluidReportReady();
+    auto set=[](QPushButton *button,bool enabled) {
+        button->setEnabled(enabled);
+        if(enabled)button->setToolTip(button->property("readyTip").toString());
+        else button->setToolTip("Unavailable while the engine is running or the open design is not applied");
+    };
+    set(update,ready);
+    if(auto stability=findChild<QPushButton *>("fluidResultsStability"))set(stability,ready);
+    if(auto vw=findChild<QPushButton *>("fluidResultsVirtualWork");vw&&vw->property("hasWalls").toBool())set(vw,ready);
 }
 bool Shell::updateFluidReport() {
     return submitFluidResults(Actions::find("fluid.report")->commandTemplate,"report");
@@ -229,6 +264,8 @@ bool Shell::exportFluidResults(const QString &path) {
         bytes = Fluid::toCsv(fluidHistoricalReport->results, fluidHistoricalReport->source);
     else
         return false;
+    QString refusal;
+    if(TestWritePolicy::writeRefused(path,&refusal)) { statusBar()->showMessage(refusal); return false; }
     QSaveFile file(path);return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size()&&file.commit();
 }
 void Shell::finishFluidResults(const QString &outcome) {
@@ -267,7 +304,7 @@ void Shell::finishFluidResults(const QString &outcome) {
                 }
             }else fluidResultsStatus="Report failed: "+report.errors.join("; ");
         }
-        fluidResultsRevision=engine->stateRevision;
+        fluidResultsRevision=engine->stateRevision;fluidResultsSignature=modelStateSignature(*engine);
     }else fluidResultsStatus="Report failed or model changed";
     const bool chain=fluidResultsOperation=="report"&&fluidResults&&outcome=="ok";
     fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();renderDesignPanels();
@@ -281,6 +318,11 @@ void Shell::finishFluidResults(const QString &outcome) {
     }
 }
 void Shell::retireFluidResults() {
+    // A History state dump, Autosave or another report moves the revision but
+    // not the model. Keep the report while its published values are unchanged.
+    if(fluidResults&&engine&&fluidResultsRevision!=engine->stateRevision&&fluidResultsSession==engine->session&&
+       fluidResultsGeneration==engine->stateGeneration&&modelStateSignature(*engine)==fluidResultsSignature)
+        fluidResultsRevision=engine->stateRevision;
     if(fluidSweepActive&&(!engine||engine->session!=fluidSweepSession||engine->stateGeneration!=fluidSweepGeneration||design.sha256Hex()!=fluidSweepHash))finishFluidSweep("model changed");
     if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignPanels();}
 }

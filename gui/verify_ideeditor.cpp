@@ -22,6 +22,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
+#include <QStatusBar>
 #include <QPlainTextEdit>
 #include <QTabBar>
 #include <QTabWidget>
@@ -71,8 +72,11 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     if(!ws) { log<<"ROUTE FAIL\n"; return 1; }
     for(const char *name:{"ideProjectTree","ideOutline","ideBookmarks","ideTabs","ideBreadcrumbs","ideBottom",
                           "ideProblems","ideReferences","ideEngineOutput","ideSearch","ideConsole","idePreview",
-                          "ideInspector","ideStatusPosition","ideStatusEncoding","ideStatusNewline"})
+                          "ideInspector"})
         if(!ws->findChild<QWidget *>(name)) check(false,QString("object %1 exists").arg(name));
+    // F19 moves the Editor row to the shared window status bar.
+    for(const char *name:{"ideStatusPosition","ideStatusEncoding","ideStatusNewline"})
+        check(shell.statusBar()->findChild<QLabel *>(name)!=nullptr,QString("object %1 exists").arg(name));
     check(!shell.modelDock->isVisible(),"Explore docks are hidden in the Editor");
     check(shell.width()<=1600,QString("the Editor fits the 1600 px route window (%1x%2)").arg(shell.width()).arg(shell.height()));
     // Checkpoint F: every shown ribbon label fits its button and no two
@@ -212,7 +216,7 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     if(!ed) { log<<"ROUTE FAIL\n"; return 1; }
     auto tabs=ws->findChild<QTabBar *>("ideTabs");
     check(tabs && tabs->tabText(0)=="mound.fe","the tab is titled mound.fe");
-    auto label=[&](const char *name) { auto l=ws->findChild<QLabel *>(name); return l?l->text():QString(); };
+    auto label=[&](const char *name) { auto l=shell.statusBar()->findChild<QLabel *>(name); return l?l->text():QString(); };
     check(label("ideStatusEncoding")=="UTF-8" && (label("ideStatusNewline")=="LF" || label("ideStatusNewline")=="CRLF"),
           "status shows the encoding and newline ("+label("ideStatusEncoding")+", "+label("ideStatusNewline")+")");
     ed->SendScintilla(SB::SCI_COLOURISE,0UL,-1L); QTest::qWait(50);

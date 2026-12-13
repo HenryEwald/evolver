@@ -74,7 +74,7 @@ int verifyDesignStart(Shell &shell, Engine &engine, const QString &directory)
     check(resolved && shell.workspace()==Shell::Workspace::Evolve && engine.ready
           && engine.stateValues.value("model_present").toBool() && shell.loadedModelPath==path,
           "Apply loads the first model and opens Evolve ("+shell.handoffMessage+")");
-    check(shell.historyRecords.size()==1 && shell.historyRecords[0].command==path,
+    check(shell.lastAppliedRow==0 && shell.historyRecords[0].command==path,
           "startup Apply sends exactly one file-name reply through History");
 
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';

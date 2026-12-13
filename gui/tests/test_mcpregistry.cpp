@@ -14,6 +14,11 @@ UNIT_SUITE(mcpRegistry)
     tools.setEnabledToolsets({}); u.check(tools.find("read"),"empty restores defaults");
     const auto r=tools.callResultJson({{{"x",1}},"one\ntwo\nthree\nfour",{},false});
     u.check(r["structuredContent"].toObject()["x"]==1 && !r["isError"].toBool() && r["content"].toArray()[0].toObject()["text"]=="one\ntwo\nthree","compact result shape");
+    const auto failed=tools.callResultJson({{{"error","busy"},{"reason","dialog"}},"Engine busy",{},true});
+    const auto failedContent=failed["content"].toArray();
+    u.check(failed["isError"].toBool() && !failed.contains("structuredContent") && failedContent.size()==2
+            && failedContent[1].toObject()["text"].toString().contains("\"reason\":\"dialog\"")
+            && callResultData(failed)["error"]=="busy" && callResultData(r)["x"]==1,"error details travel as text, not structuredContent");
     const auto schema=objectSchema({{"name",enumProp({"a","b"},"choice")},{"n",prop("integer","count")}}, {"name"});
     QString error;
     u.check(validateArgs(schema,{{"name","a"},{"n",2}},&error),"valid schema arguments");

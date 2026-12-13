@@ -1,8 +1,15 @@
+#include <QFormLayout>
+#include <QLabel>
+#include <QAbstractButton>
+#include <QAbstractSpinBox>
+#include <QComboBox>
+#include <QLineEdit>
 // Guided tutorials, overlay coach: scrim, rings and tags (see coach.h).
 // The look follows #spot in planning/gui/tutorial-preview/overlay-coach-mockup.html:
 // a 2 px accent line with a soft glow 6 px outside the target, the rest of
 // the window dimmed, a rounded cutout of radius 12.
 #include "tutorial/coach.h"
+#include "../appsettings.h"
 #include "tutorial/coachplace.h"
 
 #include <QApplication>
@@ -25,7 +32,7 @@ namespace Tutorial {
 bool Coach::reduceMotion()
 {
     if (qEnvironmentVariable("EVOLVER_TUTORIAL_REDUCE_MOTION") == "1") return true;
-    if (QSettings("SurfaceEvolver", "evolver-gui").value("tutorials/reduceMotion", false).toBool()) return true;
+    if (appSettings().value("tutorials/reduceMotion", false).toBool()) return true;
 #ifdef Q_OS_WIN
     BOOL animate = TRUE;
     if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0) && !animate) return true;
@@ -145,6 +152,41 @@ void Coach::setScene(const QList<Ring> &rings, const QList<Note> &notes, ScrimPo
     layoutTags();
     applyInput();
     update();
+}
+
+bool Coach::inspectorTarget(QWidget *field,const QString &key)
+{
+    if (field->objectName()=="parameter_"+key || field->objectName()==key) return true;
+    if (!field->property("inspectorRowKey").toString().startsWith("label/")) return false;
+    // The row cache uses the stable object name. Read the displayed caption
+    // from the form instead of deriving it from that cache key.
+    auto *form=qobject_cast<QFormLayout *>(field->parentWidget()->layout());
+    auto *title=form ? qobject_cast<QLabel *>(form->labelForField(field)) : nullptr;
+    return title && title->text().compare(key+":",Qt::CaseInsensitive)==0;
+}
+
+QWidget *Coach::namedTarget(QWidget *window,const QString &name,bool mainWindowOnly,
+                            QWidget **fallback)
+{
+    for (auto *c : window->findChildren<QWidget *>(name)) {
+        if (mainWindowOnly && (!c->isVisible() || c->window()!=window)) continue;
+        if (c->isVisible() && !c->visibleRegion().isEmpty()) return c;
+        if (!*fallback) *fallback=c;
+    }
+    return nullptr;
+}
+
+QList<QRect> Coach::controlRects(QWidget *window,QWidget *dock)
+{
+    QList<QRect> controls;
+    for (auto *c : window->findChildren<QWidget *>()) {
+        if (!(qobject_cast<QAbstractButton *>(c) || qobject_cast<QLineEdit *>(c) || qobject_cast<QAbstractSpinBox *>(c)
+              || qobject_cast<QComboBox *>(c))
+            || !c->isVisible() || c->window() != window || (dock && dock->isAncestorOf(c)))
+            continue;
+        controls << QRect(c->mapTo(window, QPoint(0, 0)), c->size());
+    }
+    return controls;
 }
 
 void Coach::setTagContext(bool tags, const QRect &dock, const QList<QRect> &controls)
@@ -381,6 +423,22 @@ void Coach::layoutTags()
         requests << TagRequest{n.target, QSize(w, h), n.placement};
     }
     placed_ = placeTags(rect().adjusted(4, 4, -4, -4), avoid, requests, 10, controls_);
+    const int d = markerSize();
+    const QRect safe = rect().adjusted(d/2+2,d/2+2,-d/2-2,-d/2-2);
+    QList<QRect> markers;
+    if (safe.isValid()) for (int i=0; i<placed_.size(); ++i) {
+        const auto &target = notes_[i].target;
+        for (auto point : {target.topLeft(),target.topRight(),target.bottomLeft(),target.bottomRight()}) {
+            point.setX(qBound(safe.left(),point.x(),safe.right()));
+            point.setY(qBound(safe.top(),point.y(),safe.bottom()));
+            const QRect box(point-QPoint(d/2,d/2),QSize(d,d));
+            bool clear=true;
+            for (const auto &other : markers) clear &= !other.intersects(box);
+            placed_[i].marker=point;
+            if (clear) break;
+        }
+        markers << QRect(placed_[i].marker-QPoint(d/2,d/2),QSize(d,d));
+    }
     if (!tags_)
         for (auto &t : placed_) t.collapsed = true;
 }

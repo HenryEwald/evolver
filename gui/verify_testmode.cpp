@@ -1,17 +1,24 @@
 #include "automation.h"
 #include "engine.h"
 #include "mcp/discovery.h"
+#include "mcp/toolregistry.h"
 #include "shell.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
+#include "ide/fesearch.h"
+#include "research/project.h"
 #include <QApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QCryptographicHash>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLocalSocket>
 #include <QSettings>
+#include <QStatusBar>
 #include <QTextStream>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -81,10 +88,83 @@ int verifyTestMode(Shell &shell, const QString &directory, const QVariantMap &na
         check(!result.isEmpty() && !result.value("isError").toBool() &&
               shell.workspace()==Shell::Workspace::Editor && !QApplication::activeModalWidget(),
               "ui_act changes workspace without a consent prompt");
+        // Sweep finding 1: Editor Save rewrote a datafile outside the profile.
+        const QString outside=QDir(directory).filePath("outside/cube.fe");
+        QDir().mkpath(QFileInfo(outside).absolutePath());
+        QFile::remove(outside);
+        QFile::copy(QDir(QCoreApplication::applicationDirPath()).filePath("../fe/cube.fe"),outside);
+        if (!QFileInfo(outside).isFile()) {
+            QFile fallback(outside);
+            if (fallback.open(QIODevice::WriteOnly)) fallback.write("vertices\n1 0 0 0\n");
+        }
+        QFile original(outside);
+        const QByteArray before=original.open(QIODevice::ReadOnly) ? original.readAll() : QByteArray();
+        original.close();
+        auto *ws=shell.editorWorkspace;
+        QString why;
+        const bool opened=ws && ws->openChosenFile(outside,&why);
+        if (opened && ws->currentEditor()) {
+            ws->currentEditor()->setText("// changed by the route\n"+QString::fromUtf8(before));
+            ws->currentEditor()->setModified(true);
+            ws->formatDocument(ws->currentIndex(),false,&why);
+            ws->currentEditor()->setModified(true);
+            // As the ribbon's Save does: the refusal goes to the status bar.
+            if (!ws->save(ws->currentIndex(),&why) && ws->statusMessage) ws->statusMessage(why);
+        }
+        QFile reread(outside);
+        const QByteArray after=reread.open(QIODevice::ReadOnly) ? reread.readAll() : QByteArray();
+        const QString shown=shell.statusBar()->currentMessage();
+        log << "outside save message: " << shown << '\n';
+        check(opened && !before.isEmpty() && after==before && shown.contains("Test mode writes only inside the test profile"),
+              "Editor Save of a file outside the profile is refused visibly and leaves the file unchanged");
+        log << "profile " << profile.absolutePath() << " external SHA256 before "
+            << QCryptographicHash::hash(before,QCryptographicHash::Sha256).toHex() << " after "
+            << QCryptographicHash::hash(after,QCryptographicHash::Sha256).toHex() << '\n';
+        if (opened && ws->currentEditor()) {
+            const QString refused=QDir(directory).filePath("outside/new.fe");
+            check(!ws->saveAs(ws->currentIndex(),refused,&why) && !QFileInfo::exists(refused) &&
+                  !ws->saveAll(&why),"Save As and Save All refuse external destinations");
+            const auto allowed=profile.filePath("workspace/inside.fe");
+            check(ws->saveAs(ws->currentIndex(),allowed,&why) && QFileInfo(allowed).size()>before.size() &&
+                  ws->save(ws->currentIndex(),&why),"Save As and Save allow new and existing profile files");
+            ws->currentEditor()->setModified(false);
+        }
+        if(ws && opened && !before.isEmpty()) {
+            const QString replacement="X";
+            const auto matches=Ide::searchText(QString::fromUtf8(before),false,QString::fromUtf8(before.left(1)),{},&replacement);
+            const auto ask=ws->askYesNo;
+            ws->askYesNo=[](const QString &){ return true; };
+            const int changed=ws->replaceInProject({{outside,matches}});
+            ws->askYesNo=ask;
+            reread.close();
+            check(!matches.isEmpty() && !changed && reread.open(QIODevice::ReadOnly) && reread.readAll()==before,
+                  "project replacement cannot commit a closed external file");
+        }
+        const QDir external(QFileInfo(outside).absolutePath());
+        const auto submissions=shell.historyRecords.size();
+        const auto root=shell.checkpointRoot;
+        shell.checkpointRoot=external.path();
+        const bool refusedCheckpoint=!shell.beginCheckpoint("Outside",false,&why);
+        const bool refusedCleanup=!shell.deleteCheckpoint(outside,&why);
+        shell.checkpointRoot=root;
+        check(refusedCheckpoint && refusedCleanup && QFileInfo(outside).isFile(),
+              "external checkpoint creation and cleanup refused");
+        check(!shell.saveSnapshot(external.filePath("snapshot.fe")) &&
+              !shell.exportGeometryFile("postscript",external.filePath("export.ps")) &&
+              shell.historyRecords.size()==submissions,"external snapshot and export refused before dispatch");
+        check(!shell.saveDesign(external.filePath("design.evfd"),&why) &&
+              !shell.saveDesign(external.filePath("generated.fe"),&why) &&
+              !shell.saveWorkspace(external.filePath("session.json")) &&
+              !shell.saveViewportImage(external.filePath("view.png")),"external Design, generation, workspace and image refused");
+        Research::Project research;
+        research.directory=external.path();
+        check(!Research::saveProject(research,&why) && why.contains("test profile") &&
+              external.entryList(QDir::Files)==QStringList{"cube.fe"},"research writes refused and no external files created");
+        check(shell.saveWorkspace(profile.filePath("workspace/session.json")),"workspace save succeeds inside profile");
         const auto report=rpc(3,"tools/call",{{"name","issue_record"},{"arguments",QJsonObject{
             {"target","test-mode fixture"},{"kind","layout"},{"observed","Fixture observation"},
             {"repro_steps",QJsonArray{"Open the test profile.","Run the verification fixture."}}}}});
-        const auto ledger=report.value("structuredContent").toObject().value("path").toString();
+        const auto ledger=Mcp::callResultData(report).value("path").toString();
         check(!report.isEmpty() && !report.value("isError").toBool() &&
               ledger.startsWith(profile.filePath("ledger/")) && QFileInfo(ledger).fileName()!="fix-ledger.md" &&
               QFileInfo(ledger).isFile(),"attached test calls write to a per-session ledger");

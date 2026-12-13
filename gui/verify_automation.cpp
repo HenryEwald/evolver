@@ -1,7 +1,10 @@
 #include "automation.h"
+#include "agentdock.h"
+#include "assist/chatqueue.h"
 #include "shell.h"
 #include "engine.h"
 #include "mcp/discovery.h"
+#include "mcp/toolregistry.h"
 #include "mcp/sessions.h"
 #include "mcp/mcpserver.h"
 #include "mcp/jobs.h"
@@ -105,7 +108,7 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     };
     auto tool=[&](const QString &name,const QJsonObject &args) { return rpc("tools/call",{{"name",name},{"arguments",args}}); };
     check(rpc("initialize",{{"protocolVersion","2025-11-25"},{"capabilities",QJsonObject{}},{"clientInfo",QJsonObject{{"name","untrusted-initialize-name"},{"version","1"}}}}).contains("serverInfo"),"attached production MCP initializes");
-    const auto listed=tool("session_list",{}).value("structuredContent").toObject().value("sessions").toArray();
+    const auto listed=Mcp::callResultData(tool("session_list",{})).value("sessions").toArray();
     check(listed.size()==1 && listed[0].toObject().value("session")=="gui" && listed[0].toObject().value("kind")=="attached","shared catalog registers GUI workspace");
     auto *workspace=shell.automation->sessions().find("gui"); QString why;
     // The isolated runtime and installed kits discover different sample roots.
@@ -116,30 +119,57 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     if(!why.isEmpty())log<<"initial load diagnostic "<<why<<'\n';
     check(workspace && wait([&] { return !workspace->busy() && engine.ready && engine.geometryGeneration==engine.stateGeneration && engine.geometrySnapshot>0; }),"initial model display resumes after owned stdout drain");
     const QJsonObject args{{"session","gui"},{"command","print 40"}};
-    auto result=tool("engine_command",args); const auto pending=result.value("structuredContent").toObject();
+    const auto count=shell.historyRecords.size();
+    check(Mcp::callResultData(tool("engine_command",args))["error"].toString().contains("Only explain") &&
+          shell.historyRecords.size()==count,"Explain blocks console before solve approval or dispatch");
+    QJsonObject change{{"session","gui"},{"what","Consent probe"},{"ops",QJsonArray{
+        QJsonObject{{"op","set_parameter"},{"name","consent_probe"},{"value","2.00"}}}}};
+    const auto initial=shell.design.serialize();
+    const int undoIndex=shell.designUndo.index();
+    check(tool("design_edit",change)["isError"].toBool() && shell.design.serialize()==initial &&
+          shell.designUndo.index()==undoIndex,"Explain refuses Design without an undo entry");
+    check(setAssistConsent(shell,"ask",&why),"switch to Ask");
+    auto proposed=Mcp::callResultData(tool("ui_plan_propose",{{"title","Set parameter"},{"wait_s",0},
+        {"steps",QJsonArray{QJsonObject{{"tool","design_edit"},{"text","Set consent probe"},{"args",change}}}}}));
+    const auto plan=proposed["plan_id"].toString();
+    check(shell.chat && !plan.isEmpty() && shell.chat->plans.decide(plan,"approved"),"approve one attached Design operation");
+    change["plan_id"]=plan;
+    auto different=change;
+    auto op=change["ops"].toArray().first().toObject();
+    op["value"]="2"; different["ops"]=QJsonArray{op};
+    check(tool("design_edit",different)["isError"].toBool() && shell.design.serialize()==initial,
+          "Ask preserves numeric strings and rejects changed arguments");
+    const auto accepted=tool("design_edit",change);
+    check(!accepted.isEmpty() && !accepted["isError"].toBool() && shell.designUndo.index()==undoIndex+1 &&
+          tool("design_edit",change)["isError"].toBool(),"Ask permits exactly one invocation");
+    if(shell.designUndo.index()>undoIndex) shell.designUndo.undo();
+    check(shell.design.serialize()==initial,"Undo restores pre-approval document");
+    check(setAssistConsent(shell,"edit",&why),"enable Edit for independent solve checks");
+    auto result=tool("engine_command",args); const auto pending=Mcp::callResultData(result);
     const auto ticket=pending.value("question_id").toString();
     check(pending.value("needs_confirmation").toBool() && !ticket.isEmpty(),"ask-each-solve guards console with fallback question");
     auto *server=shell.automation->server();
     check(server && server->answerQuestion(ticket,{{"action","accept"},{"content",QJsonObject{{"approve",true}}}}),"trusted GUI can approve exact pending request");
     result=tool("engine_command",args);
-    check(!result.isEmpty() && !result.value("isError").toBool() && result.value("structuredContent").toObject().value("stdout_tail").toString().contains("40"),"approved request dispatches real engine command");
+    check(!result.isEmpty() && !result.value("isError").toBool() && Mcp::callResultData(result).value("stdout_tail").toString().contains("40"),"approved request dispatches real engine command");
     bool history=false; for(const auto &row:shell.historyRecords) if(row.command=="print 40" && row.origin=="Agent (route-client)") history=true;
     check(history,"command History uses consented name rather than initialize metadata");
     result=tool("engine_command",args);
-    check(result.value("structuredContent").toObject().value("needs_confirmation").toBool(),"approval consumed once");
-    const auto oldTicket=result.value("structuredContent").toObject().value("question_id").toString();
+    check(Mcp::callResultData(result).value("needs_confirmation").toBool(),"approval consumed once");
+    const auto oldTicket=Mcp::callResultData(result).value("question_id").toString();
     const auto before=shell.design; const int undo=shell.designUndo.index();
     const auto edit=tool("design_edit",{{"session","gui"},{"what","Agent route parameter"},{"ops",QJsonArray{QJsonObject{{"op","set_parameter"},{"name","route_parameter"},{"value","2"}}}}});
     check(!edit.value("isError").toBool() && shell.designUndo.index()==undo+1 && !shell.design.sameDocument(before),"asynchronous agent Design edit commits one normal Undo entry");
     check(server->answerQuestion(oldTicket,{{"action","accept"},{"content",QJsonObject{{"approve",true}}}}) &&
-          tool("engine_command",args).value("structuredContent").toObject().value("needs_confirmation").toBool(),"approval does not authorize a changed Design document");
+          Mcp::callResultData(tool("engine_command",args)).value("needs_confirmation").toBool(),"approval does not authorize a changed Design document");
     shell.designUndo.undo(); check(shell.design.sameDocument(before),"normal Design Undo restores agent edit");
     check(tool("session_close",{{"session","gui"}}).value("isError").toBool() && !engine.hasExited(),"agent cannot close user-owned GUI session");
-    auto question=tool("ui_ask",{{"question","Choose a route result"},{"options",QJsonArray{"keep","discard"}}}).value("structuredContent").toObject();
+    auto question=Mcp::callResultData(tool("ui_ask",{{"question","Choose a route result"},{"options",QJsonArray{"keep","discard"}}}));
     check(question.value("needs_confirmation").toBool() && server->pendingQuestions().size()>=1,"ui_ask remains available for future Agent dock");
     const auto questionId=question.value("question_id").toString();
     check(server->answerQuestion(questionId,{{"action","accept"},{"content",QJsonObject{{"answer","keep"}}}}) &&
-          tool("ui_ask",{{"question_id",questionId}}).value("structuredContent").toObject().value("content").toObject().value("answer")=="keep","trusted fallback answer can be retrieved");
+          Mcp::callResultData(tool("ui_ask",{{"question_id",questionId}})).value("content").toObject().value("answer")=="keep","trusted fallback answer can be retrieved");
+    check(setAssistConsent(shell,"explain",&why),"restore Explain");
     if(shell.property("verifyAgentDock").toBool()) {
         auto chip=shell.findChild<QToolButton *>("agentChip"); auto dock=shell.findChild<QDockWidget *>("agentDock");
         check(chip && dock,"production chip and dock exist");
@@ -149,17 +179,17 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
         check(dock->findChild<QLabel *>("agentProject")->text().contains(project),"project line matches active project");
         check(dock->findChildren<QLabel *>(QRegularExpression("agentBudget.*")).size()==3,"three budget usage tiles");
         auto consentButton=[&](const char *name) { return dock->findChild<QToolButton *>(name); };
-        check(consentButton("agentConsentExplain") && consentButton("agentConsentExplain")->isChecked() && !consentButton("agentConsentEdit")->isChecked(),"dock Agent may control shows the stored level");
+        check(wait([&] { return consentButton("agentConsentExplain") && consentButton("agentConsentExplain")->isChecked() && !consentButton("agentConsentEdit")->isChecked(); }),"dock Agent may control shows the stored level");
         if(auto ask=consentButton("agentConsentAsk")) ask->click();
         check(storedConsent()=="ask" && shell.property("assistConsent")=="ask" && consentButton("agentConsentAsk")->isChecked(),"dock Agent may control writes the same preference");
-        auto pendingQuestion=tool("ui_ask",{{"question","Agent dock question"},{"options",QJsonArray{"keep","discard"}}}).value("structuredContent").toObject();
+        auto pendingQuestion=Mcp::callResultData(tool("ui_ask",{{"question","Agent dock question"},{"options",QJsonArray{"keep","discard"}}}));
         const auto dockQuestion=pendingQuestion.value("question_id").toString();
         check(wait([&] { return dock->findChild<QWidget *>(dockQuestion)!=nullptr; }),"pending question creates production input");
         auto card=dock->findChild<QWidget *>(dockQuestion);
         auto answer=card?card->findChild<QComboBox *>("agentAnswer_answer"):nullptr;
         if(answer) answer->setCurrentText("discard");
         auto accept=card?card->findChild<QPushButton *>("agentQuestionAccept"):nullptr; if(accept) accept->click();
-        const auto answered=tool("ui_ask",{{"question_id",pendingQuestion.value("question_id")}}).value("structuredContent").toObject();
+        const auto answered=Mcp::callResultData(tool("ui_ask",{{"question_id",pendingQuestion.value("question_id")}}));
         check(answered.value("content").toObject().value("answer")=="discard","dock Accept sends validated selected answer");
         auto pause=dock->findChild<QPushButton *>("agentPause"); pause->click();
         const int pausedId=id++;

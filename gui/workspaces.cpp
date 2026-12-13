@@ -194,14 +194,14 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
         if(editorWorkspace->runStateAt(index).script)
             return refuse(QStringLiteral("a script runs with Run script; Apply and open Evolve loads a datafile"));
         const QString path=editorWorkspace->pathAt(index);
-        const int before=int(historyRecords.size());
+        const int before=lastAppliedRow;
         const quint64 id=handoff.begin(origin,path,engineId,engine->stateGeneration,modelLoadRecord,navigationEpoch);
         if(tutorial) tutorial->handoffBegan(origin,path);
         QString problem;
         // The Editor's own Apply: its save prompt, its availability rules and
         // its load through applyEditorFile and openModel.
         QByteArray submittedSha;
-        const bool sent=editorWorkspace->applyDocument(index,&problem,&submittedSha) && modelLoadRecord>=before;
+        const bool sent=editorWorkspace->applyDocument(index,&problem,&submittedSha) && modelLoadRecord>before;
         if(!sent || !handoff.loadSent(id,submittedSha.toHex(),modelLoadRecord)) {
             if(handoff.pending() && handoff.current().id==id)
                 resolveHandoff(handoff.fail(id,problem.isEmpty()?QStringLiteral("the load was not sent"):problem));

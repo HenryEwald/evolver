@@ -77,6 +77,47 @@ wait for the engine's ready boundary. Stop is cooperative: cancellation may
 take longer than the GUI's acknowledgment. If a command needs a reply, use its
 displayed prompt; an unrelated model action cannot answer it.</p>
 
+<h3 id="command-history">Export command history</h3>
+<p>The History drawer keeps up to 2,000 recent rows. Save a workspace to
+keep the full command record, including private seed runs and automatic
+display setup. Private rows cannot be run on the applied model.</p>
+<p>Choose <strong>Export history script</strong> and read the header before
+running the file. Start with the model it names and check that any files
+read or written by commands are still appropriate. A script includes
+successful commands, their prompt answers and camera changes. It comments
+out private runs, automatic display setup, temporary state saves, previous
+engine sessions and incomplete or unsuccessful commands. Without a known
+starting model the entire file is comments.</p>
+<p>A failed or stopped command can change the surface before it ends.
+The engine does not undo those changes. Replaying the successful commands
+alone may give a different result.</p>
+<p>While an engine log is active, History waits to save temporary model
+states so that internal dump commands stay out of your log. Stop logging
+to let History save the current state. Several steps can share that state.</p>
+
+<h3 id="model-history">Undo model steps</h3>
+<p>In Evolve, click <strong>Undo</strong> (<kbd>Ctrl+Alt+Z</kbd>) once for each step you want to
+take back. A Run counts as one step, even when it includes many iterations.
+Open the arrow beside Undo or the <strong>History</strong> menu to choose
+an earlier state, <strong>Undo all</strong> to return to the loaded file,
+or <strong>Redo</strong> to move forward. A check marks the current state.
+Your viewing angle, pan and zoom stay in place. The model and panels update
+together when the restore finishes.
+Making a new edit replaces later states. Opening a model starts a new timeline.</p>
+<p>In the History drawer, right-click an eligible command and choose
+<strong>Restore this state</strong> to return to its result. Double-click
+still runs the command again on the current model.</p>
+<p>History reloads the original file and repeats supported steps, including
+Step, Run and Refine. Keep that file and its dependencies unchanged.
+Startup code runs again, and external effects such as file writes remain.
+Some steps, such as a procedure like <code>fluid_solve</code>, cannot be
+repeated. For these, History saves a temporary copy of the result and
+loads it instead. The copy restores the surface and settings to about 15
+digits. Solver history and the random stream are not saved. Saved copies
+are deleted when you open another model or close the window. If History
+cannot save a copy, returning to a listed state discards all later changes. If the engine cannot reproduce a step,
+check the live result before continuing. Editor and Design keep their own Undo.</p>
+
 <h2 id="workspaces">Workspaces: Evolve, Editor and Design</h2>
 <p>The window header is one row. On the left, after the application icon,
 the workspace buttons choose <strong>Evolve</strong>, <strong>Editor</strong>
@@ -94,7 +135,7 @@ workspaces sends no engine command. Editor keeps unsaved text in its open
 tabs. Unsaved Design work stays open until you save it or explicitly discard
 it. The Design button marks unsaved changes.</p>
 <p>The menus run <strong>File, Edit, View, Model, Evolve, Mesh, Design,
-Analysis, Scripts, Window, Help</strong>. Preferences are under
+Analysis, Scripts, History, Window, Help</strong>. Preferences are under
 <strong>Edit &gt; Preferences</strong>. In Evolve, the open panel's title is
 its switch: click <strong>Inspector</strong> (or whichever panel is open) to
 choose Evolution, Mesh, Selection, Model, Display, Advanced Analysis, Files or
@@ -105,8 +146,8 @@ encoding and problem counts sit in the window's status bar.</p>
 exact published value, and <kbd>Ctrl+C</kbd> or <strong>Copy exact
 value</strong> copies it. To show more or fewer digits, use <strong>Edit &gt;
 Preferences &gt; Number display</strong> (6, 10 or all digits). After a
-run, the Console shows the command, the final area, energy and scale, and
-how many iterations ran. <strong>Full command output</strong> opens the
+run, the run's card in the Console shows the final area, energy and scale,
+and how many iterations ran. Click the card's arrow to open the
 engine's text. When the Inspector says the values may be out of date,
 <strong>Recalculate</strong> runs <code>recalc</code> as an ordinary
 command.</p>
@@ -121,6 +162,10 @@ console keep their usual scopes; what you type at the console prompt is
 sent only when you press <kbd>Enter</kbd>. A screen reader hears the
 selected Design task, the open design's name when it changes, and the outcome
 of Apply and open Evolve.</p>
+<p>In a long session, older diagnostic events expire while the engine keeps
+running. An agent can still see recent output after the raw log fills. Output
+may arrive late. Check the command outcome and the published model state
+before relying on a result.</p>
 
 <h2 id="inspect">Inspect elements and use guided operations</h2>
 <p>In Evolve the panel rail at the right edge chooses the right-hand panel:
@@ -300,6 +345,11 @@ text.</p>
 <tr><td>Ctrl+.</td><td>Quick fixes at the caret</td></tr>
 </tbody></table>
 
+<p>Ctrl+T searches the open buffers and up to 500 <code>.fe</code> and
+<code>.cmd</code> files under the project folder. Unsaved edits take precedence.
+If a file changes on disk during a scan, reopen Ctrl+T to refresh its symbols.
+Find highlights leave diagnostic squiggles visible.</p>
+
 <h2 id="program">Write and run a program</h2>
 <ol>
 <li>Apply your model, then open a <code>.cmd</code> file in Editor, or add
@@ -334,7 +384,13 @@ checkpoint</strong>. A checkpoint contains an ASCII dump and a manifest for
 the validated state subset.</li>
 <li>Select a saved entry and choose <strong>Restore selected</strong>. Check
 the engine's reported energy, volumes and counts after reload.</li>
-<li>After an engine crash, use <strong>Restore the newest valid checkpoint</strong>
+<li>Autosave starts tracking changes when each model becomes ready. The keep
+limit applies to this window. Other open windows keep their own autosaves.
+Delete removes only the manifest of a rejected checkpoint. Inspect shared
+files manually if deletion is refused.</li>
+<li>After an engine crash, check the model, label and time before restoring.
+If no matching checkpoint can be identified, use <strong>Restore selected</strong>
+to choose one yourself. For a matching checkpoint, use <strong>Restore the newest valid checkpoint</strong>
 or <strong>Reload the recorded model only</strong>. Restart engine is
 <kbd>Ctrl+Shift+N</kbd>. Force terminate becomes available ten seconds after
 a pending Stop; use it for recovery when cooperative cancellation cannot finish.</li>
@@ -387,10 +443,20 @@ the problem, or describes the word at the caret; it is hidden while there is
 nothing to say. A flagged line is still sent if you press Enter, because the
 engine decides what it accepts. The input's tooltip and Help &gt; Console tips
 keep the shortcuts at hand.</li>
-<li><b>Run results.</b> After a successful toolbar Run, the Console can show the
-command, final area, energy, scale and completion state. Choose
-<strong>Full command output</strong> to see the original transcript. If you
-are reading earlier output or have selected text, the transcript stays open.</li>
+<li><b>Command cards.</b> Each command you send, typed or from a button, is a
+card in the Console: the command on its header, then the engine's output and
+the completion line. The header's right side shows the outcome (a green tick,
+or a red cross after an error) and, when folded, how many lines it holds.
+Click the arrow or the outcome to fold or open the card. When a new command
+starts, the previous successful card folds if it has more than six lines; an
+error card stays open. Right-click the Console for <strong>Fold all command
+output</strong>, <strong>Show all command output</strong> and <strong>Fold
+finished commands automatically</strong>. Folding changes only the view:
+copying and Select All still take every line.</li>
+<li><b>Run results.</b> After a successful toolbar Run, the run's card shows the
+iterations, final area, energy and scale on its header and folds its
+iteration lines; the tooltip has the exact values. If you are reading earlier
+output or have selected text, the card stays open.</li>
 <li><b>Colours.</b> Engine <code>ERROR</code> lines are red, <code>WARNING</code>
 lines are orange, and your sent commands are shown in bold.</li>
 <li><b>Scrolling back.</b> New output keeps the console at its end only
@@ -1420,7 +1486,8 @@ program declares its signed Bond directly in the datafile.</p>
 <p>Dimensionless design documents use pure numbers for lengths, tensions and
 densities. Their tension scale is 1 and their positive length scale defaults
 to 1. A direct Bond number sets each body's signed gravity strength relative
-to the largest fluid density; a gas of density 0 in a liquid of density 1 has
+to the largest fluid density and to the liquid's own tension, so it keeps its
+meaning when the fluids keep reference values such as water's 72.75; a gas of density 0 in a liquid of density 1 has
 Bond -Bo. The settling direction keeps its meaning: acceleration toward +y
 means settling toward -y. Stored SI unit choices and gravity magnitude do not
 rescale a design with a direct dimensionless Bond number. Ideal-gas ambient
@@ -1434,7 +1501,11 @@ two wall faces is refused. A wetted region on a sphere wider than a hemisphere,
 a wetted torus face and overlapping fluids that are neither nested nor exactly
 coincident are refused. There are no booleans. Straight edges cut across
 curved walls; refinement on contact lines and CONVEX gap energy (cylinders)
-reduce this. The stability check runs only on request and can be slow on large
+reduce this. New Cylindrical and Domed tanks start with CONVEX on. A CONVEX
+curved wall evolves with gap constant 4 (wall dimension <code>gap_evolve</code>)
+and reports with 1 (<code>gap_constant</code>), both in units of the liquid's
+tension; without it a wetting contact
+line can bunch and wind around the wall. The stability check runs only on request and can be slow on large
 meshes. Fluid library values are cited reference values; verify them for your
 material.</p>
 <p>The homework tank has a continuous, straight axial vane strip with
@@ -1760,6 +1831,7 @@ cancellation calls remain available. Stop job cancels the most recently submitte
 unfinished agent job. Revoke disconnects the client, removes discovery and cancels
 agent work while preserving the user engine.</p>
 <a name="agent-chat"></a><h3 id="agent-chat">Chat with the agent</h3>
+<p>Context chips wrap onto additional rows. Hover over a chip to see its full value or click it to omit that context from your next message.</p>
 <p>Type in the Chat tab and press Enter to send; Shift+Enter starts a new line.
 <b>Ask agent</b> on a control's help card opens the chat with that control
 attached. Chips above the message box show what the message tells the agent:
@@ -1792,7 +1864,9 @@ and runs Check; <b>Reject</b> leaves the text as it is.</p>
 <p><b>Agent may</b> in the Agent dock sets how far the agent may go. <b>Explain</b>
 (Only explain): the agent answers and points at controls but changes nothing.
 <b>Ask</b> (Ask before each change, the default): the agent changes things only
-through a plan you approve. <b>Edit</b> (Change things this session): the agent
+through a plan you approve. Check the tool and arguments on the card.
+Each step can run once, even if it fails. Changing the level, replacing the
+plan or disconnecting clears outstanding permissions. <b>Edit</b> (Change things this session): the agent
 may change things without a plan; each change still shows in Activity. The same
 setting is in the consent dialog and in Edit &gt; Preferences &gt; Automation, and it is
 kept for the next start. Every message you send tells the agent the current level.</p>
@@ -1844,11 +1918,16 @@ the user's engine remains open.</p>
 <p>Launch <code>evolver-gui.exe --test-mode DIR</code> with a dedicated
 test directory. The title and status bar show TEST MODE. The GUI accepts
 test clients through its private discovery record and keeps test settings,
-workspace files, captures and ledgers in the profile.</p>
+workspace files, captures and ledgers in the profile. Saving outside the
+profile is refused: Save of a model opened from elsewhere shows “Test mode
+writes only inside the test profile” and leaves the file unchanged; use
+Save As into the profile's <code>workspace</code> folder.</p>
 <p>Use <code>ui_inventory</code> to inspect visible controls and
 <code>ui_capture</code> to capture a window, dock or control. A real
-<code>ui_act</code> delivers Qt events to a control after hit testing. It
-requires Evolver to own the foreground. Read the testing guide at
+<code>ui_act</code> delivers Qt events to a control after hit testing.
+Ordinary test launches require Evolver to own the foreground. Add
+<code>--test-unattended</code> to the test launch to hit-test within Evolver's
+own windows and use Qt file pickers while another app has focus. Read the testing guide at
 <code>evolver://guide/testing</code> for workflow cards and report fields.</p>
 
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
