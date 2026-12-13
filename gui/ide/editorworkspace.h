@@ -250,7 +250,7 @@ public:
     // `ide/math`), applied to every editor and the split view alike.
     void setMathMode(const QString &key);
     QString mathModeKey() const { return mathKey; }
-    // D-242 Task 9: the math keys live in QSettings("SurfaceEvolver","evolver-gui"),
+    // D-242 Task 9: the math keys live in appSettings() (QSettings::defaultFormat()),
     // as the theme does; a verification route neither reads nor writes them
     // unless it names its own INI file here.
     void setMathSettingsFile(const QString &iniPath) { mathStoreFile=iniPath; }

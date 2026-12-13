@@ -1,4 +1,5 @@
 #include "viewport.h"
+#include "appsettings.h"
 #include <algorithm>
 #include "constraintview.h"
 #include "viewporthud.h"
@@ -48,7 +49,7 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
     // QA-023: 150 px lets Design with the Console dock fit 911x512 (1366x768 at 150%).
     setMinimumSize(240, 150);
     setMouseTracking(true);
-    QSettings preferences(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
+    auto preferences=appSettings();preferences.beginGroup("viewport");
     QStringList warnings;
     bool verifying=false;for(const auto &arg:QCoreApplication::arguments())if(arg.startsWith("--verify"))verifying=true;
     setProperty("verification",verifying);
@@ -1493,7 +1494,7 @@ void Viewport::setPresentation(const ViewPresentation &next)
     if (presentation == applied) return;
     presentation = applied;
     navigationActions[8]->setChecked(presentation.perspective);
-    QSettings preferences(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
+    auto preferences=appSettings();preferences.beginGroup("viewport");
     auto defaults=presentation;defaults.home.reset();defaults.views.clear();defaults.perspective=false;
     // The Design grid default never becomes the Evolver workspace default.
     if(cameraMode==CameraMode::Local)

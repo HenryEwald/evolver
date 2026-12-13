@@ -1,4 +1,5 @@
 #include "../tutorial/player.h"
+#include "../appsettings.h"
 #include "placefluid.h"
 #include "placefluidpanel.h"
 #include "../shell.h"
@@ -466,7 +467,7 @@ void Shell::setPropertiesCollapsed(bool collapsed)
     propertiesDock->setMaximumWidth(collapsed ? 24 : QWIDGETSIZE_MAX);
     if (!collapsed)
         resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
-    QSettings().setValue("design/propertiesCollapsed", collapsed);
+    appSettings().setValue("design/propertiesCollapsed", collapsed);
 }
 
 void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString &path)
@@ -787,7 +788,7 @@ void Shell::buildDesignWorkspace()
         connect(a, &QAction::triggered, this, [this] { runDesignAction("design.import_cad"); });
     }
     Cad::installDropTarget(*this, viewport);
-    setPropertiesCollapsed(QSettings().value("design/propertiesCollapsed", false).toBool());
+    setPropertiesCollapsed(appSettings().value("design/propertiesCollapsed", false).toBool());
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
     viewport->designPickFacesOnly = [this] {
         if (!commandDialog)
@@ -990,7 +991,7 @@ void Shell::setDesignMode(bool on)
     if (on)
         setProperty("beforeDesignLayout", saveState());
     if (!on)
-        QSettings().setValue("layout/design", saveState());
+        appSettings().setValue("layout/design", saveState());
     designMode=on;
     if(auto field=viewportCentre->findChild<QWidget *>("accelerationFieldOverlay"))field->setVisible(on&&property("accelerationArrows").toBool());
     if(!on&&designStartCard)designStartCard->hide();
@@ -1062,8 +1063,8 @@ void Shell::setDesignMode(bool on)
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock, designResearchDock})
         dock->hide();
     if (on) {
-        const bool restored = QSettings().contains("layout/design") &&
-            restoreState(QSettings().value("layout/design").toByteArray());
+        const bool restored = appSettings().contains("layout/design") &&
+            restoreState(appSettings().value("layout/design").toByteArray());
         if (!restored)
             resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
     } else {

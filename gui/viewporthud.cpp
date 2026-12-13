@@ -16,7 +16,7 @@ ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
 {
     setObjectName("viewportHud");setAccessibleName("Viewport controls");
     auto row=new QHBoxLayout(this);row->setSizeConstraint(QLayout::SetNoConstraint);row->setContentsMargins(6,4,6,4);row->setSpacing(2);
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     collapsed=!viewport->property("verification").toBool() && settings.value("viewport/hudCollapsed",false).toBool();
     hide();
 }

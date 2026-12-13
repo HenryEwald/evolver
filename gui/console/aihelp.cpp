@@ -1,4 +1,5 @@
 #include "aihelp.h"
+#include "../appsettings.h"
 #include "assist.h"
 
 #include <QJsonDocument>
@@ -14,13 +15,13 @@ QString AiHelp::apiKey()
 {
     const auto environment=qEnvironmentVariable("GEMINI_API_KEY").trimmed();
     if(!environment.isEmpty()) return environment;
-    QSettings s(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto s=appSettings();
     return s.value("console/geminiKey").toString().trimmed();
 }
 
 void AiHelp::setApiKey(const QString &key)
 {
-    QSettings s(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto s=appSettings();
     if(key.trimmed().isEmpty()) s.remove("console/geminiKey");
     else s.setValue("console/geminiKey",key.trimmed());
 }

@@ -77,7 +77,7 @@ bool persistentHistory()
 void Shell::setupConsoleAssist()
 {
     consoleInput->vocabulary.setHelp(&helpIndex());
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     // The user's change request (2026-12-11): every command is a card in the
     // transcript itself, folded by its chevron (console/transcriptview.cpp).
     if(auto *view=dynamic_cast<Console::TranscriptView *>(transcript))

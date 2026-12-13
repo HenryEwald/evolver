@@ -1,5 +1,6 @@
 // D-258 Task 9: the fix ledger. See fixledger.h and plan section 4.7.
 #include "assist/fixledger.h"
+#include "../appsettings.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -266,7 +267,7 @@ QString defaultFixLedgerPath(const QString &from)
 
 QString configuredFixLedgerPath()
 {
-    QSettings settings(QSettings::defaultFormat(), QSettings::UserScope, "SurfaceEvolver", "evolver-gui");
+    auto settings=appSettings();
     const QString chosen = settings.value("automation/fixLedger").toString();
     return chosen.isEmpty() ? defaultFixLedgerPath() : chosen;
 }

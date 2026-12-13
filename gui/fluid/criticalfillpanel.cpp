@@ -1,4 +1,5 @@
 #include "theme.h"
+#include "../appsettings.h"
 #include "criticalfillpanel.h"
 #include "../shell.h"
 #include "../engine.h"
@@ -48,7 +49,7 @@ public:
     Mcp::EnginePool pool; Mcp::SessionManager sessions; Mcp::JobManager jobs;
     QJsonObject spec,result; QMap<QString,QJsonObject> live; QString started; QString job,message,hash,folder,selected; bool preparing=false,cancelPreparation=false;
     Search(Shell &s,QString root):QObject(&s),shell(s),pool(s.engine?s.engine->executablePath():QString(),root,policy),sessions(pool,policy,root) {
-        setObjectName("criticalFillSearch"); QSettings settings; policy.budget=readAutomationPreferences(settings).budget;
+        setObjectName("criticalFillSearch"); auto settings=appSettings(); policy.budget=readAutomationPreferences(settings).budget;
         policy.addRoot(root,true); jobs.hourBudget=policy.budget.jobHours; sessions.setProperty("mcpInteractiveHost",true);
         Mcp::registerHostTools(tools,resources,sessions,pool,jobs,{});
         spec={{"event","severed"},{"bracket",QJsonArray{0.3,0.9}},{"tolerance",0.0025},{"per_round",2},{"start","cold"},{"schedule","fluid_solve"},{"require_convergence",true}};

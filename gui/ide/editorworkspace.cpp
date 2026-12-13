@@ -3,6 +3,7 @@
 // show a one-line placeholder and their ribbon buttons are disabled with the
 // card that delivers them.
 #include "../motionwidgets.h"
+#include "../appsettings.h"
 #include "ide/editorworkspace.h"
 #include <algorithm>
 #include <QCheckBox>
@@ -237,9 +238,9 @@ EditorWorkspace::EditorWorkspace(QWidget *parent) : QWidget(parent), scheme(Them
     split->addWidget(buildSide()); split->addWidget(buildCentre()); split->addWidget(buildRight());
     split->setStretchFactor(0,0); split->setStretchFactor(1,1); split->setStretchFactor(2,0);
     split->setSizes({262,1000,330});
-    const auto saved=QSettings().value("ide/layout").toByteArray();
+    const auto saved=appSettings().value("ide/layout").toByteArray();
     if(!saved.isEmpty()) split->restoreState(saved);
-    connect(split,&QSplitter::splitterMoved,this,[split] { QSettings().setValue("ide/layout",split->saveState()); });
+    connect(split,&QSplitter::splitterMoved,this,[split] { appSettings().setValue("ide/layout",split->saveState()); });
     row->addWidget(split,1);
     outer->addLayout(row,1);
     outer->addWidget(buildStatus());
@@ -463,7 +464,7 @@ QWidget *EditorWorkspace::buildCentre()
     auto mainView=new QWidget; auto ml=new QHBoxLayout(mainView); ml->setContentsMargins(0,0,0,0); ml->setSpacing(0);
     ml->addWidget(pages,1);
     minimap=new Minimap; ml->addWidget(minimap);
-    { const bool shown=QSettings().value("ide/minimap",true).toBool(); minimapWanted=shown; minimap->setVisible(false);   // QA-027: shown with a document
+    { const bool shown=appSettings().value("ide/minimap",true).toBool(); minimapWanted=shown; minimap->setVisible(false);   // QA-027: shown with a document
       if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(shown); }
     editorRow->addWidget(mainView);
     splitHost=new QWidget; splitHost->setObjectName("ideSplitHost"); auto sl=new QHBoxLayout(splitHost); sl->setContentsMargins(0,0,0,0);
@@ -618,9 +619,9 @@ void EditorWorkspace::setProjectRoot(const QString &folder)
 
 void EditorWorkspace::rememberRecent(const QString &path)
 {
-    QStringList recent=QSettings().value("ide/recent").toStringList();
+    QStringList recent=appSettings().value("ide/recent").toStringList();
     recent.removeAll(path); recent.prepend(path); while(recent.size()>12) recent.removeLast();
-    QSettings().setValue("ide/recent",recent);
+    appSettings().setValue("ide/recent",recent);
 }
 
 bool EditorWorkspace::confirm(const QString &question)
@@ -724,7 +725,7 @@ void EditorWorkspace::adopt(Doc doc)
     };
     if(!docs.last().untitled) {
         QVector<Bookmark> saved;
-        for(const auto &v:QSettings().value(bookmarkKey(docs.last().state.path)).toList()) {
+        for(const auto &v:appSettings().value(bookmarkKey(docs.last().state.path)).toList()) {
             const auto m=v.toMap(); saved.append({m.value("line").toInt(),m.value("text").toString()});
         }
         restoreBookmarks(index,saved);
@@ -1677,7 +1678,7 @@ void EditorWorkspace::saveBookmarks(int index)
     if(index<0 || index>=docs.size() || docs[index].untitled) return;
     QVariantList list;
     for(const auto &b:currentBookmarks(index)) list.append(QVariantMap{{"line",b.line},{"text",b.text}});
-    QSettings settings;
+    auto settings=appSettings();
     if(list.isEmpty()) settings.remove(bookmarkKey(docs[index].state.path));
     else settings.setValue(bookmarkKey(docs[index].state.path),list);
 }
@@ -2172,7 +2173,7 @@ void EditorWorkspace::setMinimapShown(bool on)
     // the empty-state text, so it shows only while a document is open.
     minimapWanted=on;
     minimap->setVisible(on && currentIndex()>=0);
-    QSettings().setValue("ide/minimap",on);
+    appSettings().setValue("ide/minimap",on);
     if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
 }
 
@@ -2183,7 +2184,7 @@ std::unique_ptr<QSettings> EditorWorkspace::mathStore() const
 {
     if(!mathStoreFile.isEmpty()) return std::make_unique<QSettings>(mathStoreFile,QSettings::IniFormat);
     for(const QString &arg:QCoreApplication::arguments()) if(arg.startsWith(u"--verify")) return nullptr;
-    return std::make_unique<QSettings>(QStringLiteral("SurfaceEvolver"),QStringLiteral("evolver-gui"));
+    return std::make_unique<QSettings>(QSettings::defaultFormat(),QSettings::UserScope,QStringLiteral("SurfaceEvolver"),QStringLiteral("evolver-gui"));
 }
 
 // D-242 Task 6: stored at once; a mode other than off is also the one

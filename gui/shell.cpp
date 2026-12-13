@@ -907,7 +907,7 @@ void Shell::requestDisplay()
 void Shell::resetLayout()
 {
     if (designMode) {
-        QSettings().remove("layout/design");
+        appSettings().remove("layout/design");
         setPropertiesCollapsed(false);
         propertiesDock->setFloating(false);
         addDockWidget(Qt::RightDockWidgetArea, propertiesDock);
@@ -1458,20 +1458,20 @@ void Shell::attachEngine(Engine *controller)
         auto startIn = preferences->addMenu("Start in");
         auto startGroup = new QActionGroup(startIn);
         startGroup->setExclusive(true);
-        const QString startupPreference = QSettings().value("startup/workspace").toString();
+        const QString startupPreference = appSettings().value("startup/workspace").toString();
         auto startDesign = startIn->addAction("Design");
         startDesign->setCheckable(true);
         startDesign->setChecked(startupPreference != "explore");
         startGroup->addAction(startDesign);
         connect(startDesign, &QAction::triggered, this, [] {
-            QSettings().setValue("startup/workspace", "design");
+            appSettings().setValue("startup/workspace", "design");
         });
         auto startExplore = startIn->addAction("Explore / Evolve");
         startExplore->setCheckable(true);
         startExplore->setChecked(startupPreference == "explore");
         startGroup->addAction(startExplore);
         connect(startExplore, &QAction::triggered, this, [] {
-            QSettings().setValue("startup/workspace", "explore");
+            appSettings().setValue("startup/workspace", "explore");
         });
         auto themes=preferences->addMenu("Theme");
         const QStringList schemes={"System","Dark","Light"};
