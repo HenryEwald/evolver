@@ -81,18 +81,26 @@ QVariant SettingsStore::value(const QString &key) const
 
 void SettingsStore::setValue(const QString &key,const QVariant &v,const QString &source)
 {
-    Q_UNUSED(source)
     const auto *spec=find(key);
     if(!spec || spec->scope==Scope::Engine) return;
-    const auto value=validated(*spec,v);
-    if(!value.isValid()) return;
-    const bool isDefault=spec->defaultValue.isValid() && sameValue(*spec,value,spec->defaultValue);
-    if(storedInMemory(*spec)) {
-        if(isDefault) memory.remove(key); else memory.insert(key,value);
+    QVariant before;
+    if(!write(*spec,v,&before)) return;
+    record(*spec,before,value(key),source);
+}
+
+bool SettingsStore::write(const Spec &spec,const QVariant &v,QVariant *before)
+{
+    const auto value=validated(spec,v);
+    if(!value.isValid()) return false;
+    if(before) *before=this->value(spec.key);
+    const bool isDefault=spec.defaultValue.isValid() && sameValue(spec,value,spec.defaultValue);
+    if(storedInMemory(spec)) {
+        if(isDefault) memory.remove(spec.key); else memory.insert(spec.key,value);
     } else {
-        withSettings(iniPath,[&](QSettings &s) { if(isDefault) s.remove(key); else s.setValue(key,value); s.sync(); });
+        withSettings(iniPath,[&](QSettings &s) { if(isDefault) s.remove(spec.key); else s.setValue(spec.key,value); s.sync(); });
     }
-    emit changed(key,isDefault?spec->defaultValue:value);
+    emit changed(spec.key,isDefault?spec.defaultValue:value);
+    return true;
 }
 
 bool SettingsStore::isModified(const QString &key) const
@@ -105,12 +113,94 @@ bool SettingsStore::isModified(const QString &key) const
 
 void SettingsStore::reset(const QString &key,const QString &source)
 {
-    Q_UNUSED(source)
     const auto *spec=find(key);
     if(!spec || !isModified(key)) return;
+    const auto before=value(key);
     if(storedInMemory(*spec)) memory.remove(key);
     else withSettings(iniPath,[&](QSettings &s) { s.remove(key);s.sync(); });
     emit changed(key,spec->defaultValue);
+    record(*spec,before,spec->defaultValue,source=="you"?QStringLiteral("reset"):source);
+}
+
+const QString SettingsStore::secretMask=QStringLiteral("•••");
+
+void SettingsStore::record(const Spec &spec,const QVariant &before,const QVariant &after,const QString &source)
+{
+    if(sameValue(spec,before,after) && before.isValid()==after.isValid()) return;
+    const bool secret=spec.type==Type::Secret;
+    Change change{spec.key,secret?QVariant(secretMask):before,secret?QVariant(secretMask):after};
+    if(groupDepth>0) {
+        if(group.changes.isEmpty()) group.source=source;
+        group.changes<<change;
+        return;
+    }
+    HistoryEntry entry;
+    entry.time=QDateTime::currentDateTime();
+    entry.source=source;
+    entry.changes<<change;
+    push(entry);
+}
+
+void SettingsStore::push(HistoryEntry entry)
+{
+    const auto &first=entry.changes.first();
+    entry.key=first.key;entry.before=first.before;entry.after=first.after;
+    redoStack.clear();
+    undoStack<<entry;
+    while(undoStack.size()>historyLimit) undoStack.removeFirst();
+    emit historyChanged();
+}
+
+void SettingsStore::beginGroup(const QString &label)
+{
+    if(groupDepth++>0) return;
+    group=HistoryEntry{};
+    group.time=QDateTime::currentDateTime();
+    group.label=label;
+}
+
+void SettingsStore::endGroup()
+{
+    if(groupDepth==0 || --groupDepth>0) return;
+    if(!group.changes.isEmpty()) push(group);
+    group=HistoryEntry{};
+}
+
+// Applies an entry's values without recording them: after values going
+// forward (redo), before values in reverse order going back (undo).
+void SettingsStore::replay(const HistoryEntry &entry,bool forward)
+{
+    const int n=entry.changes.size();
+    for(int i=0;i<n;++i) {
+        const auto &change=entry.changes.at(forward?i:n-1-i);
+        const auto *spec=find(change.key);
+        if(!spec || spec->scope==Scope::Engine || spec->type==Type::Secret) continue;
+        const auto target=forward?change.after:change.before;
+        if(!write(*spec,target,nullptr) && isModified(change.key)) {
+            // The default itself (an empty text, say) may not validate: remove the key.
+            if(storedInMemory(*spec)) memory.remove(change.key);
+            else withSettings(iniPath,[&](QSettings &s) { s.remove(change.key);s.sync(); });
+            emit changed(change.key,spec->defaultValue);
+        }
+    }
+}
+
+void SettingsStore::undo()
+{
+    if(undoStack.isEmpty() || groupDepth>0) return;
+    const auto entry=undoStack.takeLast();
+    replay(entry,false);
+    redoStack<<entry;
+    emit historyChanged();
+}
+
+void SettingsStore::redo()
+{
+    if(redoStack.isEmpty() || groupDepth>0) return;
+    const auto entry=redoStack.takeLast();
+    replay(entry,true);
+    undoStack<<entry;
+    emit historyChanged();
 }
 
 void SettingsStore::setVerification(bool on)

@@ -81,4 +81,58 @@ UNIT_SUITE(settingsStore)
     for(const auto &key : disk.allKeys()) if(disk.value(key).toString().contains("secret-key-123")) ++holders;
     u.check(holders==1 && disk.value("console/geminiKey").toString()=="secret-key-123","the secret is stored under its key only");
     u.check(SettingsStore::validated(*Settings::find("viewport/shrink"),"0.15").toDouble()==0.15,"text numbers validate");
+
+    // Task 5: change history.
+    {
+        QTemporaryDir historyDir;
+        const QString hini=historyDir.filePath("history.ini");
+        SettingsStore h(nullptr,hini);
+        QSettings hdisk(hini,QSettings::IniFormat);
+        u.check(!h.canUndo() && !h.canRedo() && h.history().isEmpty(),"a new store has no history");
+        h.setValue("theme","dark");
+        h.setValue("theme","dark");
+        u.check(h.history().size()==1 && h.history().last().key=="theme" && h.history().last().before.toString()=="system"
+                && h.history().last().after.toString()=="dark" && h.history().last().source=="you",
+                "a change records time, key, before, after and source; an unchanged write records nothing");
+
+        h.beginGroup("Projector");
+        h.setValue("theme","light","profile:Projector");
+        h.setValue("display/significantDigits","6","profile:Projector");
+        h.setValue("viewport/style","wireframe","profile:Projector");
+        h.endGroup();
+        u.check(h.history().size()==2 && h.history().last().changes.size()==3 && h.history().last().label=="Projector"
+                && h.history().last().source=="profile:Projector","a group is one entry");
+        h.undo();
+        hdisk.sync();
+        u.check(h.value("theme").toString()=="dark" && !h.isModified("display/significantDigits")
+                && h.value("viewport/style").toString()=="engine" && !hdisk.contains("display/significantDigits"),
+                "group undo restores every key");
+        u.check(h.canRedo(),"undo makes redo available");
+        h.redo();
+        u.check(h.value("theme").toString()=="light" && h.value("display/significantDigits").toString()=="6"
+                && h.value("viewport/style").toString()=="wireframe" && !h.canRedo(),"redo reapplies the group");
+        const int before=h.history().size();
+        h.undo();
+        u.check(h.history().size()==before-1,"undo does not add history");
+
+        h.reset("theme");
+        u.check(h.history().last().source=="reset" && h.value("theme").toString()=="system","reset records source reset");
+        h.undo();
+        hdisk.sync();
+        u.check(h.value("theme").toString()=="dark" && hdisk.value("theme").toString()=="dark","undo after reset restores the stored value");
+        u.check(h.canRedo(),"redo is available after undo");
+        h.setValue("ide/minimap",false);
+        u.check(!h.canRedo(),"redo after a new change is cleared");
+
+        h.setValue("console/geminiKey",QString("secret-key-456"));
+        bool leaked=false;
+        for(const auto &entry : h.history())
+            for(const auto &change : entry.changes)
+                if(change.before.toString().contains("secret-key-456") || change.after.toString().contains("secret-key-456")) leaked=true;
+        u.check(!leaked && h.history().last().before.toString()==SettingsStore::secretMask
+                && h.history().last().after.toString()==SettingsStore::secretMask,"secret changes record the mask only");
+
+        for(int i=0;i<SettingsStore::historyLimit+20;++i) h.setValue("display/significantDigits",i%2?"6":"0");
+        u.check(h.history().size()==SettingsStore::historyLimit,"history is bounded");
+    }
 }
