@@ -30,7 +30,9 @@ bool SettingsStore::storedInMemory(const Spec &spec) const
 
 QVariant SettingsStore::validated(const Spec &spec,const QVariant &v)
 {
-    if(!v.isValid() || v.isNull()) return {};
+    if(!v.isValid()) return {};
+    const bool textual=spec.type==Type::Text || spec.type==Type::Secret || spec.type==Type::Path;
+    if(v.isNull() && !(textual && v.typeId()==QMetaType::QString)) return {};
     const auto text=v.toString();
     switch(spec.type) {
     case Type::Bool:
