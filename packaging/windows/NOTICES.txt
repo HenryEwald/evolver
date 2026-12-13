@@ -1,10 +1,10 @@
-Surface Evolver 2.30c for Windows - third-party notices
+Surface Evolver 2.70a for Windows - third-party notices
 =======================================================
 
 This package contains the following software. The full license texts are in
 this licenses directory.
 
-Surface Evolver 2.30c
+Surface Evolver 2.70a
   Kenneth A. Brakke. The engine (evolver-engine.exe), the command-line
   program (evolver.exe), the sample datafiles (fe\) and the HTML and PDF
   manual (doc\) come from the Surface Evolver distribution. The manual
