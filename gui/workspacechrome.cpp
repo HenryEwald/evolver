@@ -1,5 +1,6 @@
 #include "docktitle.h"
 #include "appsettings.h"
+#include "settings/settingsstore.h"
 #include <QApplication>
 // gui/workspacechrome.cpp
 // D-244: Evolve's panel rail and bottom drawer strip (workspacechrome.h).
@@ -62,7 +63,7 @@ WorkspaceChrome::WorkspaceChrome(Shell &s)
     const auto drawer=memory().value("workspace/evolve/drawer").toString();
     if((primaryPanels()+secondaryPanels()).contains(panel)) lastPanel=panel;
     if(drawerPanes().contains(drawer)) lastDrawer=drawer;
-    railVisible=memory().value("workspace/evolve/rail",false).toBool();
+    railVisible=shell.settingsStore->value("workspace/evolve/rail").toBool();   // D-275 Task 11
 }
 
 QStringList WorkspaceChrome::primaryPanels() { return {"inspector","evolution","mesh","selection"}; }
@@ -741,7 +742,9 @@ void WorkspaceChrome::setRailEnabled(bool on)
 {
     railVisible=on;
     if(railAction && railAction->isChecked()!=on) railAction->setChecked(on);
-    if(!Motion::verificationLocked()) memory().setValue("workspace/evolve/rail",on);
+    // D-275 Task 11: applySetting calls back here only on a difference.
+    if(!Motion::verificationLocked() && shell.settingsStore->value("workspace/evolve/rail").toBool()!=on)
+        shell.settingsStore->setValue("workspace/evolve/rail",on,"page");
     if(railFrame) railFrame->setVisible(evolve() && (on || panelCollapsed()));
     refresh();
 }

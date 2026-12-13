@@ -11,6 +11,7 @@
 #include "assist.h"
 #include "consoleinput.h"
 #include "transcriptview.h"
+#include "../settings/settingsstore.h"
 #include "../theme.h"
 
 #include <QCoreApplication>
@@ -81,7 +82,7 @@ void Shell::setupConsoleAssist()
     // The user's change request (2026-12-11): every command is a card in the
     // transcript itself, folded by its chevron (console/transcriptview.cpp).
     if(auto *view=dynamic_cast<Console::TranscriptView *>(transcript))
-        view->autoFold=!persistentHistory() || settings.value("console/autoFold",true).toBool();
+        view->autoFold=!persistentHistory() || settingsStore->value("console/autoFold").toBool();   // D-275 Task 11
     if(persistentHistory()) consoleInput->setHistory(settings.value("console/history").toStringList());
     consoleInput->describe=[this](const QString &word) { return describeConsoleWord(word); };
     const QString guidance="Ctrl+Space lists matches; Tab completes; Up/Down recalls history; Ctrl+L focuses the Console. Type help console, help <topic> or help <question>.";

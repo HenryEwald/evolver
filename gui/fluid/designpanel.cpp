@@ -1,5 +1,6 @@
 #include "studytransaction.h"
 #include "../appsettings.h"
+#include "../settings/settingsstore.h"
 #include "theme.h"
 #include "../tutorial/player.h"
 #include "ide/feeditor.h"
@@ -1002,13 +1003,13 @@ bool Shell::reviewDesignSave(const QString &path)
         return true;
     const auto &current=design;
     const auto &generated=generatedCache.get(design.sha256Hex(),[&current]{return Fluid::generatedTextFor(current);});
-    if(generated.errors.isEmpty()&&(generated.warnings.isEmpty()||appSettings().value("design/skipSaveWarnings",false).toBool()))
+    if(generated.errors.isEmpty()&&(generated.warnings.isEmpty()||settingsStore->value("design/skipSaveWarnings").toBool()))
         return true;
     Fluid::SaveReviewDialog review(this,QFileInfo(path).fileName(),QFileInfo(path).suffix().toLower()=="fe",
                                    Fluid::saveIssues(generated.errors,generated.warnings));
     const bool accepted=review.exec()==QDialog::Accepted;
     if(accepted&&review.skipWarningsLater())
-        appSettings().setValue("design/skipSaveWarnings",true);
+        settingsStore->setValue("design/skipSaveWarnings",true,"page");   // D-275 Task 11
     return accepted;
 }
 bool Shell::openDesignFile(const QString &path,QString *why)

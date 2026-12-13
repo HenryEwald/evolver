@@ -77,6 +77,8 @@
 #include <QWidgetAction>
 #include "ribbonmodel.h"
 #include "../testwritepolicy.h"
+#include "../settings/settingsstore.h"
+#include "../settings/settingbinding.h"
 #include <QStyleFactory>
 #include <QStyleOptionToolButton>
 #include <memory>
@@ -102,7 +104,7 @@ const QVector<RibbonGroupDef> &ribbonGroups()
         {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",0},{"run_procedure","Run proc","play",0},
                 {"run_selection","Run sel.","step-forward",0},{"stop","Stop","ev-stop",0}}},
         {"View",{{"split","Split","grid-2x2",0},{"minimap","Minimap","layers",0},{"math","Math","ev-preview",0},{"hints","Hints","info",12},
-                 {"settings","Settings","settings-2",32}}},
+                 {"settings","Settings","settings-2",0}}},     // FIX-014: opens ideSettingsMenu
     };
     return groups;
 }
@@ -1501,6 +1503,7 @@ void EditorWorkspace::ribbonAction(const QString &id)
     else if(id=="editor.replace") openFind(true);
     else if(id=="editor.split") setSplit(!splitShown());              // Task 32
     else if(id=="editor.minimap") setMinimapShown(!minimapWanted);
+    else if(id=="editor.settings") openSettingsMenu(ribbonButtons.value("editor.settings"));     // FIX-014
     // D-242 Task 6: Ctrl+Alt+M turns the math view off, or back on in the last mode.
     else if(id=="editor.math_toggle") {
         const auto s=mathStore();
@@ -1894,34 +1897,39 @@ void EditorWorkspace::revealPanel(const QString &object)
     }
 }
 
+// FIX-014: the activity bar's and the ribbon's Settings buttons open this menu.
+void EditorWorkspace::openSettingsMenu(QWidget *anchor)
+{
+    if(!settingsMenu) {
+        settingsMenu=new QMenu(this); settingsMenu->setObjectName("ideSettingsMenu");
+        auto minimapAction=settingsMenu->addAction("Minimap"); minimapAction->setObjectName("ideSettings_minimap");
+        minimapAction->setCheckable(true);
+        // D-275 Task 11: bound to ide/minimap; applySetting shows or hides the minimap.
+        if(settingsStore) Settings::bind(minimapAction,"ide/minimap",*settingsStore);
+        else connect(minimapAction,&QAction::triggered,this,[this](bool on) { setMinimapShown(on); });
+        auto splitAction=settingsMenu->addAction("Split view"); splitAction->setObjectName("ideSettings_split");
+        splitAction->setCheckable(true);
+        connect(splitAction,&QAction::triggered,this,[this](bool on) { setSplit(on); });
+        if(mathMenu) { auto m=settingsMenu->addMenu(mathMenu); m->setText("Math view"); }
+        settingsMenu->addSeparator();
+        auto appearance=settingsMenu->addAction("Appearance…"); appearance->setObjectName("ideSettings_appearance");
+        connect(appearance,&QAction::triggered,this,[this] { if(openAppearance) openAppearance(); });
+        connect(settingsMenu,&QMenu::aboutToShow,this,[this,minimapAction,splitAction,appearance] {
+            settingsMenu->setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
+            if(!settingsStore) minimapAction->setChecked(minimapWanted);
+            splitAction->setChecked(splitShown()); splitAction->setEnabled(currentIndex()>=0);
+            appearance->setVisible(bool(openAppearance));
+        });
+    }
+    const QPoint at=anchor && anchor->isVisible()?anchor->mapToGlobal(QPoint(anchor->width(),0)):QCursor::pos();
+    if(showMenu) showMenu(at,settingsMenu); else settingsMenu->exec(at);
+}
+
 void EditorWorkspace::activate(const QString &name,bool toggle)
 {
     QToolButton *button=activityButtons.value(name);
     if(name==u"Search") { openProjectSearch(false); return; }
-    if(name==u"Settings") {
-        if(!settingsMenu) {
-            settingsMenu=new QMenu(this); settingsMenu->setObjectName("ideSettingsMenu");
-            auto minimapAction=settingsMenu->addAction("Minimap"); minimapAction->setObjectName("ideSettings_minimap");
-            minimapAction->setCheckable(true);
-            connect(minimapAction,&QAction::triggered,this,[this](bool on) { setMinimapShown(on); });
-            auto splitAction=settingsMenu->addAction("Split view"); splitAction->setObjectName("ideSettings_split");
-            splitAction->setCheckable(true);
-            connect(splitAction,&QAction::triggered,this,[this](bool on) { setSplit(on); });
-            if(mathMenu) { auto m=settingsMenu->addMenu(mathMenu); m->setText("Math view"); }
-            settingsMenu->addSeparator();
-            auto appearance=settingsMenu->addAction("Appearance…"); appearance->setObjectName("ideSettings_appearance");
-            connect(appearance,&QAction::triggered,this,[this] { if(openAppearance) openAppearance(); });
-            connect(settingsMenu,&QMenu::aboutToShow,this,[this,minimapAction,splitAction,appearance] {
-                settingsMenu->setStyleSheet(menuStyleSheet(scheme==Theme::Scheme::Dark));
-                minimapAction->setChecked(minimapWanted);
-                splitAction->setChecked(splitShown()); splitAction->setEnabled(currentIndex()>=0);
-                appearance->setVisible(bool(openAppearance));
-            });
-        }
-        const QPoint at=button?button->mapToGlobal(QPoint(button->width(),0)):QCursor::pos();
-        if(showMenu) showMenu(at,settingsMenu); else settingsMenu->exec(at);
-        return;
-    }
+    if(name==u"Settings") { openSettingsMenu(button); return; }
     const QStringList panes{"Files","Outline","Bookmarks"};
     const int pane=panes.indexOf(name);
     if(pane<0 || !sideSplit) return;
@@ -2173,8 +2181,20 @@ void EditorWorkspace::setMinimapShown(bool on)
     // the empty-state text, so it shows only while a document is open.
     minimapWanted=on;
     minimap->setVisible(on && currentIndex()>=0);
-    appSettings().setValue("ide/minimap",on);
+    // D-275 Task 11: through the store when attached; applySetting comes back
+    // here with the same value, which the comparison stops.
+    if(settingsStore) { if(settingsStore->value("ide/minimap").toBool()!=on) settingsStore->setValue("ide/minimap",on,"page"); }
+    else appSettings().setValue("ide/minimap",on);
     if(auto b=ribbonButtons.value("editor.minimap")) b->setChecked(on);
+}
+
+void EditorWorkspace::attachSettings(SettingsStore *store)
+{
+    settingsStore=store;
+    if(!store) return;
+    store->sync("ide/minimap",minimapWanted);
+    store->sync("ide/math",mathKey);
+    if(mathMenu) for(QAction *a:mathMenu->actions()) a->setProperty("settingKey","ide/math");
 }
 
 // D-242 Task 9: the theme's store (gui/shell.cpp:915); none while a
@@ -2197,6 +2217,8 @@ void EditorWorkspace::setMathMode(const QString &key)
         s->setValue("ide/math",mathKey);
         if(mathKey!=u"off") s->setValue("ide/math_last",mathKey);
     }
+    // D-275 Task 11: Shell's store follows; ide/math_last stays a private key.
+    if(settingsStore && settingsStore->value("ide/math").toString()!=mathKey) settingsStore->setValue("ide/math",mathKey,"page");
     const FeEditor::MathMode mode=mathModeOf(mathKey);
     for(const auto &d:docs) d.editor->setMathMode(mode);
     if(splitView) splitView->setMathMode(mode);

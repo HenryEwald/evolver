@@ -317,12 +317,9 @@ Shell::Shell()
             auto *autoFold=menu->addAction("Fold finished commands &automatically");
             autoFold->setObjectName("consoleAutoFold");
             autoFold->setCheckable(true);
-            autoFold->setChecked(view->autoFold);
             autoFold->setToolTip("When a command starts, fold the previous successful command's long output");
-            connect(autoFold,&QAction::toggled,this,[view](bool on) {
-                view->autoFold=on;
-                appSettings().setValue("console/autoFold",on);
-            });
+            // D-275 Task 11: the store owns console/autoFold; applySetting sets view->autoFold.
+            Settings::bind(autoFold,"console/autoFold",*settingsStore);
         }
         Assist::addConsoleMenuItems(*this,transcript,menu,at);   // D-258 Task 19: Explain error
         menu->popup(transcript->viewport()->mapToGlobal(at));
@@ -591,6 +588,22 @@ void Shell::applySetting(const QString &key)
     } else if(key=="appearance/motion") {
         Motion::setMode(Motion::resolve(value.toString(),Motion::platformDefault()));
         MotionStyle::modeChanged();
+    } else if(key=="console/autoFold") {
+        // D-275 Task 11: the pages below write their key through the store and
+        // are applied here; each setter stops when the value is unchanged.
+        if(auto *view=dynamic_cast<Console::TranscriptView *>(transcript)) view->autoFold=value.toBool();
+    } else if(key=="ide/minimap") {
+        if(editorWorkspace && editorWorkspace->minimapShownSetting()!=value.toBool()) editorWorkspace->setMinimapShown(value.toBool());
+    } else if(key=="ide/math") {
+        if(editorWorkspace && editorWorkspace->mathModeKey()!=value.toString()) editorWorkspace->setMathMode(value.toString());
+    } else if(key=="design/propertiesCollapsed") {
+        if(propertiesCollapsed!=value.toBool()) setPropertiesCollapsed(value.toBool());
+    } else if(key=="workspace/evolve/rail") {
+        if(workspaceChrome && workspaceChrome->railEnabled()!=value.toBool()) workspaceChrome->setRailEnabled(value.toBool());
+    } else if(key=="viewport/hudCollapsed") {
+        if(viewport->hud) viewport->hud->setCollapsed(value.toBool());
+    } else if(key=="tutorials/presentation") {
+        if(tutorial) tutorial->setPresentation(value.toString());
     } else if(Settings::mirroredKeys().contains(key)) {
         // Task 10: the one place a presentation key reaches the viewport.
         auto p=viewport->presentation;

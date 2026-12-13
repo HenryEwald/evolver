@@ -27,6 +27,7 @@
 #include <memory>
 
 class QCheckBox;
+class SettingsStore;
 class QFileSystemModel;
 class QSortFilterProxyModel;
 class ElidedLabel;
@@ -246,6 +247,7 @@ public:
     bool splitShown() const;
     void setSplit(bool on);
     void setMinimapShown(bool on);
+    bool minimapShownSetting() const { return minimapWanted; }   // D-275 Task 11
     // D-242 Task 6: the math view mode, "off", "preview" or "edit" (QSettings
     // `ide/math`), applied to every editor and the split view alike.
     void setMathMode(const QString &key);
@@ -254,6 +256,9 @@ public:
     // as the theme does; a verification route neither reads nor writes them
     // unless it names its own INI file here.
     void setMathSettingsFile(const QString &iniPath) { mathStoreFile=iniPath; }
+    // D-275 Task 11: Shell's store owns ide/minimap and ide/math. Attaching
+    // copies this workspace's current choices into it without history.
+    void attachSettings(SettingsStore *store);
     bool largeFileMode(int index) const { return largeFile(index); }
     void refreshOutline(int index);             // runs the index now, also in large-file mode
 
@@ -264,6 +269,7 @@ public:
     // side pane (a second click on the current one hides the side panel);
     // "Search" opens project search; "Settings" opens the editor options menu.
     void activate(const QString &name,bool toggle=true);
+    void openSettingsMenu(QWidget *anchor);       // FIX-014: ideSettingsMenu beside anchor
     void revealPanel(const QString &object);
 
 protected:
@@ -416,6 +422,7 @@ private:
     QWidget *splitHost=nullptr;
     QString mathKey;                               // D-242 Task 6: the current math view mode
     QString mathLast=QStringLiteral("edit");       // Task 9: the last mode on, when there is no store
+    SettingsStore *settingsStore=nullptr;            // D-275 Task 11: Shell's store, or none
     QString mathStoreFile;                         // Task 9: a route's INI file, or empty
     std::unique_ptr<QSettings> mathStore() const;  // null while verifying without a file
     QMenu *mathMenu=nullptr;                       // the View › Math drop-down (ideMathMode)

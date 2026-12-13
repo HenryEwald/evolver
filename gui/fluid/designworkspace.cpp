@@ -1,5 +1,6 @@
 #include "../tutorial/player.h"
 #include "../appsettings.h"
+#include "../settings/settingsstore.h"
 #include "placefluid.h"
 #include "placefluidpanel.h"
 #include "../shell.h"
@@ -467,7 +468,9 @@ void Shell::setPropertiesCollapsed(bool collapsed)
     propertiesDock->setMaximumWidth(collapsed ? 24 : QWIDGETSIZE_MAX);
     if (!collapsed)
         resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
-    appSettings().setValue("design/propertiesCollapsed", collapsed);
+    // D-275 Task 11: the store owns the key; applySetting calls back only on a difference.
+    if (settingsStore->value("design/propertiesCollapsed").toBool() != collapsed)
+        settingsStore->setValue("design/propertiesCollapsed", collapsed, "page");
 }
 
 void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString &path)
@@ -788,7 +791,7 @@ void Shell::buildDesignWorkspace()
         connect(a, &QAction::triggered, this, [this] { runDesignAction("design.import_cad"); });
     }
     Cad::installDropTarget(*this, viewport);
-    setPropertiesCollapsed(appSettings().value("design/propertiesCollapsed", false).toBool());
+    setPropertiesCollapsed(settingsStore->value("design/propertiesCollapsed").toBool());
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
     viewport->designPickFacesOnly = [this] {
         if (!commandDialog)

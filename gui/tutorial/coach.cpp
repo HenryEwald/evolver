@@ -10,6 +10,7 @@
 // the window dimmed, a rounded cutout of radius 12.
 #include "tutorial/coach.h"
 #include "../appsettings.h"
+#include "../motion.h"
 #include "tutorial/coachplace.h"
 
 #include <QApplication>
@@ -32,7 +33,10 @@ namespace Tutorial {
 bool Coach::reduceMotion()
 {
     if (qEnvironmentVariable("EVOLVER_TUTORIAL_REDUCE_MOTION") == "1") return true;
-    if (appSettings().value("tutorials/reduceMotion", false).toBool()) return true;
+    // D-275 Task 11: the app-wide Interface motion setting (appearance/motion),
+    // which replaced tutorials/reduceMotion. Routes lock motion Off but keep
+    // the coach's animations as before, so the lock is not read here.
+    if (!Motion::verificationLocked() && Motion::mode() != Motion::Mode::Full) return true;
 #ifdef Q_OS_WIN
     BOOL animate = TRUE;
     if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animate, 0) && !animate) return true;

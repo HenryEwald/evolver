@@ -14,6 +14,7 @@ public:
     void sync(const ViewPresentation &, bool hasModel, int spaceDimension, bool sectionAvailable);
     void reposition();
     void setDesignCompact(bool);
+    void setCollapsed(bool);      // D-275 Task 11: viewport/hudCollapsed
     QSize expandedSizeHint() const;
     bool designLayout=false;
     std::function<void()> layoutRequested;

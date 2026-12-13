@@ -217,7 +217,8 @@ copied here.
 - Expected: Symbol, Element and Settings enabled with their handlers (Settings opening the activity bar's menu); Hints either implemented or removed from the ribbon
 - Workaround: Ctrl+Shift+O, Ctrl+P and the activity bar's Settings button
 - Session: D-258 Task 6
-- Status: open
+- D-275 Task 11 (2026-12-13, settings-overhaul): Settings fixed. The ribbon item has no task number; `editor.settings` in `ribbonAction` opens `ideSettingsMenu` beside the ribbon button through the new `EditorWorkspace::openSettingsMenu`, which the activity bar's Settings button also uses. Symbol, Element and Hints are unchanged.
+- Status: open (Settings fixed; Symbol, Element and Hints remain)
 
 ### FIX-015: regression route `qa-pairwise`: 23 of 262 cases fail before and after D-258 Task 7
 
@@ -961,4 +962,16 @@ copied here.
 - Expected: Both routes pass, or their checks follow the current Undo button layout and busy-line timing.
 - Session: settings-overhaul relay session 6
 - Triage: reproduced on base and candidate
+- Status: open
+
+### FIX-091: regression route `ide-editor`: ribbon folding checks fail at 1600 px
+
+- Date: 2026-12-13
+- Build: `evolver-gui.exe` of D-275 Task 10 (c5de51ad, in `bin/`) and of Task 11 (build-settings); same result
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-base -Routes ide-editor -Minimized` and the same with `-Build build-settings`
+- Observed: 83 of 85 checks pass on both builds. "FAIL no Editor ribbon group folds at 1600 px" and "FAIL the folded groups expand again at 1600 px"
+- Expected: every check passes (`gui/verify_ideeditor.cpp`)
+- Workaround: none; compare the failure list against this entry
+- Session: D-275 Task 11
 - Status: open

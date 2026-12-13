@@ -19,8 +19,6 @@ ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
 {
     setObjectName("viewportHud");setAccessibleName("Viewport controls");
     auto row=new QHBoxLayout(this);row->setSizeConstraint(QLayout::SetNoConstraint);row->setContentsMargins(6,4,6,4);row->setSpacing(2);
-    auto settings=appSettings();
-    collapsed=!viewport->property("verification").toBool() && settings.value("viewport/hudCollapsed",false).toBool();
     hide();
 }
 
@@ -68,6 +66,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     // D-275 Task 10: style, lighting and the flags are bound to the Window
     // keys; Shell::applySetting moves them into the viewport.
     auto &store=*shell.settingsStore;
+    collapsed=store.value("viewport/hudCollapsed").toBool();   // D-275 Task 11; defaults while verifying
     auto styles=view->addMenu("Visual style");
     auto styleGroup=new QActionGroup(styles);
     for(int i=0;i<5;++i) {
@@ -127,13 +126,20 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     view->addSeparator();
     collapseAction=action("viewport.collapse","Collapse viewport controls","chevron-down");collapseAction->setCheckable(true);
     collapse=button(collapseAction,"chevron-down");controls.removeOne(collapse);
-    connect(collapseAction,&QAction::triggered,this,[this](bool on){
-        collapsed=on;
-        if(!viewport->property("verification").toBool())appSettings().setValue("viewport/hudCollapsed",collapsed);
-        sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
+    connect(collapseAction,&QAction::triggered,this,[this,s=&store](bool on){
+        setCollapsed(on);
+        // D-275 Task 11: the store owns the key; applySetting re-applies the same value.
+        if(s->value("viewport/hudCollapsed").toBool()!=on)s->setValue("viewport/hudCollapsed",on,"page");
         if(triggered)triggered("collapse");
-        if(designLayout&&layoutRequested)layoutRequested();
     });
+}
+
+void ViewportHud::setCollapsed(bool on)
+{
+    if(!collapse)return;
+    collapsed=on;
+    sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
+    if(designLayout&&layoutRequested)layoutRequested();
 }
 
 void ViewportHud::sync(const ViewPresentation &p,bool hasModel,int dimension,bool sectionAvailable)
