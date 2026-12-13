@@ -24,6 +24,10 @@ public:
     QVariant value(const QString &key) const;      // stored value, or the default
     void setValue(const QString &key,const QVariant &v,const QString &source="you");
     bool isModified(const QString &key) const;
+    // Writes and emits changed without a history entry, and only when the
+    // value differs: a window mirrors state made elsewhere (Task 10: the
+    // viewport's presentation after a project load).
+    bool sync(const QString &key,const QVariant &v);
     void reset(const QString &key,const QString &source="you");
     void setVerification(bool on);                 // defaults only; writes kept in memory
     bool verification() const { return verifying; }

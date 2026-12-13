@@ -49,14 +49,10 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
     // QA-023: 150 px lets Design with the Console dock fit 911x512 (1366x768 at 150%).
     setMinimumSize(240, 150);
     setMouseTracking(true);
-    auto preferences=appSettings();preferences.beginGroup("viewport");
-    QStringList warnings;
     bool verifying=false;for(const auto &arg:QCoreApplication::arguments())if(arg.startsWith("--verify"))verifying=true;
     setProperty("verification",verifying);
-    if(!verifying && preferences.contains("presentation")) {
-        presentation=ViewPresentation::fromJson(QJsonDocument::fromJson(preferences.value("presentation").toByteArray()).object(),&warnings);
-        presentation.home.reset();presentation.views.clear();presentation.perspective=false;
-    }
+    // D-275 Task 10: the remembered style, lighting and flags come from the
+    // Shell's SettingsStore (viewport/default*), not from this widget.
     const QStringList names={"Front","Right","Top","Back","Left","Bottom","Isometric","Home","Perspective (display only)","Zoom to selection"};
     const QStringList keys={"1","3","7","Ctrl+1","Ctrl+3","Ctrl+7","0","H","P","Z"};
     const QStringList ids={"front","right","top","back","left","bottom","isometric","home","perspective","selection"};
@@ -567,6 +563,8 @@ void Viewport::setCameraMode(CameraMode mode)
     sceneDirty=true;
     updateSketchScale();
     update();
+    // D-275 Task 10: the swapped presentation reaches the settings store.
+    if(presentationChanged)presentationChanged();
     if(cameraChanged)cameraChanged();
 }
 
@@ -1494,12 +1492,8 @@ void Viewport::setPresentation(const ViewPresentation &next)
     if (presentation == applied) return;
     presentation = applied;
     navigationActions[8]->setChecked(presentation.perspective);
-    auto preferences=appSettings();preferences.beginGroup("viewport");
-    auto defaults=presentation;defaults.home.reset();defaults.views.clear();defaults.perspective=false;
-    // The Design grid default never becomes the Evolver workspace default.
-    if(cameraMode==CameraMode::Local)
-        defaults.grid=enginePresentation.grid;
-    if(!property("verification").toBool())preferences.setValue("presentation",QJsonDocument(defaults.toJson()).toJson(QJsonDocument::Compact));
+    // D-275 Task 10: presentationChanged mirrors the fields into the Shell's
+    // SettingsStore, which keeps the remembered defaults.
     sceneDirty = true;
     sceneRenderer.markDirty();
     updateSketchScale();

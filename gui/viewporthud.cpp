@@ -5,6 +5,9 @@
 #include "actions.h"
 #include "shell.h"
 #include <QAction>
+#include <QActionGroup>
+#include "settings/settingbinding.h"
+#include "settings/settingsstore.h"
 #include <QMenu>
 #include <QToolButton>
 #include <QHBoxLayout>
@@ -62,23 +65,26 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     for(auto a:view->actions())if(a->menu() && a->text()=="Standard views")button(a,"view-cube");
     button(viewport->navigationActions[8],"camera");
     group();   // appearance: style, lighting, layers
+    // D-275 Task 10: style, lighting and the flags are bound to the Window
+    // keys; Shell::applySetting moves them into the viewport.
+    auto &store=*shell.settingsStore;
     auto styles=view->addMenu("Visual style");
+    auto styleGroup=new QActionGroup(styles);
     for(int i=0;i<5;++i) {
         auto a=action("viewport.style_"+QString::number(i),styleName(ViewPresentation::Style(i)),"eye");
-        view->removeAction(a);styles->addAction(a);a->setCheckable(true);
-        connect(a,&QAction::triggered,this,[this,i]{auto p=viewport->presentation;p.style=ViewPresentation::Style(i);viewport->setPresentation(p);});
+        view->removeAction(a);styles->addAction(a);a->setCheckable(true);a->setData(styleName(ViewPresentation::Style(i)));styleGroup->addAction(a);
         connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered("style:"+styleName(ViewPresentation::Style(i)));});
-        connect(styles,&QMenu::aboutToShow,this,[this,a,i]{a->setChecked(int(viewport->presentation.style)==i);});
     }
+    Settings::bind(styleGroup,"viewport/style",store);
     button(styles->menuAction(),"eye");
     auto lights=view->addMenu("Lighting");
+    auto lightGroup=new QActionGroup(lights);
     for(int i=0;i<2;++i) {
         auto a=action("viewport.lighting_"+QString::number(i),i?"Legacy":"Studio","sun");
-        view->removeAction(a);lights->addAction(a);a->setCheckable(true);
-        connect(a,&QAction::triggered,this,[this,i]{auto p=viewport->presentation;p.lighting=ViewPresentation::Lighting(i);viewport->setPresentation(p);});
+        view->removeAction(a);lights->addAction(a);a->setCheckable(true);a->setData(i?"legacy":"studio");lightGroup->addAction(a);
         connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered(i?"lighting:Legacy":"lighting:Studio");});
-        connect(lights,&QMenu::aboutToShow,this,[this,a,i]{a->setChecked(int(viewport->presentation.lighting)==i);});
     }
+    Settings::bind(lightGroup,"viewport/lighting",store);
     button(lights->menuAction(),"sun");
     for(auto a:view->actions())if(a->objectName()=="action_display.constraints")
         button(a,"layers");
@@ -100,18 +106,16 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     Theme::themed(section->defaultAction(),"scissors");
     connect(section->defaultAction(),&QAction::triggered,this,[this]{if(triggered)triggered("section");});
     auto options=view->addMenu("Display options (local)");
-    using Flag=bool ViewPresentation::*;
-    const QList<Flag> flags={&ViewPresentation::xray,&ViewPresentation::grid,&ViewPresentation::edgeClasses,&ViewPresentation::vertexMarkers,&ViewPresentation::orientationTint};
+    const QStringList keys={"xray","grid","edgeClasses","vertexMarkers","orientationTint"};
     const QStringList ids={"xray","grid","edges","vertices","tint"},titles={"X-ray","Ground grid","Edge classes","Vertex markers","Orientation tint"},icons={"ghost","grid-3x3","grid-2x2","circle-dot","eye"};
-    for(int i=0;i<flags.size();++i) {
+    for(int i=0;i<keys.size();++i) {
         auto a=action("viewport."+ids[i],titles[i],icons[i]);a->setCheckable(true);
         if(i<2)button(a,icons[i]);else {view->removeAction(a);options->addAction(a);}
-        const auto field=flags[i];
-        connect(a,&QAction::triggered,this,[this,field](bool on){auto p=viewport->presentation;p.*field=on;viewport->setPresentation(p);});
+        Settings::bind(a,"viewport/"+keys[i],store);
         const auto command=ids[i];connect(a,&QAction::triggered,this,[this,command]{if(triggered)triggered(command);});
     }
     auto shrink=action("viewport.shrink","Element shrink (0.15)","box");shrink->setCheckable(true);view->removeAction(shrink);options->addAction(shrink);
-    connect(shrink,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.shrink=on?.15:0;viewport->setPresentation(p);});
+    connect(shrink,&QAction::triggered,this,[s=&store](bool on){s->setValue("viewport/shrink",on?.15:0.0,"page");});
     connect(shrink,&QAction::triggered,this,[this]{if(triggered)triggered("shrink");});
     button(options->menuAction(),"settings-2");
     group();   // collapse
@@ -141,7 +145,8 @@ void ViewportHud::sync(const ViewPresentation &p,bool hasModel,int dimension,boo
     collapseAction->setChecked(collapsed||designCompact);
     const QString title=(collapsed||designCompact)?"Expand viewport controls":"Collapse viewport controls";
     collapseAction->setText(title);collapseAction->setToolTip(title+" (View menu)");collapse->setAccessibleName(title);
-    const QList<QPair<QString,bool>> flags={{"xray",p.xray},{"grid",p.grid},{"edges",p.edgeClasses},{"vertices",p.vertexMarkers},{"tint",p.orientationTint},{"shrink",p.shrink>0}};
+    // The flags are bound to the store (Task 10); only shrink is a manual check.
+    const QList<QPair<QString,bool>> flags={{"shrink",p.shrink>0}};
     for(const auto &f:flags)if(auto a=viewport->findChild<QAction *>("viewport."+f.first))a->setChecked(f.second);
     if(size()!=sizeHint())reposition();
 }

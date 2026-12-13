@@ -128,6 +128,20 @@ QList<Spec> build()
     list<<app("viewport/remember","viewport",Type::Bool,true,"Remember view style",
               "New windows start with the last visual style, lighting and flags.","pin",
               {QStringLiteral("Display settings popover")});
+    // Task 10: what "Remember view style" keeps; a new window starts from these.
+    s=app("viewport/defaultStyle","viewport",Type::Choice,"engine","Default visual style",
+          "Visual style a new window starts with.","eye",{display},"remembered new window");
+    s.choices=choices({{"engine","Engine"},{"shaded","Shaded"},{"shaded_edges","Shaded with edges"},
+                       {"wireframe","Wireframe"},{"hidden_line","Hidden line"}});list<<s;
+    s=app("viewport/defaultLighting","viewport",Type::Choice,"studio","Default lighting",
+          "Lighting a new window starts with.","sun",{display},"remembered new window");
+    s.choices=choices({{"studio","Studio"},{"legacy","Legacy"}});list<<s;
+    list<<app("viewport/defaultFlags","viewport",Type::Text,QStringLiteral("gradientBackground"),"Default display options",
+              "Display options a new window starts with, as a comma list.","settings-2",{display},
+              "remembered new window gradient grid xray");
+    s=app("viewport/defaultShrink","viewport",Type::Real,0.0,"Default element shrink",
+          "Element shrink a new window starts with.","box",{display},"remembered new window");
+    s.minimum=0;s.maximum=0.3;s.step=0.05;list<<s;
     s=app("viewport/mousePreset","viewport",Type::Choice,"evolver","Mouse preset",
           "Which buttons orbit, pan and zoom.","mouse",{QStringLiteral("View › Mouse preset")},
           "navigation orbit pan zoom fusion ansys");

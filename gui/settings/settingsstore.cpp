@@ -1,6 +1,8 @@
 // gui/settings/settingsstore.cpp: D-275 settings store (plan Task 4).
 #include "settings/settingsstore.h"
 #include "appsettings.h"
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 #include <cmath>
 
@@ -103,6 +105,15 @@ bool SettingsStore::write(const Spec &spec,const QVariant &v,QVariant *before)
     }
     emit changed(spec.key,isDefault?spec.defaultValue:value);
     return true;
+}
+
+bool SettingsStore::sync(const QString &key,const QVariant &v)
+{
+    const auto *spec=find(key);
+    if(!spec || spec->scope==Scope::Engine || spec->type==Type::Action || spec->type==Type::Secret) return false;
+    const auto next=validated(*spec,v);
+    if(!next.isValid() || sameValue(*spec,next,value(key))) return false;
+    return write(*spec,next,nullptr);
 }
 
 bool SettingsStore::isModified(const QString &key) const
@@ -231,6 +242,29 @@ void SettingsStore::migrate()
             settings->remove(legacy);
             wrote=true;
         }
+    }
+    // Task 10: the viewport's JSON presentation blob becomes the remembered
+    // default keys. Keys already set win; the blob is removed.
+    if(settings->contains("viewport/presentation")) {
+        const auto o=QJsonDocument::fromJson(settings->value("viewport/presentation").toByteArray()).object();
+        auto move=[&](const QString &key,const QVariant &v) {
+            const auto *spec=find(key);
+            if(!spec || settings->contains(key) || !v.isValid()) return;
+            const auto checked=validated(*spec,v);
+            if(checked.isValid() && !sameValue(*spec,checked,spec->defaultValue)) settings->setValue(key,checked);
+        };
+        if(o.contains("style")) move("viewport/defaultStyle",o.value("style").toString());
+        if(o.contains("lighting")) move("viewport/defaultLighting",o.value("lighting").toString());
+        if(o.contains("shrink")) move("viewport/defaultShrink",o.value("shrink").toDouble());
+        if(o.contains("preset")) move("viewport/mousePreset",o.value("preset").toString());
+        if(o.contains("animate")) move("viewport/animateViews",o.value("animate").toBool());
+        const QList<QPair<QString,QString>> flags={{"gradient","gradientBackground"},{"edge_classes","edgeClasses"},
+            {"vertex_markers","vertexMarkers"},{"orientation_tint","orientationTint"},{"xray","xray"},{"grid","grid"}};
+        QStringList on;
+        for(const auto &f : flags) if(o.value(f.first).toBool(f.first=="gradient")) on<<f.second;
+        move("viewport/defaultFlags",on.join(','));
+        settings->remove("viewport/presentation");
+        wrote=true;
     }
     if(wrote) settings->sync();
     });

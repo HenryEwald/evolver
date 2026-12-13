@@ -8,6 +8,7 @@
 // ActionForm, a View QAction), so it carries the same generator and is refused
 // for the same reasons, in the same words.
 #include "shell.h"
+#include "settings/viewportsettings.h"
 #include "refreshprobe.h"
 #include "actions.h"
 #include "engine.h"
@@ -373,7 +374,12 @@ void Shell::installContextMenus()
     viewport->contextRequested=[this](const QPoint &pixel,const QPoint &global) {
         showViewportContextMenu(pixel,global);
     };
-    viewport->presentationChanged=[this] { renderModelTree(); };
+    // D-275 Task 10: every presentation change, whoever made it, reaches the
+    // settings store, so the Display panel, HUD and Settings window agree.
+    viewport->presentationChanged=[this] {
+        Settings::syncFromPresentation(*settingsStore,viewport->presentation);
+        renderModelTree();
+    };
     connect(modelTree,&QTreeWidget::itemDoubleClicked,this,[this](QTreeWidgetItem *item) {
         activateModelTreeItem(item->data(0,keyRole).toString());
     });

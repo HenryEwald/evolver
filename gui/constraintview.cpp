@@ -4,6 +4,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "settings/settingsstore.h"
 #include "viewport.h"
 #include "scenerenderer.h"
 #include "fluid/designscene.h"
@@ -155,7 +156,7 @@ public:
         };
         connect(fill,&QCheckBox::toggled,this,local);connect(outlines,&QCheckBox::toggled,this,local);connect(wire,&QCheckBox::toggled,this,local);connect(box,&QCheckBox::toggled,this,local);
         connect(opacity,&QSpinBox::valueChanged,this,local);connect(list,&QListWidget::itemChanged,this,local);
-        connect(contacts,&QCheckBox::toggled,this,[this](bool on){auto p=shell.viewport->presentation;p.edgeClasses=on;shell.viewport->setPresentation(p);});
+        connect(contacts,&QCheckBox::toggled,this,[this](bool on){shell.settingsStore->setValue("viewport/edgeClasses",on,"page");});
         connect(fit,&QPushButton::clicked,this,[this]{shell.viewport->fit();});local();
     }
     void sample(bool force) {

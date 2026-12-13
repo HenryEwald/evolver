@@ -43,6 +43,7 @@
 #include "numberdisplay.h"
 #include "settings/settingsstore.h"
 #include "settings/settingbinding.h"
+#include "settings/viewportsettings.h"
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -200,6 +201,9 @@ Shell::Shell()
     // never read or write the user's settings.
     settingsStore=new SettingsStore(this,QString(),viewport->property("verification").toBool());
     NumberDisplay::setSessionDigits(settingsStore->value("display/significantDigits").toInt());
+    // D-275 Task 10: a new window starts from the remembered view style.
+    Settings::loadRemembered(*settingsStore);
+    viewport->presentation=Settings::fromStore(*settingsStore,viewport->presentation);
     connect(settingsStore,&SettingsStore::changed,this,[this](const QString &key) { applySetting(key); });
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
@@ -587,6 +591,14 @@ void Shell::applySetting(const QString &key)
     } else if(key=="appearance/motion") {
         Motion::setMode(Motion::resolve(value.toString(),Motion::platformDefault()));
         MotionStyle::modeChanged();
+    } else if(Settings::mirroredKeys().contains(key)) {
+        // Task 10: the one place a presentation key reaches the viewport.
+        auto p=viewport->presentation;
+        if(Settings::applyPresentationValue(p,key,value)) viewport->setPresentation(p);
+        // The Design ground grid never becomes the Evolver workspace default.
+        const bool designGrid=key=="viewport/grid" && viewport->cameraMode==CameraMode::Local;
+        if(settingsStore->value("viewport/remember").toBool() && !designGrid)
+            Settings::remember(*settingsStore,key,value);
     }
 }
 
@@ -1378,15 +1390,18 @@ void Shell::attachEngine(Engine *controller)
             auto perspective=viewport->navigationActions[8];perspective->setCheckable(true);perspective->setChecked(viewport->presentation.perspective);view->addAction(perspective);
             auto presets=view->addMenu("Mouse preset");
             const QStringList presetNames={"Evolver","Fusion 360","ANSYS"};
+            // D-275 Task 10: bound to viewport/mousePreset and viewport/animateViews.
+            auto presetGroup=new QActionGroup(presets);
+            const QStringList presetValues={"evolver","fusion","ansys"};
             for(int i=0;i<3;++i) {
                 auto item=presets->addAction(presetNames[i]);item->setCheckable(true);item->setObjectName(QString("navigationPreset%1").arg(i));
                 item->setProperty("navigationId",QString("viewport.preset%1").arg(i));
-                connect(item,&QAction::triggered,this,[this,i] {auto p=viewport->presentation;p.preset=ViewPresentation::NavPreset(i);viewport->setPresentation(p);});
-                connect(presets,&QMenu::aboutToShow,this,[this,item,i]{item->setChecked(int(viewport->presentation.preset)==i);});
+                item->setData(presetValues[i]);presetGroup->addAction(item);
             }
-            auto animate=view->addAction("Animate view changes");animate->setCheckable(true);animate->setChecked(viewport->presentation.animate);animate->setObjectName("animateViewAction");
+            Settings::bind(presetGroup,"viewport/mousePreset",*settingsStore);
+            auto animate=view->addAction("Animate view changes");animate->setCheckable(true);animate->setObjectName("animateViewAction");
             animate->setProperty("navigationId","viewport.animate");
-            connect(animate,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.animate=on;viewport->setPresentation(p);});
+            Settings::bind(animate,"viewport/animateViews",*settingsStore);
             viewport->hud=new ViewportHud(viewport);
             viewport->hud->populate(view,findChild<QToolButton *>("sectionHudButton"),*this);
             connect(viewport,&QOpenGLWidget::frameSwapped,viewport->hud,[this] {
