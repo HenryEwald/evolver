@@ -603,6 +603,12 @@ target_sources(evolver-gui-unit PRIVATE console/assist.cpp tests/test_consoleass
 set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 
+# D-275 settings overhaul: registry, store, bindings and the Settings window.
+target_sources(evolver-gui PRIVATE settings/settingsregistry.cpp)
+target_sources(evolver-gui-unit PRIVATE settings/settingsregistry.cpp tests/test_settingsregistry.cpp)
+set_source_files_properties(tests/test_settingsregistry.cpp PROPERTIES
+  COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
+
 target_sources(evolver-gui PRIVATE fluid/accelerationpanel.cpp fluid/accelerationreference.cpp fluid/fieldarrows.cpp verify_accelerationui.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/accelerationreference.cpp tests/test_accelerationreference.cpp)
 
