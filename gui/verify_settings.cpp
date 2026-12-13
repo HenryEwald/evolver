@@ -98,7 +98,7 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         shell.selectWorkspace(Shell::Workspace::Evolve);
         QTest::qWait(300);
         check(captureWithMenus(shell,{editMenu,preferences},out,"preferences-menu-"+suffix),"capture Preferences menu "+suffix);
-        check(captureModal(out,"appearance-dialog-"+suffix,[&] { editAppearance(&shell); }),"capture Appearance dialog "+suffix);
+        check(captureModal(out,"appearance-dialog-"+suffix,[&] { editAppearance(&shell,shell.settingsStore); }),"capture Appearance dialog "+suffix);
         AutomationPreferences prefs;
         check(captureModal(out,"automation-dialog-"+suffix,[&] { editAutomationPreferences(&shell,&prefs); }),"capture Automation dialog "+suffix);
         if(shell.displayDock) { shell.displayDock->show(); shell.displayDock->raise(); }

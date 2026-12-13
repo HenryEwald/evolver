@@ -41,6 +41,8 @@
 #include "consoletext.h"
 #include "responsive.h"
 #include "numberdisplay.h"
+#include "settings/settingsstore.h"
+#include "settings/settingbinding.h"
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -61,6 +63,8 @@
 #include <QStatusBar>
 #include <QToolBar>
 #include "theme.h"
+#include "motion.h"
+#include "motionstyle.h"
 #include "docktitle.h"
 #include <QApplication>
 #include <QSettings>
@@ -192,6 +196,11 @@ Shell::Shell()
     setDocumentMode(true);
     viewport = new Viewport(this);
     viewport->setObjectName("modelViewport");   // tutorial target catalog
+    // D-275 Task 9: the store serves defaults in verification runs, so routes
+    // never read or write the user's settings.
+    settingsStore=new SettingsStore(this,QString(),viewport->property("verification").toBool());
+    NumberDisplay::setSessionDigits(settingsStore->value("display/significantDigits").toInt());
+    connect(settingsStore,&SettingsStore::changed,this,[this](const QString &key) { applySetting(key); });
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
     viewportCentre=new QWidget(this);
@@ -555,6 +564,32 @@ Shell::~Shell()
         viewport->contextRequested=nullptr; viewport->presentationChanged=nullptr;
     }
 }
+
+// D-275 Task 9: the side effects of a registry key, run once per change
+// whoever made it (a menu, the Settings window, a profile, undo).
+void Shell::applySetting(const QString &key)
+{
+    const QVariant value=settingsStore->value(key);
+    if(key=="display/significantDigits") {
+        NumberDisplay::setSessionDigits(value.toInt());
+        if(engine && engine->haveState) renderState();
+        updateWorkflow();
+        if(energyTrace) energyTrace->refresh();
+    } else if(key=="theme") {
+        const int i=qMax(0,QStringList{"system","dark","light"}.indexOf(value.toString()));
+        // D-252 S16: a live scheme change crossfades the whole window.
+        Motion::crossfade(this,[this,i] {
+            Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
+            Theme::apply(*qApp);setProperty("themeScheme",i);
+            if(browser)renderDesign();
+            if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
+        });
+    } else if(key=="appearance/motion") {
+        Motion::setMode(Motion::resolve(value.toString(),Motion::platformDefault()));
+        MotionStyle::modeChanged();
+    }
+}
+
 
 void Shell::renderState()
 {
@@ -1430,6 +1465,16 @@ void Shell::attachEngine(Engine *controller)
         editMenu->setObjectName("editMenu");
         auto preferences=editMenu->addMenu("&Preferences");
         preferences->setObjectName("preferencesMenu");
+        // D-275 Task 9: each submenu binds its action group to a registry key;
+        // Shell::applySetting runs the side effects when the store changes.
+        // Task 14 builds the Settings window; until then the action is inert.
+        auto settingsWindow=preferences->addAction("Settings…");
+        settingsWindow->setObjectName("settingsWindowAction");
+        settingsWindow->setShortcut(QKeySequence(Qt::CTRL|Qt::Key_Comma));
+        settingsWindow->setShortcutContext(Qt::ApplicationShortcut);
+        settingsWindow->setToolTip("Every setting in one window");
+        settingsWindow->setEnabled(false);
+        preferences->addSeparator();
         // Critique F2: the display precision of published numbers.
         auto digitsMenu=preferences->addMenu("Number &display");
         digitsMenu->setObjectName("numberDisplayMenu");
@@ -1439,62 +1484,41 @@ void Shell::attachEngine(Engine *controller)
             auto a=digitsMenu->addAction(digits?QString("%1 significant digits").arg(digits):QString("All published digits"));
             a->setObjectName(QString("numberDisplay%1").arg(digits));
             a->setCheckable(true);
+            a->setData(QString::number(digits));
             digitsGroup->addAction(a);
-            connect(a,&QAction::triggered,this,[this,digits] {
-                NumberDisplay::setSignificantDigits(digits);
-                if(engine && engine->haveState) renderState();
-                updateWorkflow();
-                if(energyTrace) energyTrace->refresh();
-            });
         }
-        connect(digitsMenu,&QMenu::aboutToShow,this,[digitsMenu] {
-            const int now=NumberDisplay::significantDigits();
-            for(auto a:digitsMenu->actions()) a->setChecked(a->objectName()==QString("numberDisplay%1").arg(now));
-        });
+        Settings::bind(digitsGroup,"display/significantDigits",*settingsStore);
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");
         registryActions.insert("automation.preferences",automationAction);
         connect(automationAction,&QAction::triggered,this,[this] { showAutomationPreferences(); });
-        auto startIn = preferences->addMenu("Start in");
-        auto startGroup = new QActionGroup(startIn);
+        auto startIn=preferences->addMenu("Start in");
+        startIn->setObjectName("startInMenu");
+        auto startGroup=new QActionGroup(startIn);
         startGroup->setExclusive(true);
-        const QString startupPreference = appSettings().value("startup/workspace").toString();
-        auto startDesign = startIn->addAction("Design");
-        startDesign->setCheckable(true);
-        startDesign->setChecked(startupPreference != "explore");
-        startGroup->addAction(startDesign);
-        connect(startDesign, &QAction::triggered, this, [] {
-            appSettings().setValue("startup/workspace", "design");
-        });
-        auto startExplore = startIn->addAction("Explore / Evolve");
-        startExplore->setCheckable(true);
-        startExplore->setChecked(startupPreference == "explore");
-        startGroup->addAction(startExplore);
-        connect(startExplore, &QAction::triggered, this, [] {
-            appSettings().setValue("startup/workspace", "explore");
-        });
+        for(const auto &[label,value]:{std::pair{QString("Design"),QString("design")},std::pair{QString("Explore / Evolve"),QString("explore")}}) {
+            auto a=startIn->addAction(label);
+            a->setCheckable(true);
+            a->setData(value);
+            startGroup->addAction(a);
+        }
+        Settings::bind(startGroup,"startup/workspace",*settingsStore);
         auto themes=preferences->addMenu("Theme");
-        const QStringList schemes={"System","Dark","Light"};
-        setProperty("themeScheme",viewport->property("verification").toBool()?0:QStringList{"system","dark","light"}.indexOf(appSettings().value("theme","system").toString()));
+        const QStringList schemes={"System","Dark","Light"},schemeValues={"system","dark","light"};
+        setProperty("themeScheme",qMax(0,schemeValues.indexOf(settingsStore->value("theme").toString())));
+        auto themeGroup=new QActionGroup(themes);
+        themeGroup->setExclusive(true);
         for(int i=0;i<schemes.size();++i) {
             auto a=themes->addAction(schemes[i]);a->setCheckable(true);a->setObjectName("themeScheme"+QString::number(i));
-            connect(a,&QAction::triggered,this,[this,i] {
-                // D-252 S16: a live scheme change crossfades the whole window.
-                Motion::crossfade(this,[this,i] {
-                    Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
-                    if(!viewport->property("verification").toBool())appSettings().setValue("theme",QStringList{"system","dark","light"}[i]);
-                    Theme::apply(*qApp);setProperty("themeScheme",i);
-                    if(browser)renderDesign();
-                    if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
-                });
-            });
-            connect(themes,&QMenu::aboutToShow,this,[this,a,i] {a->setChecked(property("themeScheme").toInt()==i);});
+            a->setData(schemeValues[i]);
+            themeGroup->addAction(a);
         }
+        Settings::bind(themeGroup,"theme",*settingsStore);
         // D-252: Preferences > Appearance, the interface motion setting.
         auto appearance=preferences->addAction("Appearance…");
         appearance->setObjectName("appearancePreferencesAction");
         appearance->setToolTip("Interface motion: Full, Reduced or Off");
-        connect(appearance,&QAction::triggered,this,[this] { editAppearance(this); });
+        connect(appearance,&QAction::triggered,this,[this] { editAppearance(this,settingsStore); });
         // VP5: preserve every operation and use the same actions in menus.
         // D-253 roles for Evolve's two session toolbars: the model's work on
         // the left (Workflow), window and engine housekeeping right-aligned

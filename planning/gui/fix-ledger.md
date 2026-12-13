@@ -950,3 +950,15 @@ copied here.
 - Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
 - Triage: reproduced on base and candidate
 - Status: open
+
+### FIX-090: regression routes `visual-styles` and `motion` fail on the settings-overhaul base
+
+- Date: 2026-12-13
+- Build: build-settings (settings-overhaul Task 9) and bin/evolver-gui.exe from Task 8 (de073855)
+- Kind: broken
+- Tried: `regressions.ps1 -Routes visual-styles,motion` on both builds (build-settings/routes-task9 and routes-task9-base, not committed).
+- Observed: both builds give the same failures. visual-styles: 30 checks "(d) QToolButton '<unnamed>' (Undo) gap 7.3 px, group offset 4.3 px" in light and dark (Evolve stability pages, show_expr dialog, tutorial player); "(e) Design ribbon pixel-identical ... (no baseline for this platform and scale)" for design-ribbon dark and light @1.5; "show_expr facet where id <= 6 dispatched through production form"; "98304 facet model prepared"; "98304 displayed". motion 43/47: the two rail-edge checks (FIX-039) and "busy line shows after 300 ms for a long command (at 2 ms)".
+- Expected: Both routes pass, or their checks follow the current Undo button layout and busy-line timing.
+- Session: settings-overhaul relay session 6
+- Triage: reproduced on base and candidate
+- Status: open

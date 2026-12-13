@@ -33,7 +33,7 @@ void Shell::buildEditorWorkspace()
     if(editorWorkspace) return;
     editorWorkspace=new Ide::EditorWorkspace;
     editorWorkspace->statusMessage=[this](const QString &text) { notify(text,8000); };
-    editorWorkspace->openAppearance=[this] { editAppearance(this); };
+    editorWorkspace->openAppearance=[this] { editAppearance(this,settingsStore); };
     // Task 19: ">" in Go to anything lists the registry and opens its form,
     // which sends through Shell::dispatch like every other action.
     editorWorkspace->actionTitles=[] {

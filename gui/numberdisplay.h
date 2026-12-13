@@ -9,6 +9,9 @@ constexpr int DefaultDigits = 10;
 // Significant digits shown; 0 shows the published decimal unchanged.
 int significantDigits();
 void setSignificantDigits(int digits);
+// D-275: the session value SettingsStore applies. It wins over QSettings, so
+// verification runs never read or write the user's store. -1 clears it.
+void setSessionDigits(int digits);
 // A published decimal at the display precision. Non-numeric text, and
 // numbers that already fit, come back unchanged.
 QString format(const QString &published, int digits);

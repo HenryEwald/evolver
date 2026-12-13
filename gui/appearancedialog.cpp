@@ -2,6 +2,7 @@
 #include "appearancedialog.h"
 #include "motion.h"
 #include "motionstyle.h"
+#include "settings/settingsstore.h"
 #include "theme.h"
 #include <QComboBox>
 #include <QDialog>
@@ -69,7 +70,7 @@ private:
 };
 } // namespace
 
-bool editAppearance(QWidget *parent)
+bool editAppearance(QWidget *parent, SettingsStore *store)
 {
     QDialog dialog(parent);
     dialog.setObjectName("appearancePreferences");
@@ -85,7 +86,10 @@ bool editAppearance(QWidget *parent)
     combo->addItem("Off", "off");
     combo->setAccessibleName("Interface motion");
     combo->setToolTip("Full: slides and fades. Reduced: short fades only, no movement or loops. Off: instant.");
-    const QString saved = Motion::verificationLocked() ? Motion::settingName(Motion::mode()) : Motion::savedPreference();
+    // A verification run shows the running mode until its store holds a choice.
+    QString saved = Motion::verificationLocked() ? Motion::settingName(Motion::mode()) : Motion::savedPreference();
+    if (store && (!Motion::verificationLocked() || store->isModified("appearance/motion")))
+        saved = store->value("appearance/motion").toString();
     combo->setCurrentIndex(qMax(0, combo->findData(saved)));
     form->addRow("Interface &motion", combo);
     auto swatch = new MotionSwatch(&dialog);
@@ -104,7 +108,12 @@ bool editAppearance(QWidget *parent)
     QObject::connect(combo, &QComboBox::currentIndexChanged, swatch, [swatch, chosen] { swatch->setPreviewMode(chosen()); });
     if (dialog.exec() != QDialog::Accepted) return false;
     const QString setting = combo->currentData().toString();
-    if (Motion::verificationLocked()) {
+    if (store) {
+        // Shell::applySetting applies a change; set the mode here too, since
+        // choosing the stored value again emits nothing.
+        store->setValue("appearance/motion", setting, "page");
+        Motion::setMode(chosen());
+    } else if (Motion::verificationLocked()) {
         Motion::setMode(chosen());
     } else {
         Motion::savePreference(setting);

@@ -36,6 +36,7 @@ class ConsoleInput;
 class PlaceFluidPanel;
 class AiHelp;
 class AutomationRuntime;
+class SettingsStore;
 struct ActionSpec;
 struct ParamSpec;
 class ActionForm;
@@ -492,6 +493,10 @@ public:
     QString consoleTopicNote(const QString &topic) const;
     QString describeConsoleWord(const QString &word) const;
     Viewport *viewport;
+    // D-275 Task 9: the one reader and writer of registry settings, and the
+    // side effects of each key when it changes (theme, digits, motion).
+    SettingsStore *settingsStore=nullptr;
+    void applySetting(const QString &key);
 
     // ---- phase 10: first complete workflow -------------------------------
     // Every model-changing control submits through this one dispatcher, so a
