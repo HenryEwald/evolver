@@ -8,6 +8,7 @@
 #include "consentdialog.h"
 #include "automationpreferences.h"
 #include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "numberdisplay.h"
 #include "settings/settingsstore.h"
 #include "settings/enginesettings.h"
@@ -35,6 +36,7 @@
 #include <QMap>
 #include <QTableWidget>
 #include <QApplication>
+#include <QClipboard>
 #include <QDialog>
 #include <QDockWidget>
 #include <QEnterEvent>
@@ -805,6 +807,58 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             if(close) close->click();
             check(sheet && sheet->isHidden() && !historyButton->isChecked(),"the sheet's close button hides it and unchecks History");
             store->setValue("display/significantDigits",digitsBefore);
+        }
+        // Task 28: change two engine rows, copy them as commands from the
+        // engineSettingsExport menu and compare the clipboard; Open in Editor.
+        {
+            shell.showSettingsWindow("solver");
+            auto window=shell.settingsWindow;
+            auto menu=window?window->findChild<QMenu *>("engineSettingsExport"):nullptr;
+            auto pageButton=window?window->findChild<QToolButton *>("settingsEngineExportPage"):nullptr;
+            auto footerButton=window?window->findChild<QPushButton *>("settingsEngineExportButton"):nullptr;
+            check(menu && pageButton && pageButton->isVisible() && pageButton->menu()==menu && footerButton
+                      && footerButton->isEnabled() && footerButton->menu()==menu,
+                  "engine pages and the footer carry the engineSettingsExport menu");
+            const QStringList keys={"engine/solver.conjugate_gradient","engine/solver.check_increase"};
+            QStringList expected;
+            for(const auto &key : keys) {
+                const auto *spec=Settings::find(key);
+                wait([&] { return engine.ready && !engine.busy(); },15000);
+                const bool before=spec?Settings::EngineSettings::published(*spec,engine.stateValues).toBool():false;
+                if(spec) expected<<Settings::EngineSettings::command(*spec,!before,engine.stateValues);
+                store->setValue(key,!before);
+                check(wait([&] { return engine.ready && !engine.busy() && store->isModified(key); },15000),
+                      key+" changed: "+store->lastNote());
+            }
+            QGuiApplication::clipboard()->setText(QString());
+            if(menu) emit menu->aboutToShow();
+            auto copy=menu?menu->findChild<QAction *>("engineSettingsCopy"):nullptr;
+            check(copy && copy->isEnabled(),"Copy changes as commands is enabled with two changes");
+            if(copy) copy->trigger();
+            const auto lines=QGuiApplication::clipboard()->text().split('\n',Qt::SkipEmptyParts);
+            log<<"engine commands clipboard: "<<lines.join(" | ")<<'\n';
+            QStringList modified;
+            for(const auto &spec : Settings::all())
+                if(spec.scope==Settings::Scope::Engine && store->isModified(spec.key)) modified<<spec.key;
+            log<<"engine rows modified: "<<modified.join(", ")<<'\n';
+            check(lines.size()==1+modified.size() && lines.value(0).startsWith("// Engine settings changed since ")
+                      && lines.value(0).contains(" loaded, ") && lines.contains(expected.value(0)) && lines.contains(expected.value(1))
+                      && lines.indexOf(expected.value(0))<lines.indexOf(expected.value(1)) && !expected.contains(QString()),
+                  "the clipboard holds the comment and one command per modified engine row, among them: "+expected.join(", "));
+            if(pageButton) Verify::captureWindow(window,out,"engine-commands-menu");
+            auto editor=menu?menu->findChild<QAction *>("engineSettingsOpenEditor"):nullptr;
+            if(editor && editor->isEnabled()) editor->trigger();
+            const auto *current=shell.editorWorkspace?shell.editorWorkspace->currentEditor():nullptr;
+            check(current && current->text()==QGuiApplication::clipboard()->text() && shell.workspace()==Shell::Workspace::Editor,
+                  "Open in Editor shows the same text in a new Editor document");
+            shell.selectWorkspace(Shell::Workspace::Evolve);
+            for(const auto &key : modified) {
+                wait([&] { return engine.ready && !engine.busy(); },15000);
+                store->reset(key);
+                check(wait([&] { return engine.ready && !engine.busy() && !store->isModified(key); },15000),key+" reset");
+            }
+            if(menu) emit menu->aboutToShow();
+            check(copy && !copy->isEnabled(),"with no changes the export actions are disabled");
         }
         shell.buildDesignWorkspace();
         check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),

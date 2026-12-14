@@ -682,6 +682,12 @@ void Shell::showSettingsWindow(const QString &category)
         // D-275 Task 17: command chips read the published state; with no
         // model the engine pages offer the window's own Open action.
         settingsWindow->setEngineState([this] { return publishedValues(); });
+        // D-275 Task 28: "Open in Editor" puts the commands in a new untitled script.
+        settingsWindow->setEngineExport([this](const QString &text) {
+            buildEditorWorkspace();
+            selectWorkspace(Workspace::Editor,WorkspaceReason::User);
+            if(editorWorkspace) editorWorkspace->newDocument(text,true);
+        });
         settingsWindow->setEngineModel(
             [this] { return engine && engine->haveState && engine->stateValues.value("model_present").toBool(); },
             [this] { if(auto *open=findChild<QAction *>("openModelAction")) open->trigger(); });

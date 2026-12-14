@@ -15,6 +15,7 @@ class QFrame;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QMenu;
 class QStackedWidget;
 class QToolButton;
 class QPushButton;
@@ -84,6 +85,13 @@ public:
     // Task 27: the History side sheet, opened by settingsHistoryButton.
     HistorySheet *historySheet() const { return history; }
     void showHistory(bool on);
+    // Task 28: the engineSettingsExport menu (engine pages and footer).
+    // openInEditor puts the text in a new untitled Editor document.
+    void setEngineExport(std::function<void(const QString &)> openInEditor) { editorOpener=std::move(openInEditor); }
+    QString engineChangeText() const;   // empty when no Engine row is modified
+    bool copyEngineChanges();           // false when there is nothing to copy
+    void saveEngineChanges();
+    QMenu *engineExportMenu() const { return exportMenu; }
 
 protected:
     void hideEvent(QHideEvent *event) override;
@@ -120,6 +128,10 @@ private:
     QWidget *engineEmpty=nullptr;
     std::function<bool()> haveModel;
     std::function<void()> openModel;
+    std::function<QJsonObject()> engineState;
+    std::function<void(const QString &)> editorOpener;
+    QMenu *exportMenu=nullptr;
+    QToolButton *pageExport=nullptr;
     std::function<void(const QString &)> actionSearch;
     std::function<QVariantMap()> startupRunning;
     std::function<void()> startupOpen;

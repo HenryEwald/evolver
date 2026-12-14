@@ -394,7 +394,7 @@ void SettingsStore::observeEngineState(const QJsonObject &state,const QString &m
         const auto v=EngineSettings::published(spec,state);
         if(v.isValid()) now.insert(spec.key,v);
     }
-    if(baseline.isEmpty()) { baseline=now;engineLast=now;return; }   // first complete state after the load
+    if(baseline.isEmpty()) { baseline=now;engineLast=now;baselineTime=QDateTime::currentDateTime();return; }   // first complete state after the load
     const auto last=engineLast;
     engineLast=now;
     for(auto it=now.cbegin();it!=now.cend();++it) {
@@ -407,6 +407,17 @@ void SettingsStore::observeEngineState(const QJsonObject &state,const QString &m
         if(source!="replay") record(*spec,previous,it.value(),source);
         emit changed(it.key(),it.value());
     }
+}
+
+QStringList SettingsStore::engineChangeCommands(const QJsonObject &state) const
+{
+    QStringList commands;
+    for(const auto &spec : all()) {
+        if(spec.scope!=Scope::Engine || !isModified(spec.key)) continue;
+        const auto c=EngineSettings::changeCommand(spec,baseline.value(spec.key),engineLast.value(spec.key),state);
+        if(!c.isEmpty()) commands<<c;
+    }
+    return commands;
 }
 
 void SettingsStore::setVerification(bool on)

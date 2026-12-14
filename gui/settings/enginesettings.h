@@ -5,6 +5,7 @@
 // sends. Every command leaves through Shell::dispatch (D-031).
 #include "settings/settingspec.h"
 #include "actions.h"
+#include <QDateTime>
 #include <QJsonObject>
 #include <QVariant>
 
@@ -44,6 +45,17 @@ QString command(const Spec &,const QVariant &value,const QJsonObject &state);
 // note, sending nothing, when the action is unavailable, the engine is busy or
 // waiting at a prompt, or prepare() gives no command.
 bool send(Shell &,const Spec &,const QVariant &value,QString *note);
+
+// Task 28: the command that takes the engine from `baseline` to `current`,
+// as prepare() builds it against a copy of `state` whose statePath holds the
+// baseline value (so a show_trans flip knows where it starts). Falls back to
+// command() when the action is not available in that state. Empty when no
+// command reaches `current`.
+QString changeCommand(const Spec &,const QVariant &baseline,const QVariant &current,const QJsonObject &state);
+
+// Task 28: "Copy changes as commands" text. The leading comment names the
+// model and the load time, then one command a line.
+QString changeScript(const QStringList &commands,const QString &model,const QDateTime &loaded);
 
 } // namespace EngineSettings
 } // namespace Settings

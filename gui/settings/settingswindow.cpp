@@ -1,5 +1,6 @@
 // gui/settings/settingswindow.cpp: D-275 Task 14, the Settings window.
 #include "settings/settingswindow.h"
+#include "settings/enginesettings.h"
 #include "settings/historysheet.h"
 #include "settings/profilemenu.h"
 #include "settings/settingsstore.h"
@@ -8,7 +9,13 @@
 #include "appsettings.h"
 #include "theme.h"
 #include "feedback.h"
+#include "testwritepolicy.h"
 
+#include <QClipboard>
+#include <QFile>
+#include <QFileDialog>
+#include <QGuiApplication>
+#include <QStandardPaths>
 #include <QFrame>
 #include <QGridLayout>
 #include <QDir>
@@ -170,6 +177,40 @@ void SettingsWindow::build()
     right->setSpacing(4);
     auto pageBar=new QHBoxLayout;
     pageBar->addStretch();
+    // Task 28: engine changes as commands, on engine pages and in the footer.
+    exportMenu=new QMenu(this);
+    exportMenu->setObjectName("engineSettingsExport");
+    {
+        auto copy=exportMenu->addAction(Theme::icon("copy"),"Copy changes as commands");
+        copy->setObjectName("engineSettingsCopy");
+        connect(copy,&QAction::triggered,this,[this] { copyEngineChanges(); });
+        auto save=exportMenu->addAction(Theme::icon("save"),"Save as command file…");
+        save->setObjectName("engineSettingsSave");
+        connect(save,&QAction::triggered,this,[this] { saveEngineChanges(); });
+        auto editor=exportMenu->addAction(Theme::icon("file-code"),"Open in Editor");
+        editor->setObjectName("engineSettingsOpenEditor");
+        connect(editor,&QAction::triggered,this,[this] {
+            const auto text=engineChangeText();
+            if(!text.isEmpty() && editorOpener) editorOpener(text);
+        });
+        connect(exportMenu,&QMenu::aboutToShow,this,[this,copy,save,editor] {
+            const bool any=!engineChangeText().isEmpty();
+            copy->setEnabled(any);save->setEnabled(any);editor->setEnabled(any && editorOpener);
+            exportMenu->setToolTipsVisible(true);
+            const QString why=any?QString():QStringLiteral("No engine setting has changed since the model loaded");
+            copy->setToolTip(why);save->setToolTip(why);editor->setToolTip(why);
+        });
+    }
+    pageExport=new QToolButton;
+    pageExport->setObjectName("settingsEngineExportPage");
+    pageExport->setText("Commands");
+    pageExport->setToolTip("Engine settings changed since the model loaded, as commands");
+    pageExport->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    pageExport->setPopupMode(QToolButton::InstantPopup);
+    pageExport->setMenu(exportMenu);
+    Theme::themed(pageExport,"terminal");
+    pageExport->hide();
+    pageBar->addWidget(pageExport);
     resetPageButton=new QPushButton("Reset page");
     resetPageButton->setObjectName("settingsResetPage");
     resetPageButton->setToolTip("Return every modified setting on this page to its default or load-time value");
@@ -206,6 +247,10 @@ void SettingsWindow::build()
     auto historyButton=button("settingsHistoryButton","History","history");
     auto exportButton=button("settingsExport","Export…","file-text");
     auto importButton=button("settingsImport","Import…","folder-open");
+    auto commandsButton=button("settingsEngineExportButton","Engine commands","terminal");
+    commandsButton->setEnabled(true);
+    commandsButton->setToolTip("Engine settings changed since the model loaded, as commands");
+    commandsButton->setMenu(exportMenu);
     // Task 27: the History side sheet and the window's undo keys.
     historyButton->setEnabled(true);
     historyButton->setCheckable(true);
@@ -531,6 +576,7 @@ void SettingsWindow::showPage()
     for(const auto &category : categories()) if(category.id==id) engine=category.engine && id!="startup";
     const bool empty=engine && haveModel && !haveModel();
     pages->setCurrentWidget(empty?engineEmpty:pages->widget(pageIndex.value(id)));
+    pageExport->setVisible(engine && !empty);
 }
 
 bool SettingsWindow::engineEmptyShown() const
@@ -540,6 +586,7 @@ bool SettingsWindow::engineEmptyShown() const
 
 void SettingsWindow::setEngineState(std::function<QJsonObject()> fn)
 {
+    engineState=fn;
     for(auto *r : std::as_const(rows)) r->setEngineState(fn);
 }
 
@@ -708,4 +755,48 @@ void SettingsWindow::refreshRestart()
     restartChip->setToolTip(keys.isEmpty()?QString("Changes waiting for an engine restart"):
         QString("Waiting for an engine restart: %1").arg(titles.join(", ")));
     restartChip->setVisible(!keys.isEmpty());
+}
+
+// Task 28: the modified Engine rows as the commands that set them, under a
+// comment naming the model and when it loaded.
+QString SettingsWindow::engineChangeText() const
+{
+    if(!store || !store->haveEngineBaseline()) return QString();
+    const auto commands=store->engineChangeCommands(engineState?engineState():QJsonObject());
+    if(commands.isEmpty()) return QString();
+    QString model=engineLabel?engineLabel():QString();
+    const QString prefix=QStringLiteral("Engine · ");
+    model=model.startsWith(prefix)?model.mid(prefix.size()):QString();
+    if(model=="model" || model=="no model") model.clear();
+    return EngineSettings::changeScript(commands,model,store->engineBaselineTime());
+}
+
+bool SettingsWindow::copyEngineChanges()
+{
+    const auto text=engineChangeText();
+    if(text.isEmpty()) return false;
+    QGuiApplication::clipboard()->setText(text);
+    return true;
+}
+
+void SettingsWindow::saveEngineChanges()
+{
+    const auto text=engineChangeText();
+    if(text.isEmpty()) return;
+    const QString folder=QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    QString path=QFileDialog::getSaveFileName(this,"Save engine settings",folder+"/engine-settings.cmd",
+                                              "Command file (*.cmd)");
+    if(path.isEmpty()) return;
+    if(!path.endsWith(".cmd",Qt::CaseInsensitive)) path+=".cmd";
+    QString why;
+    if(TestWritePolicy::writeRefused(path,&why)) {
+        QMessageBox::warning(this,"Save engine settings",why);
+        return;
+    }
+    QFile file(path);
+    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate|QIODevice::Text)) {
+        QMessageBox::warning(this,"Save engine settings","Cannot write "+path+": "+file.errorString());
+        return;
+    }
+    file.write(text.toUtf8());
 }

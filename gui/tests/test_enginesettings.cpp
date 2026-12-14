@@ -206,4 +206,25 @@ UNIT_SUITE(engineBaseline)
             && store.historyNote()==SettingsStore::engineHistoryEnds,
             "a model load drops Engine entries with a note and keeps the others");
     u.check(store.engineBaseline(key)==QVariant(true) && !store.isModified(key),"a model load takes a new baseline");
+
+    // Task 28: modified rows as commands, and the script text.
+    u.check(store.engineChangeCommands(withCg(true)).isEmpty(),"no modified row gives no commands");
+    store.observeEngineState(withCg(false),"s/2");
+    const auto commands=store.engineChangeCommands(withCg(false));
+    u.check(commands==QStringList{"conj_grad off"},"a modified row gives the command that sets its published value: "+commands.join(','));
+    const auto *spec=Settings::find(key);
+    u.check(spec && Settings::EngineSettings::changeCommand(*spec,true,false,withCg(false))=="conj_grad off"
+            && Settings::EngineSettings::changeCommand(*spec,true,true,withCg(true)).isEmpty(),
+            "changeCommand prepares against the baseline and gives nothing for no change");
+    const auto *clip=Settings::find("engine/display.clip_view");
+    QJsonObject flipped=loaded;
+    auto display=flipped.value("display").toObject();
+    display.insert("clip_view",true);
+    flipped.insert("display",display);
+    u.check(clip && !Settings::EngineSettings::changeCommand(*clip,false,true,flipped).isEmpty(),
+            "a show_trans flip is built from the baseline, not the published value");
+    const auto text=Settings::EngineSettings::changeScript({"a 1","b 2"},"cube.fe",QDateTime(QDate(2026,12,14),QTime(9,30)));
+    u.check(text=="// Engine settings changed since cube.fe loaded, 2026-12-14 09:30\na 1\nb 2\n","change script text");
+    u.check(Settings::EngineSettings::changeScript({},QString(),QDateTime(QDate(2026,1,2),QTime(3,4))).startsWith(
+                "// Engine settings changed since the model loaded, 2026-01-02 03:04"),"change script without a model name");
 }

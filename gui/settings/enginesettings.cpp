@@ -103,5 +103,36 @@ QString command(const Spec &spec,const QVariant &value,const QJsonObject &state)
     return error.isEmpty()?c:QString();
 }
 
+namespace {
+
+QJsonObject withValue(QJsonObject object,const QStringList &parts,int at,const QJsonValue &value)
+{
+    if(at==parts.size()-1) { object.insert(parts[at],value);return object; }
+    object.insert(parts[at],withValue(object.value(parts[at]).toObject(),parts,at+1,value));
+    return object;
+}
+
+} // namespace
+
+QString changeCommand(const Spec &spec,const QVariant &baseline,const QVariant &current,const QJsonObject &state)
+{
+    QJsonObject from=state;
+    if(!spec.statePath.isEmpty() && baseline.isValid()) {
+        const QJsonValue v=spec.type==Type::Bool?QJsonValue(baseline.toBool()):QJsonValue(baseline.toString());
+        from=withValue(state,spec.statePath.split('.'),0,v);
+    }
+    const auto p=prepare(spec,current,from,true);
+    if(!p.command.isEmpty()) return p.command;
+    if(p.error.startsWith("No change")) return QString();
+    return command(spec,current,from);
+}
+
+QString changeScript(const QStringList &commands,const QString &model,const QDateTime &loaded)
+{
+    QString text=QString("// Engine settings changed since %1 loaded, %2\n")
+        .arg(model.isEmpty()?QStringLiteral("the model"):model,loaded.toString("yyyy-MM-dd HH:mm"));
+    for(const auto &c : commands) text+=c+'\n';
+    return text;
+}
 } // namespace EngineSettings
 } // namespace Settings

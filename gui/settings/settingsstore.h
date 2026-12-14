@@ -108,6 +108,11 @@ public:
     QString lastNote() const { return note; }                   // last Engine send: its command, or why refused
     bool lastRefused() const { return refused; }                // last Engine send sent nothing
     static const QString engineHistoryEnds;                     // "Engine history ends at model load"
+    // Task 28: when the baseline was taken, and one command per modified
+    // Engine row (registry order) that takes the engine from its baseline to
+    // the published value; rows with no such command are left out.
+    QDateTime engineBaselineTime() const { return baselineTime; }
+    QStringList engineChangeCommands(const QJsonObject &state) const;
 
 signals:
     void changed(const QString &key,const QVariant &value);
@@ -138,6 +143,7 @@ private:
     QString engineModel,engineHistoryNote,note;
     bool refused=false;
     QHash<QString,QVariant> baseline,engineLast;    // Engine row values at load and at the last state
+    QDateTime baselineTime;
     struct Pending { QString source; QVariant value; };
     QHash<QString,Pending> pending;                 // Engine sends awaiting their published change
 };
