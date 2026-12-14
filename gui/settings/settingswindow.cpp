@@ -100,6 +100,46 @@ void SettingsWindow::build()
     search->installEventFilter(this);
     root->addLayout(top);
 
+    // Task 29: Engine startup changes wait for a restart. The banner offers it
+    // now; Later hides the banner until the waiting keys change.
+    restartBanner=new QFrame;
+    restartBanner->setObjectName("settingsRestartBanner");
+    restartBanner->setFrameShape(QFrame::StyledPanel);
+    {
+        const auto fill=Theme::selectedFill(Theme::current());
+        QPalette p=restartBanner->palette();
+        p.setColor(QPalette::Window,fill);
+        p.setColor(QPalette::WindowText,Theme::readableOn(fill));
+        restartBanner->setPalette(p);
+        restartBanner->setAutoFillBackground(true);
+    }
+    auto bannerLine=new QHBoxLayout(restartBanner);
+    bannerLine->setContentsMargins(10,6,8,6);
+    auto bannerIcon=new QLabel;
+    bannerIcon->setPixmap(Theme::icon("refresh-cw").pixmap(16,16));
+    bannerLine->addWidget(bannerIcon);
+    restartBannerText=new QLabel;
+    restartBannerText->setObjectName("settingsRestartBannerText");
+    restartBannerText->setTextFormat(Qt::PlainText);
+    bannerLine->addWidget(restartBannerText,1);
+    restartNowButton=new QPushButton("Restart engine");
+    restartNowButton->setObjectName("settingsRestartNow");
+    restartNowButton->setToolTip("Restart the engine with the new startup options");
+    restartNowButton->setEnabled(false);
+    Theme::setRole(restartNowButton,"caution","power");
+    connect(restartNowButton,&QPushButton::clicked,this,[this] { if(restartRun) restartRun(); refreshRestart(); });
+    bannerLine->addWidget(restartNowButton);
+    auto laterButton=new QPushButton("Later");
+    laterButton->setObjectName("settingsRestartLater");
+    laterButton->setToolTip("Hide this until another change waits for a restart");
+    connect(laterButton,&QPushButton::clicked,this,[this] {
+        restartDismissed=restartKeys();
+        refreshRestart();
+    });
+    bannerLine->addWidget(laterButton);
+    restartBanner->hide();
+    root->addWidget(restartBanner);
+
     auto body=new QHBoxLayout;
     body->setSpacing(8);
     categoriesList=new QListWidget;
@@ -730,9 +770,14 @@ void SettingsWindow::setStartup(std::function<QVariantMap()> running,std::functi
 // started with. Paths compare without separator or case differences.
 QStringList SettingsWindow::restartKeys() const
 {
+    if(!store || !startupRunning) return QStringList();
+    return pendingRestartKeys(store,startupRunning());
+}
+
+QStringList SettingsWindow::pendingRestartKeys(const SettingsStore *store,const QVariantMap &running)
+{
     QStringList keys;
-    if(!store || !startupRunning) return keys;
-    const auto running=startupRunning();
+    if(!store) return keys;
     for(const auto *spec : inCategory("startup")) {
         if(spec->scope!=Scope::EngineStartup) continue;
         const auto stored=store->value(spec->key);
@@ -755,6 +800,26 @@ void SettingsWindow::refreshRestart()
     restartChip->setToolTip(keys.isEmpty()?QString("Changes waiting for an engine restart"):
         QString("Waiting for an engine restart: %1").arg(titles.join(", ")));
     restartChip->setVisible(!keys.isEmpty());
+    // A key that stops waiting leaves the dismissed set, so it shows again when it returns.
+    for(int i=restartDismissed.size()-1;i>=0;--i) if(!keys.contains(restartDismissed.at(i))) restartDismissed.removeAt(i);
+    restartBannerText->setText(keys.size()==1?QString("1 change applies when the engine restarts"):
+        QString("%1 changes apply when the engine restarts").arg(keys.size()));
+    restartBannerText->setToolTip(titles.join(", "));
+    restartNowButton->setEnabled(bool(restartRun));
+    bool fresh=false;     // a key that was not waiting when Later was pressed
+    for(const auto &key : keys) fresh=fresh || !restartDismissed.contains(key);
+    restartBanner->setVisible(fresh);
+}
+
+void SettingsWindow::setRestart(std::function<void()> restart)
+{
+    restartRun=std::move(restart);
+    refreshRestart();
+}
+
+bool SettingsWindow::restartBannerShown() const
+{
+    return restartBanner && !restartBanner->isHidden();
 }
 
 // Task 28: the modified Engine rows as the commands that set them, under a

@@ -10,6 +10,8 @@
 #include "engine.h"
 #include "shell.h"
 #include "settings/settingsstore.h"
+#include "settings/settingswindow.h"
+#include "settings/settingspec.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -28,6 +30,7 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QTimer>
+#include <QToolButton>
 #include <QUrl>
 
 static QVariantMap startupValues(const StartupProfile &profile);
@@ -482,4 +485,16 @@ void Shell::showPendingStartupOptions()
     profile.quantities=quantities=="default"?QString():quantities;
     profile.threads=settingsStore->value("engineStartup/threads").toInt();
     startupDialog->load(profile.options());
+}
+
+void Shell::refreshRestartPending()
+{
+    auto *chip=findChild<QToolButton *>("restartPendingChip");
+    if(!chip) return;
+    const auto keys=SettingsWindow::pendingRestartKeys(settingsStore,startupRunningValues());
+    QStringList titles;
+    for(const auto &key : keys) if(const auto *spec=Settings::find(key)) titles<<spec->title;
+    chip->setText(keys.size()==1?QString("1 change waits for restart"):QString("%1 changes wait for restart").arg(keys.size()));
+    chip->setToolTip(keys.isEmpty()?QString():QString("Waiting for an engine restart: %1").arg(titles.join(", ")));
+    chip->setVisible(!keys.isEmpty());
 }

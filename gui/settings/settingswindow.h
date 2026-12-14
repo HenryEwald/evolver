@@ -57,6 +57,14 @@ public:
     // runs from the page's "Open Startup options…" button.
     void setStartup(std::function<QVariantMap()> running,std::function<void()> open);
     QStringList restartKeys() const;
+    // Task 29: the same count for a window that is not built yet (the status
+    // bar's restartPendingChip): Engine startup keys whose stored value
+    // differs from `running`.
+    static QStringList pendingRestartKeys(const SettingsStore *store,const QVariantMap &running);
+    // Task 29: settingsRestartBanner's Restart engine runs `restart`; Later
+    // hides the banner until another key starts waiting.
+    void setRestart(std::function<void()> restart);
+    bool restartBannerShown() const;
 
     // Task 18: the Automation page is a read-only summary of the Automation
     // dialog's values; settingsAutomationEdit runs `edit`.
@@ -115,6 +123,11 @@ private:
     std::function<bool(const QStringList &)> confirmReset;
     QLineEdit *search=nullptr;
     QToolButton *modifiedChip=nullptr,*engineChip=nullptr,*restartChip=nullptr;
+    QFrame *restartBanner=nullptr;
+    QLabel *restartBannerText=nullptr;
+    QPushButton *restartNowButton=nullptr;
+    QStringList restartDismissed;     // keys waiting when Later was pressed
+    std::function<void()> restartRun;
     QListWidget *categoriesList=nullptr;
     QStackedWidget *pages=nullptr;
     QPushButton *resetPageButton=nullptr;

@@ -469,6 +469,17 @@ Shell::Shell()
     showProfile(settingsStore->activeProfile());
     connect(settingsStore,&SettingsStore::activeProfileChanged,profileChip,showProfile);
     statusBar()->addPermanentWidget(profileChip);
+    // D-275 Task 29: Engine startup changes waiting for a restart, shown here
+    // as in the Settings window; a click opens the Engine startup page.
+    auto restartPending=new QToolButton;
+    restartPending->setObjectName("restartPendingChip");
+    restartPending->setAutoRaise(true);
+    restartPending->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    Theme::themed(restartPending,"refresh-cw");
+    restartPending->hide();
+    connect(restartPending,&QToolButton::clicked,this,[this] { showSettingsWindow("startup"); });
+    statusBar()->addPermanentWidget(restartPending);
+    connect(settingsStore,&SettingsStore::changed,this,[this] { refreshRestartPending(); });
     auto agentChip=new QToolButton; agentChip->setObjectName("agentChip"); agentChip->setAutoRaise(true);
     cornerLayout->addWidget(agentChip);
     agentChip->setText("Agent");
@@ -665,6 +676,7 @@ void Shell::showSettingsWindow(const QString &category)
         // D-275 Task 18: Engine startup values wait for a restart; the
         // Automation page summarises the Automation dialog.
         settingsWindow->setStartup([this] { return startupRunningValues(); },[this] { showPendingStartupOptions(); });
+        settingsWindow->setRestart([this] { if(auto *a=findChild<QAction *>("restartEngineAction")) a->trigger(); });
         settingsWindow->setAutomation([this] {
             SettingsWindow::AutomationSummary s;
             AutomationPreferences p;
@@ -1411,6 +1423,7 @@ void Shell::attachEngine(Engine *controller)
         // D-275 Task 13: Engine row baseline at load, and their history.
         if(engine->haveState) settingsStore->observeEngineState(engine->stateValues,engine->session+"/"+QString::number(engine->stateGeneration));
         if(settingsWindow) settingsWindow->refresh();
+        refreshRestartPending();
         renderSolver();
         // 21b: generation and topology checks first, so a binding page is
         // asked only for the model the Apply loaded.

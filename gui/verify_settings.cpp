@@ -340,6 +340,37 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             settings->refresh();
             check(restartChipButton && !restartChipButton->isHidden() && restartChipButton->text()=="2"
                   && settings->restartKeys().size()==2,"two Engine startup changes count 2 on settingsRestartChip");
+            // D-275 Task 29: the restart queue. The banner and the status bar
+            // chip count the waiting changes; Later hides the banner only.
+            auto restartBanner=window->findChild<QFrame *>("settingsRestartBanner");
+            auto restartBannerText=window->findChild<QLabel *>("settingsRestartBannerText");
+            auto restartNow=window->findChild<QPushButton *>("settingsRestartNow");
+            auto restartLater=window->findChild<QPushButton *>("settingsRestartLater");
+            auto restartPendingChip=shell.findChild<QToolButton *>("restartPendingChip");
+            check(restartBanner && settings->restartBannerShown() && restartBannerText
+                  && restartBannerText->text()=="2 changes apply when the engine restarts" && restartNow && restartNow->isEnabled(),
+                  "settingsRestartBanner says 2 changes apply when the engine restarts, with Restart engine enabled");
+            check(restartPendingChip && !restartPendingChip->isHidden() && restartPendingChip->text().startsWith("2 "),
+                  "restartPendingChip in the status bar counts the same 2 changes");
+            settings->selectCategory("startup");
+            wait([&] { return restartBanner && restartBanner->height()>=restartBanner->sizeHint().height(); },2000);
+            Verify::captureWindow(window,out,"restart-banner");
+            if(restartLater) restartLater->click();
+            check(!settings->restartBannerShown() && !restartChipButton->isHidden() && restartChipButton->text()=="2"
+                  && restartPendingChip && !restartPendingChip->isHidden(),
+                  "Later hides the banner; settingsRestartChip and restartPendingChip remain");
+            store->setValue("engineStartup/threads",3);
+            settings->refresh();
+            check(!settings->restartBannerShown(),"a changed value of a waiting key keeps the banner hidden (same keys)");
+            store->sync("engineStartup/quantities",runningStartup.value("engineStartup/quantities"));
+            settings->refresh();
+            check(!settings->restartBannerShown() && restartChipButton->text()=="1" && restartPendingChip
+                  && restartPendingChip->text().startsWith("1 "),"one change left: chips count 1, banner stays hidden");
+            store->setValue("engineStartup/quantities","-q");
+            settings->refresh();
+            check(settings->restartBannerShown(),"a new waiting key shows the banner again after Later");
+            store->setValue("engineStartup/threads",4);
+            settings->refresh();
             if(startupOpenButton && startupOpenButton->isEnabled()) startupOpenButton->click();
             check(shell.startupDialog && shell.startupDialog->isVisible() && shell.startupDialog->threads->value()==4
                   && shell.startupDialog->quantities->currentData().toString()=="-q",
@@ -347,7 +378,8 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             if(shell.startupDialog) shell.startupDialog->hide();
             for(auto it=runningStartup.cbegin();it!=runningStartup.cend();++it) store->sync(it.key(),it.value());
             settings->refresh();
-            check(restartChipButton && restartChipButton->isHidden(),"rows back at the running values clear settingsRestartChip");
+            check(restartChipButton && restartChipButton->isHidden() && !settings->restartBannerShown() && restartPendingChip && restartPendingChip->isHidden(),
+                  "rows back at the running values clear settingsRestartChip, the banner and restartPendingChip");
             for(auto it=runningStartup.cbegin();it!=runningStartup.cend();++it) store->reset(it.key());
             auto cgRow=settings->row("engine/solver.conjugate_gradient");
             check(cgRow && cgRow->control() && cgRow->control()->isEnabled() && cgRow->note().isEmpty(),"engine row is enabled with cube.fe loaded");
