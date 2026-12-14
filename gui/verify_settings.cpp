@@ -578,10 +578,10 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         }
         // All settings › opens the window at the first row's category.
         if(auto *gear=shell.findChild<QToolButton *>("dockSettings_evolution")) gear->click();
-        QTest::qWait(30);
+        wait([&] { return QApplication::activePopupWidget()!=nullptr; },2000);
         auto *all=QApplication::activePopupWidget()?QApplication::activePopupWidget()->findChild<QToolButton *>("pageSettingsAll"):nullptr;
         if(all) all->click();
-        QTest::qWait(30);
+        wait([&] { return shell.settingsWindow && shell.settingsWindow->isVisible(); },2000);
         check(all && shell.settingsWindow && shell.settingsWindow->isVisible() && shell.settingsWindow->currentCategory()=="solver",
               "All settings › opens the Settings window at Solver");
         if(shell.settingsWindow) shell.settingsWindow->close();
@@ -644,6 +644,59 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             check(solverLink && shell.property("lastSettingReveal")=="solverConjGradBox",
                   "Also on link of the conjugate gradient row reveals solverConjGradBox");
             if(settings) settings->close();
+        }
+        // D-275 Task 25: action search lists settings after the operations.
+        // "conjugate" finds the engine row; Enter toggles it in place and the
+        // popup stays open; a Choice row lists its choices.
+        {
+            shell.openActionSearch();
+            auto searches=shell.findChildren<QDialog *>("actionSearch");
+            auto *search=searches.isEmpty()?nullptr:searches.last();
+            auto *filter=search?search->findChild<QLineEdit *>("actionSearchFilter"):nullptr;
+            auto *results=search?search->findChild<QListWidget *>("actionSearchResults"):nullptr;
+            const QString cgKey="engine/solver.conjugate_gradient";
+            const auto *cgSpec=Settings::find(cgKey);
+            auto published=[&] { return cgSpec?Settings::EngineSettings::published(*cgSpec,engine.stateValues):QVariant(); };
+            auto rowOf=[&](const QString &id) {
+                for(int row=0;results && row<results->count();++row)
+                    if(results->item(row)->data(Qt::UserRole).toString()==id) return row;
+                return -1;
+            };
+            if(filter) filter->setText("conjugate");
+            const int header=rowOf("settingsHeader"),cgRow=rowOf("setting:"+cgKey);
+            bool operationsFirst=header>0;
+            for(int row=0;results && row<results->count();++row) {
+                const auto id=results->item(row)->data(Qt::UserRole).toString();
+                if((row<header)==(id.startsWith("setting:")||id=="settingsHeader")) operationsFirst=false;
+            }
+            log<<"action search conjugate: rows "<<(results?results->count():0)<<" header "<<header<<" cg "<<cgRow<<'\n';
+            check(search && results && header>=0 && cgRow>header && operationsFirst,
+                  "action search \"conjugate\" lists operations, then the Settings header, then the engine row");
+            wait([&] { return engine.ready && !engine.busy(); },15000);
+            const bool before=published().toBool();
+            if(results && cgRow>=0) results->setCurrentRow(cgRow);
+            if(filter) QTest::keyClick(filter,Qt::Key_Return);
+            check(search && search->isVisible(),"Enter on a Bool setting keeps the search open");
+            check(wait([&] { return engine.ready && !engine.busy() && published().toBool()==!before
+                             && results->item(cgRow)->checkState()==(before?Qt::Unchecked:Qt::Checked); },15000),
+                  "Enter toggles conjugate gradient in place and the item follows the publish");
+            log<<"after Enter: note "<<(search?search->property("settingNote").toString():QString())<<" store "<<store->lastNote()
+               <<" refused "<<store->lastRefused()<<" published "<<published().toString()<<" before "<<before
+               <<" check "<<(results && cgRow>=0?int(results->item(cgRow)->checkState()):-1)<<" current "<<(results?results->currentRow():-1)<<'\n';
+            check(store->isModified(cgKey) && !store->history().isEmpty() && store->history().last().key==cgKey
+                  && search && search->property("settingNote").toString().startsWith("Sent:"),
+                  "the toggle is a settings change in history");
+            store->reset(cgKey);
+            check(wait([&] { return engine.ready && !engine.busy() && published().toBool()==before
+                             && results->item(cgRow)->checkState()==(before?Qt::Checked:Qt::Unchecked); },15000),
+                  "reset returns conjugate gradient and the item follows");
+            if(filter) filter->setText("theme");
+            bool dark=false;
+            for(int row=0;results && row<results->count();++row)
+                if(results->item(row)->text().startsWith("Theme: Dark")) dark=true;
+            check(dark,"a Choice setting lists its choices as Theme: Dark");
+            if(search) Verify::captureWindow(search,out,"action-search-settings");
+            if(search) search->close();
         }
         shell.buildDesignWorkspace();
         check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),

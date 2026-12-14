@@ -999,3 +999,15 @@ copied here.
 - Workaround: none; compare the failure list against this entry
 - Session: D-275 Task 22 (relay session 22)
 - Status: open
+
+### FIX-094: regression route `settings`: page popover checks are timing-sensitive when the route window is not minimized
+
+- Date: 2026-12-14
+- Build: `evolver-gui.exe` of D-275 Task 25 (build-settings)
+- Kind: flaky
+- Tried: `regressions.ps1 -Build build-settings -Routes settings` (Normal window at -4000,-4000) twice, and with `-Minimized` three times
+- Observed: minimized, 123/123 pass every time. In a Normal off-desktop window, Task 23 popover checks fail and the failing set changes from run to run: once "All settings › opens the Settings window at Solver"; after its waits were made predicate-based, "gear displayPanel opens 0 rows" and "gear evolution opens 0 rows". The gear popover seems to close or not open within the route's short waits when the window can take activation. The usability route shows the reverse: minimized it fails 6 keyboard checks ("main window active for keyboard input" and the shortcut checks after it); Normal it passes 70/70
+- Expected: the settings route passes in both window modes (`gui/verify_settings.cpp`, Task 23 section)
+- Workaround: run the settings route with `-Minimized` and the usability route without it
+- Session: D-275 Task 25 (relay session 25)
+- Status: open
