@@ -290,6 +290,7 @@ void SettingRow::buildControl(QHBoxLayout *line)
         if(spec.type==Type::Path) {
             auto browse=new QPushButton("Browse…");
             browse->setObjectName("settingBrowse_"+objectSuffix(spec.key));
+            browse->setAccessibleName("Browse for "+spec.title);
             connect(browse,&QPushButton::clicked,this,[this,edit] {
                 const auto path=QFileDialog::getOpenFileName(this,setting.title,edit->text());
                 if(!path.isEmpty()) { edit->setText(path); commit(path); }
@@ -314,6 +315,7 @@ void SettingRow::buildControl(QHBoxLayout *line)
     }
     if(actionButton) {
         actionButton->setObjectName("settingAction_"+objectSuffix(spec.key));
+        actionButton->setAccessibleName(spec.title);   // Task 31: the row title, whatever the button says
         actionButton->setEnabled(false);
         actionButton->setToolTip("Not available here");
         connect(actionButton,&QPushButton::clicked,this,[this] { if(runAction) runAction(); refresh(); });

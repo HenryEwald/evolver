@@ -18,6 +18,11 @@ UNIT_SUITE(settingsPreviews)
             u.check(Theme::contrast(text,surface)>=4.5,QString("preview label contrast %1 on %2 (%3)")
                     .arg(text.name(),surface.name(),scheme==Theme::Scheme::Dark?"dark":"light"));
 
+    for(auto scheme : {Theme::Scheme::Dark,Theme::Scheme::Light})
+        for(const auto &[text,surface] : windowTextPairs(scheme))
+            u.check(Theme::contrast(text,surface)>=4.5,QString("settings window contrast %1 on %2 (%3)")
+                    .arg(text.name(),surface.name(),scheme==Theme::Scheme::Dark?"dark":"light"));
+
     u.check(numberSampleLine(10)=="4.214738291","number sample at 10 digits");
     u.check(numberSampleLine(6)=="4.21474","number sample at 6 digits");
     u.check(numberSampleLine(0)==numberSampleValue(),"full precision shows the published decimal");
@@ -44,6 +49,10 @@ UNIT_SUITE(settingsPreviews)
         if(expect!=(w!=nullptr)) u.check(false,"preview made only for its kinds: "+spec.key);
     }
     u.check(made>=5,QString("previews made (%1)").arg(made));
+    // Task 31: every preview carries a name and a description for screen readers.
+    for(auto *w : parent.findChildren<QWidget *>(Qt::FindDirectChildrenOnly))
+        u.check(!w->accessibleName().isEmpty() && !w->accessibleDescription().isEmpty(),
+                "preview accessible name and description: "+w->objectName());
     u.check(parent.findChild<QWidget *>("previewTheme") && parent.findChild<QWidget *>("previewNumber")
             && parent.findChild<QWidget *>("previewImageChoice_viewport_style") && parent.findChild<QWidget *>("previewMouse")
             && parent.findChild<QWidget *>("interfaceMotionPreview"),"preview object names");
@@ -52,6 +61,7 @@ UNIT_SUITE(settingsPreviews)
     auto *number=parent.findChild<QWidget *>("previewNumber");
     setCandidate(number,"6");
     u.check(with && with->text().endsWith("4.21474"),"number candidate shows 6 digits");
+    u.check(number && number->accessibleDescription().endsWith("With this 4.21474"),"number description follows the candidate");
     setCandidate(number,QVariant());
     u.check(with && with->text().endsWith("4.214738291"),"number returns to the stored digits");
 

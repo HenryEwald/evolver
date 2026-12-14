@@ -906,6 +906,67 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             check(rich.contains("<a href=\"evolver-settings:display/significantDigits\">digits</a>") && rich.contains("<code>g 5</code>"),
                   "help card text makes evolver-settings links: "+rich);
         }
+        // Task 31: keyboard and accessibility. The walk follows the focus
+        // chain the way Tab does: tab-focusable, visible, enabled widgets.
+        {
+            auto window=shell.settingsWindow;
+            window->selectCategory("appearance");
+            QApplication::processEvents();
+            auto stop=[&](QWidget *w,bool forward) {
+                for(QWidget *n=forward?w->nextInFocusChain():w->previousInFocusChain();n && n!=w;
+                    n=forward?n->nextInFocusChain():n->previousInFocusChain())
+                    if((n->focusPolicy()&Qt::TabFocus) && n->isVisible() && n->isEnabled() && n->window()==window)
+                        return n;
+                return w;
+            };
+            auto searchBox=window->findChild<QLineEdit *>("settingsSearch");
+            auto list=window->findChild<QListWidget *>("settingsCategories");
+            QStringList head;
+            QWidget *at=searchBox;
+            // The restart chip and banner buttons sit between the filters and the
+            // list while a change waits for a restart.
+            for(int i=0;i<8 && at!=list;++i) { at=stop(at,true);if(!at->objectName().startsWith("settingsRestart")) head<<at->objectName(); }
+            check(head==QStringList({"settingsFilterModified","settingsFilterEngine","settingsCategories"}),
+                  "Tab runs search, Modified, Engine, category list: "+head.join(','));
+            QStringList keys,wanted;
+            for(const auto *spec : Settings::inCategory("appearance")) wanted<<spec->key;
+            QString after;
+            for(int i=0;i<200;++i) {
+                at=stop(at,true);
+                if(auto *row=SettingRow::owning(at)) { if(keys.isEmpty() || keys.last()!=row->spec().key) keys<<row->spec().key;continue; }
+                after=at->objectName();
+                break;
+            }
+            bool ordered=!keys.isEmpty();
+            for(int i=1;i<keys.size();++i) ordered=ordered && wanted.indexOf(keys.at(i))>wanted.indexOf(keys.at(i-1));
+            check(ordered && !keys.isEmpty() && keys.first()==wanted.first(),"Tab then walks the Appearance rows top to bottom: "+keys.join(','));
+            check(after=="settingsResetPage" || after=="settingsProfileButton","after the rows Tab reaches the page buttons or the footer: "+after);
+            QStringList footer;
+            for(int i=0;i<12 && at!=searchBox;++i) { footer<<at->objectName();at=stop(at,true); }
+            check(footer.contains("settingsProfileButton") && footer.contains("settingsImport") && at==searchBox,
+                  "the footer comes last, then Tab returns to search: "+footer.join(','));
+            check(stop(searchBox,false)==stop(stop(stop(searchBox,false),false),true),"Shift+Tab walks the same chain backwards");
+            QStringList unnamed,undescribed;
+            for(auto *row : window->findChildren<QFrame *>()) {
+                auto *setting=dynamic_cast<SettingRow *>(row);
+                if(!setting) continue;
+                if(setting->control() && setting->control()->accessibleName()!=setting->spec().title) unnamed<<setting->spec().key;
+                if(auto *p=setting->previewIndicator(); p && (p->accessibleName().isEmpty() || p->accessibleDescription().isEmpty()))
+                    undescribed<<setting->spec().key;
+            }
+            check(unnamed.isEmpty(),"every control's accessible name is its row title: "+unnamed.join(','));
+            check(undescribed.isEmpty(),"every preview has an accessible name and description: "+undescribed.join(','));
+            check(searchBox && searchBox->accessibleName()=="Search settings" && list && list->accessibleName()=="Settings categories",
+                  "search and category list have accessible names");
+            if(list) {
+                QTest::keyClicks(list,"view");
+                check(window->currentCategory()=="viewport","typing view in the category list selects Viewport and navigation");
+                QTest::qWait(QApplication::keyboardInputInterval()+100);
+                QTest::keyClicks(list,"numer");
+                check(window->currentCategory()=="numerics","typing numer selects Numerics, not Numbers");
+            }
+            window->selectCategory("appearance");
+        }
         shell.buildDesignWorkspace();
         check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),
               "Design properties gear and Editor settings item exist");

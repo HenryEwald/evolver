@@ -11,7 +11,9 @@
 #include "feedback.h"
 #include "testwritepolicy.h"
 
+#include <QAbstractSpinBox>
 #include <QClipboard>
+#include <QComboBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QGuiApplication>
@@ -73,6 +75,7 @@ void SettingsWindow::build()
     auto top=new QHBoxLayout;
     search=new QLineEdit;
     search->setObjectName("settingsSearch");
+    search->setAccessibleName("Search settings");
     search->setPlaceholderText("Search settings…");
     search->setClearButtonEnabled(true);
     search->addAction(Theme::icon("search"),QLineEdit::LeadingPosition);
@@ -144,6 +147,7 @@ void SettingsWindow::build()
     body->setSpacing(8);
     categoriesList=new QListWidget;
     categoriesList->setObjectName("settingsCategories");
+    categoriesList->setAccessibleName("Settings categories");
     categoriesList->setIconSize(QSize(18,18));
     categoriesList->setFixedWidth(230);
     pages=new QStackedWidget;
@@ -183,6 +187,7 @@ void SettingsWindow::build()
         scroll->setObjectName("settingsPage_"+category.id);
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setFocusPolicy(Qt::NoFocus);   // Task 31: Tab goes to the rows, not the page frame
         scroll->setWidget(page);
         pageIndex.insert(category.id,pages->addWidget(scroll));
     }
@@ -264,6 +269,7 @@ void SettingsWindow::build()
     noMatch->setTextFormat(Qt::RichText);
     noMatch->setAlignment(Qt::AlignHCenter|Qt::AlignTop);
     noMatch->setContentsMargins(0,24,0,0);
+    noMatch->setTextInteractionFlags(Qt::LinksAccessibleByMouse|Qt::LinksAccessibleByKeyboard);
     connect(noMatch,&QLabel::linkActivated,this,[this] { if(actionSearch) actionSearch(searchWords()); });
     noMatch->hide();
     right->addWidget(noMatch,1);
@@ -345,8 +351,48 @@ void SettingsWindow::build()
     root->addLayout(footer);
 
     selectCategory(categories().first().id);
+    applyTabOrder();
 }
 
+
+namespace {
+// The widgets under `root` that Tab stops on, in child order. The parts
+// inside a spin box or combo box follow their owner and are left out.
+QList<QWidget *> tabStops(QWidget *root)
+{
+    QList<QWidget *> out;
+    if(!root) return out;
+    for(auto *w : root->findChildren<QWidget *>()) {
+        if(w->isWindow() || !(w->focusPolicy()&Qt::TabFocus)) continue;
+        bool inner=false;
+        for(auto *p=w->parentWidget();p && p!=root;p=p->parentWidget())
+            if(p->isWindow() || qobject_cast<QAbstractSpinBox *>(p) || qobject_cast<QComboBox *>(p)) { inner=true;break; }
+        if(!inner) out<<w;
+    }
+    return out;
+}
+} // namespace
+
+// Task 31: Tab runs search, filters, the restart banner, the category list,
+// the rows of each page top to bottom, the page buttons, the no-match link,
+// the History sheet and the footer. Hidden pages stay in the chain; Qt skips
+// widgets that are not visible.
+void SettingsWindow::applyTabOrder()
+{
+    QList<QWidget *> chain{search,modifiedChip,engineChip,restartChip,restartNowButton,
+                           findChild<QPushButton *>("settingsRestartLater"),categoriesList};
+    for(int i=0;i<pages->count();++i) {
+        auto *page=pages->widget(i);
+        if(auto *scroll=qobject_cast<QScrollArea *>(page)) chain<<tabStops(scroll->widget());
+        else chain<<tabStops(page);
+    }
+    chain<<pageExport<<resetPageButton<<noMatch<<tabStops(history);
+    for(const char *name : {"settingsProfileButton","settingsHistoryButton","settingsExport","settingsImport",
+                            "settingsEngineExportButton","settingsResetUndoButton"})
+        chain<<findChild<QPushButton *>(name);
+    chain.removeAll(nullptr);
+    for(int i=1;i<chain.size();++i) setTabOrder(chain.at(i-1),chain.at(i));
+}
 QString SettingsWindow::storageText() const
 {
     if(store && store->verification()) return "Stored in: memory (verification)";

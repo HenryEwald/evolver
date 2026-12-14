@@ -37,6 +37,10 @@ ViewPresentation::NavPreset mousePreset(const QString &value);
 QStringList mouseBindings(ViewPresentation::NavPreset preset,Qt::MouseButton button);
 // Text colour on surface pairs the previews draw, for contrast checks.
 QList<QPair<QColor,QColor>> previewTextPairs(Theme::Scheme scheme);
+// Task 31: text colour on surface pairs of the Settings window itself: row
+// titles, summaries and notes, the command chip, the restart banner and
+// search marks, and links.
+QList<QPair<QColor,QColor>> windowTextPairs(Theme::Scheme scheme);
 // The SolverSketch drawing for a row ("cg", "ribiere", "check_increase",
 // "area_normalization", "jiggle", "runge_kutta", "diffusion", "autopop",
 // "autochop"), or empty when the row has none.

@@ -107,6 +107,7 @@ protected:
 
 private:
     void build();
+    void applyTabOrder();   // Task 31
     void showPage();
     void applyFilter(bool reselect=false);
     void selectRow(const QString &key);

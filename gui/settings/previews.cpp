@@ -64,9 +64,22 @@ public:
         setCursor(Qt::PointingHandCursor);
         setFixedSize(int(spec.choices.size())*(tileW+gap)+4,tileH+labelH+8);
         setMouseTracking(true);     // Task 22: hover a tile to preview it
+        showValue();
     }
 
 protected:
+    // Task 31: the description names the tiles and the one shown as chosen.
+    void showValue() override
+    {
+        QStringList labels;
+        QString chosen;
+        for(const auto &choice : spec.choices) {
+            labels<<choice.label;
+            if(choice.value==shown()) chosen=choice.label;
+        }
+        setAccessibleDescription("Sample windows for "+labels.join(", ")+(chosen.isEmpty()?QString():". Shown: "+chosen));
+        update();
+    }
     QRect tile(int i) const { return QRect(4+i*(tileW+gap),4,tileW,tileH); }
     int tileAt(const QPoint &at) const
     {
@@ -193,6 +206,7 @@ protected:
     {
         now->setText(QString("%1%2").arg("Now",-11).arg(numberSampleLine(stored().toString().toInt())));
         with->setText(QString("%1%2").arg("With this",-11).arg(numberSampleLine(shown().toInt())));
+        setAccessibleDescription("Now "+now->text().mid(11).trimmed()+". With this "+with->text().mid(11).trimmed());
     }
 
 private:
@@ -209,6 +223,7 @@ public:
         suffix.replace('/','_').replace('.','_');   // as SettingRow::objectSuffix
         setObjectName("previewImageChoice_"+suffix);
         setAccessibleName(spec.title);
+        setAccessibleDescription(spec.summary);
         auto layout=new QHBoxLayout(this);
         layout->setContentsMargins(0,0,0,0);
         layout->setSpacing(2);
@@ -698,11 +713,23 @@ QList<QPair<QColor,QColor>> Settings::previewTextPairs(Theme::Scheme scheme)
     return {{t.text,t.window},{t.mutedText,t.window},{t.text,t.panel},{t.mutedText,t.panel}};
 }
 
+QList<QPair<QColor,QColor>> Settings::windowTextPairs(Theme::Scheme scheme)
+{
+    const auto &t=Theme::tokens(scheme);
+    const QColor fill=Theme::selectedFill(scheme);
+    // Window and Base are window and panel; AlternateBase (the command chip)
+    // is raised; PlaceholderText (summaries, "Also on", history notes) is
+    // mutedText; Link (the no-match link) is accent.
+    return {{t.text,t.window},{t.mutedText,t.window},{t.text,t.panel},{t.mutedText,t.panel},
+            {t.text,t.raised},{Theme::readableOn(fill),fill},{t.accent,t.window}};
+}
+
 // MotionSwatch, moved unchanged from appearancedialog.cpp.
 MotionSwatch::MotionSwatch(QWidget *parent) : QWidget(parent)
 {
     setObjectName("interfaceMotionPreview");
     setAccessibleName("Interface motion preview");
+    setAccessibleDescription("A block moves between two slots at the chosen motion level");
     setFixedSize(180, 36);
     tick.setInterval(1400);
     connect(&tick, &QTimer::timeout, this, [this] { step(); });
