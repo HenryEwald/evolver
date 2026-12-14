@@ -234,12 +234,15 @@ QList<Spec> build()
     s=engine("display.transform_depth","engineDisplay",Type::Int,"display.transform_depth",display,"displayTransformDepth");
     s.minimum=0;s.maximum=64;list<<s;
 
-    // Engine startup. Keys are provisional; Task 18 takes them from gui/startup.cpp.
+    // Engine startup. The Startup options dialog keeps no keys of its own (it
+    // reads the running engine options), so these keys hold the values waiting
+    // for a restart. Quantity choices are the dialog's spellings, "default" for none.
     list<<startup("engineStartup/commandFile",Type::Path,QString(),"Command file",
                   "Commands the engine runs after loading a model.","startupCommandFile");
-    s=startup("engineStartup/quantities",Type::Choice,"none","Named quantities",
+    s=startup("engineStartup/quantities",Type::Choice,"default","Named quantities",
               "Convert built-in energies to named quantities at load.","startupQuantities");
-    s.choices=choices({{"none","None"},{"-q","All (-q)"},{"-a","Automatic (-a)"}});list<<s;
+    s.choices=choices({{"default","Default: convert when needed"},{"-a","Auto convert when needed (-a)"},
+                       {"-a-","Never auto convert (-a-)"},{"-q","Convert everything at load (-q)"}});list<<s;
     s=startup("engineStartup/threads",Type::Int,0,"Threads",
               "Worker threads for energies and quantities (`-p`).","startupThreads");
     s.minimum=0;s.maximum=256;list<<s;

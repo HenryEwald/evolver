@@ -9,6 +9,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "settings/settingsstore.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -28,6 +29,8 @@
 #include <QSpinBox>
 #include <QTimer>
 #include <QUrl>
+
+static QVariantMap startupValues(const StartupProfile &profile);
 #include <QVBoxLayout>
 
 StartupProfile StartupProfile::parse(const QStringList &options)
@@ -434,6 +437,11 @@ bool StartupDialog::restart()
     shell->workspaceNote="Engine restarted from Startup options with "+
         (options.isEmpty()?QString("no options"):options.join(' '))+".";
     shell->relaunchRequested(options,shell->loadedModelPath);
+    // The engine now runs these values, so none waits for a restart.
+    if(shell->settingsStore) {
+        const auto values=startupValues(StartupProfile::parse(options));
+        for(auto it=values.cbegin();it!=values.cend();++it) shell->settingsStore->sync(it.key(),it.value());
+    }
     shell->renderFiles();
     refresh();
     // The new process id is known once the process has started; -Z users
@@ -448,4 +456,30 @@ void Shell::showStartupOptions()
     startupDialog->load(engine?engine->options:QStringList());
     startupDialog->show();
     startupDialog->raise();
+}
+
+// D-275 Task 18: Engine startup rows hold values waiting for a restart; these
+// read the running options in the same terms and open the dialog with both.
+static QVariantMap startupValues(const StartupProfile &profile)
+{
+    return {{"engineStartup/commandFile",profile.commandFile},
+            {"engineStartup/quantities",profile.quantities.isEmpty()?QString("default"):profile.quantities},
+            {"engineStartup/threads",profile.threads}};
+}
+
+QVariantMap Shell::startupRunningValues() const
+{
+    return startupValues(StartupProfile::parse(engine?engine->options:QStringList()));
+}
+
+void Shell::showPendingStartupOptions()
+{
+    showStartupOptions();
+    if(!settingsStore) return;
+    auto profile=StartupProfile::parse(engine?engine->options:QStringList());
+    profile.commandFile=settingsStore->value("engineStartup/commandFile").toString();
+    const auto quantities=settingsStore->value("engineStartup/quantities").toString();
+    profile.quantities=quantities=="default"?QString():quantities;
+    profile.threads=settingsStore->value("engineStartup/threads").toInt();
+    startupDialog->load(profile.options());
 }

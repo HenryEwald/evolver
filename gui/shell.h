@@ -841,6 +841,10 @@ public:
     // controls and restarts the engine with it (gui/startup.cpp).
     StartupDialog *startupDialog=nullptr;
     void showStartupOptions();
+    // D-275 Task 18: the running engine's Engine startup values by settings key,
+    // and the dialog opened with the values waiting for a restart.
+    QVariantMap startupRunningValues() const;
+    void showPendingStartupOptions();
 
     // ---- 21ae: close, exit, help and working directory (gui/session.cpp) --
     // File > Close model is the registry's `quit`; File > Exit (and closing

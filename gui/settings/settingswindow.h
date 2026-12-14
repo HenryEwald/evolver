@@ -46,6 +46,23 @@ public:
     void setEngineState(std::function<QJsonObject()> fn);
     void setEngineModel(std::function<bool()> haveModel,std::function<void()> openModel);
     bool engineEmptyShown() const;
+
+    // Task 18: the Engine startup page. `running` gives the value of each
+    // Engine startup key in the running engine's options; a stored value that
+    // differs waits for a restart and counts on settingsRestartChip. `open`
+    // runs from the page's "Open Startup options…" button.
+    void setStartup(std::function<QVariantMap()> running,std::function<void()> open);
+    QStringList restartKeys() const;
+
+    // Task 18: the Automation page is a read-only summary of the Automation
+    // dialog's values; settingsAutomationEdit runs `edit`.
+    struct AutomationSummary {
+        bool attach=false;
+        int folders=0;
+        QString consent="ask";      // explain, ask or edit
+        QString budget;
+    };
+    void setAutomation(std::function<AutomationSummary()> read,std::function<void()> edit);
     // Asked before Reset page with the titles of the rows that will change;
     // false cancels. The default asks with a message box.
     void setResetConfirm(std::function<bool(const QStringList &)> fn) { confirmReset=std::move(fn); }
@@ -74,6 +91,10 @@ private:
     void moveSelection(int step);
     QString searchWords() const;
     QString storageText() const;
+    QWidget *buildAutomationSummary();
+    QWidget *buildStartupBar();
+    void refreshAutomation();
+    void refreshRestart();
 
     SettingsStore *store;
     std::function<QString()> engineLabel;
@@ -92,6 +113,14 @@ private:
     std::function<bool()> haveModel;
     std::function<void()> openModel;
     std::function<void(const QString &)> actionSearch;
+    std::function<QVariantMap()> startupRunning;
+    std::function<void()> startupOpen;
+    std::function<AutomationSummary()> automationRead;
+    std::function<void()> automationEdit;
+    QWidget *automationPanel=nullptr;
+    QLabel *automationAttach=nullptr,*automationFolders=nullptr,*automationBudget=nullptr;
+    QHash<QString,QToolButton *> consentMarks;     // explain, ask, edit
+    QPushButton *automationEditButton=nullptr,*startupOpenButton=nullptr;
     QString selectedRow;
     QStringList visibleOrder;
     QHash<QString,int> pageIndex;       // category id -> page in `pages`

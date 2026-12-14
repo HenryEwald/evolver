@@ -19,6 +19,7 @@
 #include <QStackedWidget>
 #include <QStackedLayout>
 #include "automation.h"
+#include "automationpreferences.h"
 #include "agentdock.h"
 #include "constraintview.h"
 #include "fluid/browseroverlay.h"
@@ -590,8 +591,19 @@ void Shell::showSettingsWindow(const QString &category)
 {
     if(!settingsWindow) {
         settingsWindow=new SettingsWindow(settingsStore,[this] { return settingsEngineLabel(); },this);
+        // D-275 Task 18: Engine startup values wait for a restart; the
+        // Automation page summarises the Automation dialog.
+        settingsWindow->setStartup([this] { return startupRunningValues(); },[this] { showPendingStartupOptions(); });
+        settingsWindow->setAutomation([this] {
+            SettingsWindow::AutomationSummary s;
+            AutomationPreferences p;
+            if(!settingsStore || !settingsStore->verification()) { auto settings=appSettings();p=readAutomationPreferences(settings); }
+            s.attach=p.allowAttach;s.folders=p.projectFolders.size();s.consent=p.assistConsent;
+            s.budget=QString("%1 engines · %2 h a job · %3 GB disk · %4 sweep points")
+                .arg(p.budget.engines).arg(p.budget.jobHours).arg(p.budget.diskGb).arg(p.budget.sweepPoints);
+            return s;
+        },[this] { showAutomationPreferences(); });
         // D-275 Task 15: rows that run a dialog or an action of this window.
-        settingsWindow->setActionHandler("automation/*","Edit…",[this] { showAutomationPreferences(); });
         settingsWindow->setActionHandler("console/geminiKey","Edit…",[this] { editAiKey(); });
         settingsWindow->setActionHandler("console/history","Clear…",[this] { clearConsoleHistory(); });
         settingsWindow->setActionSearch([this](const QString &text) { openActionSearchFor(text); });

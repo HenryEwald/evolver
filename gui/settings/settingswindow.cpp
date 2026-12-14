@@ -7,6 +7,9 @@
 #include "theme.h"
 
 #include <QFrame>
+#include <QGridLayout>
+#include <QDir>
+#include <array>
 #include <QHBoxLayout>
 #include <QHideEvent>
 #include <QJsonObject>
@@ -78,6 +81,7 @@ void SettingsWindow::build()
     restartChip=chip("settingsRestartChip","0","refresh-cw","Changes waiting for an engine restart");
     restartChip->setCheckable(false);
     restartChip->hide();
+    connect(restartChip,&QToolButton::clicked,this,[this] { selectCategory("startup"); });
     connect(modifiedChip,&QToolButton::toggled,this,[this] { applyFilter(true); });
     connect(engineChip,&QToolButton::toggled,this,[this] { applyFilter(true); });
     connect(search,&QLineEdit::textChanged,this,[this] { applyFilter(true); });
@@ -120,6 +124,8 @@ void SettingsWindow::build()
             rows.insert(spec->key,row);
             layout->addWidget(row);
         }
+        if(category.id=="automation") layout->addWidget(buildAutomationSummary());
+        if(category.id=="startup") layout->addWidget(buildStartupBar());
         layout->addStretch();
         auto scroll=new QScrollArea;
         scroll->setObjectName("settingsPage_"+category.id);
@@ -245,6 +251,8 @@ void SettingsWindow::refresh()
         item->setToolTip(count?QString("%1 modified").arg(count):QString());
     }
     for(auto *row : std::as_const(rows)) row->refresh();
+    refreshRestart();
+    refreshAutomation();
     resetPageButton->setEnabled(!resetPageKeys().isEmpty());
     modifiedChip->setText(total?QString("Modified %1").arg(total):QString("Modified"));
     storage->setText(storageText());
@@ -305,6 +313,7 @@ void SettingsWindow::applyFilter(bool reselect)
         const QString id=item->data(categoryRole).toString();
         item->setHidden(active && (id.isEmpty()?!engineShown:!shown.contains(id)));
     }
+    if(automationPanel) if(auto *r=rows.value("automation/*")) automationPanel->setVisible(!r->isHidden());
     const bool none=active && visibleOrder.isEmpty();
     noMatch->setVisible(none);
     pages->setVisible(!none);
@@ -476,4 +485,164 @@ void SettingsWindow::setEngineModel(std::function<bool()> have,std::function<voi
     haveModel=std::move(have);
     openModel=std::move(open);
     showPage();
+}
+
+// Task 18: the Automation page. The rows mirror the Automation dialog, which
+// stays the only place that changes them (it validates folders and budgets).
+QWidget *SettingsWindow::buildAutomationSummary()
+{
+    automationPanel=new QFrame;
+    automationPanel->setObjectName("settingsAutomationSummary");
+    auto grid=new QGridLayout(automationPanel);
+    grid->setContentsMargins(28,8,12,8);
+    grid->setHorizontalSpacing(16);
+    grid->setVerticalSpacing(8);
+    auto value=[&](int at,const QString &title,const QString &name) {
+        auto label=new QLabel(title);
+        label->setTextFormat(Qt::PlainText);
+        grid->addWidget(label,at,0);
+        auto text=new QLabel;
+        text->setObjectName(name);
+        text->setTextFormat(Qt::PlainText);
+        text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        grid->addWidget(text,at,1);
+        return text;
+    };
+    automationAttach=value(0,"Agent attachment","settingsAutomationAttach");
+    automationFolders=value(1,"Project folders","settingsAutomationFolders");
+    auto consentTitle=new QLabel("Agent consent");
+    grid->addWidget(consentTitle,2,0);
+    auto consent=new QWidget;
+    auto line=new QHBoxLayout(consent);
+    line->setContentsMargins(0,0,0,0);
+    line->setSpacing(6);
+    const QList<std::array<QString,3>> levels{{"explain","book-open","Explain"},
+                                              {"ask","message-circle-question","Ask"},
+                                              {"edit","pencil","Edit"}};
+    for(const auto &level : levels) {
+        auto mark=new QToolButton;
+        mark->setObjectName("settingsConsent_"+level[0]);
+        mark->setProperty("iconName",level[1]);
+        mark->setText(level[2]);
+        mark->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        mark->setAutoRaise(true);
+        mark->setFocusPolicy(Qt::NoFocus);
+
+        mark->setAccessibleName(level[2]);
+        consentMarks.insert(level[0],mark);
+        line->addWidget(mark);
+    }
+    line->addStretch();
+    grid->addWidget(consent,2,1);
+    automationBudget=value(3,"Budgets","settingsAutomationBudget");
+    automationEditButton=new QPushButton("Edit…");
+    automationEditButton->setObjectName("settingsAutomationEdit");
+    automationEditButton->setToolTip("Open the Automation dialog");
+    automationEditButton->setEnabled(false);
+    Theme::setRole(automationEditButton,"command","pen-line");
+    connect(automationEditButton,&QPushButton::clicked,this,[this] {
+        if(automationEdit) automationEdit();
+        refresh();
+    });
+    grid->addWidget(automationEditButton,4,1,Qt::AlignLeft);
+    grid->setColumnStretch(1,1);
+    return automationPanel;
+}
+
+QWidget *SettingsWindow::buildStartupBar()
+{
+    auto bar=new QWidget;
+    bar->setObjectName("settingsStartupBar");
+    auto line=new QHBoxLayout(bar);
+    line->setContentsMargins(28,8,12,8);
+    auto text=new QLabel("Changes here apply when the engine restarts.");
+    text->setTextFormat(Qt::PlainText);
+    line->addWidget(text,1);
+    startupOpenButton=new QPushButton("Open Startup options…");
+    startupOpenButton->setObjectName("settingsStartupOpen");
+    startupOpenButton->setToolTip("Every engine option, with the command line it gives and Restart");
+    startupOpenButton->setEnabled(false);
+    Theme::setRole(startupOpenButton,"command","server-cog");
+    connect(startupOpenButton,&QPushButton::clicked,this,[this] { if(startupOpen) startupOpen(); });
+    line->addWidget(startupOpenButton);
+    return bar;
+}
+
+void SettingsWindow::setAutomation(std::function<AutomationSummary()> read,std::function<void()> edit)
+{
+    automationRead=std::move(read);
+    automationEdit=std::move(edit);
+    automationEditButton->setEnabled(bool(automationEdit));
+    // The summary's Edit… replaces the registry row's own button.
+    if(auto *r=rows.value("automation/*"))
+        if(auto *button=r->findChild<QPushButton *>("settingAction_"+SettingRow::objectSuffix("automation/*")))
+            button->hide();
+    refreshAutomation();
+}
+
+void SettingsWindow::refreshAutomation()
+{
+    if(!automationPanel) return;
+    const AutomationSummary s=automationRead?automationRead():AutomationSummary();
+    automationAttach->setText(s.attach?"Allowed":"Not allowed");
+    automationFolders->setText(s.folders==1?QString("1 folder"):QString("%1 folders").arg(s.folders));
+    automationBudget->setText(s.budget.isEmpty()?QString("Default"):s.budget);
+    // The current level uses the selection pair (contrast checked in
+    // test_settingssearch); the others keep the page colours.
+    const auto fill=Theme::selectedFill(Theme::current());
+    for(auto it=consentMarks.cbegin();it!=consentMarks.cend();++it) {
+        auto *mark=it.value();
+        const bool current=it.key()==s.consent;
+        mark->setProperty("current",current);
+        QPalette p=palette();
+        if(current) {
+            p.setColor(QPalette::Window,fill);
+            p.setColor(QPalette::Button,fill);
+            p.setColor(QPalette::WindowText,Theme::readableOn(fill));
+            p.setColor(QPalette::ButtonText,Theme::readableOn(fill));
+        }
+        mark->setPalette(p);
+        mark->setAutoFillBackground(current);
+        mark->setIcon(Theme::icon(mark->property("iconName").toString()));
+        mark->setToolTip(current?"Current consent level":QString());
+    }
+}
+
+void SettingsWindow::setStartup(std::function<QVariantMap()> running,std::function<void()> open)
+{
+    startupRunning=std::move(running);
+    startupOpen=std::move(open);
+    startupOpenButton->setEnabled(bool(startupOpen));
+    refreshRestart();
+}
+
+// Engine startup keys whose stored value is not what the running engine was
+// started with. Paths compare without separator or case differences.
+QStringList SettingsWindow::restartKeys() const
+{
+    QStringList keys;
+    if(!store || !startupRunning) return keys;
+    const auto running=startupRunning();
+    for(const auto *spec : inCategory("startup")) {
+        if(spec->scope!=Scope::EngineStartup) continue;
+        const auto stored=store->value(spec->key);
+        const auto now=running.value(spec->key,spec->defaultValue);
+        const bool same=spec->type==Type::Path?
+            QDir::cleanPath(QDir::fromNativeSeparators(stored.toString())).compare(
+                QDir::cleanPath(QDir::fromNativeSeparators(now.toString())),Qt::CaseInsensitive)==0:
+            stored.toString()==now.toString();
+        if(!same) keys<<spec->key;
+    }
+    return keys;
+}
+
+void SettingsWindow::refreshRestart()
+{
+    const auto keys=restartKeys();
+    QStringList titles;
+    for(const auto &key : keys) if(const auto *spec=Settings::find(key)) titles<<spec->title;
+    restartChip->setText(QString::number(keys.size()));
+    restartChip->setToolTip(keys.isEmpty()?QString("Changes waiting for an engine restart"):
+        QString("Waiting for an engine restart: %1").arg(titles.join(", ")));
+    restartChip->setVisible(!keys.isEmpty());
 }

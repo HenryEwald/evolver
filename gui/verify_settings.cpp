@@ -12,6 +12,8 @@
 #include "settings/settingsstore.h"
 #include "settings/enginesettings.h"
 #include "settings/settingswindow.h"
+#include "startup.h"
+#include <QSpinBox>
 #include <QListWidget>
 #include <QLabel>
 #include <QLineEdit>
@@ -296,9 +298,42 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             auto geminiState=geminiRow?geminiRow->findChild<QLabel *>("settingSecretState"):nullptr;
             check(geminiAction && geminiAction->isEnabled() && geminiState && (geminiState->text()=="Set" || geminiState->text()=="Not set"),
                   "the AI key row shows Set or Not set and an Edit… button, never the key");
+            // D-275 Task 18: the Automation summary and the Engine startup page.
             auto automation=settings->row("automation/*");
-            check(automation && automation->findChild<QPushButton *>("settingAction_automation_*")
-                  && automation->findChild<QPushButton *>("settingAction_automation_*")->isEnabled(),"Automation row has an enabled Edit… button");
+            auto automationEdit=window->findChild<QPushButton *>("settingsAutomationEdit");
+            auto automationBudget=window->findChild<QLabel *>("settingsAutomationBudget");
+            int currentConsent=0;
+            for(const char *level:{"explain","ask","edit"})
+                if(auto mark=window->findChild<QWidget *>(QString("settingsConsent_")+level)) currentConsent+=mark->property("current").toBool();
+            auto consentAsk=window->findChild<QWidget *>("settingsConsent_ask");
+            check(automation && automationEdit && automationEdit->isEnabled() && automationBudget && !automationBudget->text().isEmpty()
+                  && automation->findChild<QPushButton *>("settingAction_automation_*")
+                  && automation->findChild<QPushButton *>("settingAction_automation_*")->isHidden(),
+                  "Automation page shows the summary with an enabled settingsAutomationEdit");
+            check(currentConsent==1 && consentAsk && consentAsk->property("current").toBool(),
+                  "exactly one consent level is highlighted (Ask in verification)");
+            // Verification engines may run with -p1: start from the running values.
+            const auto runningStartup=shell.startupRunningValues();
+            for(auto it=runningStartup.cbegin();it!=runningStartup.cend();++it) store->sync(it.key(),it.value());
+            settings->refresh();
+            auto restartChipButton=window->findChild<QToolButton *>("settingsRestartChip");
+            auto startupOpenButton=window->findChild<QPushButton *>("settingsStartupOpen");
+            check(restartChipButton && restartChipButton->isHidden() && settings->restartKeys().isEmpty(),
+                  "no Engine startup change waits for a restart when the rows match the running engine");
+            store->setValue("engineStartup/threads",4);
+            store->setValue("engineStartup/quantities","-q");
+            settings->refresh();
+            check(restartChipButton && !restartChipButton->isHidden() && restartChipButton->text()=="2"
+                  && settings->restartKeys().size()==2,"two Engine startup changes count 2 on settingsRestartChip");
+            if(startupOpenButton && startupOpenButton->isEnabled()) startupOpenButton->click();
+            check(shell.startupDialog && shell.startupDialog->isVisible() && shell.startupDialog->threads->value()==4
+                  && shell.startupDialog->quantities->currentData().toString()=="-q",
+                  "Open Startup options… shows the values waiting for a restart");
+            if(shell.startupDialog) shell.startupDialog->hide();
+            for(auto it=runningStartup.cbegin();it!=runningStartup.cend();++it) store->sync(it.key(),it.value());
+            settings->refresh();
+            check(restartChipButton && restartChipButton->isHidden(),"rows back at the running values clear settingsRestartChip");
+            for(auto it=runningStartup.cbegin();it!=runningStartup.cend();++it) store->reset(it.key());
             auto cgRow=settings->row("engine/solver.conjugate_gradient");
             check(cgRow && cgRow->control() && cgRow->control()->isEnabled() && cgRow->note().isEmpty(),"engine row is enabled with cube.fe loaded");
 
@@ -412,6 +447,18 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             check(!settings->engineEmptyShown(),"with the model loaded the solver page returns");
             QTest::qWait(150);
             check(Verify::captureWindow(window,out,"settings-engine-solver"),"capture Settings engine page");
+            // D-275 Phase 4 gate: every category, light and dark, cube.fe loaded.
+            int captured=0;
+            for(const auto &[scheme,suffix]:{std::pair{Theme::Scheme::Light,QString("light")},std::pair{Theme::Scheme::Dark,QString("dark")}}) {
+                apply(scheme);
+                settings->refresh();
+                for(const auto &category : Settings::categories()) {
+                    settings->selectCategory(category.id);
+                    QTest::qWait(120);
+                    captured+=Verify::captureWindow(window,out,"phase4-"+category.id+"-"+suffix);
+                }
+            }
+            check(captured==2*int(Settings::categories().size()),QString("Phase 4 captures of every category, light and dark (%1)").arg(captured));
         }
         window->close();
     }
