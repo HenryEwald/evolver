@@ -60,6 +60,7 @@ public:
         QString source;         // you, page, profile:<name>, agent, reset
         QString label;          // group label, empty for one change
         QList<Change> changes;  // every change, in order
+        QString profileBefore;  // profile:<name> groups: the active profile before the apply
     };
     static constexpr int historyLimit=200;
     static const QString secretMask;
@@ -70,6 +71,19 @@ public:
     void redo();
     void beginGroup(const QString &label);
     void endGroup();
+
+    // Profiles (plan Task 26). User profiles are profile JSON under
+    // profiles/<name>; the active profile name is settings/activeProfile.
+    // While verifying both stay in memory. applyProfile sets every change as
+    // one history group with source profile:<name> and makes the profile
+    // active; undo of that group restores the profile active before it.
+    QStringList userProfileNames() const;
+    QByteArray userProfile(const QString &name) const;
+    bool saveUserProfile(const QString &name,const QByteArray &json);   // false for an empty name or one with / or backslash
+    void removeUserProfile(const QString &name);
+    QString activeProfile() const;      // "Default" when none
+    void setActiveProfile(const QString &name);
+    void applyProfile(const QString &name,const QList<Change> &changes);
 
     // Engine rows (plan Task 13). The baseline is every Engine row's value at
     // the first complete state after a model load; "modified" means the
@@ -95,6 +109,7 @@ signals:
     void changed(const QString &key,const QVariant &value);
     void previewed(const QString &key,const QVariant &value);
     void historyChanged();
+    void activeProfileChanged(const QString &name);
 
 private:
     bool storedInMemory(const Settings::Spec &spec) const;
@@ -110,6 +125,8 @@ private:
     QString previewing;                 // the key under hover preview, or empty
     bool verifying=false;
     QHash<QString,QVariant> memory;     // Window rows, and every row while verifying
+    QHash<QString,QByteArray> memoryProfiles;   // user profiles while verifying
+    QString memoryActiveProfile;
     QList<HistoryEntry> undoStack,redoStack;
     int groupDepth=0;
     HistoryEntry group;     // the open group while groupDepth>0

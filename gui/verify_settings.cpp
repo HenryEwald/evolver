@@ -30,6 +30,9 @@
 #include <QContextMenuEvent>
 #include "settings/settingspec.h"
 #include "settings/pagepopover.h"
+#include "settings/profilemenu.h"
+#include <QMap>
+#include <QTableWidget>
 #include <QApplication>
 #include <QDialog>
 #include <QDockWidget>
@@ -697,6 +700,61 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             check(dark,"a Choice setting lists its choices as Theme: Dark");
             if(search) Verify::captureWindow(search,out,"action-search-settings");
             if(search) search->close();
+        }
+        // Task 26: apply Projector from the footer menu; the diff lists only
+        // the keys that change; undo restores them all.
+        {
+            shell.showSettingsWindow(QString());
+            auto window=shell.settingsWindow;
+            auto profileButton=window?window->findChild<QPushButton *>("settingsProfileButton"):nullptr;
+            auto menu=profileButton?profileButton->menu():nullptr;
+            check(profileButton && profileButton->isEnabled() && menu && profileButton->text()=="Profile: Default",
+                  "footer Profile button is enabled with a menu at Profile: Default");
+            if(menu) emit menu->aboutToShow();
+            auto projectorAction=menu?menu->findChild<QAction *>("profileMenu_Projector"):nullptr;
+            QStringList menuNames;
+            if(menu) for(auto *a : menu->actions()) if(a->isCheckable()) menuNames<<a->text();
+            check(menuNames.mid(0,4)==QStringList({"Default","Projector","Teaching","Large meshes"}) && projectorAction,
+                  "profile menu lists the four built-in profiles");
+            Settings::Profile projector;
+            Settings::findProfile(*store,"Projector",&projector);
+            QStringList expected;
+            for(auto it=projector.values.begin();it!=projector.values.end();++it) {
+                const auto *spec=Settings::find(it.key());
+                if(spec && Settings::profileValueText(*spec,store->value(it.key()))!=Settings::profileValueText(*spec,it.value().toVariant()))
+                    expected<<it.key();
+            }
+            expected.sort();
+            QMap<QString,QVariant> beforeValues;
+            for(auto it=projector.values.begin();it!=projector.values.end();++it) beforeValues.insert(it.key(),store->value(it.key()));
+            const int historyBefore=store->history().size();
+            if(projectorAction) projectorAction->trigger();
+            QDialog *diffDialog=nullptr;
+            wait([&] { diffDialog=window->findChild<QDialog *>("profileDiff");return diffDialog && diffDialog->isVisible(); });
+            auto table=diffDialog?diffDialog->findChild<QTableWidget *>("profileDiffTable"):nullptr;
+            QStringList listed;
+            for(int row=0;table && row<table->rowCount();++row) listed<<table->item(row,0)->data(Qt::UserRole).toString();
+            listed.sort();
+            log<<"profile diff: listed "<<listed.join(',')<<" expected "<<expected.join(',')<<'\n';
+            check(table && !expected.isEmpty() && listed==expected,"Projector diff lists exactly the keys that change");
+            if(diffDialog) Verify::captureWindow(diffDialog,out,"profile-diff-projector");
+            auto apply=diffDialog?diffDialog->findChild<QPushButton *>("profileDiffApply"):nullptr;
+            if(apply) apply->click();
+            auto chip=shell.findChild<QToolButton *>("profileChip");
+            check(store->value("theme").toString()=="light" && store->value("display/significantDigits").toString()=="6"
+                  && !store->value("viewport/gradientBackground").toBool() && !store->value("viewport/grid").toBool(),
+                  "Apply sets every Projector value");
+            check(store->history().size()==historyBefore+1 && store->history().last().source=="profile:Projector"
+                  && store->history().last().changes.size()==expected.size(),"Apply is one history entry with source profile:Projector");
+            check(profileButton->text()=="Profile: Projector" && chip && !chip->isHidden() && chip->text()=="Profile: Projector",
+                  "footer button and status bar chip show Projector");
+            if(window) Verify::captureWindow(window,out,"profile-applied-projector");
+            store->undo();
+            bool restored=true;
+            for(auto it=beforeValues.cbegin();it!=beforeValues.cend();++it)
+                if(store->value(it.key())!=it.value()) restored=false;
+            check(restored && store->activeProfile()=="Default" && chip && chip->isHidden(),
+                  "undo restores every Projector key and the Default profile");
         }
         shell.buildDesignWorkspace();
         check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),

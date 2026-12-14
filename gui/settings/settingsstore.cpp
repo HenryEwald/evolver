@@ -222,6 +222,72 @@ void SettingsStore::endGroup()
     group=HistoryEntry{};
 }
 
+
+QStringList SettingsStore::userProfileNames() const
+{
+    QStringList names;
+    if(verifying) names=memoryProfiles.keys();
+    else names=withSettings(iniPath,[](QSettings &s) { s.beginGroup("profiles");const auto keys=s.childKeys();s.endGroup();return keys; });
+    names.sort(Qt::CaseInsensitive);
+    return names;
+}
+
+QByteArray SettingsStore::userProfile(const QString &name) const
+{
+    if(verifying) return memoryProfiles.value(name);
+    return withSettings(iniPath,[&](QSettings &s) { return s.value("profiles/"+name).toString().toUtf8(); });
+}
+
+bool SettingsStore::saveUserProfile(const QString &name,const QByteArray &json)
+{
+    if(name.trimmed().isEmpty() || name.contains('/') || name.contains('\\')) return false;
+    if(verifying) memoryProfiles.insert(name,json);
+    else withSettings(iniPath,[&](QSettings &s) { s.setValue("profiles/"+name,QString::fromUtf8(json));s.sync(); });
+    return true;
+}
+
+void SettingsStore::removeUserProfile(const QString &name)
+{
+    if(name.isEmpty()) return;
+    if(verifying) memoryProfiles.remove(name);
+    else withSettings(iniPath,[&](QSettings &s) { s.remove("profiles/"+name);s.sync(); });
+    if(activeProfile()==name) setActiveProfile(QStringLiteral("Default"));
+}
+
+QString SettingsStore::activeProfile() const
+{
+    const QString name=verifying?memoryActiveProfile
+        :withSettings(iniPath,[](QSettings &s) { return s.value("settings/activeProfile").toString(); });
+    return name.isEmpty()?QStringLiteral("Default"):name;
+}
+
+void SettingsStore::setActiveProfile(const QString &name)
+{
+    const QString next=name.isEmpty()?QStringLiteral("Default"):name;
+    if(next==activeProfile()) return;
+    const QString stored=next==QLatin1String("Default")?QString():next;
+    if(verifying) memoryActiveProfile=stored;
+    else withSettings(iniPath,[&](QSettings &s) {
+        if(stored.isEmpty()) s.remove("settings/activeProfile"); else s.setValue("settings/activeProfile",stored);
+        s.sync();
+    });
+    emit activeProfileChanged(next);
+}
+
+void SettingsStore::applyProfile(const QString &name,const QList<Change> &changes)
+{
+    const QString before=activeProfile();
+    const QString source="profile:"+name;
+    beginGroup("Profile: "+name);
+    if(groupDepth==1) group.profileBefore=before;
+    for(const auto &change : changes) {
+        const auto *spec=find(change.key);
+        if(!spec || spec->scope==Scope::Engine || spec->type==Type::Secret || spec->type==Type::Action) continue;
+        setValue(change.key,change.after,source);
+    }
+    endGroup();
+    setActiveProfile(name);
+}
 // Applies an entry's values without recording them: after values going
 // forward (redo), before values in reverse order going back (undo).
 // An Engine change is sent through the engine sender; a refused send stops
@@ -254,6 +320,7 @@ void SettingsStore::undo()
     if(undoStack.isEmpty() || groupDepth>0) return;
     if(!replay(undoStack.last(),false)) return;
     redoStack<<undoStack.takeLast();
+    if(redoStack.last().source.startsWith("profile:")) setActiveProfile(redoStack.last().profileBefore);
     emit historyChanged();
 }
 
@@ -262,6 +329,7 @@ void SettingsStore::redo()
     if(redoStack.isEmpty() || groupDepth>0) return;
     if(!replay(redoStack.last(),true)) return;
     undoStack<<redoStack.takeLast();
+    if(undoStack.last().source.startsWith("profile:")) setActiveProfile(undoStack.last().source.mid(8));
     emit historyChanged();
 }
 
@@ -324,7 +392,7 @@ void SettingsStore::setVerification(bool on)
 {
     if(on==verifying) return;
     verifying=on;
-    memory.clear();
+    memory.clear();memoryProfiles.clear();memoryActiveProfile.clear();
 }
 
 void SettingsStore::migrate()

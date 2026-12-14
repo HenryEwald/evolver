@@ -14,6 +14,7 @@ namespace Settings {
 struct Profile {
     QString name;
     QJsonObject values;     // key -> value, as read; checked by diff()
+    bool defaults=false;    // "defaults": true (the built-in Default): every profile row at its default
 };
 
 struct ProfileChange {
@@ -28,5 +29,12 @@ QJsonObject exportProfile(const SettingsStore &store,const QString &name,bool mo
 bool readProfile(const QByteArray &bytes,Profile *profile,QString *error);
 // Rows the profile would change, then every entry it cannot apply, by key.
 QList<ProfileChange> diff(const SettingsStore &store,const Profile &profile);
+
+// Task 26: the built-in profiles in menu order (Default, Projector, Teaching,
+// Large meshes), read from :/settings/profiles/.
+QList<Profile> builtInProfiles();
+// A built-in or user profile by name; false when none has that name.
+bool findProfile(const SettingsStore &store,const QString &name,Profile *profile);
+bool isBuiltIn(const QString &name);
 
 } // namespace Settings

@@ -48,6 +48,7 @@
 #include "settings/enginesettings.h"
 #include "settings/settingswindow.h"
 #include "settings/pagepopover.h"
+#include "settings/profilemenu.h"
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -451,6 +452,23 @@ Shell::Shell()
     chipLayout->addStretch();
     statusBar()->addPermanentWidget(engineChip);
     statusBar()->addPermanentWidget(workspaceBar->lessonChip());
+    // D-275 Task 26: the active settings profile, shown when not Default.
+    auto profileChip=new QToolButton;
+    profileChip->setObjectName("profileChip");
+    profileChip->setAutoRaise(true);
+    profileChip->setPopupMode(QToolButton::InstantPopup);
+    profileChip->setToolTip("Settings profile");
+    auto profileMenu=new QMenu(profileChip);
+    profileMenu->setObjectName("profileChipMenu");
+    Settings::attachProfileMenu(profileMenu,settingsStore,this);
+    profileChip->setMenu(profileMenu);
+    auto showProfile=[profileChip](const QString &name) {
+        profileChip->setText("Profile: "+name);
+        profileChip->setVisible(name!=QLatin1String("Default"));
+    };
+    showProfile(settingsStore->activeProfile());
+    connect(settingsStore,&SettingsStore::activeProfileChanged,profileChip,showProfile);
+    statusBar()->addPermanentWidget(profileChip);
     auto agentChip=new QToolButton; agentChip->setObjectName("agentChip"); agentChip->setAutoRaise(true);
     cornerLayout->addWidget(agentChip);
     agentChip->setText("Agent");

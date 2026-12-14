@@ -53,4 +53,52 @@ UNIT_SUITE(settingsProfile)
     u.check(!readProfile("not json",&profile,&error) && !error.isEmpty(),"bad JSON is refused with a reason");
     u.check(!readProfile(R"({"format":"other","version":1,"values":{}})",&profile,&error),"a foreign format is refused");
     u.check(!readProfile(R"({"format":"evolver-settings","version":2,"values":{}})",&profile,&error),"a newer version is refused");
+
+    // Task 26: built-in profiles, user profiles, apply as one history group.
+    const auto builtIn=builtInProfiles();
+    QStringList names;for(const auto &p : builtIn) names<<p.name;
+    u.check(names==QStringList({"Default","Projector","Teaching","Large meshes"}),"four built-in profiles load in menu order");
+    bool clean=true;
+    for(const auto &p : builtIn) for(const auto &c : diff(other,p)) if(c.status!=ProfileChange::Change) clean=false;
+    u.check(clean,"every built-in entry is a valid registry row");
+    SettingsStore fresh(nullptr,directory.filePath("c.ini"));
+    Profile projector;
+    u.check(findProfile(fresh,"Projector",&projector),"findProfile finds a built-in");
+    QStringList projectorKeys;
+    QList<SettingsStore::Change> projectorChanges;
+    for(const auto &c : diff(fresh,projector)) { projectorKeys<<c.key;projectorChanges<<SettingsStore::Change{c.key,c.before,c.after}; }
+    projectorKeys.sort();
+    u.check(projectorKeys==QStringList({"display/significantDigits","theme","viewport/gradientBackground"}),
+            "Projector diff lists only the keys that change");
+    fresh.applyProfile("Projector",projectorChanges);
+    u.check(fresh.value("theme").toString()=="light" && fresh.value("display/significantDigits").toString()=="6"
+            && !fresh.value("viewport/gradientBackground").toBool(),"applying Projector sets its values");
+    u.check(fresh.history().size()==1 && fresh.history().last().source=="profile:Projector"
+            && fresh.history().last().changes.size()==3,"apply is one history entry with source profile:Projector");
+    u.check(fresh.activeProfile()=="Projector","the applied profile is active");
+    fresh.undo();
+    u.check(!fresh.isModified("theme") && !fresh.isModified("display/significantDigits")
+            && fresh.value("viewport/gradientBackground").toBool() && fresh.activeProfile()=="Default",
+            "undo restores every value and the active profile");
+    fresh.redo();
+    u.check(fresh.activeProfile()=="Projector" && fresh.value("theme").toString()=="light","redo applies the profile again");
+    Profile defaults;
+    u.check(findProfile(fresh,"Default",&defaults) && defaults.defaults,"Default resets every row");
+    QStringList defaultKeys;for(const auto &c : diff(fresh,defaults)) defaultKeys<<c.key;
+    defaultKeys.sort();
+    u.check(defaultKeys==projectorKeys,"Default diff lists exactly the modified rows");
+    u.check(fresh.saveUserProfile("Mine",QJsonDocument(exportProfile(fresh,"Mine",true)).toJson())
+            && fresh.userProfileNames()==QStringList({"Mine"}),"a user profile is saved by name");
+    u.check(!fresh.saveUserProfile("a/b","{}") && !fresh.saveUserProfile(" ","{}"),"a bad profile name is refused");
+    Profile mine;
+    u.check(findProfile(fresh,"Mine",&mine) && mine.values.contains("theme") && !mine.values.contains("console/geminiKey"),
+            "a user profile reads back without secrets");
+    fresh.setActiveProfile("Mine");
+    fresh.removeUserProfile("Mine");
+    u.check(fresh.userProfileNames().isEmpty() && fresh.activeProfile()=="Default","removing the active profile makes Default active");
+    SettingsStore verifying(nullptr,directory.filePath("d.ini"),true);
+    verifying.saveUserProfile("Temp","{}");
+    verifying.setActiveProfile("Temp");
+    SettingsStore reread(nullptr,directory.filePath("d.ini"));
+    u.check(reread.userProfileNames().isEmpty() && reread.activeProfile()=="Default","verification keeps profiles in memory");
 }

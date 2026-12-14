@@ -1,5 +1,6 @@
 // gui/settings/settingswindow.cpp: D-275 Task 14, the Settings window.
 #include "settings/settingswindow.h"
+#include "settings/profilemenu.h"
 #include "settings/settingsstore.h"
 #include "settings/settingspec.h"
 #include "settings/settingssearch.h"
@@ -21,6 +22,7 @@
 #include <QMessageBox>
 #include <QTimer>
 #include <QListWidget>
+#include <QMenu>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStackedWidget>
@@ -195,10 +197,26 @@ void SettingsWindow::build()
         footer->addWidget(b);
         return b;
     };
-    button("settingsProfileButton","Profile: Default",QString());
+    auto profileButton=button("settingsProfileButton","Profile: Default",QString());
     button("settingsHistoryButton","History","history");
-    button("settingsExport","Export…","file-text");
-    button("settingsImport","Import…","folder-open");
+    auto exportButton=button("settingsExport","Export…","file-text");
+    auto importButton=button("settingsImport","Import…","folder-open");
+    // Task 26: profiles.
+    auto profileMenu=new QMenu(profileButton);
+    profileMenu->setObjectName("settingsProfileMenu");
+    Settings::attachProfileMenu(profileMenu,store,this);
+    profileButton->setMenu(profileMenu);
+    profileButton->setEnabled(true);
+    profileButton->setToolTip("Apply, save, export or import a settings profile");
+    auto showProfile=[profileButton](const QString &name) { profileButton->setText("Profile: "+name); };
+    showProfile(store->activeProfile());
+    connect(store,&SettingsStore::activeProfileChanged,profileButton,showProfile);
+    exportButton->setEnabled(true);
+    exportButton->setToolTip("Save settings to a profile file");
+    connect(exportButton,&QPushButton::clicked,this,[this] { Settings::exportProfileFile(store,this); });
+    importButton->setEnabled(true);
+    importButton->setToolTip("Apply settings from a profile file");
+    connect(importButton,&QPushButton::clicked,this,[this] { Settings::importProfileFile(store,this); });
     footer->addStretch();
     undoBar=new QFrame;
     undoBar->setObjectName("settingsResetUndo");
