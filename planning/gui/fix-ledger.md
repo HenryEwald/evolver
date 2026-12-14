@@ -975,3 +975,15 @@ copied here.
 - Workaround: none; compare the failure list against this entry
 - Session: D-275 Task 11
 - Status: open
+
+### FIX-092: regression route `evolution`: optimize, ribiere and History checks fail on the settings-overhaul base
+
+- Date: 2026-12-13
+- Build: `evolver-gui.exe` of the Phase 2 gate (afb3d42d, in `bin/`) and of D-275 Task 12 (build-settings); same result
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-base -Routes evolution -Minimized` and the same with `-Build build-settings`
+- Observed: 92 checks pass and 5 fail on both builds: "it sent `optimize off`", "it sent `optimize 1`", "clicking the box sent `ribiere off` and the engine agrees", "History records the exact command and the engine's own outcome", "and the Stop request itself is recorded"
+- Expected: every check passes (`gui/verify_evolution.cpp`)
+- Workaround: none; compare the failure list against this entry
+- Session: D-275 Task 12 (relay session 13)
+- Status: open
