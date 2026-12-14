@@ -128,10 +128,30 @@ void SettingsWindow::build()
         scroll->setWidget(page);
         pageIndex.insert(category.id,pages->addWidget(scroll));
     }
+    // Task 17: the engine categories without a model.
+    engineEmpty=new QWidget;
+    engineEmpty->setObjectName("settingsEngineEmpty");
+    {
+        auto layout=new QVBoxLayout(engineEmpty);
+        layout->setContentsMargins(12,32,12,12);
+        layout->setSpacing(10);
+        auto text=new QLabel("Load a model to see its engine settings");
+        text->setObjectName("settingsEngineEmptyText");
+        text->setTextFormat(Qt::PlainText);
+        text->setAlignment(Qt::AlignHCenter);
+        layout->addWidget(text);
+        auto open=new QPushButton("Open…");
+        open->setObjectName("settingsEngineOpen");
+        Theme::setRole(open,"command","folder-open");
+        connect(open,&QPushButton::clicked,this,[this] { if(openModel) openModel(); });
+        layout->addWidget(open,0,Qt::AlignHCenter);
+        layout->addStretch();
+    }
+    pages->addWidget(engineEmpty);
     connect(categoriesList,&QListWidget::currentItemChanged,this,[this](QListWidgetItem *item) {
         if(!item) return;
         const QString id=item->data(categoryRole).toString();
-        if(pageIndex.contains(id)) { pages->setCurrentIndex(pageIndex.value(id)); lastCategory=id; }
+        if(pageIndex.contains(id)) { lastCategory=id;showPage(); }
         resetPageButton->setEnabled(!resetPageKeys().isEmpty());
     });
     body->addWidget(categoriesList);
@@ -229,6 +249,7 @@ void SettingsWindow::refresh()
     modifiedChip->setText(total?QString("Modified %1").arg(total):QString("Modified"));
     storage->setText(storageText());
     applyFilter();
+    showPage();
 }
 
 QString SettingsWindow::searchWords() const
@@ -426,4 +447,33 @@ void SettingsWindow::undoReset()
     if(!store || !store->canUndo() || store->history().constLast().label!=resetLabel) return;
     store->undo();
     refresh();
+}
+
+// The current category's page, or settingsEngineEmpty for an engine category
+// (not Engine startup, which lives in the app settings) with no model loaded.
+void SettingsWindow::showPage()
+{
+    const QString id=currentCategory();
+    if(!pageIndex.contains(id)) return;
+    bool engine=false;
+    for(const auto &category : categories()) if(category.id==id) engine=category.engine && id!="startup";
+    const bool empty=engine && haveModel && !haveModel();
+    pages->setCurrentWidget(empty?engineEmpty:pages->widget(pageIndex.value(id)));
+}
+
+bool SettingsWindow::engineEmptyShown() const
+{
+    return pages->currentWidget()==engineEmpty;
+}
+
+void SettingsWindow::setEngineState(std::function<QJsonObject()> fn)
+{
+    for(auto *r : std::as_const(rows)) r->setEngineState(fn);
+}
+
+void SettingsWindow::setEngineModel(std::function<bool()> have,std::function<void()> open)
+{
+    haveModel=std::move(have);
+    openModel=std::move(open);
+    showPage();
 }

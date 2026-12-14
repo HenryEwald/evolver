@@ -6,6 +6,7 @@
 // object name settingRow_<key>.
 #include "settings/settingrow.h"
 #include <QDialog>
+#include <QJsonObject>
 #include <QHash>
 #include <QRect>
 #include <functional>
@@ -39,6 +40,12 @@ public:
     SettingRow *row(const QString &key) const { return rows.value(key); }
     void setActionHandler(const QString &key,const QString &label,std::function<void()> run);
     void setEngineNote(SettingRow::EngineNote fn);
+    // Task 17: the published state for the engine rows' command chips, and the
+    // no-model page: haveModel says whether a model is loaded, openModel runs
+    // the window's Open action from the page's Open… button.
+    void setEngineState(std::function<QJsonObject()> fn);
+    void setEngineModel(std::function<bool()> haveModel,std::function<void()> openModel);
+    bool engineEmptyShown() const;
     // Asked before Reset page with the titles of the rows that will change;
     // false cancels. The default asks with a message box.
     void setResetConfirm(std::function<bool(const QStringList &)> fn) { confirmReset=std::move(fn); }
@@ -61,6 +68,7 @@ protected:
 
 private:
     void build();
+    void showPage();
     void applyFilter(bool reselect=false);
     void selectRow(const QString &key);
     void moveSelection(int step);
@@ -80,6 +88,9 @@ private:
     QTimer *undoTimer=nullptr;
     QLabel *storage=nullptr;
     QLabel *noMatch=nullptr;
+    QWidget *engineEmpty=nullptr;
+    std::function<bool()> haveModel;
+    std::function<void()> openModel;
     std::function<void(const QString &)> actionSearch;
     QString selectedRow;
     QStringList visibleOrder;

@@ -122,8 +122,18 @@ UNIT_SUITE(engineSettings)
         const auto panel=panelCommand(spec,ES::valueText(spec,value),state);
         u.check(!mine.command.isEmpty() && mine.command==panel,
                 QString("%1 prepares the panel command (%2 vs %3)").arg(spec.key,mine.command,panel));
+        u.check(ES::command(spec,value,state)==mine.command,
+                QString("%1 command chip equals the prepared command (%2)").arg(spec.key,ES::command(spec,value,state)));
     }
     u.check(rows>=40,QString("engine rows checked: %1").arg(rows));
+    // Task 17: the command chip ignores "No change" and availability.
+    u.check(ES::command(*row("evolve.conjugate_gradient"),false,state)==
+            panelCommand(*row("evolve.conjugate_gradient"),"off",state),
+            "chip shows the command for the published value: "+ES::command(*row("evolve.conjugate_gradient"),false,state));
+    u.check(ES::command(*row("display.edges"),true,state).isEmpty(),"chip is empty for a flip already at the value");
+    u.check(ES::command(*row("numeric.approx_curv"),true,state).isEmpty(),"chip is empty for approx_curv on");
+    u.check(!ES::command(*row("display.torus_mode"),QStringLiteral("raw_cells"),state).isEmpty(),
+            "chip shows an unavailable action's command");
 }
 
 // Plan Task 13: the load-time baseline and Engine history in SettingsStore,

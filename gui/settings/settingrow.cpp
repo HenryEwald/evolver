@@ -2,6 +2,7 @@
 #include "settings/settingrow.h"
 #include "settings/settingsstore.h"
 #include "settings/settingssearch.h"
+#include "settings/enginesettings.h"
 #include "theme.h"
 
 #include <QCheckBox>
@@ -9,6 +10,7 @@
 #include <QDoubleSpinBox>
 #include <QEvent>
 #include <QFileDialog>
+#include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -122,6 +124,25 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     });
     line->addWidget(resetButton);
     text->addLayout(line);
+
+    // Task 17: an Engine row's command chip, the command that sets the
+    // control's value, read again as the user edits.
+    if(engineRow(spec)) {
+        commandChip=new QLabel;
+        commandChip->setObjectName("settingCommand_"+objectSuffix(spec.key));
+        commandChip->setTextFormat(Qt::PlainText);
+        commandChip->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        commandChip->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        commandChip->setAutoFillBackground(true);
+        commandChip->setBackgroundRole(QPalette::AlternateBase);
+        commandChip->setContentsMargins(6,2,6,2);
+        commandChip->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Fixed);
+        commandChip->setToolTip("The command this setting sends");
+        commandChip->hide();
+        text->addWidget(commandChip,0,Qt::AlignLeft);
+        if(auto *edit=qobject_cast<QLineEdit *>(editor))
+            connect(edit,&QLineEdit::textEdited,this,[this] { updateCommand(); });
+    }
 
     noteLabel=new QLabel;
     noteLabel->setObjectName("settingNote");
@@ -289,6 +310,7 @@ void SettingRow::showValue(const QVariant &value)
     }
     if(secretState) secretState->setText(value.toString().trimmed().isEmpty()?"Not set":"Set");
     showing=false;
+    updateCommand();
 }
 
 void SettingRow::commit(const QVariant &value)
@@ -305,6 +327,7 @@ void SettingRow::commit(const QVariant &value)
     }
     updateModified();
     updateNote();
+    updateCommand();
 }
 
 bool SettingRow::resettable() const
@@ -394,4 +417,30 @@ void SettingRow::paintEvent(QPaintEvent *event)
     painter.setPen(QPen(Theme::tokens(Theme::current()).accent,2));
     painter.setBrush(Qt::NoBrush);
     painter.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),4,4);
+}
+
+QVariant SettingRow::controlValue() const
+{
+    if(auto *box=qobject_cast<QCheckBox *>(editor)) return box->isChecked();
+    if(auto *combo=qobject_cast<QComboBox *>(editor)) return combo->currentData();
+    if(auto *spin=qobject_cast<QSpinBox *>(editor)) return QString::number(spin->value());
+    if(auto *dspin=qobject_cast<QDoubleSpinBox *>(editor)) return QString::number(dspin->value());
+    if(auto *edit=qobject_cast<QLineEdit *>(editor)) return edit->text().trimmed();
+    return QVariant();
+}
+
+QString SettingRow::commandText() const
+{
+    if(!commandChip || !engineState) return QString();
+    const auto value=controlValue();
+    if(!value.isValid() || (value.typeId()==QMetaType::QString && value.toString().isEmpty())) return QString();
+    return EngineSettings::command(setting,value,engineState());
+}
+
+void SettingRow::updateCommand()
+{
+    if(!commandChip) return;
+    const auto text=commandText();
+    commandChip->setText(text);
+    commandChip->setVisible(!text.isEmpty());
 }

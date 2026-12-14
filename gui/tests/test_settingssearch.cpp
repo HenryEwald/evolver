@@ -68,5 +68,8 @@ UNIT_SUITE(settingsSearch)
     for(auto scheme:{Theme::Scheme::Light,Theme::Scheme::Dark}) {
         const auto back=Theme::selectedFill(scheme);
         u.check(Theme::contrast(Theme::readableOn(back),back)>=4.5,"search highlight text reaches 4.5:1 on selectedFill");
+        // Task 17: the command chip draws text on AlternateBase (raised).
+        const auto &t=Theme::tokens(scheme);
+        u.check(Theme::contrast(t.text,t.raised)>=4.5,"command chip text reaches 4.5:1 on raised");
     }
 }

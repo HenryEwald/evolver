@@ -81,5 +81,27 @@ Actions::Preparation prepare(const Spec &spec,const QVariant &value,const QJsonO
     return Actions::prepare(*action,{{action->parameters.first().id,text}},state,haveState);
 }
 
+QString command(const Spec &spec,const QVariant &value,const QJsonObject &state)
+{
+    const auto *action=Actions::find(spec.actionId);
+    if(!action) return QString();
+    const QString text=shown(spec,value);
+    QString error;
+    if(action->parameters.isEmpty()) {
+        if(action->commandTemplate.startsWith("show_trans")) {
+            const auto current=published(spec,state);
+            if(!current.isValid() || current.toBool()==value.toBool()) return QString();
+        } else {
+            const auto words=action->commandTemplate.split(' ',Qt::SkipEmptyParts);
+            const QString fixed=words.isEmpty()?QString():words.last();
+            if(spec.type==Type::Bool && (fixed=="on" || fixed=="off") && fixed!=text) return QString();
+        }
+        const auto c=Actions::preview(*action,{},&error);
+        return error.isEmpty()?c:QString();
+    }
+    const auto c=Actions::preview(*action,{{action->parameters.first().id,text}},&error);
+    return error.isEmpty()?c:QString();
+}
+
 } // namespace EngineSettings
 } // namespace Settings

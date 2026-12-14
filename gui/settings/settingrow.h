@@ -10,6 +10,7 @@
 // run the handler the owner gives. Action rows are one button.
 #include "settings/settingspec.h"
 #include <QFrame>
+#include <QJsonObject>
 #include <QList>
 #include <QPair>
 #include <functional>
@@ -32,6 +33,10 @@ public:
     // Action and Secret rows: the button text and what it runs.
     void setAction(const QString &label,std::function<void()> run);
     void setEngineNote(EngineNote fn) { engineNote=std::move(fn); refresh(); }
+    // Task 17: the published engine state the command chip is built from.
+    void setEngineState(std::function<QJsonObject()> fn) { engineState=std::move(fn); updateCommand(); }
+    // The command chip text: the command that sets the control's value.
+    QString commandText() const;
     // Reads the value, the modified state and the engine availability again.
     void refresh();
     QString note() const;
@@ -61,13 +66,16 @@ private:
     void updateNote();
     void recolour();
     void renderText();
+    QVariant controlValue() const;
+    void updateCommand();
 
     Settings::Spec setting;
     SettingsStore *store;
     EngineNote engineNote;
+    std::function<QJsonObject()> engineState;
     std::function<void()> runAction;
     QFrame *bar=nullptr;
-    QLabel *icon=nullptr,*scopeMark=nullptr,*noteLabel=nullptr,*secretState=nullptr,*title=nullptr,*summary=nullptr;
+    QLabel *icon=nullptr,*scopeMark=nullptr,*noteLabel=nullptr,*secretState=nullptr,*title=nullptr,*summary=nullptr,*commandChip=nullptr;
     QWidget *editor=nullptr,*preview=nullptr;
     QPushButton *actionButton=nullptr;
     QToolButton *resetButton=nullptr;

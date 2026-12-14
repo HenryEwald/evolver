@@ -32,6 +32,14 @@ QString valueText(const Spec &,const QVariant &value);
 // can only set the opposite value. `capability` is always filled.
 Actions::Preparation prepare(const Spec &,const QVariant &value,const QJsonObject &state,bool haveState);
 
+// Task 17: the command chip text, the command that sets this row to `value`
+// as the page control writes it. Unlike prepare() it ignores the "No change"
+// rule and the action's availability, so the chip shows the command for the
+// shown value at all times. Empty when no command reaches `value`: a
+// show_trans flip whose published value already equals it or is unknown, or
+// a one-way action (approx_curv off) asked for the other value.
+QString command(const Spec &,const QVariant &value,const QJsonObject &state);
+
 // Send through Shell::dispatch with origin "Settings". Returns false with a
 // note, sending nothing, when the action is unavailable, the engine is busy or
 // waiting at a prompt, or prepare() gives no command.

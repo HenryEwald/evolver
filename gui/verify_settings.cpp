@@ -356,6 +356,63 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
                 check(!window->isVisible(),"a second Esc closes the window");
             }
         }
+        // D-275 Task 17: engine pages. The command chip shows what the
+        // Evolution panel sends, a change from the window reaches the panel
+        // after the publish, and with no model the page offers Open….
+        if(settings) {
+            settings->open("solver");
+            const QString cgKey="engine/solver.conjugate_gradient";
+            auto *cgRow=settings->row(cgKey);
+            auto *cgControl=cgRow?qobject_cast<QCheckBox *>(cgRow->control()):nullptr;
+            auto *chip=cgRow?cgRow->findChild<QLabel *>("settingCommand_"+SettingRow::objectSuffix(cgKey)):nullptr;
+            auto *panelBox=shell.findChild<QCheckBox *>("solverConjGradBox");
+            const auto *cgAction=Actions::find("evolve.conjugate_gradient");
+            auto panelSends=[&](bool on) {
+                QString error;
+                return cgAction?Actions::preview(*cgAction,{{"state",on?"on":"off"}},&error):QString();
+            };
+            const bool before=cgControl && cgControl->isChecked();
+            check(chip && chip->isVisible() && chip->text()==panelSends(before),
+                  "command chip shows the panel command for the shown value: "+(chip?chip->text():QString()));
+            if(cgControl) cgControl->click();
+            check(chip && chip->text()==panelSends(!before),"command chip follows the edit: "+(chip?chip->text():QString()));
+            check(cgControl && panelBox && wait([&] { return engine.ready && !engine.busy() && panelBox->isChecked()==!before
+                                                         && cgControl->isChecked()==!before; },15000),
+                  "conjugate gradient from the window reaches Evolution solverConjGradBox after the publish");
+            check(cgRow && cgControl && wait([&] { return cgRow->note().isEmpty() && cgControl->isEnabled(); },5000),"an idle engine row is enabled with no note: "+(cgRow?cgRow->note():QString()));
+            store->reset(cgKey);
+            check(wait([&] { return engine.ready && !engine.busy() && panelBox && panelBox->isChecked()==before
+                                    && cgControl->isChecked()==before && !store->isModified(cgKey); },15000),
+                  "reset returns the row and the panel to the load-time value");
+            auto *jiggleRow=settings->row("engine/solver.jiggle_temperature");
+            auto *jiggleEdit=jiggleRow?qobject_cast<QLineEdit *>(jiggleRow->control()):nullptr;
+            auto *jiggleChip=jiggleRow?jiggleRow->findChild<QLabel *>("settingCommand_engine_solver_jiggle_temperature"):nullptr;
+            if(jiggleEdit) wait([&] { return jiggleEdit->isEnabled(); },5000);
+            if(jiggleEdit) {
+                const QString kept=jiggleEdit->text();
+                jiggleEdit->selectAll();
+                QTest::keyClicks(jiggleEdit,"0.125");
+                check(jiggleChip && jiggleChip->text()=="jiggle_temperature := 0.125","chip updates as the user types: "+(jiggleChip?jiggleChip->text():QString())+" / "+jiggleEdit->text()+(jiggleEdit->isEnabled()?" enabled ":" disabled ")+jiggleRow->note());
+                jiggleEdit->setText(kept);
+                jiggleEdit->setModified(false);
+            } else check(false,"jiggle temperature row has a line edit");
+
+            bool opened=false;
+            settings->setEngineModel([] { return false; },[&] { opened=true; });
+            settings->selectCategory("solver");
+            auto *empty=window->findChild<QWidget *>("settingsEngineEmpty");
+            check(settings->engineEmptyShown() && empty && empty->isVisible(),"with no model the solver category shows settingsEngineEmpty");
+            if(auto *open=window->findChild<QPushButton *>("settingsEngineOpen")) open->click();
+            check(opened,"Open… on the empty engine page runs the open action");
+            settings->selectCategory("startup");
+            check(!settings->engineEmptyShown(),"Engine startup keeps its page with no model");
+            settings->setEngineModel([&] { return engine.haveState && engine.stateValues.value("model_present").toBool(); },
+                                     [&] { if(auto *a=act("openModelAction")) a->trigger(); });
+            settings->selectCategory("solver");
+            check(!settings->engineEmptyShown(),"with the model loaded the solver page returns");
+            QTest::qWait(150);
+            check(Verify::captureWindow(window,out,"settings-engine-solver"),"capture Settings engine page");
+        }
         window->close();
     }
     apply(std::nullopt);

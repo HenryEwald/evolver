@@ -607,6 +607,12 @@ void Shell::showSettingsWindow(const QString &category)
             }
             return {};
         });
+        // D-275 Task 17: command chips read the published state; with no
+        // model the engine pages offer the window's own Open action.
+        settingsWindow->setEngineState([this] { return publishedValues(); });
+        settingsWindow->setEngineModel(
+            [this] { return engine && engine->haveState && engine->stateValues.value("model_present").toBool(); },
+            [this] { if(auto *open=findChild<QAction *>("openModelAction")) open->trigger(); });
     }
     settingsWindow->open(category);
 }
@@ -1254,6 +1260,10 @@ void Shell::attachEngine(Engine *controller)
         const bool display=!historyPending.isEmpty() &&
             historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
         finishHistory(outcome,at);
+        // D-275 Task 17: engine rows enable again and drop "Engine busy" once
+        // the command ends, after the engine has cleared its busy flag.
+        if(settingsWindow && settingsWindow->isVisible())
+            QTimer::singleShot(0,this,[this] { if(settingsWindow) settingsWindow->refresh(); });
         auto pump=[this,session] {
             if(!currentEngineSession(session)) return;
             pumpElementQueries();refreshConstraintView(*this);
@@ -1353,6 +1363,7 @@ void Shell::attachEngine(Engine *controller)
         traceLifecycle("started");
         for(int id:historyPending) historyRecords[id].execution=engine->executionId();
         historyRunTimer.start();
+        if(settingsWindow && settingsWindow->isVisible()) settingsWindow->refresh();   // D-275 Task 17: "Engine busy"
         updateWorkflow();
     };
     engine->geometryChanged=[this] { REFRESH_PROBE("engine geometryChanged"); renderGeometry();refreshConstraintView(*this); };
