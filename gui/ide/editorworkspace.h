@@ -265,6 +265,7 @@ public:
     std::function<void(const QString &)> statusMessage;
     std::function<bool(const QString &question)> askYesNo;     // tests replace the dialog
     std::function<void()> openAppearance;                      // Shell: Preferences > Appearance
+    std::function<void(QWidget *)> openPageSettings;           // D-275 Task 23: the Editor settings popover
     // The activity bar: "Files", "Outline", "Bookmarks" show and focus that
     // side pane (a second click on the current one hides the side panel);
     // "Search" opens project search; "Settings" opens the editor options menu.

@@ -1912,6 +1912,11 @@ void EditorWorkspace::openSettingsMenu(QWidget *anchor)
         connect(splitAction,&QAction::triggered,this,[this](bool on) { setSplit(on); });
         if(mathMenu) { auto m=settingsMenu->addMenu(mathMenu); m->setText("Math view"); }
         settingsMenu->addSeparator();
+        // D-275 Task 23: the Editor has no dock title, so its gear is this item.
+        auto pageSettingsAction=settingsMenu->addAction("All editor settings…"); pageSettingsAction->setObjectName("ideSettings_page");
+        connect(pageSettingsAction,&QAction::triggered,this,[this] {
+            if(openPageSettings) openPageSettings(ribbonButtons.value("editor.settings"));
+        });
         auto appearance=settingsMenu->addAction("Appearance…"); appearance->setObjectName("ideSettings_appearance");
         connect(appearance,&QAction::triggered,this,[this] { if(openAppearance) openAppearance(); });
         connect(settingsMenu,&QMenu::aboutToShow,this,[this,minimapAction,splitAction,appearance] {

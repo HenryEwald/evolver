@@ -30,6 +30,7 @@ namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
 namespace Help { class HelpFilter; }
+namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
 class QStackedWidget;
 class ConsoleInput;
@@ -500,6 +501,11 @@ public:
     // D-275 Task 14: created on first use, hidden (not deleted) on close.
     class SettingsWindow *settingsWindow=nullptr;
     void showSettingsWindow(const QString &category=QString());
+    // D-275 Task 23: the page popover of a dock's gear (DockTitle::settingsOpener).
+    void showPageSettings(QWidget *anchor,const QString &page);
+    void addPageSettingsButtons();
+    QPointer<QWidget> pageSettings;
+    QString settingsEngineNote(const Settings::Spec &spec) const;
     QString settingsEngineLabel() const;
     void applySetting(const QString &key);
     void applySettingValue(const QString &key,const QVariant &value,bool preview);

@@ -61,6 +61,23 @@ QToolButton *DockTitle::addControl(QAction *action,const QString &name)
     return button;
 }
 
+QToolButton *DockTitle::addSettingsButton(const QString &page)
+{
+    auto dock=qobject_cast<QDockWidget *>(parentWidget());
+    const QString name="dockSettings_"+(dock?dock->objectName():QString());
+    if(auto *existing=findChild<QToolButton *>(name,Qt::FindDirectChildrenOnly)) return existing;
+    auto a=new QAction(QString("%1 settings").arg(dock?dock->windowTitle():QString("Page")),this);
+    Theme::themed(a,"settings-2");
+    a->setToolTip(a->text());
+    auto button=addControl(a,name);
+    button->setProperty("settingsPage",page);
+    // The gear sits before Float and Close, as in the plan's sketch.
+    row->removeWidget(button);
+    row->insertWidget(row->indexOf(floatButton),button);
+    connect(a,&QAction::triggered,button,[button,page] { if(settingsOpener) settingsOpener(button,page); });
+    return button;
+}
+
 void DockTitle::setLeadingWidget(QWidget *widget)
 {
     if(leading==widget) return;

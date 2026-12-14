@@ -47,6 +47,7 @@
 #include "settings/viewportsettings.h"
 #include "settings/enginesettings.h"
 #include "settings/settingswindow.h"
+#include "settings/pagepopover.h"
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -588,6 +589,52 @@ QString Shell::settingsEngineLabel() const
     return "Engine · model";
 }
 
+// D-275 Task 15: why an Engine row cannot be changed now, or nothing.
+QString Shell::settingsEngineNote(const Settings::Spec &spec) const
+{
+    if(!engine || !engine->haveState || !engine->stateValues.value("model_present").toBool())
+        return "Load a model to change its engine settings.";
+    if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty() || !promptPlan.isEmpty())
+        return "Engine busy";
+    if(const auto *action=Actions::find(spec.actionId)) {
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        if(!status.usable())
+            return status.explanation.isEmpty()?spec.title+" is not available now.":status.explanation;
+    }
+    return {};
+}
+
+// D-275 Task 23: one popover at a time; the rows carry the window's hooks.
+void Shell::showPageSettings(QWidget *anchor,const QString &page)
+{
+    if(pageSettings) pageSettings->close();
+    Settings::PopoverHooks hooks;
+    hooks.store=settingsStore;
+    hooks.engineNote=[this](const Settings::Spec &spec) { return settingsEngineNote(spec); };
+    hooks.engineState=[this] { return publishedValues(); };
+    hooks.actions.insert("console/geminiKey",{"Edit…",[this] { editAiKey(); }});
+    hooks.actions.insert("console/history",{"Clear…",[this] { clearConsoleHistory(); }});
+    hooks.actions.insert("automation/*",{"Edit…",[this] { showAutomationPreferences(); }});
+    hooks.openAll=[this](const QString &category) { showSettingsWindow(category); };
+    auto popover=new Settings::PagePopover(page,hooks,this);
+    pageSettings=popover;
+    popover->popup(anchor);
+}
+
+// The docks whose title carries a settings gear, and the page each shows.
+void Shell::addPageSettingsButtons()
+{
+    DockTitle::settingsOpener=[](QToolButton *button,const QString &page) {
+        for(QWidget *w=button;w;w=w->parentWidget())
+            if(auto *shell=dynamic_cast<Shell *>(w)) { shell->showPageSettings(button,page); return; }
+    };
+    const QList<QPair<QString,QString>> docks={{"displayPanel","Evolve › Display"},{"evolution","Evolve › Evolution"},
+        {"console","Console"},{"inspector","Inspector"}};
+    for(const auto &d : docks)
+        if(auto *dock=findChild<QDockWidget *>(d.first))
+            if(auto *title=dynamic_cast<DockTitle *>(dock->titleBarWidget())) title->addSettingsButton(d.second);
+}
+
 void Shell::showSettingsWindow(const QString &category)
 {
     if(!settingsWindow) {
@@ -608,18 +655,7 @@ void Shell::showSettingsWindow(const QString &category)
         settingsWindow->setActionHandler("console/geminiKey","Edit…",[this] { editAiKey(); });
         settingsWindow->setActionHandler("console/history","Clear…",[this] { clearConsoleHistory(); });
         settingsWindow->setActionSearch([this](const QString &text) { openActionSearchFor(text); });
-        settingsWindow->setEngineNote([this](const Settings::Spec &spec) -> QString {
-            if(!engine || !engine->haveState || !engine->stateValues.value("model_present").toBool())
-                return "Load a model to change its engine settings.";
-            if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty() || !promptPlan.isEmpty())
-                return "Engine busy";
-            if(const auto *action=Actions::find(spec.actionId)) {
-                const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-                if(!status.usable())
-                    return status.explanation.isEmpty()?spec.title+" is not available now.":status.explanation;
-            }
-            return {};
-        });
+        settingsWindow->setEngineNote([this](const Settings::Spec &spec) { return settingsEngineNote(spec); });
         // D-275 Task 17: command chips read the published state; with no
         // model the engine pages offer the window's own Open action.
         settingsWindow->setEngineState([this] { return publishedValues(); });
@@ -1527,6 +1563,7 @@ void Shell::attachEngine(Engine *controller)
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
         for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
+        addPageSettingsButtons();   // D-275 Task 23
         // D-258 Tasks 13-14: the chat exists before the Agent dock shows it.
         chat=new Assist::ChatQueue(this);
         chat->transcriptFolder=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)+"/SurfaceEvolver/automation/chat";

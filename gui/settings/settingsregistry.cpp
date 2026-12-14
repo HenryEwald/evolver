@@ -91,7 +91,7 @@ QList<Spec> build()
     // Numbers
     s=app("display/significantDigits","numbers",Type::Choice,"10","Number display",
           "Digits shown for energies, volumes and other published numbers. The engine's values are unchanged.","hash",
-          {QStringLiteral("Edit › Preferences › Number display")},"precision significant digits");
+          {QStringLiteral("Edit › Preferences › Number display"),QStringLiteral("Inspector")},"precision significant digits");
     s.choices=choices({{"6","6 digits"},{"10","10 digits"},{"0","Full precision"}});
     s.preview=Preview::NumberSample;list<<s;
 
@@ -129,7 +129,7 @@ QList<Spec> build()
     s.minimum=0;s.maximum=0.3;s.step=0.05;s.hoverPreview=false;list<<s;
     list<<app("viewport/remember","viewport",Type::Bool,true,"Remember view style",
               "New windows start with the last visual style, lighting and flags.","pin",
-              {QStringLiteral("Display settings popover")});
+              {display});
     // Task 10: what "Remember view style" keeps; a new window starts from these.
     s=app("viewport/defaultStyle","viewport",Type::Choice,"engine","Default visual style",
           "Visual style a new window starts with.","eye",{display},"remembered new window");
@@ -158,7 +158,7 @@ QList<Spec> build()
     // Console
     list<<app("console/autoFold","console",Type::Bool,true,"Fold long output",
               "Fold command output longer than a screen.","fold-vertical",
-              {QStringLiteral("Console context menu")});
+              {QStringLiteral("Console › Context menu")});
     list<<app("console/history","console",Type::Action,QVariant(),"Command history",
               "Commands kept between sessions. Clear removes them.","history",{QStringLiteral("Console")});
     s=app("console/geminiKey","console",Type::Secret,QString(),"AI help key",
@@ -185,7 +185,7 @@ QList<Spec> build()
               "Save Design files without the check summary.","ev-save",{QStringLiteral("Design › Save")});
     list<<app("design/propertiesCollapsed","design",Type::Bool,false,"Collapse properties",
               "Start with the Design properties panel folded.","panel-right",
-              {QStringLiteral("Design properties")});
+              {QStringLiteral("Design › Properties")});
 
     // Automation: one summary row for every automation/* key.
     list<<app("automation/*","automation",Type::Action,QVariant(),"Automation",

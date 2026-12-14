@@ -26,6 +26,9 @@
 #include <QStackedWidget>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QKeyEvent>
+#include "settings/settingspec.h"
+#include "settings/pagepopover.h"
 #include <QApplication>
 #include <QDialog>
 #include <QDockWidget>
@@ -534,6 +537,56 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             check(offRows==previews && offCaptured==offRows,QString("Phase 5 preview captures with Motion Off (%1)").arg(offCaptured));
         }
         window->close();
+    }
+    // D-275 Task 23: each dock's gear opens a popover with its page's rows; a
+    // change there reaches the page control in the same turn.
+    {
+        const QList<std::tuple<QString,QString,QString>> gears={{"displayPanel","Evolve › Display","viewport/xray"},
+            {"evolution","Evolve › Evolution","engine/solver.conjugate_gradient"},{"console","Console","console/autoFold"},
+            {"inspector","Inspector","display/significantDigits"}};
+        for(const auto &[dockName,page,key] : gears) {
+            auto *gear=shell.findChild<QToolButton *>("dockSettings_"+dockName);
+            if(gear) gear->click();
+            QTest::qWait(30);
+            auto *popover=dynamic_cast<Settings::PagePopover *>(QApplication::activePopupWidget());
+            const bool open=popover && popover->objectName()=="pageSettingsPopover";
+            const int expected=Settings::onPage(page).size();
+            const auto rows=open?popover->rows():QList<SettingRow *>();
+            bool hasKey=false;
+            for(auto *r : rows) hasKey|=r->spec().key==key;
+            check(gear && open && expected>0 && rows.size()==expected && hasKey
+                  && popover->findChild<QToolButton *>("pageSettingsAll"),
+                  QString("gear %1 opens %2 rows (%3)").arg(dockName).arg(rows.size()).arg(expected));
+            if(open && dockName=="displayPanel") {
+                SettingRow *xrayRow=nullptr;
+                for(auto *r : rows) if(r->spec().key=="viewport/xray") xrayRow=r;
+                auto *box=xrayRow?qobject_cast<QAbstractButton *>(xrayRow->control()):nullptr;
+                auto *page=shell.findChild<QCheckBox *>("presentationXray");
+                const bool before=page && page->isChecked();
+                if(box) box->click();
+                check(box && page && page->isChecked()!=before && shell.settingsStore->value("viewport/xray").toBool()==page->isChecked(),
+                      "popover X-ray change updates the Display page in the same turn");
+                shell.settingsStore->reset("viewport/xray");
+            }
+            if(open) {
+                QKeyEvent esc(QEvent::KeyPress,Qt::Key_Escape,Qt::NoModifier);
+                QCoreApplication::sendEvent(popover,&esc);
+                QTest::qWait(30);
+                check(!QApplication::activePopupWidget(),"Esc closes the "+dockName+" popover");
+            }
+        }
+        // All settings › opens the window at the first row's category.
+        if(auto *gear=shell.findChild<QToolButton *>("dockSettings_evolution")) gear->click();
+        QTest::qWait(30);
+        auto *all=QApplication::activePopupWidget()?QApplication::activePopupWidget()->findChild<QToolButton *>("pageSettingsAll"):nullptr;
+        if(all) all->click();
+        QTest::qWait(30);
+        check(all && shell.settingsWindow && shell.settingsWindow->isVisible() && shell.settingsWindow->currentCategory()=="solver",
+              "All settings › opens the Settings window at Solver");
+        if(shell.settingsWindow) shell.settingsWindow->close();
+        shell.buildDesignWorkspace();
+        check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),
+              "Design properties gear and Editor settings item exist");
     }
     apply(std::nullopt);
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';

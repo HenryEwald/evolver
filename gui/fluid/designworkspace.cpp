@@ -627,6 +627,7 @@ void Shell::buildDesignWorkspace()
     propertiesDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea,propertiesDock);
     DockTitle::install(propertiesDock);
+    static_cast<DockTitle *>(propertiesDock->titleBarWidget())->addSettingsButton("Design");   // D-275 Task 23
     auto collapse = new QToolButton(propertiesDock->titleBarWidget());
     collapse->setObjectName("propertiesCollapse");
     Theme::themed(collapse,"ev-collapse");
