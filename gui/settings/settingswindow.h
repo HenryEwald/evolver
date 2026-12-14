@@ -20,6 +20,7 @@ class QToolButton;
 class QPushButton;
 class QTimer;
 class SettingsStore;
+class HistorySheet;
 
 class SettingsWindow : public QDialog
 {
@@ -80,6 +81,9 @@ public:
     QString selectedKey() const { return selectedRow; }
     // Visible rows in page order, across categories.
     QStringList visibleKeys() const { return visibleOrder; }
+    // Task 27: the History side sheet, opened by settingsHistoryButton.
+    HistorySheet *historySheet() const { return history; }
+    void showHistory(bool on);
 
 protected:
     void hideEvent(QHideEvent *event) override;
@@ -111,6 +115,8 @@ private:
     QTimer *undoTimer=nullptr;
     QLabel *storage=nullptr;
     QLabel *noMatch=nullptr;
+    HistorySheet *history=nullptr;
+    QPushButton *historyToggle=nullptr;
     QWidget *engineEmpty=nullptr;
     std::function<bool()> haveModel;
     std::function<void()> openModel;

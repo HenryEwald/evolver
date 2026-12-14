@@ -605,8 +605,8 @@ set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
 
 # D-275 settings overhaul: registry, store, bindings and the Settings window.
 qt6_wrap_cpp(EVOLVER_SETTINGS_MOC settings/settingsstore.h)
-target_sources(evolver-gui PRIVATE settings/settingsregistry.cpp settings/settingsstore.cpp settings/settingsprofile.cpp settings/settingssearch.cpp settings/settingbinding.cpp settings/viewportsettings.cpp settings/enginesettings.cpp settings/enginesettingssend.cpp settings/settingswindow.cpp settings/settingrow.cpp settings/pagepopover.cpp settings/profilemenu.cpp settings/previews.cpp ${EVOLVER_SETTINGS_MOC})
-target_sources(evolver-gui-unit PRIVATE settings/settingsregistry.cpp settings/settingsstore.cpp settings/settingsprofile.cpp settings/settingssearch.cpp settings/settingbinding.cpp settings/viewportsettings.cpp settings/enginesettings.cpp settings/previews.cpp ${EVOLVER_SETTINGS_MOC}
+target_sources(evolver-gui PRIVATE settings/settingsregistry.cpp settings/settingsstore.cpp settings/settingsprofile.cpp settings/settingssearch.cpp settings/settingbinding.cpp settings/viewportsettings.cpp settings/enginesettings.cpp settings/enginesettingssend.cpp settings/settingswindow.cpp settings/settingrow.cpp settings/pagepopover.cpp settings/profilemenu.cpp settings/historysheet.cpp settings/previews.cpp ${EVOLVER_SETTINGS_MOC})
+target_sources(evolver-gui-unit PRIVATE settings/settingsregistry.cpp settings/settingsstore.cpp settings/settingsprofile.cpp settings/settingssearch.cpp settings/settingbinding.cpp settings/viewportsettings.cpp settings/enginesettings.cpp settings/previews.cpp settings/historysheet.cpp ${EVOLVER_SETTINGS_MOC}
   tests/test_settingsregistry.cpp tests/test_settingsstore.cpp tests/test_settingsprofile.cpp tests/test_settingssearch.cpp tests/test_settingbinding.cpp tests/test_viewportsettings.cpp tests/test_enginesettings.cpp tests/test_settingspreviews.cpp)
 set_source_files_properties(tests/test_settingsregistry.cpp tests/test_enginesettings.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")

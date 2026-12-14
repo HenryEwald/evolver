@@ -23,7 +23,7 @@ Interaction table is listed with the checks that cover it.
 | Gear in a dock title | Pass | "gear displayPanel/evolution/console/inspector opens N rows", "Esc closes the … popover", "All settings › opens the Settings window at Solver". |
 | Right-click a bound control | Pass | "right-click on solverConjGradBox offers Show in Settings and Reset to default", "Show in Settings from solverConjGradBox selects and flashes its row". |
 | "Also on: …" link | Pass | Theme (menu path), X-ray (Display page), conjugate gradient (Evolution) reveal checks. |
-| Ctrl+Z / Ctrl+Shift+Z in the Settings window | Not yet | Plan Task 27 (history panel). Store undo/redo pass in unit `settingsStore`. |
+| Ctrl+Z / Ctrl+Shift+Z in the Settings window | Pass | Task 27: window shortcuts settingsUndoShortcut and settingsRedoShortcut run store undo and redo; History sheet Undo, Redo and Revert checked in the settings route. |
 | Profile ▾ › a profile | Pass | Task 26: `settings` route applies Projector from the footer menu; the `profileDiff` table lists exactly the changed keys; Apply is one history entry `profile:Projector`; undo restores all. Capture `settings-phase7/profile-diff-projector.png`. |
 
 Task 25 (action search): "conjugate" lists operations, then the Settings

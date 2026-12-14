@@ -69,6 +69,10 @@ public:
     bool canRedo() const { return !redoStack.isEmpty(); }
     void undo();
     void redo();
+    // Task 27: sets every change of `entry` back to its before value as one
+    // new entry (a group "Revert: <label>" when there are several); secret
+    // changes are skipped. Returns false when nothing could be reverted.
+    bool revert(const HistoryEntry &entry,const QString &source="you");
     void beginGroup(const QString &label);
     void endGroup();
 

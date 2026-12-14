@@ -1,5 +1,6 @@
 // gui/settings/settingswindow.cpp: D-275 Task 14, the Settings window.
 #include "settings/settingswindow.h"
+#include "settings/historysheet.h"
 #include "settings/profilemenu.h"
 #include "settings/settingsstore.h"
 #include "settings/settingspec.h"
@@ -25,6 +26,7 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QShortcut>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -185,6 +187,9 @@ void SettingsWindow::build()
     noMatch->hide();
     right->addWidget(noMatch,1);
     body->addLayout(right,1);
+    history=new HistorySheet(store);
+    history->hide();
+    body->addWidget(history);
     root->addLayout(body,1);
 
     auto footer=new QHBoxLayout;
@@ -198,9 +203,22 @@ void SettingsWindow::build()
         return b;
     };
     auto profileButton=button("settingsProfileButton","Profile: Default",QString());
-    button("settingsHistoryButton","History","history");
+    auto historyButton=button("settingsHistoryButton","History","history");
     auto exportButton=button("settingsExport","Export…","file-text");
     auto importButton=button("settingsImport","Import…","folder-open");
+    // Task 27: the History side sheet and the window's undo keys.
+    historyButton->setEnabled(true);
+    historyButton->setCheckable(true);
+    historyButton->setToolTip("Show the settings changes made in this session");
+    connect(historyButton,&QPushButton::toggled,this,[this](bool on) { showHistory(on); });
+    history->installEventFilter(this);
+    historyToggle=historyButton;
+    auto undoKey=new QShortcut(QKeySequence::Undo,this);
+    undoKey->setObjectName("settingsUndoShortcut");
+    connect(undoKey,&QShortcut::activated,this,[this] { if(this->store) this->store->undo(); });
+    auto redoKey=new QShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_Z),this);
+    redoKey->setObjectName("settingsRedoShortcut");
+    connect(redoKey,&QShortcut::activated,this,[this] { if(this->store) this->store->redo(); });
     // Task 26: profiles.
     auto profileMenu=new QMenu(profileButton);
     profileMenu->setObjectName("settingsProfileMenu");
@@ -366,10 +384,17 @@ void SettingsWindow::moveSelection(int step)
     selectRow(visibleOrder.at(at));
 }
 
+void SettingsWindow::showHistory(bool on)
+{
+    history->setVisible(on);
+    if(historyToggle && historyToggle->isChecked()!=on) historyToggle->setChecked(on);
+}
+
 // Down/Up move between visible rows, Enter focuses the row's control, Esc
 // clears the search; with the search empty Esc reaches QDialog, which closes.
 bool SettingsWindow::eventFilter(QObject *watched,QEvent *event)
 {
+    if(watched==history && event->type()==QEvent::HideToParent && historyToggle) historyToggle->setChecked(false);
     if(watched==search && event->type()==QEvent::KeyPress) {
         const int key=static_cast<QKeyEvent *>(event)->key();
         if(key==Qt::Key_Down || key==Qt::Key_Up) { moveSelection(key==Qt::Key_Down?1:-1);return true; }

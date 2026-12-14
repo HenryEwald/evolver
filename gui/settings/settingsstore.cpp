@@ -333,6 +333,27 @@ void SettingsStore::redo()
     emit historyChanged();
 }
 
+
+bool SettingsStore::revert(const HistoryEntry &entry,const QString &source)
+{
+    QList<Change> todo;
+    for(int i=entry.changes.size()-1;i>=0;--i) {
+        const auto &change=entry.changes.at(i);
+        const auto *spec=find(change.key);
+        if(!spec || spec->type==Type::Secret || spec->type==Type::Action) continue;
+        todo<<change;
+    }
+    if(todo.isEmpty()) return false;
+    int pushed=0;
+    const auto counter=connect(this,&SettingsStore::historyChanged,this,[&pushed] { ++pushed; });
+    const bool grouped=todo.size()>1;
+    if(grouped) beginGroup("Revert: "+(entry.label.isEmpty()?entry.key:entry.label));
+    for(const auto &change : todo) setValue(change.key,change.before,source);
+    if(grouped) endGroup();
+    disconnect(counter);
+    return pushed>0;
+}
+
 const QString SettingsStore::engineHistoryEnds=QStringLiteral("Engine history ends at model load");
 
 bool SettingsStore::sendEngine(const Spec &spec,const QVariant &value,const QString &source)

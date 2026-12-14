@@ -31,6 +31,7 @@
 #include "settings/settingspec.h"
 #include "settings/pagepopover.h"
 #include "settings/profilemenu.h"
+#include <QShortcut>
 #include <QMap>
 #include <QTableWidget>
 #include <QApplication>
@@ -755,6 +756,55 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
                 if(store->value(it.key())!=it.value()) restored=false;
             check(restored && store->activeProfile()=="Default" && chip && chip->isHidden(),
                   "undo restores every Projector key and the Default profile");
+        }
+        // Task 27: two changes, revert the first from the History sheet;
+        // the values and three new entries; undo and redo keys.
+        {
+            shell.showSettingsWindow(QString());
+            auto window=shell.settingsWindow;
+            auto historyButton=window?window->findChild<QPushButton *>("settingsHistoryButton"):nullptr;
+            check(historyButton && historyButton->isEnabled(),"footer History button is enabled");
+            const QString themeBefore=store->value("theme").toString();
+            const QString digitsBefore=store->value("display/significantDigits").toString();
+            const QString themeNew=themeBefore=="dark"?"light":"dark";
+            const QString digitsNew=digitsBefore=="0"?"6":"0";
+            const int historyBefore=store->history().size();
+            store->setValue("theme",themeNew);
+            store->setValue("display/significantDigits",digitsNew);
+            if(historyButton) historyButton->click();
+            auto sheet=window?window->findChild<QFrame *>("settingsHistory"):nullptr;
+            check(sheet && sheet->isVisible() && historyButton->isChecked(),"History opens the side sheet settingsHistory");
+            auto newest=sheet?sheet->findChild<QFrame *>("settingsHistoryEntry_0"):nullptr;
+            auto newestTitle=newest?newest->findChild<QLabel *>("settingsHistoryTitle"):nullptr;
+            auto newestChange=newest?newest->findChild<QLabel *>("settingsHistoryChange"):nullptr;
+            check(newestTitle && newestTitle->text()=="Number display" && newestChange && newestChange->text().contains(" → "),
+                  "the newest entry is first, with its title and before → after");
+            auto revert=sheet?sheet->findChild<QPushButton *>("settingsHistoryRevert_1"):nullptr;
+            if(revert) revert->click();
+            QApplication::processEvents();
+            check(store->value("theme").toString()==themeBefore && store->value("display/significantDigits").toString()==digitsNew,
+                  "Revert on the first change sets theme back and keeps the second");
+            check(store->history().size()==historyBefore+3 && store->history().last().key=="theme",
+                  "the revert is a third entry");
+            int entries=0;
+            if(sheet) for(int n=0;n<store->history().size();++n) if(sheet->findChild<QFrame *>(QString("settingsHistoryEntry_%1").arg(n))) ++entries;
+            check(entries==store->history().size() && sheet->findChild<QFrame *>("settingsHistoryEntry_0")
+                      ->findChild<QLabel *>("settingsHistoryTitle")->text()=="Theme",
+                  "the sheet lists every entry, the revert first");
+            wait([&] { auto e=sheet?sheet->findChild<QFrame *>("settingsHistoryEntry_0"):nullptr;return e && e->height()>=e->sizeHint().height(); },2000);
+            if(window) Verify::captureWindow(window,out,"history-sheet");
+            auto undoKey=window?window->findChild<QShortcut *>("settingsUndoShortcut"):nullptr;
+            auto redoKey=window?window->findChild<QShortcut *>("settingsRedoShortcut"):nullptr;
+            check(undoKey && undoKey->key()==QKeySequence(QKeySequence::Undo) && redoKey
+                      && redoKey->key()==QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_Z),"Ctrl+Z and Ctrl+Shift+Z are window shortcuts");
+            if(undoKey) emit undoKey->activated();
+            check(store->value("theme").toString()==themeNew,"Ctrl+Z undoes the revert");
+            if(redoKey) emit redoKey->activated();
+            check(store->value("theme").toString()==themeBefore,"Ctrl+Shift+Z redoes it");
+            auto close=sheet?sheet->findChild<QToolButton *>("settingsHistoryClose"):nullptr;
+            if(close) close->click();
+            check(sheet && sheet->isHidden() && !historyButton->isChecked(),"the sheet's close button hides it and unchecks History");
+            store->setValue("display/significantDigits",digitsBefore);
         }
         shell.buildDesignWorkspace();
         check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),

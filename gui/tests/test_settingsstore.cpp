@@ -1,6 +1,7 @@
 // gui/tests/test_settingsstore.cpp: D-275 settings store (plan Task 4).
 #include "unit.h"
 #include "settings/settingsstore.h"
+#include "settings/historysheet.h"
 #include <QSettings>
 #include <QTemporaryDir>
 
@@ -167,5 +168,37 @@ UNIT_SUITE(settingsStore)
         p.preview("viewport/xray",false);
         p.reset("viewport/xray");
         u.check(p.previewKey().isEmpty() && !p.value("viewport/xray").toBool(),"reset ends the preview");
+    }
+    {
+        // Task 27: revert and the history sheet's text.
+        SettingsStore h(nullptr,directory.filePath("history.ini"));
+        h.setValue("theme","dark");
+        h.setValue("display/significantDigits","6");
+        u.check(h.revert(h.history().first()),"revert of an entry records a change");
+        u.check(h.value("theme").toString()=="system" && h.value("display/significantDigits").toString()=="6",
+                "revert sets that entry's setting back and leaves the other");
+        u.check(h.history().size()==3 && h.history().last().key=="theme" && h.history().last().before.toString()=="dark",
+                "revert is a new entry, newest last");
+        h.setValue("console/geminiKey",QString("secret-key-1"));
+        u.check(!h.revert(h.history().last()),"a secret entry is not reverted");
+        u.check(Settings::historyChange(h.history().last())==QString("%1 → %1").arg(SettingsStore::secretMask),
+                "a secret entry shows the mask for both values");
+        u.check(Settings::historyChange(h.history().at(2))=="Dark → System",
+                "a single entry shows before → after");
+        const auto now=QDateTime::currentDateTime();
+        u.check(Settings::relativeTime(now.addSecs(-5),now)=="just now","relative time: just now");
+        u.check(Settings::relativeTime(now.addSecs(-120),now)=="2 min ago","relative time: 2 min ago");
+        u.check(Settings::relativeTime(now.addSecs(-7200),now)=="2 h ago","relative time: 2 h ago");
+        u.check(Settings::sourceIcon("you")=="user-round" && Settings::sourceIcon("page")=="layers"
+                && Settings::sourceIcon("profile:Teaching")=="file-diff" && Settings::sourceIcon("agent")=="bot"
+                && Settings::sourceIcon("reset")=="rotate-ccw","source icons");
+        h.beginGroup("Profile: Projector");
+        h.setValue("theme","light","profile:Projector");
+        h.setValue("display/significantDigits","0","profile:Projector");
+        h.endGroup();
+        u.check(Settings::historyChange(h.history().last())=="2 settings","a group shows its change count");
+        u.check(h.revert(h.history().last()) && h.value("theme").toString()=="system"
+                && h.value("display/significantDigits").toString()=="6" && h.history().last().changes.size()==2,
+                "revert of a group restores every value as one entry");
     }
 }
