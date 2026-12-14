@@ -110,6 +110,8 @@ private:
     void applyTabOrder();   // Task 31
     void showPage();
     void applyFilter(bool reselect=false);
+    void setRowVisible(SettingRow *r,bool show);
+    bool rowShown(SettingRow *r) const;
     void selectRow(const QString &key);
     void moveSelection(int step);
     QString searchWords() const;
@@ -159,6 +161,7 @@ private:
     QStringList visibleOrder;
     QHash<QString,int> pageIndex;       // category id -> page in `pages`
     QHash<QString,SettingRow *> rows;   // key -> row widget
+    QHash<SettingRow *,bool> pendingVisible;  // Task 32: wanted state of rows on pages not shown
     QString resetLabel;                 // history label of the last Reset page group
     QRect lastGeometry;
     QString lastCategory;

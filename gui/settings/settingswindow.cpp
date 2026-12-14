@@ -40,6 +40,18 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+namespace {
+// D-275 Task 32: QScrollArea::sizeHint lays out its whole page, and the page
+// stack asks every page on first show (about 70 ms over the registry). The
+// window has a fixed start size, so a page needs no content-based hint.
+class PageScroll : public QScrollArea
+{
+public:
+    using QScrollArea::QScrollArea;
+    QSize sizeHint() const override { return QSize(560,480); }
+};
+}
+
 using namespace Settings;
 
 namespace {
@@ -62,7 +74,7 @@ SettingsWindow::SettingsWindow(SettingsStore *store,std::function<QString()> eng
     setSizeGripEnabled(true);
     resize(900,640);
     build();
-    refresh();
+    // Task 32: no refresh here; open() refreshes before the first show.
     if(store) connect(store,&SettingsStore::changed,this,[this] { refresh(); });
 }
 
@@ -168,7 +180,7 @@ void SettingsWindow::build()
         item->setData(categoryRole,category.id);
         categoriesList->addItem(item);
 
-        auto scroll=new QScrollArea(pages);
+        auto scroll=new PageScroll(pages);
         scroll->setObjectName("settingsPage_"+category.id);
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
@@ -471,7 +483,7 @@ void SettingsWindow::applyFilter(bool reselect)
             const bool engineRow=spec->scope==Scope::Engine || spec->scope==Scope::EngineStartup;
             const auto it=found.constFind(spec->key);
             const bool show=(!store || it!=found.cend()) && (!modifiedOnly || (store && store->isModified(spec->key))) && (!engineOnly || engineRow);
-            r->setVisible(show);
+            setRowVisible(r,show);
             if(show && it!=found.cend()) r->setHighlight(it->titleSpans,it->summarySpans);
             else r->setHighlight({},{});
             if(!show) continue;
@@ -484,7 +496,7 @@ void SettingsWindow::applyFilter(bool reselect)
         const QString id=item->data(categoryRole).toString();
         item->setHidden(active && (id.isEmpty()?!engineShown:!shown.contains(id)));
     }
-    if(automationPanel) if(auto *r=rows.value("automation/*")) automationPanel->setVisible(!r->isHidden());
+    if(automationPanel) if(auto *r=rows.value("automation/*")) automationPanel->setVisible(rowShown(r));
     const bool none=active && visibleOrder.isEmpty();
     noMatch->setVisible(none);
     pages->setVisible(!none);
@@ -580,7 +592,7 @@ bool SettingsWindow::showRow(const QString &key)
 {
     auto *r=rows.value(key);
     if(!r) return false;
-    if(r->isHidden()) {
+    if(!rowShown(r)) {
         modifiedChip->setChecked(false);engineChip->setChecked(false);
         search->clear();
         applyFilter();
@@ -664,6 +676,12 @@ void SettingsWindow::showPage()
     bool engine=false;
     for(const auto &category : categories()) if(category.id==id) engine=category.engine && id!="startup";
     const bool empty=engine && haveModel && !haveModel();
+    // Task 32: rows of this page take the visibility the filter gave them
+    // while the page was not shown (setRowVisible).
+    for(auto it=pendingVisible.begin();it!=pendingVisible.end();) {
+        if(it.key()->spec().category==id) { it.key()->setVisible(it.value());it=pendingVisible.erase(it); }
+        else ++it;
+    }
     pages->setCurrentWidget(empty?engineEmpty:pages->widget(pageIndex.value(id)));
     pageExport->setVisible(engine && !empty);
 }
@@ -913,4 +931,22 @@ void SettingsWindow::saveEngineChanges()
         return;
     }
     file.write(text.toUtf8());
+}
+
+// D-275 Task 32: showing or hiding a row whose page is not on screen costs
+// a polish and a layout pass each (about 0.3 ms), which put a cleared search
+// over its 16 ms budget. Such rows keep the wanted state here and take it
+// when showPage() brings their page up; rowShown() reads the wanted state.
+void SettingsWindow::setRowVisible(SettingRow *r,bool show)
+{
+    if(r->parentWidget() && r->parentWidget()->isVisible()) {
+        pendingVisible.remove(r);
+        if(r->isHidden()==show) r->setVisible(show);
+    } else if(r->isHidden()!=show) pendingVisible.remove(r);
+    else pendingVisible.insert(r,show);
+}
+
+bool SettingsWindow::rowShown(SettingRow *r) const
+{
+    return pendingVisible.value(r,!r->isHidden());
 }
