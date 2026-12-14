@@ -594,6 +594,7 @@ void Shell::showSettingsWindow(const QString &category)
         settingsWindow->setActionHandler("automation/*","Edit…",[this] { showAutomationPreferences(); });
         settingsWindow->setActionHandler("console/geminiKey","Edit…",[this] { editAiKey(); });
         settingsWindow->setActionHandler("console/history","Clear…",[this] { clearConsoleHistory(); });
+        settingsWindow->setActionSearch([this](const QString &text) { openActionSearchFor(text); });
         settingsWindow->setEngineNote([this](const Settings::Spec &spec) -> QString {
             if(!engine || !engine->haveState || !engine->stateValues.value("model_present").toBool())
                 return "Load a model to change its engine settings.";

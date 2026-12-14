@@ -2,6 +2,8 @@
 #include "unit.h"
 #include "settings/settingssearch.h"
 #include "settings/settingsstore.h"
+#include "theme.h"
+#include <QColor>
 #include <QTemporaryDir>
 
 using namespace Settings;
@@ -55,4 +57,16 @@ UNIT_SUITE(settingsSearch)
     bool ordered=ties.size()==all().size();
     for(int i=0;ordered && i<ties.size();++i) if(ties.at(i).spec!=&all().at(i)) ordered=false;
     u.check(ordered,"ties keep registry order");
+
+    // Task 16: highlighted rich text escapes registry text and keeps contrast.
+    const QColor fill(Qt::yellow),ink(Qt::black);
+    const auto html=highlightHtml("a<b & c",{{4,3},{2,1}},fill,ink);
+    u.check(html==QString("a&lt;<span style=\"background-color:%1;color:%2\">b</span> <span style=\"background-color:%1;color:%2\">&amp; c</span>")
+                .arg(fill.name(),ink.name()),"highlightHtml escapes text and wraps sorted spans: "+html);
+    u.check(highlightHtml("abc",{{0,2},{1,2}},fill,ink).count("<span")==2 && highlightHtml("abc",{},fill,ink)=="abc",
+            "overlapping spans do not repeat text; no spans is plain escaped text");
+    for(auto scheme:{Theme::Scheme::Light,Theme::Scheme::Dark}) {
+        const auto back=Theme::selectedFill(scheme);
+        u.check(Theme::contrast(Theme::readableOn(back),back)>=4.5,"search highlight text reaches 4.5:1 on selectedFill");
+    }
 }

@@ -14,6 +14,7 @@
 #include "settings/settingswindow.h"
 #include <QListWidget>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QToolButton>
 #include <QStackedWidget>
@@ -300,6 +301,60 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
                   && automation->findChild<QPushButton *>("settingAction_automation_*")->isEnabled(),"Automation row has an enabled Edit… button");
             auto cgRow=settings->row("engine/solver.conjugate_gradient");
             check(cgRow && cgRow->control() && cgRow->control()->isEnabled() && cgRow->note().isEmpty(),"engine row is enabled with cube.fe loaded");
+
+            // D-275 Task 16: search and filters in the window.
+            auto searchEdit=window->findChild<QLineEdit *>("settingsSearch");
+            auto noMatch=window->findChild<QLabel *>("settingsNoMatch");
+            auto categoryList=window->findChild<QListWidget *>("settingsCategories");
+            if(searchEdit && noMatch && categoryList) {
+                searchEdit->setText("dark");
+                auto themeRow=settings->row("theme");
+                int hiddenCategories=0;
+                for(int i=0;i<categoryList->count();++i) if(categoryList->item(i)->isHidden()) ++hiddenCategories;
+                check(settings->selectedKey()=="theme" && themeRow && themeRow->isSelected() && !themeRow->isHidden()
+                      && settings->currentCategory()==themeRow->spec().category,"\"dark\" selects the Theme row and shows its page");
+                check(hiddenCategories>0 && noMatch->isHidden(),QString("categories with no match hide (%1 hidden)").arg(hiddenCategories));
+                searchEdit->setText("theme");
+                auto themeTitle=themeRow?themeRow->findChild<QLabel *>("settingTitle"):nullptr;
+                check(themeRow && !themeRow->titleHighlight().isEmpty() && themeTitle && themeTitle->text().contains("<span"),
+                      "matched words are highlighted in the row title");
+                const QString before=settings->selectedKey();
+                const int visible=settings->visibleKeys().size();
+                QTest::keyClick(searchEdit,Qt::Key_Down);
+                check(visible<2 || settings->selectedKey()!=before,QString("Down moves the selection (%1 visible rows)").arg(visible));
+                QTest::keyClick(searchEdit,Qt::Key_Up);
+                check(settings->selectedKey()==before,"Up moves it back");
+                searchEdit->setText("zzzqqq");
+                check(!noMatch->isHidden() && settings->visibleKeys().isEmpty(),"an empty result shows settingsNoMatch");
+                emit noMatch->linkActivated("actions");
+                QTest::qWait(100);
+                QDialog *actions=nullptr;
+                for(auto *w:QApplication::topLevelWidgets())
+                    if(w->objectName()=="actionSearch" && w->isVisible()) actions=qobject_cast<QDialog *>(w);
+                auto actionFilter=actions?actions->findChild<QLineEdit *>("actionSearchFilter"):nullptr;
+                check(actionFilter && actionFilter->text()=="zzzqqq","the no-match link opens action search with the same text");
+                if(actions) actions->close();
+                searchEdit->clear();
+                const int modifiedBefore=[&] { searchEdit->setText("@modified");return int(settings->visibleKeys().size()); }();
+                store->setValue("ide/minimap",!store->value("ide/minimap").toBool());
+                store->setValue("ide/math","edit");
+                searchEdit->setText("@modified");
+                const auto modifiedKeys=settings->visibleKeys();
+                log<<"modified before "<<modifiedBefore<<": "<<modifiedKeys.join(",")<<'\n';
+                check(modifiedBefore==0 && modifiedKeys.size()==2 && modifiedKeys.contains("ide/minimap") && modifiedKeys.contains("ide/math"),
+                      QString("@modified after two changes lists exactly two rows (%1)").arg(modifiedKeys.size()));
+                searchEdit->setText("@modified math");
+                check(settings->visibleKeys()==QStringList{"ide/math"},"@modified combines with words");
+                store->reset("ide/minimap");store->reset("ide/math");
+                searchEdit->setText("dark");
+                QTest::keyClick(searchEdit,Qt::Key_Escape);
+                check(searchEdit->text().isEmpty() && window->isVisible(),"Esc clears the search");
+                int shownCategories=0;
+                for(int i=0;i<categoryList->count();++i) if(!categoryList->item(i)->isHidden()) ++shownCategories;
+                check(shownCategories==categoryList->count() && settings->selectedKey().isEmpty(),"a cleared search shows every category");
+                QTest::keyClick(searchEdit,Qt::Key_Escape);
+                check(!window->isVisible(),"a second Esc closes the window");
+            }
         }
         window->close();
     }

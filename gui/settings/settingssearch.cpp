@@ -1,6 +1,7 @@
 // gui/settings/settingssearch.cpp: D-275 settings search (plan Task 7).
 #include "settings/settingssearch.h"
 #include "settings/settingsstore.h"
+#include <QColor>
 #include <QRegularExpression>
 #include <algorithm>
 
@@ -119,6 +120,29 @@ QList<Match> search(const QString &query,const SettingsStore &store,const QJsonO
         if(all) out<<match;
     }
     std::stable_sort(out.begin(),out.end(),[](const Match &a,const Match &b) { return a.score>b.score; });
+    return out;
+}
+
+} // namespace Settings
+
+namespace Settings {
+
+QString highlightHtml(const QString &text,QList<QPair<int,int>> spans,const QColor &background,const QColor &foreground)
+{
+    std::sort(spans.begin(),spans.end());
+    QString out;
+    int at=0;
+    for(const auto &span : std::as_const(spans)) {
+        int start=qMax(span.first,at),end=qMin(int(text.size()),span.first+span.second);
+        if(end<=start) continue;
+        // A span that overlaps the previous one starts where that one ended.
+        out+=text.mid(at,start-at).toHtmlEscaped();
+        out+=QString("<span style=\"background-color:%1;color:%2\">").arg(background.name(),foreground.name());
+        out+=text.mid(start,end-start).toHtmlEscaped();
+        out+="</span>";
+        at=end;
+    }
+    out+=text.mid(at).toHtmlEscaped();
     return out;
 }
 

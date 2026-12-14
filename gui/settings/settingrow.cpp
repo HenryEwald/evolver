@@ -1,6 +1,7 @@
 // gui/settings/settingrow.cpp: D-275 Task 15, one setting as a row.
 #include "settings/settingrow.h"
 #include "settings/settingsstore.h"
+#include "settings/settingssearch.h"
 #include "theme.h"
 
 #include <QCheckBox>
@@ -11,6 +12,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPainter>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -69,8 +71,9 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     auto text=new QVBoxLayout;
     text->setSpacing(3);
     auto head=new QHBoxLayout;
-    auto title=new QLabel("<b>"+spec.title.toHtmlEscaped()+"</b>");
+    title=new QLabel;
     title->setObjectName("settingTitle");
+    title->setTextFormat(Qt::RichText);
     head->addWidget(title);
     head->addStretch();
     scopeMark=new QLabel;
@@ -82,9 +85,9 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     head->addWidget(badge);
     text->addLayout(head);
     if(!spec.summary.isEmpty()) {
-        auto summary=new QLabel(spec.summary);
+        summary=new QLabel;
         summary->setObjectName("settingSummary");
-        summary->setTextFormat(Qt::PlainText);
+        summary->setTextFormat(Qt::RichText);
         summary->setWordWrap(true);
         summary->setForegroundRole(QPalette::PlaceholderText);
         text->addWidget(summary);
@@ -347,10 +350,48 @@ void SettingRow::recolour()
     bar->setPalette(p);
     if(!setting.icon.isEmpty()) icon->setPixmap(Theme::icon(setting.icon).pixmap(iconSize,iconSize));
     scopeMark->setPixmap(Theme::icon(Settings::scopeIcon(setting.scope)).pixmap(badgeSize,badgeSize));
+    renderText();
 }
 
 void SettingRow::changeEvent(QEvent *event)
 {
     QFrame::changeEvent(event);
     if(event->type()==QEvent::PaletteChange || event->type()==QEvent::StyleChange) recolour();
+}
+
+void SettingRow::setHighlight(const QList<QPair<int,int>> &titleSpans,const QList<QPair<int,int>> &summarySpans)
+{
+    if(titleSpans==titleMarks && summarySpans==summaryMarks) return;
+    titleMarks=titleSpans;
+    summaryMarks=summarySpans;
+    renderText();
+}
+
+// Matched words use the panel selection pair (selectedFill and the text
+// colour readable on it), the same pair a selected list row uses.
+void SettingRow::renderText()
+{
+    const auto fill=Theme::selectedFill(Theme::current());
+    const auto ink=Theme::readableOn(fill);
+    if(title) title->setText("<b>"+highlightHtml(setting.title,titleMarks,fill,ink)+"</b>");
+    if(summary) summary->setText(highlightHtml(setting.summary,summaryMarks,fill,ink));
+}
+
+void SettingRow::setSelected(bool on)
+{
+    if(on==selected) return;
+    selected=on;
+    setProperty("settingSelected",on);
+    update();
+}
+
+void SettingRow::paintEvent(QPaintEvent *event)
+{
+    QFrame::paintEvent(event);
+    if(!selected) return;
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(Theme::tokens(Theme::current()).accent,2));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),4,4);
 }

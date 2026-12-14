@@ -10,6 +10,8 @@
 // run the handler the owner gives. Action rows are one button.
 #include "settings/settingspec.h"
 #include <QFrame>
+#include <QList>
+#include <QPair>
 #include <functional>
 
 class QLabel;
@@ -39,8 +41,17 @@ public:
 
     static QString objectSuffix(const QString &key);   // key with / and . as _
 
+    // Search (Task 16): matched spans of the title and summary, drawn with
+    // the selection colours; empty lists show plain text.
+    void setHighlight(const QList<QPair<int,int>> &titleSpans,const QList<QPair<int,int>> &summarySpans);
+    QList<QPair<int,int>> titleHighlight() const { return titleMarks; }
+    // The keyboard selection of the search: an accent outline.
+    void setSelected(bool on);
+    bool isSelected() const { return selected; }
+
 protected:
     void changeEvent(QEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
 
 private:
     void buildControl(class QHBoxLayout *line);
@@ -49,16 +60,19 @@ private:
     void updateModified();
     void updateNote();
     void recolour();
+    void renderText();
 
     Settings::Spec setting;
     SettingsStore *store;
     EngineNote engineNote;
     std::function<void()> runAction;
     QFrame *bar=nullptr;
-    QLabel *icon=nullptr,*scopeMark=nullptr,*noteLabel=nullptr,*secretState=nullptr;
+    QLabel *icon=nullptr,*scopeMark=nullptr,*noteLabel=nullptr,*secretState=nullptr,*title=nullptr,*summary=nullptr;
     QWidget *editor=nullptr,*preview=nullptr;
     QPushButton *actionButton=nullptr;
     QToolButton *resetButton=nullptr;
     QString availabilityNote,resultNote;
     bool showing=false;     // true while showValue() writes the control
+    bool selected=false;
+    QList<QPair<int,int>> titleMarks,summaryMarks;
 };

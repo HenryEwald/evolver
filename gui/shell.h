@@ -575,6 +575,7 @@ public:
                    const QString &origin);
     ActionForm *openActionForm(const QString &id);
     void openActionSearch();
+    void openActionSearchFor(const QString &text);   // D-275 Task 16: prefilled from the Settings window
     // The engine's last published values, and whether anything was published:
     // capability filtering is a property of what the engine actually said.
     QJsonObject publishedValues() const;

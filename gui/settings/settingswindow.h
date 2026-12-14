@@ -48,12 +48,23 @@ public:
     void undoReset();
     static constexpr int resetUndoDelay=10000;    // ms the Undo bar stays after Reset page
 
+    // Search (Task 16). The link under "No settings match" runs this with the
+    // search words (filter tokens removed).
+    void setActionSearch(std::function<void(const QString &)> fn) { actionSearch=std::move(fn); }
+    QString selectedKey() const { return selectedRow; }
+    // Visible rows in page order, across categories.
+    QStringList visibleKeys() const { return visibleOrder; }
+
 protected:
     void hideEvent(QHideEvent *event) override;
+    bool eventFilter(QObject *watched,QEvent *event) override;
 
 private:
     void build();
-    void applyFilter();
+    void applyFilter(bool reselect=false);
+    void selectRow(const QString &key);
+    void moveSelection(int step);
+    QString searchWords() const;
     QString storageText() const;
 
     SettingsStore *store;
@@ -68,6 +79,10 @@ private:
     QLabel *undoText=nullptr;
     QTimer *undoTimer=nullptr;
     QLabel *storage=nullptr;
+    QLabel *noMatch=nullptr;
+    std::function<void(const QString &)> actionSearch;
+    QString selectedRow;
+    QStringList visibleOrder;
     QHash<QString,int> pageIndex;       // category id -> page in `pages`
     QHash<QString,SettingRow *> rows;   // key -> row widget
     QString resetLabel;                 // history label of the last Reset page group

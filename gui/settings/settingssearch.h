@@ -23,3 +23,13 @@ struct Match {
 QList<Match> search(const QString &query,const SettingsStore &store,const QJsonObject &engineState);
 
 } // namespace Settings
+
+class QColor;
+
+namespace Settings {
+
+// Rich text for a QLabel: `text` escaped with toHtmlEscaped, each span
+// (merged where they overlap) wrapped in a span with the given colours.
+QString highlightHtml(const QString &text,QList<QPair<int,int>> spans,const QColor &background,const QColor &foreground);
+
+} // namespace Settings

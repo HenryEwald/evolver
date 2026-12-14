@@ -2,12 +2,16 @@
 #include "settings/settingswindow.h"
 #include "settings/settingsstore.h"
 #include "settings/settingspec.h"
+#include "settings/settingssearch.h"
 #include "appsettings.h"
 #include "theme.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHideEvent>
+#include <QJsonObject>
+#include <QKeyEvent>
+#include <QSet>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -74,8 +78,10 @@ void SettingsWindow::build()
     restartChip=chip("settingsRestartChip","0","refresh-cw","Changes waiting for an engine restart");
     restartChip->setCheckable(false);
     restartChip->hide();
-    connect(modifiedChip,&QToolButton::toggled,this,[this] { applyFilter(); });
-    connect(engineChip,&QToolButton::toggled,this,[this] { applyFilter(); });
+    connect(modifiedChip,&QToolButton::toggled,this,[this] { applyFilter(true); });
+    connect(engineChip,&QToolButton::toggled,this,[this] { applyFilter(true); });
+    connect(search,&QLineEdit::textChanged,this,[this] { applyFilter(true); });
+    search->installEventFilter(this);
     root->addLayout(top);
 
     auto body=new QHBoxLayout;
@@ -141,6 +147,14 @@ void SettingsWindow::build()
     pageBar->addWidget(resetPageButton);
     right->addLayout(pageBar);
     right->addWidget(pages,1);
+    noMatch=new QLabel("No settings match. <a href=\"actions\">Search actions instead ›</a>");
+    noMatch->setObjectName("settingsNoMatch");
+    noMatch->setTextFormat(Qt::RichText);
+    noMatch->setAlignment(Qt::AlignHCenter|Qt::AlignTop);
+    noMatch->setContentsMargins(0,24,0,0);
+    connect(noMatch,&QLabel::linkActivated,this,[this] { if(actionSearch) actionSearch(searchWords()); });
+    noMatch->hide();
+    right->addWidget(noMatch,1);
     body->addLayout(right,1);
     root->addLayout(body,1);
 
@@ -217,14 +231,106 @@ void SettingsWindow::refresh()
     applyFilter();
 }
 
-void SettingsWindow::applyFilter()
+QString SettingsWindow::searchWords() const
 {
-    const bool modifiedOnly=modifiedChip->isChecked(),engineOnly=engineChip->isChecked();
-    for(auto it=rows.cbegin();it!=rows.cend();++it) {
-        const Spec *spec=Settings::find(it.key());
-        const bool engineRow=spec && (spec->scope==Scope::Engine || spec->scope==Scope::EngineStartup);
-        it.value()->setVisible((!modifiedOnly || (store && store->isModified(it.key()))) && (!engineOnly || engineRow));
+    QStringList words;
+    for(const auto &token : search->text().split(' ',Qt::SkipEmptyParts))
+        if(!token.startsWith('@')) words<<token;
+    return words.join(' ');
+}
+
+// Rows follow the search text and the two chips together. @modified is the
+// store's own test (Engine rows against their load-time values), so it is
+// taken out of the query; @engine, @restart and words go to Settings::search.
+// reselect (typing, a chip) selects the best match; a refresh keeps the
+// selection while its row stays visible.
+void SettingsWindow::applyFilter(bool reselect)
+{
+    bool modifiedOnly=modifiedChip->isChecked();
+    QStringList query;
+    for(const auto &token : search->text().split(' ',Qt::SkipEmptyParts)) {
+        if(token.compare("@modified",Qt::CaseInsensitive)==0) modifiedOnly=true;
+        else query<<token;
     }
+    const bool engineOnly=engineChip->isChecked();
+    const bool active=modifiedOnly || engineOnly || !query.isEmpty();
+    QHash<QString,Match> found;
+    QStringList best;
+    if(store) for(const auto &match : Settings::search(query.join(' '),*store,QJsonObject())) {
+        found.insert(match.spec->key,match);
+        best<<match.spec->key;
+    }
+
+    visibleOrder.clear();
+    QSet<QString> shown;
+    bool engineShown=false;
+    for(const auto &category : categories())
+        for(const auto *spec : inCategory(category.id)) {
+            auto *r=rows.value(spec->key);
+            if(!r) continue;
+            const bool engineRow=spec->scope==Scope::Engine || spec->scope==Scope::EngineStartup;
+            const auto it=found.constFind(spec->key);
+            const bool show=(!store || it!=found.cend()) && (!modifiedOnly || (store && store->isModified(spec->key))) && (!engineOnly || engineRow);
+            r->setVisible(show);
+            if(show && it!=found.cend()) r->setHighlight(it->titleSpans,it->summarySpans);
+            else r->setHighlight({},{});
+            if(!show) continue;
+            visibleOrder<<spec->key;
+            shown.insert(category.id);
+            if(category.engine) engineShown=true;
+        }
+    for(int i=0;i<categoriesList->count();++i) {
+        auto item=categoriesList->item(i);
+        const QString id=item->data(categoryRole).toString();
+        item->setHidden(active && (id.isEmpty()?!engineShown:!shown.contains(id)));
+    }
+    const bool none=active && visibleOrder.isEmpty();
+    noMatch->setVisible(none);
+    pages->setVisible(!none);
+
+    if(!active) {
+        if(reselect) selectRow(QString());
+    } else if(reselect || !visibleOrder.contains(selectedRow)) {
+        QString first;
+        for(const auto &key : std::as_const(best)) if(visibleOrder.contains(key)) { first=key;break; }
+        if(first.isEmpty() && !visibleOrder.isEmpty()) first=visibleOrder.first();
+        selectRow(first);
+    }
+}
+
+void SettingsWindow::selectRow(const QString &key)
+{
+    if(auto *old=rows.value(selectedRow)) old->setSelected(false);
+    selectedRow=key;
+    auto *r=rows.value(key);
+    if(!r) return;
+    r->setSelected(true);
+    selectCategory(r->spec().category);
+    if(auto *scroll=qobject_cast<QScrollArea *>(pages->currentWidget())) scroll->ensureWidgetVisible(r);
+}
+
+void SettingsWindow::moveSelection(int step)
+{
+    if(visibleOrder.isEmpty()) return;
+    int at=visibleOrder.indexOf(selectedRow);
+    at=at<0?(step>0?0:visibleOrder.size()-1):qBound(0,at+step,int(visibleOrder.size())-1);
+    selectRow(visibleOrder.at(at));
+}
+
+// Down/Up move between visible rows, Enter focuses the row's control, Esc
+// clears the search; with the search empty Esc reaches QDialog, which closes.
+bool SettingsWindow::eventFilter(QObject *watched,QEvent *event)
+{
+    if(watched==search && event->type()==QEvent::KeyPress) {
+        const int key=static_cast<QKeyEvent *>(event)->key();
+        if(key==Qt::Key_Down || key==Qt::Key_Up) { moveSelection(key==Qt::Key_Down?1:-1);return true; }
+        if(key==Qt::Key_Return || key==Qt::Key_Enter) {
+            if(auto *r=rows.value(selectedRow)) if(auto *c=r->control()) c->setFocus(Qt::TabFocusReason);
+            return true;
+        }
+        if(key==Qt::Key_Escape && !search->text().isEmpty()) { search->clear();return true; }
+    }
+    return QDialog::eventFilter(watched,event);
 }
 
 QString SettingsWindow::currentCategory() const
