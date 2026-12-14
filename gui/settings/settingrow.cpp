@@ -126,7 +126,7 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     line->addWidget(resetButton);
     text->addLayout(line);
     // Task 20: the preview sits under the control line.
-    preview=new QWidget;
+    preview=new QWidget(this);   // Task 32: parented, so show() below never makes a native top-level window
     preview->setObjectName("settingPreview_"+objectSuffix(spec.key));
     preview->hide();
     if(store)

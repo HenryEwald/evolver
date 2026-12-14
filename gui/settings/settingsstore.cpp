@@ -86,6 +86,7 @@ bool sameEngine(const Spec &spec,const QVariant &a,const QVariant &b)
 
 QVariant SettingsStore::value(const QString &key) const
 {
+    ++reads;
     const auto *spec=find(key);
     if(!spec) return {};
     if(spec->scope==Scope::Engine && engineLast.contains(key)) return engineLast.value(key);

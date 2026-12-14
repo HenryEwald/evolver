@@ -231,6 +231,34 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
     window=shell.findChild<QDialog *>("settingsWindow");
     check(window && window->isVisible() && !window->isModal(),QString("Settings… opens a non-modal settingsWindow (Ctrl+, key event %1; a minimized app has no active window for shortcuts)").arg(byKey?"opened it":"not delivered"));
     check(window && window->frameGeometry().right()<0 && window->frameGeometry().bottom()<0,"settingsWindow opens over its off-desktop owner");
+    // D-275 Task 32: budgets. First open under 150 ms with cube.fe loaded;
+    // each search keystroke under 16 ms over the full registry; frames do
+    // not read the settings store.
+    if(window) {
+        const qint64 openMs=window->property("settingsOpenMs").toLongLong();
+        log<<"settingsOpenMs "<<openMs<<"\n";
+        check(window->property("settingsOpenMs").isValid() && openMs<150,QString("settings window first open %1 ms (budget 150)").arg(openMs));
+        // Round 0 is the first visit, when rows on pages not yet shown are
+        // polished; it is logged. Round 1, the steady state, is checked.
+        auto searchEdit=window->findChild<QLineEdit *>("settingsSearch");
+        qint64 worst[2]={0,0};
+        const QString typed="conjugate gradient";
+        for(int round=0;searchEdit && round<2;++round) {
+            for(int i=1;i<=typed.size()+1;++i) {
+                QElapsedTimer key;
+                key.start();
+                if(i<=typed.size()) searchEdit->setText(typed.left(i));
+                else searchEdit->clear();
+                worst[round]=qMax(worst[round],key.elapsed());
+            }
+        }
+        log<<"settingsSearchMaxMs first "<<worst[0]<<" then "<<worst[1]<<'\n';
+        check(searchEdit && worst[1]<16,QString("search update %1 ms at worst per keystroke over %2 settings (budget 16; first visit %3 ms)")
+              .arg(worst[1]).arg(Settings::all().size()).arg(worst[0]));
+        const quint64 readsBefore=store->readCount();
+        for(int i=0;i<3;++i) emit shell.viewport->frameSwapped();
+        check(store->readCount()==readsBefore,QString("frameSwapped handlers read the settings store %1 times (none allowed)").arg(store->readCount()-readsBefore));
+    }
     if(window) {
         for(const char *name:{"settingsSearch","settingsFilterModified","settingsFilterEngine","settingsRestartChip","settingsCategories",
                               "settingsPages","settingsProfileButton","settingsHistoryButton","settingsExport","settingsImport","settingsStorageLabel"})

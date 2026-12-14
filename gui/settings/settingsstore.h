@@ -25,6 +25,8 @@ public:
     ~SettingsStore() override;
 
     QVariant value(const QString &key) const;      // stored value, or the default
+    // Task 32: value() calls so far; the settings route checks that frames read nothing.
+    quint64 readCount() const { return reads; }
     void setValue(const QString &key,const QVariant &v,const QString &source="you");
     bool isModified(const QString &key) const;
     // Writes and emits changed without a history entry, and only when the
@@ -138,6 +140,7 @@ private:
     QString previewing;                 // the key under hover preview, or empty
     QString actor;                      // Task 30: replaces the source "you" while set
     bool verifying=false;
+    mutable quint64 reads=0;
     QHash<QString,QVariant> memory;     // Window rows, and every row while verifying
     QHash<QString,QByteArray> memoryProfiles;   // user profiles while verifying
     QString memoryActiveProfile;

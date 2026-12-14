@@ -150,7 +150,10 @@ void SettingsWindow::build()
     categoriesList->setAccessibleName("Settings categories");
     categoriesList->setIconSize(QSize(18,18));
     categoriesList->setFixedWidth(230);
-    pages=new QStackedWidget;
+    // Task 32: the page stack, each scroll area and each page get their
+    // parents before their rows, so no populated page is reparented
+    // (each reparent repolishes and recolours every row below it).
+    pages=new QStackedWidget(this);
     pages->setObjectName("settingsPages");
     bool divided=false;
     for(const auto &category : categories()) {
@@ -165,31 +168,31 @@ void SettingsWindow::build()
         item->setData(categoryRole,category.id);
         categoriesList->addItem(item);
 
+        auto scroll=new QScrollArea(pages);
+        scroll->setObjectName("settingsPage_"+category.id);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setFocusPolicy(Qt::NoFocus);   // Task 31: Tab goes to the rows, not the page frame
+        pageIndex.insert(category.id,pages->addWidget(scroll));
         auto page=new QWidget;
+        scroll->setWidget(page);
         auto layout=new QVBoxLayout(page);
         layout->setContentsMargins(12,8,12,12);
         layout->setSpacing(4);
-        auto heading=new QLabel(category.title);
+        auto heading=new QLabel(category.title,page);
         QFont font=heading->font();
         font.setPointSizeF(font.pointSizeF()*1.4);
         font.setBold(true);
         heading->setFont(font);
         layout->addWidget(heading);
         for(const auto *spec : inCategory(category.id)) {
-            auto row=new SettingRow(*spec,store);
+            auto row=new SettingRow(*spec,store,page);
             rows.insert(spec->key,row);
             layout->addWidget(row);
         }
         if(category.id=="automation") layout->addWidget(buildAutomationSummary());
         if(category.id=="startup") layout->addWidget(buildStartupBar());
         layout->addStretch();
-        auto scroll=new QScrollArea;
-        scroll->setObjectName("settingsPage_"+category.id);
-        scroll->setWidgetResizable(true);
-        scroll->setFrameShape(QFrame::NoFrame);
-        scroll->setFocusPolicy(Qt::NoFocus);   // Task 31: Tab goes to the rows, not the page frame
-        scroll->setWidget(page);
-        pageIndex.insert(category.id,pages->addWidget(scroll));
     }
     // Task 17: the engine categories without a model.
     engineEmpty=new QWidget;

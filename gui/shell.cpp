@@ -88,6 +88,7 @@
 #include <QActionGroup>
 #include <QMenu>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QComboBox>
@@ -674,6 +675,8 @@ void Shell::addPageSettingsButtons()
 void Shell::showSettingsWindow(const QString &category)
 {
     if(!settingsWindow) {
+        QElapsedTimer openClock;
+        openClock.start();
         settingsWindow=new SettingsWindow(settingsStore,[this] { return settingsEngineLabel(); },this);
         // D-275 Task 18: Engine startup values wait for a restart; the
         // Automation page summarises the Automation dialog.
@@ -705,6 +708,10 @@ void Shell::showSettingsWindow(const QString &category)
         settingsWindow->setEngineModel(
             [this] { return engine && engine->haveState && engine->stateValues.value("model_present").toBool(); },
             [this] { if(auto *open=findChild<QAction *>("openModelAction")) open->trigger(); });
+        settingsWindow->open(category);
+        // D-275 Task 32: first open, build and show, budget 150 ms.
+        settingsWindow->setProperty("settingsOpenMs",openClock.elapsed());
+        return;
     }
     settingsWindow->open(category);
 }
