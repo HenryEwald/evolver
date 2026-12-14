@@ -95,8 +95,9 @@ QVariant SettingsStore::value(const QString &key) const
     return stored.isValid()?stored:spec->defaultValue;
 }
 
-void SettingsStore::setValue(const QString &key,const QVariant &v,const QString &source)
+void SettingsStore::setValue(const QString &key,const QVariant &v,const QString &named)
 {
+    const QString source=named==QLatin1String("you") && !actor.isEmpty() ? actor : named;
     const auto *spec=find(key);
     if(!spec) return;
     if(spec->scope==Scope::Engine) { sendEngine(*spec,v,source); return; }
@@ -161,8 +162,9 @@ bool SettingsStore::isModified(const QString &key) const
     return withSettings(iniPath,[&](QSettings &s) { return s.contains(key); });
 }
 
-void SettingsStore::reset(const QString &key,const QString &source)
+void SettingsStore::reset(const QString &key,const QString &named)
 {
+    const QString source=named==QLatin1String("you") && !actor.isEmpty() ? actor : named;
     const auto *spec=find(key);
     if(spec && previewing==key && !isModified(key)) endPreview();
     if(!spec || !isModified(key)) return;

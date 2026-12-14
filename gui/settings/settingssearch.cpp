@@ -3,6 +3,7 @@
 #include "settings/settingsstore.h"
 #include <QColor>
 #include <QRegularExpression>
+#include <QUrl>
 #include <algorithm>
 
 namespace Settings {
@@ -144,6 +145,31 @@ QString highlightHtml(const QString &text,QList<QPair<int,int>> spans,const QCol
     }
     out+=text.mid(at).toHtmlEscaped();
     return out;
+}
+
+} // namespace Settings
+
+namespace Settings {
+
+Link parseLink(const QString &text)
+{
+    Link link;
+    const QString scheme="evolver-settings:";
+    if(!text.startsWith(scheme,Qt::CaseInsensitive)) return link;
+    QString target=QUrl::fromPercentEncoding(text.mid(scheme.size()).toUtf8()).trimmed();
+    while(target.startsWith('/')) target.remove(0,1);   // tolerate evolver-settings://key
+    if(target.startsWith('@')) {
+        const auto id=target.mid(1);
+        for(const auto &c : categories()) if(c.id==id) { link.category=id;break; }
+    } else if(find(target)) {
+        link.key=target;
+    }
+    return link;
+}
+
+Link parseLink(const QUrl &url)
+{
+    return parseLink(url.toString(QUrl::FullyEncoded));
 }
 
 } // namespace Settings

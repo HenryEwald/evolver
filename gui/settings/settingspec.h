@@ -48,5 +48,9 @@ QList<const Spec *> inCategory(const QString &category);
 QList<const Spec *> onPage(const QString &page);
 QString scopeBadge(Scope);      // "All windows", "This window", "Engine · this model", "Restart engine"
 QString scopeIcon(Scope);       // "monitor", "app-window", "cpu", "power"
+QString scopeId(Scope);         // Task 30: "application", "window", "engine", "engine_startup"
+// Task 30: whether the agent may change the row through the UI drive.
+// Automation, Secret and Action rows never are.
+bool agentWritable(const Spec &);
 
 } // namespace Settings

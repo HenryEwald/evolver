@@ -106,4 +106,11 @@ UNIT_SUITE(settingsRegistry)
         for(const auto &choice : s.choices) if(!choice.icon.isEmpty()) icons.insert(choice.icon);
     }
     for(const auto &name : icons) u.check(!name.isEmpty() && !Theme::icon(name).isNull(),"settings icon renders: "+name);
+
+    // Task 30: Automation, Secret and Action rows are never agent-writable.
+    u.check(find("theme") && agentWritable(*find("theme")),"theme is open to the agent");
+    for(const auto &s : all())
+        if(s.category=="automation" || s.type==Type::Secret || s.type==Type::Action)
+            u.check(!agentWritable(s),"not agent-writable: "+s.key);
+    u.check(scopeId(Scope::EngineStartup)=="engine_startup" && scopeId(Scope::Application)=="application","scope ids");
 }

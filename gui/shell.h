@@ -501,6 +501,9 @@ public:
     // D-275 Task 14: created on first use, hidden (not deleted) on close.
     class SettingsWindow *settingsWindow=nullptr;
     void showSettingsWindow(const QString &category=QString());
+    // D-275 Task 30: evolver-settings:<key> or :@<category> opens the window
+    // at that row. True when the link used that scheme (handled or refused).
+    bool openSettingsLink(const QString &url);
     // D-275 Task 29: restartPendingChip counts Engine startup changes that wait for a restart.
     void refreshRestartPending();
     // D-275 Task 23: the page popover of a dock's gear (DockTitle::settingsOpener).

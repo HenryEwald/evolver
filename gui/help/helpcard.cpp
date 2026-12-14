@@ -15,6 +15,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScrollArea>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -125,11 +126,25 @@ HelpCard::HelpCard(QWidget *window) : QFrame(window)
 QString HelpCard::richText(const QString &plain)
 {
     // The catalog marks commands and keywords with backticks, as Markdown.
+    // D-275 Task 30: [label](evolver-settings:key) is a link; other text
+    // that looks like one stays literal.
+    static const QRegularExpression link(R"(\[([^\]\[`]+)\]\((evolver-settings:[^)\s]+)\))");
     const QStringList parts = plain.split('`');
     QString out;
     for (int i = 0; i < parts.size(); ++i) {
-        const QString text = parts[i].toHtmlEscaped();
-        out += (i % 2 && i + 1 < parts.size()) ? "<code>" + text + "</code>" : (i % 2 ? "`" + text : text);
+        if (i % 2) {
+            const QString text = parts[i].toHtmlEscaped();
+            out += i + 1 < parts.size() ? "<code>" + text + "</code>" : "`" + text;
+            continue;
+        }
+        int at = 0;
+        for (auto it = link.globalMatch(parts[i]); it.hasNext();) {
+            const auto m = it.next();
+            out += parts[i].mid(at, m.capturedStart() - at).toHtmlEscaped();
+            out += "<a href=\"" + m.captured(2).toHtmlEscaped() + "\">" + m.captured(1).toHtmlEscaped() + "</a>";
+            at = m.capturedEnd();
+        }
+        out += parts[i].mid(at).toHtmlEscaped();
     }
     return out;
 }
@@ -149,7 +164,13 @@ void HelpCard::addSection(const QString &heading, const QString &rich, const cha
     text->setObjectName(QString("helpCardText_") + name);
     text->setWordWrap(true);
     text->setTextFormat(Qt::RichText);
-    text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    // Only cards with a link take link focus, so Tab order stays as before elsewhere.
+    text->setTextInteractionFlags(rich.contains("<a href=") ? Qt::TextBrowserInteraction : Qt::TextSelectableByMouse);
+    text->setOpenExternalLinks(false);
+    connect(text, &QLabel::linkActivated, this, [this](const QString &url) {
+        if (openUrl) openUrl(url);
+        else if (!url.startsWith("evolver-settings:")) QDesktopServices::openUrl(QUrl(url));
+    });
     layout->addWidget(h);
     layout->addWidget(text);
     bodyLayout_->addWidget(section);

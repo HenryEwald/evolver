@@ -323,3 +323,23 @@ QString scopeIcon(Scope scope)
 }
 
 } // namespace Settings
+
+namespace Settings {
+
+QString scopeId(Scope scope)
+{
+    switch(scope) {
+    case Scope::Application: return QStringLiteral("application");
+    case Scope::Window: return QStringLiteral("window");
+    case Scope::Engine: return QStringLiteral("engine");
+    case Scope::EngineStartup: return QStringLiteral("engine_startup");
+    }
+    return QString();
+}
+
+bool agentWritable(const Spec &spec)
+{
+    return spec.category!=QLatin1String("automation") && spec.type!=Type::Secret && spec.type!=Type::Action;
+}
+
+} // namespace Settings

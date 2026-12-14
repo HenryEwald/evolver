@@ -2464,7 +2464,7 @@ removable context chips (workspace, selection, Editor file and lines, lesson,
 asked-about control); the agent takes them with `chat_wait` and answers with
 `chat_reply`, whose parts stream into one markdown bubble. `evolver-target:`
 links ring the control in the agent overlay and `evolver-line:FILE:LINE` opens
-the Editor. Each chat is a JSON-lines transcript in
+the Editor; `evolver-settings:KEY` (or `:@CATEGORY`) opens Settings at that row (D-275). Each chat is a JSON-lines transcript in
 `<automation data>/chat/`; End chat starts a new one. `--verify-agent-overlay`
 checks the tab. Ask agent on a lesson's coach card or Lesson panel opens Chat with lesson and
 step chips; `tutorial_state` reads the step (quiz options without answers, the

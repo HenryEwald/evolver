@@ -201,4 +201,17 @@ UNIT_SUITE(settingsStore)
                 && h.value("display/significantDigits").toString()=="6" && h.history().last().changes.size()==2,
                 "revert of a group restores every value as one entry");
     }
+
+    // Task 30: while the agent drives the UI, "you" changes record source agent.
+    {
+        QTemporaryDir actorDir;
+        SettingsStore a(nullptr,actorDir.filePath("actor.ini"));
+        a.setActor("agent");
+        a.setValue("theme","dark");
+        a.setValue("display/significantDigits","6","page");
+        a.setActor(QString());
+        a.setValue("theme","light");
+        u.check(a.history().size()==3 && a.history().at(0).source=="agent" && a.history().at(1).source=="page"
+                && a.history().at(2).source=="you","an actor replaces only the source \"you\", and only while set");
+    }
 }

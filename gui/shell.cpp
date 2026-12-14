@@ -49,6 +49,8 @@
 #include "settings/settingswindow.h"
 #include "settings/pagepopover.h"
 #include "settings/profilemenu.h"
+#include "settings/settingssearch.h"
+#include <QDesktopServices>
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -705,6 +707,20 @@ void Shell::showSettingsWindow(const QString &category)
             [this] { if(auto *open=findChild<QAction *>("openModelAction")) open->trigger(); });
     }
     settingsWindow->open(category);
+}
+
+bool Shell::openSettingsLink(const QString &url)
+{
+    if(!url.startsWith("evolver-settings:",Qt::CaseInsensitive)) return false;
+    const auto link=Settings::parseLink(url);
+    if(!link.valid()) {
+        // The scheme is ours alone: an unknown target never reaches the desktop.
+        statusBar()->showMessage("No setting matches "+url,4000);
+        return true;
+    }
+    showSettingsWindow(link.category);
+    if(!link.key.isEmpty()) settingsWindow->showRow(link.key);
+    return true;
 }
 
 void Shell::applySetting(const QString &key)
@@ -1634,6 +1650,8 @@ void Shell::attachEngine(Engine *controller)
         // D-275 Task 24: a bound control's menu adds Show in Settings and Reset.
         controlHelp->extends=[this](QWidget *w) { return !settingKeyOf(w).isEmpty(); };
         controlHelp->addItems=[this](QMenu *menu,QWidget *w) { addSettingMenuItems(menu,settingKeyOf(w)); };
+        // D-275 Task 30: card links and the manual button; evolver-settings: stays in the app.
+        controlHelp->openUrl=[this](const QString &url) { return openSettingsLink(url) || QDesktopServices::openUrl(QUrl(url)); };
         qApp->installEventFilter(controlHelp);
         Assist::AgentOverlay::Host overlayHost;
         overlayHost.window=this;

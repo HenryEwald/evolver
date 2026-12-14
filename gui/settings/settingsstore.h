@@ -32,6 +32,10 @@ public:
     // viewport's presentation after a project load).
     bool sync(const QString &key,const QVariant &v);
     void reset(const QString &key,const QString &source="you");
+    // Task 30: while an actor is set (the agent driving the UI), a change
+    // named "you" is recorded with the actor as its source instead.
+    void setActor(const QString &name) { actor=name; }
+    QString currentActor() const { return actor; }
     void setVerification(bool on);                 // defaults only; writes kept in memory
     bool verification() const { return verifying; }
     // Hover preview (plan Task 22): apply a candidate value without writing
@@ -132,6 +136,7 @@ private:
 
     QString iniPath;
     QString previewing;                 // the key under hover preview, or empty
+    QString actor;                      // Task 30: replaces the source "you" while set
     bool verifying=false;
     QHash<QString,QVariant> memory;     // Window rows, and every row while verifying
     QHash<QString,QByteArray> memoryProfiles;   // user profiles while verifying

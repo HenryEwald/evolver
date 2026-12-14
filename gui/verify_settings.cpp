@@ -15,6 +15,7 @@
 #include "settings/settingswindow.h"
 #include "settings/previews.h"
 #include "settings/settingrow.h"
+#include "help/helpcard.h"
 #include "motion.h"
 #include "presentation.h"
 #include "startup.h"
@@ -891,6 +892,19 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             }
             if(menu) emit menu->aboutToShow();
             check(copy && !copy->isEnabled(),"with no changes the export actions are disabled");
+        }
+        // Task 30: evolver-settings: links from help, tutorials and chat open the row.
+        {
+            check(shell.openSettingsLink("evolver-settings:display/significantDigits") && shell.settingsWindow
+                  && shell.settingsWindow->isVisible() && shell.settingsWindow->selectedKey()=="display/significantDigits"
+                  && shell.settingsWindow->currentCategory()=="numbers","evolver-settings:display/significantDigits opens Numbers at that row");
+            check(shell.openSettingsLink("evolver-settings:@appearance") && shell.settingsWindow->currentCategory()=="appearance",
+                  "evolver-settings:@appearance opens the Appearance category");
+            check(shell.openSettingsLink("evolver-settings:no/such") && shell.settingsWindow->currentCategory()=="appearance"
+                  && !shell.openSettingsLink("https://example.com"),"an unknown target is refused in the app; other schemes pass through");
+            const auto rich=Help::HelpCard::richText("Set [digits](evolver-settings:display/significantDigits) and `g 5`");
+            check(rich.contains("<a href=\"evolver-settings:display/significantDigits\">digits</a>") && rich.contains("<code>g 5</code>"),
+                  "help card text makes evolver-settings links: "+rich);
         }
         shell.buildDesignWorkspace();
         check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),

@@ -20,6 +20,8 @@ finish with `final: true`. Links:
 
 - `[label](evolver-target:ID)` highlights a control when the user clicks it.
 - `[label](evolver-line:FILE:LINE)` opens the Editor at that line.
+- `[label](evolver-settings:KEY)` opens the Settings window at that row, and
+  `[label](evolver-settings:@CATEGORY)` at that category.
 
 ## Seeing and pointing
 

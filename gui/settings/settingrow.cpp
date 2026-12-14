@@ -499,3 +499,15 @@ bool SettingRow::eventFilter(QObject *watched,QEvent *event)
         }
     return QFrame::eventFilter(watched,event);
 }
+
+QString SettingRow::secretText() const
+{
+    return secretState ? secretState->text() : QString();
+}
+
+SettingRow *SettingRow::owning(QObject *object)
+{
+    for(auto *o=object; o; o=o->parent())
+        if(auto *row=dynamic_cast<SettingRow *>(o)) return row;
+    return nullptr;
+}

@@ -3,6 +3,9 @@
 #include <QUrl>
 #include <QStringList>
 #include <QRect>
+#include <QJsonObject>
+#include <QVariant>
+#include "settings/settingspec.h"
 
 class QAction;
 class QWidget;
@@ -46,5 +49,9 @@ QObjectList topLevelObjects();
 QList<QWidget *> visibleWidgets();
 QRect actionRect(QWidget *,QAction *);
 QString menuPath(const QString &,QWidget *,QAction *);
+
+// D-275 Task 30: the "setting" object of an inventory row whose control sits
+// in a Settings row. A secret reports only its state text ("Set", "Not set").
+QJsonObject settingInventory(const Settings::Spec &spec,const QVariant &value,const QString &secretState=QString());
 
 }

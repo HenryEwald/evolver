@@ -133,6 +133,9 @@ void Player::buildCard()
         if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) togglePause();
     };
     card_->onMap = [this] { toggleMap(); };
+    card_->onLink = [this](const QString &url) {
+        if (auto open = openUrl) open(url);
+    };
     card_->onAskAgent = [this] {
         if (auto ask = askAgent) ask();
     };

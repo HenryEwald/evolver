@@ -73,3 +73,16 @@ UiTarget resolveUiPath(const QString &path)
 }
 
 }
+
+namespace Assist {
+
+QJsonObject settingInventory(const Settings::Spec &spec,const QVariant &value,const QString &secretState)
+{
+    QJsonObject out{{"key",spec.key},{"title",spec.title},{"scope",Settings::scopeId(spec.scope)},
+                    {"agent_writable",Settings::agentWritable(spec)}};
+    if(spec.type==Settings::Type::Secret) out["value"]=secretState.isEmpty() ? QString("•••") : secretState;
+    else if(spec.type!=Settings::Type::Action) out["value"]=QJsonValue::fromVariant(value);
+    return out;
+}
+
+}

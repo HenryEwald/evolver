@@ -4,6 +4,7 @@
 #include "settings/settingsstore.h"
 #include "theme.h"
 #include <QColor>
+#include <QUrl>
 #include <QTemporaryDir>
 
 using namespace Settings;
@@ -72,4 +73,13 @@ UNIT_SUITE(settingsSearch)
         const auto &t=Theme::tokens(scheme);
         u.check(Theme::contrast(t.text,t.raised)>=4.5,"command chip text reaches 4.5:1 on raised");
     }
+
+    // Task 30: deep links name a registry key or a category, nothing else.
+    u.check(parseLink(QUrl("evolver-settings:theme")).key=="theme","evolver-settings:theme names the theme row");
+    u.check(parseLink(QUrl("evolver-settings:display/significantDigits")).key=="display/significantDigits","keys with a slash parse");
+    const auto cat=parseLink(QString("evolver-settings:@numbers"));
+    u.check(cat.category=="numbers" && cat.key.isEmpty(),"@numbers names the Numbers category");
+    u.check(!parseLink(QString("evolver-settings:nonsense")).valid() && !parseLink(QString("evolver-settings:@nope")).valid()
+            && !parseLink(QString("https://example.com/theme")).valid() && !parseLink(QString("evolver-settings:")).valid(),
+            "unknown keys, unknown categories and other schemes are refused");
 }

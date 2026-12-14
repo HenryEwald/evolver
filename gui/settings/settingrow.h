@@ -42,6 +42,11 @@ public:
     // Reads the value, the modified state and the engine availability again.
     void refresh();
     QString note() const;
+    // Task 30: the agent inventory reads these; a secret gives only its state text.
+    QVariant currentValue() const { return controlValue(); }
+    QString secretText() const;
+    // The row that holds `object`, or nullptr.
+    static SettingRow *owning(QObject *object);
     // Secret and Action rows have no reset: a secret is cleared from its own
     // dialog (which also updates the running AI help), an action has no value.
     bool resettable() const;

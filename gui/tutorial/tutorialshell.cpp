@@ -154,6 +154,10 @@ void Shell::buildTutorials(QMenu *help)
     tutorial = new Tutorial::Player(host, this);
     // D-258 Task 17: Ask agent opens the Agent dock's Chat tab for the step.
     tutorial->askAgent = [this] { Assist::askAgentAboutLesson(*this); };
+    // D-275 Task 30: evolver-settings: links in a step open the Settings window.
+    tutorial->openUrl = [this, browse = tutorial->openUrl](const QString &url) {
+        return openSettingsLink(url) || (browse && browse(url));
+    };
     // D-251: the coach card is the default presentation; Window > Tutorial
     // panel shows the lesson in the dock instead (for authors, screen-reader
     // users and anyone who prefers it). It sits with the other panel toggles.

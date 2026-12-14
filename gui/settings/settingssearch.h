@@ -33,3 +33,19 @@ namespace Settings {
 QString highlightHtml(const QString &text,QList<QPair<int,int>> spans,const QColor &background,const QColor &foreground);
 
 } // namespace Settings
+
+class QUrl;
+
+namespace Settings {
+
+// Task 30: an `evolver-settings:<key>` or `evolver-settings:@<category>`
+// link. Valid only when the key or category is in the registry; the
+// scheme is never registered with the operating system.
+struct Link {
+    QString key,category;       // exactly one is set when valid
+    bool valid() const { return !key.isEmpty() || !category.isEmpty(); }
+};
+Link parseLink(const QUrl &url);
+Link parseLink(const QString &text);
+
+} // namespace Settings
