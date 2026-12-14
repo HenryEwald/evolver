@@ -496,6 +496,10 @@ public:
     // D-275 Task 9: the one reader and writer of registry settings, and the
     // side effects of each key when it changes (theme, digits, motion).
     SettingsStore *settingsStore=nullptr;
+    // D-275 Task 14: created on first use, hidden (not deleted) on close.
+    class SettingsWindow *settingsWindow=nullptr;
+    void showSettingsWindow(const QString &category=QString());
+    QString settingsEngineLabel() const;
     void applySetting(const QString &key);
 
     // ---- phase 10: first complete workflow -------------------------------

@@ -11,6 +11,9 @@
 #include "numberdisplay.h"
 #include "settings/settingsstore.h"
 #include "settings/enginesettings.h"
+#include "settings/settingswindow.h"
+#include <QListWidget>
+#include <QStackedWidget>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QApplication>
@@ -190,6 +193,60 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         check(wait([&] { return !store->isModified(cg) && engine.ready && !engine.busy() && published()==base; },15000),
               "reset sends the baseline and the published value returns: "+store->lastNote());
         check(store->history().last().source=="reset","the reset is in history with source reset");
+    }
+    // D-275 Task 14: Ctrl+, opens the Settings window, which has one page per
+    // category and one row per registry setting.
+    auto settingsAction=act("settingsWindowAction");
+    check(settingsAction && settingsAction->isEnabled() && settingsAction->shortcut()==QKeySequence(Qt::CTRL|Qt::Key_Comma),
+          "Settings… is enabled with Ctrl+,");
+    shell.activateWindow();
+    QTest::qWait(100);
+    QTest::keyClick(shell.windowHandle(),Qt::Key_Comma,Qt::ControlModifier);
+    auto window=shell.findChild<QDialog *>("settingsWindow");
+    bool byKey=wait([&] { window=shell.findChild<QDialog *>("settingsWindow");return window && window->isVisible(); },2000);
+    log<<"opened by key "<<byKey<<'\n';
+    if(!byKey && settingsAction) settingsAction->trigger();
+    window=shell.findChild<QDialog *>("settingsWindow");
+    check(window && window->isVisible() && !window->isModal(),QString("Settings… opens a non-modal settingsWindow (Ctrl+, key event %1; a minimized app has no active window for shortcuts)").arg(byKey?"opened it":"not delivered"));
+    check(window && window->frameGeometry().right()<0 && window->frameGeometry().bottom()<0,"settingsWindow opens over its off-desktop owner");
+    if(window) {
+        for(const char *name:{"settingsSearch","settingsFilterModified","settingsFilterEngine","settingsRestartChip","settingsCategories",
+                              "settingsPages","settingsProfileButton","settingsHistoryButton","settingsExport","settingsImport","settingsStorageLabel"})
+            check(window->findChild<QWidget *>(name),QString("settingsWindow has %1").arg(name));
+        auto list=window->findChild<QListWidget *>("settingsCategories");
+        bool pagesOk=true,dividerOk=false;
+        for(const auto &category:Settings::categories())
+            pagesOk&=window->findChild<QWidget *>("settingsPage_"+category.id)!=nullptr;
+        if(list)
+            for(int i=0;i<list->count();++i)
+                if(list->item(i)->text().contains("Engine · cube.fe")) dividerOk=true;
+        check(pagesOk,"every category has a page");
+        check(dividerOk,"engine divider names the model file");
+        int missing=0;
+        for(const auto &spec:Settings::all()) {
+            bool found=false;
+            for(auto *w:window->findChildren<QWidget *>())
+                if(w->property("settingKey").toString()==spec.key) { found=true;break; }
+            if(!found) { ++missing;log<<"no row for "<<spec.key<<'\n'; }
+        }
+        check(missing==0,QString("every registry row has a widget with its settingKey (%1 rows)").arg(Settings::all().size()));
+        auto settings=shell.settingsWindow;
+        if(settings) settings->selectCategory("solver");
+        auto pagesWidget=window->findChild<QStackedWidget *>("settingsPages");
+        check(pagesWidget && pagesWidget->currentWidget() && pagesWidget->currentWidget()->objectName()=="settingsPage_solver",
+              "selecting Solver shows its page");
+        for(const auto &[scheme,suffix]:{std::pair{Theme::Scheme::Light,QString("light")},std::pair{Theme::Scheme::Dark,QString("dark")}}) {
+            apply(scheme);
+            QTest::qWait(200);
+            check(Verify::captureWindow(window,out,"settings-window-"+suffix),"capture Settings window "+suffix);
+        }
+        const QRect geometry=window->geometry();
+        window->close();
+        QTest::qWait(100);
+        if(settingsAction) settingsAction->trigger();
+        check(window->isVisible() && window->geometry()==geometry && settings && settings->currentCategory()=="solver",
+              "reopening keeps geometry and last category");
+        window->close();
     }
     apply(std::nullopt);
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';

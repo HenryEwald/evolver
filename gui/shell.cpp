@@ -45,6 +45,7 @@
 #include "settings/settingbinding.h"
 #include "settings/viewportsettings.h"
 #include "settings/enginesettings.h"
+#include "settings/settingswindow.h"
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -574,6 +575,23 @@ Shell::~Shell()
 
 // D-275 Task 9: the side effects of a registry key, run once per change
 // whoever made it (a menu, the Settings window, a profile, undo).
+QString Shell::settingsEngineLabel() const
+{
+    if(!engine || !engine->haveState || !engine->stateValues.value("model_present").toBool())
+        return "Engine · no model";
+    // The state publishes no datafile name: only a path this window loaded
+    // names its own generation (see treeDatafile).
+    if(!treeDatafile.isEmpty() && treeDatafileGeneration==engine->stateGeneration)
+        return "Engine · "+QFileInfo(treeDatafile).fileName();
+    return "Engine · model";
+}
+
+void Shell::showSettingsWindow(const QString &category)
+{
+    if(!settingsWindow) settingsWindow=new SettingsWindow(settingsStore,[this] { return settingsEngineLabel(); },this);
+    settingsWindow->open(category);
+}
+
 void Shell::applySetting(const QString &key)
 {
     const QVariant value=settingsStore->value(key);
@@ -1280,6 +1298,7 @@ void Shell::attachEngine(Engine *controller)
         sampleSolverHistory();
         // D-275 Task 13: Engine row baseline at load, and their history.
         if(engine->haveState) settingsStore->observeEngineState(engine->stateValues,engine->session+"/"+QString::number(engine->stateGeneration));
+        if(settingsWindow) settingsWindow->refresh();
         renderSolver();
         // 21b: generation and topology checks first, so a binding page is
         // asked only for the model the Apply loaded.
@@ -1503,13 +1522,13 @@ void Shell::attachEngine(Engine *controller)
         preferences->setObjectName("preferencesMenu");
         // D-275 Task 9: each submenu binds its action group to a registry key;
         // Shell::applySetting runs the side effects when the store changes.
-        // Task 14 builds the Settings window; until then the action is inert.
-        auto settingsWindow=preferences->addAction("Settings…");
-        settingsWindow->setObjectName("settingsWindowAction");
-        settingsWindow->setShortcut(QKeySequence(Qt::CTRL|Qt::Key_Comma));
-        settingsWindow->setShortcutContext(Qt::ApplicationShortcut);
-        settingsWindow->setToolTip("Every setting in one window");
-        settingsWindow->setEnabled(false);
+        // D-275 Task 14: Settings… opens the one Settings window of this Shell.
+        auto settingsAction=preferences->addAction("Settings…");
+        settingsAction->setObjectName("settingsWindowAction");
+        settingsAction->setShortcut(QKeySequence(Qt::CTRL|Qt::Key_Comma));
+        settingsAction->setShortcutContext(Qt::ApplicationShortcut);
+        settingsAction->setToolTip("Every setting in one window");
+        connect(settingsAction,&QAction::triggered,this,[this] { showSettingsWindow(); });
         preferences->addSeparator();
         // Critique F2: the display precision of published numbers.
         auto digitsMenu=preferences->addMenu("Number &display");
