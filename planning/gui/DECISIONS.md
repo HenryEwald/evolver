@@ -6436,3 +6436,59 @@ each restore. FIX-029's cursor check counts synthesized mouse input with a
 low-level hook instead of comparing desktop cursor samples.
 `release-receipt.ps1` freezes the identity of a candidate run. See
 [R checks](validation/architecture-r/checks.txt).
+
+## D-275 - Settings registry, store and Settings window (2026-12-14)
+
+Settings overhaul ([plan](2026-12-13-settings-overhaul-plan.md), branch
+`settings-overhaul`). Settings were spread over menus, three dialogs, two
+panels, the viewport HUD and fifteen source files, each reading
+`QSettings` in its own way, with no list of keys and no defaults table.
+
+**Registry.** One table, `gui/settings/settingsregistry.cpp`, describes
+every setting (`Settings::Spec` in `settingspec.h`): key, scope,
+category, type, default, title, one-sentence summary, keywords, icon,
+preview kind, the pages that also show it and its manual anchor. Engine
+rows name the `ActionSpec` id that changes them. The table is data;
+behaviour lives in the store and the engine adapter. A new setting is a
+registry row first; the `settingsRegistry` unit suite checks unique keys,
+known categories, valid choices and that engine actions resolve.
+
+**Scopes.** Each row has exactly one scope. Application rows live in
+`appSettings()`. Window rows live in memory, with an optional remembered
+default. Engine rows are owned by the engine: the GUI shows the published
+value and never stores it in `QSettings`. Engine startup rows live under
+`startup/` in `appSettings()` and apply at the next engine start; the
+restart queue counts them. Automation rows are read-only summaries; the
+Automation dialog stays their only editor.
+
+**Store and bindings.** `SettingsStore` (one per `Shell`) validates
+writes against the spec, removes a key written at its default, migrates
+legacy keys, keeps the change history (source you, page, profile, agent,
+reset) and emits `changed(key)`. Page controls keep their object names and
+bind through `SettingBinding`, so a page control and its Settings row
+always agree without polling. Every `QSettings` access goes through
+`appSettings()`.
+
+**Engine ownership.** `EngineSettings` prepares the same command the panel
+control sends and sends it through `Shell::dispatch`; nothing calls
+`Engine::submit`. "Modified" for an engine row means different from the
+value published at the first complete state after the model loaded.
+Undo, redo and reset of an engine row send the reverse command. A new
+model generation ends engine history. No protocol field was added.
+
+**Secrets.** `console/geminiKey` is a Secret row. It is never shown
+unmasked, exported, copied into a profile, written to history (both
+values are masked and undo skips it) or sent to the agent; `ui_act`
+refuses Secret, Automation and Action rows.
+
+**Verification rule.** A store created for a verification or test run
+serves defaults, keeps writes in memory and does not migrate, so routes
+never read or write the user's store. The `settings` route checks the
+interaction table, page sync, budgets (first open under 150 ms, search
+under 16 ms a keystroke, no store reads on `frameSwapped`) and keyboard
+access; it runs with `-Minimized` (FIX-094).
+
+**Tools.** Profiles with a diff before apply, history with undo, hover
+preview, page gear popovers, Show in Settings, settings in action search,
+engine settings as a command script, a restart queue and
+`evolver-settings:<key>` deep links, which never leave the application.

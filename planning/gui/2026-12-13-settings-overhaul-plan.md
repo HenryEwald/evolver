@@ -1,8 +1,8 @@
-# Settings overhaul plan (proposed D-275)
+# Settings overhaul plan (D-275)
 
-Status: proposed 2026-12-13. Not started. Allocate the decision number against
-the merged branch before Task 1 lands (the console overhaul plan holds a
-proposed D-274).
+Status: D-275 recorded 2026-12-14. Tasks 1-33 done on branch settings-overhaul;
+Task 34 (full regression and package) remains. Proposed 2026-12-13 (the
+console overhaul plan holds a proposed D-274).
 
 The GUI's settings are spread over the Edit, View and Window menus, the
 Console and Editor settings menus, the Appearance, Automation and Startup
