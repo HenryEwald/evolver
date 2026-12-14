@@ -99,7 +99,7 @@ void SettingsStore::setValue(const QString &key,const QVariant &v,const QString 
 {
     const auto *spec=find(key);
     if(!spec) return;
-    if(spec->scope==Scope::Engine) { if(engineSender) sendEngine(*spec,v,source); return; }
+    if(spec->scope==Scope::Engine) { sendEngine(*spec,v,source); return; }
     QVariant before;
     if(!write(*spec,v,&before)) return;
     record(*spec,before,value(key),source);
@@ -245,10 +245,11 @@ const QString SettingsStore::engineHistoryEnds=QStringLiteral("Engine history en
 
 bool SettingsStore::sendEngine(const Spec &spec,const QVariant &value,const QString &source)
 {
-    if(!engineSender) { note=QStringLiteral("No engine is connected; no command sent.");return false; }
+    if(!engineSender) { note=QStringLiteral("No engine is connected; no command sent.");refused=true;return false; }
     QString why;
     const bool sent=engineSender(spec,value,&why);
     note=why;
+    refused=!sent;
     if(sent) pending.insert(spec.key,Pending{source,value});
     return sent;
 }

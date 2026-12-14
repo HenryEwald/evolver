@@ -10,6 +10,8 @@
 #include <QHideEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QTimer>
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
@@ -23,51 +25,11 @@ namespace {
 
 constexpr int categoryRole=Qt::UserRole;
 
-QLabel *iconLabel(const QString &name,int size)
-{
-    auto label=new QLabel;
-    if(!name.isEmpty()) label->setPixmap(Theme::icon(name).pixmap(size,size));
-    label->setFixedSize(size,size);
-    return label;
-}
-
-// Task 15 replaces this with SettingRow.
-QWidget *placeholderRow(const Spec &spec)
-{
-    auto row=new QFrame;
-    row->setObjectName(SettingsWindow::rowName(spec.key));
-    row->setProperty("settingKey",spec.key);
-    auto layout=new QHBoxLayout(row);
-    layout->setContentsMargins(8,6,8,6);
-    layout->setSpacing(8);
-    layout->addWidget(iconLabel(spec.icon,18),0,Qt::AlignTop);
-    auto text=new QVBoxLayout;
-    text->setSpacing(2);
-    auto head=new QHBoxLayout;
-    auto title=new QLabel(spec.title.toHtmlEscaped().prepend("<b>").append("</b>"));
-    head->addWidget(title);
-    head->addStretch();
-    head->addWidget(iconLabel(scopeIcon(spec.scope),14));
-    head->addWidget(new QLabel(scopeBadge(spec.scope)));
-    text->addLayout(head);
-    if(!spec.summary.isEmpty()) {
-        auto summary=new QLabel(spec.summary);
-        summary->setTextFormat(Qt::PlainText);
-        summary->setWordWrap(true);
-        summary->setForegroundRole(QPalette::PlaceholderText);
-        text->addWidget(summary);
-    }
-    layout->addLayout(text,1);
-    return row;
-}
-
 } // namespace
 
 QString SettingsWindow::rowName(const QString &key)
 {
-    QString name=key;
-    name.replace('/','_').replace('.','_');
-    return "settingRow_"+name;
+    return "settingRow_"+SettingRow::objectSuffix(key);
 }
 
 SettingsWindow::SettingsWindow(SettingsStore *store,std::function<QString()> engineLabel,QWidget *parent)
@@ -148,7 +110,7 @@ void SettingsWindow::build()
         heading->setFont(font);
         layout->addWidget(heading);
         for(const auto *spec : inCategory(category.id)) {
-            auto row=placeholderRow(*spec);
+            auto row=new SettingRow(*spec,store);
             rows.insert(spec->key,row);
             layout->addWidget(row);
         }
@@ -164,9 +126,22 @@ void SettingsWindow::build()
         if(!item) return;
         const QString id=item->data(categoryRole).toString();
         if(pageIndex.contains(id)) { pages->setCurrentIndex(pageIndex.value(id)); lastCategory=id; }
+        resetPageButton->setEnabled(!resetPageKeys().isEmpty());
     });
     body->addWidget(categoriesList);
-    body->addWidget(pages,1);
+    auto right=new QVBoxLayout;
+    right->setSpacing(4);
+    auto pageBar=new QHBoxLayout;
+    pageBar->addStretch();
+    resetPageButton=new QPushButton("Reset page");
+    resetPageButton->setObjectName("settingsResetPage");
+    resetPageButton->setToolTip("Return every modified setting on this page to its default or load-time value");
+    Theme::setRole(resetPageButton,"command","rotate-ccw");
+    connect(resetPageButton,&QPushButton::clicked,this,[this] { resetPage(); });
+    pageBar->addWidget(resetPageButton);
+    right->addLayout(pageBar);
+    right->addWidget(pages,1);
+    body->addLayout(right,1);
     root->addLayout(body,1);
 
     auto footer=new QHBoxLayout;
@@ -184,6 +159,23 @@ void SettingsWindow::build()
     button("settingsExport","Export…","file-text");
     button("settingsImport","Import…","folder-open");
     footer->addStretch();
+    undoBar=new QFrame;
+    undoBar->setObjectName("settingsResetUndo");
+    auto undoLayout=new QHBoxLayout(undoBar);
+    undoLayout->setContentsMargins(0,0,0,0);
+    undoText=new QLabel;
+    undoText->setTextFormat(Qt::PlainText);
+    undoLayout->addWidget(undoText);
+    auto undoButton=new QPushButton("Undo");
+    undoButton->setObjectName("settingsResetUndoButton");
+    connect(undoButton,&QPushButton::clicked,this,[this] { undoReset(); });
+    undoLayout->addWidget(undoButton);
+    undoBar->hide();
+    footer->addWidget(undoBar);
+    undoTimer=new QTimer(this);
+    undoTimer->setSingleShot(true);
+    undoTimer->setInterval(resetUndoDelay);
+    connect(undoTimer,&QTimer::timeout,undoBar,&QWidget::hide);
     storage=new QLabel;
     storage->setObjectName("settingsStorageLabel");
     storage->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -218,6 +210,8 @@ void SettingsWindow::refresh()
         item->setText(count?QString("%1   %2").arg(title).arg(count):title);
         item->setToolTip(count?QString("%1 modified").arg(count):QString());
     }
+    for(auto *row : std::as_const(rows)) row->refresh();
+    resetPageButton->setEnabled(!resetPageKeys().isEmpty());
     modifiedChip->setText(total?QString("Modified %1").arg(total):QString("Modified"));
     storage->setText(storageText());
     applyFilter();
@@ -263,10 +257,67 @@ void SettingsWindow::open(const QString &category)
     show();
     raise();
     activateWindow();
+    search->setFocus();
 }
 
 void SettingsWindow::hideEvent(QHideEvent *event)
 {
     lastGeometry=geometry();
     QDialog::hideEvent(event);
+}
+
+void SettingsWindow::setActionHandler(const QString &key,const QString &label,std::function<void()> run)
+{
+    if(auto *r=rows.value(key)) r->setAction(label,std::move(run));
+}
+
+void SettingsWindow::setEngineNote(SettingRow::EngineNote fn)
+{
+    for(auto *r : std::as_const(rows)) r->setEngineNote(fn);
+}
+
+QStringList SettingsWindow::resetPageKeys() const
+{
+    QStringList keys;
+    const QString category=currentCategory();
+    if(!store || category.isEmpty()) return keys;
+    for(const auto *spec : inCategory(category)) {
+        const auto *r=rows.value(spec->key);
+        if(r && r->resettable() && store->isModified(spec->key)) keys<<spec->key;
+    }
+    return keys;
+}
+
+// One history group, so one undo brings every row back. Engine rows send
+// their load-time values one by one; a send refused while the engine is busy
+// with the previous one shows its reason on that row's note line.
+void SettingsWindow::resetPage()
+{
+    const auto keys=resetPageKeys();
+    if(keys.isEmpty()) return;
+    QStringList titles;
+    for(const auto &key : keys) titles<<rows.value(key)->spec().title;
+    QString title=currentCategory();
+    for(const auto &category : categories()) if(category.id==title) title=category.title;
+    const bool go=confirmReset?confirmReset(titles):
+        QMessageBox::question(this,"Reset page","Reset these settings on "+title+"?\n\n• "+titles.join("\n• "),
+                              QMessageBox::Reset|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Reset;
+    if(!go) return;
+    resetLabel="Reset page: "+title;
+    store->beginGroup(resetLabel);
+    for(const auto &key : keys) store->reset(key);
+    store->endGroup();
+    refresh();
+    undoText->setText(QString("Reset %1 %2 on %3.").arg(keys.size()).arg(keys.size()==1?"setting":"settings",title));
+    undoBar->show();
+    undoTimer->start();
+}
+
+void SettingsWindow::undoReset()
+{
+    undoTimer->stop();
+    undoBar->hide();
+    if(!store || !store->canUndo() || store->history().constLast().label!=resetLabel) return;
+    store->undo();
+    refresh();
 }

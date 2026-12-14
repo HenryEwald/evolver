@@ -79,6 +79,7 @@ public:
     bool haveEngineBaseline() const { return !baseline.isEmpty(); }
     QString historyNote() const { return engineHistoryNote; }   // set when a load dropped Engine entries
     QString lastNote() const { return note; }                   // last Engine send: its command, or why refused
+    bool lastRefused() const { return refused; }                // last Engine send sent nothing
     static const QString engineHistoryEnds;                     // "Engine history ends at model load"
 
 signals:
@@ -103,6 +104,7 @@ private:
     HistoryEntry group;     // the open group while groupDepth>0
     EngineSender engineSender;
     QString engineModel,engineHistoryNote,note;
+    bool refused=false;
     QHash<QString,QVariant> baseline,engineLast;    // Engine row values at load and at the last state
     struct Pending { QString source; QVariant value; };
     QHash<QString,Pending> pending;                 // Engine sends awaiting their published change

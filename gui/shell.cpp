@@ -588,7 +588,25 @@ QString Shell::settingsEngineLabel() const
 
 void Shell::showSettingsWindow(const QString &category)
 {
-    if(!settingsWindow) settingsWindow=new SettingsWindow(settingsStore,[this] { return settingsEngineLabel(); },this);
+    if(!settingsWindow) {
+        settingsWindow=new SettingsWindow(settingsStore,[this] { return settingsEngineLabel(); },this);
+        // D-275 Task 15: rows that run a dialog or an action of this window.
+        settingsWindow->setActionHandler("automation/*","Edit…",[this] { showAutomationPreferences(); });
+        settingsWindow->setActionHandler("console/geminiKey","Edit…",[this] { editAiKey(); });
+        settingsWindow->setActionHandler("console/history","Clear…",[this] { clearConsoleHistory(); });
+        settingsWindow->setEngineNote([this](const Settings::Spec &spec) -> QString {
+            if(!engine || !engine->haveState || !engine->stateValues.value("model_present").toBool())
+                return "Load a model to change its engine settings.";
+            if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty() || !promptPlan.isEmpty())
+                return "Engine busy";
+            if(const auto *action=Actions::find(spec.actionId)) {
+                const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+                if(!status.usable())
+                    return status.explanation.isEmpty()?spec.title+" is not available now.":status.explanation;
+            }
+            return {};
+        });
+    }
     settingsWindow->open(category);
 }
 

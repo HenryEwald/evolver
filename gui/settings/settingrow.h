@@ -1,0 +1,64 @@
+#pragma once
+// D-275 Task 15: one setting as a row, used by the Settings window and (Task
+// 23) the page popover. The row writes through the store with source "you"
+// and follows the store's changed signal, so a page control and the row show
+// the same value in the same event-loop turn.
+//
+// Engine rows send through the store's engine sender; a refused send puts the
+// control back to the published value and shows the reason on the note line.
+// Secret rows never show their value: "Set" or "Not set" and an Edit… button
+// run the handler the owner gives. Action rows are one button.
+#include "settings/settingspec.h"
+#include <QFrame>
+#include <functional>
+
+class QLabel;
+class QPushButton;
+class QToolButton;
+class SettingsStore;
+
+class SettingRow : public QFrame
+{
+public:
+    // Returns why an Engine row cannot be changed now, or an empty string.
+    using EngineNote=std::function<QString(const Settings::Spec &)>;
+
+    SettingRow(const Settings::Spec &spec,SettingsStore *store,QWidget *parent=nullptr);
+
+    const Settings::Spec &spec() const { return setting; }
+    QWidget *control() const { return editor; }
+    // Action and Secret rows: the button text and what it runs.
+    void setAction(const QString &label,std::function<void()> run);
+    void setEngineNote(EngineNote fn) { engineNote=std::move(fn); refresh(); }
+    // Reads the value, the modified state and the engine availability again.
+    void refresh();
+    QString note() const;
+    // Secret and Action rows have no reset: a secret is cleared from its own
+    // dialog (which also updates the running AI help), an action has no value.
+    bool resettable() const;
+
+    static QString objectSuffix(const QString &key);   // key with / and . as _
+
+protected:
+    void changeEvent(QEvent *event) override;
+
+private:
+    void buildControl(class QHBoxLayout *line);
+    void showValue(const QVariant &value);
+    void commit(const QVariant &value);
+    void updateModified();
+    void updateNote();
+    void recolour();
+
+    Settings::Spec setting;
+    SettingsStore *store;
+    EngineNote engineNote;
+    std::function<void()> runAction;
+    QFrame *bar=nullptr;
+    QLabel *icon=nullptr,*scopeMark=nullptr,*noteLabel=nullptr,*secretState=nullptr;
+    QWidget *editor=nullptr,*preview=nullptr;
+    QPushButton *actionButton=nullptr;
+    QToolButton *resetButton=nullptr;
+    QString availabilityNote,resultNote;
+    bool showing=false;     // true while showValue() writes the control
+};

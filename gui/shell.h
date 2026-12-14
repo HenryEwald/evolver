@@ -490,6 +490,7 @@ public:
     void askConsoleAi(const QString &question);
     void showConsoleTips();
     void editAiKey();
+    void clearConsoleHistory();    // D-275 Task 15: the console/history row
     QString consoleTopicNote(const QString &topic) const;
     QString describeConsoleWord(const QString &word) const;
     Viewport *viewport;

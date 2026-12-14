@@ -13,6 +13,9 @@
 #include "settings/enginesettings.h"
 #include "settings/settingswindow.h"
 #include <QListWidget>
+#include <QLabel>
+#include <QPushButton>
+#include <QToolButton>
 #include <QStackedWidget>
 #include <QCheckBox>
 #include <QComboBox>
@@ -246,6 +249,58 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         if(settingsAction) settingsAction->trigger();
         check(window->isVisible() && window->geometry()==geometry && settings && settings->currentCategory()=="solver",
               "reopening keeps geometry and last category");
+
+        // D-275 Task 15: setting rows, the modified bar, row reset and Reset page.
+        if(settings) {
+            settings->selectCategory("editor");
+            auto minimapRow=settings->row("ide/minimap");
+            auto mathRow=settings->row("ide/math");
+            auto minimapBox=minimapRow?qobject_cast<QCheckBox *>(minimapRow->control()):nullptr;
+            auto mathCombo=mathRow?qobject_cast<QComboBox *>(mathRow->control()):nullptr;
+            auto bar=[](SettingRow *row) { auto b=row?row->findChild<QWidget *>("settingModifiedBar"):nullptr;return b && !b->isHidden(); };
+            auto resetShown=[](SettingRow *row,const QString &key) {
+                auto b=row?row->findChild<QWidget *>("settingReset_"+SettingRow::objectSuffix(key)):nullptr;
+                return b && !b->isHidden();
+            };
+            check(minimapRow && minimapRow->objectName()=="settingRow_ide_minimap" && minimapBox && mathCombo,
+                  "Editor rows have settingRow_ names and typed controls");
+            check(minimapRow && !bar(minimapRow) && !resetShown(minimapRow,"ide/minimap"),"unmodified row shows no bar and no reset");
+            if(minimapBox && mathCombo) {
+                minimapBox->setChecked(!store->value("ide/minimap").toBool());
+                mathCombo->setCurrentIndex(mathCombo->findData("edit"));
+                check(store->isModified("ide/minimap") && store->value("ide/math").toString()=="edit",
+                      "row controls write the store");
+                check(bar(minimapRow) && bar(mathRow) && resetShown(minimapRow,"ide/minimap"),"modified bar and reset appear after a change");
+                minimapRow->findChild<QToolButton *>("settingReset_ide_minimap")->click();
+                check(!store->isModified("ide/minimap") && !bar(minimapRow) && minimapBox->isChecked()==store->value("ide/minimap").toBool(),
+                      "row reset clears the bar and restores the default");
+                minimapBox->setChecked(!minimapBox->isChecked());
+                QStringList asked;
+                settings->setResetConfirm([&](const QStringList &titles) { asked=titles;return true; });
+                auto resetPage=window->findChild<QPushButton *>("settingsResetPage");
+                check(resetPage && resetPage->isEnabled() && settings->resetPageKeys().size()==2,"Reset page is enabled with two modified rows");
+                if(resetPage) resetPage->click();
+                check(asked.size()==2 && !store->isModified("ide/minimap") && !store->isModified("ide/math") && !bar(minimapRow) && !bar(mathRow),
+                      "Reset page asks with both rows and restores them");
+                auto undoBar=window->findChild<QWidget *>("settingsResetUndo");
+                check(undoBar && !undoBar->isHidden() && store->history().last().changes.size()==2,"Reset page is one history entry with an Undo bar");
+                if(auto undo=window->findChild<QPushButton *>("settingsResetUndoButton")) undo->click();
+                check(store->isModified("ide/minimap") && store->value("ide/math").toString()=="edit" && bar(minimapRow) && bar(mathRow)
+                      && mathCombo->currentData().toString()=="edit" && undoBar && undoBar->isHidden(),
+                      "Undo brings the reset rows back");
+                store->reset("ide/minimap");store->reset("ide/math");
+            }
+            auto geminiRow=settings->row("console/geminiKey");
+            auto geminiAction=geminiRow?geminiRow->findChild<QPushButton *>("settingAction_console_geminiKey"):nullptr;
+            auto geminiState=geminiRow?geminiRow->findChild<QLabel *>("settingSecretState"):nullptr;
+            check(geminiAction && geminiAction->isEnabled() && geminiState && (geminiState->text()=="Set" || geminiState->text()=="Not set"),
+                  "the AI key row shows Set or Not set and an Edit… button, never the key");
+            auto automation=settings->row("automation/*");
+            check(automation && automation->findChild<QPushButton *>("settingAction_automation_*")
+                  && automation->findChild<QPushButton *>("settingAction_automation_*")->isEnabled(),"Automation row has an enabled Edit… button");
+            auto cgRow=settings->row("engine/solver.conjugate_gradient");
+            check(cgRow && cgRow->control() && cgRow->control()->isEnabled() && cgRow->note().isEmpty(),"engine row is enabled with cube.fe loaded");
+        }
         window->close();
     }
     apply(std::nullopt);

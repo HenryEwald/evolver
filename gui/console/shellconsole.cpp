@@ -22,6 +22,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QScrollBar>
@@ -338,4 +339,15 @@ void Shell::askConsoleAi(const QString &question)
             break;
         }
     });
+}
+
+// D-275 Task 15: the Settings window's "Command history" row. Clears the
+// recalled commands and, outside verification, the saved list.
+void Shell::clearConsoleHistory()
+{
+    if(QMessageBox::question(this,"Clear command history","Remove every command kept for Up/Down recall?",
+                             QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes) return;
+    consoleInput->setHistory({});
+    if(persistentHistory()) appSettings().remove("console/history");
+    notify("Command history cleared",4000);
 }
