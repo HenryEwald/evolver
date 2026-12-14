@@ -2,6 +2,7 @@
 #include "unit.h"
 #include "settings/settingspec.h"
 #include "actions.h"
+#include "theme.h"
 #include <QFile>
 #include <QSet>
 #include <QTextStream>
@@ -96,4 +97,13 @@ UNIT_SUITE(settingsRegistry)
     u.check(scopeBadge(Scope::Window)=="This window" && scopeIcon(Scope::Engine)=="cpu","scope badge and icon");
     u.check(!inCategory("solver").isEmpty() && !onPage(QStringLiteral("Evolve › Display")).isEmpty(),
             "category and page lookups find rows");
+
+    // Task 19: every icon named by a category, a row, a choice or a scope renders.
+    QSet<QString> icons={scopeIcon(Scope::Application),scopeIcon(Scope::Window),scopeIcon(Scope::Engine),scopeIcon(Scope::EngineStartup)};
+    for(const auto &c : categories()) icons.insert(c.icon);
+    for(const auto &s : all()) {
+        if(!s.icon.isEmpty()) icons.insert(s.icon);
+        for(const auto &choice : s.choices) if(!choice.icon.isEmpty()) icons.insert(choice.icon);
+    }
+    for(const auto &name : icons) u.check(!name.isEmpty() && !Theme::icon(name).isNull(),"settings icon renders: "+name);
 }
