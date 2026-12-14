@@ -42,6 +42,10 @@ public:
     // Copied to the card each time it opens (see HelpCard).
     std::function<void(const QString &id)> onAskAgent, onReportBroken;
     std::function<bool(const QString &url)> openUrl;
+    // D-275 Task 24: more items for a control's context menu (Show in
+    // Settings, Reset to default). `extends` says whether `addItems` adds any.
+    std::function<bool(QWidget *)> extends;
+    std::function<void(QMenu *, QWidget *)> addItems;
 
     // The card, a child of the window that holds the control it explains
     // (the main window or a dialog). Null only after that dialog closed.

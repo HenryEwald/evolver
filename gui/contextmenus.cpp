@@ -9,6 +9,15 @@
 // for the same reasons, in the same words.
 #include "shell.h"
 #include "settings/viewportsettings.h"
+#include "settings/settingrow.h"
+#include "settings/settingspec.h"
+#include "settings/settingsstore.h"
+#include "settings/settingswindow.h"
+#include "feedback.h"
+#include "viewporthud.h"
+#include <QApplication>
+#include <QScrollArea>
+#include <QToolButton>
 #include "refreshprobe.h"
 #include "actions.h"
 #include "engine.h"
@@ -385,4 +394,169 @@ void Shell::installContextMenus()
     });
     connect(modelTree,&QTreeWidget::customContextMenuRequested,this,
             [this](const QPoint &at) { showModelTreeMenu(at); });
+}
+
+// ---- D-275 Task 24: settings from a page control and back -----------------
+
+// The registry key a page control of this window changes: its settingKey
+// property, or a registry row that names it as its control. Rows of the
+// Settings window and the page popover have their own reset and answer none.
+QString Shell::settingKeyOf(QWidget *widget) const
+{
+    bool mine=false;
+    for(QWidget *p=widget;p;p=p->parentWidget()) {
+        if(dynamic_cast<SettingRow *>(p)) return {};
+        if(p==this) { mine=true;break; }
+    }
+    if(!mine) return {};
+    const QString key=widget->property("settingKey").toString();
+    if(!key.isEmpty()) return Settings::find(key)?key:QString();
+    const QString name=widget->objectName();
+    if(name.isEmpty()) return {};
+    for(const auto &spec:Settings::all())
+        if(spec.controls.contains(name)) return spec.key;
+    return {};
+}
+
+void Shell::addSettingMenuItems(QMenu *menu,const QString &key)
+{
+    const auto *spec=Settings::find(key);
+    if(!menu || !spec || !settingsStore) return;
+    menu->addSeparator();
+    auto show=menu->addAction("Show in Settings");
+    show->setObjectName("showInSettings");
+    show->setToolTip("Open the Settings window at this setting");
+    connect(show,&QAction::triggered,this,[this,key] { showSettingInWindow(key); });
+    auto reset=menu->addAction("Reset to default");
+    reset->setObjectName("resetSettingFromPage");
+    const bool engineRow=spec->scope==Settings::Scope::Engine;
+    reset->setToolTip(engineRow?"Return to the value at model load":"Return to the default");
+    reset->setEnabled(spec->type!=Settings::Type::Secret && spec->type!=Settings::Type::Action &&
+                      settingsStore->isModified(key));
+    connect(reset,&QAction::triggered,this,[this,key,engineRow] {
+        settingsStore->reset(key);
+        if(engineRow && settingsStore->lastRefused()) statusBar()->showMessage(settingsStore->lastNote(),5000);
+    });
+}
+
+void Shell::showSettingInWindow(const QString &key)
+{
+    showSettingsWindow();
+    if(settingsWindow) settingsWindow->showRow(key);
+}
+
+// Opens a chain of menus: chain[0] is the root menu's action (a menu bar
+// item, or the menuAction of a button's menu), each later entry an item of
+// the menu before it. In the last menu the item that holds the key's value
+// is selected.
+QWidget *Shell::openMenuChain(const QList<QAction *> &chain,const QString &key,const QPoint &rootAt)
+{
+    if(chain.isEmpty() || !chain.first()->menu()) return nullptr;
+    while(QWidget *popup=QApplication::activePopupWidget()) popup->close();
+    QMenu *menu=chain.first()->menu();
+    // A minimized window's menu bar opens nothing; its menus still pop up.
+    if(menuBar()->actions().contains(chain.first()) && !isMinimized()) menuBar()->setActiveAction(chain.first());
+    if(!menu->isVisible()) {
+        const QPoint at=menuBar()->actions().contains(chain.first())
+            ?menuBar()->mapToGlobal(menuBar()->actionGeometry(chain.first()).bottomLeft()):rootAt;
+        menu->popup(at);
+    }
+    for(int i=1;i<chain.size();++i) {
+        menu->setActiveAction(chain.at(i));
+        auto *sub=chain.at(i)->menu();
+        if(!sub) break;
+        if(!sub->isVisible()) sub->popup(menu->mapToGlobal(menu->actionGeometry(chain.at(i)).topRight()));
+        menu=sub;
+    }
+    QAction *item=nullptr;
+    for(auto *a:menu->actions())
+        if(a->property("settingKey").toString()==key && (!item || a->isChecked())) item=a;
+    if(item) menu->setActiveAction(item);
+    menu->setProperty("settingRevealKey",key);
+    setProperty("lastSettingReveal",menu->title().remove('&'));
+    return menu;
+}
+
+// The "Also on" link of a row: a menu path opens its menus; a page switches
+// workspace if needed, raises its dock and flashes the control. The flash is
+// Feedback::flash (the accent fill rows and values use); the tutorial coach
+// is left to lessons, whose scene it is.
+QWidget *Shell::revealSettingOnPage(const QString &key,const QString &page)
+{
+    const QStringList path=page.split(QStringLiteral(" › "));
+    if(path.isEmpty() || path.first().isEmpty()) return nullptr;
+    auto plain=[](QString t) {
+        t.remove('&');
+        while(t.endsWith(QChar(0x2026)) || t.endsWith('.')) t.chop(1);
+        return t.trimmed();
+    };
+    for(auto *top:menuBar()->actions()) {
+        if(!top->menu() || plain(top->text())!=path.first()) continue;
+        QList<QAction *> chain{top};
+        QMenu *menu=top->menu();
+        for(int i=1;i<path.size() && menu;++i) {
+            QAction *next=nullptr;
+            for(auto *a:menu->actions()) if(plain(a->text())==path.at(i)) { next=a;break; }
+            if(!next) { chain.clear();break; }
+            chain<<next;
+            menu=next->menu();
+        }
+        if(!chain.isEmpty()) return openMenuChain(chain,key,QPoint());
+        break;
+    }
+    // Menus open without activating this window: an activation change closes popups.
+    raise();activateWindow();
+    const QString head=path.first();
+    if(head=="Design") selectWorkspace(Workspace::Design);
+    else if(head=="Editor") selectWorkspace(Workspace::Editor);
+    else if(head=="Evolve" && workspace()!=Workspace::Evolve) selectWorkspace(Workspace::Evolve);
+    static const QHash<QString,QString> docks={{"Evolve › Display","displayPanel"},{"Evolve › Evolution","evolution"},
+                                               {"Console","console"},{"Inspector","inspector"}};
+    QString dockName=docks.value(path.mid(0,2).join(QStringLiteral(" › ")),docks.value(head));
+    QDockWidget *dock=dockName.isEmpty()?nullptr:findChild<QDockWidget *>(dockName);
+    if(dock && !dock->isVisible() && workspace()!=Workspace::Evolve) {
+        selectWorkspace(Workspace::Evolve);
+    }
+    raiseDock(dock);
+    QWidget *target=nullptr;
+    if(head=="viewport HUD" && viewport) target=viewport->hud;
+    if(!target)
+        for(auto *w:(dock?static_cast<QWidget *>(dock):static_cast<QWidget *>(this))->findChildren<QWidget *>()) {
+            if(w->window()!=this || settingKeyOf(w)!=key) continue;
+            if(!target || (w->isVisible() && !target->isVisible())) target=w;
+        }
+    if(!target) {
+        // A menu item bound to the key (the Editor's settings menu): open
+        // its menus from the button that owns the root menu.
+        for(auto *a:findChildren<QAction *>()) {
+            if(a->property("settingKey").toString()!=key) continue;
+            QList<QAction *> chain;
+            QMenu *menu=nullptr;
+            for(auto *o:a->associatedObjects()) if((menu=qobject_cast<QMenu *>(o))) break;
+            while(menu) {
+                chain.prepend(menu->menuAction());
+                QMenu *parentMenu=nullptr;
+                for(auto *o:menu->menuAction()->associatedObjects()) if((parentMenu=qobject_cast<QMenu *>(o))) break;
+                menu=parentMenu;
+            }
+            if(chain.isEmpty()) continue;
+            QPoint at=mapToGlobal(rect().center());
+            for(auto *button:findChildren<QToolButton *>())
+                if(button->menu()==chain.first()->menu() && button->isVisible()) { at=button->mapToGlobal(button->rect().bottomLeft());break; }
+            return openMenuChain(chain,key,at);
+        }
+        // A toolbar action named like the page (File › Startup options).
+        for(auto *a:findChildren<QAction *>())
+            if(plain(a->text())==path.last())
+                for(auto *o:a->associatedObjects())
+                    if(auto *w=qobject_cast<QWidget *>(o); w && !qobject_cast<QMenu *>(w) && w->isVisible()) { target=w;break; }
+    }
+    if(!target) target=dock;
+    if(!target) return nullptr;
+    for(QWidget *p=target->parentWidget();p;p=p->parentWidget())
+        if(auto *scroll=qobject_cast<QScrollArea *>(p)) scroll->ensureWidgetVisible(target);
+    target->setProperty("settingRevealed",target->property("settingRevealed").toInt()+1);
+    setProperty("lastSettingReveal",target->objectName());
+    Feedback::flash(target);
+    return target;
 }

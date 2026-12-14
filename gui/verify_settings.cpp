@@ -27,6 +27,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QKeyEvent>
+#include <QContextMenuEvent>
 #include "settings/settingspec.h"
 #include "settings/pagepopover.h"
 #include <QApplication>
@@ -584,6 +585,66 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         check(all && shell.settingsWindow && shell.settingsWindow->isVisible() && shell.settingsWindow->currentCategory()=="solver",
               "All settings › opens the Settings window at Solver");
         if(shell.settingsWindow) shell.settingsWindow->close();
+        // D-275 Task 24: Show in Settings and Reset from a page control, and
+        // the Also on links back to the page.
+        {
+            auto *box=shell.findChild<QWidget *>("solverConjGradBox");
+            const QString key=box?shell.settingKeyOf(box):QString();
+            check(!key.isEmpty() && Settings::find(key) && Settings::find(key)->scope==Settings::Scope::Engine,
+                  "solverConjGradBox maps to its engine row ("+key+")");
+            bool menuOk=false;
+            if(box) {
+                QTimer::singleShot(0,&shell,[&menuOk] {
+                    if(auto *menu=qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+                        menuOk=menu->findChild<QAction *>("showInSettings") && menu->findChild<QAction *>("resetSettingFromPage");
+                        menu->close();
+                    }
+                });
+                QContextMenuEvent click(QContextMenuEvent::Keyboard,QPoint(4,4),box->mapToGlobal(QPoint(4,4)));
+                QCoreApplication::sendEvent(box,&click);
+                QTest::qWait(40);
+                while(QWidget *popup=QApplication::activePopupWidget()) popup->close();
+            }
+            check(menuOk,"right-click on solverConjGradBox offers Show in Settings and Reset to default");
+            QMenu menu;
+            shell.addSettingMenuItems(&menu,key);
+            auto *show=menu.findChild<QAction *>("showInSettings");
+            auto *reset=menu.findChild<QAction *>("resetSettingFromPage");
+            check(reset && !reset->isEnabled(),"Reset to default is off while the value is unchanged");
+            if(show) show->trigger();
+            QTest::qWait(30);
+            auto *settings=shell.settingsWindow;
+            auto *row=settings?settings->row(key):nullptr;
+            check(settings && settings->isVisible() && settings->selectedKey()==key && settings->currentCategory()=="solver"
+                  && row && row->property("settingFlashes").toInt()>=1,
+                  "Show in Settings from solverConjGradBox selects and flashes its row");
+            auto *themeRow=settings?settings->row("theme"):nullptr;
+            auto *themeLink=themeRow?themeRow->findChild<QToolButton *>("settingAlsoOn_theme_0"):nullptr;
+            if(themeLink) themeLink->click();
+            QCoreApplication::processEvents();
+            auto *menuShown=qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            log<<"theme reveal: link "<<(themeLink!=nullptr)<<" popup "<<(QApplication::activePopupWidget()?QApplication::activePopupWidget()->metaObject()->className():"none")<<" title "<<(menuShown?menuShown->title():QString())<<" key "<<(menuShown?menuShown->property("settingRevealKey").toString():QString())<<" active "<<(menuShown && menuShown->activeAction()?menuShown->activeAction()->text():QString())<<" last "<<shell.property("lastSettingReveal").toString()<<'\n';
+            check(themeLink && menuShown && menuShown->title().remove('&')=="Theme" && menuShown->property("settingRevealKey")=="theme"
+                  && menuShown->activeAction() && menuShown->activeAction()->property("settingKey")=="theme",
+                  "Also on link of Theme opens Edit › Preferences › Theme at the current theme");
+            while(QWidget *popup=QApplication::activePopupWidget()) popup->close();
+            if(settings) settings->showRow("viewport/xray");
+            auto *xrayRow=settings?settings->row("viewport/xray"):nullptr;
+            auto *xrayLink=xrayRow?xrayRow->findChild<QToolButton *>("settingAlsoOn_viewport_xray_0"):nullptr;
+            if(xrayLink) xrayLink->click();
+            QTest::qWait(30);
+            auto *xrayBox=shell.findChild<QWidget *>("presentationXray");
+            check(xrayLink && xrayLink->text()=="Evolve › Display" && xrayBox && shell.property("lastSettingReveal")=="presentationXray"
+                  && xrayBox->property("settingRevealed").toInt()>=1,
+                  "Also on link of X-ray reveals presentationXray on the Display page");
+            auto *solverRow=settings?settings->row(key):nullptr;
+            auto *solverLink=solverRow?solverRow->findChild<QToolButton *>("settingAlsoOn_"+SettingRow::objectSuffix(key)+"_0"):nullptr;
+            if(solverLink) solverLink->click();
+            QTest::qWait(30);
+            check(solverLink && shell.property("lastSettingReveal")=="solverConjGradBox",
+                  "Also on link of the conjugate gradient row reveals solverConjGradBox");
+            if(settings) settings->close();
+        }
         shell.buildDesignWorkspace();
         check(shell.findChild<QToolButton *>("dockSettings_designProperties") && shell.findChild<QAction *>("ideSettings_page"),
               "Design properties gear and Editor settings item exist");

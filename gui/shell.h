@@ -504,6 +504,13 @@ public:
     // D-275 Task 23: the page popover of a dock's gear (DockTitle::settingsOpener).
     void showPageSettings(QWidget *anchor,const QString &page);
     void addPageSettingsButtons();
+    // D-275 Task 24 (gui/contextmenus.cpp): Show in Settings and Reset to
+    // default on a bound control, and the reverse from a row's "Also on" link.
+    QString settingKeyOf(QWidget *widget) const;
+    void addSettingMenuItems(QMenu *menu,const QString &key);
+    void showSettingInWindow(const QString &key);
+    QWidget *revealSettingOnPage(const QString &key,const QString &page);
+    QWidget *openMenuChain(const QList<QAction *> &chain,const QString &key,const QPoint &rootAt);
     QPointer<QWidget> pageSettings;
     QString settingsEngineNote(const Settings::Spec &spec) const;
     QString settingsEngineLabel() const;

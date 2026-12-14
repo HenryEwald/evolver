@@ -32,6 +32,8 @@ public:
     void open(const QString &category=QString());
     QString currentCategory() const;
     bool selectCategory(const QString &category);
+    // Task 24: opens the window at the row of `key`, selects and flashes it.
+    bool showRow(const QString &key);
     // Recounts modified rows, reads every row and the engine divider again;
     // the Shell calls it after every published state.
     void refresh();

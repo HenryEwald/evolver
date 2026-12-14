@@ -39,6 +39,9 @@ int choiceIndex(const QComboBox *combo,const QVariant &value)
 }
 } // namespace
 
+// Task 24: set by the Shell; finds the page and flashes its control.
+std::function<void(QWidget *,const QString &,const QString &)> SettingRow::revealer;
+
 QString SettingRow::objectSuffix(const QString &key)
 {
     QString name=key;
@@ -166,13 +169,32 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     noteLabel->hide();
     text->addWidget(noteLabel);
 
-    // Plain text until Task 24 makes the pages links.
+    // Task 24: each page is a link (settingAlsoOn_<key>_<n>, from 0) that
+    // reveals the page's control through SettingRow::revealer.
     if(!spec.pages.isEmpty()) {
-        auto also=new QLabel("Also on: "+spec.pages.join(", "));
+        auto also=new QWidget;
         also->setObjectName("settingAlsoOn");
-        also->setTextFormat(Qt::PlainText);
-        also->setWordWrap(true);
-        also->setForegroundRole(QPalette::PlaceholderText);
+        auto links=new QHBoxLayout(also);
+        links->setContentsMargins(0,0,0,0);
+        links->setSpacing(2);
+        auto label=new QLabel("Also on:");
+        label->setForegroundRole(QPalette::PlaceholderText);
+        links->addWidget(label);
+        for(int i=0;i<spec.pages.size();++i) {
+            const QString page=spec.pages.at(i);
+            auto link=new QToolButton;
+            link->setObjectName(QString("settingAlsoOn_%1_%2").arg(objectSuffix(spec.key)).arg(i));
+            link->setText(page);
+            link->setAutoRaise(true);
+            link->setCursor(Qt::PointingHandCursor);
+            link->setToolTip("Show this setting on "+page);
+            QFont underlined=link->font();
+            underlined.setUnderline(true);
+            link->setFont(underlined);
+            connect(link,&QToolButton::clicked,this,[this,page] { if(revealer) revealer(this,setting.key,page); });
+            links->addWidget(link);
+        }
+        links->addStretch(1);
         text->addWidget(also);
     }
     body->addLayout(text,1);

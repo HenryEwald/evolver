@@ -624,6 +624,11 @@ void Shell::showPageSettings(QWidget *anchor,const QString &page)
 // The docks whose title carries a settings gear, and the page each shows.
 void Shell::addPageSettingsButtons()
 {
+    // D-275 Task 24: a row's "Also on" link reveals the control on its page.
+    SettingRow::revealer=[](QWidget *row,const QString &key,const QString &page) {
+        for(QWidget *w=row;w;w=w->parentWidget())
+            if(auto *shell=dynamic_cast<Shell *>(w)) { shell->revealSettingOnPage(key,page);return; }
+    };
     DockTitle::settingsOpener=[](QToolButton *button,const QString &page) {
         for(QWidget *w=button;w;w=w->parentWidget())
             if(auto *shell=dynamic_cast<Shell *>(w)) { shell->showPageSettings(button,page); return; }
@@ -1589,6 +1594,9 @@ void Shell::attachEngine(Engine *controller)
             const QString fix=reportBroken(this,id,entry?entry->title:id,&path);
             if(!fix.isEmpty()) statusBar()->showMessage("Recorded "+fix+" in "+QDir::toNativeSeparators(path),8000);
         };
+        // D-275 Task 24: a bound control's menu adds Show in Settings and Reset.
+        controlHelp->extends=[this](QWidget *w) { return !settingKeyOf(w).isEmpty(); };
+        controlHelp->addItems=[this](QMenu *menu,QWidget *w) { addSettingMenuItems(menu,settingKeyOf(w)); };
         qApp->installEventFilter(controlHelp);
         Assist::AgentOverlay::Host overlayHost;
         overlayHost.window=this;

@@ -47,6 +47,8 @@ public:
     bool resettable() const;
 
     static QString objectSuffix(const QString &key);   // key with / and . as _
+    // Task 24: the "Also on" links call this with the row, its key and the page.
+    static std::function<void(QWidget *,const QString &,const QString &)> revealer;
 
     // Search (Task 16): matched spans of the title and summary, drawn with
     // the selection colours; empty lists show plain text.

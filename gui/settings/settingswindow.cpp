@@ -5,6 +5,7 @@
 #include "settings/settingssearch.h"
 #include "appsettings.h"
 #include "theme.h"
+#include "feedback.h"
 
 #include <QFrame>
 #include <QGridLayout>
@@ -394,6 +395,24 @@ void SettingsWindow::open(const QString &category)
     raise();
     activateWindow();
     search->setFocus();
+}
+
+// D-275 Task 24: Show in Settings. Clears a search or filter that hides the
+// row, opens the window at its category, selects it and flashes it.
+bool SettingsWindow::showRow(const QString &key)
+{
+    auto *r=rows.value(key);
+    if(!r) return false;
+    if(r->isHidden()) {
+        modifiedChip->setChecked(false);engineChip->setChecked(false);
+        search->clear();
+        applyFilter();
+    }
+    open(r->spec().category);
+    selectRow(key);
+    r->setProperty("settingFlashes",r->property("settingFlashes").toInt()+1);
+    Feedback::flash(r);
+    return true;
 }
 
 void SettingsWindow::hideEvent(QHideEvent *event)
