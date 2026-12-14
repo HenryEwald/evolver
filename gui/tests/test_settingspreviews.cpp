@@ -36,7 +36,7 @@ UNIT_SUITE(settingsPreviews)
     int made=0;
     for(const auto &spec : all()) {
         QWidget *w=makePreview(spec,store,&parent);
-        const bool expect=spec.preview!=Preview::None && spec.preview!=Preview::SolverSketch;
+        const bool expect=spec.preview!=Preview::None;
         if(w) ++made;
         if(expect!=(w!=nullptr)) u.check(false,"preview made only for its kinds: "+spec.key);
     }
@@ -57,4 +57,40 @@ UNIT_SUITE(settingsPreviews)
     if(wire) wire->click();
     u.check(store.value("viewport/style").toString()=="wireframe" && wire && wire->isChecked(),
             "image choice click writes the store and checks the button");
+
+    // Task 21: solver sketches.
+    QStringList kinds;
+    for(const auto &spec : all()) {
+        if(spec.preview!=Preview::SolverSketch) continue;
+        const QString kind=solverSketchKind(spec);
+        u.check(!kind.isEmpty(),"solver sketch has a drawing: "+spec.key);
+        kinds<<kind;
+        QString suffix=spec.key;
+        suffix.replace('/','_').replace('.','_');
+        auto *sketch=parent.findChild<QWidget *>("previewSolver_"+suffix);
+        u.check(sketch && sketch->size()==QSize(120,56),"solver sketch 120x56: "+spec.key);
+        u.check(sketch && sketch->accessibleDescription()==spec.summary && !spec.summary.isEmpty(),
+                "solver sketch description is the row summary: "+spec.key);
+    }
+    kinds.sort();
+    u.check(kinds==QStringList({"area_normalization","autochop","autopop","cg","check_increase","diffusion",
+                                "jiggle","ribiere","runge_kutta"}),"nine solver sketches: "+kinds.join(','));
+    QWidget *cg=parent.findChild<QWidget *>("previewSolver_engine_solver_conjugate_gradient");
+    if(cg) {
+        const auto keep=Motion::mode();
+        cg->setParent(nullptr);
+        cg->setAttribute(Qt::WA_DontShowOnScreen);
+        Motion::setMode(Motion::Mode::Off);
+        cg->show();
+        u.check(!Motion::running(cg,"phase"),"solver sketch is static when motion is Off");
+        cg->hide();
+        Motion::setMode(Motion::Mode::Full);
+        cg->show();
+        u.check(Motion::running(cg,"phase")!=nullptr,"solver sketch loops when motion is Full");
+        cg->hide();
+        u.check(!Motion::running(cg,"phase"),"hidden solver sketch stops its loop");
+        cg->grab();
+        Motion::setMode(keep);
+        delete cg;
+    }
 }

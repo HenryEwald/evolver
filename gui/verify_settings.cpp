@@ -472,7 +472,11 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
                     previewCaptured+=row->grab().save(out.filePath("preview-"+SettingRow::objectSuffix(spec.key)+"-"+suffix+".png"));
                 }
             }
-            check(previews>=10 && previewCaptured==previews,QString("Task 20 preview captures, light and dark (%1)").arg(previewCaptured));
+            check(previews>=2*14 && previewCaptured==previews,QString("Task 20/21 preview captures, light and dark (%1)").arg(previewCaptured));
+            int sketches=0;
+            for(auto *sketch : window->findChildren<QWidget *>())
+                if(sketch->objectName().startsWith("previewSolver_") && !sketch->accessibleDescription().isEmpty()) ++sketches;
+            check(sketches==9,QString("Task 21 solver sketches with descriptions (%1)").arg(sketches));
             if(auto *styleRow=settings->row("viewport/style"))
                 if(auto *wire=styleRow->findChild<QToolButton *>("previewChoice_wireframe")) {
                     const auto before=shell.settingsStore->value("viewport/style");

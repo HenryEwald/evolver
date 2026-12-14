@@ -6,6 +6,7 @@
 
 #include <QButtonGroup>
 #include <QFontDatabase>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
@@ -15,6 +16,7 @@
 #include <QSignalBlocker>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <cmath>
 
 using namespace Settings;
 
@@ -280,6 +282,297 @@ private:
     }
 };
 
+// Task 21: a painted sketch of what a solver or topology switch does,
+// 120 x 56. Static in Reduced and Off; in Full a short loop draws the
+// sketch in and holds it (Motion::loops). The accessible description is the
+// row summary.
+class SolverSketch : public QWidget
+{
+public:
+    SolverSketch(const Spec &spec,SettingsStore &store,QWidget *parent)
+        : QWidget(parent),spec(spec),store(&store),kind(solverSketchKind(spec))
+    {
+        QString suffix=spec.key;
+        suffix.replace('/','_').replace('.','_');   // as SettingRow::objectSuffix
+        setObjectName("previewSolver_"+suffix);
+        setAccessibleName(spec.title+" sketch");
+        setAccessibleDescription(spec.summary);
+        setToolTip(spec.summary);
+        setFixedSize(120,56);
+        connect(&store,&SettingsStore::changed,this,[this](const QString &key,const QVariant &) {
+            if(key==this->spec.key) update();
+        });
+    }
+    double phase() const { return shownPhase; }
+
+protected:
+    void showEvent(QShowEvent *event) override { QWidget::showEvent(event);running=true;loop(); }
+    void hideEvent(QHideEvent *event) override
+    {
+        running=false;
+        Motion::finish(this,"phase");
+        QWidget::hideEvent(event);
+    }
+
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const auto &t=Theme::tokens(Theme::current());
+        p.setPen(QPen(t.border,1));
+        p.setBrush(t.panel);
+        p.drawRoundedRect(QRectF(rect()).adjusted(0.5,0.5,-0.5,-0.5),5,5);
+        p.setBrush(Qt::NoBrush);
+        // The last fifth of the loop holds the finished sketch.
+        const double f=qBound(0.0,shownPhase*1.25,1.0);
+        if(kind=="cg" || kind=="ribiere") drawGradient(p,t,f,kind=="ribiere");
+        else if(kind=="check_increase") drawCheckIncrease(p,t,f);
+        else if(kind=="area_normalization") drawNormalization(p,t,f);
+        else if(kind=="jiggle") drawJiggle(p,t,f);
+        else if(kind=="runge_kutta") drawRungeKutta(p,t,f);
+        else if(kind=="diffusion") drawDiffusion(p,t,f);
+        else if(kind=="autopop") drawAutopop(p,t,f);
+        else if(kind=="autochop") drawAutochop(p,t,f);
+    }
+
+private:
+    void loop()
+    {
+        QPointer<SolverSketch> self(this);
+        if(!running || !Motion::loops()) {
+            shownPhase=1;
+            update();
+            return;
+        }
+        // Three Flash lengths: about two seconds in Full at scale 1.
+        Motion::animate(this,"phase",0.0,1.0,3*Motion::duration(Motion::Flash),QEasingCurve(QEasingCurve::Linear),
+                        [self](const QVariant &v) { if(self) { self->shownPhase=v.toDouble();self->update(); } },
+                        [self] { if(self) QTimer::singleShot(0,self,[self] { if(self) self->loop(); }); });
+    }
+
+    static QFont smallFont(const QWidget *w)
+    {
+        QFont font=w->font();
+        font.setPointSizeF(qMax(6.5,font.pointSizeF()*0.75));
+        return font;
+    }
+
+    // The polyline up to fraction f of its length.
+    static void drawPartial(QPainter &p,const QList<QPointF> &points,double f)
+    {
+        double total=0;
+        for(int i=1;i<points.size();++i) total+=QLineF(points[i-1],points[i]).length();
+        double left=total*f;
+        QPainterPath path(points.first());
+        for(int i=1;i<points.size() && left>0;++i) {
+            QLineF segment(points[i-1],points[i]);
+            if(segment.length()<=left) { path.lineTo(points[i]);left-=segment.length(); }
+            else { path.lineTo(segment.pointAt(left/segment.length()));left=0; }
+        }
+        p.strokePath(path,p.pen());
+    }
+
+    static void arrow(QPainter &p,const QPointF &from,const QPointF &to,const QColor &color,double width=1.4)
+    {
+        p.setPen(QPen(color,width,Qt::SolidLine,Qt::RoundCap));
+        p.drawLine(from,to);
+        QLineF back(to,from);
+        if(back.length()<3) return;
+        const double size=qMin(4.0,back.length()*0.5);
+        QLineF wing=back;wing.setLength(size);
+        wing.setAngle(back.angle()+30);p.drawLine(wing);
+        wing.setAngle(back.angle()-30);p.drawLine(wing);
+    }
+
+    static void dot(QPainter &p,const QPointF &at,const QColor &color,double radius=2.2)
+    {
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+        p.drawEllipse(at,radius,radius);
+        p.setBrush(Qt::NoBrush);
+    }
+
+    // A smooth path through the points (Catmull-Rom as cubics).
+    static QPainterPath smooth(const QList<QPointF> &q)
+    {
+        QPainterPath path(q.first());
+        for(int i=0;i+1<q.size();++i) {
+            const QPointF p0=q[qMax(0,i-1)],p1=q[i],p2=q[i+1],p3=q[qMin(int(q.size())-1,i+2)];
+            path.cubicTo(p1+(p2-p0)/6,p2-(p3-p1)/6,p2);
+        }
+        return path;
+    }
+
+    // Elliptic contours; steepest descent zig-zags (muted) while conjugate
+    // gradient reaches the centre in two steps (accent).
+    void drawGradient(QPainter &p,const Theme::Tokens &t,double f,bool ribiere) const
+    {
+        const QPointF centre(82,28);
+        p.save();
+        p.translate(centre);
+        p.rotate(-18);
+        p.setPen(QPen(t.border,1));
+        p.setBrush(Qt::NoBrush);
+        for(const auto &[a,b] : {std::pair{42.0,17.0},std::pair{29.0,11.5},std::pair{16.0,6.5}}) p.drawEllipse(QPointF(),a,b);
+        p.restore();
+        const QPointF start(14,20);
+        p.setPen(QPen(t.mutedText,1.1,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        drawPartial(p,{start,{30,42},{44,18},{57,39},{66,22},{75,34},centre},f);
+        const QPointF middle=ribiere?QPointF(56,46):QPointF(60,42);
+        p.setPen(QPen(t.accent,1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        drawPartial(p,{start,middle,centre},f);
+        dot(p,start,t.text);
+        if(f>=1) dot(p,centre,t.accent,2.6);
+        if(ribiere) {
+            p.setFont(smallFont(this));
+            p.setPen(t.text);
+            p.drawText(QRectF(62,40,30,14),Qt::AlignLeft|Qt::AlignVCenter,"PR");
+        }
+    }
+
+    // An energy curve with downhill steps kept and the uphill one crossed out.
+    void drawCheckIncrease(QPainter &p,const Theme::Tokens &t,double f) const
+    {
+        const QList<QPointF> curve={{8,8},{24,20},{40,34},{52,30},{64,14},{80,30},{96,44},{112,48}};
+        p.setPen(QPen(t.mutedText,1.2));
+        p.setBrush(Qt::NoBrush);
+        p.drawPath(smooth(curve));
+        const QPointF a(24,20),b(40,34),up(64,14),down(96,44);
+        dot(p,a,t.text);
+        if(f>0.05) arrow(p,a,QLineF(a,b).pointAt(qMin(1.0,f/0.3)),t.accent);
+        if(f>0.3) { dot(p,b,t.text);arrow(p,b,QLineF(b,up).pointAt(qMin(1.0,(f-0.3)/0.3)),t.mutedText); }
+        if(f>0.6) {
+            const QPointF mid=QLineF(b,up).pointAt(0.55);
+            p.setPen(QPen(t.cautionText,1.8,Qt::SolidLine,Qt::RoundCap));
+            p.drawLine(mid+QPointF(-4,-4),mid+QPointF(4,4));
+            p.drawLine(mid+QPointF(-4,4),mid+QPointF(4,-4));
+        }
+        if(f>0.7) arrow(p,b,QLineF(b,down).pointAt(qMin(1.0,(f-0.7)/0.3)),t.accent);
+        if(f>=1) dot(p,down,t.accent,2.6);
+    }
+
+    // Normals of equal length (on) beside normals scaled by the area around
+    // each vertex (off). The half matching the stored value is in accent.
+    void drawNormalization(QPainter &p,const Theme::Tokens &t,double f) const
+    {
+        const bool on=store->value(spec.key).toBool();
+        p.setPen(QPen(t.border,1));
+        p.drawLine(QPointF(60,6),QPointF(60,50));
+        p.setFont(smallFont(this));
+        for(int half=0;half<2;++half) {
+            const bool active=(half==0)==on;
+            const QColor ink=active?t.accent:t.mutedText;
+            const double x0=half*60;
+            const QList<double> xs=half==0?QList<double>{8,22,36,50}:QList<double>{8,14,32,52};
+            QList<QPointF> points;
+            for(double x : xs) points<<QPointF(x0+x,40-8*std::sin((x-8)/42*3.14159));
+            p.setPen(QPen(t.mutedText,1.2));
+            p.drawPath(smooth(points));
+            for(int i=0;i<points.size();++i) {
+                const QPointF prev=points[qMax(0,i-1)],next=points[qMin(int(points.size())-1,i+1)];
+                QLineF normal(points[i],points[i]+QPointF((next-prev).y(),-(next-prev).x()));
+                double length=14;
+                if(half==1) length=qBound(4.0,QLineF(prev,next).length()*0.6,22.0);
+                normal.setLength(qMax(0.5,length*f));
+                arrow(p,normal.p1(),normal.p2(),ink,1.3);
+                dot(p,points[i],t.text,1.6);
+            }
+            p.setPen(active?t.text:t.mutedText);
+            p.drawText(QRectF(x0+2,42,56,13),Qt::AlignCenter,half==0?"On":"Off");
+        }
+    }
+
+    // A vertex with small random displacement arrows.
+    void drawJiggle(QPainter &p,const Theme::Tokens &t,double f) const
+    {
+        const QPointF v(60,28);
+        p.setPen(QPen(t.mutedText,1.2));
+        for(const QPointF &n : {QPointF(22,10),QPointF(28,48),QPointF(96,8),QPointF(102,44),QPointF(60,52)}) p.drawLine(v,n);
+        // Fixed pseudo-random directions and lengths, so captures repeat.
+        const QList<QPair<double,double>> moves={{20,12},{95,8},{160,13},{230,9},{300,11},{345,7}};
+        const int shown=qBound(0,int(std::ceil(f*moves.size())),int(moves.size()));
+        for(int i=0;i<shown;++i) {
+            QLineF move(v,v+QPointF(1,0));
+            move.setAngle(moves[i].first);
+            move.setLength(moves[i].second);
+            arrow(p,v,move.p2(),t.accent,1.3);
+        }
+        dot(p,v,t.text,2.8);
+    }
+
+    // A curved path; one step evaluates the motion at four points.
+    void drawRungeKutta(QPainter &p,const Theme::Tokens &t,double f) const
+    {
+        const QList<QPointF> curve={{8,46},{30,40},{52,30},{74,18},{96,11},{112,9}};
+        p.setPen(QPen(t.mutedText,1.2));
+        p.drawPath(smooth(curve));
+        const QPointF a(30,40),b(74,18);
+        arrow(p,a,b,t.accent,1.6);
+        dot(p,a,t.text);
+        dot(p,b,t.text);
+        // k1 at the start, k2 and k3 at the middle, k4 at the end, set off the chord.
+        const QList<QPointF> stages={{36,30},{48,22},{56,36},{68,10}};
+        const int shown=qBound(0,int(std::ceil(f*stages.size())),int(stages.size()));
+        for(int i=0;i<shown;++i) dot(p,stages[i],t.accent,2.2);
+    }
+
+    // Two bodies sharing a wall; gas crosses it from the higher pressure.
+    void drawDiffusion(QPainter &p,const Theme::Tokens &t,double f) const
+    {
+        QColor high=t.accent;high.setAlphaF(0.22);
+        QColor low=t.accent;low.setAlphaF(0.08);
+        const QRectF left(8,8,52,40),right(60,8,52,40);
+        p.setPen(Qt::NoPen);
+        p.setBrush(high);p.drawRoundedRect(left,4,4);
+        p.setBrush(low);p.drawRoundedRect(right,4,4);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(t.mutedText,1.2));
+        p.drawRoundedRect(left.united(right),4,4);
+        p.setPen(QPen(t.text,1.6));
+        p.drawLine(QPointF(60,8),QPointF(60,48));
+        const double shift=(f-0.5)*10;
+        for(double y : {18.0,28.0,38.0}) arrow(p,QPointF(48+shift,y),QPointF(70+shift,y),t.accent,1.4);
+    }
+
+    // A short edge collapsing to one vertex.
+    void drawAutopop(QPainter &p,const Theme::Tokens &t,double f) const
+    {
+        auto star=[&](const QPointF &c,double half,const QColor &edge) {
+            const QPointF l=c-QPointF(half,0),r=c+QPointF(half,0);
+            p.setPen(QPen(t.mutedText,1.2));
+            p.drawLine(l,c+QPointF(-18,-16));p.drawLine(l,c+QPointF(-18,16));
+            p.drawLine(r,c+QPointF(18,-16));p.drawLine(r,c+QPointF(18,16));
+            if(half>0.3) { p.setPen(QPen(edge,2.2,Qt::SolidLine,Qt::RoundCap));p.drawLine(l,r); }
+            dot(p,l,t.text);dot(p,r,t.text);
+        };
+        star(QPointF(28,28),6,t.accent);
+        arrow(p,QPointF(52,28),QPointF(68,28),t.mutedText,1.2);
+        star(QPointF(92,28),6*(1-f),t.accent);
+        if(f>=1) dot(p,QPointF(92,28),t.accent,2.8);
+    }
+
+    // A long edge split at its middle.
+    void drawAutochop(QPainter &p,const Theme::Tokens &t,double f) const
+    {
+        const QPointF a(8,36),b(50,20),c(72,36),d(114,20);
+        p.setPen(QPen(t.accent,2.2,Qt::SolidLine,Qt::RoundCap));
+        p.drawLine(a,b);
+        dot(p,a,t.text);dot(p,b,t.text);
+
+        arrow(p,QPointF(54,30),QPointF(66,30),t.mutedText,1.2);
+        p.setPen(QPen(t.accent,2.2,Qt::SolidLine,Qt::RoundCap));
+        p.drawLine(c,d);
+        dot(p,c,t.text);dot(p,d,t.text);
+        if(f>0.3) dot(p,QLineF(c,d).pointAt(0.5),t.accent,2.6*qMin(1.0,(f-0.3)/0.4));
+    }
+
+    Spec spec;
+    SettingsStore *store;
+    QString kind;
+    double shownPhase=1;
+    bool running=false;
+};
+
 QString gestureName(Navigation::Gesture g)
 {
     using G=Navigation::Gesture;
@@ -318,8 +611,10 @@ QWidget *Settings::makePreview(const Spec &spec,SettingsStore &store,QWidget *pa
         swatch->setProperty("settingsStore",QVariant::fromValue<QObject *>(&store));
         return swatch;
     }
-    case Preview::None:
-    case Preview::SolverSketch: break;
+    case Preview::None: break;
+    case Preview::SolverSketch:
+        if(!solverSketchKind(spec).isEmpty()) return new SolverSketch(spec,store,parent);
+        break;
     }
     return nullptr;
 }
@@ -415,4 +710,14 @@ void MotionSwatch::step()
         Motion::animate(this, "x", x, to, 0, Motion::inOut(), [self](const QVariant &v) { if (self) { self->x = v.toDouble(); self->update(); } });
         Motion::animate(this, "alpha", 0.25, 1.0, fade, Motion::out(), [self](const QVariant &v) { if (self) { self->alpha = v.toDouble(); self->update(); } });
     }
+}
+
+QString Settings::solverSketchKind(const Spec &spec)
+{
+    static const QHash<QString,QString> kinds={
+        {"solver.conjugate_gradient","cg"},{"solver.ribiere","ribiere"},{"solver.check_increase","check_increase"},
+        {"solver.area_normalization","area_normalization"},{"solver.jiggle","jiggle"},
+        {"solver.runge_kutta","runge_kutta"},{"solver.diffusion","diffusion"},
+        {"topology_settings.autopop","autopop"},{"topology_settings.autochop","autochop"}};
+    return kinds.value(spec.statePath);
 }

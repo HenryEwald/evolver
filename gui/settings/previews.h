@@ -18,7 +18,7 @@ class SettingsStore;
 
 namespace Settings {
 
-// The preview for spec.preview, or nullptr (None, SolverSketch until Task 21).
+// The preview for spec.preview, or nullptr (None).
 QWidget *makePreview(const Spec &spec,SettingsStore &store,QWidget *parent);
 // A choice the row's list highlights, shown until the list closes; an
 // invalid value returns the preview to the stored value.
@@ -34,6 +34,10 @@ ViewPresentation::NavPreset mousePreset(const QString &value);
 QStringList mouseBindings(ViewPresentation::NavPreset preset,Qt::MouseButton button);
 // Text colour on surface pairs the previews draw, for contrast checks.
 QList<QPair<QColor,QColor>> previewTextPairs(Theme::Scheme scheme);
+// The SolverSketch drawing for a row ("cg", "ribiere", "check_increase",
+// "area_normalization", "jiggle", "runge_kutta", "diffusion", "autopop",
+// "autochop"), or empty when the row has none.
+QString solverSketchKind(const Spec &spec);
 
 } // namespace Settings
 
