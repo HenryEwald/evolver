@@ -1,9 +1,11 @@
 // gui/settings/settingsstore.cpp: D-275 settings store (plan Task 4).
 #include "settings/settingsstore.h"
+#include "settings/enginesettings.h"
 #include "appsettings.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
+#include <algorithm>
 #include <cmath>
 
 using namespace Settings;
@@ -71,12 +73,22 @@ bool sameValue(const Spec &spec,const QVariant &a,const QVariant &b)
     if(spec.type==Type::Bool) return a.toBool()==b.toBool();
     return a.toString()==b.toString();
 }
+
+// Engine values compare as the engine published them: a bool, or the exact
+// text (the Evolution panel's "No change" rule).
+bool sameEngine(const Spec &spec,const QVariant &a,const QVariant &b)
+{
+    if(a.isValid()!=b.isValid()) return false;
+    if(spec.type==Type::Bool) return a.toBool()==b.toBool();
+    return a.toString()==b.toString();
+}
 } // namespace
 
 QVariant SettingsStore::value(const QString &key) const
 {
     const auto *spec=find(key);
     if(!spec) return {};
+    if(spec->scope==Scope::Engine && engineLast.contains(key)) return engineLast.value(key);
     if(storedInMemory(*spec)) return memory.value(key,spec->defaultValue);
     if(spec->scope==Scope::Engine || spec->type==Type::Action) return spec->defaultValue;
     const auto stored=validated(*spec,withSettings(iniPath,[&](QSettings &s) { return s.value(key); }));
@@ -86,7 +98,8 @@ QVariant SettingsStore::value(const QString &key) const
 void SettingsStore::setValue(const QString &key,const QVariant &v,const QString &source)
 {
     const auto *spec=find(key);
-    if(!spec || spec->scope==Scope::Engine) return;
+    if(!spec) return;
+    if(spec->scope==Scope::Engine) { if(engineSender) sendEngine(*spec,v,source); return; }
     QVariant before;
     if(!write(*spec,v,&before)) return;
     record(*spec,before,value(key),source);
@@ -119,7 +132,9 @@ bool SettingsStore::sync(const QString &key,const QVariant &v)
 bool SettingsStore::isModified(const QString &key) const
 {
     const auto *spec=find(key);
-    if(!spec || spec->scope==Scope::Engine || spec->type==Type::Action) return false;
+    if(!spec || spec->type==Type::Action) return false;
+    if(spec->scope==Scope::Engine)
+        return baseline.contains(key) && engineLast.contains(key) && !sameEngine(*spec,baseline.value(key),engineLast.value(key));
     if(storedInMemory(*spec)) return memory.contains(key);
     return withSettings(iniPath,[&](QSettings &s) { return s.contains(key); });
 }
@@ -128,6 +143,10 @@ void SettingsStore::reset(const QString &key,const QString &source)
 {
     const auto *spec=find(key);
     if(!spec || !isModified(key)) return;
+    if(spec->scope==Scope::Engine) {
+        sendEngine(*spec,baseline.value(key),source=="you"?QStringLiteral("reset"):source);
+        return;
+    }
     const auto before=value(key);
     if(storedInMemory(*spec)) memory.remove(key);
     else withSettings(iniPath,[&](QSettings &s) { s.remove(key);s.sync(); });
@@ -181,14 +200,20 @@ void SettingsStore::endGroup()
 
 // Applies an entry's values without recording them: after values going
 // forward (redo), before values in reverse order going back (undo).
-void SettingsStore::replay(const HistoryEntry &entry,bool forward)
+// An Engine change is sent through the engine sender; a refused send stops
+// the replay and returns false (Engine entries hold one change each).
+bool SettingsStore::replay(const HistoryEntry &entry,bool forward)
 {
     const int n=entry.changes.size();
     for(int i=0;i<n;++i) {
         const auto &change=entry.changes.at(forward?i:n-1-i);
         const auto *spec=find(change.key);
-        if(!spec || spec->scope==Scope::Engine || spec->type==Type::Secret) continue;
+        if(!spec || spec->type==Type::Secret) continue;
         const auto target=forward?change.after:change.before;
+        if(spec->scope==Scope::Engine) {
+            if(!sendEngine(*spec,target,QStringLiteral("replay"))) return false;
+            continue;
+        }
         if(!write(*spec,target,nullptr) && isModified(change.key)) {
             // The default itself (an empty text, say) may not validate: remove the key.
             if(storedInMemory(*spec)) memory.remove(change.key);
@@ -196,24 +221,78 @@ void SettingsStore::replay(const HistoryEntry &entry,bool forward)
             emit changed(change.key,spec->defaultValue);
         }
     }
+    return true;
 }
 
+// A refused Engine send leaves the entry where it was; lastNote says why.
 void SettingsStore::undo()
 {
     if(undoStack.isEmpty() || groupDepth>0) return;
-    const auto entry=undoStack.takeLast();
-    replay(entry,false);
-    redoStack<<entry;
+    if(!replay(undoStack.last(),false)) return;
+    redoStack<<undoStack.takeLast();
     emit historyChanged();
 }
 
 void SettingsStore::redo()
 {
     if(redoStack.isEmpty() || groupDepth>0) return;
-    const auto entry=redoStack.takeLast();
-    replay(entry,true);
-    undoStack<<entry;
+    if(!replay(redoStack.last(),true)) return;
+    undoStack<<redoStack.takeLast();
     emit historyChanged();
+}
+
+const QString SettingsStore::engineHistoryEnds=QStringLiteral("Engine history ends at model load");
+
+bool SettingsStore::sendEngine(const Spec &spec,const QVariant &value,const QString &source)
+{
+    if(!engineSender) { note=QStringLiteral("No engine is connected; no command sent.");return false; }
+    QString why;
+    const bool sent=engineSender(spec,value,&why);
+    note=why;
+    if(sent) pending.insert(spec.key,Pending{source,value});
+    return sent;
+}
+
+void SettingsStore::observeEngineState(const QJsonObject &state,const QString &model)
+{
+    if(model!=engineModel) {
+        engineModel=model;
+        baseline.clear();engineLast.clear();pending.clear();
+        auto isEngine=[](const HistoryEntry &entry) {
+            for(const auto &change : entry.changes) {
+                const auto *spec=find(change.key);
+                if(spec && spec->scope==Scope::Engine) return true;
+            }
+            return false;
+        };
+        const auto before=undoStack.size()+redoStack.size();
+        undoStack.erase(std::remove_if(undoStack.begin(),undoStack.end(),isEngine),undoStack.end());
+        redoStack.erase(std::remove_if(redoStack.begin(),redoStack.end(),isEngine),redoStack.end());
+        if(undoStack.size()+redoStack.size()!=before) {
+            engineHistoryNote=engineHistoryEnds;
+            emit historyChanged();
+        }
+    }
+    if(!state.value("model_present").toBool()) return;
+    QHash<QString,QVariant> now;
+    for(const auto &spec : all()) {
+        if(spec.scope!=Scope::Engine) continue;
+        const auto v=EngineSettings::published(spec,state);
+        if(v.isValid()) now.insert(spec.key,v);
+    }
+    if(baseline.isEmpty()) { baseline=now;engineLast=now;return; }   // first complete state after the load
+    const auto last=engineLast;
+    engineLast=now;
+    for(auto it=now.cbegin();it!=now.cend();++it) {
+        const auto *spec=find(it.key());
+        const auto previous=last.value(it.key());
+        if(!spec || !previous.isValid() || sameEngine(*spec,previous,it.value())) continue;
+        QString source=QStringLiteral("page");
+        const auto expected=pending.constFind(it.key());
+        if(expected!=pending.cend() && sameEngine(*spec,expected->value,it.value())) source=pending.take(it.key()).source;
+        if(source!="replay") record(*spec,previous,it.value(),source);
+        emit changed(it.key(),it.value());
+    }
 }
 
 void SettingsStore::setVerification(bool on)

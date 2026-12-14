@@ -44,6 +44,7 @@
 #include "settings/settingsstore.h"
 #include "settings/settingbinding.h"
 #include "settings/viewportsettings.h"
+#include "settings/enginesettings.h"
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -205,6 +206,11 @@ Shell::Shell()
     Settings::loadRemembered(*settingsStore);
     viewport->presentation=Settings::fromStore(*settingsStore,viewport->presentation);
     connect(settingsStore,&SettingsStore::changed,this,[this](const QString &key) { applySetting(key); });
+    // D-275 Task 13: Engine rows change through the same send the Settings
+    // window uses, so reset and undo leave through Shell::dispatch.
+    settingsStore->setEngineSender([this](const Settings::Spec &spec,const QVariant &value,QString *note) {
+        return Settings::EngineSettings::send(*this,spec,value,note);
+    });
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
     viewportCentre=new QWidget(this);
@@ -1272,6 +1278,8 @@ void Shell::attachEngine(Engine *controller)
         // One plot sample per published boundary, then the panel is refreshed
         // from the published solver block. Neither asks the engine anything.
         sampleSolverHistory();
+        // D-275 Task 13: Engine row baseline at load, and their history.
+        if(engine->haveState) settingsStore->observeEngineState(engine->stateValues,engine->session+"/"+QString::number(engine->stateGeneration));
         renderSolver();
         // 21b: generation and topology checks first, so a binding page is
         // asked only for the model the Apply loaded.

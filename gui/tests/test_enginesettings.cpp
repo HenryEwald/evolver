@@ -4,6 +4,8 @@
 #include "settings/enginesettings.h"
 #include "settings/settingspec.h"
 #include "actions.h"
+#include "settings/settingsstore.h"
+#include <QTemporaryDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -122,4 +124,76 @@ UNIT_SUITE(engineSettings)
                 QString("%1 prepares the panel command (%2 vs %3)").arg(spec.key,mine.command,panel));
     }
     u.check(rows>=40,QString("engine rows checked: %1").arg(rows));
+}
+
+// Plan Task 13: the load-time baseline and Engine history in SettingsStore,
+// with a fake sender in place of EngineSettings::send.
+UNIT_SUITE(engineBaseline)
+{
+    QTemporaryDir directory;
+    SettingsStore store(nullptr,directory.filePath("settings.ini"));
+    const QString key=QStringLiteral("engine/solver.conjugate_gradient");
+    const auto loaded=cubeState();
+    auto withCg=[&](bool on) {
+        auto state=loaded;
+        auto solver=state.value("solver").toObject();
+        solver.insert("conjugate_gradient",on);
+        state.insert("solver",solver);
+        return state;
+    };
+    bool accept=true;
+    QList<QVariant> sent;
+    store.setEngineSender([&](const Settings::Spec &spec,const QVariant &value,QString *note) {
+        if(!accept) { *note=QStringLiteral("busy");return false; }
+        if(spec.key==key) sent<<value;
+        *note=QStringLiteral("sent");
+        return true;
+    });
+
+    QJsonObject empty;
+    empty.insert("model_present",false);
+    store.observeEngineState(empty,"s/0");
+    u.check(!store.haveEngineBaseline(),"no baseline before a model is present");
+    store.observeEngineState(loaded,"s/1");
+    u.check(store.haveEngineBaseline() && store.engineBaseline(key)==QVariant(false) && !store.isModified(key),
+            "first complete state takes the baseline");
+    u.check(store.value(key)==QVariant(false),"value() serves the published value");
+
+    store.observeEngineState(withCg(true),"s/1");
+    u.check(store.isModified(key) && store.history().size()==1 && store.history().last().source=="page"
+            && store.history().last().before==QVariant(false) && store.history().last().after==QVariant(true),
+            "a panel change is modified and recorded with source page");
+
+    store.reset(key);
+    u.check(sent==QList<QVariant>{false},"reset sends the baseline value");
+    store.observeEngineState(withCg(false),"s/1");
+    u.check(!store.isModified(key) && store.history().size()==2 && store.history().last().source=="reset",
+            "the published reset clears modified and is recorded as reset");
+
+    store.undo();
+    u.check(sent.size()==2 && sent.last()==QVariant(true) && store.canRedo(),"undo sends the reverse change");
+    store.observeEngineState(withCg(true),"s/1");
+    u.check(store.history().size()==1 && store.isModified(key),"the undone change adds no entry");
+    store.redo();
+    store.observeEngineState(withCg(false),"s/1");
+    u.check(sent.size()==3 && sent.last()==QVariant(false) && store.history().size()==2 && !store.canRedo(),
+            "redo sends the change again without a new entry");
+
+    store.setValue(key,true,"agent");
+    store.observeEngineState(withCg(true),"s/1");
+    u.check(store.history().size()==3 && store.history().last().source=="agent","setValue names the entry source");
+
+    accept=false;
+    store.undo();
+    u.check(store.history().size()==3 && !store.canRedo() && store.lastNote()=="busy",
+            "a refused send leaves the entry and says why");
+    accept=true;
+
+    store.setValue("theme","dark");
+    const int before=store.history().size();
+    store.observeEngineState(withCg(true),"s/2");
+    u.check(store.history().size()==before-3 && store.history().last().key=="theme"
+            && store.historyNote()==SettingsStore::engineHistoryEnds,
+            "a model load drops Engine entries with a note and keeps the others");
+    u.check(store.engineBaseline(key)==QVariant(true) && !store.isModified(key),"a model load takes a new baseline");
 }

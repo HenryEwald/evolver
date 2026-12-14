@@ -10,6 +10,7 @@
 #include "ide/editorworkspace.h"
 #include "numberdisplay.h"
 #include "settings/settingsstore.h"
+#include "settings/enginesettings.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QApplication>
@@ -169,6 +170,26 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         if(minimap) minimap->trigger();
         check(store->value("ide/minimap").toBool(),"sync Editor minimap to store");
         store->reset("ide/minimap");
+
+        // D-275 Task 13: the load-time baseline of an Engine row, a change
+        // made on the Evolution panel, and reset back to the baseline.
+        const QString cg="engine/solver.conjugate_gradient";
+        const auto *cgSpec=Settings::find(cg);
+        auto published=[&] { return cgSpec?Settings::EngineSettings::published(*cgSpec,engine.stateValues):QVariant(); };
+        const auto base=store->engineBaseline(cg);
+        check(store->haveEngineBaseline() && base.isValid() && !store->isModified(cg) && published()==base,
+              "Engine baseline taken at model load");
+        auto *cgBox=shell.findChild<QCheckBox *>("solverConjGradBox");
+        if(cgBox) cgBox->click();
+        check(cgBox && wait([&] { return store->isModified(cg) && engine.ready && !engine.busy(); },15000),
+              "Evolution conjugate gradient change makes the row modified");
+        const auto history=store->history();
+        check(!history.isEmpty() && history.last().key==cg && history.last().source=="page"
+              && history.last().before==base,"the panel change is in history with source page");
+        store->reset(cg);
+        check(wait([&] { return !store->isModified(cg) && engine.ready && !engine.busy() && published()==base; },15000),
+              "reset sends the baseline and the published value returns: "+store->lastNote());
+        check(store->history().last().source=="reset","the reset is in history with source reset");
     }
     apply(std::nullopt);
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';

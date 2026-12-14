@@ -2,14 +2,17 @@
 // D-275: the one reader and writer of registry settings. Application and
 // Engine startup rows live in appSettings() (or a given INI file in tests);
 // Window rows live in memory. Engine rows are not stored here: EngineSettings
-// sends them through Shell::dispatch, so setValue refuses them.
+// sends them through Shell::dispatch. The store keeps only their load-time
+// baseline and their history (Task 13); without an engine sender setValue
+// refuses them.
 #include "settings/settingspec.h"
 #include <QDateTime>
 #include <QHash>
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QVariant>
-
+#include <functional>
 
 class SettingsStore : public QObject
 {
@@ -59,6 +62,25 @@ public:
     void beginGroup(const QString &label);
     void endGroup();
 
+    // Engine rows (plan Task 13). The baseline is every Engine row's value at
+    // the first complete state after a model load; "modified" means the
+    // published value differs from it, and reset sends it. The sender is
+    // EngineSettings::send in the GUI (a fake in unit tests); setValue, reset,
+    // undo and redo of Engine rows go through it. History entries for Engine
+    // rows come from published changes: the source setValue named, or "page"
+    // when the change came from elsewhere (a panel, the console).
+    using EngineSender=std::function<bool(const Settings::Spec &,const QVariant &,QString *)>;
+    void setEngineSender(EngineSender sender) { engineSender=std::move(sender); }
+    // Call at every published state. `model` names the loaded model (session
+    // and generation): a new one clears the baseline and drops Engine history
+    // entries, and the first state with model_present takes the new baseline.
+    void observeEngineState(const QJsonObject &state,const QString &model);
+    QVariant engineBaseline(const QString &key) const { return baseline.value(key); }
+    bool haveEngineBaseline() const { return !baseline.isEmpty(); }
+    QString historyNote() const { return engineHistoryNote; }   // set when a load dropped Engine entries
+    QString lastNote() const { return note; }                   // last Engine send: its command, or why refused
+    static const QString engineHistoryEnds;                     // "Engine history ends at model load"
+
 signals:
     void changed(const QString &key,const QVariant &value);
     void historyChanged();
@@ -70,7 +92,8 @@ private:
     bool write(const Settings::Spec &spec,const QVariant &value,QVariant *before);
     void record(const Settings::Spec &spec,const QVariant &before,const QVariant &after,const QString &source);
     void push(HistoryEntry entry);
-    void replay(const HistoryEntry &entry,bool forward);
+    bool replay(const HistoryEntry &entry,bool forward);
+    bool sendEngine(const Settings::Spec &spec,const QVariant &value,const QString &source);
 
     QString iniPath;
     bool verifying=false;
@@ -78,4 +101,9 @@ private:
     QList<HistoryEntry> undoStack,redoStack;
     int groupDepth=0;
     HistoryEntry group;     // the open group while groupDepth>0
+    EngineSender engineSender;
+    QString engineModel,engineHistoryNote,note;
+    QHash<QString,QVariant> baseline,engineLast;    // Engine row values at load and at the last state
+    struct Pending { QString source; QVariant value; };
+    QHash<QString,Pending> pending;                 // Engine sends awaiting their published change
 };
