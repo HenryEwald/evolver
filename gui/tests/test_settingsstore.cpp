@@ -135,4 +135,37 @@ UNIT_SUITE(settingsStore)
         for(int i=0;i<SettingsStore::historyLimit+20;++i) h.setValue("display/significantDigits",i%2?"6":"0");
         u.check(h.history().size()==SettingsStore::historyLimit,"history is bounded");
     }
+
+    // Task 22: hover preview applies without writing the store.
+    {
+        SettingsStore p(nullptr,directory.filePath("preview.ini"));
+        QStringList changedKeys;
+        QList<QPair<QString,QVariant>> previews;
+        QObject::connect(&p,&SettingsStore::changed,[&](const QString &key,const QVariant &) { changedKeys<<key; });
+        QObject::connect(&p,&SettingsStore::previewed,[&](const QString &key,const QVariant &v) { previews<<qMakePair(key,v); });
+        const int history=p.history().size();
+        u.check(p.preview("viewport/style","wireframe") && p.previewKey()=="viewport/style"
+                && previews.size()==1 && previews.last().second.toString()=="wireframe",
+                "preview emits previewed with the candidate");
+        u.check(changedKeys.isEmpty() && p.value("viewport/style").toString()=="engine" && p.history().size()==history,
+                "preview does not write, emit changed or add history");
+        p.endPreview();
+        u.check(p.previewKey().isEmpty() && previews.size()==2 && previews.last().second.toString()=="engine",
+                "endPreview emits the stored value");
+        u.check(!p.preview("engine/solver.conjugate_gradient",true) && !p.preview("display/significantDigits","3")
+                && !p.preview("viewport/shrink",0.1) && !p.preview("viewport/style","purple"),
+                "Engine rows, rows without hover preview and invalid values are refused");
+        p.preview("theme","dark");
+        p.preview("viewport/xray",true);
+        u.check(p.previewKey()=="viewport/xray" && previews.size()==5 && previews.at(3).first=="theme"
+                && previews.at(3).second.toString()==p.value("theme").toString(),
+                "a new preview ends the previous one first");
+        u.check(!p.sync("viewport/xray",true) && !p.value("viewport/xray").toBool(),"sync of the previewed key is ignored");
+        p.setValue("viewport/xray",true);
+        u.check(p.previewKey().isEmpty() && changedKeys==QStringList{"viewport/xray"} && previews.size()==5
+                && p.value("viewport/xray").toBool(),"setValue commits and ends the preview quietly");
+        p.preview("viewport/xray",false);
+        p.reset("viewport/xray");
+        u.check(p.previewKey().isEmpty() && !p.value("viewport/xray").toBool(),"reset ends the preview");
+    }
 }

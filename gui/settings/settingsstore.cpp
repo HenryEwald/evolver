@@ -110,6 +110,7 @@ bool SettingsStore::write(const Spec &spec,const QVariant &v,QVariant *before)
     const auto value=validated(spec,v);
     if(!value.isValid()) return false;
     if(before) *before=this->value(spec.key);
+    if(previewing==spec.key) previewing.clear();
     const bool isDefault=spec.defaultValue.isValid() && sameValue(spec,value,spec.defaultValue);
     if(storedInMemory(spec)) {
         if(isDefault) memory.remove(spec.key); else memory.insert(spec.key,value);
@@ -124,9 +125,30 @@ bool SettingsStore::sync(const QString &key,const QVariant &v)
 {
     const auto *spec=find(key);
     if(!spec || spec->scope==Scope::Engine || spec->type==Type::Action || spec->type==Type::Secret) return false;
+    if(previewing==key) return false;   // Task 22: the window shows a hover preview, not a new value
     const auto next=validated(*spec,v);
     if(!next.isValid() || sameValue(*spec,next,value(key))) return false;
     return write(*spec,next,nullptr);
+}
+
+bool SettingsStore::preview(const QString &key,const QVariant &v)
+{
+    const auto *spec=find(key);
+    if(!spec || !spec->hoverPreview || spec->scope==Scope::Engine) return false;
+    const auto candidate=validated(*spec,v);
+    if(!candidate.isValid()) return false;
+    if(!previewing.isEmpty() && previewing!=key) endPreview();
+    previewing=key;
+    emit previewed(key,candidate);
+    return true;
+}
+
+void SettingsStore::endPreview()
+{
+    if(previewing.isEmpty()) return;
+    const auto key=previewing;
+    previewing.clear();
+    emit previewed(key,value(key));
 }
 
 bool SettingsStore::isModified(const QString &key) const
@@ -142,7 +164,9 @@ bool SettingsStore::isModified(const QString &key) const
 void SettingsStore::reset(const QString &key,const QString &source)
 {
     const auto *spec=find(key);
+    if(spec && previewing==key && !isModified(key)) endPreview();
     if(!spec || !isModified(key)) return;
+    if(previewing==key) previewing.clear();
     if(spec->scope==Scope::Engine) {
         sendEngine(*spec,baseline.value(key),source=="you"?QStringLiteral("reset"):source);
         return;

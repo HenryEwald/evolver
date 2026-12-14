@@ -19,6 +19,7 @@ class QLabel;
 class QPushButton;
 class QToolButton;
 class SettingsStore;
+namespace Settings { class HoverPreviewer; }
 
 class SettingRow : public QFrame
 {
@@ -79,6 +80,7 @@ private:
     QFrame *bar=nullptr;
     QLabel *icon=nullptr,*scopeMark=nullptr,*noteLabel=nullptr,*secretState=nullptr,*title=nullptr,*summary=nullptr,*commandChip=nullptr;
     QWidget *editor=nullptr,*preview=nullptr,*previewWidget=nullptr;  // preview: holder; previewWidget: Task 20 indicator
+    Settings::HoverPreviewer *hoverer=nullptr;   // Task 22: hover preview of the control, or null
     QPushButton *actionButton=nullptr;
     QToolButton *resetButton=nullptr;
     QString availabilityNote,resultNote;

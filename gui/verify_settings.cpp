@@ -12,6 +12,10 @@
 #include "settings/settingsstore.h"
 #include "settings/enginesettings.h"
 #include "settings/settingswindow.h"
+#include "settings/previews.h"
+#include "settings/settingrow.h"
+#include "motion.h"
+#include "presentation.h"
 #include "startup.h"
 #include <QSpinBox>
 #include <QListWidget>
@@ -25,6 +29,7 @@
 #include <QApplication>
 #include <QDialog>
 #include <QDockWidget>
+#include <QEnterEvent>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -484,6 +489,49 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
                     check(shell.settingsStore->value("viewport/style").toString()=="wireframe","Visual style preview button sets the style");
                     shell.settingsStore->setValue("viewport/style",before);
                 }
+            // D-275 Task 22: resting on a style choice previews it in the
+            // viewport without writing the store; leaving restores it. The
+            // route store verifies, so the route forces hover preview on.
+            if(auto *styleRow=settings->row("viewport/style"))
+                if(auto *wire=styleRow->findChild<QToolButton *>("previewChoice_wireframe")) {
+                    settings->selectCategory(Settings::find("viewport/style")->category);
+                    QTest::qWait(120);
+                    Settings::setHoverPreviewForced(true);
+                    const auto storedStyle=shell.settingsStore->value("viewport/style");
+                    const auto shownBefore=shell.viewport->presentation.style;
+                    QEnterEvent enter(QPointF(4,4),QPointF(4,4),wire->mapToGlobal(QPointF(4,4)));
+                    QCoreApplication::sendEvent(wire,&enter);
+                    QTest::qWait(Settings::hoverDelayMs+150);
+                    check(shell.viewport->presentation.style==ViewPresentation::Style::Wireframe
+                          && shownBefore!=ViewPresentation::Style::Wireframe
+                          && shell.settingsStore->value("viewport/style")==storedStyle,
+                          "hover on the wireframe choice previews it; store unchanged");
+                    QEvent leaveEvent(QEvent::Leave);
+                    QCoreApplication::sendEvent(wire,&leaveEvent);
+                    QTest::qWait(50);
+                    check(shell.viewport->presentation.style==shownBefore && shell.settingsStore->previewKey().isEmpty()
+                          && shell.settingsStore->value("viewport/style")==storedStyle,
+                          "leaving the choice restores the style");
+                    Settings::setHoverPreviewForced(false);
+                }
+            // D-275 Phase 5 gate: the preview rows again with Motion Off.
+            const auto keepMotion=Motion::mode();
+            Motion::setMode(Motion::Mode::Off);
+            int offCaptured=0,offRows=0;
+            for(const auto &[scheme,suffix]:{std::pair{Theme::Scheme::Light,QString("light")},std::pair{Theme::Scheme::Dark,QString("dark")}}) {
+                apply(scheme);
+                for(const auto &spec : Settings::all()) {
+                    auto *row=settings->row(spec.key);
+                    if(!row || !row->previewIndicator()) continue;
+                    ++offRows;
+                    settings->selectCategory(spec.category);
+                    row->previewIndicator()->hide();row->previewIndicator()->show();   // sketches go static on show
+                    QTest::qWait(120);
+                    offCaptured+=row->grab().save(out.filePath("preview-"+SettingRow::objectSuffix(spec.key)+"-"+suffix+"-off.png"));
+                }
+            }
+            Motion::setMode(keepMotion);
+            check(offRows==previews && offCaptured==offRows,QString("Phase 5 preview captures with Motion Off (%1)").arg(offCaptured));
         }
         window->close();
     }

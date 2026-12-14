@@ -502,6 +502,7 @@ public:
     void showSettingsWindow(const QString &category=QString());
     QString settingsEngineLabel() const;
     void applySetting(const QString &key);
+    void applySettingValue(const QString &key,const QVariant &value,bool preview);
 
     // ---- phase 10: first complete workflow -------------------------------
     // Every model-changing control submits through this one dispatcher, so a

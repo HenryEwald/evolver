@@ -8,6 +8,9 @@
 #include "presentation.h"
 #include "theme.h"
 #include <QColor>
+#include <QHash>
+#include <QPointer>
+#include <functional>
 #include <QList>
 #include <QPair>
 #include <QStringList>
@@ -38,6 +41,36 @@ QList<QPair<QColor,QColor>> previewTextPairs(Theme::Scheme scheme);
 // "area_normalization", "jiggle", "runge_kutta", "diffusion", "autopop",
 // "autochop"), or empty when the row has none.
 QString solverSketchKind(const Spec &spec);
+
+// Task 22: hover preview. Resting the pointer on a choice for hoverDelayMs
+// applies it through SettingsStore::preview; leaving or Esc ends it; a click
+// commits through setValue as before. Off when Motion is Off and while the
+// store serves verification defaults, unless a route forces it on.
+constexpr int hoverDelayMs=300;
+bool hoverPreviewEnabled(const SettingsStore &store);
+void setHoverPreviewForced(bool on);     // verification routes only
+
+class HoverPreviewer : public QObject
+{
+public:
+    HoverPreviewer(const Spec &spec,SettingsStore &store,QObject *parent);
+    ~HoverPreviewer() override;
+    // Enter on the widget hovers candidate(); Leave ends the preview.
+    void watch(QWidget *widget,std::function<QVariant()> candidate);
+    void hover(const QVariant &candidate);   // restart the delay for this candidate
+    void leave();                            // stop the delay; end a preview this started
+    bool previewing() const;
+protected:
+    bool eventFilter(QObject *watched,QEvent *event) override;
+private:
+    void fire();
+    Spec spec;
+    QPointer<SettingsStore> store;
+    QTimer delay;
+    QVariant pending;
+    QHash<QObject *,std::function<QVariant()>> watched;
+    bool escWatch=false;
+};
 
 } // namespace Settings
 

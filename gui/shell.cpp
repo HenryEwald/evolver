@@ -208,6 +208,7 @@ Shell::Shell()
     Settings::loadRemembered(*settingsStore);
     viewport->presentation=Settings::fromStore(*settingsStore,viewport->presentation);
     connect(settingsStore,&SettingsStore::changed,this,[this](const QString &key) { applySetting(key); });
+    connect(settingsStore,&SettingsStore::previewed,this,[this](const QString &key,const QVariant &value) { applySettingValue(key,value,true); });
     // D-275 Task 13: Engine rows change through the same send the Settings
     // window uses, so reset and undo leave through Shell::dispatch.
     settingsStore->setEngineSender([this](const Settings::Spec &spec,const QVariant &value,QString *note) {
@@ -631,7 +632,12 @@ void Shell::showSettingsWindow(const QString &category)
 
 void Shell::applySetting(const QString &key)
 {
-    const QVariant value=settingsStore->value(key);
+    applySettingValue(key,settingsStore->value(key),false);
+}
+
+// D-275 Task 22: preview applies a hover candidate and skips remembering it.
+void Shell::applySettingValue(const QString &key,const QVariant &value,bool preview)
+{
     if(key=="display/significantDigits") {
         NumberDisplay::setSessionDigits(value.toInt());
         if(engine && engine->haveState) renderState();
@@ -671,7 +677,7 @@ void Shell::applySetting(const QString &key)
         if(Settings::applyPresentationValue(p,key,value)) viewport->setPresentation(p);
         // The Design ground grid never becomes the Evolver workspace default.
         const bool designGrid=key=="viewport/grid" && viewport->cameraMode==CameraMode::Local;
-        if(settingsStore->value("viewport/remember").toBool() && !designGrid)
+        if(!preview && settingsStore->value("viewport/remember").toBool() && !designGrid)
             Settings::remember(*settingsStore,key,value);
     }
 }

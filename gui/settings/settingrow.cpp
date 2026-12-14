@@ -99,6 +99,7 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
 
     auto line=new QHBoxLayout;
     line->setSpacing(6);
+    if(store && spec.hoverPreview && spec.scope!=Scope::Engine) hoverer=new Settings::HoverPreviewer(spec,*store,this);
     buildControl(line);
     line->addStretch();
     resetButton=new QToolButton;
@@ -196,6 +197,8 @@ void SettingRow::buildControl(QHBoxLayout *line)
         auto box=new QCheckBox;
         box->setAccessibleName(spec.title);
         connect(box,&QCheckBox::toggled,this,[this](bool on) { commit(on); });
+        // Task 22: hovering the box previews the other state.
+        if(hoverer) hoverer->watch(box,[this] { return QVariant(!store->value(setting.key).toBool()); });
         editor=box;
         break;
     }
@@ -212,6 +215,7 @@ void SettingRow::buildControl(QHBoxLayout *line)
         // Task 20: the preview shows the choice the open list highlights.
         connect(combo,&QComboBox::highlighted,this,[this,combo](int i) {
             if(previewWidget && i>=0) setCandidate(previewWidget,combo->itemData(i));
+            if(hoverer && i>=0) hoverer->hover(combo->itemData(i));
         });
         combo->view()->installEventFilter(this);
         editor=combo;
@@ -464,8 +468,12 @@ void SettingRow::updateCommand()
 bool SettingRow::eventFilter(QObject *watched,QEvent *event)
 {
     // Task 20: the list closed; the preview returns to the stored value.
-    if(event->type()==QEvent::Hide && previewWidget)
-        if(auto *combo=qobject_cast<QComboBox *>(editor); combo && watched==combo->view())
-            setCandidate(previewWidget,QVariant());
+    if(event->type()==QEvent::Hide)
+        if(auto *combo=qobject_cast<QComboBox *>(editor); combo && watched==combo->view()) {
+            if(previewWidget) setCandidate(previewWidget,QVariant());
+            // Task 22: end a hover preview after a chosen item commits, so the
+            // stored value is not drawn again between the two.
+            if(hoverer) QTimer::singleShot(0,hoverer,[h=hoverer] { h->leave(); });
+        }
     return QFrame::eventFilter(watched,event);
 }

@@ -4,7 +4,9 @@
 #include "navigation.h"
 #include "numberdisplay.h"
 
+#include <QApplication>
 #include <QButtonGroup>
+#include <QKeyEvent>
 #include <QFontDatabase>
 #include <QHash>
 #include <QHBoxLayout>
@@ -28,7 +30,7 @@ class ChoicePreview : public QWidget
 {
 public:
     ChoicePreview(const Spec &spec,SettingsStore &store,QWidget *parent)
-        : QWidget(parent),spec(spec),store(&store)
+        : QWidget(parent),spec(spec),store(&store),hoverer(new HoverPreviewer(spec,store,this))
     {
         connect(&store,&SettingsStore::changed,this,[this](const QString &key,const QVariant &) {
             if(key!=this->spec.key) return;
@@ -45,6 +47,7 @@ protected:
     Spec spec;
     SettingsStore *store;
     QVariant candidate;
+    HoverPreviewer *hoverer;    // Task 22
 };
 
 // Three mini windows, one per choice (System, Dark, Light), each a title
@@ -60,10 +63,36 @@ public:
         setAccessibleName(spec.title+" preview");
         setCursor(Qt::PointingHandCursor);
         setFixedSize(int(spec.choices.size())*(tileW+gap)+4,tileH+labelH+8);
+        setMouseTracking(true);     // Task 22: hover a tile to preview it
     }
 
 protected:
     QRect tile(int i) const { return QRect(4+i*(tileW+gap),4,tileW,tileH); }
+    int tileAt(const QPoint &at) const
+    {
+        for(int i=0;i<spec.choices.size();++i)
+            if(tile(i).adjusted(-2,-2,2,2+labelH).contains(at)) return i;
+        return -1;
+    }
+
+    void mouseMoveEvent(QMouseEvent *event) override
+    {
+        const int i=tileAt(event->position().toPoint());
+        if(i!=hovered) {
+            hovered=i;
+            if(i>=0) hoverer->hover(spec.choices.at(i).value); else hoverer->leave();
+        }
+        ChoicePreview::mouseMoveEvent(event);
+    }
+
+    void leaveEvent(QEvent *event) override
+    {
+        hovered=-1;
+        hoverer->leave();
+        ChoicePreview::leaveEvent(event);
+    }
+
+    int hovered=-1;
 
     void paintEvent(QPaintEvent *) override
     {
@@ -102,6 +131,7 @@ protected:
         for(int i=0;i<spec.choices.size();++i)
             if(tile(i).adjusted(-2,-2,2,2+labelH).contains(event->position().toPoint())) {
                 store->setValue(spec.key,spec.choices.at(i).value,"you");
+                hoverer->leave();   // the write ended the preview; stop a pending one
                 return;
             }
         ChoicePreview::mousePressEvent(event);
@@ -201,6 +231,7 @@ public:
             layout->addWidget(button);
             const QString value=choice.value;
             connect(button,&QToolButton::clicked,this,[this,value] { this->store->setValue(this->spec.key,value,"you"); });
+            hoverer->watch(button,[value] { return QVariant(value); });
         }
         showValue();
     }
@@ -720,4 +751,86 @@ QString Settings::solverSketchKind(const Spec &spec)
         {"solver.runge_kutta","runge_kutta"},{"solver.diffusion","diffusion"},
         {"topology_settings.autopop","autopop"},{"topology_settings.autochop","autochop"}};
     return kinds.value(spec.statePath);
+}
+
+namespace {
+bool hoverForced=false;
+} // namespace
+
+bool Settings::hoverPreviewEnabled(const SettingsStore &store)
+{
+    return hoverForced || (Motion::mode()!=Motion::Mode::Off && !store.verification());
+}
+
+void Settings::setHoverPreviewForced(bool on) { hoverForced=on; }
+
+HoverPreviewer::HoverPreviewer(const Spec &spec,SettingsStore &store,QObject *parent)
+    : QObject(parent),spec(spec),store(&store)
+{
+    delay.setSingleShot(true);
+    delay.setInterval(hoverDelayMs);
+    connect(&delay,&QTimer::timeout,this,[this] { fire(); });
+}
+
+HoverPreviewer::~HoverPreviewer()
+{
+    if(previewing()) store->endPreview();
+    if(escWatch) qApp->removeEventFilter(this);
+}
+
+void HoverPreviewer::watch(QWidget *widget,std::function<QVariant()> candidate)
+{
+    widget->installEventFilter(this);
+    watched.insert(widget,std::move(candidate));
+    connect(widget,&QObject::destroyed,this,[this](QObject *gone) { watched.remove(gone); });
+}
+
+void HoverPreviewer::hover(const QVariant &candidate)
+{
+    if(!store || !spec.hoverPreview || spec.scope==Scope::Engine) return;
+    pending=candidate;
+    delay.start();
+}
+
+void HoverPreviewer::leave()
+{
+    delay.stop();
+    pending=QVariant();
+    if(previewing()) store->endPreview();
+    if(escWatch) { qApp->removeEventFilter(this);escWatch=false; }
+}
+
+bool HoverPreviewer::previewing() const
+{
+    return escWatch && store && store->previewKey()==spec.key;
+}
+
+void HoverPreviewer::fire()
+{
+    if(!store || !pending.isValid() || !hoverPreviewEnabled(*store)) return;
+    if(!store->preview(spec.key,pending)) return;
+    // Esc anywhere ends the preview while it lasts.
+    if(!escWatch) { qApp->installEventFilter(this);escWatch=true; }
+}
+
+bool HoverPreviewer::eventFilter(QObject *object,QEvent *event)
+{
+    switch(event->type()) {
+    case QEvent::Enter:
+        if(auto it=watched.constFind(object);it!=watched.constEnd()) hover(it.value()());
+        break;
+    case QEvent::Leave:
+        if(watched.contains(object)) leave();
+        break;
+    case QEvent::KeyPress:
+        if(escWatch && static_cast<QKeyEvent *>(event)->key()==Qt::Key_Escape) { const bool was=previewing();leave();if(was) return true; }
+        break;
+    case QEvent::MouseButtonPress:
+        // A click commits; the store ends the preview when it writes.
+        if(watched.contains(object)) delay.stop();
+        break;
+    default:
+        break;
+    }
+    return QObject::eventFilter(object,event);
 }

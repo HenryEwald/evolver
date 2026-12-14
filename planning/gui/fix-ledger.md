@@ -987,3 +987,15 @@ copied here.
 - Workaround: none; compare the failure list against this entry
 - Session: D-275 Task 12 (relay session 13)
 - Status: open
+
+### FIX-093: regression route `motion`: workspace, rail, drawer and underline transition checks fail on the settings-overhaul base
+
+- Date: 2026-12-13
+- Build: `evolver-gui.exe` of D-275 Task 21 (64afbe89, in `bin/`) and of Task 22 (build-settings); same failures
+- Kind: broken
+- Tried: `regressions.ps1 -Build <base> -Routes motion -Minimized` against both builds
+- Observed: 10 checks fail on both: "workspace pill travels on a switch", "workspace page crossfade overlay shown", "workspace crossfade runs its full 200 ms once started (0 ms)", the three "a second click mid-transition" checks, "rail edge travels on a panel change", "drawer line travels on a pane change", "Design task underline rests within 300 ms", "a changed published energy switches to the published text and flashes". "busy line shows after 300 ms for a long command" failed once on the Task 22 build only (timing, at 3 ms)
+- Expected: every check passes (`gui/verify_motion.cpp`)
+- Workaround: none; compare the failure list against this entry
+- Session: D-275 Task 22 (relay session 22)
+- Status: open

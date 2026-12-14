@@ -3,6 +3,9 @@
 #include "settings/previews.h"
 #include "settings/settingsstore.h"
 #include <QButtonGroup>
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QTemporaryDir>
 #include <QToolButton>
@@ -92,5 +95,44 @@ UNIT_SUITE(settingsPreviews)
         cg->grab();
         Motion::setMode(keep);
         delete cg;
+    }
+
+    // Task 22: the hover previewer waits hoverDelayMs, then previews; Leave
+    // and Esc end it; it is off in verification unless forced.
+    {
+        const auto wait=[](int ms) { QEventLoop loop;QTimer::singleShot(ms,&loop,&QEventLoop::quit);loop.exec(); };
+        const auto *style=find("viewport/style");
+        const QString storedStyle=store.value("viewport/style").toString();
+        QWidget host;
+        auto *button=new QToolButton(&host);
+        HoverPreviewer hover(*style,store,&host);
+        hover.watch(button,[] { return QVariant("wireframe"); });
+        QEvent enter(QEvent::Enter),leaveEvent(QEvent::Leave);
+        QCoreApplication::sendEvent(button,&enter);
+        wait(hoverDelayMs+150);
+        u.check(store.previewKey().isEmpty(),"no hover preview while verifying");
+        setHoverPreviewForced(true);
+        QCoreApplication::sendEvent(button,&enter);
+        wait(hoverDelayMs/3);
+        u.check(store.previewKey().isEmpty(),"hover preview waits for the delay");
+        wait(hoverDelayMs);
+        u.check(store.previewKey()=="viewport/style" && hover.previewing() && store.value("viewport/style").toString()==storedStyle,
+                "resting on a choice previews it without writing");
+        QCoreApplication::sendEvent(button,&leaveEvent);
+        u.check(store.previewKey().isEmpty() && !hover.previewing(),"leaving ends the preview");
+        QCoreApplication::sendEvent(button,&enter);
+        wait(hoverDelayMs+150);
+        QKeyEvent esc(QEvent::KeyPress,Qt::Key_Escape,Qt::NoModifier);
+        QCoreApplication::sendEvent(&host,&esc);
+        u.check(store.previewKey().isEmpty(),"Esc ends the preview");
+        QCoreApplication::sendEvent(button,&enter);
+        QCoreApplication::sendEvent(button,&leaveEvent);
+        wait(hoverDelayMs+150);
+        u.check(store.previewKey().isEmpty(),"leaving before the delay previews nothing");
+        HoverPreviewer engineRow(*find("engine/solver.conjugate_gradient"),store,&host);
+        engineRow.hover(true);
+        wait(hoverDelayMs+150);
+        u.check(store.previewKey().isEmpty(),"Engine rows never preview");
+        setHoverPreviewForced(false);
     }
 }

@@ -399,6 +399,7 @@ void SettingsWindow::open(const QString &category)
 void SettingsWindow::hideEvent(QHideEvent *event)
 {
     lastGeometry=geometry();
+    if(store) store->endPreview();   // Task 22: a hover preview never outlives the window
     QDialog::hideEvent(event);
 }
 

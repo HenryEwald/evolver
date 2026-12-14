@@ -34,6 +34,15 @@ public:
     void reset(const QString &key,const QString &source="you");
     void setVerification(bool on);                 // defaults only; writes kept in memory
     bool verification() const { return verifying; }
+    // Hover preview (plan Task 22): apply a candidate value without writing
+    // the store. preview refuses Engine rows and rows without hoverPreview,
+    // ends any other preview first, and emits previewed(key,candidate).
+    // endPreview emits previewed(key,value(key)) so the stored value returns.
+    // setValue and reset of the previewed key end the preview quietly: the
+    // changed signal they emit applies the new value.
+    bool preview(const QString &key,const QVariant &v);
+    void endPreview();
+    QString previewKey() const { return previewing; }
 
     // The value as the row's type stores it, or an invalid QVariant when the
     // spec refuses it (choice not in list, number out of range, wrong type).
@@ -84,6 +93,7 @@ public:
 
 signals:
     void changed(const QString &key,const QVariant &value);
+    void previewed(const QString &key,const QVariant &value);
     void historyChanged();
 
 private:
@@ -97,6 +107,7 @@ private:
     bool sendEngine(const Settings::Spec &spec,const QVariant &value,const QString &source);
 
     QString iniPath;
+    QString previewing;                 // the key under hover preview, or empty
     bool verifying=false;
     QHash<QString,QVariant> memory;     // Window rows, and every row while verifying
     QList<HistoryEntry> undoStack,redoStack;
