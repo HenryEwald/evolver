@@ -1,11 +1,13 @@
 // gui/settings/settingrow.cpp: D-275 Task 15, one setting as a row.
 #include "settings/settingrow.h"
+#include "settings/previews.h"
 #include "settings/settingsstore.h"
 #include "settings/settingssearch.h"
 #include "settings/enginesettings.h"
 #include "theme.h"
 
 #include <QCheckBox>
+#include <QAbstractItemView>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QEvent>
@@ -98,11 +100,6 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     auto line=new QHBoxLayout;
     line->setSpacing(6);
     buildControl(line);
-    // Phase 5 fills this slot with the row's preview widget.
-    preview=new QWidget;
-    preview->setObjectName("settingPreview_"+objectSuffix(spec.key));
-    preview->hide();
-    line->addWidget(preview);
     line->addStretch();
     resetButton=new QToolButton;
     resetButton->setObjectName("settingReset_"+objectSuffix(spec.key));
@@ -124,6 +121,20 @@ SettingRow::SettingRow(const Spec &spec,SettingsStore *store,QWidget *parent)
     });
     line->addWidget(resetButton);
     text->addLayout(line);
+    // Task 20: the preview sits under the control line.
+    preview=new QWidget;
+    preview->setObjectName("settingPreview_"+objectSuffix(spec.key));
+    preview->hide();
+    if(store)
+        if(auto *made=makePreview(spec,*store,preview)) {
+            auto holder=new QHBoxLayout(preview);
+            holder->setContentsMargins(0,2,0,2);
+            holder->addWidget(made);
+            holder->addStretch();
+            previewWidget=made;
+            preview->show();
+        }
+    text->addWidget(preview);
 
     // Task 17: an Engine row's command chip, the command that sets the
     // control's value, read again as the user edits.
@@ -198,6 +209,11 @@ void SettingRow::buildControl(QHBoxLayout *line)
         connect(combo,&QComboBox::currentIndexChanged,this,[this,combo](int i) {
             if(i>=0) commit(combo->itemData(i));
         });
+        // Task 20: the preview shows the choice the open list highlights.
+        connect(combo,&QComboBox::highlighted,this,[this,combo](int i) {
+            if(previewWidget && i>=0) setCandidate(previewWidget,combo->itemData(i));
+        });
+        combo->view()->installEventFilter(this);
         editor=combo;
         break;
     }
@@ -443,4 +459,13 @@ void SettingRow::updateCommand()
     const auto text=commandText();
     commandChip->setText(text);
     commandChip->setVisible(!text.isEmpty());
+}
+
+bool SettingRow::eventFilter(QObject *watched,QEvent *event)
+{
+    // Task 20: the list closed; the preview returns to the stored value.
+    if(event->type()==QEvent::Hide && previewWidget)
+        if(auto *combo=qobject_cast<QComboBox *>(editor); combo && watched==combo->view())
+            setCandidate(previewWidget,QVariant());
+    return QFrame::eventFilter(watched,event);
 }

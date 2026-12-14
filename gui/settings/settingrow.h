@@ -30,6 +30,7 @@ public:
 
     const Settings::Spec &spec() const { return setting; }
     QWidget *control() const { return editor; }
+    QWidget *previewIndicator() const { return previewWidget; }
     // Action and Secret rows: the button text and what it runs.
     void setAction(const QString &label,std::function<void()> run);
     void setEngineNote(EngineNote fn) { engineNote=std::move(fn); refresh(); }
@@ -57,6 +58,7 @@ public:
 protected:
     void changeEvent(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
+    bool eventFilter(QObject *watched,QEvent *event) override;
 
 private:
     void buildControl(class QHBoxLayout *line);
@@ -76,7 +78,7 @@ private:
     std::function<void()> runAction;
     QFrame *bar=nullptr;
     QLabel *icon=nullptr,*scopeMark=nullptr,*noteLabel=nullptr,*secretState=nullptr,*title=nullptr,*summary=nullptr,*commandChip=nullptr;
-    QWidget *editor=nullptr,*preview=nullptr;
+    QWidget *editor=nullptr,*preview=nullptr,*previewWidget=nullptr;  // preview: holder; previewWidget: Task 20 indicator
     QPushButton *actionButton=nullptr;
     QToolButton *resetButton=nullptr;
     QString availabilityNote,resultNote;

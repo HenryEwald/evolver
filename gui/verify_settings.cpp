@@ -459,6 +459,27 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
                 }
             }
             check(captured==2*int(Settings::categories().size()),QString("Phase 4 captures of every category, light and dark (%1)").arg(captured));
+            // D-275 Task 20: each preview row, light and dark.
+            int previews=0,previewCaptured=0;
+            for(const auto &[scheme,suffix]:{std::pair{Theme::Scheme::Light,QString("light")},std::pair{Theme::Scheme::Dark,QString("dark")}}) {
+                apply(scheme);
+                for(const auto &spec : Settings::all()) {
+                    auto *row=settings->row(spec.key);
+                    if(!row || !row->previewIndicator()) continue;
+                    ++previews;
+                    settings->selectCategory(spec.category);
+                    QTest::qWait(120);
+                    previewCaptured+=row->grab().save(out.filePath("preview-"+SettingRow::objectSuffix(spec.key)+"-"+suffix+".png"));
+                }
+            }
+            check(previews>=10 && previewCaptured==previews,QString("Task 20 preview captures, light and dark (%1)").arg(previewCaptured));
+            if(auto *styleRow=settings->row("viewport/style"))
+                if(auto *wire=styleRow->findChild<QToolButton *>("previewChoice_wireframe")) {
+                    const auto before=shell.settingsStore->value("viewport/style");
+                    wire->click();
+                    check(shell.settingsStore->value("viewport/style").toString()=="wireframe","Visual style preview button sets the style");
+                    shell.settingsStore->setValue("viewport/style",before);
+                }
         }
         window->close();
     }

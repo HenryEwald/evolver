@@ -109,6 +109,8 @@ QList<Spec> build()
              "shaded wireframe hidden line render");
     s.choices=choices({{"engine","Engine"},{"shaded","Shaded"},{"shaded_edges","Shaded with edges"},
                        {"wireframe","Wireframe"},{"hidden_line","Hidden line"}});
+    // Task 20: the Visual style preview shows each style's icon.
+    for(auto &c : s.choices) c.icon=c.value=="engine"?QStringLiteral("eye"):"style-"+QString(c.value).replace('_','-');
     s.preview=Preview::ImageChoice;list<<s;
     s=window("viewport/lighting",Type::Choice,"studio","Lighting",
              "Studio uses soft key and fill lights; Legacy matches the classic Evolver look.","sun","light");
