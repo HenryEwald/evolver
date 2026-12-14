@@ -8,6 +8,10 @@
 #include "consentdialog.h"
 #include "automationpreferences.h"
 #include "ide/editorworkspace.h"
+#include "numberdisplay.h"
+#include "settings/settingsstore.h"
+#include <QCheckBox>
+#include <QComboBox>
 #include <QApplication>
 #include <QDialog>
 #include <QDockWidget>
@@ -130,6 +134,41 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         }
         check(menuSaved,"capture Editor Settings menu "+suffix);
         shell.selectWorkspace(Shell::Workspace::Evolve);
+    }
+    // D-275 Phase 2 gate: one key, every bound control, both directions.
+    auto act=[&](const QString &name) { return shell.findChild<QAction *>(name); };
+    auto store=shell.settingsStore;
+    check(store && store->verification(),"store in verification mode");
+    if(store) {
+        store->setValue("display/significantDigits","6");
+        check(act("numberDisplay6") && act("numberDisplay6")->isChecked() && NumberDisplay::significantDigits()==6,
+              "sync store to Number display menu");
+        if(act("numberDisplay0")) act("numberDisplay0")->trigger();
+        check(store->value("display/significantDigits").toString()=="0" && NumberDisplay::significantDigits()==0,
+              "sync Number display menu to store");
+        store->reset("display/significantDigits");
+        auto style=shell.findChild<QComboBox *>("presentationStyle");
+        store->setValue("viewport/style","wireframe");
+        check(style && style->currentIndex()==3 && act("viewport.style_3") && act("viewport.style_3")->isChecked(),
+              "sync store to Display style and HUD style");
+        if(act("viewport.style_1")) act("viewport.style_1")->trigger();
+        check(style && style->currentIndex()==1 && store->value("viewport/style").toString()=="shaded",
+              "sync HUD style to Display style");
+        if(style) style->setCurrentIndex(4);
+        check(store->value("viewport/style").toString()=="hidden_line" && act("viewport.style_4") && act("viewport.style_4")->isChecked(),
+              "sync Display style to HUD style");
+        auto xray=shell.findChild<QCheckBox *>("presentationXray");
+        if(xray) xray->click();
+        check(xray && store->value("viewport/xray").toBool()==xray->isChecked() && act("viewport.xray")
+              && act("viewport.xray")->isChecked()==xray->isChecked(),"sync Display X-ray to HUD X-ray");
+        store->reset("viewport/xray");
+        store->reset("viewport/style");
+        auto minimap=act("ideSettings_minimap");
+        store->setValue("ide/minimap",false);
+        check(minimap && !minimap->isChecked(),"sync store to Editor minimap");
+        if(minimap) minimap->trigger();
+        check(store->value("ide/minimap").toBool(),"sync Editor minimap to store");
+        store->reset("ide/minimap");
     }
     apply(std::nullopt);
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
