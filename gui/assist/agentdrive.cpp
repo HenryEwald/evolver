@@ -7,6 +7,8 @@
 #include "engine.h"
 #include "help/controlhelp.h"
 #include "shell.h"
+#include "settings/settingrow.h"
+#include "settings/settingsstore.h"
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QAbstractSpinBox>
@@ -769,6 +771,12 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
     const auto resolved = entry ? shell.agentOverlay->resolve(entry->id) :
         AgentOverlay::Resolved{raw.widget,{},path,raw.widget!=nullptr};
     QWidget *w = resolved.widget;
+    // D-275 Task 30: Automation, Secret and Action rows of Settings stay with the user.
+    if (auto *row = w ? SettingRow::owning(w) : nullptr; row && !Settings::agentWritable(row->spec())) {
+        done({{"error", QString("Setting %1 (%2) is not open to the agent; ask the user to change it")
+                            .arg(row->spec().title, row->spec().key)}});
+        return;
+    }
     const bool viaRegistry = !real && entry && action == "trigger" && Actions::find(entry->object);
     if (real || (action != "go_to_workspace" && !viaRegistry)) {
         if (!w || !resolved.visible) {
@@ -815,8 +823,12 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
                 replied=true;
                 done(reply);
             };
+            // D-275 Task 30: a Settings row changed here records source "agent".
+            const bool setting=shell.settingsStore && SettingRow::owning(w.data());
+            if(setting) shell.settingsStore->setActor("agent");
             r=realOperate(shell,w,action,value,unattended,menu,
                           unattended ? std::function<void(const QJsonObject &)>(early) : std::function<void(const QJsonObject &)>());
+            if(setting) shell.settingsStore->setActor(QString());
             // A directory load can clear the filename asynchronously. Wait
             // outside the socket callback and stop if the picker goes away.
             auto *line=qobject_cast<QLineEdit *>(w.data());
@@ -871,7 +883,10 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
             if (w.isNull() && !Actions::find(entry->object)) { done({{"error", target + " went away before the step ran"}}); return; }
             if (design) d.beginMacro(planId);
             d.runningPlan = planId;
+            const bool setting = shell.settingsStore && w && SettingRow::owning(w.data());
+            if (setting) shell.settingsStore->setActor("agent");
             r = operate(shell, *entry, w, action, value, "agent");
+            if (setting) shell.settingsStore->setActor(QString());
         }
         if (!r.contains("error")) {
             r["target"] = target;

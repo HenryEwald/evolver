@@ -26,6 +26,10 @@
 #include "assist/assisthostimpl.h"
 #include "assist/chatqueue.h"
 #include "assist/ghostpointer.h"
+#include "assist/uiinventory.h"
+#include "settings/settingrow.h"
+#include "settings/settingsstore.h"
+#include "settings/settingswindow.h"
 #include "fluid/fluiddesign.h"
 #include "fluid/templates.h"
 #include "ide/editorworkspace.h"
@@ -159,6 +163,35 @@ int verifyAgentDrive(Shell &shell, Engine &engine, const QString &directory)
           "Only explain refuses ui_act and ui_plan_propose with the reason and the workspace stays Evolve");
     note(error(explainAct));
     shell.setProperty("assistConsent", "ask");
+
+    // D-275 Task 30: Settings rows in the inventory, and a settings change at
+    // Ask without an approved plan is refused with the consent prompt.
+    {
+        shell.openSettingsLink("evolver-settings:theme");
+        auto *window = shell.settingsWindow;
+        auto *row = window ? dynamic_cast<SettingRow *>(window->findChild<QFrame *>("settingRow_theme")) : nullptr;
+        wait([&] { return row && row->isVisible(); }, 3000);
+        QJsonObject theme;
+        int total = 0;
+        for (int offset = 0; offset < 2000; offset += 200) {
+            const auto inventory = call("ui_inventory", {{"offset", offset}, {"limit", 200}});
+            total = inventory.structured.value("total").toInt();
+            for (const auto &control : inventory.structured.value("controls").toArray())
+                if (control.toObject().value("setting").toObject().value("key") == "theme") theme = control.toObject().value("setting").toObject();
+            if (!inventory.structured.contains("next_offset")) break;
+        }
+        check(theme.value("agent_writable").toBool() && theme.value("scope") == "application" && theme.value("title") == "Theme"
+                  && theme.contains("value"),
+              "ui_inventory names the theme row: key, title, scope, value and agent_writable (total "
+                  + QString::number(total) + ", window " + QString(row && row->isVisible() ? "shown" : "hidden") + ")");
+        const QString before = shell.settingsStore->value("theme").toString();
+        const QString panelBefore = shell.settingsStore->value("tutorials/presentation").toString();
+        const auto askAct = call("ui_act", {{"target", "global.tutorialPanelAction"}, {"action", "toggle"}});
+        check(askAct.isError && error(askAct).contains("Ask before each change") && shell.settingsStore->value("theme").toString() == before
+                  && shell.settingsStore->value("tutorials/presentation").toString() == panelBefore,
+              "at Ask a settings change without an approved plan is refused with the consent prompt: " + error(askAct));
+        if (window) window->hide();
+    }
 
     // 2. Design: plan "Add Vane 3" on the tank ring template.
     QString templateResource;

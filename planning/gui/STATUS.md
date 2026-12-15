@@ -1,6 +1,13 @@
 # Integrated GUI implementation status
 
 Implementation handoff from 2026-12-12. Architecture review added 2026-12-13.
+Settings overhaul merged 2026-12-14.
+
+- **Settings overhaul (D-275)** — All 34 tasks done on branch `settings-overhaul`
+  (worktree `evolver-settings`, not merged). Final validation in
+  `validation/settings-final.md`: no new route failures against the
+  merge-base; package built. See the [plan](2026-12-13-settings-overhaul-plan.md),
+  `gui/settings/` and the Settings section of `gui/user-guide.html`.
 
 - **Owner** — 13 December review cards, in the main working tree. H1
   (FIX-073) done uncommitted, see [H1 checks](validation/architecture-h1/checks.txt).

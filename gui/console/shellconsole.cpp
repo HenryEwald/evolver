@@ -11,6 +11,7 @@
 #include "assist.h"
 #include "consoleinput.h"
 #include "transcriptview.h"
+#include "../settings/settingsstore.h"
 #include "../theme.h"
 
 #include <QCoreApplication>
@@ -21,6 +22,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QScrollBar>
@@ -77,11 +79,11 @@ bool persistentHistory()
 void Shell::setupConsoleAssist()
 {
     consoleInput->vocabulary.setHelp(&helpIndex());
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     // The user's change request (2026-12-11): every command is a card in the
     // transcript itself, folded by its chevron (console/transcriptview.cpp).
     if(auto *view=dynamic_cast<Console::TranscriptView *>(transcript))
-        view->autoFold=!persistentHistory() || settings.value("console/autoFold",true).toBool();
+        view->autoFold=!persistentHistory() || settingsStore->value("console/autoFold").toBool();   // D-275 Task 11
     if(persistentHistory()) consoleInput->setHistory(settings.value("console/history").toStringList());
     consoleInput->describe=[this](const QString &word) { return describeConsoleWord(word); };
     const QString guidance="Ctrl+Space lists matches; Tab completes; Up/Down recalls history; Ctrl+L focuses the Console. Type help console, help <topic> or help <question>.";
@@ -338,4 +340,15 @@ void Shell::askConsoleAi(const QString &question)
             break;
         }
     });
+}
+
+// D-275 Task 15: the Settings window's "Command history" row. Clears the
+// recalled commands and, outside verification, the saved list.
+void Shell::clearConsoleHistory()
+{
+    if(QMessageBox::question(this,"Clear command history","Remove every command kept for Up/Down recall?",
+                             QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)!=QMessageBox::Yes) return;
+    consoleInput->setHistory({});
+    if(persistentHistory()) appSettings().remove("console/history");
+    notify("Command history cleared",4000);
 }

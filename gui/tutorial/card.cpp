@@ -147,6 +147,8 @@ Card::Card(QWidget *window) : QFrame(window)
     text_->setTextFormat(Qt::RichText);
     text_->setTextInteractionFlags(Qt::TextBrowserInteraction);
     text_->setOpenExternalLinks(false);
+    // D-275 Task 30: links in a step (evolver-settings:, doc pages) go to the player.
+    connect(text_, &QLabel::linkActivated, this, [this](const QString &url) { if (onLink) onLink(url); });
     b->addWidget(text_);
     slot_ = new QVBoxLayout;
     slot_->setContentsMargins(0, 0, 0, 0);

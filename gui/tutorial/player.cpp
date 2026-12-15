@@ -58,7 +58,7 @@ QString settingsKey(const QString &id) { return "tutorials/progress/" + id; }
 
 QJsonObject savedProgress(const QString &id)
 {
-    QSettings s(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto s=appSettings();
     return QJsonDocument::fromJson(s.value(settingsKey(id)).toByteArray()).object();
 }
 
@@ -666,7 +666,7 @@ void Player::saveProgress()
 {
     const auto &l = session_.lesson();
     if (!l.valid() || preview_) return;   // an author preview leaves the learner's progress alone
-    QSettings s(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto s=appSettings();
     auto record = session_.progress();
     const auto snapshot = exerciseSnapshot();
     if (!snapshot.isEmpty()) record.insert("exercise", snapshot);

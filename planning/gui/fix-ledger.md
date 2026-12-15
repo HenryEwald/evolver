@@ -217,7 +217,8 @@ copied here.
 - Expected: Symbol, Element and Settings enabled with their handlers (Settings opening the activity bar's menu); Hints either implemented or removed from the ribbon
 - Workaround: Ctrl+Shift+O, Ctrl+P and the activity bar's Settings button
 - Session: D-258 Task 6
-- Status: open
+- D-275 Task 11 (2026-12-13, settings-overhaul): Settings fixed. The ribbon item has no task number; `editor.settings` in `ribbonAction` opens `ideSettingsMenu` beside the ribbon button through the new `EditorWorkspace::openSettingsMenu`, which the activity bar's Settings button also uses. Symbol, Element and Hints are unchanged.
+- Status: open (Settings fixed; Symbol, Element and Hints remain)
 
 ### FIX-015: regression route `qa-pairwise`: 23 of 262 cases fail before and after D-258 Task 7
 
@@ -230,6 +231,7 @@ copied here.
 - Workaround: none; compare the failure list against this entry
 - Session: D-258 Task 7
 - R2 disposition (2026-12-12): superseded in scope by FIX-070. The full route now exceeds the 30-minute runner timeout, and engine-exited cases fail "engine restart failed" on base and candidate. PW-view-030 passed alone on both builds. The Theme > Light cases were not reached before the timeout.
+- D-275 Task 1 re-run (2026-12-13, cc4c531a sources, `QA_PAIRWISE_FAMILIES=preferences`, off-desktop with `fe/cube.fe`): 23 cases, 22 pass. The earlier "did nothing visible" and "(submenu did not open)" Theme > Light failures no longer occur. One case still fails: `PW-preferences-008	preferences	keyboard	fluid	busy	Design	themeScheme2	yes	repaint+focus+transcript	FAIL	menu Edit did not open | FAIL path: menu Edit did not open` (keyboard path, Design workspace, busy engine). Not fixed here; the Settings window work (D-275 Phase 4) moves the Theme menu.
 - Status: open
 
 ### FIX-016: control help catalog: widget entries have no command, toolbar Step, Run and Refine shadow the ribbon entries, `evolve.hud_` matches several buttons
@@ -1265,4 +1267,62 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: R0
 - Triage: unconfirmed
+### FIX-097: regression routes `visual-styles` and `motion` fail on the settings-overhaul base
+
+- Date: 2026-12-13
+- Build: build-settings (settings-overhaul Task 9) and bin/evolver-gui.exe from Task 8 (de073855)
+- Kind: broken
+- Tried: `regressions.ps1 -Routes visual-styles,motion` on both builds (build-settings/routes-task9 and routes-task9-base, not committed).
+- Observed: both builds give the same failures. visual-styles: 30 checks "(d) QToolButton '<unnamed>' (Undo) gap 7.3 px, group offset 4.3 px" in light and dark (Evolve stability pages, show_expr dialog, tutorial player); "(e) Design ribbon pixel-identical ... (no baseline for this platform and scale)" for design-ribbon dark and light @1.5; "show_expr facet where id <= 6 dispatched through production form"; "98304 facet model prepared"; "98304 displayed". motion 43/47: the two rail-edge checks (FIX-039) and "busy line shows after 300 ms for a long command (at 2 ms)".
+- Expected: Both routes pass, or their checks follow the current Undo button layout and busy-line timing.
+- Session: settings-overhaul relay session 6
+- Triage: reproduced on base and candidate
+- Status: open
+
+### FIX-098: regression route `ide-editor`: ribbon folding checks fail at 1600 px
+
+- Date: 2026-12-13
+- Build: `evolver-gui.exe` of D-275 Task 10 (c5de51ad, in `bin/`) and of Task 11 (build-settings); same result
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-base -Routes ide-editor -Minimized` and the same with `-Build build-settings`
+- Observed: 83 of 85 checks pass on both builds. "FAIL no Editor ribbon group folds at 1600 px" and "FAIL the folded groups expand again at 1600 px"
+- Expected: every check passes (`gui/verify_ideeditor.cpp`)
+- Workaround: none; compare the failure list against this entry
+- Session: D-275 Task 11
+- Status: open
+
+### FIX-099: regression route `evolution`: optimize, ribiere and History checks fail on the settings-overhaul base
+
+- Date: 2026-12-13
+- Build: `evolver-gui.exe` of the Phase 2 gate (afb3d42d, in `bin/`) and of D-275 Task 12 (build-settings); same result
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-base -Routes evolution -Minimized` and the same with `-Build build-settings`
+- Observed: 92 checks pass and 5 fail on both builds: "it sent `optimize off`", "it sent `optimize 1`", "clicking the box sent `ribiere off` and the engine agrees", "History records the exact command and the engine's own outcome", "and the Stop request itself is recorded"
+- Expected: every check passes (`gui/verify_evolution.cpp`)
+- Workaround: none; compare the failure list against this entry
+- Session: D-275 Task 12 (relay session 13)
+- Status: open
+
+### FIX-100: regression route `motion`: workspace, rail, drawer and underline transition checks fail on the settings-overhaul base
+
+- Date: 2026-12-13
+- Build: `evolver-gui.exe` of D-275 Task 21 (64afbe89, in `bin/`) and of Task 22 (build-settings); same failures
+- Kind: broken
+- Tried: `regressions.ps1 -Build <base> -Routes motion -Minimized` against both builds
+- Observed: 10 checks fail on both: "workspace pill travels on a switch", "workspace page crossfade overlay shown", "workspace crossfade runs its full 200 ms once started (0 ms)", the three "a second click mid-transition" checks, "rail edge travels on a panel change", "drawer line travels on a pane change", "Design task underline rests within 300 ms", "a changed published energy switches to the published text and flashes". "busy line shows after 300 ms for a long command" failed once on the Task 22 build only (timing, at 3 ms)
+- Expected: every check passes (`gui/verify_motion.cpp`)
+- Workaround: none; compare the failure list against this entry
+- Session: D-275 Task 22 (relay session 22)
+- Status: open
+
+### FIX-101: regression route `settings`: page popover checks are timing-sensitive when the route window is not minimized
+
+- Date: 2026-12-14
+- Build: `evolver-gui.exe` of D-275 Task 25 (build-settings)
+- Kind: flaky
+- Tried: `regressions.ps1 -Build build-settings -Routes settings` (Normal window at -4000,-4000) twice, and with `-Minimized` three times
+- Observed: minimized, 123/123 pass every time. In a Normal off-desktop window, Task 23 popover checks fail and the failing set changes from run to run: once "All settings › opens the Settings window at Solver"; after its waits were made predicate-based, "gear displayPanel opens 0 rows" and "gear evolution opens 0 rows". The gear popover seems to close or not open within the route's short waits when the window can take activation. The usability route shows the reverse: minimized it fails 6 keyboard checks ("main window active for keyboard input" and the shortcut checks after it); Normal it passes 70/70
+- Expected: the settings route passes in both window modes (`gui/verify_settings.cpp`, Task 23 section)
+- Workaround: run the settings route with `-Minimized` and the usability route without it
+- Session: D-275 Task 25 (relay session 25)
 - Status: open

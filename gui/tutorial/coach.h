@@ -74,7 +74,7 @@ public:
     std::function<void(const QPoint &windowPos)> onCutoutClicked;
 
     static constexpr int Pad = 6;
-    // Reduced motion: the setting tutorials/reduceMotion, the environment
+    // Reduced motion: appearance/motion (Interface motion), the environment
     // variable EVOLVER_TUTORIAL_REDUCE_MOTION=1, or (Windows) client area
     // animation switched off. Every change is then immediate.
     static bool reduceMotion();

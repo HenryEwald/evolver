@@ -3,6 +3,7 @@
 // model is opened through Shell::openModel, the same route as File > Open.
 #include "shell.h"
 #include "../appsettings.h"
+#include "../settings/settingsstore.h"
 #include "tutorial/player.h"
 #include "assist/chatpanel.h"
 #include "tutorial/catalogview.h"
@@ -153,6 +154,10 @@ void Shell::buildTutorials(QMenu *help)
     tutorial = new Tutorial::Player(host, this);
     // D-258 Task 17: Ask agent opens the Agent dock's Chat tab for the step.
     tutorial->askAgent = [this] { Assist::askAgentAboutLesson(*this); };
+    // D-275 Task 30: evolver-settings: links in a step open the Settings window.
+    tutorial->openUrl = [this, browse = tutorial->openUrl](const QString &url) {
+        return openSettingsLink(url) || (browse && browse(url));
+    };
     // D-251: the coach card is the default presentation; Window > Tutorial
     // panel shows the lesson in the dock instead (for authors, screen-reader
     // users and anyone who prefers it). It sits with the other panel toggles.
@@ -161,10 +166,14 @@ void Shell::buildTutorials(QMenu *help)
     panel->setCheckable(true);
     panel->setToolTip("Show lessons in the Tutorial panel instead of the coach card");
     panel->setChecked(appSettings().value("tutorials/presentation", "coach").toString() == "panel");
-    connect(panel, &QAction::toggled, this, [this](bool on) { tutorial->setPresentation(on ? "panel" : "coach"); });
-    tutorial->presentationChanged = [panel](const QString &mode) {
+    // D-275 Task 11: the store carries tutorials/presentation; applySetting
+    // hands it to the player, which still pins it for routes.
+    connect(panel, &QAction::toggled, this, [this](bool on) { settingsStore->setValue("tutorials/presentation", on ? "panel" : "coach", "page"); });
+    panel->setProperty("settingKey", "tutorials/presentation");
+    tutorial->presentationChanged = [this, panel](const QString &mode) {
         const QSignalBlocker block(panel);
         panel->setChecked(mode == "panel");
+        settingsStore->sync("tutorials/presentation", mode);
     };
     for (auto *a : menuBar()->actions())
         if (a->menu() && a->text() == "&Window") {

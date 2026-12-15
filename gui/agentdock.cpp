@@ -1,4 +1,5 @@
 #include "agentdock.h"
+#include "appsettings.h"
 #include "agentlog.h"
 #include "automation.h"
 #include "automationpreferences.h"
@@ -31,12 +32,12 @@ QString assistConsent(const Shell &shell)
 {
     const auto level=shell.property("assistConsent").toString();
     if(validAssistConsent(level)) return level;
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     return readAutomationPreferences(settings).assistConsent;
 }
 bool setAssistConsent(Shell &shell,const QString &level,QString *error)
 {
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     auto preferences=readAutomationPreferences(settings); preferences.assistConsent=level;
     if(!writeAutomationPreferences(settings,preferences,error)) return false;
     if(shell.chat && assistConsent(shell)!=level) shell.chat->plans.endChat();

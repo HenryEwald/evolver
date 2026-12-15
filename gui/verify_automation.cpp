@@ -1,4 +1,5 @@
 #include "automation.h"
+#include "appsettings.h"
 #include "agentdock.h"
 #include "assist/chatqueue.h"
 #include "shell.h"
@@ -63,11 +64,11 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     }); controls.start(); preferences->trigger(); controls.stop();
     check(preferencesDriven && shell.automation && shell.automation->listening(),"production preferences enable listener");
     if(!shell.automation) { log<<shell.property("automationError").toString()<<'\n'; return 1; }
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); const auto persisted=readAutomationPreferences(settings);
+    auto settings=appSettings(); const auto persisted=readAutomationPreferences(settings);
     check(settings.format()==QSettings::IniFormat && settings.fileName().startsWith(QDir(directory).absolutePath()),"verification settings are files inside this route output");
     check(persisted.allowAttach && persisted.askSolve && persisted.projectFolders==QStringList{project},"automation settings persist in isolated store");
     // D-258 Task 15: a fresh settings object stands in for a restart.
-    auto storedConsent=[] { QSettings fresh(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); return readAutomationPreferences(fresh).assistConsent; };
+    auto storedConsent=[] { auto fresh=appSettings(); return readAutomationPreferences(fresh).assistConsent; };
     check(persisted.assistConsent=="edit" && storedConsent()=="edit" && shell.property("assistConsent")=="edit","Agent may level from Preferences persists across a restart");
     const auto records=Mcp::discoverAgents(discovery); check(records.size()==1,"enabled GUI publishes private discovery");
     if(records.size()!=1) return 1;

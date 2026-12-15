@@ -185,12 +185,14 @@ bool HelpFilter::contextMenu(QWidget *widget, QContextMenuEvent *event)
     if (!isControl(widget) || widget->contextMenuPolicy() != Qt::DefaultContextMenu) return false;
     if (qobject_cast<QLineEdit *>(widget) && qobject_cast<QAbstractSpinBox *>(widget->parentWidget()))
         return false;   // the spin box's own menu (step up and down)
-    if (!entryFor(widget, false)) return false;
+    const bool more = extends && extends(widget);
+    if (!more && !entryFor(widget, false)) return false;
     QMenu *menu = nullptr;
     if (auto edit = qobject_cast<QLineEdit *>(widget)) menu = edit->createStandardContextMenu();
     else menu = new QMenu(widget);
     menu->setObjectName("controlHelpContextMenu");
     menu->setAttribute(Qt::WA_DeleteOnClose);
+    if (more) addItems(menu, widget);
     addHelpItem(menu, widget);
     menu->popup(event->globalPos());
     return true;

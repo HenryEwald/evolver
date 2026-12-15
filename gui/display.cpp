@@ -17,6 +17,9 @@
 // the UNSHOWN and CLEAR colour words, the INVISIBLE_EDGE rule, and labels.
 #include "theme.h"
 #include "shell.h"
+#include "settings/settingbinding.h"
+#include "settings/settingsstore.h"
+#include "settings/viewportsettings.h"
 #include "responsive.h"
 #include "constraintview.h"
 #include "actions.h"
@@ -125,33 +128,31 @@ void Shell::buildDisplayPanel()
     auto localForm=new QFormLayout(local);
     auto preset=new QComboBox; preset->setObjectName("presentationPreset");preset->addItems({"Studio","Legacy"});
     localForm->addRow("Preset",preset);
-    connect(preset,&QComboBox::activated,this,[this](int i){viewport->setPresentation(i?ViewPresentation::legacy():ViewPresentation::studio());});
+    // D-275 Task 10: the preset writes every presentation key as one history
+    // entry; it no longer clears saved views, Home or the mouse preset.
+    connect(preset,&QComboBox::activated,this,[this](int i){
+        const auto p=i?ViewPresentation::legacy():ViewPresentation::studio();
+        settingsStore->beginGroup(i?"Legacy preset":"Studio preset");
+        for(const auto &key:Settings::presentationKeys())settingsStore->setValue(key,Settings::presentationValue(p,key),"page");
+        settingsStore->endGroup();
+    });
     auto style=new QComboBox;style->setObjectName("presentationStyle");
     style->addItems({"Engine","Shaded","Shaded with edges","Wireframe","Hidden line"});
     localForm->addRow("Visual style",style);
-    connect(style,&QComboBox::activated,this,[this](int i){auto p=viewport->presentation;p.style=ViewPresentation::Style(i);viewport->setPresentation(p);});
+    Settings::bind(style,"viewport/style",*settingsStore);
     auto lighting=new QComboBox;lighting->setObjectName("presentationLighting");lighting->addItems({"Studio","Legacy"});localForm->addRow("Lighting",lighting);
-    connect(lighting,&QComboBox::activated,this,[this](int i){auto p=viewport->presentation;p.lighting=ViewPresentation::Lighting(i);viewport->setPresentation(p);});
-    using Flag=bool ViewPresentation::*;
-    for(const auto &entry:QList<QPair<QString,Flag>>{{"Gradient background",&ViewPresentation::gradientBackground},{"Edge classes",&ViewPresentation::edgeClasses},
-        {"Vertex markers",&ViewPresentation::vertexMarkers},{"Orientation tint",&ViewPresentation::orientationTint},{"X-ray",&ViewPresentation::xray},{"Ground grid",&ViewPresentation::grid}}) {
+    Settings::bind(lighting,"viewport/lighting",*settingsStore);
+    for(const auto &entry:QList<QPair<QString,QString>>{{"Gradient background","gradientBackground"},{"Edge classes","edgeClasses"},
+        {"Vertex markers","vertexMarkers"},{"Orientation tint","orientationTint"},{"X-ray","xray"},{"Ground grid","grid"}}) {
         auto box=new QCheckBox(entry.first);box->setObjectName("presentation"+QString(entry.first).remove(' ').remove('-'));
-        const auto field=entry.second;box->setChecked(viewport->presentation.*field);localForm->addRow(box);
-        connect(box,&QCheckBox::toggled,this,[this,field](bool on){auto p=viewport->presentation;p.*field=on;viewport->setPresentation(p);});
-        connect(viewport,&QOpenGLWidget::frameSwapped,box,[this,box,field]{QSignalBlocker block(box);if(box->isChecked()!=viewport->presentation.*field)box->setChecked(viewport->presentation.*field);});
+        localForm->addRow(box);
+        Settings::bind(box,"viewport/"+entry.second,*settingsStore);
     }
     auto shrink=new QDoubleSpinBox;shrink->setObjectName("presentationShrink");shrink->setRange(0,.3);shrink->setSingleStep(.05);localForm->addRow("Element shrink",shrink);
-    connect(shrink,&QDoubleSpinBox::valueChanged,this,[this](double value){auto p=viewport->presentation;p.shrink=value;viewport->setPresentation(p);});
+    Settings::bind(shrink,"viewport/shrink",*settingsStore);
     auto localNotice=new QLabel;localNotice->setObjectName("presentationNotice");localNotice->setWordWrap(true);localForm->addRow(localNotice);
-    connect(viewport,&QOpenGLWidget::frameSwapped,local,[this,style,lighting,shrink,localNotice] {
-        QSignalBlocker a(style),b(lighting),c(shrink);
-        // Do not repaint controls at every composition: setValue can invalidate
-        // its editor even when the rounded value is unchanged, feeding another
-        // frameSwapped and delaying the engine's socket/stdout events.
-        if(style->currentIndex()!=int(viewport->presentation.style))style->setCurrentIndex(int(viewport->presentation.style));
-        if(lighting->currentIndex()!=int(viewport->presentation.lighting))lighting->setCurrentIndex(int(viewport->presentation.lighting));
-        const double shownShrink=std::round(viewport->presentation.shrink*100)/100;
-        if(shrink->value()!=shownShrink)shrink->setValue(shownShrink);
+    // The notice is engine-derived text; the controls follow the store.
+    connect(viewport,&QOpenGLWidget::frameSwapped,local,[this,localNotice] {
         const QString text=viewport->presentationNotice();if(localNotice->text()!=text)localNotice->setText(text);
     });
     outer->addWidget(local);

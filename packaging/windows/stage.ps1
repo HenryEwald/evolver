@@ -93,6 +93,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'evolver-cli.cmd') -Destination 
 
 # Samples and manual, without the repository's agent instructions.
 Copy-Item -LiteralPath (Join-Path $repo 'gui\user-guide.html') -Destination $stage
+Copy-Item -LiteralPath (Join-Path $repo 'gui\user-guide-images') -Destination $stage -Recurse
 foreach($dir in 'fe','doc') {
     $target=Join-Path $stage $dir
     New-Item -ItemType Directory -Force -Path $target | Out-Null

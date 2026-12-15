@@ -30,12 +30,14 @@ namespace Fluid { class SeedSweepRunner; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
 namespace Help { class HelpFilter; }
+namespace Settings { struct Spec; }
 namespace Assist { class AgentOverlay; class ChatQueue; }
 class QStackedWidget;
 class ConsoleInput;
 class PlaceFluidPanel;
 class AiHelp;
 class AutomationRuntime;
+class SettingsStore;
 struct ActionSpec;
 struct ParamSpec;
 class ActionForm;
@@ -489,9 +491,36 @@ public:
     void askConsoleAi(const QString &question);
     void showConsoleTips();
     void editAiKey();
+    void clearConsoleHistory();    // D-275 Task 15: the console/history row
     QString consoleTopicNote(const QString &topic) const;
     QString describeConsoleWord(const QString &word) const;
     Viewport *viewport;
+    // D-275 Task 9: the one reader and writer of registry settings, and the
+    // side effects of each key when it changes (theme, digits, motion).
+    SettingsStore *settingsStore=nullptr;
+    // D-275 Task 14: created on first use, hidden (not deleted) on close.
+    class SettingsWindow *settingsWindow=nullptr;
+    void showSettingsWindow(const QString &category=QString());
+    // D-275 Task 30: evolver-settings:<key> or :@<category> opens the window
+    // at that row. True when the link used that scheme (handled or refused).
+    bool openSettingsLink(const QString &url);
+    // D-275 Task 29: restartPendingChip counts Engine startup changes that wait for a restart.
+    void refreshRestartPending();
+    // D-275 Task 23: the page popover of a dock's gear (DockTitle::settingsOpener).
+    void showPageSettings(QWidget *anchor,const QString &page);
+    void addPageSettingsButtons();
+    // D-275 Task 24 (gui/contextmenus.cpp): Show in Settings and Reset to
+    // default on a bound control, and the reverse from a row's "Also on" link.
+    QString settingKeyOf(QWidget *widget) const;
+    void addSettingMenuItems(QMenu *menu,const QString &key);
+    void showSettingInWindow(const QString &key);
+    QWidget *revealSettingOnPage(const QString &key,const QString &page);
+    QWidget *openMenuChain(const QList<QAction *> &chain,const QString &key,const QPoint &rootAt);
+    QPointer<QWidget> pageSettings;
+    QString settingsEngineNote(const Settings::Spec &spec) const;
+    QString settingsEngineLabel() const;
+    void applySetting(const QString &key);
+    void applySettingValue(const QString &key,const QVariant &value,bool preview);
 
     // ---- phase 10: first complete workflow -------------------------------
     // Every model-changing control submits through this one dispatcher, so a
@@ -578,6 +607,7 @@ public:
                    const QString &origin);
     ActionForm *openActionForm(const QString &id);
     void openActionSearch();
+    void openActionSearchFor(const QString &text);   // D-275 Task 16: prefilled from the Settings window
     // The engine's last published values, and whether anything was published:
     // capability filtering is a property of what the engine actually said.
     QJsonObject publishedValues() const;
@@ -844,6 +874,10 @@ public:
     // controls and restarts the engine with it (gui/startup.cpp).
     StartupDialog *startupDialog=nullptr;
     void showStartupOptions();
+    // D-275 Task 18: the running engine's Engine startup values by settings key,
+    // and the dialog opened with the values waiting for a restart.
+    QVariantMap startupRunningValues() const;
+    void showPendingStartupOptions();
 
     // ---- 21ae: close, exit, help and working directory (gui/session.cpp) --
     // File > Close model is the registry's `quit`; File > Exit (and closing
@@ -1144,6 +1178,7 @@ int verifyDesignSaveFollow(Shell &, Engine &, const QString &);
 int verifyDesignLayout(Shell &,Engine &,const QString &);
 int verifyVisualFixes(Shell &,Engine &,const QString &);
 int verifyDesignStart(Shell &,Engine &,const QString &);
+int verifySettings(Shell &,Engine &,const QString &);
 int verifyEvolveStart(Shell &,Engine &,const QString &);
 int verifyEvolveDrop(Shell &,Engine &,const QString &,const QString &model);
 int verifyViewportImage(Shell &,Engine &,const QString &);

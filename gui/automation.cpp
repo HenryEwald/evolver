@@ -1,4 +1,5 @@
 #include "automation.h"
+#include "appsettings.h"
 #include "automationhost.h"
 #include "assist/assisthostimpl.h"
 #include "assist/chatpanel.h"
@@ -340,7 +341,7 @@ void Shell::configureAutomation()
 {
     automation.reset();
     const QString profile=property("testProfile").toString();
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     auto preferences=readAutomationPreferences(settings);
     if(!profile.isEmpty()) {
         QSettings isolated(QDir(profile).filePath("settings.ini"),QSettings::IniFormat);
@@ -369,7 +370,7 @@ void Shell::configureAutomation()
 void Shell::showAutomationPreferences()
 {
     if(property("testProfile").isValid()) return;
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui"); auto preferences=readAutomationPreferences(settings);
+    auto settings=appSettings(); auto preferences=readAutomationPreferences(settings);
     if(!editAutomationPreferences(this,&preferences)) return;
     QString why;
     if(writeAutomationPreferences(settings,preferences,&why)) { setProperty("assistConsent",preferences.assistConsent); configureAutomation(); }

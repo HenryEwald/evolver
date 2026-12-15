@@ -16,6 +16,7 @@
 #include <QAction>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QLineEdit>
 #include <QFileInfo>
 #include <QMenu>
 #include <QMenuBar>
@@ -606,4 +607,14 @@ void Shell::refreshActionAvailability()
     }
     setProperty("availabilitySnapshot",QVariant::fromValue(values));
     setProperty("availabilityHaveState",have);
+}
+
+void Shell::openActionSearchFor(const QString &text)
+{
+    auto search=new ActionSearch(this,this);
+    search->setAttribute(Qt::WA_DeleteOnClose);
+    if(auto *filter=search->findChild<QLineEdit *>("actionSearchFilter")) filter->setText(text);
+    search->show();
+    search->raise();
+    search->activateWindow();
 }

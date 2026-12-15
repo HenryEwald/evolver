@@ -17,6 +17,7 @@
 #include "shell.h"
 #include "theme.h"
 #include "tutorial/player.h"
+#include "settings/settingrow.h"
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QAbstractSlider>
@@ -179,6 +180,9 @@ public:
                 auto row=inventoryRow(path,*widget,inventoryText(widget),widget->isEnabled(),
                                       QRect(widget->mapToGlobal(QPoint()),widget->size()));
                 if (!catalog.isEmpty()) row["catalog_id"]=catalog;
+                // D-275 Task 30: a control in a Settings row names its setting.
+                if (auto *setting=SettingRow::owning(widget))
+                    row["setting"]=settingInventory(setting->spec(),setting->currentValue(),setting->secretText());
                 rows.insert(path,row);
             }
             if (!qobject_cast<QMenu *>(widget) && !qobject_cast<QMenuBar *>(widget)) continue;

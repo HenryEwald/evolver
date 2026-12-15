@@ -13,6 +13,8 @@
 #include "shell.h"
 #include "feedback.h"
 #include "motionstyle.h"
+#include "settings/settingssearch.h"
+#include "settings/settingsstore.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -29,6 +31,9 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPushButton>
+#include <QSignalBlocker>
+#include <QTimer>
+#include <memory>
 #include <QSpinBox>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -534,20 +539,154 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
             item->setToolTip(entry->toolTip().isEmpty()?title:entry->toolTip());
             results->addItem(item);
         }
-        if(results->count()) results->setCurrentRow(0);
+        // D-275 Task 25: settings after the operations, under a "Settings"
+        // header, ranked by the Settings window's search. A Bool row toggles
+        // in place, a Choice row lists its choices, other rows open the
+        // Settings window at the row.
+        auto *store=shell?shell->settingsStore:nullptr;
+        if(store && !terms.isEmpty()) {
+            const auto matches=Settings::search(filter->text(),*store,shell->publishedValues());
+            if(!matches.isEmpty()) {
+                auto header=new QListWidgetItem("Settings");
+                header->setFlags(Qt::NoItemFlags);
+                header->setData(Qt::UserRole,"settingsHeader");
+                auto bold=header->font();
+                bold.setBold(true);
+                header->setFont(bold);
+                results->addItem(header);
+            }
+            for(const auto &match : matches) {
+                const auto &spec=*match.spec;
+                const auto value=store->value(spec.key);
+                const auto badge=Settings::scopeBadge(spec.scope);
+                auto add=[&](const QString &text,const QString &choice) {
+                    auto item=new QListWidgetItem(text);
+                    item->setData(Qt::UserRole,"setting:"+spec.key);
+                    item->setData(Qt::UserRole+1,choice);
+                    if(!spec.icon.isEmpty()) item->setIcon(Theme::icon(spec.icon));
+                    item->setToolTip(spec.summary);
+                    results->addItem(item);
+                    return item;
+                };
+                if(spec.type==Settings::Type::Bool) {
+                    auto item=add(QString("%1   [Setting]   %2").arg(spec.title,badge),QString());
+                    item->setFlags(item->flags()|Qt::ItemIsUserCheckable);
+                    item->setCheckState(value.toBool()?Qt::Checked:Qt::Unchecked);
+                } else if(spec.type==Settings::Type::Choice) {
+                    for(const auto &choice : spec.choices) {
+                        auto item=add(QString("%1: %2   [Setting]   %3").arg(spec.title,choice.label,badge),choice.value);
+                        if(!choice.icon.isEmpty()) item->setIcon(Theme::icon(choice.icon));
+                        if(value.toString()==choice.value) {
+                            auto font=item->font();
+                            font.setBold(true);
+                            item->setFont(font);
+                        }
+                    }
+                } else {
+                    add(QString("%1   [Setting]   %2").arg(spec.title,badge),QString());
+                }
+            }
+        }
+        for(int row=0;row<results->count();++row)
+            if(results->item(row)->flags()&Qt::ItemIsSelectable) { results->setCurrentRow(row); break; }
     };
     connect(filter,&QLineEdit::textChanged,this,rebuild);
+    auto *store=shell?shell->settingsStore:nullptr;
+    auto settingDetail=[this,store](QListWidgetItem *item) {
+        const auto key=item->data(Qt::UserRole).toString().mid(8);
+        const auto *spec=Settings::find(key);
+        if(!spec || !store) return QString();
+        QString text=QString("%1  -  %2\n%3").arg(spec->title,Settings::scopeBadge(spec->scope),spec->summary);
+        if(spec->type==Settings::Type::Bool)
+            text+=QString("\nNow %1. Enter or click switches it here.").arg(store->value(key).toBool()?"on":"off");
+        else if(spec->type!=Settings::Type::Choice)
+            text+="\nEnter opens the Settings window at this setting.";
+        if(property("settingNoteKey").toString()==key && !property("settingNote").toString().isEmpty())
+            text+="\n"+property("settingNote").toString();
+        return text;
+    };
+    // Shows each setting item's value from the store: the check of a Bool,
+    // the bold choice of a Choice.
+    auto refreshSettings=[results,store] {
+        if(!store) return;
+        const QSignalBlocker quiet(results);
+        for(int row=0;row<results->count();++row) {
+            auto item=results->item(row);
+            const auto id=item->data(Qt::UserRole).toString();
+            if(!id.startsWith("setting:")) continue;
+            const auto *spec=Settings::find(id.mid(8));
+            if(!spec) continue;
+            const auto value=store->value(spec->key);
+            if(spec->type==Settings::Type::Bool) item->setCheckState(value.toBool()?Qt::Checked:Qt::Unchecked);
+            else if(spec->type==Settings::Type::Choice) {
+                auto font=item->font();
+                font.setBold(value.toString()==item->data(Qt::UserRole+1).toString());
+                item->setFont(font);
+            }
+        }
+    };
     connect(results,&QListWidget::currentItemChanged,this,
-            [this,detail,describe](QListWidgetItem *item) {
+            [this,detail,describe,settingDetail](QListWidgetItem *item) {
         if(!item) { detail->clear(); return; }
-        if(item->data(Qt::UserRole).toString().startsWith("tutorial:")) { detail->setText(item->toolTip()); return; }
-        if(auto action=Actions::find(item->data(Qt::UserRole).toString()))
+        const auto id=item->data(Qt::UserRole).toString();
+        if(id.startsWith("tutorial:")) { detail->setText(item->toolTip()); return; }
+        if(id.startsWith("setting:")) { detail->setText(settingDetail(item)); return; }
+        if(auto action=Actions::find(id))
             detail->setText(describe(*action));
     });
-    auto open=[this,results] {
+    // Sets a setting from its item. Engine rows go through the store's
+    // engine sender (EngineSettings::send), whose refusal is shown and the
+    // item reverts; a sent change shows once the engine publishes it.
+    auto applySetting=[this,results,detail,store,settingDetail,refreshSettings](QListWidgetItem *item,const QVariant &value) {
+        const auto key=item->data(Qt::UserRole).toString().mid(8);
+        const auto *spec=Settings::find(key);
+        if(!spec || !store) return;
+        store->setValue(key,value,"you");
+        QString note;
+        if(spec->scope==Settings::Scope::Engine)
+            note=store->lastRefused()?"Not sent: "+store->lastNote():"Sent: "+store->lastNote();
+        setProperty("settingNoteKey",key);
+        setProperty("settingNote",note);
+        if(spec->scope!=Settings::Scope::Engine || store->lastRefused()) refreshSettings();
+        if(results->currentItem()==item) detail->setText(settingDetail(item));
+    };
+    connect(results,&QListWidget::itemChanged,this,[applySetting](QListWidgetItem *item) {
+        if(!item->data(Qt::UserRole).toString().startsWith("setting:")) return;
+        if(!(item->flags()&Qt::ItemIsUserCheckable)) return;
+        applySetting(item,item->checkState()==Qt::Checked);
+    });
+    if(store) connect(store,&SettingsStore::changed,this,[results,detail,refreshSettings,settingDetail] {
+        refreshSettings();
+        if(auto item=results->currentItem(); item && item->data(Qt::UserRole).toString().startsWith("setting:"))
+            detail->setText(settingDetail(item));
+    });
+    // One Enter can reach open twice: the filter's returnPressed or the
+    // list's itemActivated, then the dialog's default Open button (the line
+    // edit and the list pass Enter on). A second call in the same event-loop
+    // turn would switch a Bool setting back, so it is skipped.
+    auto opening=std::make_shared<bool>(false);
+    auto open=[this,results,applySetting,opening] {
+        if(*opening) return;
+        *opening=true;
+        QTimer::singleShot(0,this,[opening] { *opening=false; });
         auto item=results->currentItem();
         if(!item || !shell) return;
         const auto id=item->data(Qt::UserRole).toString();
+        if(id.startsWith("setting:")) {
+            const auto *spec=Settings::find(id.mid(8));
+            if(!spec) return;
+            if(spec->type==Settings::Type::Bool) {
+                item->setCheckState(item->checkState()==Qt::Checked?Qt::Unchecked:Qt::Checked);
+                return;
+            }
+            if(spec->type==Settings::Type::Choice) {
+                applySetting(item,item->data(Qt::UserRole+1));
+                return;
+            }
+            accept();
+            shell->showSettingInWindow(spec->key);
+            return;
+        }
         accept();
         if(id.startsWith("tutorial:")) {
             if(auto entry=shell->findChild<QAction *>(id.mid(9))) entry->trigger();

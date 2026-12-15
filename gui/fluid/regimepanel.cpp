@@ -1,4 +1,5 @@
 #include "theme.h"
+#include "../appsettings.h"
 #include "regimepanel.h"
 #include "regimesetup.h"
 #include "../shell.h"
@@ -43,7 +44,7 @@ public:
     QString job,message,folder,finished,existence; QStringList failed; int engines=1,budgetPoints=200; bool refreshed=true;
     QVector<Fluid::RegimeProgressRow> rows;
     Regime(Shell &s,QString root):QObject(&s),shell(s),pool(s.engine?s.engine->executablePath():QString(),root,policy),sessions(pool,policy,root) {
-        setObjectName("regimeMapRun"); QSettings settings; policy.budget=readAutomationPreferences(settings).budget;
+        setObjectName("regimeMapRun"); auto settings=appSettings(); policy.budget=readAutomationPreferences(settings).budget;
         policy.addRoot(root,true); jobs.hourBudget=policy.budget.jobHours; sessions.setProperty("mcpInteractiveHost",true);
         engines=policy.budget.engines; budgetPoints=policy.budget.sweepPoints;
         Mcp::registerHostTools(tools,resources,sessions,pool,jobs,{});
@@ -64,7 +65,7 @@ public:
     }
     bool run() {
         if(busy()) return false;
-        { QSettings preferences; policy.budget=readAutomationPreferences(preferences).budget; budgetPoints=policy.budget.sweepPoints; engines=std::clamp(engines,1,policy.budget.engines); jobs.hourBudget=policy.budget.jobHours; }   // preferences may change during a session
+        { auto preferences=appSettings(); policy.budget=readAutomationPreferences(preferences).budget; budgetPoints=policy.budget.sweepPoints; engines=std::clamp(engines,1,policy.budget.engines); jobs.hourBudget=policy.budget.jobHours; }   // preferences may change during a session
         const auto settings=shell.design.regime; const bool energy=settings.stage=="energy";
         if(energy&&!energyReady()) { message="Run the Existence stage of this design to completion first (CC-12)"; return false; }
         double allowed=budgetPoints;

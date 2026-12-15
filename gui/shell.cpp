@@ -19,6 +19,7 @@
 #include <QStackedWidget>
 #include <QStackedLayout>
 #include "automation.h"
+#include "automationpreferences.h"
 #include "agentdock.h"
 #include "constraintview.h"
 #include "fluid/browseroverlay.h"
@@ -41,6 +42,15 @@
 #include "consoletext.h"
 #include "responsive.h"
 #include "numberdisplay.h"
+#include "settings/settingsstore.h"
+#include "settings/settingbinding.h"
+#include "settings/viewportsettings.h"
+#include "settings/enginesettings.h"
+#include "settings/settingswindow.h"
+#include "settings/pagepopover.h"
+#include "settings/profilemenu.h"
+#include "settings/settingssearch.h"
+#include <QDesktopServices>
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -61,6 +71,8 @@
 #include <QStatusBar>
 #include <QToolBar>
 #include "theme.h"
+#include "motion.h"
+#include "motionstyle.h"
 #include "docktitle.h"
 #include <QApplication>
 #include <QSettings>
@@ -76,6 +88,7 @@
 #include <QActionGroup>
 #include <QMenu>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QComboBox>
@@ -192,6 +205,20 @@ Shell::Shell()
     setDocumentMode(true);
     viewport = new Viewport(this);
     viewport->setObjectName("modelViewport");   // tutorial target catalog
+    // D-275 Task 9: the store serves defaults in verification runs, so routes
+    // never read or write the user's settings.
+    settingsStore=new SettingsStore(this,QString(),viewport->property("verification").toBool());
+    NumberDisplay::setSessionDigits(settingsStore->value("display/significantDigits").toInt());
+    // D-275 Task 10: a new window starts from the remembered view style.
+    Settings::loadRemembered(*settingsStore);
+    viewport->presentation=Settings::fromStore(*settingsStore,viewport->presentation);
+    connect(settingsStore,&SettingsStore::changed,this,[this](const QString &key) { applySetting(key); });
+    connect(settingsStore,&SettingsStore::previewed,this,[this](const QString &key,const QVariant &value) { applySettingValue(key,value,true); });
+    // D-275 Task 13: Engine rows change through the same send the Settings
+    // window uses, so reset and undo leave through Shell::dispatch.
+    settingsStore->setEngineSender([this](const Settings::Spec &spec,const QVariant &value,QString *note) {
+        return Settings::EngineSettings::send(*this,spec,value,note);
+    });
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
     viewportCentre=new QWidget(this);
@@ -304,12 +331,9 @@ Shell::Shell()
             auto *autoFold=menu->addAction("Fold finished commands &automatically");
             autoFold->setObjectName("consoleAutoFold");
             autoFold->setCheckable(true);
-            autoFold->setChecked(view->autoFold);
             autoFold->setToolTip("When a command starts, fold the previous successful command's long output");
-            connect(autoFold,&QAction::toggled,this,[view](bool on) {
-                view->autoFold=on;
-                appSettings().setValue("console/autoFold",on);
-            });
+            // D-275 Task 11: the store owns console/autoFold; applySetting sets view->autoFold.
+            Settings::bind(autoFold,"console/autoFold",*settingsStore);
         }
         Assist::addConsoleMenuItems(*this,transcript,menu,at);   // D-258 Task 19: Explain error
         menu->popup(transcript->viewport()->mapToGlobal(at));
@@ -431,6 +455,34 @@ Shell::Shell()
     chipLayout->addStretch();
     statusBar()->addPermanentWidget(engineChip);
     statusBar()->addPermanentWidget(workspaceBar->lessonChip());
+    // D-275 Task 26: the active settings profile, shown when not Default.
+    auto profileChip=new QToolButton;
+    profileChip->setObjectName("profileChip");
+    profileChip->setAutoRaise(true);
+    profileChip->setPopupMode(QToolButton::InstantPopup);
+    profileChip->setToolTip("Settings profile");
+    auto profileMenu=new QMenu(profileChip);
+    profileMenu->setObjectName("profileChipMenu");
+    Settings::attachProfileMenu(profileMenu,settingsStore,this);
+    profileChip->setMenu(profileMenu);
+    auto showProfile=[profileChip](const QString &name) {
+        profileChip->setText("Profile: "+name);
+        profileChip->setVisible(name!=QLatin1String("Default"));
+    };
+    showProfile(settingsStore->activeProfile());
+    connect(settingsStore,&SettingsStore::activeProfileChanged,profileChip,showProfile);
+    statusBar()->addPermanentWidget(profileChip);
+    // D-275 Task 29: Engine startup changes waiting for a restart, shown here
+    // as in the Settings window; a click opens the Engine startup page.
+    auto restartPending=new QToolButton;
+    restartPending->setObjectName("restartPendingChip");
+    restartPending->setAutoRaise(true);
+    restartPending->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    Theme::themed(restartPending,"refresh-cw");
+    restartPending->hide();
+    connect(restartPending,&QToolButton::clicked,this,[this] { showSettingsWindow("startup"); });
+    statusBar()->addPermanentWidget(restartPending);
+    connect(settingsStore,&SettingsStore::changed,this,[this] { refreshRestartPending(); });
     auto agentChip=new QToolButton; agentChip->setObjectName("agentChip"); agentChip->setAutoRaise(true);
     cornerLayout->addWidget(agentChip);
     agentChip->setText("Agent");
@@ -547,6 +599,181 @@ Shell::~Shell()
         viewport->contextRequested=nullptr; viewport->presentationChanged=nullptr;
     }
 }
+
+// D-275 Task 9: the side effects of a registry key, run once per change
+// whoever made it (a menu, the Settings window, a profile, undo).
+QString Shell::settingsEngineLabel() const
+{
+    if(!engine || !engine->haveState || !engine->stateValues.value("model_present").toBool())
+        return "Engine · no model";
+    // The state publishes no datafile name: only a path this window loaded
+    // names its own generation (see treeDatafile).
+    if(!treeDatafile.isEmpty() && treeDatafileGeneration==engine->stateGeneration)
+        return "Engine · "+QFileInfo(treeDatafile).fileName();
+    return "Engine · model";
+}
+
+// D-275 Task 15: why an Engine row cannot be changed now, or nothing.
+QString Shell::settingsEngineNote(const Settings::Spec &spec) const
+{
+    if(!engine || !engine->haveState || !engine->stateValues.value("model_present").toBool())
+        return "Load a model to change its engine settings.";
+    if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty() || !promptPlan.isEmpty())
+        return "Engine busy";
+    if(const auto *action=Actions::find(spec.actionId)) {
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        if(!status.usable())
+            return status.explanation.isEmpty()?spec.title+" is not available now.":status.explanation;
+    }
+    return {};
+}
+
+// D-275 Task 23: one popover at a time; the rows carry the window's hooks.
+void Shell::showPageSettings(QWidget *anchor,const QString &page)
+{
+    if(pageSettings) pageSettings->close();
+    Settings::PopoverHooks hooks;
+    hooks.store=settingsStore;
+    hooks.engineNote=[this](const Settings::Spec &spec) { return settingsEngineNote(spec); };
+    hooks.engineState=[this] { return publishedValues(); };
+    hooks.actions.insert("console/geminiKey",{"Edit…",[this] { editAiKey(); }});
+    hooks.actions.insert("console/history",{"Clear…",[this] { clearConsoleHistory(); }});
+    hooks.actions.insert("automation/*",{"Edit…",[this] { showAutomationPreferences(); }});
+    hooks.openAll=[this](const QString &category) { showSettingsWindow(category); };
+    auto popover=new Settings::PagePopover(page,hooks,this);
+    pageSettings=popover;
+    popover->popup(anchor);
+}
+
+// The docks whose title carries a settings gear, and the page each shows.
+void Shell::addPageSettingsButtons()
+{
+    // D-275 Task 24: a row's "Also on" link reveals the control on its page.
+    SettingRow::revealer=[](QWidget *row,const QString &key,const QString &page) {
+        for(QWidget *w=row;w;w=w->parentWidget())
+            if(auto *shell=dynamic_cast<Shell *>(w)) { shell->revealSettingOnPage(key,page);return; }
+    };
+    DockTitle::settingsOpener=[](QToolButton *button,const QString &page) {
+        for(QWidget *w=button;w;w=w->parentWidget())
+            if(auto *shell=dynamic_cast<Shell *>(w)) { shell->showPageSettings(button,page); return; }
+    };
+    const QList<QPair<QString,QString>> docks={{"displayPanel","Evolve › Display"},{"evolution","Evolve › Evolution"},
+        {"console","Console"},{"inspector","Inspector"}};
+    for(const auto &d : docks)
+        if(auto *dock=findChild<QDockWidget *>(d.first))
+            if(auto *title=dynamic_cast<DockTitle *>(dock->titleBarWidget())) title->addSettingsButton(d.second);
+}
+
+void Shell::showSettingsWindow(const QString &category)
+{
+    if(!settingsWindow) {
+        QElapsedTimer openClock;
+        openClock.start();
+        settingsWindow=new SettingsWindow(settingsStore,[this] { return settingsEngineLabel(); },this);
+        // D-275 Task 18: Engine startup values wait for a restart; the
+        // Automation page summarises the Automation dialog.
+        settingsWindow->setStartup([this] { return startupRunningValues(); },[this] { showPendingStartupOptions(); });
+        settingsWindow->setRestart([this] { if(auto *a=findChild<QAction *>("restartEngineAction")) a->trigger(); });
+        settingsWindow->setAutomation([this] {
+            SettingsWindow::AutomationSummary s;
+            AutomationPreferences p;
+            if(!settingsStore || !settingsStore->verification()) { auto settings=appSettings();p=readAutomationPreferences(settings); }
+            s.attach=p.allowAttach;s.folders=p.projectFolders.size();s.consent=p.assistConsent;
+            s.budget=QString("%1 engines · %2 h a job · %3 GB disk · %4 sweep points")
+                .arg(p.budget.engines).arg(p.budget.jobHours).arg(p.budget.diskGb).arg(p.budget.sweepPoints);
+            return s;
+        },[this] { showAutomationPreferences(); });
+        // D-275 Task 15: rows that run a dialog or an action of this window.
+        settingsWindow->setActionHandler("console/geminiKey","Edit…",[this] { editAiKey(); });
+        settingsWindow->setActionHandler("console/history","Clear…",[this] { clearConsoleHistory(); });
+        settingsWindow->setActionSearch([this](const QString &text) { openActionSearchFor(text); });
+        settingsWindow->setEngineNote([this](const Settings::Spec &spec) { return settingsEngineNote(spec); });
+        // D-275 Task 17: command chips read the published state; with no
+        // model the engine pages offer the window's own Open action.
+        settingsWindow->setEngineState([this] { return publishedValues(); });
+        // D-275 Task 28: "Open in Editor" puts the commands in a new untitled script.
+        settingsWindow->setEngineExport([this](const QString &text) {
+            buildEditorWorkspace();
+            selectWorkspace(Workspace::Editor,WorkspaceReason::User);
+            if(editorWorkspace) editorWorkspace->newDocument(text,true);
+        });
+        settingsWindow->setEngineModel(
+            [this] { return engine && engine->haveState && engine->stateValues.value("model_present").toBool(); },
+            [this] { if(auto *open=findChild<QAction *>("openModelAction")) open->trigger(); });
+        settingsWindow->open(category);
+        // D-275 Task 32: first open, build and show, budget 150 ms.
+        settingsWindow->setProperty("settingsOpenMs",openClock.elapsed());
+        return;
+    }
+    settingsWindow->open(category);
+}
+
+bool Shell::openSettingsLink(const QString &url)
+{
+    if(!url.startsWith("evolver-settings:",Qt::CaseInsensitive)) return false;
+    const auto link=Settings::parseLink(url);
+    if(!link.valid()) {
+        // The scheme is ours alone: an unknown target never reaches the desktop.
+        statusBar()->showMessage("No setting matches "+url,4000);
+        return true;
+    }
+    showSettingsWindow(link.category);
+    if(!link.key.isEmpty()) settingsWindow->showRow(link.key);
+    return true;
+}
+
+void Shell::applySetting(const QString &key)
+{
+    applySettingValue(key,settingsStore->value(key),false);
+}
+
+// D-275 Task 22: preview applies a hover candidate and skips remembering it.
+void Shell::applySettingValue(const QString &key,const QVariant &value,bool preview)
+{
+    if(key=="display/significantDigits") {
+        NumberDisplay::setSessionDigits(value.toInt());
+        if(engine && engine->haveState) renderState();
+        updateWorkflow();
+        if(energyTrace) energyTrace->refresh();
+    } else if(key=="theme") {
+        const int i=qMax(0,QStringList{"system","dark","light"}.indexOf(value.toString()));
+        // D-252 S16: a live scheme change crossfades the whole window.
+        Motion::crossfade(this,[this,i] {
+            Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
+            Theme::apply(*qApp);setProperty("themeScheme",i);
+            if(browser)renderDesign();
+            if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
+        });
+    } else if(key=="appearance/motion") {
+        Motion::setMode(Motion::resolve(value.toString(),Motion::platformDefault()));
+        MotionStyle::modeChanged();
+    } else if(key=="console/autoFold") {
+        // D-275 Task 11: the pages below write their key through the store and
+        // are applied here; each setter stops when the value is unchanged.
+        if(auto *view=dynamic_cast<Console::TranscriptView *>(transcript)) view->autoFold=value.toBool();
+    } else if(key=="ide/minimap") {
+        if(editorWorkspace && editorWorkspace->minimapShownSetting()!=value.toBool()) editorWorkspace->setMinimapShown(value.toBool());
+    } else if(key=="ide/math") {
+        if(editorWorkspace && editorWorkspace->mathModeKey()!=value.toString()) editorWorkspace->setMathMode(value.toString());
+    } else if(key=="design/propertiesCollapsed") {
+        if(propertiesCollapsed!=value.toBool()) setPropertiesCollapsed(value.toBool());
+    } else if(key=="workspace/evolve/rail") {
+        if(workspaceChrome && workspaceChrome->railEnabled()!=value.toBool()) workspaceChrome->setRailEnabled(value.toBool());
+    } else if(key=="viewport/hudCollapsed") {
+        if(viewport->hud) viewport->hud->setCollapsed(value.toBool());
+    } else if(key=="tutorials/presentation") {
+        if(tutorial) tutorial->setPresentation(value.toString());
+    } else if(Settings::mirroredKeys().contains(key)) {
+        // Task 10: the one place a presentation key reaches the viewport.
+        auto p=viewport->presentation;
+        if(Settings::applyPresentationValue(p,key,value)) viewport->setPresentation(p);
+        // The Design ground grid never becomes the Evolver workspace default.
+        const bool designGrid=key=="viewport/grid" && viewport->cameraMode==CameraMode::Local;
+        if(!preview && settingsStore->value("viewport/remember").toBool() && !designGrid)
+            Settings::remember(*settingsStore,key,value);
+    }
+}
+
 
 void Shell::renderState()
 {
@@ -899,7 +1126,7 @@ void Shell::requestDisplay()
 void Shell::resetLayout()
 {
     if (designMode) {
-        QSettings().remove("layout/design");
+        appSettings().remove("layout/design");
         setPropertiesCollapsed(false);
         propertiesDock->setFloating(false);
         addDockWidget(Qt::RightDockWidgetArea, propertiesDock);
@@ -1128,6 +1355,10 @@ void Shell::attachEngine(Engine *controller)
         const bool display=!historyPending.isEmpty() &&
             historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
         finishHistory(outcome,at);
+        // D-275 Task 17: engine rows enable again and drop "Engine busy" once
+        // the command ends, after the engine has cleared its busy flag.
+        if(settingsWindow && settingsWindow->isVisible())
+            QTimer::singleShot(0,this,[this] { if(settingsWindow) settingsWindow->refresh(); });
         auto pump=[this,session] {
             if(!currentEngineSession(session)) return;
             pumpElementQueries();refreshConstraintView(*this);
@@ -1189,6 +1420,10 @@ void Shell::attachEngine(Engine *controller)
         // One plot sample per published boundary, then the panel is refreshed
         // from the published solver block. Neither asks the engine anything.
         sampleSolverHistory();
+        // D-275 Task 13: Engine row baseline at load, and their history.
+        if(engine->haveState) settingsStore->observeEngineState(engine->stateValues,engine->session+"/"+QString::number(engine->stateGeneration));
+        if(settingsWindow) settingsWindow->refresh();
+        refreshRestartPending();
         renderSolver();
         // 21b: generation and topology checks first, so a binding page is
         // asked only for the model the Apply loaded.
@@ -1224,6 +1459,7 @@ void Shell::attachEngine(Engine *controller)
         traceLifecycle("started");
         for(int id:historyPending) historyRecords[id].execution=engine->executionId();
         historyRunTimer.start();
+        if(settingsWindow && settingsWindow->isVisible()) settingsWindow->refresh();   // D-275 Task 17: "Engine busy"
         updateWorkflow();
     };
     engine->geometryChanged=[this] { REFRESH_PROBE("engine geometryChanged"); renderGeometry();refreshConstraintView(*this); };
@@ -1320,15 +1556,18 @@ void Shell::attachEngine(Engine *controller)
             auto perspective=viewport->navigationActions[8];perspective->setCheckable(true);perspective->setChecked(viewport->presentation.perspective);view->addAction(perspective);
             auto presets=view->addMenu("Mouse preset");
             const QStringList presetNames={"Evolver","Fusion 360","ANSYS"};
+            // D-275 Task 10: bound to viewport/mousePreset and viewport/animateViews.
+            auto presetGroup=new QActionGroup(presets);
+            const QStringList presetValues={"evolver","fusion","ansys"};
             for(int i=0;i<3;++i) {
                 auto item=presets->addAction(presetNames[i]);item->setCheckable(true);item->setObjectName(QString("navigationPreset%1").arg(i));
                 item->setProperty("navigationId",QString("viewport.preset%1").arg(i));
-                connect(item,&QAction::triggered,this,[this,i] {auto p=viewport->presentation;p.preset=ViewPresentation::NavPreset(i);viewport->setPresentation(p);});
-                connect(presets,&QMenu::aboutToShow,this,[this,item,i]{item->setChecked(int(viewport->presentation.preset)==i);});
+                item->setData(presetValues[i]);presetGroup->addAction(item);
             }
-            auto animate=view->addAction("Animate view changes");animate->setCheckable(true);animate->setChecked(viewport->presentation.animate);animate->setObjectName("animateViewAction");
+            Settings::bind(presetGroup,"viewport/mousePreset",*settingsStore);
+            auto animate=view->addAction("Animate view changes");animate->setCheckable(true);animate->setObjectName("animateViewAction");
             animate->setProperty("navigationId","viewport.animate");
-            connect(animate,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.animate=on;viewport->setPresentation(p);});
+            Settings::bind(animate,"viewport/animateViews",*settingsStore);
             viewport->hud=new ViewportHud(viewport);
             viewport->hud->populate(view,findChild<QToolButton *>("sectionHudButton"),*this);
             connect(viewport,&QOpenGLWidget::frameSwapped,viewport->hud,[this] {
@@ -1366,6 +1605,7 @@ void Shell::attachEngine(Engine *controller)
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
         for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
+        addPageSettingsButtons();   // D-275 Task 23
         // D-258 Tasks 13-14: the chat exists before the Agent dock shows it.
         chat=new Assist::ChatQueue(this);
         chat->transcriptFolder=QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)+"/SurfaceEvolver/automation/chat";
@@ -1391,6 +1631,11 @@ void Shell::attachEngine(Engine *controller)
             const QString fix=reportBroken(this,id,entry?entry->title:id,&path);
             if(!fix.isEmpty()) statusBar()->showMessage("Recorded "+fix+" in "+QDir::toNativeSeparators(path),8000);
         };
+        // D-275 Task 24: a bound control's menu adds Show in Settings and Reset.
+        controlHelp->extends=[this](QWidget *w) { return !settingKeyOf(w).isEmpty(); };
+        controlHelp->addItems=[this](QMenu *menu,QWidget *w) { addSettingMenuItems(menu,settingKeyOf(w)); };
+        // D-275 Task 30: card links and the manual button; evolver-settings: stays in the app.
+        controlHelp->openUrl=[this](const QString &url) { return openSettingsLink(url) || QDesktopServices::openUrl(QUrl(url)); };
         qApp->installEventFilter(controlHelp);
         Assist::AgentOverlay::Host overlayHost;
         overlayHost.window=this;
@@ -1407,6 +1652,16 @@ void Shell::attachEngine(Engine *controller)
         editMenu->setObjectName("editMenu");
         auto preferences=editMenu->addMenu("&Preferences");
         preferences->setObjectName("preferencesMenu");
+        // D-275 Task 9: each submenu binds its action group to a registry key;
+        // Shell::applySetting runs the side effects when the store changes.
+        // D-275 Task 14: Settings… opens the one Settings window of this Shell.
+        auto settingsAction=preferences->addAction("Settings…");
+        settingsAction->setObjectName("settingsWindowAction");
+        settingsAction->setShortcut(QKeySequence(Qt::CTRL|Qt::Key_Comma));
+        settingsAction->setShortcutContext(Qt::ApplicationShortcut);
+        settingsAction->setToolTip("Every setting in one window");
+        connect(settingsAction,&QAction::triggered,this,[this] { showSettingsWindow(); });
+        preferences->addSeparator();
         // Critique F2: the display precision of published numbers.
         auto digitsMenu=preferences->addMenu("Number &display");
         digitsMenu->setObjectName("numberDisplayMenu");
@@ -1416,62 +1671,41 @@ void Shell::attachEngine(Engine *controller)
             auto a=digitsMenu->addAction(digits?QString("%1 significant digits").arg(digits):QString("All published digits"));
             a->setObjectName(QString("numberDisplay%1").arg(digits));
             a->setCheckable(true);
+            a->setData(QString::number(digits));
             digitsGroup->addAction(a);
-            connect(a,&QAction::triggered,this,[this,digits] {
-                NumberDisplay::setSignificantDigits(digits);
-                if(engine && engine->haveState) renderState();
-                updateWorkflow();
-                if(energyTrace) energyTrace->refresh();
-            });
         }
-        connect(digitsMenu,&QMenu::aboutToShow,this,[digitsMenu] {
-            const int now=NumberDisplay::significantDigits();
-            for(auto a:digitsMenu->actions()) a->setChecked(a->objectName()==QString("numberDisplay%1").arg(now));
-        });
+        Settings::bind(digitsGroup,"display/significantDigits",*settingsStore);
         auto automationAction=preferences->addAction("Automation…");
         automationAction->setObjectName("automation.preferences");
         registryActions.insert("automation.preferences",automationAction);
         connect(automationAction,&QAction::triggered,this,[this] { showAutomationPreferences(); });
-        auto startIn = preferences->addMenu("Start in");
-        auto startGroup = new QActionGroup(startIn);
+        auto startIn=preferences->addMenu("Start in");
+        startIn->setObjectName("startInMenu");
+        auto startGroup=new QActionGroup(startIn);
         startGroup->setExclusive(true);
-        const QString startupPreference = QSettings().value("startup/workspace").toString();
-        auto startDesign = startIn->addAction("Design");
-        startDesign->setCheckable(true);
-        startDesign->setChecked(startupPreference != "explore");
-        startGroup->addAction(startDesign);
-        connect(startDesign, &QAction::triggered, this, [] {
-            QSettings().setValue("startup/workspace", "design");
-        });
-        auto startExplore = startIn->addAction("Explore / Evolve");
-        startExplore->setCheckable(true);
-        startExplore->setChecked(startupPreference == "explore");
-        startGroup->addAction(startExplore);
-        connect(startExplore, &QAction::triggered, this, [] {
-            QSettings().setValue("startup/workspace", "explore");
-        });
+        for(const auto &[label,value]:{std::pair{QString("Design"),QString("design")},std::pair{QString("Explore / Evolve"),QString("explore")}}) {
+            auto a=startIn->addAction(label);
+            a->setCheckable(true);
+            a->setData(value);
+            startGroup->addAction(a);
+        }
+        Settings::bind(startGroup,"startup/workspace",*settingsStore);
         auto themes=preferences->addMenu("Theme");
-        const QStringList schemes={"System","Dark","Light"};
-        setProperty("themeScheme",viewport->property("verification").toBool()?0:QStringList{"system","dark","light"}.indexOf(appSettings().value("theme","system").toString()));
+        const QStringList schemes={"System","Dark","Light"},schemeValues={"system","dark","light"};
+        setProperty("themeScheme",qMax(0,schemeValues.indexOf(settingsStore->value("theme").toString())));
+        auto themeGroup=new QActionGroup(themes);
+        themeGroup->setExclusive(true);
         for(int i=0;i<schemes.size();++i) {
             auto a=themes->addAction(schemes[i]);a->setCheckable(true);a->setObjectName("themeScheme"+QString::number(i));
-            connect(a,&QAction::triggered,this,[this,i] {
-                // D-252 S16: a live scheme change crossfades the whole window.
-                Motion::crossfade(this,[this,i] {
-                    Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
-                    if(!viewport->property("verification").toBool())appSettings().setValue("theme",QStringList{"system","dark","light"}[i]);
-                    Theme::apply(*qApp);setProperty("themeScheme",i);
-                    if(browser)renderDesign();
-                    if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
-                });
-            });
-            connect(themes,&QMenu::aboutToShow,this,[this,a,i] {a->setChecked(property("themeScheme").toInt()==i);});
+            a->setData(schemeValues[i]);
+            themeGroup->addAction(a);
         }
+        Settings::bind(themeGroup,"theme",*settingsStore);
         // D-252: Preferences > Appearance, the interface motion setting.
         auto appearance=preferences->addAction("Appearance…");
         appearance->setObjectName("appearancePreferencesAction");
         appearance->setToolTip("Interface motion: Full, Reduced or Off");
-        connect(appearance,&QAction::triggered,this,[this] { editAppearance(this); });
+        connect(appearance,&QAction::triggered,this,[this] { editAppearance(this,settingsStore); });
         // VP5: preserve every operation and use the same actions in menus.
         // D-253 roles for Evolve's two session toolbars: the model's work on
         // the left (Workflow), window and engine housekeeping right-aligned

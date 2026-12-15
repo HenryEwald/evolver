@@ -768,6 +768,47 @@ Element shrink keeps the triangles of each source facet together. Orientation
 tint distinguishes front and back winding. X-ray reveals overlapping faces;
 the ground grid reports its spacing and requires three dimensions. All these
 options are local presentation settings and leave the simulation unchanged.</p>
+<a name="settings"></a><h2 id="settings">Settings</h2>
+<p>Press <kbd>Ctrl+,</kbd> or choose <b>Edit &gt; Preferences &gt; Settings&hellip;</b>
+to open the Settings window. It lists every setting of the program on one
+set of pages: Appearance, Numbers, Workspaces, Viewport, Console, Editor,
+Tutorials, Design and Automation, then, under the model's name, the
+engine's Solver, Topology, Numerics, Display and Engine startup pages. A
+change applies at once; there is no OK button. Each row has an icon, one
+sentence that says what it changes, a badge for where the value lives
+(<i>All windows</i>, <i>This window</i>, <i>Engine &middot; this model</i> or
+<i>Restart engine</i>) and, where a picture helps, a live preview.</p>
+<p><img src="user-guide-images/settings-window.png" alt="Settings window on the Appearance page" width="640"></p>
+<p>Type in the search field to filter rows as you type; matched words are
+highlighted. <code>@modified</code>, <code>@engine</code> and
+<code>@restart</code> limit the list to changed rows, engine rows and rows
+waiting for an engine restart. A bar at a row's left edge marks a changed
+value, and the number after a category counts them. The arrow button resets
+one row; <b>Reset page</b> resets the page after a confirmation and offers
+Undo. <kbd>Ctrl+Z</kbd> and <kbd>Ctrl+Shift+Z</kbd> undo and redo settings
+changes; <b>History</b> lists them with their source.</p>
+<p>Engine rows show the value the engine published and send the same command
+as the Evolution or Display panel. A row is changed when its value differs
+from the one published right after the model loaded, and its command chip
+shows what it sends. The engine page menu copies the changed engine rows as
+commands, saves them as a <code>.cmd</code> file or opens them in Editor.
+Engine startup values (command file, named quantities, threads) apply at the
+next engine start; the restart chip counts them and <b>Restart engine</b>
+applies them.</p>
+<p><img src="user-guide-images/settings-engine.png" alt="Solver page with engine settings" width="640"></p>
+<p><b>Profile</b> in the footer applies a set of values (Default, Projector,
+Teaching, Large meshes or your own) after a list of what will change;
+<b>Export&hellip;</b> and <b>Import&hellip;</b> move profiles between
+computers. The AI help key is never shown, exported or copied into a
+profile. Automation rows only summarise; <b>Edit&hellip;</b> opens
+<a href="#automation">Automation preferences</a>.</p>
+<p><img src="user-guide-images/settings-profile-diff.png" alt="Profile changes listed before Apply" width="480"></p>
+<p>Pages keep their own controls, and both always show the same value. The
+gear in a panel title opens that panel's settings; right-clicking a control
+offers <b>Show in Settings</b> and <b>Reset to default</b>. Action search
+(<kbd>Ctrl+Shift+A</kbd>) also finds settings. Links of the form
+<code>evolver-settings:theme</code> in help, tutorials and AI chat open the
+row.</p>
 <h2 id="appearance">Appearance: interface motion</h2>
 <p>Edit &gt; Preferences &gt; Appearance&hellip; sets <b>Interface motion</b>. <b>System
 default</b> follows the operating system: on Windows, turning off

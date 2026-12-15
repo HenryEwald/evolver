@@ -57,6 +57,7 @@ public:
 
     std::function<void()> onPrimary, onBack, onMap, onPause;
     std::function<void()> onAskAgent;   // D-258 Task 17
+    std::function<void(const QString &url)> onLink;   // D-275 Task 30: a link in the step text
     void setAskAgent(bool visible);
     QToolButton *askButton() const { return ask_; }
     std::function<void(int)> onHelp;

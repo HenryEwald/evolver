@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "appsettings.h"
 #include "verificationroutes.h"
 #include "about.h"
 #include "constraintview.h"
@@ -349,10 +350,10 @@ int main(int argc, char **argv)
         // A development build otherwise finds the repository's
         // planning/gui/fix-ledger.md, so Report broken or issue_record in a
         // route would edit it. Routes that choose a ledger still override.
-        QSettings(QSettings::IniFormat,QSettings::UserScope,"SurfaceEvolver","evolver-gui")
+        appSettings()
             .setValue("automation/fixLedger",QDir(routeEvidence).filePath("app-data/fix-ledger.md"));
     }
-    QSettings themeSettings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto themeSettings=appSettings();
     const auto scheme=verifying?QString("system"):themeSettings.value("theme","system").toString();
     Theme::setOverride(scheme=="dark"?std::optional<Theme::Scheme>(Theme::Scheme::Dark):
         scheme=="light"?std::optional<Theme::Scheme>(Theme::Scheme::Light):std::nullopt);
@@ -791,7 +792,7 @@ int main(int argc, char **argv)
             app.exit(Assist::verifyUiCapture(shell,verifyUiCaptureDir));
         });
         const bool routeRunning = !verifying.isEmpty() && !routes.usesStartupPreference();
-        const QString preference = QSettings().value("startup/workspace").toString();
+        const QString preference = appSettings().value("startup/workspace").toString();
         if (startWorkspace(!model.isEmpty(), routeRunning, preference) == StartWorkspace::Design)
             QTimer::singleShot(0, &shell, [&shell] { shell.startUntitledDesign(); });
         if(!verification.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verification] {

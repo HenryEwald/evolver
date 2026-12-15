@@ -398,6 +398,14 @@ int verifyVisualStyles(Shell &shell, Engine &engine, const QString &directory)
     auto *styles=shell.findChild<QComboBox *>("presentationStyle");auto *lights=shell.findChild<QComboBox *>("presentationLighting");
     check(styles&&lights,"production style and lighting controls exist");
     auto select=[&](QComboBox *combo,int index){if(!combo)return;combo->setCurrentIndex(index);QMetaObject::invokeMethod(combo,"activated",Q_ARG(int,index));};
+    // D-275 Task 10: a HUD style change shows on the Display panel in the same turn.
+    if(auto *hudStyle=v.findChild<QAction *>("viewport.style_3")) {
+        const int before=styles?styles->currentIndex():-1;
+        hudStyle->trigger();
+        check(styles && styles->currentIndex()==3 && v.presentation.style==ViewPresentation::Style::Wireframe,
+              "HUD style change reaches the Display panel in the same turn");
+        if(styles && before>=0) select(styles,before);
+    } else check(false,"HUD style action viewport.style_3 exists");
     auto option=[&](const QString &name,bool on){frame();QTest::qWait(80);auto *box=shell.findChild<QCheckBox *>(name);if(box&&box->isChecked()!=on)box->click();check(box&&box->isChecked()==on,name+" production control");};
     auto p=ViewPresentation::legacy();p.animate=false;v.setPresentation(p);flatCamera();
     const double fill[3]={1,.31,.61},edge[3]={1,.5,.5};

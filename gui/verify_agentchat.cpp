@@ -5,6 +5,7 @@
 // none. The fix ledger and the transcripts are in the route's folder (the
 // repository ledger must not change). No OS input.
 #include "automation.h"
+#include "appsettings.h"
 #include "automationpreferences.h"
 #include "engine.h"
 #include "shell.h"
@@ -82,7 +83,7 @@ int verifyAgentChat(Shell &shell, Engine &engine, const QString &directory)
     QDir().mkpath(project);
     QFile::remove(ledgerPath);
     {
-        QSettings settings(QSettings::defaultFormat(), QSettings::UserScope, "SurfaceEvolver", "evolver-gui");
+        auto settings=appSettings();
         check(settings.fileName().startsWith(out.absolutePath()), "settings are private to the route folder");
         AutomationPreferences p;
         p.allowAttach = true;

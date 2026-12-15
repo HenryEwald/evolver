@@ -60,7 +60,7 @@ QPushButton *cardButton(const char *name, const QString &text)
 
 PresentationScope::PresentationScope(const QString &mode)
 {
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     had = settings.contains("tutorials/presentation");
     was = settings.value("tutorials/presentation").toString();
     settings.setValue("tutorials/presentation", mode);
@@ -68,7 +68,7 @@ PresentationScope::PresentationScope(const QString &mode)
 
 PresentationScope::~PresentationScope()
 {
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     if (had) settings.setValue("tutorials/presentation", was);
     else settings.remove("tutorials/presentation");
 }
@@ -133,6 +133,9 @@ void Player::buildCard()
         if (session_.state() == Session::State::Active || session_.state() == Session::State::Paused) togglePause();
     };
     card_->onMap = [this] { toggleMap(); };
+    card_->onLink = [this](const QString &url) {
+        if (auto open = openUrl) open(url);
+    };
     card_->onAskAgent = [this] {
         if (auto ask = askAgent) ask();
     };

@@ -25,6 +25,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "responsive.h"
+#include "settings/enginesettings.h"
 #include <QCheckBox>
 #include <QAction>
 #include <QComboBox>
@@ -277,7 +278,7 @@ void Shell::buildEvolutionPanel()
         Theme::bindApply(field,button);
         auto send=[this,actionId,parameter,field,fieldName,origin] {
             const auto published=field->property("published").toString();
-            if(!published.isEmpty() && field->text()==published) {
+            if(Settings::EngineSettings::samePublished(field->text(),published)) {
                 transcript->appendPlainText("[No change: "+QString(fieldName)+
                     " is already "+published+
                     " at published precision; no command sent]");
@@ -360,7 +361,7 @@ void Shell::buildEvolutionPanel()
         Theme::bindApply(field,button);
         auto send=[this,actionId,field,fieldName,origin] {
             const auto published=field->property("published").toString();
-            if(!published.isEmpty() && field->text()==published) {
+            if(Settings::EngineSettings::samePublished(field->text(),published)) {
                 transcript->appendPlainText("[No change: "+QString(fieldName)+
                     " is already "+published+
                     " at published precision; no command sent]");

@@ -7,6 +7,7 @@
 // suggested command Tab inserts and Enter runs in the engine.  The user's
 // saved console history is restored at the end.
 #include "engine.h"
+#include "appsettings.h"
 #include "shell.h"
 #include "theme.h"
 #include "console/aihelp.h"
@@ -108,7 +109,7 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
     check(settled() && engine.stateValues.value("model_present").toBool(),"fe/cube.fe is loaded and idle");
     check(input && hint && input==shell.input,"the console line is the ConsoleInput with its hint label");
     if(!input || !hint) { log<<"RESULT FAIL "<<count<<" checks\n"; log.flush(); return 1; }
-    QSettings settings(QSettings::defaultFormat(),QSettings::UserScope,"SurfaceEvolver","evolver-gui");
+    auto settings=appSettings();
     const auto savedHistory=settings.value("console/history");
     input->setHistory({});
     shell.consoleDock->show(); shell.consoleDock->raise();

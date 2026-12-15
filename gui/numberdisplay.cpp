@@ -7,6 +7,7 @@
 
 namespace {
 QSettings settings() { return appSettings(); }
+int sessionDigits=-1;
 // Digits in the mantissa, without sign, leading zeros or the exponent.
 int mantissaDigits(const QString &text)
 {
@@ -23,6 +24,7 @@ int mantissaDigits(const QString &text)
 
 int NumberDisplay::significantDigits()
 {
+    if(sessionDigits>=0) return sessionDigits;
     bool ok=false;
     const int digits=settings().value("display/significantDigits",DefaultDigits).toInt(&ok);
     return ok && digits>=0 && digits<=17 ? digits : DefaultDigits;
@@ -31,6 +33,12 @@ int NumberDisplay::significantDigits()
 void NumberDisplay::setSignificantDigits(int digits)
 {
     settings().setValue("display/significantDigits",qBound(0,digits,17));
+    if(sessionDigits>=0) sessionDigits=qBound(0,digits,17);
+}
+
+void NumberDisplay::setSessionDigits(int digits)
+{
+    sessionDigits=digits<0?-1:qBound(0,digits,17);
 }
 
 QString NumberDisplay::format(const QString &published,int digits)
