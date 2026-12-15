@@ -3,8 +3,8 @@
 Implementation handoff from 2026-12-12. Architecture review added 2026-12-13.
 Settings overhaul merged 2026-12-14.
 
-- **Settings overhaul (D-275)** — All 34 tasks done on branch `settings-overhaul`
-  (worktree `evolver-settings`, not merged). Final validation in
+- **Settings overhaul (D-275)** — All 34 tasks done on branch `settings-overhaul`,
+  merged into main 2026-12-14 (93d20f1e). Final validation in
   `validation/settings-final.md`: no new route failures against the
   merge-base; package built. See the [plan](2026-12-13-settings-overhaul-plan.md),
   `gui/settings/` and the Settings section of `gui/user-guide.html`.
