@@ -2,7 +2,9 @@
 
 #include <QJsonObject>
 #include <QObject>
+#include <QSet>
 #include "camera.h"
+#include "historystore.h"
 
 class Engine;
 class QAction;
@@ -22,7 +24,9 @@ public:
     ModelHistory(Shell &,QToolBar *);
     ~ModelHistory() override;
     void reset();
-    void newModel();
+    QString newModel(const QString &path);
+    bool privateInput(const QString &path) const { return inputs.contains(path); }
+    bool prepareRestart(const QString &path);
     void beforeCommand();
     void completed(int index,bool single);
     void refresh();
@@ -33,6 +37,12 @@ public:
     // A state that cannot be replayed is still waiting for its saved state.
     bool settling() const { return anchorPending || dumpRecord>=0; }
     QString statePath(int i) const { return i>=0 && i<states.size()?states.at(i).dump:QString(); }
+    // FIX-073: the folder that holds this window's session and is swept for
+    // abandoned ones: the Shell's historyStoreRoot property (verification
+    // routes and test profiles), else the system temp folder. Fixed at the
+    // first saved state.
+    QString storeRoot() const;
+    QString sessionFolder() const { return session.folder; }
 
 private:
     struct State {
@@ -50,11 +60,22 @@ private:
     QAction *undo,*redo,*all;
     QMenu *menu;
     QList<State> states;
-    QString source,folder,pendingDump;
+    QString source,root,pendingDump;
+    struct Input { QString origin,hash; };
+    QHash<QString,Input> inputs;
+    QString activeInput;
+    void releaseRetired();
+    HistoryStore::Session session;
+    // Retired states still pinned or awaiting deletion count against the budget.
+    QStringList orphans;
+    bool pressureNoted=false;
     QByteArray bytes;
     quint64 generation=0,epoch=0;
     int cursor=0,target=-1,next=0,base=0,dumpRecord=-1,folded=0,serial=0;
-    bool sending=false,approved=false,blocked=false,anchorPending=false;
+    QSet<QString> approved;
+    int expectedRecord=-1;
+    quint64 priorRevision=0;
+    bool sending=false,blocked=false,anchorPending=false;
     Camera restoreCamera;
     bool finishing=false,updatesPaused=false;
     void finishRestore();

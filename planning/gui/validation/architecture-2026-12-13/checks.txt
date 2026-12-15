@@ -1,0 +1,146 @@
+Desktop architecture review, 2026-12-13
+Reviewed HEAD 36138779 on main. The initial status had one untracked file,
+planning/gui/2026-12-12-console-overhaul-plan.md. Treated as a proposal.
+No compilation, bin writes, GUI launches, matrix, installer or full suite.
+Source inspection and selected checks on already built artifacts. A passing
+unit describes that binary. It cannot establish a source-to-binary match.
+
+SHA-256 at inspection, Get-FileHash from the repository root
+build-r/gui/bin/evolver-gui-unit.exe a8055408b2aeac9ead4fdde7c793ab173339f968a98e32674c8a16996b3a57f8
+build-r/gui/bin/evolver-gui.exe      91706774c4656bfb0cac8e00482ec62e014c7e4483e25573118273f7a36c07b7
+bin/evolver-gui-unit.exe             b13de4c26ff4173b74c3b8fedb945e2eeef2b51b0b49679c38669713ef9ebf4b
+bin/evolver-gui.exe                  dcf1cc274d31ee95f3ccc409c12013ec8d47c168eafcb097ff42b6a92b876551
+bin/evolver-engine.exe               2ed5c5bbc3fdb2877c1cba522b28b0ca75af225f294956cea443f4bdf6064bda
+bin/evolver.exe                      f72dd92ec23712d326d0a48a2fdc3bc9a4c8094065aeb35d0da36ab54a7f90b0
+bin/evolver-mcp.exe                  0dfa4989737fec64a07bfc0b276db485f726c3f9f1a08bb0470748232f7a7162
+bin/evolver-cadimport.exe            5b6cd6f0c3cdcd47cadddeb77c157bababbf1179cfdbff623456531a5fe011ff
+
+PASS powershell -NoProfile -File planning/gui/validation/route-inventory.ps1 -Quiet
+ROUTES 180 declared = 175 matrix + 2 alias + 1 child + 2 separate harness, 0 errors
+
+PASS individual invocations of build-r/gui/bin/evolver-gui-unit.exe <suite>
+Pinned Qt and MinGW bins prepended to PATH, repository root, one suite per
+process. EVOLVERPATH explicitly set to fe and doc for the second group.
+First group
+engineFrames 14, jobState 14, commandCapture 3, historyModel 14,
+reportresults 11, consentGate 35, mcpDrift 895.
+Second group
+runstate 25, handoff 25, documentstate 15, fesearch 19, ferename 24,
+generatorGradient 140, gotobox 27, consoleTranscriptLines 9, fluidReport 35.
+Totals 16 suites, 1305 checks, zero failures, all exits 0.
+historyModel tests Design feature history. It does not test ModelHistory.
+generatorGradient passed on the Release binary. This leaves the unoptimized
+failure in STATUS open.
+
+Observed behavior, real CLI and private protocol
+bin/evolver.exe -x fe/cube.fe with EVOLVERPATH set to repo fe and doc.
+Two fresh processes, q twice at end, both exited 0.
+1. print scale_limit then print 123; scale_limit := 0.123 then print scale_limit
+   printed 1, 123 and 0.123, respectively.
+2. probe_value := 1
+   procedure review_hook() { print 4321; }
+   probe_value.on_assign_call := review_hook
+   probe_value := 2
+   probe_value := 2
+   printed 4321 on each assignment, including assignment of the same value.
+
+Probes using only Peer from gui/protocol/test_real_engine.py, -p1, native
+bin/evolver-engine.exe, fe/cube.fe or temporary inputs derived from it.
+Python 3.14, -B. No modification of the harness or of repository fixtures.
+The script below reproduces the observations as assertions. The projection
+mirrors the selected keys in gui/modelhistory.cpp, not the Qt code itself.
+It relies on the harness layout at 36138779. Do not import the whole suite
+as a module, since its test body runs at top level.
+
+@'
+from pathlib import Path
+__file__ = str(Path('gui/protocol/test_real_engine.py').resolve())
+setup = Path(__file__).read_text(encoding='utf8').split('\np=None\ntry:')[0]
+exec(setup)
+def sig(v):
+    keys = ('total_energy','total_area','counts','redefined_letters','parameters')
+    body = ('ordinal','volume','target_volume','fixed_volume','pressure')
+    return ([v.get(k) for k in keys], [[b.get(k) for k in body] for b in v.get('bodies',[])])
+p = Peer()
+try:
+    old = p.values()
+    assert p.submit('print 123; scale_limit := 0.123')['payload']['outcome'] == 'ok'
+    assert old['solver']['scale_limit'] == '1'
+    assert p.values()['solver']['scale_limit'] == '0.123'
+    assert sig(old) == sig(p.values())
+    p.shutdown()
+finally:
+    if p.p.poll() is None: p.close()
+with tempfile.TemporaryDirectory() as folder:
+    src = Path(folder)/'hook.fe'
+    src.write_text('procedure review_hook();\nparameter probe_value = 1 on_assign_call review_hook\n'
+        + Path('fe/cube.fe').read_text() + '\nprocedure review_hook() { print 4321; }\n')
+    p = Peer(source=src)
+    try:
+        def ok(c):
+            assert p.submit(c)['payload']['outcome'] == 'ok'
+            return sig(p.values())
+        first = ok('probe_value := 2')
+        ok('load "' + src.as_posix() + '"')
+        assert first == ok('probe_value := 2')
+        p.shutdown()
+        assert sum(line.strip()==b'4321' for line in bytes(p.output[0]).splitlines()) == 2
+    finally:
+        if p.p.poll() is None: p.close()
+    bad = Path(folder)/'bad.cmd'
+    bad.write_text('print (1 + );\n')
+    p = Peer()
+    try:
+        result = p.submit('read "' + bad.as_posix() + '"')['payload']
+        assert result['outcome']=='error' and result['boundary']=='READY_MAIN'
+        assert p.values()['model_present']
+        p.shutdown()
+    finally:
+        if p.p.poll() is None: p.close()
+print('PASS observed engine behavior')
+'@ | & "$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe" -B - bin/evolver-engine.exe
+
+Observed scale limit changed at revision 2, projected fields equal. The
+hook parameter is published as real, read_only false, no callback field.
+Each assignment after a load produced a line containing only 4321. Exclude
+the two echoes of the procedure definition. Published projections matched.
+Malformed read returned error, READY_MAIN, model_present true, generation 1
+revision 2. These are engine observations. They do not exercise Qt Undo,
+Editor procedure chaining or GUI report retirement.
+
+Inventory method
+Count LF bytes in git ls-files gui ending in .cpp .h .inc .c outside
+third_party. 1085 files, 255082 LF. Subsets named /verify_ 171 files,
+63099 LF and /tests/ 214 files, 31973 LF. Implementation sample is .cpp
+excluding those two and /protocol/, 361 files, 135677 LF. It includes
+main.cpp, helper code and the stdio server. Regex searches count lexical
+matches including comments, not executed calls.
+65 files directly include shell.h, 263 findChild/findChildren template calls
+in 56 files, 371 setProperty calls in 65 files. 8 processEvents calls in
+assist/agentdrive.cpp and assist/assisthostimpl.cpp combined.
+git log HEAD -150 --no-merges --pretty=format: --name-only, through 1000d565.
+git diff --shortstat 4425d6eb c3464bdc gives 243 files, +14037 -2490.
+For build-r/gui/CMakeFiles/<target>.dir recursively count *.obj.d containing
+/gui/<header> after normalizing slashes. Files count once per header.
+                       GUI (verify_ subset)     unit     MCP
+all dependency files   539                      451      152
+shell.h                231 (166)                  0        0
+commandhistory.h       231 (166)                  0        0
+engine.h               232 (165)                 42       24
+viewport.h             236 (166)                  0        0
+fluid/fluiddesign.h    352 (166)                228       90
+modelhistory.h           8 (4)                    0        0
+actions.h              140 (82)                  20       15
+mcp/workspace.h         34 (3)                   43       24
+These are local dependency files, not timed rebuilds or a clean HEAD build.
+
+Additional ownership scan at the same revision
+In the 361-file implementation sample, word matches for historyRecords
+occur in 11 files, loadedModelPath in 13, loadedDesignHash in 6 and
+stateValues in 32. These are readers or writers, including comments.
+For direct local includes use tracked .h and .cpp with the same exclusions.
+Resolve quoted #include at column 1 against the containing directory, then
+gui/. Count each occurrence once by first directory under gui/.
+mcp to fluid 58 occurrences in 21 files. fluid to mcp 13 in 5 files.
+cad to fluid 38 in 24 files. fluid to cad 4 in 3 files.
+Directory totals locate coupling. They do not establish linker cycles.

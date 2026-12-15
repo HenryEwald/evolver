@@ -25,6 +25,15 @@ UNIT_SUITE(handoff)
 {
     {
         Tracker t;
+        const auto id=t.begin("Editor","/tmp/drop.fe","12",4,2,7);
+        t.loadSent(id,"h1",9);
+        auto f=facts(5,9,"ok");
+        f.session="13";
+        u.check(t.observe(f,7)==Outcome::Cancelled && !t.pending(),
+                "replacement session cannot complete the previous Editor load at the same path");
+    }
+    {
+        Tracker t;
         const auto id=t.begin("Design","/tmp/drop.fe","s1",4,2,7);
         u.check(id!=0 && t.pending() && t.currentPhase()==Phase::Validating,"a click starts one request");
         u.check(t.begin("Design","/tmp/drop.fe","s1",4,2,7)==0 && t.current().id==id,"a second click while it is pending submits nothing");

@@ -78,6 +78,11 @@ int verifyFluidSweep(Shell &shell,Engine &engine,const QString &directory)
     check(rows.size()==6,"three values and two starts arrive exactly once");
     bool recorded=false;for(const auto &r:shell.historyRecords)recorded|=r.origin=="Fluid Sweep"&&r.command.contains("fluid_sweep()");
     check(recorded,"visible sweep command retained in History");
+    for(const auto &row:shell.historyRecords)
+        if(row.origin=="Fluid Sweep" && row.command.contains("fluid_sweep()"))
+            check(row.attached() && row.replay==CommandHistory::Replay::Command &&
+                  row.dependency==CommandHistory::Dependency::None,
+                  "attached sweep remains executable without a temporary dependency");
     shell.showDesignPanel("Results");QTest::qWait(100);
     auto table=shell.findChild<QTableWidget *>("fluidSweepTable");check(table&&table->rowCount()==rows.size(),"Results table reflects streamed rows");
     auto column=shell.findChild<QComboBox *>("fluidSweepColumn");check(column!=nullptr,"plot column control");

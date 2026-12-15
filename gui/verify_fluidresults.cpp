@@ -447,5 +447,10 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         check(!QRegularExpression("(?:ERROR\\s+[0-9]+|WARNING\\s+[0-9]+|syntax error|not defined)",QRegularExpression::CaseInsensitiveOption)
             .match(QString::fromUtf8(bytes+errors)).hasMatch(),"P13 CLI has no numbered warnings or errors");
     }
+    bool redirected=false;
+    for(const auto &row:shell.historyRecords)
+        if(row.origin=="Fluid Results" && row.dependency==CommandHistory::Dependency::Results &&
+           !row.dependencyPath.isEmpty()) redirected=true;
+    check(redirected,"Results identifies temporary output in History");
     save("console.txt",shell.transcript->toPlainText().toUtf8());save("events.jsonl",engine->records.join("\n").toUtf8());save("engine-stdout.txt",engine->stdoutBytes);save("engine-stderr.txt",engine->stderrBytes);shell.viewport->grabFramebuffer().save(out.filePath("results.png"));log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

@@ -148,7 +148,7 @@ Handoff::EngineFacts Shell::handoffFacts() const
     Handoff::EngineFacts facts;
     if(!engine) { facts.failed=true; return facts; }
     // The engine instance: a restart replaces the Engine (attachEngine).
-    facts.session=QString::number(quintptr(engine),16);
+    facts.session=QString::number(engineSession);
     facts.generation=engine->stateGeneration;
     facts.ready=engine->ready && !engine->busy() && engine->haveState;
     facts.failed=engine->failed || engine->finished;
@@ -173,7 +173,7 @@ bool Shell::applyAndOpenEvolve(const QString &origin,QString *why)
     if(handoff.pending()) return refuse(QStringLiteral("an Apply is already running"));
     if(!engine || engine->failed || engine->finished)
         return refuse(QStringLiteral("the engine has stopped; restart it, then Apply"));
-    const QString engineId=QString::number(quintptr(engine),16);
+    const QString engineId=QString::number(engineSession);
     if(origin==QLatin1String("Design")) {
         if(!sketchEditing.isEmpty()) return refuse(QStringLiteral("finish the sketch first"));
         if(designPath.isEmpty()) return refuse(QStringLiteral("use Save or Save As to name the design, then click Apply again"));

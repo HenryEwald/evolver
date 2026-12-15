@@ -94,7 +94,15 @@ int verifyOptimization(Shell &shell,Engine &active,const QString &executable,con
             const auto revision=active.stateRevision;
             QTest::qWait(150);
             check(active.stateRevision==revision && !active.inputContext().isEmpty(),"pause waits for an explicit user reply");
-            if(!shell.dispatch("", "Pause reply")) return false;
+            const int opening=shell.lastAppliedRow;
+            const auto rows=shell.historyRecords.size();
+            const auto target=shell.currentPrompt();
+            if(!shell.dispatchAnswer("", "Pause reply",target)) return false;
+            const auto answer=shell.historyRecords.value(shell.lastAppliedRow);
+            check(shell.historyRecords.size()==rows+1 && answer.command.isEmpty() &&
+                  answer.kind==CommandHistory::Kind::Reply && answer.group==opening &&
+                  answer.prompt==target.id && answer.execution==target.execution,
+                  "blank pause answer joins the opening command once");
         }
         if(!settle(active)) return false;
         const auto typedCommand=reference.isEmpty()?command:reference;
@@ -158,9 +166,10 @@ int verifyOptimization(Shell &shell,Engine &active,const QString &executable,con
     const auto revision=active.stateRevision;
     shell.renderSolver(); shell.renderSolver(); QTest::qWait(160);
     check(active.stateRevision==revision,"panel refresh sends no commands, including recalc");
-    check(active.submit("{ pause; print 2102 }") && wait([&] { return !active.inputContext().isEmpty(); }),"script pause waits");
+    check(shell.dispatch("{ pause; print 2102 }","Pause script") &&
+          wait([&] { return !active.inputContext().isEmpty(); }),"script pause waits");
     const auto stdoutSize=active.stdoutBytes.size();
-    check(shell.dispatch("b","Break paused script") && settle(active) && !active.stdoutBytes.mid(stdoutSize).contains("2102"),"b breaks the paused script");
+    check(shell.dispatchAnswer("b","Break paused script",shell.currentPrompt()) && settle(active) && !active.stdoutBytes.mid(stdoutSize).contains("2102"),"b breaks the paused script");
     check(active.submit("quit") && wait([&] { return active.stateName=="NO_MODEL"; }),"close reaches NO_MODEL");
     for(const auto &id : {"evolve.optimize","analysis.ritz","evolve.move","evolve.recalc","evolve.pause","evolve.notch","evolve.burchard"})
         check(!shell.findChild<QPushButton *>("solverControl_"+QString(id))->isEnabled() && !shell.runAction(id,Actions::defaults(*Actions::find(id)),"No model"),QString(id)+": NO_MODEL refused");

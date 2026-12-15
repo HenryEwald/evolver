@@ -1,3 +1,4 @@
+#include "historypolicy.h"
 #include "modelhistory.h"
 #include "actions.h"
 #include "shell.h"
@@ -15,14 +16,12 @@
 #include <QListWidget>
 #include <QMenuBar>
 #include <QMessageBox>
-#include <QRegularExpression>
 #include <QScopedValueRollback>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUuid>
 #include <algorithm>
-#include <cmath>
 
 namespace {
 // Saved states of one session share this budget. The oldest are deleted first.
@@ -30,7 +29,14 @@ constexpr qint64 dumpBudget=512LL*1024*1024;
 
 // Retain published decimals verbatim. Process-local IDs and revision numbers
 // necessarily change on load. These checks cannot certify arbitrary scripts.
-QJsonObject signature(const Engine &engine) { return modelStateSignature(engine); }
+QJsonObject signature(const Engine &engine)
+{
+    auto result=modelStateSignature(engine);
+    const auto &v=engine.stateValues;
+    result.insert("scale_limit",v["solver"].toObject()["scale_limit"]);
+    result.insert("detail_truncated",v.value("detail_truncated"));
+    return result;
+}
 }
 
 QJsonObject modelStateSignature(const Engine &engine)
@@ -51,32 +57,6 @@ QJsonObject modelStateSignature(const Engine &engine)
 }
 
 namespace {
-// D-269: src/dump.c writes coordinates with %17.15g, so a reloaded dump and
-// every step replayed after it agree to about 1e-15 relative, not exactly
-// (planning/gui/validation/19-dump-reload/audit.txt). Structure must match.
-bool close(const QJsonValue &a,const QJsonValue &b)
-{
-    if(a==b) return true;
-    if(a.isString() && b.isString()) {
-        bool x=false,y=false;
-        const double p=a.toString().toDouble(&x),q=b.toString().toDouble(&y);
-        return x && y && std::abs(p-q)<=1e-9*std::max(std::abs(p),std::abs(q))+1e-12;
-    }
-    if(a.isArray() && b.isArray()) {
-        const auto l=a.toArray(),r=b.toArray();
-        if(l.size()!=r.size()) return false;
-        for(int i=0;i<l.size();++i) if(!close(l.at(i),r.at(i))) return false;
-        return true;
-    }
-    if(a.isObject() && b.isObject()) {
-        const auto l=a.toObject(),r=b.toObject();
-        if(l.keys()!=r.keys()) return false;
-        for(auto i=l.begin();i!=l.end();++i) if(!close(i.value(),r.value(i.key()))) return false;
-        return true;
-    }
-    return false;
-}
-
 QString sha256(const QString &path,qint64 *size)
 {
     QFile file(path);
@@ -92,34 +72,7 @@ QString tempRoot()
     return QDir(QDir::tempPath()).filePath("evolver-history");
 }
 
-// Only complete built-in operations and literal edits. Never replay a program,
-// prompt, file command, expression or redefinable single-letter macro.
-QString replayCommand(const QString &command,const QJsonObject &state)
-{
-    const auto text=command.trimmed();
-    static const QRegularExpression shortForm("^(g|r|u|V)(?:[ \\t]+([0-9]+))?$");
-    const auto match=shortForm.match(text);
-    if(match.hasMatch() && state.value("redefined_letters").isArray() &&
-       !Actions::redefinedLetters(state).contains(match.captured(1))) {
-        if(match.captured(1)=="g") return "go "+(match.captured(2).isEmpty()?QString("1"):match.captured(2));
-        if(match.captured(2).isEmpty()) return "'"+match.captured(1)+"'";
-    }
-    static const QRegularExpression operation(QRegularExpression::anchoredPattern(
-        R"((?:go[ \t]+[0-9]+|'[rgutV]'|hessian|hessian_seek|equiangulate|recalc|(?:conj_grad|hessian_normal|area_normalization) (?:on|off)))"));
-    if(operation.match(text).hasMatch()) return text;
-    static const QRegularExpression assignment(QRegularExpression::anchoredPattern(
-        R"(([a-zA-Z_]\w*|body\[[0-9]+\]\.(?:target|pressure)|vertex\[[0-9]+\]\.[xyz])[ \t]*:=[ \t]*[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)"));
-    const auto edit=assignment.match(text);
-    if(!edit.hasMatch()) return {};
-    const auto name=edit.captured(1);
-    if(name.contains('[') || name=="scale" || name=="scale_limit" || name=="gravity_constant") return text;
-    for(const auto &entry:state.value("parameters").toArray()) {
-        const auto parameter=entry.toObject();
-        if(parameter["name"]==name && !parameter["read_only"].toBool() &&
-           parameter["type"]!="string") return text;
-    }
-    return {};
-}
+
 }
 
 ModelHistory::ModelHistory(Shell &owner,QToolBar *bar):QObject(&owner),shell(owner)
@@ -143,17 +96,27 @@ ModelHistory::ModelHistory(Shell &owner,QToolBar *bar):QObject(&owner),shell(own
     connect(redo,&QAction::triggered,this,[this] { restore(cursor+1); });
     connect(all,&QAction::triggered,this,[this] { restore(0); });
     connect(menu,&QMenu::aboutToShow,this,[this] { populate(); });
-    // A window that crashed cannot remove its saved states. Folders untouched
-    // for two days belong to no running window.
-    const auto stale=QDateTime::currentDateTime().addDays(-2);
-    for(const auto &entry:QDir(tempRoot()).entryInfoList(QDir::Dirs|QDir::NoDotAndDotDot))
-        if(entry.lastModified()<stale) QDir(entry.absoluteFilePath()).removeRecursively();
+    // FIX-073: sessions abandoned by crashed windows are collected when this
+    // window first saves a state, once the store root is final.
     refresh();
 }
 
 ModelHistory::~ModelHistory()
 {
-    if(!folder.isEmpty()) QDir(folder).removeRecursively();
+    if(!session.valid()) return;
+    QStringList problems;
+    if(!HistoryStore::removeFolder(session.folder,&problems))
+        qInfo("History left saved states behind: %s",qPrintable(problems.join("; ")));
+}
+
+QString ModelHistory::storeRoot() const
+{
+    if(!root.isEmpty()) return root;
+    const auto chosen=shell.property("historyStoreRoot").toString();
+    if(!chosen.isEmpty()) return chosen;
+    // Test mode writes only inside its profile (D-264).
+    const auto &profile=TestWritePolicy::profileRoot();
+    return profile.isEmpty()?tempRoot():QDir(profile).filePath("history-states");
 }
 
 void ModelHistory::reset()
@@ -169,14 +132,27 @@ void ModelHistory::reset()
     target=-1;
     dumpRecord=-1;
     folded=0;
-    approved=blocked=anchorPending=false;
+    approved.clear();
+    blocked=anchorPending=pressureNoted=false;
     ++epoch;
     refresh();
 }
 
-void ModelHistory::newModel()
+bool ModelHistory::prepareRestart(const QString &path)
 {
+    if(!privateInput(path)) return true;
+    qint64 size=0;
+    if(QFileInfo(path).isSymLink() || sha256(path,&size)!=inputs.value(path).hash) return false;
+    activeInput=path;
+    return true;
+}
+
+QString ModelHistory::newModel(const QString &path)
+{
+    activeInput=privateInput(path)?path:QString();
     if(!sending) reset();
+    releaseRetired();
+    return inputs.value(path).origin;
 }
 
 bool ModelHistory::idle() const
@@ -308,20 +284,25 @@ void ModelHistory::completed(int index,bool single)
     auto e=shell.engine;
     const auto &record=shell.historyRecords.at(index);
     if(index==dumpRecord) {
-        dumped(single && record.outcome=="ok");
+        dumped(single && record.group==index && !record.stopRequested &&
+               record.kind==CommandHistory::Kind::SavedState && record.outcome=="ok");
         return;
     }
     if(target>=0) {
         const bool load=!finishing && next==base;
-        if(!single || record.outcome!="ok" || !e->ready ||
+        const auto actual=signature(*e);
+        const auto &expected=states.at(next).values;
+        if(!single || record.id!=expectedRecord || record.group!=index || record.stopRequested ||
+           record.generation!=generation || record.endGeneration!=e->stateGeneration ||
+           record.outcome!="ok" || !e->ready || !e->haveState ||
+           (!load && e->stateRevision<=priorRevision) ||
+           actual["detail_truncated"].toBool() || expected["detail_truncated"].toBool() ||
            (load ? generation==e->stateGeneration : generation!=e->stateGeneration) ||
-           !(base>0 ? close(signature(*e),states.at(next).values) : signature(*e)==states.at(next).values)) {
+           !(base>0 ? HistoryPolicy::matches(actual,expected) : actual==expected)) {
             fail("The engine did not reproduce state "+QString::number(next)+".");
             return;
         }
         generation=e->stateGeneration;
-        // The engine now holds a dump; the line of work still started from source.
-        if(load && base>0) shell.checkpointOrigin=source;
         if(next==target) {
             if(finishing) finishRestore();
             else {
@@ -335,14 +316,11 @@ void ModelHistory::completed(int index,bool single)
         return;
     }
     if(generation!=e->stateGeneration) { reset(); return; }
-    if(blocked || (record.hidden && record.outcome=="ok")) return;
-    if(record.outcome=="ok" && (record.origin=="Save snapshot" || record.origin=="Autosave" ||
-        record.origin=="Checkpoint") && signature(*e)==states.at(cursor).values) return;
-    // A report that left every published value unchanged is not a model step.
-    // It needs neither a replay nor a saved state.
-    static const QRegularExpression report("^(?:print|printf|list|help)\\b");
-    if(single && record.outcome=="ok" && report.match(record.command.trimmed()).hasMatch() &&
-       signature(*e)==(anchorPending?states.last():states.at(cursor)).values) return;
+    if(blocked) return;
+    const auto decision=HistoryPolicy::decide(record,single,!e->failed && !e->finished,
+        (anchorPending?states.last():states.at(cursor)).values,signature(*e));
+    if(decision.mode==HistoryPolicy::Ignore) return;
+    if(decision.mode==HistoryPolicy::Boundary) { blocked=true; return; }
     if(anchorPending) {
         // Commands that finish before the saved state is written belong to it.
         auto &state=states.last();
@@ -354,9 +332,8 @@ void ModelHistory::completed(int index,bool single)
     retire(cursor+1);
     states.resize(cursor+1);
     ++cursor;
-    QString label=replayCommand(record.command,states.last().values);
-    if(!single || record.outcome!="ok" || label.isEmpty()) {
-        if(e->failed || e->finished) { blocked=true; return; }
+    QString label=decision.command;
+    if(decision.mode==HistoryPolicy::Save) {
         // D-269: keep the result as a saved state instead of a one-way
         // boundary. The command itself is never repeated.
         label=record.command.simplified();
@@ -380,18 +357,17 @@ void ModelHistory::completed(int index,bool single)
 
 QString ModelHistory::ensureFolder(QString *why)
 {
-    if(folder.isEmpty()) {
-        // Test mode writes only inside its profile (D-264).
-        const auto &profile=TestWritePolicy::profileRoot();
-        const auto parent=profile.isEmpty()?tempRoot():QDir(profile).filePath("history-states");
-        folder=QDir(parent).filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
-    }
-    if(TestWritePolicy::writeRefused(folder,why)) return {};
-    if(!QDir().mkpath(folder)) {
-        *why="History could not create "+QDir::toNativeSeparators(folder)+".";
-        return {};
-    }
-    return folder;
+    if(session.valid()) return session.folder;
+    root=storeRoot();
+    if(TestWritePolicy::writeRefused(QDir(root).filePath("session"),why)) return {};
+    session=HistoryStore::open(root,why);
+    if(!session.valid()) return {};
+    // A window that crashed cannot remove its saved states. Collect only
+    // sessions whose owner is gone and whose content History wrote.
+    const auto sweep=HistoryStore::collect(root,QDateTime::currentDateTime(),
+                                           HistoryStore::retentionSeconds,session.id);
+    for(const auto &problem:sweep.problems) qInfo("History cleanup skipped %s",qPrintable(problem));
+    return session.folder;
 }
 
 void ModelHistory::startDump()
@@ -410,7 +386,8 @@ void ModelHistory::startDump()
     if(command.isEmpty()) { abandonAnchor(why); return; }
     pendingDump=path;
     const int records=shell.historyRecords.size();
-    if(!shell.dispatch(command,"History state") || shell.historyRecords.size()!=records+1) {
+    if(!shell.dispatchInput(command,"History state",CommandHistory::Kind::SavedState) ||
+       shell.historyRecords.size()!=records+1) {
         pendingDump.clear();
         abandonAnchor("The engine did not take the dump command.");
         return;
@@ -436,6 +413,7 @@ void ModelHistory::dumped(bool ok)
     }
     auto &state=states.last();
     state.dump=path;
+    inputs.insert(path,{privateInput(source)?inputs.value(source).origin:source,hash});
     state.sha256=hash;
     state.bytes=size;
     anchorPending=false;
@@ -456,21 +434,48 @@ void ModelHistory::abandonAnchor(const QString &why)
 
 void ModelHistory::retire(int from)
 {
-    for(int i=std::max(from,0);i<states.size();++i)
-        if(!states.at(i).dump.isEmpty()) QFile::remove(states.at(i).dump);
+    for(int i=std::max(from,0);i<states.size();++i) {
+        const auto &dump=states.at(i).dump;
+        if(!dump.isEmpty()) orphans.append(dump);
+    }
+    releaseRetired();
+}
+
+// Reset drops the timeline before the replacement process opens its file.
+// Keep both the active load and the base for Undo after a restart.
+void ModelHistory::releaseRetired()
+{
+    for(auto i=orphans.begin();i!=orphans.end();) {
+        if(*i==activeInput || *i==source ||
+           (!QFile::remove(*i) && QFileInfo::exists(*i))) { ++i; continue; }
+        inputs.remove(*i);
+        i=orphans.erase(i);
+    }
 }
 
 void ModelHistory::evict()
 {
+    // D-269 budget: count bytes still on disk, including files an earlier
+    // removal could not delete.
     qint64 total=0;
+    releaseRetired();
+    for(const auto &path:orphans) total+=QFileInfo(path).size();
     for(const auto &state:states) total+=state.dump.isEmpty()?0:state.bytes;
     // Keep the newest saved state even when it alone exceeds the budget.
     for(int i=1;i<states.size()-1 && total>dumpBudget;++i) {
         auto &state=states[i];
-        if(state.dump.isEmpty()) continue;
-        QFile::remove(state.dump);
+        if(state.dump.isEmpty() || state.dump==activeInput) continue;
+        // A file that stays on disk keeps its state usable and its bytes counted.
+        if(!QFile::remove(state.dump) && QFileInfo::exists(state.dump)) continue;
         total-=state.bytes;
+        inputs.remove(state.dump);
         state.dump.clear();
+    }
+    if(total>dumpBudget && !pressureNoted) {
+        pressureNoted=true;
+        shell.notify(QString("History is using %1 MB for saved states, over its %2 MB budget. "
+            "The newest state and any files that could not be deleted are kept.")
+            .arg(total/(1024*1024)).arg(dumpBudget/(1024*1024)),8000);
     }
 }
 
@@ -479,16 +484,23 @@ void ModelHistory::restore(int position)
     if(!ready() || position<0 || position>=states.size() || position==cursor) return;
     const int from=baseFor(position);
     if(from<0) return;
-    if(!approved || blocked) {
+    const auto input=from==0?source:states.at(from).dump;
+    for(int i=from;i<=position;++i) {
+        if(states.at(i).values["detail_truncated"].toBool()) {
+            shell.notify("History paused. The engine omitted model details needed to check this state.",8000);
+            return;
+        }
+    }
+    if(!approved.contains(input) || blocked) {
         const auto id=epoch;
         QMessageBox box(QMessageBox::Question,"Restore model state",
             "Return to "+states.at(position).label+"?",QMessageBox::Ok|QMessageBox::Cancel,&shell);
         box.setTextFormat(Qt::PlainText);
         box.button(QMessageBox::Ok)->setText("Restore");
         box.setInformativeText((from==0 ?
-            "History reloads "+QFileInfo(source).fileName()+
+            "History reloads "+QDir::toNativeSeparators(source)+
             " and repeats the steps up to this state. Startup code runs again. " :
-            "History loads the engine's saved dump of "+states.at(from).label+
+            "History loads the engine's saved dump of "+states.at(from).label+" ("+QDir::toNativeSeparators(input)+")"+
             " and repeats any supported steps after it. Solver history, the random stream "
             "and Hessian factorizations are not saved. ")+
             "External effects cannot be undone. If replay fails, the model stays at the last result."+
@@ -510,7 +522,7 @@ void ModelHistory::restore(int position)
             return;
         }
     }
-    approved=true;
+    approved.insert(input);
     auto view=shell.viewport;
     restoreCamera=view->cameraMode==CameraMode::Engine ? view->camera : Camera();
     finishing=false;
@@ -527,10 +539,12 @@ void ModelHistory::restore(int position)
 void ModelHistory::advance()
 {
     QScopedValueRollback<bool> guard(sending,true);
+    expectedRecord=shell.historyRecords.size();
+    priorRevision=shell.engine->stateRevision;
     bool sent=false;
     if(next==base) sent=shell.openModel(base==0?source:states.at(base).dump,"Restore state");
     else {
-        const auto command=replayCommand(shell.historyRecords.at(states.at(next).record).command,
+        const auto command=HistoryPolicy::replayCommand(shell.historyRecords.at(states.at(next).record).command,
                                          shell.engine->stateValues);
         if(!command.isEmpty()) sent=shell.dispatch(command,"Restore state");
     }
@@ -551,15 +565,14 @@ void ModelHistory::finishRestore()
         shell.renderGeometry();
         // The display block may contain a newer camera than the last snapshot.
         shell.renderDisplay();
+        // The viewer's camera comes back locally; nothing is sent.
         auto view=shell.viewport;
         if(view->cameraMode==CameraMode::Engine && !restoreCamera.isEmpty() &&
            restoreCamera.dimension==view->published.dimension &&
-           restoreCamera.differsFrom(view->published,0)) {
+           restoreCamera.differsFrom(view->camera,0)) {
             view->camera=restoreCamera;
-            view->previewing=true;
-            QScopedValueRollback<bool> guard(sending,true);
-            if(!view->commitCamera()) fail("Could not restore the camera.");
-            return;
+            view->commitCamera();
+            view->update();
         }
     }
     cursor=target;
@@ -568,7 +581,12 @@ void ModelHistory::finishRestore()
     ++epoch;
     resumeUpdates();
     refresh();
-    shell.notify("Restored "+states.at(cursor).label,4000);
+    // Reloading a dump can invalidate engine quantity timestamps even
+    // when its published values agree. Only an explicit recalc refreshes them.
+    const auto message="Restored "+states.at(cursor).label;
+    if(shell.engine->stateValues["values_stale"].toBool())
+        shell.notify(message+". Stored quantities may be stale. Run recalc before using them.",8000);
+    else shell.notify(message,4000);
 }
 
 void ModelHistory::fail(const QString &why)

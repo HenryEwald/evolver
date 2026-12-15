@@ -1,0 +1,91 @@
+Card H1 (FIX-073) - History cleanup proves ownership before removal
+Review: planning/gui/2026-12-13-architecture-review.md
+Date: 2026-12-13
+Base: 36138779 plus the uncommitted working tree (camera-local edits in
+gui/modelhistory.cpp, workflow.cpp, viewport.* and others were already
+present and are preserved; H1 touches only the files listed below).
+
+Files
+  gui/historystore.h, gui/historystore.cpp      new pure owner (QtCore only)
+  gui/tests/test_historystore.cpp               new unit suite historyStore
+  gui/modelhistory.h, gui/modelhistory.cpp      session store, sweep at first
+                                                saved state, byte accounting
+  gui/main.cpp                                  historyStoreRoot property for
+                                                routes and test profiles
+  gui/verify_modelhistory.cpp, verify_testmode.cpp  route assertions
+  gui/CMakeLists.txt, gui/README.md, planning/gui/DECISIONS.md (D-269 note)
+
+Toolchain
+  build-h1: Qt 6.8.3, MinGW-w64 GCC 13.1.0, Release, MCP on, OCCT 7.8.1 on,
+  CMake 4.4.3 with -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+  engine: build-native/bin/evolver-engine.exe (TDM-GCC 10.3, unchanged)
+
+Binary SHA-256 prefixes
+  build-h1/gui/bin/evolver-gui.exe       0552f00696487e81
+  build-h1/gui/bin/evolver-gui-unit.exe  466ce4de328fe231
+  build-native/bin/evolver-engine.exe    2ed5c5bbc3fdb287
+
+Behavior
+  - The constructor no longer sweeps. A window creates root/<uuid>/ with
+    history-session.json (kind, version, session, pid, created) and holds
+    root/<uuid>.lock (QLockFile, stale time 0) at its first saved state.
+  - It then collects a folder only when: not a link or junction, canonical
+    parent is the root, name is a UUID, marker names that folder, every entry
+    is older than two days, the lock can be claimed (owner process gone), and
+    every entry is the marker or state-N-M.dmp. Files are removed one by one,
+    marker last, then the empty folder. Anything else stays with a logged
+    reason (qInfo "History cleanup skipped ...").
+  - Root: Shell property historyStoreRoot (set by main for every
+    verification route to <evidence>/app-data/history and for test profiles
+    to <profile>/history-states), else the test profile, else
+    %TEMP%/evolver-history. Fixed at the first saved state.
+  - Exit removes only recognized files of the window's own folder.
+  - evict counts only bytes actually freed; files that could not be deleted
+    are retried and still count; the newest state is kept even over budget;
+    one notification per timeline reports storage pressure.
+
+First attempt (preserved: build-h1/h1-70dff3c5, untracked)
+  model-history FAIL 42/43 - "History store is inside the route folder"
+  showed C:\Users\Henry\AppData\Local\Temp\evolver-history. main.cpp called
+  shell.modelHistory before buildWorkflow had created it. Fixed by passing the
+  root as a Shell property read at first use. The failed run had already
+  created two fixtures in the user's temp root; this session removed the one
+  left behind after checking its 6-byte content was the fixture's. The three
+  pre-existing user folders (2026-12-12, unmarked) were untouched. The route
+  now returns before creating fixtures when the store is outside its folder.
+
+Unit (build-h1/gui/bin/evolver-gui-unit.exe)
+  historyStore              19/19 PASS first build (live idle 3-day owner,
+                            crashed owner, no lock file, within retention,
+                            unmarked legacy, other name, foreign child, wrong
+                            marker, read-only failed delete then retry,
+                            junction, missing root)
+  all suites                408 suites, 13459 passed, 0 failed
+
+Routes (regressions.ps1 -Retry 0 -Parallel 1, build-h1, native engine)
+  build-h1/h1-4e8afe39
+    model-history  PASS 43/43  (store in route folder; marked, locked session;
+                   sweep collects only the crashed fixture; live neighbor and
+                   unmarked legacy kept)
+    test-mode      PASS 21/21  (store is <profile>/history-states)
+    checkpoints    PASS 153/153
+  build-h1/h1b-346da394
+    evolve-history PASS 17/17
+    session        FAIL 84/88  help/whereami/hidden dump row checks
+    startup        FAIL 164/170 option parity and restart transcript
+  Baseline build-r/gui/bin (R candidate) on the same two routes,
+  build-h1/base-r-09f993d9: session FAIL 84/88 and startup FAIL 164/170 with
+  the same check names. Pre-existing (review R2 "session, startup, console"),
+  not caused by H1.
+
+User temp root after all H1 runs: only the three 2026-12-12 folders that
+existed before this session.
+
+Not done in H1
+  - FIX-074 (H2): reset still calls retire(0), which can delete the dump a
+    restart is about to load. Next card.
+  - No disposable-account check of a second real window; the two-window case
+    is covered by the unit suite (same-process lock) and the route's live
+    neighbor fixture.
+  - Legacy unmarked folders from older builds are never collected; they are
+    logged. A user can delete them by hand.

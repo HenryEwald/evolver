@@ -66,6 +66,13 @@ struct EngineFrameTest {
                chunk(g, snapshot, 1, 2, "efgh") && end(g, revision, view, snapshot);
     }
     bool pending() const { return e.pending; }
+    bool connectTransport() {
+        if(!e.server.listen(QHostAddress::LocalHost)) return false;
+        e.socket=new QTcpSocket(&e);
+        e.socket->connectToHost(QHostAddress::LocalHost,e.server.serverPort());
+        return e.socket->waitForConnected(2000);
+    }
+    void disconnectTransport() { e.socket->abort(); }
     void ready() { e.ready = true; }
 };
 
@@ -110,6 +117,18 @@ UNIT_SUITE(engineFrames)
         // Late element reply A after B at the same revision.
         Engine engine(nullptr);
         EngineFrameTest t(engine);
+        t.ready();
+        int frames=0,accepted=0,failures=0;
+        engine.status=[&](const QString &status) { failures+=status.startsWith("FAILED"); };
+        engine.controlSent=[&](const QJsonObject &) { ++frames; t.disconnectTransport(); };
+        u.check(t.connectTransport() && !engine.submit(QString(20000,'x'),[&] { ++accepted; }) &&
+                frames==1 && accepted==0 && failures==1 && engine.failed && !engine.ready,
+                "disconnect between input chunks fails once without accepting the command");
+    }
+    {
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        u.check(t.connectTransport(),"element queries have a writable transport");
         t.invalidate(1); t.state(1, 1); t.ready();
         u.check(engine.queryElements({{"type", "vertex"}}), "query A is accepted");
         const auto a = engine.requestId();

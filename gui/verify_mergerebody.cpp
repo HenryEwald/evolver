@@ -155,7 +155,7 @@ int verifyMergeRebody(Shell &shell,Engine &active,const QString &executable,cons
     check(both("connected_cells"),"choose connected torus display before graphics entry");
     check(both("autodisplay off"),"disable autodisplay for explicit rebody graphics prompt");
     check(shell.runAction("display.open",{},"Show rebody result") && wait([&] { return active.inputContext()=="graphics"; }) &&
-        shell.dispatch("q","Leave rebody graphics") && settle(active),"existing View control shows rebody result");
+        shell.dispatchAnswer("q","Leave rebody graphics",shell.currentPrompt()) && settle(active),"existing View control shows rebody result");
     script<<"show"<<"q";
     check(second.submit("show") && wait([&] { return second.inputContext()=="graphics"; }) &&
         typed(second,"q"),"independent typed foam display finishes");

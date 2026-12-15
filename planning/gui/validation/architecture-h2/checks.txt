@@ -1,0 +1,39 @@
+H2 / FIX-074 / D-269, 2026-12-13
+Base 36138779 with existing uncommitted H1 and camera edits preserved.
+Scope gui/modelhistory.{h,cpp}, workflow.cpp, shell.cpp, main.cpp, startup.cpp,
+files.cpp, verify_modelhistory.cpp, README.md, user-guide.html and planning notes.
+Qt 6.8.3 / MinGW 13.1.0 Release build-h1. Native engine unchanged.
+SHA256 build-h1/gui/bin/evolver-gui.exe
+3542890096076F26473EFC8E65D0B759FDA6CE689F032FD0CE8EC5540F73DDA3
+SHA256 build-native/bin/evolver-engine.exe
+2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+
+cmake --build build-h1 --target evolver-gui --parallel 6
+planning/gui/validation/regressions.ps1 -Build build-h1 -Out $out -Parallel 1 -Retry 0 -Routes model-history
+Each $out below was freshly created under build-h1, off-desktop real windows.
+h2-1d10cff323 FAIL 39/40 fixture clicked an unavailable Redo toolbar widget.
+Changed to the same QAction trigger used for the earlier Redo checks.
+h2-b77d0390e5 FAIL 40/41 before fix, cube.fe procedure Redo state-5-3.dmp
+present before restart (SHA256 f6fc6d86...) and absent at launch.
+h2-1353ee3778 PASS 49/49 first fix. Extended recovery and load cases next.
+h2-38973d4088 PASS 55/55. Saved input SHA256 before, launch, ready and failed
+ceb3a4c16eb6631715fe8a74ed6c28385d848f3804448a193f846ea2645286b9
+Startup options restart reproduced the full modelStateSignature exactly.
+Energy 4.9106709034891551, 96 facets, volume 1.0000000775969717.
+Missing input refused before detach. Missing executable exercised Engine::launch
+failure and retry. Explicit snapshot survived private input release. Changed
+ordinary file reloaded from disk. Empty launch accepted a filename prompt.
+Private inputs excluded from Recents. Workspace save requires opening a
+durable snapshot first. No installed package or full matrix tested here.
+
+Same runner with -Routes startup,session,session-files,files,checkpoints
+h2-2213808b88 session-files PASS 70/70, files PASS 103/103, checkpoints PASS 153/153.
+startup FAIL 164/170 and session FAIL 84/88. Compared FAIL lines against
+build-h1/base-r-09f993d9. Identical option/transcript and help/whereami/dump
+failures except for the generated dump directory. No claim about FIX-070.
+build-h1/gui/bin/evolver-gui-unit.exe historyStore PASS 19/19.
+cmake --build build-h1 --target evolver-gui-unit --parallel 6
+ctest --test-dir build-h1 -R gui-unit --output-on-failure
+PASS 408 suites, 13459 checks, zero failures (294.70 seconds).
+git diff --check PASS.
+Next History card H3 checks compound edits and procedure replay permission.

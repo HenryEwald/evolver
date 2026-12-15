@@ -89,7 +89,7 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
         bool finished=found&&transition();double error=difference(v.camera,expected);
         log<<"target "<<targetIndex<<" direction "<<direction[0]<<','<<direction[1]<<','<<direction[2]<<" max matrix error "<<QString::number(error,'g',17)<<'\n';
         check(finished&&error<=1e-12,QString("cube target %1 reaches exact standard matrix at 1e-12").arg(targetIndex));
-        check(cameraHistory()==history+1,QString("cube target %1 commits exactly one History command").arg(targetIndex));
+        check(cameraHistory()==history,QString("cube target %1 sends no engine command").arg(targetIndex));
     }
     check(reset(),"reset before key views");
     presentation=v.presentation;presentation.home=NamedView{"Home",v.camera.dimension,v.camera.view};v.setPresentation(presentation);
@@ -100,24 +100,28 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
         if(i<7)expected.compose(Navigation::standardTarget(v.camera,centre,directions[i],nullptr));else expected.view=presentation.home->view;
         int history=cameraHistory();QTest::keyClick(&v,Qt::Key(keys[i]),i>=3&&i<=5?Qt::ControlModifier:Qt::NoModifier);
         check(transition()&&difference(v.camera,expected)<=1e-12,QString("key view %1 exact at 1e-12").arg(i+1));
-        check(cameraHistory()==history+1,QString("key view %1 commits once").arg(i+1));
+        check(cameraHistory()==history,QString("key view %1 sends no engine command").arg(i+1));
     }
     for(bool left:{true,false}) {
         double centre[3],q[3];v.sceneCentre(centre);v.camera.viewPoint(centre,q);Camera expected=v.camera;
         Navigation::rollAbout(expected,q,left?-M_PI/2:M_PI/2);const auto l=ViewCube::layout(v.rect());int history=cameraHistory();
         QTest::mouseClick(&v,Qt::LeftButton,Qt::NoModifier,(left?l.rollLeft:l.rollRight).center().toPoint());
-        check(transition()&&difference(v.camera,expected)<=1e-12&&cameraHistory()==history+1,left?"cube roll left exact, one commit":"cube roll right exact, one commit");
+        check(transition()&&difference(v.camera,expected)<=1e-12&&cameraHistory()==history,left?"cube roll left exact, no engine command":"cube roll right exact, no engine command");
     }
     v.camera.spin(0.1);int homeHistory=cameraHistory();QTest::mouseClick(&v,Qt::LeftButton,Qt::NoModifier,ViewCube::layout(v.rect()).home.center().toPoint());
     Camera home;home.dimension=presentation.home->dimension;home.view=presentation.home->view;
-    check(transition()&&difference(v.camera,home)<=1e-12&&cameraHistory()==homeHistory+1,"cube Home restores exact camera once");
+    check(transition()&&difference(v.camera,home)<=1e-12&&cameraHistory()==homeHistory,"cube Home restores exact camera without an engine command");
 
     Engine second(nullptr);second.launch(engine.executablePath(),QFileInfo("fe/cube.fe").absoluteFilePath(),engine.workingDirectory());
     check(wait([&]{return second.ready&&!second.busy();}),"independent engine starts");
     QString printActive=QFileInfo(directory+"/active-view.txt").absoluteFilePath(),printSecond=QFileInfo(directory+"/independent-view.txt").absoluteFilePath();
-    const auto command=shell.historyRecords.last().command;
+    // Navigation sent nothing; a command that reads view_matrix is preceded by
+    // an unechoed sync of the drawn camera, so the active engine prints it.
+    const auto command=v.camera.commands();
     bool secondSent=second.submit(command)&&wait([&]{return second.ready&&!second.busy();});
+    const auto printHistory=shell.historyRecords.size();
     bool prints=run("print view_matrix >>> "+Actions::quoteString(QDir::fromNativeSeparators(printActive)))&&
+        shell.historyRecords.size()==printHistory+1&&shell.historyRecords.last().command.startsWith("print view_matrix")&&
         second.submit("print view_matrix >>> "+Actions::quoteString(QDir::fromNativeSeparators(printSecond)))&&wait([&]{return second.ready&&!second.busy();});
     check(secondSent&&prints&&difference(matrix(engine),matrix(second))<=1e-12&&bytes(printActive)==bytes(printSecond)&&!bytes(printActive).isEmpty(),"independent engine and printed view_matrix agree at 1e-12");
     second.stop();check(wait([&]{return second.finished;}),"independent engine closes");
@@ -179,7 +183,7 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
         if(row.gesture==G::Zoom)ok=std::fabs(a.scale-b.scale)>0.01&&rotation<1e-12&&translation<1e-12;
         if(row.gesture==G::BoxZoom)ok=std::fabs(a.scale-b.scale)>0.01&&translation>0.01&&rotation<1e-12;
         if(row.gesture==G::None)ok=difference(v.camera,before)==0;
-        check(ok&&cameraHistory()==history+(row.gesture==G::None?0:1),QString("preset drag row %1 has expected matrix change and commit count").arg(++rowIndex));
+        check(ok&&cameraHistory()==history,QString("preset drag row %1 has expected matrix change and sends nothing").arg(++rowIndex));
     }
     for(int preset=0;preset<3;++preset) {
         reset();shell.findChild<QAction *>(QString("navigationPreset%1").arg(preset))->trigger();
@@ -203,7 +207,7 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
     const auto beforeSelection=v.camera.decompose();int selectionHistory=cameraHistory();QTest::keyClick(&v,Qt::Key_Z);
     bool selectionFinished=transition();const auto afterSelection=v.camera.decompose();double selectionRotation=0;
     for(int i=0;i<3;++i)for(int j=0;j<3;++j)selectionRotation=qMax(selectionRotation,std::fabs(beforeSelection.rotation[i][j]-afterSelection.rotation[i][j]));
-    check(selectionFinished&&selectionRotation<=1e-12&&cameraHistory()<=selectionHistory+1,"zoom to confirmed selection preserves rotation and commits at most once");
+    check(selectionFinished&&selectionRotation<=1e-12&&cameraHistory()==selectionHistory,"zoom to confirmed selection preserves rotation and sends nothing");
     reset();
     // Save through the real dialog, then restore through the .evw pipeline.
     shell.findChild<QAction *>("setHomeViewAction")->trigger();
@@ -217,12 +221,12 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
     // This deliberately starts an asynchronous solve; no navigation may queue.
     check(load("fe/cube.fe")&&run("'r'; 'r'; 'r'; 'r'"),"busy fixture prepared");
     check(shell.dispatch("go 2000","Navigation busy fixture")&&wait([&]{return engine.busy();}),"go 2000 enters busy state");
-    const auto busyHistory=shell.historyRecords.size();drag(Qt::LeftButton,Qt::NoModifier,QPoint(30,180),QPoint(70,190));
-    auto chip=shell.findChild<QWidget *>("cameraCommitChip");
-    check(v.previewing&&chip&&!chip->isHidden()&&shell.historyRecords.size()==busyHistory,"busy commit refused, chip shown, History unchanged");
-    shell.findChild<QAction *>("stopAction")->trigger();check(settle()&&v.previewing,"Stop returns ready without auto-committing");
-    const int stoppedHistory=cameraHistory();QTest::mouseClick(shell.findChild<QPushButton *>("cameraCommitButton"),Qt::LeftButton);
-    check(settle()&&!v.previewing&&cameraHistory()==stoppedHistory+1&&chip->isHidden(),"Commit after Stop sends exactly one command");
+    const auto busyHistory=shell.historyRecords.size();const Camera busyBefore=v.camera;
+    drag(Qt::LeftButton,Qt::NoModifier,QPoint(30,180),QPoint(70,190));
+    check(!v.previewing&&difference(busyBefore,v.camera)>0&&shell.historyRecords.size()==busyHistory,"navigation while busy moves the camera and sends nothing");
+    const Camera busyMoved=v.camera;
+    shell.findChild<QAction *>("stopAction")->trigger();
+    check(settle()&&shell.historyRecords.size()==busyHistory&&difference(busyMoved,v.camera)==0,"Stop keeps the navigated camera and sends no camera command");
     auto benchmark=[&](int facets,double floor) {
         const auto beforeGeometry=engine.geometrySnapshots;
         check(run("showq")&&wait([&]{return engine.geometrySnapshots>beforeGeometry;}),QString("%1 facet fixture displayed before timing").arg(facets));

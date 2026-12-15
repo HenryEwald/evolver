@@ -130,12 +130,22 @@ void Viewport::initializeGL()
 
 void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 {
+    const bool newModel=generation!=modelGeneration;
     if(cameraMode==CameraMode::Local) {
         scene=next; modelGeneration=generation; sceneDirty=true;
-        if(next.viewDimension>0) {published.dimension=next.viewDimension;published.view=next.view;if(published.degenerate())published.setIdentity(next.viewDimension);engineCamera=published;}
+        if(next.viewDimension>0) {
+            Camera arrived;arrived.dimension=next.viewDimension;arrived.view=next.view;
+            if(arrived.degenerate())arrived.setIdentity(next.viewDimension);
+            // The Explore camera parked here is the viewer's; only an engine
+            // view change or a new model replaces it.
+            const bool moved=newModel||engineCamera.isEmpty()||published.isEmpty()||
+                (arrived.differsFrom(published,0)&&arrived.differsFrom(committed,0));
+            published=arrived;
+            if(moved){committed=Camera();engineCamera=arrived;}
+        }
         return;
     }
-    if (generation != modelGeneration) { cancelSection(); navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
+    if (newModel) { cancelSection(); navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
     modelGeneration=generation;
     if(sectionPending && next.valid) {sectionPending=false;sectionClipping=sectionQueued;notifySection();}
     scene = next;
@@ -148,8 +158,9 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
         update();
         return;
     }
-    // The engine published a camera with the snapshot. Adopt it unless a local
-    // preview is in progress, so a drag is never yanked by an arriving frame.
+    // The engine published a camera with the snapshot. It replaces the drawn
+    // camera only when the engine's own view moved, so neither a drag nor a
+    // camera the viewer navigated to is yanked by an arriving frame.
     QString camerastate;
     if (scene.viewDimension > 0) {
         Camera arrived;
@@ -161,10 +172,8 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
             arrived.setIdentity(scene.viewDimension);
             camerastate = "\nThe model has no geometry; using the identity view";
         }
-        published = arrived;
-        committed = Camera();
+        adoptEngineCamera(arrived, newModel);
         if (loadedCamera.isEmpty()) loadedCamera=arrived;
-        if (!previewing) camera = arrived;
     } else {
         camerastate = "\nThe engine published no view matrix; using a local camera";
         if (camera.isEmpty()) camera.setIdentity(qMax(2, int(scene.spaceDimension) + 1));
@@ -194,8 +203,8 @@ void Viewport::clearSnapshot(const QString &why)
     sceneDirty = true;
     previewing = false;
     notice = why;
-    committed = Camera();
-    setProperty("cameraCommitRefused",false);
+    // The next engine camera is adopted whatever it is.
+    published = committed = settled = Camera();
     if(cameraChanged)cameraChanged();
     update();
 }
@@ -511,31 +520,47 @@ bool Viewport::commitCamera()
 {
     updateSketchScale();
     // MD-7: every navigation path ends here; Design must never submit a command.
-    if(cameraMode==CameraMode::Local) {previewing=false;setProperty("cameraCommitRefused",false);return false;}
+    if(cameraMode==CameraMode::Local) {previewing=false;return false;}
     if (camera.isEmpty()) return false;
-    // Nothing to say if the engine already holds this camera, either because
-    // it published it or because this client already sent it.
-    // The engine holds whichever is newer: a camera this client committed, or
-    // the one it last published. Assigning view_matrix[][] causes no redisplay,
-    // so after a commit the published matrix is stale and comparing against it
-    // alone would call a genuine change "already held" (found by the phase-19
-    // gate, restoring a camera the engine had been moved away from).
-    const Camera &held = (!committed.isEmpty() && committed.differsFrom(published, 0))
-                         ? committed : published;
-    const bool known = !camera.differsFrom(held, 0);
-    if (known) { previewing = false;setProperty("cameraCommitRefused",false);if(cameraChanged)cameraChanged();return false; }
-    if (!submitCommand || !submitCommand(camera.commands())) {
-        setProperty("cameraCommitRefused",true);if(cameraChanged)cameraChanged();return false;
-    }
-    // A refused boundary leaves previewing set, so it stays visible. Assigning
-    // view_matrix[][] does not itself make the engine redisplay, so the next
-    // snapshot published for any other reason is what confirms this camera.
-    committed = camera;
+    // Navigation never reaches the engine: moving the camera changes no
+    // engine state and writes nothing to the console or History. The engine
+    // is given this camera only in front of a command that reads its view
+    // (cameraSync).
+    const bool changed = camera.differsFrom(settled.isEmpty() ? published : settled, 0);
+    settled = camera;
+    deferredEngineView=false;
     previewing = false;
-    ++commits;
-    setProperty("cameraCommitRefused",false);
+    if (changed) ++commits;
     if(cameraChanged)cameraChanged();
-    return true;
+    return changed;
+}
+
+bool Viewport::adoptEngineCamera(const Camera &arrived, bool force)
+{
+    // The engine's view moved on its own (a typed view command, show_trans, a
+    // loaded view) when the arrival is neither what it last published nor the
+    // camera this client synced into it.
+    const bool moved = force || published.isEmpty() ||
+        (arrived.differsFrom(published, 0) && arrived.differsFrom(committed, 0));
+    published = arrived;
+    if (!moved && !deferredEngineView) return false;
+    committed = Camera();
+    // A cancelled preview must still adopt the publication on release.
+    // An explicit local commit supersedes it instead.
+    deferredEngineView=previewing;
+    if (previewing) return false;
+    const bool changed = camera.differsFrom(arrived, 0);
+    camera = arrived;
+    settled = arrived;
+    return changed;
+}
+
+QString Viewport::cameraSync() const
+{
+    if (cameraMode != CameraMode::Engine || camera.isEmpty()) return QString();
+    const Camera &held = committed.isEmpty() ? published : committed;
+    if (held.dimension != camera.dimension || !camera.differsFrom(held, 0)) return QString();
+    return camera.commands();
 }
 
 void Viewport::setCameraMode(CameraMode mode)
@@ -561,7 +586,7 @@ void Viewport::setCameraMode(CameraMode mode)
         presentation=localPresentation;
         loadedCamera=camera;
     } else {localCamera=camera;localPresentation=presentation;presentation=enginePresentation;camera=engineCamera;loadedCamera=published;}
-    cameraMode=mode;previewing=false;setProperty("cameraCommitRefused",false);
+    cameraMode=mode;previewing=false;deferredEngineView=false;
     navigationActions[8]->setChecked(presentation.perspective);
     sceneDirty=true;
     updateSketchScale();

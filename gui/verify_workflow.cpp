@@ -22,6 +22,8 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QPointer>
+#include <QScopedValueRollback>
 #include <QOpenGLContext>
 #include <QPlainTextEdit>
 #include <QScreen>
@@ -294,6 +296,21 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
 
     // An input-needed state that is not the file-name prompt: the graphics
     // prompt. Model actions must not become an answer to it.
+    auto *list=shell.historyList;
+    auto findRow=[list](int id) -> QListWidgetItem * {
+        for(int i=0;i<list->count();++i)
+            if(list->item(i)->data(Shell::historyRecordRole)==QVariant(id)) return list->item(i);
+        return nullptr;
+    };
+    const auto retryId=shell.lastAppliedRow;
+    auto *retry=findRow(retryId);
+    if(!retry) { check(false,"located cancelled command"); return 1; }
+    list->clearSelection();
+    retry->setSelected(true);
+    emit list->customContextMenuRequested(list->visualItemRect(retry).center());
+    QPointer<QMenu> menu=list->findChild<QMenu *>("historyContextMenu");
+    QPointer<QAction> again=menu?menu->findChild<QAction *>("historyRunAgain"):nullptr;
+    check(again && again->isEnabled(),"a cancelled command can be retried at Ready");
     type("s");
     check(wait([&] { return engine.inputContext() == "graphics"; }),
           "the typed s reaches the engine's graphics prompt");
@@ -301,7 +318,42 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
           "the status bar names the input context");
     check(!action("runAction")->isEnabled() && !action("refineAction")->isEnabled(),
           "model actions are held at the graphics prompt");
+    const auto pendingRows=shell.historyRecords.size();
+    const auto promptId=engine.promptId();
+    int submissions=0,replies=0;
+    const auto previous=engine.controlSent;
+    QScopedValueRollback restoreObserver(engine.controlSent);
+    engine.controlSent=[&](const QJsonObject &frame) {
+        const auto type=frame.value("message_type").toString();
+        if(type=="submit_input") ++submissions;
+        if(type=="prompt_reply") ++replies;
+        if(previous) previous(frame);
+    };
+    check(again && again->isEnabled(),"the earlier Run again action survives the prompt transition");
+    if(again) again->trigger();
+    if(menu) menu->close();
+    if(auto *item=findRow(retryId)) emit list->itemDoubleClicked(item);
+    else check(false,"cancelled command remains available");
+    check(!submissions && !replies && shell.historyRecords.size()==pendingRows && engine.promptId()==promptId &&
+          !engine.inputContext().isEmpty(),"neither History gesture answers the graphics prompt");
+    const auto graphicsPrompt=shell.currentPrompt();
+    auto stale=graphicsPrompt;
+    ++stale.session;
+    auto wrongExecution=graphicsPrompt;
+    ++wrongExecution.execution;
+    auto wrongPrompt=graphicsPrompt;
+    ++wrongPrompt.id;
+    auto wrongContext=graphicsPrompt;
+    wrongContext.context="file_name";
+    check(!shell.dispatch("q","Console") && !shell.dispatchAnswer("q","test",stale) &&
+          !shell.dispatchAnswer("q","test",wrongExecution) &&
+          !shell.dispatchAnswer("q","test",wrongPrompt) &&
+          !shell.dispatchAnswer("q","test",wrongContext) &&
+          !submissions && !replies && shell.historyRecords.size()==pendingRows,
+          "ordinary commands and mismatched session, execution, prompt or context send nothing");
     type("q");
+    check(replies==1 && !submissions && shell.historyRecords.size()==pendingRows+1,
+          "the deliberate answer sends exactly one reply and records one row");
     check(wait([&] { return engine.ready; }), "q leaves the graphics prompt");
 
     const auto answer=shell.historyRecords.value(shell.lastAppliedRow);
@@ -310,6 +362,18 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
           answer.id!=answer.group && answer.execution==commandRow.execution && answer.request==commandRow.request &&
           answer.boundary=="READY_MAIN" && answer.outcome==commandRow.outcome,
           "graphics answer and opening command share request, execution and completion");
+    const auto readyRows=shell.historyRecords.size();
+    const auto readySubmissions=submissions;
+    check(!shell.dispatchAnswer("q","test",graphicsPrompt),"an expired answer cannot become a main command");
+    QListWidgetItem missing;
+    missing.setData(Qt::UserRole,"print 123");
+    emit list->itemDoubleClicked(&missing);
+    for(int id:{answer.id,startup.id}) {
+        if(auto *item=findRow(id)) emit list->itemDoubleClicked(item);
+        else check(false,"located context-only row");
+    }
+    check(engine.ready && replies==1 && submissions==readySubmissions && shell.historyRecords.size()==readyRows,
+          "History refuses missing records, stored replies and startup paths as standalone commands");
     // ---- 7. save a snapshot ------------------------------------------------
     const auto dumped = QDir(directory).absoluteFilePath("journey-cube.dmp");
     QFile::remove(dumped);
@@ -352,6 +416,44 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
               "the reopened model is the original cube again");
     }
 
+    auto promptCase=[&](const QString &command,const QString &context,const QString &reply) {
+        const auto opening=shell.historyRecords.size();
+        const auto before=replies;
+        type(command);
+        if(!wait([&] { return engine.inputContext()==context || engine.ready; }) ||
+           engine.inputContext()!=context) return false;
+        const auto expected=shell.currentPrompt();
+        if(shell.dispatchAnswer("q","stale",graphicsPrompt) || replies!=before ||
+           shell.historyRecords.size()!=opening+1) return false;
+        type(reply);
+        if(!wait([&] { return engine.ready; })) return false;
+        const auto row=shell.historyRecords.value(opening+1);
+        return replies==before+1 && row.group==opening && row.kind==CommandHistory::Kind::Reply &&
+            row.command==reply && row.prompt==expected.id && row.execution==expected.execution &&
+            row.context==context && row.outcome=="ok" && shell.historyRecords.at(opening).outcome=="ok";
+    };
+    check(promptCase("printf \"first ","continuation","second\""),
+          "continuation rejects the old graphics answer and completes the original command");
+    check(promptCase("i1_prompt := { pause; print 78101 }; i1_prompt","other",""),
+          "a procedure accepts a blank Console answer in its own execution");
+    Shell::Receipt opening,replyReceipt;
+    int deliveries=0;
+    bool settled=true;
+    auto observe=[&](Shell::Receipt receipt,const CommandHistory::Record &row) {
+        ++deliveries;
+        settled=settled && receipt.session==opening.session && receipt.request==opening.request &&
+            receipt.group==opening.row && receipt.row==row.id && row.execution!=0 &&
+            row.outcome=="ok" && shell.historyRecords.at(replyReceipt.row).outcome=="ok";
+    };
+    check(shell.dispatch("i1_prompt","Console",&opening,observe) &&
+          wait([&] { return engine.inputContext()=="other"; }) &&
+          shell.dispatchAnswer("","Console",shell.currentPrompt(),&replyReceipt,observe) &&
+          replyReceipt.group==opening.row && replyReceipt.row==opening.row+1 &&
+          wait([&] { return engine.ready && deliveries==2; }) && settled,
+          "both receipts see the settled prompt group with one request and bound execution");
+    Shell::Receipt refused=replyReceipt;
+    check(!shell.dispatchAnswer("q","stale",graphicsPrompt,&refused,observe) &&
+          refused.row==-1 && deliveries==2,"a stale reply clears its receipt without a subscription");
     check(shell.viewport->failure.isEmpty(), "no OpenGL failure during the journey");
     QTest::qWait(300);
     shell.screen()->grabWindow(shell.winId()).save(directory + "/04-window.png");

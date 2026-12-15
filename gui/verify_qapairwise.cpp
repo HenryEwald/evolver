@@ -291,7 +291,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         if(c.state=="engine-exited") {
             if(eng().inputContext()!="file_name") shell.runAction("session.quit",{},"QA pairwise");
             wait([&] { return eng().inputContext()=="file_name"; },15000);
-            shell.dispatch("q","QA pairwise");
+            shell.dispatchAnswer("q","QA pairwise",shell.currentPrompt());
             return wait([&] { return eng().finished || eng().failed; },15000);
         }
         return true;

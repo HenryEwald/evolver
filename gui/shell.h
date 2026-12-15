@@ -497,7 +497,20 @@ public:
     // Every model-changing control submits through this one dispatcher, so a
     // button press and a typed line reach the engine by the same route and
     // History records the actual Evolver command that was sent (plan rule 1).
-    bool dispatch(const QString &command, const QString &origin);
+    struct Receipt {
+        quint64 session=0,request=0;
+        int row=-1,group=-1;
+    };
+    using Terminal=std::function<void(Receipt,const CommandHistory::Record &)>;
+    bool dispatch(const QString &command, const QString &origin,
+                  Receipt *receipt=nullptr,Terminal terminal={});
+    struct PromptTarget {
+        quint64 session,execution,id;
+        QString context;
+    };
+    PromptTarget currentPrompt() const;
+    bool dispatchAnswer(const QString &,const QString &,const PromptTarget &,
+                        Receipt *receipt=nullptr,Terminal terminal={});
     // D-252 S8: every transient message. The status bar keeps the text (its
     // currentMessage() is unchanged), and a notice card, Announce::say and
     // the notice history carry it too; Status is the status line only.
@@ -819,7 +832,8 @@ public:
     void renderHistoryRow(int id,bool append);
     void rebuildHistory();
     void trimHistory();
-    bool dispatchInput(const QString &,const QString &,CommandHistory::Kind);
+    bool dispatchInput(const QString &,const QString &,CommandHistory::Kind,
+                       const PromptTarget *target=nullptr,Receipt *receipt=nullptr,Terminal terminal={});
     QString lastExportPath,lastWorkspacePath,lastScriptPath,lastImagePath;
     QString lastSourceSavePath,lastExportFormat;
     QString workspaceNote;
@@ -1038,7 +1052,9 @@ private:
     void buildActionMenus();
     QMap<QString,QAction *> registryActions;
     bool historyAtEnd() const;
-    void recordHistory(const QString &,const QString &,CommandHistory::Kind,const QString &context);
+    QHash<int,Terminal> historyTerminals;
+    void recordHistory(const QString &,const QString &,CommandHistory::Kind,const QString &context,
+                       Receipt *,Terminal);
     void finishHistory(const QString &outcome,const QString &boundary);
     void pumpStop();
     void noteRecent(const QString &path);

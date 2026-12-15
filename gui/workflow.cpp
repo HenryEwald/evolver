@@ -68,18 +68,6 @@
 namespace {
 const int recentLimit=8;
 QSettings workflowSettings() { return appSettings(); }
-// A viewport camera commit: view_matrix assignments sent from the Camera origin.
-bool isCameraCommit(const QString &command,const QString &origin)
-{
-    return origin=="Camera" && command.startsWith("view_matrix[");
-}
-
-// D-269: Model History's own dump of a state it cannot replay. Like a camera
-// commit it is bookkeeping, not modelling: the record stays, the row is hidden.
-bool isHistoryState(const QString &command,const QString &origin)
-{
-    return origin=="History state" && command.startsWith("dump ");
-}
 
 QString droppedDatafile(const QMimeData *mime)
 {
@@ -222,8 +210,15 @@ public:
     }
 };
 
-QListWidget *makeHistoryList(std::function<void(const QString &)> replay,
-                             std::function<bool()> ready,
+int historyRowId(const QListWidgetItem *item)
+{
+    bool ok=false;
+    const int id=item->data(Shell::historyRecordRole).toInt(&ok);
+    return ok?id:-1;
+}
+
+QListWidget *makeHistoryList(std::function<void(int)> replay,
+                             std::function<bool(int)> canRepeat,
                              std::function<void(QMenu *,QListWidgetItem *)> restore)
 {
     auto *list=new QListWidget;
@@ -238,27 +233,33 @@ QListWidget *makeHistoryList(std::function<void(const QString &)> replay,
     // Double-clicking replays the recorded command through the same dispatcher.
     QObject::connect(list,&QListWidget::itemDoubleClicked,list,[replay](QListWidgetItem *item) {
         const auto command=item->data(Qt::UserRole).toString();
-        if(!command.isEmpty()) replay(command);
+        if(!command.isEmpty()) replay(historyRowId(item));
     });
     // Right-click: the double-click replay, and copying the exact commands.
     list->setContextMenuPolicy(Qt::CustomContextMenu);
-    QObject::connect(list,&QWidget::customContextMenuRequested,list,[list,replay,ready,restore](const QPoint &at) {
+    QObject::connect(list,&QWidget::customContextMenuRequested,list,[list,replay,canRepeat,restore](const QPoint &at) {
         QStringList commands;
+        int record=-1;
         for(int row=0;row<list->count();++row)
-            if(list->item(row)->isSelected())
+            if(list->item(row)->isSelected() && !list->item(row)->data(Qt::UserRole).toString().isEmpty()) {
+                record=historyRowId(list->item(row));
                 commands<<list->item(row)->data(Qt::UserRole).toString();
+            }
         if(commands.isEmpty())
-            if(auto *item=list->itemAt(at)) commands<<item->data(Qt::UserRole).toString();
+            if(auto *item=list->itemAt(at)) {
+                record=historyRowId(item);
+                commands<<item->data(Qt::UserRole).toString();
+            }
         commands.removeAll(QString());
         auto *menu=new QMenu(list);
         menu->setObjectName("historyContextMenu");
         menu->setAttribute(Qt::WA_DeleteOnClose);
         restore(menu,list->itemAt(at));
-        auto *again=menu->addAction("&Run again",list,[replay,command=commands.value(0)] {
-            if(!command.isEmpty()) replay(command);
+        auto *again=menu->addAction("&Run again",list,[replay,record] {
+            if(record>=0) replay(record);
         });
         again->setObjectName("historyRunAgain");
-        again->setEnabled(commands.size()==1 && ready());
+        again->setEnabled(commands.size()==1 && canRepeat(record));
         again->setToolTip("Sends this command again, as a double-click does");
         auto *copy=menu->addAction(commands.size()>1?"&Copy commands":"&Copy command",list,[commands] {
             QGuiApplication::clipboard()->setText(commands.join("\n"));
@@ -289,9 +290,17 @@ void Shell::buildWorkflow()
     openAction->setShortcut(QKeySequence::Open);
     openAction->setToolTip("Load an Evolver datafile through the engine");
     connect(openAction,&QAction::triggered,this,[this] {
+        const auto before=currentPrompt();
         const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",
             Install::openDirectory(QDir::currentPath()),"Evolver datafiles (*.fe);;All files (*)");
-        if(!path.isEmpty()) openSharedDatafile(path,"Open");
+        if(path.isEmpty()) return;
+        const auto after=currentPrompt();
+        if(before.session!=after.session || before.execution!=after.execution ||
+           before.id!=after.id || before.context!=after.context) {
+            notify("The engine changed while choosing a file. Open the file again.",8000);
+            return;
+        }
+        openSharedDatafile(path,"Open");
     });
     insert(openAction);
 
@@ -392,9 +401,41 @@ void Shell::buildWorkflow()
     modelActions={openAction,saveAction,stepAction,runAction,refineAction,
                   recentMenu->menuAction()};
 
+    // A deliberate retry can include a failed command. Answers and startup
+    // paths only make sense in their original input context.
+    const auto canRepeat=[this](int id) {
+        using namespace CommandHistory;
+        if(!engine || !engine->ready || engine->busy() || !engine->inputContext().isEmpty() ||
+           id<0 || id>=historyRecords.size()) return false;
+        const auto &row=historyRecords.at(id);
+        return row.id==id && row.replay==Replay::Command && !row.hidden && !row.disposable &&
+               !row.command.isEmpty() && (row.dependency==Dependency::None || row.dependency==Dependency::Program);
+    };
     historyControls.list=makeHistoryList(
-        [this](const QString &command) { dispatch(command,"History"); },
-        [this] { return engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty(); },
+        [this,canRepeat](int id) {
+            using CommandHistory::Dependency;
+            if(!canRepeat(id)) {
+                notify("Run again requires a standalone command and a ready engine. Use Restore state or Update Results for temporary operations.",8000);
+                return;
+            }
+            const auto row=historyRecords.at(id);
+            if(row.dependency==Dependency::Program) {
+                QFile file(row.dependencyPath);
+                if(!file.open(QIODevice::ReadOnly) || file.size()!=row.source.size() ||
+                   file.readAll()!=row.source || file.error()!=QFile::NoError) {
+                    notify("Program file missing or changed. Save a workspace to recover program_base64 from History.",8000);
+                    return;
+                }
+                if(dispatch(row.command,"History")) {
+                    auto &copy=historyRecords[lastAppliedRow];
+                    copy.dependency=row.dependency;
+                    copy.dependencyPath=row.dependencyPath;
+                    copy.source=row.source;
+                    copy.sha256=row.sha256;
+                }
+            } else dispatch(row.command,"History");
+        },
+        canRepeat,
         [this](QMenu *menu,QListWidgetItem *item) { modelHistory->addRestore(menu,item); });
     historyDock=new QDockWidget("History",this);
     historyDock->setObjectName("history");
@@ -513,21 +554,50 @@ QString Shell::modelOriginText() const
     return loadedModelPath.isEmpty()?QString("no model"):"the datafile "+name;
 }
 
-bool Shell::dispatch(const QString &command,const QString &origin)
+bool Shell::dispatch(const QString &command,const QString &origin,Receipt *receipt,Terminal terminal)
 {
     using CommandHistory::Kind;
-    const auto kind=isCameraCommit(command,origin)?Kind::Camera:
-        isHistoryState(command,origin)?Kind::SavedState:
-        origin=="Console"?Kind::Console:origin.startsWith("Menu: ")?Kind::Menu:
+    // Origin labels categorize visible commands only. They cannot authorize a
+    // prompt answer, system setup or private History operation.
+    const auto kind=origin=="Console"?Kind::Console:origin.startsWith("Menu: ")?Kind::Menu:
         origin.startsWith("Form: ")?Kind::Form:origin.startsWith("Agent (")?Kind::Agent:
         origin=="editor" || origin=="Editor Apply" || origin=="Program: Run"?Kind::Editor:Kind::Action;
-    return dispatchInput(command,origin,kind);
+    return dispatchInput(command,origin,kind,nullptr,receipt,std::move(terminal));
 }
 
-bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHistory::Kind kind)
+Shell::PromptTarget Shell::currentPrompt() const
 {
-    const bool system=kind==CommandHistory::Kind::Display;
-    if(!engine) return false;
+    if(!engine) return {};
+    return {engineSession,engine->executionId(),engine->promptId(),engine->inputContext()};
+}
+
+bool Shell::dispatchAnswer(const QString &command,const QString &origin,const PromptTarget &target,
+                           Receipt *receipt,Terminal terminal)
+{
+    const auto kind=target.context=="file_name" && historyPending.isEmpty()
+        ?CommandHistory::Kind::Startup:CommandHistory::Kind::Reply;
+    return dispatchInput(command,origin,kind,&target,receipt,std::move(terminal));
+}
+
+bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHistory::Kind kind,
+                          const PromptTarget *target,Receipt *receipt,Terminal terminal)
+{
+    using CommandHistory::Kind;
+    if(receipt) *receipt={};
+    const bool system=kind==Kind::Display;
+    const auto live=currentPrompt();
+    // v1 can ask for a filename before any execution has started.
+    const bool answering=kind==Kind::Reply || kind==Kind::Startup;
+    const bool samePrompt=target && !live.context.isEmpty() && target->session==live.session &&
+        target->execution==live.execution && target->id==live.id && target->context==live.context;
+    const bool startup=live.context=="file_name" && historyPending.isEmpty();
+    const bool main=engine && engine->ready && live.context.isEmpty() && !target;
+    if(answering ? !samePrompt || (kind==Kind::Startup)!=startup : !main) {
+        transcript->appendPlainText("["+origin+(answering
+            ?" not sent: the expected prompt is no longer active]"
+            :" not sent: the engine is not ready for a command]"));
+        return false;
+    }
     if(modelHistory && modelHistory->locked() && engine->inputContext().isEmpty()) {
         notify("Wait for model history to finish or press Stop.",4000);
         return false;
@@ -541,23 +611,39 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     REFRESH_PROBE("Shell::dispatch");
     RefreshProbe::add("Shell::dispatch from "+origin.left(40));   // which caller sent it (an idle window should show none)
     const auto context=engine->inputContext();
-    if(!engine->submit(command,[&] {
-        recordHistory(command,origin,kind,context);
+    // Camera navigation never reaches the engine. A command that reads the
+    // engine's view (or assigns part of it) is preceded by the assignments that
+    // give the engine the drawn camera. They are not echoed or recorded: the
+    // console and History show only what was asked for.
+    static const QRegularExpression viewReader(
+        "\\b(?:show_trans|postscript|ooglfile|binary_off_file|view_matrix|dump)\\b|^\\s*'?P'?\\s*$");
+    QString sync;
+    if(context.isEmpty() && viewport && viewReader.match(command).hasMatch()) sync=viewport->cameraSync();
+    const auto requestBefore=engine->requestId();
+    if(!engine->submit(sync.isEmpty()?command:sync+"; "+command,[&] {
+        recordHistory(command,origin,kind,context,receipt,std::move(terminal));
     })) {
+        // A failed transport can already have queued a prefix. Its failure
+        // status ran synchronously before acceptance. Journal that attempt
+        // once, without issuing a receipt. Replies already settled with their
+        // opening group, and local refusals never allocated a request.
+        if(main && currentEngineSession(live.session) && engine->failed &&
+           engine->requestId()!=requestBefore) {
+            recordHistory(command,origin,kind,context,nullptr,{});
+            historyRecords[historyPending.first()].replay=CommandHistory::Replay::Audit;
+            finishHistory("interrupted",{});
+        }
         transcript->appendPlainText("["+origin+" not sent: the engine is busy, "
             "waiting for a prompt answer, or unavailable | "+command+"]");
         return false;
     }
+    if(!sync.isEmpty()) viewport->committed=viewport->camera;
     if(system) {
         transcript->appendPlainText("> "+command);
         return true;
     }
-    // A camera commit is up to sixteen view_matrix assignments on every drag
-    // release, which flooded the console and History while navigating. It is
-    // navigation, not modelling: the console shows nothing and the History
-    // row is hidden. The record stays, so exported scripts keep the exact
-    // text (D-031).
-    if(!isCameraCommit(command,origin) && !isHistoryState(command,origin))
+    // D-269: private state dumps stay in the journal without console echo.
+    if(kind!=Kind::SavedState)
         transcript->appendPlainText("> "+command+"\n");
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
@@ -785,7 +871,7 @@ bool Shell::openModel(const QString &path,const QString &origin,bool share)
     // READY_MAIN. Anything else is refused rather than guessed at.
     bool sent=false;
     if(engine->inputContext()=="file_name")
-        sent=dispatch(QDir::fromNativeSeparators(absolute),origin+" (startup prompt)");
+        sent=dispatchAnswer(QDir::fromNativeSeparators(absolute),origin+" (startup prompt)",currentPrompt());
     else if(engine->ready) {
         // The READY_MAIN command text comes from the registry entry the Open
         // action and the action search both use.
@@ -801,7 +887,12 @@ bool Shell::openModel(const QString &path,const QString &origin,bool share)
     else transcript->appendPlainText("[Open needs a ready engine boundary or the "
              "startup file-name prompt]");
     if(sent) {
-        noteRecent(absolute);
+        if(!modelHistory || !modelHistory->privateInput(absolute)) noteRecent(absolute);
+        else {
+            auto &row=historyRecords[lastAppliedRow];
+            row.dependency=CommandHistory::Dependency::PrivateModel;
+            row.dependencyPath=absolute;
+        }
         noteModelLoaded(absolute,lastAppliedRow,share);
     }
     return sent;
@@ -1008,12 +1099,11 @@ bool Shell::eventFilter(QObject *object,QEvent *event)
 
 void Shell::noteModelLoaded(const QString &path,int record,bool share)
 {
-    if(modelHistory) modelHistory->newModel();
     sharedDesignDiscard.clear();
     shareDatafileLoad=share && QFileInfo(path).suffix().compare("fe",Qt::CaseInsensitive)==0;
     ghostCandidatePath=path;ghostCandidateGeneration=engine?engine->stateGeneration+1:0;
-    checkpointOrigin.clear();
     loadedModelPath=path.isEmpty()?QString():QFileInfo(path).absoluteFilePath();
+    checkpointOrigin=modelHistory?modelHistory->newModel(loadedModelPath):QString();
     treeNamePending=true; treeNamePath=loadedModelPath;
     treeNameFromState=engine && engine->haveState;
     treeNameFrom=treeNameFromState?engine->stateGeneration:0;
@@ -1389,7 +1479,7 @@ void Shell::scheduleWorkflowWake()
 }
 
 void Shell::recordHistory(const QString &command,const QString &origin,CommandHistory::Kind kind,
-                          const QString &context)
+                          const QString &context,Receipt *receipt,Terminal terminal)
 {
     using namespace CommandHistory;
     Record r;
@@ -1418,6 +1508,8 @@ void Shell::recordHistory(const QString &command,const QString &origin,CommandHi
     } else if(kind!=Kind::Display && kind!=Kind::SavedState) r.replay=Replay::Command;
     historyRecords.append(r);
     historyPending.append(r.id);
+    if(receipt) *receipt={engineSession,r.request,r.id,r.group};
+    if(terminal) historyTerminals.insert(r.id,std::move(terminal));
     if(kind!=Kind::Display && kind!=Kind::SavedState) lastAppliedRow=r.id;
     if(!historyRunTimer.isValid()) historyRunTimer.start();
     renderHistoryRow(r.id,true);
@@ -1498,6 +1590,17 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
         r.time=time;
         r.elapsed=elapsed;
         if(outcome=="error") r.error=lastErrorDiagnostic;
+    }
+    // Retire subscriptions before any observer can dispatch again. Snapshot
+    // the settled row and its original session across engine replacement.
+    for(int id:rows) {
+        auto terminal=historyTerminals.take(id);
+        if(!terminal) continue;
+        const auto row=historyRecords.at(id);
+        const Receipt receipt{engineSession,row.request,id,row.group};
+        QTimer::singleShot(0,this,[terminal=std::move(terminal),receipt,row] {
+            terminal(receipt,row);
+        });
     }
     const auto first=historyRecords.at(rows.first());
     for(int id:rows) renderHistoryRow(id,false);

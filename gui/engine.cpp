@@ -130,25 +130,32 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     if(status) status("STARTING: isolated real C engine");
     startup.start(5000); process.start();
 }
-void Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
+bool Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
 {
-    if(!socket || failed) return;
+    if(failed) return false;
+    if(!socket || socket->state()!=QAbstractSocket::ConnectedState) {
+        failure("Engine control connection unavailable"); return false;
+    }
     fields.insert("protocol_version",1); fields.insert("message_type",type);
     fields.insert("session_id",session); fields.insert("sequence",QString::number(++sendSequence));
     fields.insert("payload",payload);
     const auto bytes=QJsonDocument(fields).toJson(QJsonDocument::Compact);
-    if(bytes.size()>EVG_CONTROL_MAX) { failure("Control event exceeds frame limit"); return; }
+    if(bytes.size()>EVG_CONTROL_MAX) { failure("Control event exceeds frame limit"); return false; }
     unsigned char header[EVG_HEADER]; evg_header(header,1,static_cast<uint32_t>(bytes.size()));
     if(socket->bytesToWrite()+bytes.size()+EVG_HEADER>4*1024*1024) {
-        failure("Engine control write queue exceeded"); return;
+        failure("Engine control write queue exceeded"); return false;
     }
     QByteArray frame(reinterpret_cast<const char *>(header),EVG_HEADER);
     frame.append(bytes);
-    socket->write(frame);
+    if(socket->write(frame)!=frame.size()) {
+        failure("Incomplete engine control frame"); return false;
+    }
     // D-156: start the small request's write before refreshing GUI controls.
     // flush is nonblocking; any unsent suffix remains in Qt's bounded queue.
     socket->flush();
+    if(failed) return false;
     if(controlSent) controlSent(fields);
+    return !failed;
 }
 bool Engine::submit(const QString &text,const std::function<void()> &accepted)
 {
@@ -160,9 +167,9 @@ bool Engine::submit(const QString &text,const std::function<void()> &accepted)
         return false;
     }
     if(!context.isEmpty()) {
-        send("prompt_reply",{{"input_context",context},{"text",text}},
+        if(!send("prompt_reply",{{"input_context",context},{"text",text}},
             {{"request_id",QString::number(request)},{"execution_id",QString::number(execution)},
-             {"model_generation",QString::number(generation)},{"prompt_id",QString::number(prompt)}});
+             {"model_generation",QString::number(generation)},{"prompt_id",QString::number(prompt)}})) return false;
         context.clear(); promptMessage.clear();
     } else {
         QStringList parts;
@@ -186,9 +193,9 @@ bool Engine::submit(const QString &text,const std::function<void()> &accepted)
         }
         ++request;
         for(qsizetype i=0;i<parts.size();++i)
-            send("submit_input",{{"input_context","main"},{"text",parts[i]},
+            if(!send("submit_input",{{"input_context","main"},{"text",parts[i]},
                  {"chunk_index",QString::number(i)},{"final",i==parts.size()-1}},
-                 {{"request_id",QString::number(request)},{"model_generation",QString::number(generation)}});
+                 {{"request_id",QString::number(request)},{"model_generation",QString::number(generation)}})) return false;
     }
     ready=false;
     // Status observers run synchronously and must see the accepted row.

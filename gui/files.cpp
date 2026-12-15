@@ -17,6 +17,7 @@
 #include "theme.h"
 #include "shell.h"
 #include "historyscript.h"
+#include "modelhistory.h"
 #include "refreshprobe.h"
 #include "workspacechrome.h"
 #include "responsive.h"
@@ -33,6 +34,9 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDir>
+#include <QTemporaryFile>
+#include <QCryptographicHash>
+#include <QRegularExpression>
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
@@ -249,7 +253,7 @@ void Shell::pumpPromptPlan()
         const auto next=promptPlan.first();
         if(text.contains(next.expect)) {
             promptPlan.removeFirst();
-            dispatch(next.answer,promptPlanName);
+            if(!dispatchAnswer(next.answer,promptPlanName,currentPrompt())) promptPlan.clear();
             if(promptPlan.isEmpty()) { promptPlanName.clear(); renderFiles(); }
             return;
         }
@@ -409,17 +413,71 @@ bool Shell::exportHistoryScript(const QString &path)
     QStringList lines;
     lines<<QString::fromLatin1(scriptMarker)
          <<"// Written "+QDateTime::currentDateTimeUtc().toString(Qt::ISODate)+" UTC";
-    lines<<CommandHistory::script(historyRecords,engine?engine->session:QString(),
-                                  engine?engine->launchModel:QString(),engine?engine->options:QStringList());
+    if(engine) {
+        CommandHistory::comment(lines,"// Working directory: ",engine->workingDirectory());
+        CommandHistory::comment(lines,"// EVOLVERPATH: ",engine->searchPath());
+    }
+    QList<std::shared_ptr<QTemporaryFile>> staged;
+    auto stage=[&](const CommandHistory::Record &row) -> QString {
+        // Moving a command file changes the base for nested reads. Do not
+        // interpret or rewrite embedded user source to try to repair it.
+        static const QRegularExpression nested(R"(\b(read|include)\b)",QRegularExpression::CaseInsensitiveOption);
+        if(nested.match(QString::fromUtf8(row.source)).hasMatch()) return {};
+        if(agentCommandActive && *agentCommandActive) {
+            why="Export programs from the Files panel so you can choose the companion directory";
+            return {};
+        }
+        if(QCryptographicHash::hash(row.source,QCryptographicHash::Sha256).toHex()!=row.sha256) {
+            why="Captured program checksum mismatch";
+            return {};
+        }
+        const auto pattern=absolute+".XXXXXX.cmd";
+        if(TestWritePolicy::writeRefused(pattern,&why)) return {};
+        auto file=std::make_shared<QTemporaryFile>(pattern);
+        staged.append(file);
+        if(!file->open() || file->write(row.source)!=row.source.size() || !file->flush()) {
+            why="Cannot stage program beside "+absolute+": "+file->errorString();
+            return {};
+        }
+        file->close();
+        const auto command=Actions::preview(*Actions::find("session.read"),{{"path",file->fileName()}},&why);
+        if(command.isEmpty() || command.toUtf8().size()>170) {
+            if(why.isEmpty()) why="Program path too long for CLI replay. Choose a shorter script path.";
+            return {};
+        }
+        return command;
+    };
+    QString model=engine?engine->launchModel:QString();
+    // The store may have retired the launch dump after a later explicit Open.
+    for(const auto &row:std::as_const(historyRecords))
+        if(row.dependency==CommandHistory::Dependency::PrivateModel && row.dependencyPath==model) {
+            model.clear();
+            break;
+        }
+    if(modelHistory && modelHistory->privateInput(model)) model.clear();
+    lines<<CommandHistory::script(historyRecords,engine?engine->session:QString(),model,
+                                  engine?engine->options:QStringList(),stage);
+    auto failed=[&] {
+        transcript->appendPlainText("[History script save failed: "+why+"]");
+        for(const auto &file:staged) {
+            const auto path=file->fileName();
+            if(!path.isEmpty() && !file->remove() && QFileInfo::exists(path))
+                transcript->appendPlainText("[Could not remove staged program: "+path+"]");
+        }
+        return false;
+    };
+    if(!why.isEmpty()) return failed();
     const auto text=lines.join('\n')+'\n';
     auto bytes=text.toUtf8();
 #ifdef Q_OS_WIN
     bytes.replace("\n","\r\n"); // preserve QFile Text output
 #endif
-    if(!AtomicWrite::replace(absolute,bytes,&why)) {
-        transcript->appendPlainText("[History script save failed: "+why+"]");
-        return false;
-    }
+    if(!AtomicWrite::replace(absolute,bytes,&why)) return failed();
+    for(const auto &file:staged) file->setAutoRemove(false);
+    if(!staged.isEmpty()) transcript->appendPlainText(
+        QString("[Keep %1 program file(s) beside the script. See header for paths and SHA256.]").arg(staged.size()));
+    if(text.contains("// Replay stops at")) transcript->appendPlainText(
+        "[Partial History script. Replay stops at a temporary dependency. See the commented audit.]");
     lastScriptPath=absolute;
     transcript->appendPlainText("[History script written to "+absolute+"]");
     renderFiles();
@@ -456,7 +514,9 @@ QJsonObject Shell::workspaceDocument() const
     document.insert("engine",engineBlock);
 
     QJsonObject model;
-    model.insert("path",loadedModelPath);
+    if(modelHistory && modelHistory->privateInput(loadedModelPath))
+        model.insert("origin_model",checkpointOriginModel());
+    else model.insert("path",loadedModelPath);
     if(engine && engine->haveState) {
         model.insert("present",engine->stateValues.value("model_present").toBool());
         model.insert("total_energy",engine->stateValues.value("total_energy").toString());
@@ -464,25 +524,20 @@ QJsonObject Shell::workspaceDocument() const
     }
     document.insert("model",model);
 
-    // The camera is the engine's own `view_matrix[][]` (D-029). What is
-    // recorded is the last matrix the engine published, not a local preview,
-    // so a workspace never claims a camera the engine never had.
+    // The camera is in `view_matrix[][]` form (D-029). Navigation is the
+    // viewer's own and never reaches the engine, so what is recorded is the
+    // Explore camera on screen; in Design it is the last engine camera.
     QJsonObject camera;
-    // Current owner view state confirms assignments without a redisplay.
-    // Before that state arrives (or with an older engine), a newly committed
-    // camera is the one the engine holds. Record which source is current.
-    const bool committedIsNewer=!viewport->committed.isEmpty() &&
-        viewport->committed.differsFrom(viewport->published,0);
-    const Camera &held=committedIsNewer?viewport->committed:viewport->published;
+    const bool viewer=viewport->cameraMode==CameraMode::Engine && !viewport->camera.isEmpty();
+    const Camera &held=viewer?viewport->camera:viewport->published;
     if(!held.isEmpty()) {
         camera.insert("dimension",held.dimension);
         QJsonArray view;
         for(int i=0;i<held.dimension;++i)
             for(int j=0;j<held.dimension;++j) view.append(exact(held.at(i,j)));
         camera.insert("view",view);
-        camera.insert("source",committedIsNewer?
-            QString("committed to the engine as view_matrix assignments; the "
-                    "engine has not published a snapshot since"):
+        camera.insert("source",viewer?
+            QString("viewport camera; navigation is local and not sent to the engine"):
             QString("engine view_matrix at the current published owner state"));
     }
     // A local preview that has not been committed is not the engine's camera
@@ -512,6 +567,15 @@ QJsonObject Shell::workspaceDocument() const
         QJsonObject entry;
         entry.insert("command",record.command);
         entry.insert("origin",record.origin);
+        if(record.dependency!=CommandHistory::Dependency::None) {
+            entry.insert("dependency",record.dependency==CommandHistory::Dependency::Program?"program":
+                         record.dependency==CommandHistory::Dependency::Results?"results":"private_model");
+            entry.insert("dependency_path",record.dependencyPath);
+            if(record.dependency==CommandHistory::Dependency::Program) {
+                entry.insert("sha256",QString::fromLatin1(record.sha256));
+                entry.insert("program_base64",QString::fromLatin1(record.source.toBase64()));
+            }
+        }
         entry.insert("outcome",record.outcome);
         entry.insert("row_id",record.id);
         entry.insert("group_id",record.group);
@@ -558,6 +622,10 @@ QJsonObject Shell::workspaceDocument() const
 bool Shell::saveWorkspace(const QString &path)
 {
     if(path.isEmpty()) return false;
+    if(modelHistory && modelHistory->privateInput(loadedModelPath)) {
+        notify("This History state is temporary. Save a snapshot and open it before saving the workspace.",10000);
+        return false;
+    }
     const auto absolute=QFileInfo(path).absoluteFilePath();
     QString why;
     if(overwriteRefused(this,absolute,FileKind::Workspace,&why)) {
@@ -601,6 +669,13 @@ bool Shell::loadWorkspace(const QString &path)
             QString::number(document.value("workspace_version").toInt())+
             " is not one this build reads]");
         return false;
+    }
+    for(const auto &value:document.value("history").toArray()) {
+        if(value.toObject().contains("program_base64")) {
+            transcript->appendPlainText("[Workspace program runs are audit only. Recover the original command file "
+                "by decoding program_base64 in its History entry and checking sha256.]");
+            break;
+        }
     }
     // Client state first: none of it needs the engine.
     const auto recent=document.value("recent_models").toArray();
@@ -699,19 +774,11 @@ void Shell::pumpWorkspace()
     restored.dimension=dimension;
     restored.view.resize(dimension*dimension);
     for(int i=0;i<view.size();++i) restored.view[i]=view.at(i).toString().toDouble();
-    // Committed as the ordinary `view_matrix[i][j] := value` commands the
-    // viewport already uses, so a restored camera and a dragged one reach the
-    // engine by exactly the same route.
+    // Restored like a dragged camera: on screen only, nothing sent.
     viewport->camera=restored;
-    viewport->previewing=true;
-    if(viewport->commitCamera()) {
-        workspaceNote="Workspace loaded; the recorded camera was committed to the "
-                      "engine as view_matrix assignments.";
-    } else {
-        viewport->previewing=false;
-        workspaceNote="Workspace loaded; the recorded camera could not be "
-                      "committed at this boundary.";
-    }
+    viewport->commitCamera();
+    viewport->update();
+    workspaceNote="Workspace loaded; the recorded camera was restored in the viewport.";
     workspaceNote+=presentationWarnings;
     renderFiles();
 }
@@ -862,7 +929,7 @@ void Shell::buildFilesPanel()
     auto reproduceForm=new QFormLayout(reproduce);
     auto script=new QPushButton("Export history as a script..."); Theme::setRole(script,"command","terminal");
     script->setObjectName("filesExportScript");
-    script->setToolTip("Export successful applied commands for CLI replay. Check the starting model and warnings in the script.");
+    script->setToolTip("Export commands for CLI replay. Generated programs are saved beside the script. Check the header for replay limits.");
     connect(script,&QPushButton::clicked,this,[this] {
         const auto suggestion=lastScriptPath.isEmpty()?
             QDir(QDir::currentPath()).filePath("session.cmd"):lastScriptPath;

@@ -19,7 +19,7 @@ preference is saved locally. Design uses its local camera.
 Edit > Preferences > Theme selects System, Dark or Light. Dock captions have Float and
 Close buttons; tabs use short labels with full-title tooltips. Status chips show
 engine state (Engine ready or busy), the open lesson, published energy, volume
-residual, counts and uncommitted camera; an indeterminate indicator appears
+residual and counts; an indeterminate indicator appears
 during an engine execution. On Windows the interface font is Segoe UI with
 tabular digits. Numeric values in the Inspector, Evolve and Design forms and
 tables are right-aligned; fields that also accept an expression align right
@@ -325,9 +325,10 @@ the wheel zooms toward the cursor. ANSYS right drag frames a rectangle.
 Preferences persist locally; workspaces include presentation and named views.
 Standard views require 3D. A 2D model has a planar triad; the cube is disabled
 above 3D because the engine owns that projection.
-If the engine is busy or at a prompt, navigation remains a local preview.
-The status bar shows Camera not committed with an explicit Commit button.
-Returning to Ready never sends that preview automatically.
+Navigation never sends a command or changes engine state (D-276). The engine
+receives the drawn camera only, unechoed, in front of a command that reads
+its view: show_trans, postscript, ooglfile, binary_off_file, view_matrix,
+dump or P.
 
 The offline [desktop user guide](user-guide.html) covers common tasks,
 visual authoring, recovery and the terminal-to-GUI reference. Release
@@ -509,7 +510,15 @@ History omits private, hidden and unfinished rows.
 
 **Export history as a script** writes completed input groups for the current
 engine. Start the CLI with the model named in the header. A startup path
-selects that model. Later load commands and camera commits run in order.
+selects that model. Later explicit load commands run in order.
+Generated programs are saved as unique companion files beside the script.
+Keep them at their recorded paths and check the SHA256 values before replay.
+Use the working directory and search path in the header. A private History
+restore, redirected Results output or a program with a possible nested read
+ends executable replay. The remaining input stays in the commented audit.
+Run again checks generated input against the captured bytes. A workspace
+retains those bytes as `program_base64` with `sha256` in its History audit.
+Reopening the workspace does not execute them (D-277).
 Private runs, system display setup, temporary state saves, earlier sessions
 and unfinished or unsuccessful groups appear as comments. Check external
 files and output paths before running a script. A failed or stopped command
@@ -528,20 +537,34 @@ Step, Run and Refine each count as one step. A new edit replaces the forward
 branch. Opening another file or restarting the engine clears the timeline.
 
 History reloads the unchanged source file and repeats supported operations
-through the dispatcher. The first restore asks before running startup code
-again. Keep dependencies unchanged. External effects cannot be reversed.
-History checks the engine's energy, area, counts and body values at each
+through the dispatcher. History asks separately before first loading each
+saved state and before reloading the source, which runs startup code again.
+Keep dependencies unchanged. External effects cannot be reversed.
+History checks energy, area, counts, parameters, scale limit and body values at each
 step. If a check fails the live model stays at the last engine result.
-Some steps cannot be replayed. These include a procedure such as
-`fluid_solve`, a cancelled or failed command, and a prompt exchange. History
-saves the result of such a step with the engine's own `dump` (D-269) and
+History skips simple reports such as `print 123`. Compound commands,
+named parameter assignments (which may call procedures), procedures such as
+`fluid_solve`, failed or cancelled commands and prompt exchanges need saved states.
+History saves the result of such a step with the engine's own `dump` (D-269) and
 never runs the command again. A restore loads the nearest saved state and
 replays only supported steps after it. After a saved state, the checks allow
-1e-9 relative, because a dump keeps 15 significant digits. Solver history,
+1e-9 relative plus 1e-12 absolute for real values. Counts, identifiers
+and text remain exact. History stops if required detail is truncated. Solver history,
 Hessian factorizations and the random stream are not saved. Saved states are
-temporary files under `%TEMP%\evolver-history`. They are deleted when the
-timeline resets or the window closes. Each window can keep 512 MB of saved
-states, and the oldest are deleted first. A report (`print`, `printf`,
+temporary files under `%TEMP%\evolver-history` (a test profile or
+verification route keeps its own folder). A timeline reset releases unused
+states. History keeps the loaded dump and any dump needed as the timeline's
+starting point until they are no longer in use or the window closes.
+Restart checks the loaded dump's SHA-256 before replacing the engine.
+Restart loads that file again and discards any steps taken since loading it.
+Temporary dumps stay out of Recent models. To save a workspace while using
+one, save a snapshot and open it first. Each window's folder carries an owner
+marker and a lock. A later window deletes a crashed window's folder only when
+its lock is free, its files are two days old and it holds nothing History did
+not write. Unmarked folders from older builds stay. Each window can keep
+512 MB of saved states, and the oldest are deleted first. Files that cannot
+be deleted still count, the newest state is always kept, and the window says
+when it is over budget. A report (`print`, `printf`,
 `list`, `help`) that changes no published value is not a step. If a dump
 fails, returning to a listed state discards all later changes after
 confirmation. Checkpoints and document Undo remain separate.
@@ -552,8 +575,18 @@ shows Running until completion, then Succeeded, Failed or Cancelled with the
 elapsed time from the engine's start to its completion. Time spent waiting for
 a prompt reply counts toward the run. Hover over the row to see the engine's
 completion boundary. A lost engine session marks its pending rows Interrupted.
-Double-click a row to replay it, or use Run again (one row, at a ready boundary)
-or Copy command(s) from the right-click menu. New rows scroll the list only
+The dispatcher admits ordinary commands and system setup only at Ready.
+Prompt answers must match the current engine session, execution, prompt ID
+and input context. The initial file-name prompt can precede any execution.
+Local refusals appear in the transcript and add no History row. If the
+connection fails while sending a command, History marks the attempt
+Interrupted. Check the model before retrying it.
+
+At Ready, double-click a standalone command or choose Run again to retry it,
+even after an error or cancellation. Both gestures recheck readiness and the
+record when triggered. Startup paths, prompt answers, private operations and
+internal checkpoints cannot run independently. Use Copy command(s) from the
+right-click menu to copy text. New rows scroll the list only
 while it is already at the end. The
 status bar carries the engine state, the published energy string unchanged, the
 element counts and the largest body `volume - target_volume` residual. Model
@@ -875,9 +908,9 @@ named rather than truncated. `'P' 6` is never sent: a quoted letter means
 "run P six times".
 
 Export history as a script to get a command file the plain CLI runs with
-`-f`: the exact commands this session sent, in order, with the model and the
-engine option list in the header. Camera commits are ordinary dispatched
-commands, so they are in it too, although History does not list them.
+`-f`. Check the replay limits, model and the
+engine option list in the header. Camera navigation is not in it: it sends
+no command (D-276).
 
 What `dump` and reload preserve is measured, not assumed: structure,
 counts and settings return identical; coordinates and everything derived from
@@ -962,7 +995,10 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
 - **Session.** F5 saves and applies a datafile through `Shell::dispatch` with
   the origin `editor` (Run script for a `.cmd`); Ctrl+Enter runs the
   selection, Ctrl+F5 the procedure at the caret, F9 sets an engine
-  breakpoint. A document is in sync while its bytes hash to the applied hash
+  breakpoint. An automatic procedure call waits for the matching successful
+  load or script read. Editing the document, changing the file on disk or
+  replacing the session cancels that call. A script that changes models
+  requires a separate run. A document is in sync while its bytes hash to the applied hash
   and the session keeps that `model_generation`; then parameter and body
   lines show session values. Session
   errors are listed on the line the engine names, or on the line in the
@@ -1719,7 +1755,7 @@ Dark and Light (`theme.cpp`, Fusion palette); toolbar and registry actions
 carry Lucide icons (`gui/resources/icons/lucide/`, through Qt6::Svg). Dock
 captions have Float and Close buttons, tabs use short labels with full-title
 tooltips, and status chips show engine state, published energy, volume
-residual, counts, camera commit state and an execution indicator.
+residual, counts and an execution indicator.
 
 Measured on the release machine (NVIDIA RTX 4080 SUPER, OpenGL 4.6), with
 evidence in `../planning/viewport/validation/`: all 26 cube targets, roll,
@@ -2393,10 +2429,8 @@ one dispatcher; Enter still sends the visible line through `Shell::dispatch`.
   already at the bottom; a reader who scrolled back, or who is selecting
   text, keeps their place. The right-click menu adds Scroll to end and Clear
   console (view only: History and the engine are untouched).
-- Camera commits: each released drag or navigation key sends the full
-  `view_matrix[i][j] := value` list. Moving the camera is navigation, so the
-  console shows nothing and the History list hides the row; the history
-  record and exported scripts keep the exact command (D-031).
+- Camera navigation sends nothing to the engine, the console or History
+  (D-276, superseding D-031).
 - `help`, `help <topic>`: sent to the engine as before; when it finishes the
   console adds the manual anchor, the entries that mention the topic and
   similar topics. A misspelt single word is answered locally with the nearest

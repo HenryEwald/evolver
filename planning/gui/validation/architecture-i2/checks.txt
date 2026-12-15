@@ -1,0 +1,21 @@
+I2 / FIX-078 / 2026-12-14 / base 36138779 plus existing working tree
+Qt 6.8.3 MinGW 13.1.0, build-h1, native engine. No protocol or solver changes.
+cmake --build build-h1 --target evolver-gui --parallel 10
+cmake --build build-h1 --target evolver-gui-unit --parallel 3
+Initial link during signature change failed on applyDocument (mixed objects).
+Rebuilt successfully. Unit runstate PASS 27/27, handoff PASS 26/26.
+route-inventory.ps1 -Quiet PASS 180 declared, 0 errors.
+regressions.ps1 -Build build-h1 -Parallel 2 -Retry 0 -Routes (below)
+build-h1/i2-r3 PASS ide-session 63/63, ide-diagnostics 54/54,
+workspace-navigation 181/181, session 91/91. FAIL ide-port-debugger 83/95.
+Six stdout segments included GUI History dumps absent from both peers.
+Kept raw captures. Used withoutHistoryDumps for successful private dumps
+in the peer and CLI comparisons. Extended ide-session with four checks.
+build-h1/i2-r4 PASS ide-session 67/67, ide-port-debugger 95/95.
+Verified one call despite duplicate notifications, no call after a failed
+read, edit, Stop, restart or failed same-path Apply. Other three routes ran
+before the final verification-only edits.
+Final SHA256
+GUI 5BE462CBA549069DD6D711477BB7C0749055937D7652D8ED819ACED3D84B1611
+bin/evolver-engine.exe 2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+bin/evolver-gui.exe copied and cmp PASS. No full matrix or packaging.

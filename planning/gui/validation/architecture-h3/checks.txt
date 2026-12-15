@@ -1,0 +1,54 @@
+H3 / FIX-075 / D-268, D-269, D-276, 2026-12-14
+Base 36138779 with uncommitted H1, H2 and local camera changes.
+Qt 6.8.3, MinGW 13.1.0, build-h1, native engine unchanged.
+SHA256 bin/evolver-engine.exe
+2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+
+cmake --build build-h1 --target evolver-gui evolver-gui-unit --parallel 6
+build-h1/gui/bin/evolver-gui-unit.exe historyPolicy
+planning/gui/validation/regressions.ps1 -Build build-h1 -Out build-h1/h3-N -Parallel 1 -Retry 0 -Routes ...
+Real windows off desktop. Intermediate attempts
+h3-1 model-history stopped at the newly required confirmation for another dump.
+h3-2 model-history FAIL 65/66. Combined callback, path and state check failed.
+evolve-history PASS 17/17. session FAIL 84/88. startup FAIL 158/170.
+Extra dumps for a literal printf of total_energy. Added narrow simple report case.
+camera-commands FAIL 179/180. Engine publication during preview was consumed
+before release. Retain the pending change until adoption or a local commit.
+h3-3 model-history FAIL 74/75. Five occurrences of marker including four
+echoed procedure definitions. State, path and limit checks passed.
+CLI cube fixture probe showed constant expressions fold into a literal in
+dump output. Using 43219874 + probe_value keeps the expression in the file
+and produces 43219876 only when the assignment callback runs.
+h3-4 historyPolicy PASS 15/15. model-history FAIL 10/12, camera-commands
+PASS 180/180, evolve-history PASS 17/17, session FAIL 84/88, startup FAIL
+163/170, navigation FAIL 140/141. The startup ID filter and navigation
+view_matrix export each triggered a dump. Added literal report cases.
+Native Peer, cube.fe: values_stale false initially, true after autodisplay
+on, false on source reload. In another Peer it stayed false through print
+123; scale_limit := 0.123 and dump, then true on loading that dump with
+limit still 0.123. Treating that flag as numerical equality stopped Undo.
+Check new generation on load, advancing revision for replay, and surface
+stale quantity status to the user without silently issuing recalc.
+h3-5 model-history PASS 75/75. Added the view export case before final run.
+
+h3-6 build-h1/gui/bin/evolver-gui.exe SHA256
+CB7B44B0A1E7799A6CB6D0130F2A3793C1F4BA2E96C4092083A4076DF167FB8A
+historyPolicy PASS 17/17. evolve-history PASS 17/17, navigation PASS 141/141,
+camera-commands PASS 180/180. session FAIL 84/88, startup FAIL 164/170.
+Compared FAIL lines against h2-2213808b88 after normalizing the generated
+dump path. No differences (help, whereami, dump, options and transcript).
+model-history FAIL 51/52 typed Step after multiple restarts. Unchanged
+h3-7 and h3-8 PASS 75/75, h3-9 FAIL 51/52 same step. The only subsequent
+edit was to verify_modelhistory.cpp. Trigger Undo directly for this check
+and log dispatched records on failure. Earlier toolbar clicks remain.
+Final build-h1/gui/bin/evolver-gui.exe SHA256
+376B75DBAEAFBEEE238F741CB35FE1CEEFEAAC268D9AAD6B0B02BD1BB34D531C
+h3-10, h3-11, h3-12 model-history PASS 75/75 each. Callback marker count 1
+across assignment, Undo, source reload and both Redos. Restored 0.123 limit
+and parameter. Separate dump/source consent, changed source, missing dump
+and deferred logging checked. Sessile drop wall quantity 1.054168547 to
+2.108337094 with unchanged public projection still produced a saved state.
+Stop, error, prompt group, redefinition, string and truncation cases in units.
+No optional protocol change. Saved states cover named assignments without
+trusting callback metadata. No full matrix, package or numerical solver change.
+git diff --check PASS.

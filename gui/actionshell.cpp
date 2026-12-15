@@ -370,7 +370,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
             transcript->appendPlainText("["+action.title+" not sent: the engine is not stopped at a breakpoint's Debug prompt]");
             return false;
         }
-        return dispatch(command,origin);
+        return dispatchAnswer(command,origin,currentPrompt());
     }
     // `load` is the one action with two engine routes: the startup file-name
     // prompt takes the bare path, READY_MAIN takes this `load` command. The

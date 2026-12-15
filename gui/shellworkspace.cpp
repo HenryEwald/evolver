@@ -211,7 +211,10 @@ void ShellWorkspace::submit(const QString &command,const QString &,std::function
     running=true; cancelPending=false; completedRevision=-1; commandDone=std::move(done);
     capture=std::make_shared<CommandCapture>(); shell->engine->capture=capture;
     commandActive=std::make_shared<bool>(true); shell->agentCommandActive=commandActive;
-    if(!shell->dispatch(command,"Agent ("+client+")")) finished("error");
+    const auto origin="Agent ("+client+")";
+    const auto target=shell->currentPrompt();
+    if(!(loading && target.context=="file_name"?shell->dispatchAnswer(command,origin,target):
+         shell->dispatch(command,origin))) finished("error");
 }
 void ShellWorkspace::finished(const QString &outcome)
 {

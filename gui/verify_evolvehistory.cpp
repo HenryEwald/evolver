@@ -199,6 +199,24 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
           shell.historyRecords.at(id).boundary=="READY_MAIN" &&
           shell.historyRecords.at(id).outcome=="ok" && list->count()>0,
           "accepted before synchronous status, completion survives clearing and rebuilding History");
+    const auto beforeRepeat=shell.historyRecords.size();
+    auto &row=shell.historyRecords[id];
+    row.dependency=CommandHistory::Dependency::Program;
+    row.dependencyPath=out.filePath("missing-program.cmd");
+    row.source="print 123;";
+    QListWidgetItem *generated=nullptr;
+    for(int i=0;i<list->count();++i) {
+        auto item=list->item(i);
+        if(item->data(Shell::historyRecordRole)==QVariant(id)) generated=item;
+    }
+    if(generated) list->itemDoubleClicked(generated);
+    check(generated && shell.historyRecords.size()==beforeRepeat,"Run again refuses a missing generated program");
+    QFile changed(out.filePath("missing-program.cmd"));
+    const bool wrote=changed.open(QIODevice::WriteOnly|QIODevice::NewOnly) && changed.write("print 456;")==10;
+    changed.close();
+    if(generated && wrote) list->itemDoubleClicked(generated);
+    check(generated && wrote && shell.historyRecords.size()==beforeRepeat,
+          "Run again refuses a changed program even at equal size");
     const int interrupted=shownCount();
     type("s");
     const bool waiting=wait([&] { return engine.inputContext()=="graphics"; });

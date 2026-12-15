@@ -1,0 +1,57 @@
+H4 / FIX-076 / D-271, D-277 / 2026-12-14
+Base 36138779 plus uncommitted H1-H3 and camera work.
+Qt 6.8.3, MinGW 13.1.0. No solver, bridge or protocol changes.
+cmake --build build-h1 --target evolver-gui --parallel 6
+SHA256 build-h1/gui/bin/evolver-gui.exe
+BC2C057178F91BD749FCD8F94A120EADB762FB48C72DC2A7F5C1264FDAD8CBCE
+SHA256 bin/evolver-engine.exe
+2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+SHA256 bin/evolver.exe
+F72DD92EC23712D326D0A48A2FDC3BC9A4C8094065AEB35D0DA36AB54A7F90B0
+
+Intermediate build h4-final.log failed on a conflicting branch variable in
+verify_modelhistory.cpp. Renamed it. First route run build-h1/h4-1, serial,
+GUI E2EF5F8967D0EB4F4673AA0FEF0641D0AADAF6EED51E4D83A1B08EBB23F299E4.
+fluid-sweep failed the added private assertion. This fixture dispatches on
+the attached engine. Corrected the expectation and kept the disposable seed
+check in files. Other five routes passed. Separate CLI after files exited
+failed 3373 because the fixture destroyed the OOGL output directory. Keep
+short export paths under route evidence where engine buffer limits permit.
+
+build-h1/h4-2/files, real window, two ProgramRunner runs. Removed both
+session inputs before export. The workspace audit recovered both byte
+streams. Undo restored a private anchor. A new command made a branch.
+After window exit both original paths and the program directory were gone.
+Both SHA256 values on the generated companions matched. Replayed branch.cmd
+plus the files route energy and mesh printf probes from files/cli-replay
+with bin/evolver.exe -p1 -f post-exit.cmd fe/cube.fe (absolute model path).
+CLI exit 0. Printed 781321 then 781322 once each. No 781323. Private load
+and suffix commented. GUI and CLI energy 5.1124931277273991, relative
+difference 0 at 1e-12 tolerance. Vertices 14, edges 36, facets 24. Body 1
+volume minus target 0 on both sides. No full matrix or release packaging.
+
+planning/gui/validation/regressions.ps1 -Build build-h1 -Out build-h1/h4-2 -Parallel 2 -Retry 0 -Routes files,model-history,fluid-results,fluid-sweep,ide-session,evolve-history
+files PASS 116/116 9s exit=0
+model-history PASS 77/77 8s exit=0
+fluid-results PASS 206/206 96s exit=0
+fluid-sweep PASS 50/50 34s exit=0
+ide-session PASS 60/60 12s exit=0
+evolve-history PASS 19/19 6s exit=0
+TOTAL 6 PASS, 0 FAIL, 0 FLAKY, retry 0, 144s.
+git diff --check PASS
+
+h4-2 had a stale verify_fluidresults object. The source changed during
+compilation and the new assertion was absent from checks.txt. Forced a
+recompile. Final GUI SHA256
+A5ED67F6B8507D768E7C96A1DAAE32CFFAC5BD75839E543F7C7AB9FD00D00D0F
+Repeated the same command with -Out build-h1/h4-3 and repeated the
+post-exit CLI check above with identical markers, counts, energy, residual
+and matching hashes. Confirmed PASS Results identifies temporary output
+in History in fluid-results/checks.txt.
+files PASS 116/116 8s exit=0
+model-history PASS 77/77 9s exit=0
+fluid-results PASS 207/207 103s exit=0
+fluid-sweep PASS 50/50 34s exit=0
+ide-session PASS 60/60 14s exit=0
+evolve-history PASS 19/19 6s exit=0
+TOTAL 6 routes, 6 PASS, 0 FAIL, 0 FLAKY, retry 0, 151s, parallel 2

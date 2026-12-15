@@ -110,6 +110,7 @@ int verifyExternalIO(Shell &shell,Engine &active,const QString &executable,const
         command=Actions::preview(*Actions::find("session.system"),{{"command",lines[i]}},nullptr);
         const auto start=active.stdoutBytes.size(),errors=active.stderrBytes.size();
         const auto other=second.stdoutBytes.size(),otherErrors=second.stderrBytes.size();
+        const auto commandId=shell.historyRecords.size();
         answer(true,lines[i],command);
         QTest::mouseClick(form->findChild<QPushButton *>("runButton"),Qt::LeftButton);
         check(settle(active) && second.submit(command) && settle(second),"confirmed form and typed system complete");
@@ -121,14 +122,27 @@ int verifyExternalIO(Shell &shell,Engine &active,const QString &executable,const
 #endif
         check(status.isDouble() && status.toInt()==expected && status==second.stateValues.value("last_system_status"),
               "actual CRT return status matches typed command, including nonzero exit");
-        check(active.stdoutBytes.mid(start)==second.stdoutBytes.mid(other) &&
+        // The desktop can save a private Undo checkpoint after system.
+        // Account for its exact output separately from the typed command.
+        auto expectedOutput=second.stdoutBytes.mid(other);
+        const auto checkpoint=shell.historyRecords.value(commandId+1);
+        const bool saved=checkpoint.kind==CommandHistory::Kind::SavedState;
+        if(saved) {
+            const auto path=checkpoint.command.section('"',1,1);
+            check(checkpoint.outcome=="ok" && !path.isEmpty() &&
+                  checkpoint.command=="dump "+Actions::quoteString(path),
+                  "the following row is a completed History checkpoint");
+            expectedOutput+="Dumping to "+path.toUtf8()+"."+(expectedOutput.endsWith("\r\n")?"\r\n":"\n");
+        }
+        check(active.stdoutBytes.mid(start)==expectedOutput &&
               active.stdoutBytes.mid(start).contains(i?"EXTERNAL-FAILED":"EXTERNAL-OK") &&
               active.stdoutBytes.mid(start).contains("External process status:"),
               "stdout and process status in transcript equal independent typed engine");
         check(active.stderrBytes.mid(errors)==second.stderrBytes.mid(otherErrors) &&
               (!i || active.stderrBytes.mid(errors).contains("EXTERNAL-STDERR")),
               "stderr transcript equals typed engine");
-        check(shell.historyRecords.last().command==command,"History records exact confirmed command");
+        check(shell.historyRecords.value(commandId).command==command &&
+              shell.historyRecords.size()==commandId+1+int(saved),"History records exact confirmed command");
         check(active.stateValues.value("counts")==originalCounts &&
               active.stateValues.value("total_energy")==originalEnergy,
               "external command leaves numerical state unchanged");

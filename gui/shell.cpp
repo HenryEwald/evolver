@@ -494,14 +494,6 @@ Shell::Shell()
         sectionButton->setText(viewport->sectionEnabled?QString("Section plane %1").arg(viewport->presentation.sectionPlane):"Section plane");
     };
     viewport->sectionChanged();
-    auto cameraChip=new QWidget(this);cameraChip->setObjectName("cameraCommitChip");
-    auto cameraLayout=new QHBoxLayout(cameraChip);cameraLayout->setContentsMargins(4,0,4,0);
-    cameraLayout->addWidget(new QLabel("Camera not committed",cameraChip));
-    auto cameraCommit=new QPushButton("Commit",cameraChip);cameraCommit->setObjectName("cameraCommitButton");
-    cameraCommit->setAccessibleName("Commit camera to engine");cameraLayout->addWidget(cameraCommit);
-    Theme::setRole(cameraCommit,"command","check");
-    connect(cameraCommit,&QPushButton::clicked,this,[this]{viewport->commitCamera();});
-    statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
     buildFeedback();   // D-252: notices, busy line, error banner, console pill
     resizeDocks({modelDock,inspectorDock},{230,360},Qt::Horizontal);
     resizeDocks({consoleDock},{180},Qt::Vertical);
@@ -548,7 +540,7 @@ Shell::~Shell()
     // half-destroyed window, so they are detached before anything is deleted.
     if(engine) engine->detachObservers();
     if(viewport) {
-        viewport->picked=nullptr; viewport->submitCommand=nullptr;
+        viewport->picked=nullptr;
         viewport->cameraChanged=nullptr;
         viewport->sketchChanged = nullptr;
         viewport->sketchController = nullptr;
@@ -944,6 +936,11 @@ void Shell::traceLifecycle(const QString &event)
 Engine *Shell::replaceEngine(const QStringList &options,const QString &model,
                              const QString &executable,const QString &directory)
 {
+    if(modelHistory && !modelHistory->prepareRestart(model)) {
+        notify("Restart refused. The saved History state changed or is unavailable. "
+               "Save a snapshot of the current surface before restarting.",10000);
+        return nullptr;
+    }
     auto old=engine;
     auto next=new Engine(this);
     next->options=options;
@@ -969,6 +966,10 @@ void Shell::attachEngine(Engine *controller)
     loadedDesignHash.clear();loadedDesignGeneration=0;
     ghostCandidatePath.clear();ghostCandidateGeneration=0;ghostCheckedGeneration=0;ghostFileDesignHash.clear();ghostFileHeader.clear();
     if(engine) {
+        // A planned answer belongs to the old engine, even if the new one
+        // asks an identically worded question.
+        promptPlan.clear();
+        promptPlanName.clear();
         finishHistory("interrupted",QString());
         // An attached workspace's command or query on the old engine ends
         // here, once, before any state of the new engine is visible.
@@ -1005,37 +1006,13 @@ void Shell::attachEngine(Engine *controller)
     // a surface that no longer exists.
     solverHistory.clear(); lastDispatched.clear();
     viewport->clearSnapshot("Real console connected; no model geometry published yet");
-    // The viewport commits camera changes as ordinary engine commands, so a
-    // pointer drag and a typed view command travel the same route.
-    viewport->submitCommand=[this](const QString &command) {
-        // Phase 19: a committed camera goes out through the one dispatcher
-        // (D-031) like every other control, so it is in History and in an
-        // exported reproduction script instead of being an invisible side
-        // channel. It is still exactly the view_matrix assignments of D-029.
-        return engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty() && dispatch(command,"Camera");
-    };
+    // Camera navigation is the viewer's own and sends nothing (see
+    // Viewport::commitCamera); dispatchInput syncs the engine's view_matrix
+    // only in front of a command that reads it.
     viewport->navigationStatus=[this](const QString &text) {statusLine(text);};
     viewport->cameraChanged=[this] {
-        if(viewport->cameraMode==CameraMode::Local) {
-            if(auto chip=findChild<QWidget *>("cameraCommitChip"))chip->hide();
-            statusLine("Design view: the camera stays in Design",3000);return;
-        }
-        if(auto chip=findChild<QWidget *>("cameraCommitChip")) {
-            const bool show=viewport->previewing && viewport->property("cameraCommitRefused").toBool();
-            // D-252 S12: the chip arrives with the status bar's grab sliding
-            // down and fading (Standard); it leaves at once.
-            if(show && !chip->isVisible())
-                Motion::crossfade(statusBar(),[chip] { chip->setVisible(true); },Motion::Standard,false,QPoint(0,Motion::slide()));
-            else chip->setVisible(show);
-        }
-        static const QString previewText="Camera preview - release to commit view_matrix to the engine";
-        if(!viewport->previewing) {
-            // The preview note had no timeout, so it outlived the commit and
-            // still told the user to release a mouse they had released.
-            if(statusBar()->currentMessage()==previewText) statusBar()->clearMessage();
-            return;
-        }
-        statusLine(previewText);
+        if(viewport->cameraMode==CameraMode::Local)
+            statusLine("Design view: the camera stays in Design",3000);
     };
     if(transcript->toPlainText().contains("Desktop feasibility shell.")) transcript->clear();
     transcript->setAccessibleName("Engine console transcript");

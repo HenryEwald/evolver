@@ -253,6 +253,8 @@ bool Shell::submitFluidResults(const QString &command,const QString &operation) 
     // first) keeps its leading lines outside the redirected block.
     const auto lines=command.split('\n');const QString lead=lines.size()>1?QStringList(lines.mid(0,lines.size()-1)).join('\n')+"\n":QString();
     if(!dispatch(lead+"{ "+lines.last()+"; } >>> "+Actions::quoteString(fluidResultsPending),"Fluid Results")){QFile::remove(fluidResultsPending);fluidResultsPending.clear();fluidResultsBase.reset();return false;}
+    historyRecords[lastAppliedRow].dependency=CommandHistory::Dependency::Results;
+    historyRecords[lastAppliedRow].dependencyPath=fluidResultsPending;
     fluidResultsStatus="Explicit "+operation+" requested";return true;
 }
 bool Shell::exportFluidResults(const QString &path) {

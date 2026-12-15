@@ -9,12 +9,19 @@
 #include "fluid/seedvariants.h"
 #include "tests/zerovanefixture.h"
 #include "historyscript.h"
+#include "ide/programrunner.h"
+#include "modelhistory.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include "actions.h"
 #include "camera.h"
 #include <QCoreApplication>
+#include <QApplication>
+#include <QAction>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTimer>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -185,6 +192,22 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         reply.id=1; reply.replay=Replay::Answer; reply.outcome="sent"; reply.command="2";
         check(!script({r,reply},"live","cube.fe",{}).contains(r.command),
               "unfinished prompt chain cannot replay its first command");
+        reply.command.clear(); reply.outcome="ok";
+        Record next=r; next.id=next.group=2; next.command="print 991";
+        const auto exact=script({r,reply,next},"live","cube.fe",{});
+        check(exact.join('\n').endsWith("go 7\n\nprint 991"),"blank prompt answer retained exactly");
+        r.dependency=Dependency::PrivateModel;
+        const auto blocked=script({r,reply,next},"live","cube.fe",{});
+        check(!blocked.contains(next.command) && blocked.join('\n').contains("after unsupported dependency"),
+              "a private load stops the executable suffix");
+        r.dependency=Dependency::Results;
+        const auto redirected=script({r,reply,next},"live","cube.fe",{});
+        check(!redirected.contains(next.command) && redirected.join('\n').contains("temporary Results output"),
+              "redirected Results stops the executable suffix");
+        r.dependency=Dependency::Program;
+        const auto missing=script({r,reply,next},"live","cube.fe",{});
+        check(!missing.contains(next.command) && missing.join('\n').contains("cannot be relocated"),
+              "unresolved program stops the executable suffix");
     }
     check(shell.isVisible() && shell.windowHandle()->isExposed(),"real window is exposed");
     check(shell.filesDock!=nullptr,"the Files panel is integrated in the dockable shell");
@@ -246,7 +269,12 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
 
     // ---- 1. every supported export form, checked as its actual format ------
     // OOGL, binary OFF and Softimage use short name buffers in the engine.
-    QTemporaryDir shortExports(QDir::temp().filePath("ev-XXXXXX"));
+    // Keep output destinations for post-exit CLI replay when the route
+    // directory fits the engine's fixed buffers.
+    const auto local=QDir(directory).absoluteFilePath("e-XXXXXX");
+    const bool durable=local.toLocal8Bit().size()<76;
+    QTemporaryDir shortExports(durable?local:QDir::temp().filePath("ev-XXXXXX"));
+    if(durable) shortExports.setAutoRemove(false);
     const auto psPath=at("view A.eps");
     check(shell.exportGeometryFile("postscript",psPath) && idle(),
           "PostScript export sends the engine's own postscript command");
@@ -313,7 +341,7 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           "an export plan that does not recognise the prompt abandons itself");
     check(shell.transcript->toPlainText().contains("which this operation did not plan for"),
           "the abandoned plan says what the engine actually asked");
-    check(shell.dispatch("0","Files gate (menu cancel)") && ready(),
+    check(shell.dispatchAnswer("0","Files gate (menu cancel)",shell.currentPrompt()) && ready(),
           "the console answers the engine's menu and the session returns to ready");
 
     // ---- 2. the four saves cannot be confused ------------------------------
@@ -413,45 +441,33 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
             values<<value.toString();
         return values;
     };
-    // The engine's own camera: the one it last published, unless this client
-    // has since committed a newer one, because assigning view_matrix[][]
-    // makes no redisplay and so publishes no snapshot.
-    auto engineCamera=[&] {
-        const auto &viewport=*shell.viewport;
-        return cameraValues(!viewport.committed.isEmpty() &&
-            viewport.committed.differsFrom(viewport.published,0)?
-                viewport.committed:viewport.published);
-    };
+    // The viewer's camera: navigation is local, so the drawn camera is what a
+    // workspace records and what a view-reading export is synced to.
+    auto viewerCamera=[&] { return cameraValues(shell.viewport->camera); };
     check(!recordedCamera(workspace).isEmpty() &&
-          recordedCamera(workspace)==engineCamera(),
-          "the workspace records the engine's own view matrix, digit for digit");
-    check(workspaceCamera(workspace).value("source").toString()==
-              "engine view_matrix at the current published owner state",
-          "and it names that matrix as the engine's last published one");
+          recordedCamera(workspace)==viewerCamera(),
+          "the workspace records the viewport camera, digit for digit");
+    check(workspaceCamera(workspace).value("source").toString().startsWith("viewport camera"),
+          "and it names that matrix as the viewport's");
 
-    // Move the camera the way a pointer drag does, commit it as the engine's
-    // own view_matrix assignments, and export the same picture again.
-    const auto cameraA=engineCamera();
+    // Move the camera the way a pointer drag does: nothing reaches the engine
+    // until a command that reads its view, and then without an echo.
+    const auto cameraA=viewerCamera();
     const int commitsBefore=shell.viewport->commits;
+    const auto historyBefore=shell.historyRecords.size();
+    const auto revisionBeforeMove=engine().stateRevision;
     shell.viewport->orbit(120,60);
-    check(shell.viewport->commitCamera() && ready(),
-          "the moved camera commits as ordinary view_matrix commands");
+    check(shell.viewport->commitCamera() && ready(),"the moved camera settles");
     check(shell.viewport->commits==commitsBefore+1 &&
-          shell.lastDispatched.startsWith("view_matrix["),
-          "the commit goes through the one dispatcher as view_matrix assignments"),
-    check(shell.historyList && shell.historyList->count()>0 &&
-          shell.historyList->item(shell.historyList->count()-1)->text()
-              .contains("view_matrix["),
-          "History records the camera commit, so a script can reproduce it");
-    check(engineCamera()!=cameraA,"the engine now holds the moved camera");
+          shell.historyRecords.size()==historyBefore &&
+          engine().stateRevision==revisionBeforeMove,
+          "navigation sends no command and moves no engine revision");
+    check(viewerCamera()!=cameraA,"the viewport holds the moved camera");
     const auto workspaceB=at("session B.evw");
     check(shell.saveWorkspace(workspaceB),"a second workspace records the moved camera");
-    check(recordedCamera(workspaceB)==engineCamera() &&
+    check(recordedCamera(workspaceB)==viewerCamera() &&
           recordedCamera(workspaceB)!=cameraA,
           "the second workspace records the moved camera, not the first one");
-    check(workspaceCamera(workspaceB).value("source").toString().startsWith("engine view_matrix") &&
-          cameraValues(shell.viewport->published)==recordedCamera(workspaceB),
-          "current owner view confirms the matrix saved after the camera commit");
 
     const auto psPathB=at("view B.eps");
     check(shell.exportGeometryFile("postscript",psPathB) && idle(),
@@ -462,13 +478,13 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           "the export follows the camera: the two pictures differ");
     note("PostScript at camera B "+boxB);
 
-    // Restoring the first workspace puts the engine's own camera back, and
-    // the export made from it is the camera-A picture again.
+    // Restoring the first workspace puts the viewport camera back, and the
+    // export made from it is the camera-A picture again.
     check(shell.loadWorkspace(workspace),"the first workspace loads again");
     check(wait([&] { return shell.pendingWorkspace.isEmpty(); }) && ready(),
           "the workspace finishes applying at an engine boundary");
-    check(engineCamera()==cameraA,
-          "the engine's camera returns to the recorded one, digit for digit");
+    check(viewerCamera()==cameraA,
+          "the viewport camera returns to the recorded one, digit for digit");
     const auto psPathRestored=at("view A restored.eps");
     check(shell.exportGeometryFile("postscript",psPathRestored) && idle(),
           "the same export runs again at the restored camera");
@@ -476,6 +492,20 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           "camera and export agree: the restored picture is the camera-A picture");
 
     // ---- 5. the history script executes in the plain CLI --------------------
+    QStringList originals;
+    for(const auto &number:QList<QByteArray>{"781321","781322"}) {
+        Authoring::ProgramEditor editor;
+        QString problem;
+        const bool ran=wait([&] { return !shell.modelHistory->locked() && !shell.modelHistory->settling(); }) &&
+            editor.openText("print "+number+";\n",&problem) &&
+            shell.programRunner->run(editor.program(),&problem) &&
+            wait([&] { return !shell.programRunner->running(); }) && ready();
+        if(!ran) note(problem);
+        check(ran && shell.programRunner->runs.last().outcome=="ok","generated program "+QString::fromLatin1(number));
+        if(ran) originals<<shell.programRunner->runPath;
+    }
+    check(originals.size()==2 && originals.first()!=originals.last(),"generated runs have independent files");
+    for(const auto &path:originals) check(QFile::remove(path),"remove session program before export");
     const auto finalScript=at("replay.cmd");
     check(shell.exportHistoryScript(finalScript),"the session history exports again");
     const auto energy=engine().stateValues.value("total_energy").toString();
@@ -537,6 +567,8 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
         transcript.write(out.toUtf8());
         transcript.close();
         check(finished,"the CLI replay process finished");
+        check(out.indexOf("781321")>=0 && out.indexOf("781322")>out.indexOf("781321"),
+              "CLI reads both captured programs in order after temporary files are gone");
         // The echoed printf line carries the word REPLAY as well, so what is
         // matched is the number the CLI printed, not the format string.
         static const QRegularExpression replayed("REPLAY (-?\\d\\S*)");
@@ -570,6 +602,14 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     const auto profileWorkspace=at("profile.evw");
     {
         auto document=shell.workspaceDocument();
+        int recovered=0;
+        for(const auto &value:document.value("history").toArray()) {
+            const auto entry=value.toObject();
+            if(entry.contains("program_base64") && recovered<shell.programRunner->runs.size() &&
+               QByteArray::fromBase64(entry["program_base64"].toString().toLatin1())==
+                   shell.programRunner->runs.at(recovered).bytes) ++recovered;
+        }
+        check(recovered==2,"workspace audit retains both original program byte streams");
         auto engineBlock=document.value("engine").toObject();
         engineBlock.insert("options",QJsonArray{"-p1","-i"});
         document.insert("engine",engineBlock);
@@ -583,6 +623,29 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     check(shell.workspaceDocument().value("engine").toObject()
               .contains("real_kind"),
           "the workspace records the engine build settings a number depends on");
+    // Restore the first program's dump after both input files are gone.
+    // The CLI must replay only the prefix, even after a new branch is made.
+    auto settled=[&] {
+        return engine().ready && !engine().busy() && !shell.modelHistory->locked() &&
+               !shell.modelHistory->settling();
+    };
+    auto undo=shell.findChild<QAction *>("modelUndo");
+    if(undo && wait(settled) && undo->isEnabled()) {
+        QTimer::singleShot(50,&shell,[] {
+            if(auto box=qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+                box->button(QMessageBox::Ok)->click();
+        });
+        undo->trigger();
+    }
+    const bool restored=wait(settled) && shell.modelHistory->privateInput(shell.loadedModelPath);
+    check(restored,"restore generated program anchor without its temporary source");
+    QFile branchScript(at("branch.cmd"));
+    const bool branched=restored && shell.dispatch("print 781323","Console") && wait(settled) &&
+        shell.exportHistoryScript(branchScript.fileName()) && branchScript.open(QIODevice::ReadOnly|QIODevice::Text);
+    const auto branch=branched?branchScript.readAll():QByteArray();
+    check(branch.count("\nread ")==2 && branch.contains("temporary History model") &&
+          branch.contains("// [not replayed: after unsupported dependency] print 781323"),
+          "branch script retains both programs and stops before the private load");
     check(shell.loadWorkspace(profileWorkspace),"a workspace with a launch profile loads");
     check(wait([&] { return shell.engine->options==QStringList({"-p1","-i"}); }),
           "the recorded launch profile restarts the isolated engine with its options");

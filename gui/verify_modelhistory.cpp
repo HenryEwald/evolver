@@ -1,7 +1,14 @@
+#include <QScopedValueRollback>
 #include "shell.h"
 #include "engine.h"
 #include "modelhistory.h"
+#include "startup.h"
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QUuid>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -29,18 +36,18 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
         passed&=condition;
         return condition;
     };
-    auto wait=[&] {
+    auto wait=[&](bool allowPending=false) {
         QElapsedTimer timer;
         timer.start();
         do {
             QTest::qWait(30);
-            if(engine.ready && !engine.busy() && !shell.modelHistory->locked() &&
-               !shell.modelHistory->settling()) return true;
-        } while(!engine.failed && timer.elapsed()<10000);
+            if(shell.engine->ready && !shell.engine->busy() && !shell.modelHistory->locked() &&
+               (allowPending || !shell.modelHistory->settling())) return true;
+        } while(!shell.engine->failed && timer.elapsed()<10000);
         return false;
     };
     auto state=[&] {
-        const auto v=engine.stateValues;
+        const auto v=shell.engine->stateValues;
         const auto value=v["total_energy"].toString()+" / "+v["counts"].toObject()["facets"].toString()+
             " / "+v["bodies"].toArray().at(0).toObject()["volume"].toString();
         log<<"energy / facets / volume = "<<value<<Qt::endl;
@@ -56,6 +63,35 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
     if(!check(wait() && shell.windowHandle()->isExposed() && shell.frameGeometry().right()<0 &&
               shell.viewport->isValid() && menu && button && button->isVisible() && redo && all &&
               !undo->isEnabled(),"real window, toolbar and empty history · "+shell.viewport->renderer)) return 1;
+    // FIX-073: the route's own store, with neighbors the sweep must leave
+    // alone (a live window, an unmarked legacy folder) and one it must collect
+    // (a crashed window's expired session). Nothing touches the user's temp.
+    const QDir store(shell.modelHistory->storeRoot());
+    if(!check(QDir::cleanPath(store.absolutePath()).startsWith(QDir::cleanPath(QDir(directory).absolutePath())+"/"),
+              "History store is inside the route folder · "+QDir::toNativeSeparators(store.absolutePath())))
+        return 1;
+    const auto old=QDateTime::currentDateTime().addDays(-3);
+    auto aged=[&](const QString &path,const QByteArray &bytes) {
+        QFile f(path);
+        return f.open(QIODevice::WriteOnly) && f.write(bytes)==bytes.size() &&
+               f.setFileTime(old,QFileDevice::FileModificationTime);
+    };
+    QString why;
+    auto neighbor=HistoryStore::open(store.path(),&why);
+    const auto liveState=QDir(neighbor.folder).filePath("state-1-1.dmp");
+    const auto legacy=store.filePath(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    const auto deadId=QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const auto dead=store.filePath(deadId);
+    QDir().mkpath(legacy);
+    QDir().mkpath(dead);
+    check(neighbor.valid() && aged(liveState,"live") &&
+          aged(QDir(neighbor.folder).filePath("history-session.json"),
+               QJsonDocument(QJsonObject{{"kind","evolver-history-session"},{"version",1},{"session",neighbor.id}}).toJson()) &&
+          aged(QDir(legacy).filePath("state-1-1.dmp"),"legacy") &&
+          aged(QDir(dead).filePath("state-1-1.dmp"),"dead") &&
+          aged(QDir(dead).filePath("history-session.json"),
+               QJsonDocument(QJsonObject{{"kind","evolver-history-session"},{"version",1},{"session",deadId}}).toJson()) &&
+          aged(store.filePath(deadId+".lock"),"2147483000\nevolver-gui\n\n"),"sweep fixtures in the route store");
     const auto original=state();
     const auto model=shell.loadedModelPath;
     const int first=shell.historyList->count();
@@ -149,7 +185,9 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
     check(wait() && state()==step,"row restores state after its command");
     check(click("stepAction") && !redo->isEnabled() && !choose(3),"new edit retires forward branch");
     const auto branch=state();
-    check(keptView() && !held.differsFrom(view.published,1e-12),"next Step publishes the restored engine camera");
+    // Navigation is local: the engine never receives the camera, and a Step's
+    // publish does not replace the viewer's camera.
+    check(keptView(),"next Step keeps the restored viewport camera");
     // D-269: a command History cannot replay becomes a saved state. Loading the
     // engine's dump of its result reproduces it to about 1e-15 relative.
     auto near=[&](const QString &a,const QString &b) {
@@ -171,7 +209,13 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
                shell.historyRecords.at(i).hidden;
     check(!printed.isEmpty() && QFileInfo(printed).isFile() && saves==1,
           "unlisted command saved as a hidden dump through History state");
+    const auto own=shell.modelHistory->sessionFolder();
+    check(QFileInfo(printed).absolutePath()==own && QFileInfo::exists(QDir(own).filePath("history-session.json")) &&
+          QFileInfo::exists(own+".lock"),"saved state lives in a marked, locked session folder");
+    check(QFileInfo::exists(liveState) && QFileInfo::exists(QDir(legacy).filePath("state-1-1.dmp")) &&
+          !QFileInfo::exists(dead),"first saved state collects only the crashed session");
     check(click("modelUndo") && state()==branch && redo->isEnabled(),"Undo crosses saved state");
+    answer(QMessageBox::Ok);
     redo->trigger();
     check(wait() && near(state(),branch) && QFileInfo(shell.loadedModelPath)==QFileInfo(printed),
           "Redo loads saved state, command not repeated");
@@ -181,8 +225,10 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
     check(shell.dispatch("g 3","Console") && wait(),"step after procedure");
     const auto after=state();
     check(procedure!=branch && after!=procedure,"procedure changes the model");
+    answer(QMessageBox::Ok);
     check(click("modelUndo") && near(state(),procedure),"Undo to procedure result");
     check(keptView(),"saved state keeps the current view");
+    answer(QMessageBox::Ok);
     check(click("modelUndo") && near(state(),branch),"Undo to procedure definition");
     redo->trigger();
     check(wait() && near(state(),procedure),"Redo procedure result");
@@ -191,20 +237,153 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
     all->trigger();
     check(wait() && state()==original,"Undo all past saved states");
     check(choose(6) && near(state(),after),"menu jumps over two saved states");
+    if(!choose(4)) return 1;
+    redo->trigger();
+    if(!check(wait() && near(state(),procedure),"Redo before restart")) return 1;
+    const auto backing=shell.loadedModelPath;
+    const auto expected=modelStateSignature(engine);
+    auto digest=[&](const QString &phase) {
+        QFile f(backing);
+        const auto hash=f.open(QIODevice::ReadOnly)?
+            QCryptographicHash::hash(f.readAll(),QCryptographicHash::Sha256).toHex():QByteArray();
+        log<<phase<<" source="<<model<<" input="<<backing<<" exists="<<f.exists()<<" sha256="<<hash<<Qt::endl;
+        return hash;
+    };
+    const auto hash=digest("before");
+    check(!shell.recentModels.contains(backing) &&
+          shell.workspaceDocument()["model"].toObject()["origin_model"].toString()==model &&
+          !shell.saveWorkspace(QDir(directory).filePath("private.workspace")),
+          "temporary state stays out of Recents and durable workspace loads");
+    if(!QFile::rename(backing,backing+".held")) return 1;
+    shell.relaunchRequested(engine.options,backing);
+    check(shell.engine==&engine && near(state(),procedure),"missing input refused before detach");
+    if(!QFile::rename(backing+".held",backing)) return 1;
+    StartupDialog startup(&shell);
+    startup.load(engine.options);
+    if(!check(startup.restart() && shell.engine!=&engine,"Startup options replaces engine")) return 1;
+    if(!check(!hash.isEmpty() && digest("launch")==hash,"restart retains saved input")) return 1;
+    if(!check(wait() && digest("ready")==hash && near(state(),procedure) &&
+              modelStateSignature(*shell.engine)==expected &&
+              shell.checkpointOriginModel()==model,"restart reproduces saved state and source")) return 1;
+    auto failed=shell.replaceEngine(shell.engine->options,backing,
+                                    QDir(directory).absoluteFilePath("missing-engine.exe"),directory);
+    if(!check(failed && failed->failed && digest("failed")==hash,"failed launch keeps input")) return 1;
+    shell.restartRequested();
+    if(!check(wait() && shell.loadedModelPath==backing && modelStateSignature(*shell.engine)==expected,
+              "retry uses current saved state instead of startup source")) return 1;
+    const auto snapshot=QDir(directory).absoluteFilePath("explicit.dmp");
+    if(!check(QFile::copy(backing,snapshot) && shell.openModel(snapshot) && wait(),
+              "open explicit snapshot")) return 1;
+    shell.restartRequested();
+    if(!check(wait() && shell.loadedModelPath==snapshot && shell.checkpointOriginModel()==snapshot &&
+              modelStateSignature(*shell.engine)==expected && !QFileInfo::exists(backing),
+              "restart explicit snapshot releases private input")) return 1;
     const auto copy=QDir(directory).absoluteFilePath("history-source.fe");
     QFile::remove(copy);
     if(!check(QFile::copy(model,copy) && shell.openModel(copy) && wait() &&
-              !undo->isEnabled() && !redo->isEnabled() && !QFileInfo::exists(printed),
+              !undo->isEnabled() && !redo->isEnabled() && !QFileInfo::exists(printed) && !QFileInfo::exists(backing),
               "fresh load clears timeline and saved states")) return 1;
     check(shell.dispatch("g 1","Console") && wait() && state()==step &&
           shell.dispatch("r","Console") && wait() && state()==refined,"typed go and refine");
     answer(QMessageBox::Ok);
-    if(!check(click("modelUndo") && state()==step && redo->isEnabled(),"typed Step reconstructed")) return 1;
+    // After replacing the engine the toolbar can be relaid out. Exercise
+    // the same Undo action directly, as for Redo above.
+    const int prior=shell.historyRecords.size();
+    undo->trigger();
+    if(!check(wait() && state()==step && redo->isEnabled(),"typed Step reconstructed")) {
+        log<<"Undo enabled "<<undo->isEnabled()<<" redo "<<redo->isEnabled()<<Qt::endl;
+        for(int i=prior;i<shell.historyRecords.size();++i) {
+            const auto &record=shell.historyRecords.at(i);
+            log<<record.origin<<" "<<record.command<<" "<<record.outcome<<Qt::endl;
+        }
+        return 1;
+    }
     QFile changed(copy);
     if(!changed.open(QIODevice::Append) || changed.write("\n// external change\n")<0) return 1;
     changed.close();
-    const auto revision=engine.stateRevision;
+    const auto revision=shell.engine->stateRevision;
     all->trigger();
-    check(wait() && engine.stateRevision==revision && state()==step,"changed source refused before reload");
+    check(wait() && shell.engine->stateRevision==revision && state()==step,"changed source refused before reload");
+    shell.restartRequested();
+    check(wait() && shell.loadedModelPath==copy && shell.modelLoadBytes.endsWith("// external change\n") &&
+          state()==original && QFileInfo::exists(snapshot),"ordinary restart reads current source and keeps snapshot");
+    shell.relaunchRequested(shell.engine->options,{});
+    QElapsedTimer timeout;
+    timeout.start();
+    while(shell.engine->inputContext()!="file_name" && timeout.elapsed()<5000) QTest::qWait(30);
+    check(shell.loadedModelPath.isEmpty() && shell.engine->inputContext()=="file_name" &&
+          shell.openModel(copy) && wait() && state()==original,"empty launch accepts filename prompt");
+    QFile cube(model),hook(QDir(directory).filePath("callback.fe"));
+    if(!check(cube.open(QIODevice::ReadOnly) && hook.open(QIODevice::WriteOnly),"callback fixture")) return 1;
+    hook.write("procedure review_hook();\nparameter probe_value = 1 on_assign_call review_hook\n");
+    hook.write(cube.readAll());
+    // Compute the marker so echoing the procedure during reload cannot count as a call.
+    hook.write("\nprocedure review_hook() { print 43219874 + probe_value; }\n");
+    hook.close();
+    if(!check(shell.openModel(hook.fileName()) && wait(),"load callback model")) return 1;
+    QString output;
+    QScopedValueRollback<decltype(shell.agentPrinted)> tap(shell.agentPrinted,
+        [&](const QString &text) { output+=text; });
+    auto limit=[&] { return shell.engine->stateValues["solver"].toObject()["scale_limit"].toString().toDouble(); };
+    if(!check(shell.dispatch("print 123; scale_limit := 0.123","Console") && wait() &&
+              limit()==0.123 && !shell.modelHistory->statePath(1).isEmpty(),"compound print saved")) return 1;
+    if(!check(shell.dispatch("probe_value := 2","Console") && wait() &&
+              output.count("43219876")==1 && !shell.modelHistory->statePath(2).isEmpty(),
+              "assignment invokes callback once and saves result")) return 1;
+    const auto assigned=modelStateSignature(*shell.engine);
+    answer(QMessageBox::Ok);
+    undo->trigger();
+    if(!check(wait() && limit()==0.123 && redo->isEnabled(),"Undo retains compound limit")) return 1;
+    answer(QMessageBox::Cancel);
+    undo->trigger();
+    check(wait() && limit()==0.123,"dump consent does not authorize source reload");
+    answer(QMessageBox::Ok);
+    undo->trigger();
+    check(wait() && limit()==1,"confirmed source reload restores original limit");
+    redo->trigger();
+    check(wait() && limit()==0.123,"Redo restores compound limit");
+    answer(QMessageBox::Ok);
+    redo->trigger();
+    check(wait() && limit()==0.123 && modelStateSignature(*shell.engine)==assigned,"Redo restores parameter and limit");
+    log<<"Callback count "<<output.count("43219876")<<" loaded "<<shell.loadedModelPath
+       <<" expected "<<shell.modelHistory->statePath(2)<<Qt::endl;
+    check(output.count("43219876")==1,"Redo does not repeat callback");
+    check(!redo->isEnabled() && QFileInfo(shell.loadedModelPath)==QFileInfo(shell.modelHistory->statePath(2)),
+          "Redo reaches saved assignment");
+    if(modelStateSignature(*shell.engine)!=assigned)
+        log<<QJsonDocument(assigned).toJson()<<QJsonDocument(modelStateSignature(*shell.engine)).toJson()<<output<<Qt::endl;
+    answer(QMessageBox::Ok);
+    undo->trigger();
+    if(check(wait() && redo->isEnabled(),"return to first dump")) {
+        const auto revision=shell.engine->stateRevision;
+        check(QFile::remove(shell.modelHistory->statePath(2)),"remove route-owned dump");
+        redo->trigger();
+        check(wait() && shell.engine->stateRevision==revision,"missing dump refused before load");
+    }
+    if(!check(shell.openModel(QFileInfo("gui/fluid/templates/01-sessile-drop.fe").absoluteFilePath()) &&
+              wait(),"load sessile drop")) return 1;
+    output.clear();
+    check(shell.dispatch("fluid_report()","Console") && wait() &&
+          output.contains("wetted_area_Water_Plate_1 1.054168547"),"original wall quantity");
+    const auto before=modelStateSignature(*shell.engine);
+    check(shell.dispatch("print 123; wetted_area_Water_Plate_1.modulus := 2; recalc; fluid_report()","Console") &&
+          wait() && before==modelStateSignature(*shell.engine) && !shell.modelHistory->statePath(2).isEmpty() &&
+          output.contains("wetted_area_Water_Plate_1 2.108337094"),
+          "compound quantity edit saved despite equal comparison");
+    QFile branchScript(QDir(directory).absoluteFilePath("branch.cmd"));
+    check(shell.exportHistoryScript(branchScript.fileName()) && branchScript.open(QIODevice::ReadOnly|QIODevice::Text),
+          "export branch after private restore");
+    const auto branchText=branchScript.readAll();
+    check(branchText.contains("temporary History model") &&
+          branchText.contains("after unsupported dependency") &&
+          !branchText.contains("\nprint 123; wetted_area"),"branch never executes against the preceding surface");
+    QFile transcript(QDir(directory).absoluteFilePath("history-log.txt"));
+    if(!check(shell.dispatch("logfile \""+transcript.fileName()+"\"","Console") && wait(true) &&
+              shell.modelHistory->settling(),"active log defers dump")) return 1;
+    check(shell.dispatch("list bodies; scale_limit := 0.25","Console") && wait(true) &&
+          limit()==0.25 && shell.modelHistory->settling(),"compound list folded into deferred state");
+    check(shell.dispatch("logfile off","Console") && wait() && !shell.modelHistory->statePath(3).isEmpty() &&
+          transcript.open(QIODevice::ReadOnly) && !transcript.readAll().contains("dump "),
+          "saved after logging ends without private dump in transcript");
     return passed?0:1;
 }

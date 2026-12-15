@@ -8,6 +8,7 @@
 #include "shell.h"
 
 #include <QDir>
+#include <QCryptographicHash>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -117,7 +118,7 @@ bool ProgramRunner::dispatchRun(QString *why)
     if(!runDirectory) runDirectory=std::make_unique<QTemporaryDir>();
     if(!runDirectory->isValid()) { if(why) *why="could not create a private directory"; return false; }
     runEmission=editor.emission();
-    runPath=QDir(runDirectory->path()).filePath("program.cmd");
+    runPath=QDir(runDirectory->path()).filePath(QString("program-%1.cmd").arg(runs.size()+1));
     if(!writeBytes(runPath,runEmission.source,why)) return false;
     mapped.erase(std::remove_if(mapped.begin(),mapped.end(),[](const MappedDiagnostic &m) {
         return m.origin=="run"; }),mapped.end());
@@ -129,6 +130,11 @@ bool ProgramRunner::dispatchRun(QString *why)
     }
     runs.append({shell->lastAppliedRow,runEmission.source,QString(),pendingRunCheckpoint,
                  shell->engine->stateGeneration});
+    auto &row=shell->historyRecords[runs.last().record];
+    row.dependency=CommandHistory::Dependency::Program;
+    row.dependencyPath=runPath;
+    row.source=runs.last().bytes;
+    row.sha256=QCryptographicHash::hash(row.source,QCryptographicHash::Sha256).toHex();
     pendingRunCheckpoint.clear();
     status="Running the whole program in the simulation: read \""+runPath+"\".";
     return true;

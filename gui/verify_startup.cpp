@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "shell.h"
 #include "startup.h"
+#include "verify_historyoutput.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -218,7 +219,9 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
             if(engine().finished) break;
             if(engine().inputContext().isEmpty()) { settleDisplay(); ready(); }
             if(engine().finished) break;
-            if(!shell.dispatch(input,"21ad startup gate")) {
+            const auto target=shell.currentPrompt();
+            if(!(target.context.isEmpty()?shell.dispatch(input,"21ad startup gate"):
+                 shell.dispatchAnswer(input,"21ad startup gate",target))) {
                 check(false,name+": dispatch "+input); break;
             }
             sent<<input;
@@ -253,6 +256,7 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
         const auto tag=QString("case%1").arg(caseNumber,2,10,QChar('0'));
         save(tag+"-gui.out",gui.out); save(tag+"-gui.err",gui.err);
         save(tag+"-cli.out",plain.out); save(tag+"-cli.err",plain.err);
+        gui.out=withoutHistoryDumps(shell,gui.out);
         save(tag+"-input.txt",("options: "+options.join(' ')+"\n"+sent.join('\n')+"\n").toUtf8());
         const auto go=lines(gui.out,maskAddresses);
         auto co=lines(plain.out,maskAddresses);
@@ -422,15 +426,12 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
         wait([&] { return engine().ready && !engine().busy(); });
     }
     ready(); QTest::qWait(300);
-    // The workspace commits its recorded camera as view_matrix assignments,
-    // which -e echoes; those are the only lines the restored session adds.
-    QStringList again,cameraLines;
-    for(const auto &line : lines(engine().stdoutBytes))
-        (line.startsWith("view_matrix[")?cameraLines:again)<<line;
+    // The workspace restores its recorded camera in the viewport only, so -e
+    // echoes no view_matrix assignment and the transcript is the first one.
+    const auto again=lines(withoutHistoryDumps(shell,engine().stdoutBytes));
     save("workspace-reopened.out",engine().stdoutBytes);
     check(again==lines(first.out),"the same restart and script give the same transcript ("+
-          QString::number(again.size())+" lines; "+QString::number(cameraLines.size())+
-          " echoed camera assignments from the workspace restore set aside)");
+          QString::number(again.size())+" lines, no camera assignments echoed)");
     check(lines(engine().stderrBytes)==lines(first.err),"and the same standard error");
 
     // Restart engine after -x ended it keeps the profile.

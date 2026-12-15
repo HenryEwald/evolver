@@ -125,7 +125,8 @@ void Shell::pumpExit()
     if(context.isEmpty() || context=="file_name") {
         // At the main prompt `quit` releases the model; at the file-name
         // prompt src/tmain.c reads the same word and exits with code 0.
-        if(quit && dispatch(quit->commandTemplate,"Exit")) exitDispatched=true;
+        if(quit && (context.isEmpty()?dispatch(quit->commandTemplate,"Exit"):
+            dispatchAnswer(quit->commandTemplate,"Exit",currentPrompt()))) exitDispatched=true;
         return;
     }
     // Any other prompt (graphics, continuation, a value) cannot take `quit`

@@ -51,6 +51,11 @@ UNIT_SUITE(runstate)
     RunState script; script.engine=true; script.script=true;
     u.check(!runAvailability(RunAction::Apply,script).enabled,"a .cmd is not applied");
     u.check(runAvailability(RunAction::RunScript,script).label=="Run script","a saved .cmd runs as a script");
+    u.check(runAvailability(RunAction::RunProcedure,script,"probe").needsApply,
+            "after an unsuccessful script read a procedure requires another read");
+    script.inSync=true;
+    u.check(!runAvailability(RunAction::RunProcedure,script,"probe").needsApply,
+            "a synchronized script can call its procedure directly");
     RunState fe; fe.engine=true;
     u.check(!runAvailability(RunAction::RunScript,fe).enabled,"a .fe is not run as a script");
     RunState untitled; untitled.engine=true; untitled.untitled=true;

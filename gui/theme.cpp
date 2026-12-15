@@ -348,7 +348,7 @@ void Theme::apply(QApplication &app)
         "QToolButton:checked { background: %3; }"
         "QTabBar::tab { padding: 4px 6px; }"
         "QTabBar::tab:selected { background: %2; }"
-        "QStatusBar QLabel[statusChip=\"true\"], QWidget#cameraCommitChip { background: %2; border-radius: 4px; padding: 3px; }")
+        "QStatusBar QLabel[statusChip=\"true\"] { background: %2; border-radius: 4px; padding: 3px; }")
         .arg(t.text.name(), t.raised.name(), t.border.name())+
         QString("QWidget[ribbonGroup=\"true\"] { border-right: 1px solid %3; }"
         "QTabBar#designRibbonTabs::tab { color: %4; background: transparent; border-bottom: 2px solid transparent; }"

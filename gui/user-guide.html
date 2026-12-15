@@ -88,6 +88,14 @@ successful commands, their prompt answers and camera changes. It comments
 out private runs, automatic display setup, temporary state saves, previous
 engine sessions and incomplete or unsuccessful commands. Without a known
 starting model the entire file is comments.</p>
+<p>Generated programs use separate files beside the script. Keep them at the
+paths in the script and check their SHA256 values. Use the recorded working
+directory and search path. A temporary History restore, redirected Results
+output or a possible nested program read ends replay. The rest stays in comments.
+If <strong>Run again</strong> reports a missing or changed program, save a
+workspace. Decode <code>program_base64</code> in the matching History entry
+and check <code>sha256</code> to recover the original command file. Reopening
+a workspace leaves these entries in the audit.</p>
 <p>A failed or stopped command can change the surface before it ends.
 The engine does not undo those changes. Replaying the successful commands
 alone may give a different result.</p>
@@ -104,16 +112,26 @@ or <strong>Redo</strong> to move forward. A check marks the current state.
 Your viewing angle, pan and zoom stay in place. The model and panels update
 together when the restore finishes.
 Making a new edit replaces later states. Opening a model starts a new timeline.</p>
+<p>Restart engine and Startup options reload the last file the engine loaded.
+After a History restore, this may be a temporary saved state. Restart discards
+later steps. If the temporary file has changed or disappeared, restart stops
+before closing the running engine. To keep the current surface or save a
+workspace from a temporary state, choose <strong>Save snapshot</strong> and
+open the saved snapshot.</p>
 <p>In the History drawer, right-click an eligible command and choose
 <strong>Restore this state</strong> to return to its result. Double-click
 still runs the command again on the current model.</p>
 <p>History reloads the original file and repeats supported steps, including
 Step, Run and Refine. Keep that file and its dependencies unchanged.
-Startup code runs again, and external effects such as file writes remain.
-Some steps, such as a procedure like <code>fluid_solve</code>, cannot be
-repeated. For these, History saves a temporary copy of the result and
+History asks before first loading each saved copy and separately before
+reloading the original file. Reloading the original runs startup code again.
+External effects such as file writes remain. A simple report like
+<code>print 123</code> adds no step. For compound commands, named parameter
+assignments and procedures like <code>fluid_solve</code>, History saves a
+temporary copy of the result and
 loads it instead. The copy restores the surface and settings to about 15
-digits. Solver history and the random stream are not saved. Saved copies
+digits. If History warns that stored quantities may be stale, run
+<code>recalc</code> before using them. Solver history and the random stream are not saved. Saved copies
 are deleted when you open another model or close the window. If History
 cannot save a copy, returning to a listed state discards all later changes. If the engine cannot reproduce a step,
 check the live result before continuing. Editor and Design keep their own Undo.</p>
@@ -362,7 +380,9 @@ quantities the loaded model defines.</li>
 saves the file and reads it in the session (<code>read "file.cmd"</code>); <kbd>Ctrl+Enter</kbd> runs the selection or
 the current line; the &#9654; mark beside a procedure, or
 <kbd>Ctrl+F5</kbd>, runs that procedure. Output appears in the console; an
-engine error is listed in Problems on the line that failed.</li>
+engine error is listed in Problems on the line that failed. If a procedure
+needs a file loaded first, the Editor waits for that load to succeed. Changing
+the text or replacing the session during the load cancels the procedure call.</li>
 <li><kbd>F9</kbd> sets an engine breakpoint on a procedure line. At the
 Debug prompt use Continue, Step or Abort.</li>
 </ol>
@@ -472,8 +492,15 @@ marked <i>(missing)</i>; choosing it removes it from the list.</li>
 <li><b>History panel.</b> Each command shows Running until it finishes.
 Completed rows keep their elapsed time and outcome, including Succeeded,
 Failed and Cancelled. The elapsed time includes time spent at prompts.
-Hover over a row to see its completion boundary. Double-click a row to send
-its command again, or right-click for <b>Run again</b> and <b>Copy command</b>.
+Hover over a row to see its completion boundary. When the engine is ready,
+double-click a standalone command or right-click and choose <b>Run again</b>.
+You can retry a failed or cancelled command. If the connection fails during
+a command, History marks it <b>Interrupted</b>. Check the model before retrying.
+While the engine asks a question,
+type your answer in the Console. If the prompt expires, the Console reports
+the refused answer and History adds no row. History cannot answer a prompt
+or run a startup path, stored answer, private operation or internal checkpoint
+on its own. To copy text, right-click and choose <b>Copy command</b>.
 Select several rows to copy them all. New rows scroll the list only while you
 are at its end.</li>
 <li><b>help</b> prints the engine's overview. <b>help</b> <i>topic</i>

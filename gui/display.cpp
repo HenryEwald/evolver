@@ -471,16 +471,11 @@ void Shell::renderDisplay()
     // An empty model's collapsed view_matrix is drawn through the identity,
     // as Viewport::setSnapshot does.
     if(valid && current.degenerate()) current.setIdentity(current.dimension);
-    if(valid) {
-        viewport->published=current;
-        viewport->committed=current;
-        // D-211: published engine state must not replace the Design camera.
-        if(viewport->cameraMode==CameraMode::Engine&&!viewport->previewing) {
-            const bool changed=viewport->camera.dimension!=current.dimension || viewport->camera.view!=current.view;
-            viewport->camera=current;
-            if(changed) viewport->update();
-        }
-    }
+    // D-211: published engine state must not replace the Design camera, and
+    // in Explore it replaces the viewer's camera only when the engine's own
+    // view moved.
+    if(valid && viewport->cameraMode==CameraMode::Engine && viewport->adoptEngineCamera(current))
+        viewport->update();
     for(const auto &id : QStringList{"display.open","display.show","display.show_expr",
                                     "display.show_default","display.show_expr_default",
                                     "display.text_add","display.text_delete","display.colorfile",

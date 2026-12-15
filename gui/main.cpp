@@ -406,6 +406,9 @@ int main(int argc, char **argv)
             if (shell.chat) shell.chat->transcriptFolder = evidence.filePath("app-data/chat");
             shell.setProperty("criticalFillDirectory", evidence.filePath("app-data/critical-fill"));
             shell.setProperty("regimeMapDirectory", evidence.filePath("app-data/regime-map"));
+            // FIX-073: History's saved states and its abandoned-session sweep
+            // stay in the route's folder, never the user's temp store.
+            shell.setProperty("historyStoreRoot", evidence.filePath("app-data/history"));
         }
     }
     if (!testProfile.isEmpty()) {
@@ -417,6 +420,7 @@ int main(int argc, char **argv)
         shell.setProperty("verifyHangCapture",!verifyHangCaptureDir.isEmpty());
         shell.setProperty("automationDiscoveryDirectory",profile.filePath("local/SurfaceEvolver/agents"));
         shell.checkpointRoot=profile.filePath("checkpoints");
+        shell.setProperty("historyStoreRoot",profile.filePath("history-states"));
         if (shell.chat) shell.chat->transcriptFolder=profile.filePath("workspace/chat");
         if (testWindowGeometry) shell.move(-4000,-4000);
         if (testUnattended && testWindowGeometry) shell.setWindowOpacity(0.99);
@@ -762,7 +766,7 @@ int main(int argc, char **argv)
             if (!testProfile.isEmpty() && !next.contains("--sandbox")) next.append("--sandbox");
             shell.replaceEngine(next,wanted,enginePath,directory);
         };
-        shell.restartRequested=[&,model,directory,enginePath=executable]() mutable {
+        shell.restartRequested=[&,directory,enginePath=executable]() mutable {
             if(!QFileInfo(enginePath).isFile()) {
                 const auto selected=QFileDialog::getOpenFileName(&shell,"Choose Evolver engine",
                     directory,"Evolver engine (*.exe);;All files (*)");
@@ -771,7 +775,7 @@ int main(int argc, char **argv)
             }
             // 21ad: a restart keeps the launch profile the engine ran with, so
             // an engine that -x ended comes back with -x.
-            shell.replaceEngine(shell.engine->options,model,enginePath,directory);
+            shell.replaceEngine(shell.engine->options,shell.loadedModelPath,enginePath,directory);
         };
         engine->launch(executable,model,directory);
         if (!verifyTestModeDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {

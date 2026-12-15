@@ -58,9 +58,15 @@ void Shell::buildEditorWorkspace()
         s.haveState=engine->haveState;
         s.modelPresent=engine->haveState && engine->stateValues.value("model_present").toBool(true) && !fileName;
         s.canRun=s.engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty() && s.modelPresent;
-        s.engineId=quint64(quintptr(engine));
+        s.engineId=engineSession;
         s.generation=engine->stateGeneration; s.revision=engine->stateRevision;
         s.loadedPath=loadedModelPath;
+        s.loadRow=modelLoadRecord;
+        if(modelLoadRecord>=0 && modelLoadRecord<historyRecords.size()) {
+            const auto &load=historyRecords.at(modelLoadRecord);
+            s.loadOutcome=load.outcome;
+            s.loadGeneration=load.endGeneration;
+        }
         s.loadedSha=modelLoadSha;                                       // D-244 stage 5
         s.breakpoints=engine->stateValues.value("breakpoints").toArray();   // Task 28
         s.prompt=engine->promptFor();
@@ -76,6 +82,12 @@ void Shell::buildEditorWorkspace()
     // D-244 stage 5: the combined destination, through the same Apply.
     editorWorkspace->applyAndOpen=[this](QString *why) { return applyAndOpenEvolve("Editor",why); };
     editorWorkspace->runCommand=[this](const QString &text) { return dispatch(text,"editor"); };
+    editorWorkspace->trackedCommand=[this](const QString &text,Ide::EditorWorkspace::CommandDone done) {
+        return dispatch(text,"editor",nullptr,[this,done](Receipt receipt,const CommandHistory::Record &row) {
+            done(currentEngineSession(receipt.session) && row.outcome=="ok" &&
+                 row.endGeneration==engine->stateGeneration && row.revision==QString::number(engine->stateRevision));
+        });
+    };
     editorWorkspace->stopRun=[this] { requestStop(); };
     // Task 28: the Debug prompt replies are the registry's debug.* actions.
     editorWorkspace->runActionId=[this](const QString &id) { return runAction(id,{},"editor"); };
@@ -86,8 +98,8 @@ void Shell::buildEditorWorkspace()
         return status.usable()?QString():status.explanation;
     };
     // Task 29 (legend 13): a second, read-only view of the session's
-    // snapshots. It has no submitCommand, so its camera never reaches the
-    // engine; a click selects through the ordinary selection route and moves
+    // snapshots. Its camera never reaches the engine (no shell dispatch reads
+    // it for a sync); a click selects through the ordinary selection route and moves
     // the caret to the element's row through the binding.
     editorPreview=new Viewport;
     editorPreview->setObjectName("idePreviewView");

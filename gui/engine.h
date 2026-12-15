@@ -177,7 +177,7 @@ private:
     QElapsedTimer cancelTimer;
     QStringDecoder outDecoder{QStringDecoder::Utf8},errDecoder{QStringDecoder::Utf8};
     void *job=nullptr;
-    void send(const QString &type,QJsonObject payload,QJsonObject fields={});
+    bool send(const QString &type,QJsonObject payload,QJsonObject fields={});
     static int receive(void *,unsigned,const unsigned char *,size_t);
     bool event(const cJSON *);
     bool geometryChunk(const unsigned char *,size_t);

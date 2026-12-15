@@ -286,7 +286,8 @@ void Shell::submitConsoleLine()
     }
     // A line the check flags is still sent: the engine is the authority and
     // reports its own error, which the transcript then shows in red.
-    if(dispatch(text,main?QString("Console"):"Reply ("+engine->inputContext()+")")) {
+    const auto target=currentPrompt();
+    if(main?dispatch(text,"Console"):dispatchAnswer(text,"Reply ("+target.context+")",target)) {
         if(main) accepted(); else input->clear();
     }
 }

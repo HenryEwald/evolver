@@ -126,23 +126,31 @@ public:
     const Snapshot &snapshot() const { return activeScene(); }
 
     // The camera being drawn, the last one the engine published, and the last
-    // one this client sent. The three differ because assigning view_matrix[][]
-    // writes through the engine's global array and triggers no redisplay, so a
-    // committed camera is confirmed by the next snapshot the engine publishes
-    // for any reason, not by one the commit itself causes.
+    // one this client synced to the engine. Navigation is the viewer's own: it
+    // never sends a command or changes engine state. The engine's view_matrix
+    // is brought up to date only in front of a command that reads it
+    // (cameraSync), and a published camera replaces the drawn one only when
+    // the engine's own view moved.
     Camera camera, published, committed;
-    bool previewing = false;        // a local camera not yet committed
-    int commits = 0;                // committed camera changes, for evidence
+    bool deferredEngineView=false; // engine camera moved during an unsettled preview
+    bool previewing = false;        // a gesture in progress, not yet settled
+    int commits = 0;                // settled camera changes, for evidence
 
     // Frame the whole snapshot, by the engine's own resize() rule.
     bool fit();
     // Design only: frame within the rectangle left clear by local overlays.
     bool fit(const QMargins &insets);
-    // Commit the local camera to the engine as view_matrix assignments.
-    // Returns false when there is nothing to commit or the boundary refused.
+    // Settle the drawn camera at the end of a gesture. Nothing is sent to the
+    // engine. Returns false when the camera did not change.
     bool commitCamera();
-    // Set by the shell: submits an engine command, false if not at a boundary.
-    std::function<bool(const QString &)> submitCommand;
+    // Adopt a camera the engine published. The drawn camera follows only when
+    // the engine's view moved (or `force`, for a new model). Returns true when
+    // the drawn camera changed.
+    bool adoptEngineCamera(const Camera &arrived, bool force = false);
+    // The view_matrix assignments that give the engine the drawn camera, or
+    // empty when it already holds it. The shell sends them, unechoed, in front
+    // of a command that reads the engine's view.
+    QString cameraSync() const;
     // Set by the shell: called whenever the drawn camera changes.
     std::function<void()> cameraChanged;
     std::function<void(const QString &)> navigationStatus;
@@ -302,6 +310,7 @@ private:
     Fluid::DesignScene designGeometry,ghostGeometry;
     Fluid::DesignSection designSection;
     Camera engineCamera, localCamera;
+    Camera settled;   // the camera the last commitCamera settled, for its change test
     ViewPresentation enginePresentation, localPresentation;
     int designDragAxis=-1;
     Fluid::Vec3 designDragAnchor;

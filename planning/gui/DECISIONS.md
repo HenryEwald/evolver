@@ -6315,6 +6315,24 @@ History removes the folder on reset and on exit. Folders older than two
 days are removed at startup. If a dump fails, the D-268 one-way boundary
 applies. No engine or protocol changes.
 
+Clarified 2026-12-13 (review card H1, FIX-073). The two-day startup removal
+is replaced. Each window's folder holds an owner marker and a live lock
+beside it. At its first saved state a window collects only folders whose
+lock it can claim, whose marker names the folder, whose files are older than
+two days and which hold nothing History wrote. Unmarked, linked and foreign
+folders stay and are logged. Test profiles and verification routes use their
+own root. The 512 MB budget counts bytes still on disk: a file that cannot be
+deleted keeps counting and stays usable, the newest state is kept even when
+it alone exceeds the budget, and the window reports storage pressure once per
+timeline.
+
+Clarified 2026-12-13 (H2, FIX-074). Timeline reset can release only unused
+dumps. The active load and Undo base retain their files within the same
+window's locked store and budget. Restart verifies the saved hash before
+detach and keeps the input available for retry. Checkpoints retain source
+provenance. A private load cannot become a Recent model or a workspace
+reload path. Save and reopen an explicit snapshot for a durable workspace.
+
 ## D-270 - Dimensionless Bond scaling and curved-wall gap energy (2026-12-12)
 
 A desktop test pass built a Cylindrical tank with a 30 degree water fill in a
@@ -6436,3 +6454,38 @@ each restore. FIX-029's cursor check counts synthesized mouse input with a
 low-level hook instead of comparing desktop cursor samples.
 `release-receipt.ps1` freezes the identity of a candidate run. See
 [R checks](validation/architecture-r/checks.txt).
+
+## D-276 - Viewport camera navigation stays in the GUI (2026-12-13)
+
+Supersedes the camera routing of D-029 and D-031. Moving the Explore
+camera (drag, wheel, view cube, keys, Fit, saved views, workspace and
+Model History restore) no longer sends `view_matrix` assignments. The
+engine state does not change, nothing reaches the console, History, `-e`
+echo or the reproduction script, and the "Camera not committed" chip and
+its Commit button are removed. `Viewport::commitCamera` only settles the
+drawn camera.
+
+A published engine camera replaces the drawn one only when the engine's
+own view moved (a typed view command, `show_trans`, the graphics prompt)
+or a new model loads. `Shell::dispatchInput` prepends the drawn camera,
+unechoed and unrecorded, to a command that reads the engine view
+(`show_trans`, `postscript`, `ooglfile`, `binary_off_file`, `view_matrix`,
+`dump`, `P`). Exports and engine-relative rotations therefore still start
+from the picture on screen. A workspace records the viewport camera.
+
+## D-277 - History script dependencies and workspace recovery (2026-12-14)
+
+D-271 groups retain the original input in the audit. Identify temporary
+dependencies at the operation that created them. Commands typed by the user
+stay opaque. A generated program run keeps its bytes and SHA256 and gets a
+distinct session file. Run again checks that file against the capture.
+Workspace History stores the original program as program_base64 with sha256
+for recovery. Opening a workspace never submits its History.
+
+Choosing the script path also chooses the directory for uniquely named
+program companions. Write those first and publish the script last. Record
+absolute paths, checksums, working directory and search path. Replacing a
+script leaves previous companions intact. A private restore cannot promise
+the same callback or load semantics. Redirected Results own a temporary
+output and nested reads may depend on the command file directory. Stop
+executable replay at those boundaries and comment the entire suffix.

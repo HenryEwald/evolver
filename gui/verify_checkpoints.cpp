@@ -156,7 +156,7 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     check(!shell.beginCheckpoint("at a prompt",false,&promptProblem),
           "a checkpoint is refused while the engine is waiting for a prompt answer");
     check(promptProblem.contains("prompt"),"the refusal names the prompt: "+promptProblem);
-    check(shell.dispatch("0","Checkpoints gate (menu cancel)") && ready(),
+    check(shell.dispatchAnswer("0","Checkpoints gate (menu cancel)",shell.currentPrompt()) && ready(),
           "the console answers the engine's menu and the session returns to ready");
     const int afterPrompt=QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size();
     check(afterPrompt==0,"the refused checkpoint wrote nothing into the store");

@@ -220,17 +220,12 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
               shell.transcript->textCursor().selectedText()+"\")");
     }
     {
-        const auto camera=shell.viewport->camera.commands();
         const auto records=shell.historyRecords.size();
-        const auto before=transcript().count("view_matrix");
-        check(!camera.isEmpty() && shell.dispatch(camera,"Camera") && settled(),"a camera commit is sent");
-        check(transcript().count("view_matrix")==before,
-              "a camera commit adds nothing to the console");
-        check(shell.historyRecords.size()==records+1 && shell.historyRecords.last().command==camera,
-              "the script record keeps the exact camera command");
-        auto *list=shell.historyList;
-        check(list && list->count()>0 && list->item(list->count()-1)->isHidden(),
-              "the camera commit is not listed in History");
+        const auto before=transcript();
+        shell.viewport->orbit(30,10);
+        check(shell.viewport->commitCamera() && settled(),"camera navigation settles");
+        check(transcript()==before,"camera navigation adds nothing to the console");
+        check(shell.historyRecords.size()==records,"camera navigation sends no command");
     }
 
     {
@@ -276,7 +271,14 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
         hbar->setValue(hbar->maximum());
         type("print 525250+1"); enter();
         check(settled() && hbar->value()==hbar->maximum(),"a new History row is followed at the end");
-        const int row=list->count()-1;
+        int row=list->count()-1;
+        while(row>0 && list->item(row)->data(Qt::UserRole).toString()!="print 525250+1") --row;
+        check(list->item(row)->data(Qt::UserRole).toString()=="print 525250+1","located the Console command");
+        if(shell.historyRecords.last().kind==CommandHistory::Kind::SavedState) {
+            const auto before=shell.historyRecords.size();
+            emit list->itemDoubleClicked(list->item(list->count()-1));
+            check(shell.historyRecords.size()==before,"an internal checkpoint cannot be repeated");
+        }
         list->clearSelection(); list->item(row)->setSelected(true);
         const auto command=list->item(row)->data(Qt::UserRole).toString();
         emit list->customContextMenuRequested(list->visualItemRect(list->item(row)).center());
@@ -290,8 +292,8 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
         const auto records=shell.historyRecords.size();
         if(again) again->trigger();
         if(menu) menu->close();
-        check(settled() && shell.historyRecords.size()==records+1 &&
-              shell.historyRecords.last().command==command && shell.historyRecords.last().origin=="History",
+        check(settled() && shell.lastAppliedRow==records &&
+              shell.historyRecords.value(records).command==command && shell.historyRecords.value(records).origin=="History",
               "Run again sends the same command from History");
         shell.consoleDock->raise();
     }

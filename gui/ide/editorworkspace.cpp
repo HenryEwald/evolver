@@ -917,8 +917,8 @@ void EditorWorkspace::refreshStatus()
     {
         const SessionView s=sessionNow();
         QString session=QStringLiteral("Session: not applied");
-        if(d.applyPending) session=QStringLiteral("Session: applying");
-        else if(d.scriptPending) session=QStringLiteral("Session: reading script");
+        if(d.pending.applying()) session=QStringLiteral("Session: applying");
+        else if(d.pending.read) session=QStringLiteral("Session: reading script");
         else if(!d.state.appliedSha256.isEmpty()) {
             session=QString("%1 %2, rev %3").arg(name,d.editor->styler()->isScript()?"read":"applied").arg(s.revision);
             if(!inSync(index)) session+=QString::fromUtf8(" · text differs");
@@ -2506,11 +2506,11 @@ QVector<int> EditorWorkspace::runLines(int index) const
     return out;
 }
 
-bool EditorWorkspace::applyDocument(int index,QString *why,QByteArray *submittedSha)
+bool EditorWorkspace::applyDocument(int index,QString *why,QByteArray *submittedSha,QString next)
 {
     if(index<0 || index>=docs.size()) return false;
     auto &d=docs[index];
-    auto refuse=[&](const QString &text) { d.thenRun.clear(); if(why) *why=text; if(statusMessage) statusMessage("Apply: "+text); return false; };
+    auto refuse=[&](const QString &text) { if(why) *why=text; if(statusMessage) statusMessage("Apply: "+text); return false; };
     const RunAvailability a=availability(index,RunAction::Apply);
     if(!a.enabled) return refuse(a.reason);
     const QString name=QFileInfo(d.state.path).fileName();
@@ -2522,21 +2522,24 @@ bool EditorWorkspace::applyDocument(int index,QString *why,QByteArray *submitted
     QFile file(d.state.path);
     if(!file.open(QIODevice::ReadOnly)) return refuse(file.errorString());
     const SessionView s=sessionNow();
-    d.applySha=DocumentState::sha256(file.readAll());
-    d.applyBefore=s.generation; d.applyEngine=s.engineId;
+    const auto sha=DocumentState::sha256(file.readAll());
+    const auto path=d.state.path;
+    const auto revision=d.state.revision;
     QString problem;
-    if(!applyPath || !applyPath(d.state.path,&problem)) return refuse(problem.isEmpty()?QStringLiteral("not sent"):problem);
-    if(submittedSha) *submittedSha=d.applySha;
-    d.applyPending=true; d.scriptPending=false;
+    if(!applyPath || !applyPath(path,&problem)) return refuse(problem.isEmpty()?QStringLiteral("not sent"):problem);
+    const auto accepted=sessionNow();
+    if(submittedSha) *submittedSha=sha;
+    d.state.appliedSha256.clear();
+    d.pending={0,accepted.engineId,s.generation,revision,accepted.loadRow,sha,path,next};
     refreshStatus();
     return true;
 }
 
-bool EditorWorkspace::runScript(int index,QString *why)
+bool EditorWorkspace::runScript(int index,QString *why,QString next)
 {
     if(index<0 || index>=docs.size()) return false;
     auto &d=docs[index];
-    auto refuse=[&](const QString &text) { d.thenRun.clear(); if(why) *why=text; if(statusMessage) statusMessage("Run script: "+text); return false; };
+    auto refuse=[&](const QString &text) { if(why) *why=text; if(statusMessage) statusMessage("Run script: "+text); return false; };
     const RunAvailability a=availability(index,RunAction::RunScript);
     if(!a.enabled) return refuse(a.reason);
     if(a.needsSave) {
@@ -2550,9 +2553,23 @@ bool EditorWorkspace::runScript(int index,QString *why)
     const SessionView before=sessionNow();
     // The engine's own read command, with the path in forward slashes.
     const QString command=QString("read \"%1\"").arg(QDir::fromNativeSeparators(QFileInfo(d.state.path).absoluteFilePath()));
-    if(!runCommand || !runCommand(command)) return refuse("the engine did not take the command");
-    d.applySha=sha; d.applyBefore=before.generation; d.applyEngine=before.engineId;
-    d.scriptPending=true; d.applyPending=false;
+    const quint64 token=++nextRead;
+    const auto path=d.state.path;
+    const auto revision=d.state.revision;
+    // Only this read's deferred terminal callback can release its successor.
+    auto done=[this,token,editor=QPointer<FeEditor>(d.editor)](bool ok) {
+        const int i=editor?indexOfEditor(editor):-1;
+        if(i<0 || docs[i].pending.read!=token) return;
+        if(ok) finishPending(i,sessionNow(),token);
+        else {
+            docs[i].pending={};
+            refreshStatus();
+            if(statusMessage) statusMessage("Script read did not complete; see the Console");
+        }
+    };
+    if(!trackedCommand || !trackedCommand(command,done)) return refuse("the engine did not take the command");
+    d.pending={token,before.engineId,before.generation,revision,-1,sha,path,next};
+    d.state.appliedSha256.clear();
     refreshStatus();
     return true;
 }
@@ -2568,8 +2585,8 @@ bool EditorWorkspace::runProcedure(int index,const QString &name,QString *why)
         if(why) *why="the engine did not take the command";
         return false;
     }
-    d.thenRun=name;
-    return d.editor->styler()->isScript()?runScript(index,why):applyDocument(index,why);
+    if(d.editor->styler()->isScript()) return runScript(index,why,name);
+    return applyDocument(index,why,nullptr,name);
 }
 
 bool EditorWorkspace::runSelection(int index,QString *why)
@@ -2589,25 +2606,35 @@ bool EditorWorkspace::runSelection(int index,QString *why)
     return true;
 }
 
-// An Apply is done when the session publishes a new generation (or a new
-// engine) at a boundary; a script read is done when its command ends.
-void EditorWorkspace::finishPending(int index,const SessionView &s)
+// A fresh launch has no History row. Its new session owns the startup load.
+void EditorWorkspace::finishPending(int index,const SessionView &s,quint64 read)
 {
     auto &d=docs[index];
-    if(!d.applyPending && !d.scriptPending) return;
-    if(s.busy || !s.haveState) return;
-    const bool moved=s.engineId!=d.applyEngine || s.generation!=d.applyBefore;
-    if(d.applyPending && !moved) return;
-    const bool same=QFileInfo(s.loadedPath).absoluteFilePath().compare(QFileInfo(d.state.path).absoluteFilePath(),Qt::CaseInsensitive)==0;
-    const bool loaded=d.scriptPending || (s.modelPresent && same);
-    const QString name=QFileInfo(d.state.path).fileName();
+    const auto &p=d.pending;
+    if(!p.session || p.read!=read) return;
+    const bool current=s.engine && s.engineId==p.session && d.state.path==p.path &&
+        d.state.revision==p.revision && (read || s.loadRow==p.loadRow);
+    if(current && !read && (s.busy || (p.loadRow>=0 && (s.loadOutcome=="sent" || s.loadOutcome=="running")))) return;
+    const auto work=p;
+    d.pending={};
+    const bool expected=read?s.generation==work.generation:
+        (s.loadedSha==work.sha && QFileInfo(s.loadedPath)==QFileInfo(work.path) &&
+         (work.loadRow<0 || (s.loadOutcome=="ok" && s.generation==s.loadGeneration &&
+                             s.generation!=work.generation)));
+    QFile disk(work.path);
+    const bool loaded=current && expected && s.haveState && s.modelPresent && s.canRun &&
+        textSha(index)==work.sha && disk.open(QIODevice::ReadOnly) &&
+        DocumentState::sha256(disk.readAll())==work.sha;
     if(loaded) {
-        d.state.appliedSha256=d.applySha; d.state.appliedGeneration=s.generation; d.appliedEngine=s.engineId;
-        if(statusMessage) statusMessage(d.scriptPending?name+" was read into the session":name+" applied");
-    } else if(statusMessage) statusMessage("Apply of "+name+" did not load; see the Console");
-    d.applyPending=d.scriptPending=false;
-    const QString next=d.thenRun; d.thenRun.clear();
-    if(loaded && !next.isEmpty() && s.canRun && runCommand) runCommand(next);
+        d.state.appliedSha256=work.sha;
+        d.state.appliedGeneration=s.generation;
+        d.appliedEngine=s.engineId;
+    }
+    const QString name=QFileInfo(work.path).fileName();
+    if(statusMessage) statusMessage(loaded?name+(read?" was read into the session":" applied"):
+        name+" was not synchronized; see the Console");
+    if(loaded && !work.next.isEmpty() && inSync(index) && runCommand) runCommand(work.next);
+    refreshStatus();
 }
 
 void EditorWorkspace::setHandoff(bool pending,const QString &message)
@@ -2695,7 +2722,7 @@ void EditorWorkspace::refreshLiveRelation()
 void EditorWorkspace::sessionChanged()
 {
     REFRESH_PROBE("EditorWorkspace::sessionChanged");
-    // Transitions: a pending Apply or script read finishes, and a queued
+    // Transitions: a pending Apply finishes, and a queued
     // command goes out, whether or not the Editor is shown.
     const SessionView s=sessionNow();
     for(int i=0;i<docs.size();++i) finishPending(i,s);
@@ -2711,7 +2738,7 @@ QString EditorWorkspace::sessionInputs(const SessionView &s) const
     key+="|"+s.loadedPath+"|"+QString::fromLatin1(s.loadedSha.toHex())+"|"+s.prompt;
     key+=QString("|%1|%2|%3|%4").arg(docs.size()).arg(currentIndex()).arg(handoffPending).arg(handoffNote);
     for(const auto &d:docs)
-        key+=QString("|%1%2:%3:%4").arg(d.applyPending).arg(d.scriptPending).arg(d.state.revision)
+        key+=QString("|%1%2:%3:%4").arg(d.pending.applying()).arg(d.pending.read).arg(d.state.revision)
             .arg(QString::fromLatin1(d.state.appliedSha256.left(8).toHex()));
     return key;
 }
@@ -2806,7 +2833,7 @@ void EditorWorkspace::openRunMenu(int index,int line)
     if(!now.needsApply && !editor->styler()->isScript()) {
         const RunAvailability apply=availability(index,RunAction::Apply);
         QAction *both=menu.addAction(QString::fromUtf8("▷  Apply file, then run ")+name,this,[this,index,name] {
-            docs[index].thenRun=name; applyDocument(index); });
+            applyDocument(index,nullptr,nullptr,name); });
         both->setEnabled(apply.enabled);
         if(!apply.enabled) both->setToolTip(apply.reason);
     }
@@ -2887,6 +2914,12 @@ bool EditorWorkspace::toggleBreakpoint(int index,int line,QString *why)
         if(p==procedure && l==fileLine) exists=true;
         else if(b.value("active").toBool()) others.append({p,l});
     }
+    if(breakpointInFlight || !commandQueue.isEmpty()) return refuse("wait for the previous breakpoint change");
+    if(exists && others.size()>=256) return refuse("too many breakpoints to restore safely");
+    queueEditor=docs[index].editor;
+    queueSession=s.engineId;
+    queueGeneration=s.generation;
+    queueRevision=docs[index].state.revision;
     if(!exists) {
         commandQueue<<QString("breakpoint %1 %2").arg(procedure).arg(fileLine);
         if(statusMessage) statusMessage(QString("Breakpoint on %1 line %2").arg(procedure).arg(fileLine)+(s.canRun?QString():" (sent when the engine is ready)"));
@@ -2906,9 +2939,27 @@ bool EditorWorkspace::toggleBreakpoint(int index,int line,QString *why)
 
 void EditorWorkspace::pumpCommands()
 {
-    if(commandQueue.isEmpty() || !runCommand) return;
-    if(!sessionNow().canRun) return;
-    runCommand(commandQueue.takeFirst());
+    if(commandQueue.isEmpty() || breakpointInFlight) return;
+    const auto s=sessionNow();
+    const int i=queueEditor?indexOfEditor(queueEditor):-1;
+    if(i<0 || !s.engine || s.engineId!=queueSession || s.generation!=queueGeneration ||
+       docs[i].state.revision!=queueRevision || !inSync(i)) {
+        commandQueue.clear();
+        if(statusMessage) statusMessage("Breakpoint change stopped because its target changed");
+        return;
+    }
+    if(!s.canRun) return;
+    breakpointInFlight=true;
+    auto done=[this](bool ok) {
+        breakpointInFlight=false;
+        if(!ok) {
+            commandQueue.clear();
+            if(statusMessage) statusMessage("Breakpoint change stopped; check the Console");
+        }
+        sessionChanged();
+    };
+    if(trackedCommand && trackedCommand(commandQueue.first(),done)) commandQueue.removeFirst();
+    else done(false);
 }
 
 bool EditorWorkspace::atDebugPrompt() const

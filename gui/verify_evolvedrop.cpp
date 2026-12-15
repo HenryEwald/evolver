@@ -104,8 +104,14 @@ int verifyEvolveDrop(Shell &shell,Engine &engine,const QString &directory,const 
     }
     auto dropRecord=[&](int row,const QString &command,const QString &origin) {
         const auto &history=shell.historyRecords;
-        return history.size()==row+1 && history.last().command==command &&
-            history.last().origin==origin && history.last().outcome=="ok";
+        if(row>=history.size()) return false;
+        const auto &load=history.at(row);
+        if(load.command!=command || load.origin!=origin || load.outcome!="ok") return false;
+        // Initial load can also enable display through the system dispatcher.
+        if(history.size()==row+1) return true;
+        const auto &setup=history.last();
+        return history.size()==row+2 && setup.kind==CommandHistory::Kind::Display &&
+            setup.command=="autodisplay on" && setup.hidden && setup.outcome=="ok";
     };
     auto panel=shell.findChild<QWidget *>("evolveStartPanel");
     auto open=shell.findChild<QWidget *>("evolveStartOpen");
@@ -215,7 +221,7 @@ int verifyEvolveDrop(Shell &shell,Engine &engine,const QString &directory,const 
           shell.loadedModelPath==mound && shell.historyRecords.size()==historySize+1 &&
           shell.statusBar()->currentMessage().contains("Open model needs a ready engine"),
           "busy drop uses the shared Open refusal and does not answer the prompt or add a History row");
-    check(shell.dispatch("q","Verify drop") && wait([&] { return engine.ready; }),"returned to a ready engine");
+    check(shell.dispatchAnswer("q","Verify drop",shell.currentPrompt()) && wait([&] { return engine.ready; }),"returned to a ready engine");
     const auto snapshotRow=shell.historyRecords.size();
     const auto reopened=dropFile(shell,shell.viewport,snapshot);
     check(reopened.entered && reopened.moved && reopened.copied &&

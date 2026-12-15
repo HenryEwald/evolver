@@ -9,6 +9,7 @@
 #include "shell.h"
 #include "viewport.h"
 #include "verify_ideport.h"
+#include "verify_historyoutput.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
 #include <QDir>
@@ -87,8 +88,8 @@ int verifyIdePortDebugger(Shell &shell,Engine &active,const QString &executable,
         const auto ga=active.stdoutBytes.mid(a),gb=second.stdoutBytes.mid(b);
         save(name+"-gui-out.txt",ga); save(name+"-typed-out.txt",gb);
         save(name+"-gui-err.txt",active.stderrBytes.mid(ea)); save(name+"-typed-err.txt",second.stderrBytes.mid(eb));
-        check(mask(ga)==mask(gb) && mask(active.stderrBytes.mid(ea))==mask(second.stderrBytes.mid(eb)),
-              name+": identical stdout and stderr apart from stdin line numbers");
+        check(mask(withoutHistoryDumps(shell,ga))==mask(QByteArray(gb).replace("\r\n","\n")) && mask(active.stderrBytes.mid(ea))==mask(second.stderrBytes.mid(eb)),
+              name+": matching command output apart from History dumps and stdin line numbers");
         segments<<name;
         return ga;
     };
@@ -307,7 +308,7 @@ int verifyIdePortDebugger(Shell &shell,Engine &active,const QString &executable,
     for(const auto &name : segments) {
         bool all=true; int lines=0;
         for(const auto &file : {name+"-gui-out.txt",name+"-gui-err.txt"})
-            for(const auto &line : mask(read(out.filePath(file))).split('\n')) {
+            for(const auto &line : mask(file.endsWith("-out.txt")?withoutHistoryDumps(shell,read(out.filePath(file))):read(out.filePath(file))).split('\n')) {
                 const auto t=line.trimmed();
                 if(t.isEmpty()) continue;
                 ++lines; all &= comparableOut.contains(t) || comparableErr.contains(t);

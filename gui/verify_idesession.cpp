@@ -213,6 +213,9 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     bool gogoRecord=false;
     for(const auto &r:shell.historyRecords) if(r.origin=="editor" && r.kind==CommandHistory::Kind::Editor && r.command=="gogo") gogoRecord=true;
     check(gogoRecord,"History records gogo with origin editor");
+    for(const auto &row:shell.historyRecords)
+        if(row.origin=="editor" && row.command=="gogo")
+            check(row.dependency==CommandHistory::Dependency::None,"literal Editor source remains opaque");
 
     // 3. Run selection from an untitled script: the energy at 17 digits.
     ws->newDocument("printf \"E=%.17g\\n\", total_energy\ng 5\nprintf \"E=%.17g\\n\", total_energy\n",true,"session.cmd");
@@ -356,6 +359,65 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
             if(mode) mode->setCurrentIndex(1);
         }
     }
+
+    // FIX-078: a failed read can leave the old definition callable.
+    const QString procedure="receipt_probe";
+    auto calls=[&] {
+        int count=0;
+        for(const auto &row:shell.historyRecords)
+            if(row.origin=="editor" && row.command==procedure) ++count;
+        return count;
+    };
+    auto readThenRun=[&](const QString &file,const QByteArray &bytes) {
+        const QString path=QDir(temp.path()).filePath(file);
+        if(!writeAll(path,bytes) || !ws->openFile(path,&why)) return false;
+        if(!ws->runProcedure(ws->currentIndex(),procedure,&why) || !idle(30000)) return false;
+        ws->sessionChanged();
+        ws->sessionChanged();
+        return idle(30000);
+    };
+    check(readThenRun("valid.cmd","receipt_probe := { print 314159; }\n") &&
+          ws->inSync(ws->currentIndex()) && calls()==1,"successful read calls its procedure exactly once");
+    const int start=shell.historyRecords.size();
+    const bool broken=readThenRun("broken.cmd","print (1 + );\n");
+    check(broken && shell.historyRecords.size()>start && shell.historyRecords.at(start).outcome=="error" &&
+          !ws->inSync(ws->currentIndex()) && calls()==1,"failed read neither synchronizes nor calls the old procedure");
+
+    const QString changed=QDir(temp.path()).filePath("changed.cmd");
+    const bool started=writeAll(changed,"receipt_probe := { print 42; }\n") &&
+        ws->openFile(changed,&why) && ws->runProcedure(ws->currentIndex(),procedure,&why);
+    if(started) ws->currentEditor()->setText("receipt_probe := { print 43; }\n");
+    check(started && idle(30000) && !ws->inSync(ws->currentIndex()) && calls()==1,
+          "an edit before completion cancels the procedure and preserves the unsaved buffer");
+
+    const QString slow=QDir(temp.path()).filePath("slow.cmd");
+    const bool running=writeAll(slow,"g 100000\n") && ws->openFile(slow,&why) &&
+        ws->runProcedure(ws->currentIndex(),procedure,&why);
+    const int slowDoc=ws->currentIndex();
+    if(running) ws->stopRun();
+    check(running && idle(30000) && !ws->inSync(slowDoc) && calls()==1,
+          "Stop cancels a script and its pending procedure");
+    const bool replacing=ws->runProcedure(slowDoc,procedure,&why);
+    if(replacing) shell.restartRequested();
+    check(replacing && idle(30000) && !ws->inSync(slowDoc) && calls()==1,
+          "restart interrupts the read without releasing its procedure");
+
+    // Load a working datafile, then try to replace it at the same path.
+    const QString samePath=QDir(temp.path()).filePath("replacement.fe");
+    const bool applied=writeAll(samePath,original) && ws->openFile(samePath,&why) &&
+        ws->applyDocument(ws->currentIndex(),&why) && idle(30000);
+    const int replacement=ws->currentIndex();
+    check(applied && ws->inSync(replacement),"first Apply of the replacement fixture succeeds");
+    if(applied) ws->currentEditor()->setText("vertices\n1 invalid coordinate\n");
+    const bool submitted=applied && ws->save(replacement,&why) && ws->runProcedure(replacement,procedure,&why);
+    const int load=shell.modelLoadRecord;
+    t.restart();
+    while(submitted && load>=0 && t.elapsed()<30000 &&
+          (shell.historyRecords.at(load).outcome=="sent" || shell.historyRecords.at(load).outcome=="running"))
+        QTest::qWait(20);
+    QTest::qWait(100);
+    check(submitted && load>=0 && shell.historyRecords.at(load).outcome=="error" &&
+          !ws->inSync(replacement) && calls()==1,"failed same-path Apply cannot release a procedure");
 
     // Leaving the Editor gives the console back to its dock.
     if(mode) mode->setCurrentIndex(0);

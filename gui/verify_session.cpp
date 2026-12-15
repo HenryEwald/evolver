@@ -13,6 +13,7 @@
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "verify_historyoutput.h"
 
 #include <QAction>
 #include <QApplication>
@@ -101,13 +102,14 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
     // line: everything it printed from the dispatch until it is idle again
     // and has printed nothing more for half a second.
     auto printed=[&](const std::function<bool()> &send) {
+        const auto first=shell.historyRecords.size();
         const auto before=engine().stdoutBytes.size();
         if(!send()) return QString("<not sent>");
         wait([&] { return idle(); });
         qsizetype last=-1;
         wait([&] { const auto now=engine().stdoutBytes.size();
                    const bool quiet=now==last; last=now; QTest::qWait(250); return quiet && idle(); });
-        return normalized(QString::fromUtf8(engine().stdoutBytes.mid(before)));
+        return normalized(QString::fromUtf8(withoutHistoryDumps(shell,engine().stdoutBytes.mid(before),first)));
     };
     const QDir root(engine().workingDirectory());
     const QString model=QFileInfo(root.filePath("fe/cube.fe")).absoluteFilePath();
@@ -309,11 +311,13 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
     auto publishedIs=[&](const QString &path) {
         return QFileInfo(engine().stateValues.value("working_directory").toString())==QFileInfo(path);
     };
+    const auto directoryRow=shell.historyRecords.size();
     const bool sentTarget=changeTo(QDir::toNativeSeparators(target));
     check(sentTarget,"Change directory sends chdir from the control");
+    const auto directoryCommand=shell.historyRecords.value(directoryRow);
     check(wdCommand->text()=="chdir "+Actions::quoteString(target) &&
-          shell.historyRecords.last().command=="chdir "+Actions::quoteString(target),
-          "it sent `"+shell.historyRecords.last().command+"`");
+          directoryCommand.command=="chdir "+Actions::quoteString(target) &&
+          directoryCommand.outcome=="ok","it sent `"+directoryCommand.command+"`");
     check(publishedIs(target) && QFileInfo(published->text())==QFileInfo(target) &&
           wdStatus->text().startsWith("The engine now works in"),
           "the engine publishes the new directory and the dialog shows it ("+published->text()+")");
@@ -418,7 +422,18 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
         const auto oldSession=shell.engineSession;
         QPointer<Engine> first(shell.engine);
         const auto rows=shell.historyRecords.size();
-        check(shell.dispatch("g 100000","Console") && wait([&] { return engine().busy(); },10000),
+        Shell::Receipt accepted;
+        int deliveries=0;
+        bool matched=false;
+        auto interruptedRun=[&](Shell::Receipt receipt,const CommandHistory::Record &row) {
+            ++deliveries;
+            matched=receipt.session==oldSession && receipt.request==accepted.request &&
+                receipt.row==accepted.row && receipt.group==accepted.group && row.id==rows &&
+                row.outcome=="interrupted" && shell.historyRecords.at(row.id).outcome==row.outcome;
+        };
+        check(shell.dispatch("g 100000","Console",&accepted,interruptedRun) &&
+              accepted.row==rows && accepted.group==rows && accepted.session==oldSession &&
+              accepted.request==engine().requestId() && wait([&] { return engine().busy(); },10000),
               "a long run is executing on the engine about to be replaced");
         shell.requestElementPage(1,0);
         shell.restartRequested();
@@ -436,6 +451,7 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
         check(wait([&] { return first.isNull(); },10000),"the replaced engine is deleted");
         check(settled() && engine().stateValues.value("model_present").toBool(),
               "the new engine loads the model and settles");
+        check(deliveries==1 && matched,"the old session receipt settles exactly once after replacement");
         const auto secondGeneration=engine().stateGeneration,secondRevision=engine().stateRevision;
         const auto secondSession=shell.engineSession;
         // Same again from an idle engine: the third process starts from the
@@ -458,6 +474,23 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
               "a numerical query on the replacement reaches the attached workspace ("+numerical.value(0)+")");
         shell.agentEngineReplaced=nullptr; shell.agentNumericalState=nullptr;
         save("lifecycle-trace.txt",shell.lifecycleTrace.join('\n').toUtf8());
+
+        const auto attempt=shell.historyRecords.size();
+        int chunks=0;
+        engine().controlSent=[&](const QJsonObject &frame) {
+            if(frame.value("message_type")=="submit_input" && ++chunks==1)
+                engine().terminateOwnedProcess("test disconnect after the first chunk");
+        };
+        Shell::Receipt partial;
+        const bool submitted=shell.dispatch("print 1"+QString(20000,' '),"Console",&partial);
+        engine().controlSent=nullptr;
+        check(!submitted && partial.row==-1 && chunks==1 && engine().failed &&
+              shell.historyRecords.size()==attempt+1 &&
+              shell.historyRecords.at(attempt).outcome=="interrupted",
+              "a partial send is interrupted once with no acceptance or pending row");
+        shell.restartRequested();
+        check(settled() && shell.historyRecords.value(attempt).outcome=="interrupted",
+              "restarting after the partial send preserves its interruption");
     }
 
     // ---- File > Exit ---------------------------------------------------------

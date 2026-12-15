@@ -4,6 +4,7 @@
 #include "mcp/toolregistry.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
+#include "modelhistory.h"
 #include "ide/feeditor.h"
 #include "ide/fesearch.h"
 #include "research/project.h"
@@ -169,6 +170,9 @@ int verifyTestMode(Shell &shell, const QString &directory, const QVariantMap &na
               ledger.startsWith(profile.filePath("ledger/")) && QFileInfo(ledger).fileName()!="fix-ledger.md" &&
               QFileInfo(ledger).isFile(),"attached test calls write to a per-session ledger");
     }
+    // FIX-073: History saves and sweeps only inside the profile.
+    check(shell.modelHistory && QDir::cleanPath(shell.modelHistory->storeRoot())==
+          QDir::cleanPath(profile.filePath("history-states")),"History store is the profile's history-states folder");
     QSettings native(QSettings::NativeFormat,QSettings::UserScope,"SurfaceEvolver","evolver-gui");
     QVariantMap after;
     for (const auto &key : native.allKeys()) after.insert(key,native.value(key));

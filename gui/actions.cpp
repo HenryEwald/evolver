@@ -2459,13 +2459,13 @@ void registerFiles(QList<ActionSpec> &list)
 
 void registerViewport(QList<ActionSpec> &list)
 {
-    // VD-2 / VP2: these controls compute an ordinary shared camera, then the
-    // viewport commits its round-trip values once through Shell::dispatch.
+    // VD-2 / VP2: these controls compute the viewport camera locally; nothing
+    // is sent to the engine (Viewport::commitCamera).
     const QStringList navigationIds={"front","right","top","back","left","bottom","isometric","home","perspective","selection"};
     const QStringList navigationTitles={"Front","Right","Top","Back","Left","Bottom","Isometric","Home","Perspective (display only)","Zoom to selection"};
     for(int i=0;i<navigationIds.size();++i) {
         list << make("viewport."+navigationIds[i],navigationTitles[i],"View",
-            i==8?"Local viewing aid; never changes the engine camera or exports.":"Navigate the shared view_matrix; commit once at the end of the transition.",
+            i==8?"Local viewing aid; never changes the engine camera or exports.":"Navigate the viewport camera; nothing is sent to the engine.",
             "viewport navigation orientation camera","graphics.htm","graphics commands","model_loaded","",
             i==8?QString("// Perspective is display only"):QString("view_matrix[{row}][{column}] := {value}"));
         list.last().coverageRow=i==8?"display.zoom_fit_center":i<7?"display.rotate":"display.zoom_fit_center";
@@ -2475,7 +2475,7 @@ void registerViewport(QList<ActionSpec> &list)
     for(int i=0;i<localIds.size();++i) {
         const bool camera=i<3||i>=9;
         list << make("viewport."+localIds[i],localTitles[i],"View",
-            camera?"Navigate the shared view_matrix; commit once.":"Local navigation preference or saved camera; no engine command until a view is restored.",
+            camera?"Navigate the viewport camera; nothing is sent to the engine.":"Local navigation preference or saved camera; no engine command.",
             "viewport navigation camera preference","graphics.htm","graphics commands","model_loaded","",
             camera?"view_matrix[{row}][{column}] := {value}":"// Local navigation preference");
         list.last().coverageRow=camera?"display.rotate":"display.zoom_fit_center";

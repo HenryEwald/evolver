@@ -232,10 +232,10 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     // Put the engine camera back, then reach the same place with the pointer.
     shell.viewport->camera = origin;
     shell.viewport->previewing = true;
-    check(shell.viewport->commitCamera(), "the GUI commits a camera as engine commands");
-    check(wait([&] { return engine.ready; }), "the camera commit completes at a boundary");
+    check(shell.viewport->commitCamera(), "the GUI settles a camera locally");
+    check(engine.ready, "settling a camera leaves the engine idle");
     check(cameraDifference(readView("restored"), origin) <= 1e-12,
-          "the engine's view_matrix is exactly the camera the GUI committed");
+          "a view_matrix read is preceded by a sync of exactly the drawn camera");
 
     shell.viewport->setFocus();
     // A drag that starts on the model orbits about the picked point, so start
@@ -266,7 +266,7 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->previewing, "dragging previews locally without an engine round trip");
     QTest::mouseRelease(shell.viewport, Qt::LeftButton, Qt::NoModifier, to);
     check(wait([&] { return engine.ready && !shell.viewport->previewing; }),
-          "releasing commits the drag at an engine boundary");
+          "releasing settles the drag locally");
     const double committed = cameraDifference(readView("dragged"), typedSpin);
     log << "engine view_matrix after the drag vs after the typed r, largest entry difference: "
         << QString::number(committed, 'g', 6) << '\n';
@@ -354,21 +354,18 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     }
 
     mark=engine.recordNumber;type("s");
-    check(awaitGraphics(mark),"graphics prompt for refused camera commit");
+    check(awaitGraphics(mark),"graphics prompt for navigation at a prompt");
     const auto promptHistory=shell.historyRecords.size();
+    const auto promptText=shell.transcript->toPlainText();
     shell.viewport->orbit(5,2);
-    check(!shell.viewport->commitCamera() && shell.viewport->previewing,
-          "prompt boundary refuses camera and retains preview");
-    auto chip=shell.findChild<QWidget *>("cameraCommitChip");
-    auto commitButton=shell.findChild<QPushButton *>("cameraCommitButton");
-    check(chip && !chip->isHidden() && commitButton,"uncommitted camera chip offers explicit Commit");
-    check(shell.historyRecords.size()==promptHistory,"refused camera sends nothing to History");
-    check(run("q") && shell.viewport->previewing,"leaving prompt never auto-commits camera preview");
-    const auto retryHistory=shell.historyRecords.size();
-    if(commitButton)QTest::mouseClick(commitButton,Qt::LeftButton);
-    check(wait([&]{return engine.ready;}) && !shell.viewport->previewing &&
-          shell.historyRecords.size()==retryHistory+1 && chip && chip->isHidden(),
-          "explicit Commit sends one camera command and hides chip");
+    check(shell.viewport->commitCamera() && !shell.viewport->previewing,
+          "navigation settles at a prompt without the engine");
+    const Camera promptCamera=shell.viewport->camera;
+    check(shell.historyRecords.size()==promptHistory && shell.transcript->toPlainText()==promptText,
+          "navigation sends nothing to History or the console");
+    check(!shell.findChild<QWidget *>("cameraCommitChip"),"no camera commit chip exists");
+    check(run("q") && cameraDifference(shell.viewport->camera,promptCamera)==0,
+          "leaving the prompt keeps the navigated camera");
 
     // A later ordinary command still works, and the engine still owns truth.
     check(run("print 31416"), "a later console command still completes");

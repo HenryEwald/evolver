@@ -949,3 +949,320 @@ copied here.
 - Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
 - Triage: reproduced on base and candidate
 - Status: open
+
+### FIX-073: History startup cleanup can remove another live window’s saved states
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Traced ModelHistory construction, ensureFolder and reset in gui/modelhistory.cpp.
+- Observed: The constructor recursively removes every directory under the shared temp root older than two days. It checks neither ownership nor a live lock. Test profiles also enter this sweep.
+- Expected: Only expired, positively owned, inactive History storage is eligible. Test profiles stay isolated (D-263, D-265 precedent, D-269).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: H1
+- Triage: confirmed by source trace; fixed with unit and route evidence
+- Status: fixed in working tree 2026-12-13, uncommitted. See [H1 checks](validation/architecture-h1/checks.txt).
+
+### FIX-074: Restart can remove its own History dump before launching the engine
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Followed the Redo assertion in gui/verify_modelhistory.cpp:176 through the restart action and Shell::replaceEngine.
+- Observed: The loaded path can be an anchor. attachEngine resets History and retires the dump before the new process opens that path.
+- Expected: Keep the requested source alive through the replacement load, and report failure without losing the last usable copy (D-269, D-272).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: H2
+- Triage: reproduced in model-history after Redo. The verified input disappeared during attach.
+- Status: fixed in working tree 2026-12-13, uncommitted. See [H2 checks](validation/architecture-h2/checks.txt).
+
+### FIX-075: History skips a compound edit and can repeat a parameter callback
+
+- Date: 2026-12-13
+- Build: source 36138779, [native engine probes](validation/architecture-2026-12-13/checks.txt)
+- Kind: broken
+- Tried: Ran the scale_limit and on_assign_call engine probes in the review evidence. Compared the results with ModelHistory::completed and replayCommand.
+- Observed: The compound print changed the limit from 1 to 0.123 with equal comparison fields. An assignment after reload ran the procedure again with equal final fields. GUI classification inspected only.
+- Expected: Record compound effects and avoid automatic repetition of model procedures (D-268, D-269).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: H3
+- Triage: confirmed. The real-window test now restores the compound limit and counts one callback across assignment, Undo and Redo.
+- Status: fixed in working tree 2026-12-14, uncommitted. See [H3 checks](validation/architecture-h3/checks.txt).
+
+### FIX-076: History script can execute temporary or reused inputs
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Traced Restore state, ProgramRunner::dispatchRun, recordHistory and CommandHistory::script.
+- Observed: A READY_MAIN restore can emit load of a temporary dump whose writer was excluded. Program runs reuse one temporary program.cmd, so two read rows can refer to the last bytes and neither survives exit.
+- Expected: Provide durable inputs for executable replay, or explain where faithful replay ends (D-271).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: H4
+- Triage: confirmed. After GUI exit the CLI reads two distinct companions and stops before the private restore and branch.
+- Status: fixed in working tree 2026-12-14, uncommitted (D-277). See [H4 checks](validation/architecture-h4/checks.txt).
+
+### FIX-077: History double-click can answer an active interpreter prompt
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Compared makeHistoryList double-click, Run again, dispatchInput and Engine::submit.
+- Observed: Double-click passes stored text directly to dispatch. Engine uses any pending input context as a reply. The menu’s ready check is absent on this path.
+- Expected: Require explicit matching prompt intent, keeping normal rerun at READY_MAIN (D-031, D-032).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: I1
+- Triage: History handlers and the shared dispatcher guard input in the working tree.
+  [I1 checks](validation/architecture-i1/checks.txt). Accepted rows and transport
+  settlement verified in the working tree. Tutorial still fails on FIX-039.
+- Status: open
+
+### FIX-078: Editor can mark a failed script applied and continue to a procedure
+
+- Date: 2026-12-13
+- Build: source 36138779, [native engine probes](validation/architecture-2026-12-13/checks.txt)
+- Kind: broken
+- Tried: Ran the bad.cmd engine probe and traced EditorWorkspace::finishPending.
+- Observed: The failed read returned error at READY_MAIN with the model present. scriptPending alone satisfies loaded, and thenRun can proceed without checking the command outcome. GUI sequence inspected only.
+- Expected: Only a matching successful read or load can update applied identity and release the continuation (D-238, D-244).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: I2
+- Triage: Fixed in the working tree. Editor reads follow their own terminal
+  callback and Apply checks the load record or fresh session. The real engine
+  rejected the broken read without a second procedure call. See
+  [I2 checks](validation/architecture-i2/checks.txt).
+- Status: open
+
+### FIX-079: Interrupted Design Solve can leave ProgramRunner running across restart
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Traced Shell status and attachEngine, ProgramRunner::commandFinished and runPending.
+- Observed: The interrupted History record settles outside the runner’s normal completion path. The runner retains its pending outcome and rejects later runs. A new session cannot satisfy the old completion guard.
+- Expected: Settle the interrupted run once on loss or replacement and retire queued pre-run work (D-272).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: I3
+- Triage: unconfirmed
+- Status: open
+
+### FIX-080: Checkpoint completion can use evidence unrelated to its dump or load
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Compared beginCheckpoint, pumpCheckpoint, pumpRestore and the Engine diagnostic cap.
+- Observed: A full 512-entry buffer cannot increase in size. A trailing warning can also mask an error. Restore uses generation movement and reopens a manifest without checking validity at settlement. Neither relies on the exact execution outcome.
+- Expected: Bind checkpoint and restore to their successful execution, pinned pair and correct engine (D-060, D-265, D-267).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: I4
+- Triage: unconfirmed
+- Status: open
+
+### FIX-081: A later save can overwrite external edits or an unrelated generated file
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Traced EditorWorkspace::checkDisk/saveAs and Shell::saveDesign/previewDesignStudy.
+- Observed: Declining reload consumes the observed timestamp. Save has no final comparison to the editing baseline. Design Apply accepts an existing plain datafile at a derived .generated.fe path by kind.
+- Expected: Require fresh conflict handling for a changed document or unowned generated target while preserving Save As (D-238, D-244).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: F1
+- Triage: unconfirmed
+- Status: open
+
+### FIX-082: Project Replace and Rename can apply preview offsets to changed files
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Traced replaceInProject, replaceInBytes, applyRenamePlan and Ide::applyEdits.
+- Observed: Offsets are checked for range and overlap against current content. A same-length change after preview can leave valid offsets over different text. Files are committed sequentially.
+- Expected: Preflight every participating document version and report exactly which edits committed (D-238).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: F2
+- Triage: unconfirmed
+- Status: open
+
+### FIX-083: Results can stay current across a change outside the History comparison fields
+
+- Date: 2026-12-13
+- Build: source 36138779, [native engine probes](validation/architecture-2026-12-13/checks.txt)
+- Kind: broken
+- Tried: Traced retireFluidResults and modelStateSignature, then ran the scale_limit engine probe.
+- Observed: An equal projection promotes the report to a new revision for any command. Quantities, solver state and freshness flags are absent from that projection. The probe establishes a collision, not a measured wrong physical result.
+- Expected: Only carry results over a proven compatible transition, with explicit provenance and stale handling (D-269, FIX-054).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: N1
+- Triage: unconfirmed
+- Status: open
+
+### FIX-084: An unrelated state notification can clear the Inspector’s pending page identity
+
+- Date: 2026-12-13
+- Build: source 36138779
+- Kind: broken
+- Tried: Compared applyElementPage with Engine::queryState, queryElements and src/bridge.c query refusal.
+- Observed: The ready-without-new-page branch resets elementQueryRequest without matching stateRequest. A subsequent requested page can be treated as foreign. No dedicated desktop page timeout was found.
+- Expected: Only a matching response, explicit invalidation, refusal or deadline retires the read (D-272).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: T1
+- Triage: unconfirmed
+- Status: open
+
+### FIX-085: Editor can mark a lossy legacy save clean
+
+- Date: 2026-12-13
+- Build: source 36138779, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Traced ide/documentstate.cpp:85-110 and ide/editorworkspace.cpp:775-793 with an unrepresentable edit.
+- Observed: Encoding errors go unchecked. The saved hash can agree with the lossy output while the buffer still shows the original edit.
+- Expected: Block lossy writes before commit and offer an explicit encoding choice (D-238).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: F3
+- Triage: unconfirmed
+- Status: open
+
+### FIX-086: CAD Save As can copy a different reference or lose the destination
+
+- Date: 2026-12-13
+- Build: source 36138779, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Traced cad/cadshell.cpp:219-240 and fluid/designpanel.cpp:980 with two loaded caches sharing a basename.
+- Observed: Lookup uses the basename and removes the destination before copying. A failed copy can leave a clean design with no usable reference.
+- Expected: Resolve the document's own reference, stage it safely and report incomplete saves (D-259).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: F4
+- Triage: unconfirmed
+- Status: open
+
+### FIX-087: Dimensionless pair tension depends on the first liquid
+
+- Date: 2026-12-13
+- Build: bin/evolver-mcp.exe 0dfa4989, engine 2ed5c5bb, CLI f72dd92e, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Ran probe 2 on 10-two-layer with pair tension 50 and three first-liquid tensions.
+- Observed: The CLI read 0.6872852233676976, 50 and 0.5 for inputs 72.75, 1 and 100. fluid/generator.cpp:1355 divides by the first liquid tension.
+- Expected: Keep the pair at 50 with dimensionless reference tension 1 (D-186, D-270).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: N3
+- Triage: reproduced
+- Status: open
+
+### FIX-088: Spline tank report fails on a rounding difference
+
+- Date: 2026-12-13
+- Build: bin/evolver-mcp.exe 0dfa4989, engine 2ed5c5bb, CLI f72dd92e, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Applied 13-spline-tank and requested full results twice without solving in probe 3.
+- Observed: Both reads rejected the report. Mean angle 82.030389605678678 exceeded the maximum 82.030389605678636 by three floating-point steps at fluid/report.cpp:102.
+- Expected: Accept demonstrated rounding noise while rejecting genuinely inconsistent bounds.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: N4
+- Triage: reproduced
+- Status: open
+
+### FIX-089: Generate and Results use the same Bond key for different quantities
+
+- Date: 2026-12-13
+- Build: bin/evolver-mcp.exe 0dfa4989, engine 2ed5c5bb, CLI f72dd92e, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Ran probe 1 with 01-sessile-drop, dimensionless tension 72.75 and input Bond number 0.3.
+- Observed: bond.Water reports 21.79867558 in Generate and 0.2996381523 in Results.
+- Expected: Distinguish the gravity coefficient and signed density-adjusted Bond number while preserving compatibility (D-270).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: N3
+- Triage: reproduced
+- Status: open
+
+### FIX-090: Cached solve returns superseded replay status
+
+- Date: 2026-12-13
+- Build: bin/evolver-mcp.exe 0dfa4989, engine 2ed5c5bb, CLI f72dd92e, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Ran probe 4, verified the run with replay_cli and repeated the solve.
+- Observed: The same run returned not_run on a cache hit while status and ledger recorded pass.
+- Expected: Return the applicable current replay evidence for the same immutable run (D-215).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: N5
+- Triage: reproduced
+- Status: open
+
+### FIX-091: A stale picture can identify a different facet after a failed command
+
+- Date: 2026-12-13
+- Build: source 36138779, engine 2ed5c5bb, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Submitted refinement and a syntax error together on cube with autodisplay on. Traced inspector.cpp:250-301 and ideshell.cpp:97.
+- Observed: Engine changed 24 facets to 96 without geometry. ID 1342177280 remained valid with a changed corner. Qt pick handling lacks a demonstrated picture revision check. No click tested.
+- Expected: Require current geometry or proven correspondence before using a pick (D-011, D-204, D-272).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: T4
+- Triage: unconfirmed
+- Status: open
+
+### FIX-092: Exit consent can outlive the edits it covered
+
+- Date: 2026-12-13
+- Build: source 36138779, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Traced session.cpp:86-133 and shell.cpp:1615 through delayed engine termination.
+- Observed: A boolean carries discard consent across the wait without checking for newer edits at termination.
+- Expected: Revalidate the set and versions of dirty documents before closing.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: I5
+- Triage: unconfirmed
+- Status: open
+
+### FIX-093: Package self-test can overwrite fixed names in Documents
+
+- Date: 2026-12-13
+- Build: source 36138779, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Inspected verify_package.cpp:93-99,153-157 without running the package.
+- Observed: The write probe and Unicode dump use predictable names under Documents/Surface Evolver and cleanup can remove existing files.
+- Expected: Create exclusive test paths and remove only owned files. Test with sentinels in a disposable profile.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: R0
+- Triage: unconfirmed
+- Status: open
+
+### FIX-094: Test mode may write ordinary native math preferences
+
+- Date: 2026-12-13
+- Build: source 36138779, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Compared test and verify paths in ide/editorworkspace.cpp:2182-2198.
+- Observed: The explicit organization and application QSettings constructor can reach the normal native store during test mode. Verify skips this path.
+- Expected: Resolve the isolated store before constructing preferences and check the native store remains unchanged (D-263, D-273).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: S5
+- Triage: unconfirmed
+- Status: open
+
+### FIX-095: Recursive project searches can silently omit rename targets
+
+- Date: 2026-12-13
+- Build: source 36138779, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Traced ide/editorworkspace.cpp:1951-1977,2044-2055 with more than 2000 matches.
+- Observed: Enumeration caps paths across patterns before deduplication. Rename consumes the partial script set without a completeness signal.
+- Expected: Identify skipped paths and require a complete or explicitly scoped preview before mutation.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: F2
+- Triage: unconfirmed
+- Status: open
+
+### FIX-096: Reusing a regression output path can erase prior evidence
+
+- Date: 2026-12-13
+- Build: source 36138779, [second-pass evidence](validation/architecture-2026-12-13/second-pass.txt)
+- Kind: broken
+- Tried: Inspected validation/regressions.ps1:112-119 without reusing an output directory.
+- Observed: An existing route tree under Out is deleted recursively without proving ownership.
+- Expected: Reserve an exclusive attempt directory and preserve earlier runs and foreign sentinels.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md)
+- Card: R0
+- Triage: unconfirmed
+- Status: open

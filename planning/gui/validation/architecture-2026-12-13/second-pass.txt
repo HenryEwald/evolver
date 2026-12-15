@@ -1,0 +1,211 @@
+Desktop architecture audit, independent second pass, 13 December 2026
+Base 361387796902d5444f64ab568d4c982a409c945a, main, Windows PowerShell.
+The existing review, checks, Console and Settings proposals were untracked.
+STATUS.md and fix-ledger.md already differed locally. No production diff at intake.
+No desktop launch, attached client, installer, shared project, source build,
+shared bin write, full suite or matrix. Engine observations below describe
+the selected executables. They do not establish a build of the current source.
+
+Identity from Get-FileHash, SHA-256
+bin/evolver-gui.exe      c20b1ebc6c3dbd9cdf5c8415698538aa4f543fef0f0d111df6bca2cd74122e2c
+bin/evolver-gui-unit.exe 9fdb7f2c39a128f2d15de6ba80d2482b8c4fed6ab1b0595ef6786a3474bcdcbb
+Both changed since checks.txt. The following matched that earlier record.
+build-r/gui/bin/evolver-gui.exe      91706774c4656bfb0cac8e00482ec62e014c7e4483e25573118273f7a36c07b7
+build-r/gui/bin/evolver-gui-unit.exe a8055408b2aeac9ead4fdde7c793ab173339f968a98e32674c8a16996b3a57f8
+bin/evolver-engine.exe               2ed5c5bbc3fdb2877c1cba522b28b0ca75af225f294956cea443f4bdf6064bda
+bin/evolver.exe                      f72dd92ec23712d326d0a48a2fdc3bc9a4c8094065aeb35d0da36ab54a7f90b0
+bin/evolver-mcp.exe                  0dfa4989737fec64a07bfc0b276db485f726c3f9f1a08bb0470748232f7a7162
+bin/evolver-cadimport.exe            5b6cd6f0c3cdcd47cadddeb77c157bababbf1179cfdbff623456531a5fe011ff
+
+PASS powershell -NoProfile -File planning/gui/validation/route-inventory.ps1 -Quiet
+180 declared = 175 matrix + 2 alias + 1 child + 2 separate harness, 0 errors.
+PASS 12 focused owner suites on the existing R unit executable, 521 checks.
+Run one process per name from the repository root with Qt 6.8.3 and MinGW
+13.1.0 first on PATH and EVOLVERPATH set to the checkout's fe and doc.
+Command form is build-r/gui/bin/evolver-gui-unit.exe <name>.
+First six below from initial batch. Last six repeated to recover complete
+summaries after console output truncation. Counts are not added to checks.txt.
+Name                 checks   wall ms including process start
+fluidMultiphase         17    20162
+fluidReport             35       66
+mcpStudyTools           46      304
+mcpReplay               24      135
+mcpRunStore            156      508
+mcpJobs                 42       68
+refCacheRoundTrip       13       43
+refCacheErrors           7       42
+documentstate           15       54
+engineFrames            14       39
+controlHelpLint         12      316
+generatorGradient      140    10277
+Each reported zero failures and exit 0 in these observations. Timings are
+single samples. No unoptimized comparison or timed build.
+
+Protocol probes H3, N1, N2, T4
+Use Python 3.14 -B, the Peer setup and sig function from checks.txt, same
+engine, -p1. Run each sequence in a fresh Peer(source=...), shutdown after
+the sequence, close the peer in finally if still running. Use only a fresh
+TemporaryDirectory for the dump. Each command below is one submit. Compare
+p.values(), p.snapshot() and p.seen BEFORE the next submit or page query.
+
+01-sessile-drop.fe in gui/fluid/templates, no iterations
+  fluid_report()
+  print 123; wetted_area_Water_Plate_1.modulus := 2; recalc; fluid_report()
+  fluid_report()
+READY_MAIN and ok at revisions 2, 3, 4. All three sig projections equal.
+values_stale false, true, true. Engine quantity and printed wall quantity
+1.0541685473118954, 2.1083370946237907, 2.1083370946237907.
+Use the named quantity in values.quantities and the output lines beginning
+"fluid_report quantity wetted". The first trial assigning the modulus
+without recalc left the old number even on the next report. Explicit
+recalculation in a user command is essential here. Never poll this way.
+A translation of all z values was a negative control, changing the signature.
+This deliberately changes the definition's weighting, not the physical wall.
+
+09-tank-ring.fe and 13-spline-tank.fe from the same directory. Submit
+fluid_report() immediately after load. Both ok at revision 2. Published
+wetted_area_Water_Tank_0 = -1.5681935838841126, Tank_1 = 3.1415909247732956.
+wetted_area_Water_Floor_1 = 0, Spline_wall_0 = 1.8940408307097718.
+These are engine units on the stored models. See regenerated cases below.
+
+fe/cube.fe with desktop display setup. One page read after every command
+p.page(type='facet',offset='0',limit='1')['elements'][0]. In generation 1
+the first facet remained valid, id 1342177280. Read corners[0].vertex.ordinal.
+rev  command                              outcome  facets  corner  geometry begin/end
+ 2   autodisplay on                       ok          24       9   yes
+ 3   r\nprint (1 + );                     error       96      23   no
+ 4   dump "<temporary path>/anchor.dmp"    ok          96      23   no
+ 5   print 123                            ok          96      23   no
+ 6   g 1                                  ok          96      23   yes
+The second command contains an actual LF within ONE input. All five had a
+state_snapshot and command_finished at READY_MAIN. Before and after refine,
+V/E/F = 14/36/24 and 50/144/96. Without autodisplay the first trial had
+no geometry, including on g 1. This establishes the stale-picture condition
+and successful ID lookup. No click or Qt rendering was tested.
+
+Headless probes N2-N5, T5
+Use bin/evolver-mcp.exe --mode headless --engine <absolute bin/evolver-engine.exe>
+--project <new empty temp dir> --toolsets core,design,advanced,jobs --cli
+<absolute bin/evolver.exe> --engines 2. Run with that project as cwd, TEMP
+and TMP, set EVOLVERPATH to the absolute fe and doc directories separated
+by a semicolon. Use a new project per experiment and remove only its own
+temporary directory after child exit. Initial Bond and two-layer probes
+omitted jobs and --cli, invoking the CLI separately for the latter.
+Newline-delimited stdio JSON-RPC initialize protocolVersion 2025-06-18,
+capabilities {}, clientInfo name audit version 1, notifications/initialized,
+tools/call session_open {}. Server evolver 0.2.0, catalog 1.53.0 full.
+Add the returned session to all subsequent arguments except replay_cli.
+Check isError and read structuredContent. Close stdin and wait for exit.
+No changes to real projects. All completed probe servers exited 0, including
+servers that returned a tool error.
+
+1. design_new template 01-sessile-drop, design_edit with ops
+[{"op":"set_units","system":"dimensionless","length_scale":"1"},
+ {"op":"update_fluid","name":"Water","tension":"72.75"},
+ {"op":"set_gravity","enabled":true,"bond":"0.3"}]
+design_generate path drop.fe, design_apply {}, results_get {}.
+Matching design SHA aeb36a9050dbe59846d6df2d2cb302d363efaffa4445a29062fe7b1f0d821d9e.
+Generate bond.Water 21.79867558, emitted bond_Water 21.798675579286925,
+tension_Water 72.75, reported bond.Water 0.2996381523. Density contrast
+matters. The latter is not expected to equal 0.3 exactly. These are distinct
+quantities exposed with the same field name, not a failed solver check.
+
+2. design_new template 10-two-layer. Repeat design_edit with ops
+[{"op":"set_units","system":"dimensionless","length_scale":"1"},
+ {"op":"update_fluid","name":"Water","tension":"72.75"},
+ {"op":"set_gravity","enabled":false}]
+substituting the Water column in order. design_generate to a unique .fe
+per row. sigma0 and L0 both 1. Pair input in template JSON is 50 throughout.
+Fresh bin/evolver.exe -x <file> in the private directory, stdin
+printf "OBS %.17g %.17g %.17g %.17g\n",tension_Water_1,tension_Light_oil_2,tension_Water_Light_oil,total_energy
+q
+q
+All exited 0 with empty stderr. Parameter text matched the loaded values.
+Water   oil  pair                  total_energy at load
+72.75   30   0.6872852233676976    928.09158323862994
+1       30   50                    851.47796099901188
+100     30   0.5                   1087.6526510901217
+This tests the coefficient, not equilibrium. Changing Water can itself change
+energy. No corrected model, tolerance study or residual comparison was run.
+
+3. For each template stem in sorted order use design_new, design_apply {},
+results_get {"precision":"full"} before Solve. Intentionally sampled 01-13
+and 16-17 only. Fourteen report calls returned data. This count does not
+certify correctness. Reproduced on a separate 09/13-only run.
+09 returned first flat wall area -1.1668478298255134e-05 m^2, normal force
+-0.00076067903587581046 N. The sign of force alone is not evidence of error.
+13 failed after a successful Apply, twice, with
+Incomplete generated report: Malformed report: fluid_report wall 3 body 1 mean 82.030389605678678 min 82.030389605678636 max 82.030389605678636 length 2.8539176541914761 sinlength 2.8263537945166934
+The parsed difference is three binary64 spacings at the maximum. The direct
+engine's floor observation above is separate from this parser refusal.
+
+4. design_new 01-sessile-drop, design_edit ops
+[{"op":"set_study","iterations":5,"refinements":0}], design_apply {},
+design_solve {"wait_s":15}, replay_cli {"run":<result.run_id>}, same solve.
+First driver attempt assumed top-level run_id. Second added session to
+replay_cli and got Unknown argument: session. Corrected the driver only.
+Run 20261213-183354-1, engine energy in ledger 0.90564829459868246,
+converged false. Cold 3009.93 ms, cached false, replay not_run. Source
+status ok, elapsed_s 2.955. Replay returned pass, status replay pass,
+elapsed_s 5.468, final ledger field pass. Second solve 19.84 ms, SAME ID,
+cached true, replay not_run. Both solve replies showed 0.9056482946.
+This measured a stale verdict. It is not evidence of a wrong cached energy.
+Source terminal status had no owner key before or after replay.
+
+5. Two independent sessions, each design_new 01-sessile-drop, design_apply,
+then six results_get {} followed by six state_get {} at each file count.
+Add empty files named by integer under project/extra. Reverse run removes
+only the experiment's own files between sizes. Wall ms from perf_counter
+around one request/response, discard first sample per method and size.
+Medians of five, with normal report and usage files accumulating.
+extra files   forward report/state       reverse report/state
+    0             125.27 / 20.76             144.72 / 20.69
+  500             184.74 / 20.79             166.47 / 20.71
+ 2500             331.25 / 20.80             328.14 / 20.77
+Forward order 0,500,2500. Reverse order 2500,500,0. This includes engine,
+policy, serialization, usage and filesystem time. No isolated profiling
+of a particular loop or desktop event-gap measurement.
+
+Structural counts at the same revision
+Use Python re and git ls-files gui. Keep .cpp, .h and .inc, excluding path
+substrings /third_party/, /tests/, /verify_ and /protocol/. 694 files.
+Match local includes with ^\s*#\s*include\s*"([^"]+)" in multiline mode,
+resolve lexically against containing directory then gui/, retain first
+match in this set. 1975 distinct directed file edges. For each node compute
+reachable nodes including self. Mutually reachable files form no group
+larger than one. All eleven directories collapse together when root files
+are grouped. No preprocessing, Qt/plugin or link-time inference.
+Each entry is include occurrences / distinct source files, same-area omitted.
+root(142) assist 17/6 authoring 7/6 console 2/1 fluid 29/11 help 5/2 ide 18/9 mcp 16/7 research 2/2 tutorial 10/6
+assist(29) help 6/4 ide 14/5 mcp 5/3 root 22/9 tutorial 3/3
+authoring(23) root 3/3
+cad(39) authoring 1/1 fluid 38/24 root 6/4
+console(10) ide 1/1 root 8/3
+fluid(237) authoring 15/13 cad 4/3 ide 4/1 mcp 13/5 research 2/2 root 114/33 tutorial 2/2
+help(8) root 4/2 tutorial 1/1
+ide(87) authoring 12/8 root 23/14
+mcp(77) assist 4/2 authoring 1/1 cad 4/1 fluid 58/21 research 1/1 root 13/12
+research(2) root 1/1
+tutorial(40) assist 1/1 authoring 1/1 fluid 3/3 ide 7/4 root 14/6
+shell.h reaches 51 including itself. Remove one direct edge in memory.
+Without viewport.h 34, commandhistory.h 50, fluid/fluiddesign.h 51.
+No engine.h edge or transitive path here. Object overlap is not causation.
+On .cpp files count QTimer::singleShot( 271 in 54 files, processEvents(
+8 in two, QSettings() 19 in five. Lexical matches, not live instances.
+Help controls.json entries 1440, distinct id 1440, distinct object 1439
+(modelViewport twice). Pairwise count by fourth TSV column for PW- rows
+1 = 262, 1.25 = 124, 1.5 = 109, 2 = 108. 603 distinct first-column IDs.
+17 template files and seven research/veal-2026/designs/*.fe at inspection.
+
+git log HEAD -150 --no-merges --format=format:@@ --name-only
+Split on @@, retain path sets with a gui/ prefix on any member. Last
+commit 1000d565. Initial --format=@@ rejected by Git, corrected as above.
+Set A = gui/{CMakeLists.txt,main.cpp,shell.h,shell.cpp,workflow.cpp}.
+Set B adds planning/gui/{STATUS.md,DECISIONS.md,validation/regression-routes.txt}.
+For unordered pairs of retained commits count nonempty intersection of
+both file sets AND the indicated set. Includes all pairs, not just neighbors.
+sample     GUI commits  median paths  any A  >=2 A  main+cmake/main   pairs A/B/total
+all 150         124          8.5        82     40       25/29          2451/2504/7626
+<100 paths      120          8          78     36       22/25          2175/2208/7140
+This measures potential common edit surfaces. It cannot identify actual
+conflicts, wall time or which sessions overlapped.

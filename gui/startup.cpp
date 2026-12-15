@@ -431,9 +431,14 @@ bool StartupDialog::restart()
     if(!shell->relaunchRequested) { status->setText("This window cannot start an engine."); return false; }
     shell->transcript->appendPlainText("[Restarting the engine with startup options: "+
         (options.isEmpty()?QString("(none)"):options.join(' '))+"]");
+    const auto previous=shell->engine;
+    shell->relaunchRequested(options,shell->loadedModelPath);
+    if(shell->engine==previous) {
+        status->setText("Restart refused. Check the engine executable and the loaded file.");
+        return false;
+    }
     shell->workspaceNote="Engine restarted from Startup options with "+
         (options.isEmpty()?QString("no options"):options.join(' '))+".";
-    shell->relaunchRequested(options,shell->loadedModelPath);
     shell->renderFiles();
     refresh();
     // The new process id is known once the process has started; -Z users

@@ -1,22 +1,40 @@
 # Integrated GUI implementation status
 
-Updated 2026-12-12 on the shared working tree.
+Implementation handoff from 2026-12-12. Architecture review added 2026-12-13.
 
-- **Owner** — None active. R1 and R2 (D-273) finished after the G pilot.
-  See [R checks](validation/architecture-r/checks.txt).
-- **Next card** — Full 175-route matrix on the R candidate, then FIX-070
+- **Owner** — 13 December review cards, in the main working tree. H1
+  (FIX-073) done uncommitted, see [H1 checks](validation/architecture-h1/checks.txt).
+  H2 (FIX-074) fixed in the working tree, see [H2 checks](validation/architecture-h2/checks.txt).
+  H3 (FIX-075) fixed in the working tree on 14 December, see [H3 checks](validation/architecture-h3/checks.txt).
+  H4 (FIX-076, D-277) implemented in the working tree, see [H4 checks](validation/architecture-h4/checks.txt).
+  I1 steps 1 and 2 (FIX-077) guard History retries and require matching prompt
+  identity in the shared dispatcher. See [I1 checks](validation/architecture-i1/checks.txt).
+  I1 step 3 implemented on 14 December. Seven routes pass, tutorial still
+  fails on FIX-039. Keep the tutorial exit check open.
+  I2 (FIX-078) implemented in the working tree on 14 December. See
+  [I2 checks](validation/architecture-i2/checks.txt). Continue with I3
+  (FIX-079), interrupted programs and deferred continuations.
+  R1 and R2 (D-273) finished earlier, see
+  [R checks](validation/architecture-r/checks.txt).
+- **Release follow-up** — After R0 and S5 isolation, run the 175-route matrix on the R candidate, then FIX-070
   (qa-pairwise restart and timeout) and FIX-072 (channel-authoring). Review
   [open issues](fix-ledger.md) and [G checks](validation/architecture-g/checks.txt).
 - **Blockers** — The existing per-user installation blocks installer lifecycle
   checks here. The unoptimized unit run failed the elliptic-tube hash check.
   Review outstanding route failures in the
   [archived handoff](STATUS-2026-12-12.md) before declaring a release.
-- **Candidate receipt** — [R candidate](validation/architecture-r/receipt.txt),
-  uncommitted tree, now in bin/: 25 of 25 routes on the first attempt, with
-  named exceptions. It certifies those routes only, not a release. Earlier:
+- **Candidate receipt** — The [R candidate](validation/architecture-r/receipt.txt)
+  from the uncommitted tree passed 25 selected routes on the first attempt,
+  with named exceptions. The receipt covers those routes only. See also the
   [local pilot](validation/architecture-g/receipt.txt).
 
-See the [implementation plan](2026-12-11-architecture-review.md),
+The [13 December architecture review](2026-12-13-architecture-review.md)
+recommends checking History cleanup and restart (H1–H2) before broad GUI
+runs. Its cards are proposals. The [review checks](validation/architecture-2026-12-13/checks.txt)
+show that the GUI and unit binaries in `bin/` differed from the R candidate
+at inspection. Recheck hashes before running the matrix.
+
+See the [11 December implementation plan](2026-12-11-architecture-review.md),
 [proposals and ten-card measurements](proposed-changes.md) and
 [accepted decisions](DECISIONS.md). Allocate IDs against the merged branch.
 Cite D-259 with CAD import (2026-12-06) or progress ring (2026-12-07),

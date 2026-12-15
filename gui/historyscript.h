@@ -2,6 +2,7 @@
 #include "commandhistory.h"
 #include <QStringList>
 #include <QHash>
+#include <functional>
 
 namespace CommandHistory {
 inline QString normalized(QString text)
@@ -30,7 +31,8 @@ inline void comment(QStringList &out,const QString &prefix,const QString &text)
 }
 
 inline QStringList script(const QList<Record> &records,const QString &session,
-                          QString model,const QStringList &options)
+                          QString model,const QStringList &options,
+                          const std::function<QString(const Record &)> &program={})
 {
     QStringList body,audit,header;
     QHash<int,QList<int>> groups;
@@ -41,7 +43,7 @@ inline QStringList script(const QList<Record> &records,const QString &session,
         if(r.session==session && !r.disposable && r.replay==Replay::StartingModel &&
            r.outcome=="ok" && r.boundary=="READY_MAIN") start=i;
     }
-    bool partial=false;
+    bool partial=false,blocked=false;
     int inputs=0;
     for(int i=0;i<records.size();++i) {
         const auto &r=records.at(i);
@@ -52,6 +54,12 @@ inline QStringList script(const QList<Record> &records,const QString &session,
         else if(session.isEmpty() || r.session!=session) reason="previous engine";
         else if(i<start) reason="previous model segment";
         else if(r.replay==Replay::Audit) reason="audit only";
+        else if(blocked) reason="after unsupported dependency";
+        else if(r.dependency==Dependency::PrivateModel || r.dependency==Dependency::Results) {
+            blocked=true;
+            reason=r.dependency==Dependency::PrivateModel?"temporary History model":"temporary Results output";
+            if(r.replay==Replay::StartingModel) model.clear();
+        }
         else if(r.outcome!="ok" || r.boundary!="READY_MAIN") {
             reason=r.outcome=="error"?"the engine reported an error":
                    r.outcome=="sent"?"pending":r.outcome=="ok"?"left model":"unfinished or cancelled";
@@ -72,12 +80,23 @@ inline QStringList script(const QList<Record> &records,const QString &session,
                 break;
             }
         }
+        QString replacement;
+        if(reason.isEmpty() && r.dependency==Dependency::Program) {
+            if(program) replacement=program(r);
+            if(replacement.isEmpty()) {
+                blocked=true;
+                reason="generated program cannot be relocated";
+            } else {
+                comment(audit,"// Original program command: ",r.command);
+                comment(audit,"// SHA256 "+QString::fromLatin1(r.sha256)+" ",replacement);
+            }
+        }
         // Keep audit comments outside prompt exchanges. Even a blank answer
         // is significant, and the CLI can consume comments as answers.
         for(int j:group) {
             const auto &a=records.at(j);
             if(reason.isEmpty()) {
-                body<<normalized(a.command);
+                body<<normalized(j==i && !replacement.isEmpty()?replacement:a.command);
                 ++inputs;
             } else comment(audit,"// [not replayed: "+reason+"] ",a.command);
         }
@@ -92,6 +111,7 @@ inline QStringList script(const QList<Record> &records,const QString &session,
         comment(header,"// Model: ",model);
     }
     if(!options.isEmpty()) comment(header,"// Engine options: ",options.join(' '));
+    if(blocked) header<<"// Replay stops at the first unsupported temporary dependency. See audit below.";
     if(partial) header<<"// Partial replay. Failed or stopped work can change the model."
                       <<"// The engine does not roll back those changes. Results may differ.";
     header<<"// Applied input rows: "+QString::number(inputs);

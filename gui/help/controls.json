@@ -4581,27 +4581,6 @@
       "since": "D-258"
     },
     {
-      "id": "evolve.cameraCommitButton",
-      "object": "cameraCommitButton",
-      "workspace": "evolve",
-      "title": "Commit camera",
-      "short": "Send the viewport camera to the engine.",
-      "what": "Sends the camera you see in the viewport to the engine, so that the engine camera and exports match it.",
-      "sources": [
-        "gui/shell.cpp:cameraCommitButton",
-        "gui/camera.cpp",
-        "doc/graphics.htm#graphics commands"
-      ],
-      "act": "trigger",
-      "how": "Sends `view_matrix[i][j] := value` assignments once, through History.",
-      "when": "Use when the chip says the camera is not committed, before an engine export.",
-      "effects": [
-        "history"
-      ],
-      "undo": "none",
-      "since": "D-258"
-    },
-    {
       "id": "evolve.check_increase",
       "object": "evolve.check_increase",
       "workspace": "evolve",

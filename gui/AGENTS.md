@@ -15,9 +15,11 @@ the way they are; cite a decision (D-nnn) rather than re-arguing it.
   `graphgen` already applied. Every number it shows or edits comes from the
   state route as a round-trippable decimal string. Display floats in a
   snapshot are a rendering approximation only.
-- **One route to the engine.** A button, a form, the console, a program and a
-  camera commit all go through `Shell::dispatch(command, origin)` and then
-  `Engine::submit`, and are recorded in History. Do not add a second input path
+- **One route to the engine.** A button, a form, the console and a program all
+  go through `Shell::dispatch(command, origin)` and then
+  `Engine::submit`, and are recorded in History. Camera navigation sends
+  nothing (D-276); the only unrecorded text is its sync in front of a
+  view-reading command. Do not add a second input path
   or a command the user cannot see.
 - **One description per operation.** Add an operation as an `ActionSpec` in
   `actions.cpp`, with its `commands/coverage.csv` row id, local manual anchor,

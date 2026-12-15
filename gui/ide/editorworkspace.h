@@ -181,6 +181,9 @@ public:
         bool canRun=false;          // at READY_MAIN with a model
         bool busy=false, haveState=false, modelPresent=false;
         quint64 engineId=0, generation=0, revision=0;
+        int loadRow=-1;
+        QString loadOutcome;
+        quint64 loadGeneration=0;
         QString loadedPath;
         QByteArray loadedSha;       // D-244 stage 5: SHA-256 of the bytes the live model was loaded from
         QJsonArray breakpoints;     // Task 28: values.breakpoints as published
@@ -190,12 +193,14 @@ public:
     std::function<SessionView()> session;
     std::function<bool(const QString &path,QString *why)> applyPath;
     std::function<bool(const QString &command)> runCommand;
+    using CommandDone=std::function<void(bool)>;
+    std::function<bool(const QString &,CommandDone)> trackedCommand;
     std::function<void()> stopRun;
     void sessionChanged();                      // Shell: each published state and command end
     RunState runStateAt(int index,int line=-1) const;
     RunAvailability availability(int index,RunAction,const QString &procedure={},int line=-1) const;
     bool inSync(int index) const;
-    bool applyDocument(int index,QString *why=nullptr,QByteArray *submittedSha=nullptr);                         // F5
+    bool applyDocument(int index,QString *why=nullptr,QByteArray *submittedSha=nullptr,QString next={});                         // F5
     // D-244 stage 5: the tab row states how the current document stands
     // against the live model ("Applied source", "Changed since apply",
     // "Different live model: cube.fe", or why the live source cannot be
@@ -208,7 +213,7 @@ public:
     void refreshLiveRelation();
     bool runProcedure(int index,const QString &name,QString *why=nullptr);     // Ctrl+F5, ▶
     bool runSelection(int index,QString *why=nullptr);                         // Ctrl+Enter
-    bool runScript(int index,QString *why=nullptr);
+    bool runScript(int index,QString *why=nullptr,QString next={});
     QString procedureAt(int index,int line) const;          // the procedure defined on that line
     QVector<int> runLines(int index) const;                 // lines that get ▶
     void openRunMenu(int index,int line);                   // ▶ click (card J)
@@ -311,10 +316,14 @@ private:
         QVector<Problem> merged;                           // what Problems and the squiggles show
         // Task 27: an Apply or Run script waiting for the session to answer,
         // and what to run once it has (Apply, then run).
-        bool applyPending=false, scriptPending=false;
-        quint64 applyEngine=0, applyBefore=0, appliedEngine=0;
-        QByteArray applySha;
-        QString thenRun;
+        struct Pending {
+            quint64 read=0, session=0, generation=0, revision=0;
+            int loadRow=-1;
+            QByteArray sha;
+            QString path,next;
+            bool applying() const { return session && !read; }
+        } pending;
+        quint64 appliedEngine=0;
         // SHA-256 of toBytes(editor text), kept for one revision. The session
         // refresh compares it with the saved and applied hashes many times a
         // second; recomputing it each time stalls on a large file.
@@ -396,8 +405,12 @@ private:
     QWidget *consolePage=nullptr;                  // Task 27: the Console tab, hosting Shell's console
     QPointer<QWidget> borrowedConsole;
     SessionView sessionNow() const { return session?session():SessionView{}; }
-    void finishPending(int index,const SessionView &);
+    quint64 nextRead=0;
+    void finishPending(int index,const SessionView &,quint64 read=0);
     void refreshRunButtons();                      // the Run group follows plan 5.8
+    quint64 queueSession=0,queueGeneration=0,queueRevision=0;
+    bool breakpointInFlight=false;
+    QPointer<FeEditor> queueEditor;
     QStringList commandQueue;                      // Task 28: sent one at a time when the session is ready
     QWidget *debugBar=nullptr;                     // Continue, Step, Abort, Where am I
     QWidget *previewPage=nullptr, *inspectorPage=nullptr;   // Task 29

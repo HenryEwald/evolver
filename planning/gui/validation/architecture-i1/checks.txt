@@ -1,0 +1,80 @@
+I1 step 1 / FIX-077 / D-031, D-032, D-271 / 2026-12-14
+Base 36138779 plus uncommitted History and camera changes.
+Qt 6.8.3, MinGW 13.1.0, build-h1. No solver or protocol changes.
+cmake --build build-h1 --target evolver-gui --parallel 6
+cmake --build build-h1 --target evolver-mcp --parallel 6
+planning/gui/validation/regressions.ps1 -Build build-h1 -Out build-h1/i1-N -Parallel 2 -Retry 0 -Routes <selection below>
+
+First attempts in build-h1 (raw files untracked)
+i1-1 workflow and console failed. Last visible rows were a Stop notice
+and a private Undo dump. Selected the intended command by identity or
+exact text. i1-2 passed workflow 72/72 and console 62/62.
+i1-3 GUI SHA256 51131DC675A851BBE95F894575F4BF3859729D8BADA6B63B952DF59575BAD17A
+Added wire checks. Workflow, console, evolve-history, ide-session and
+workspace-navigation passed. Agent-attach failed 8/10 with no MCP executable.
+Tutorial failed 60/61 on evolve.panelRail (FIX-039). External-io failed
+46/50. Both GUI runs had an extra History dump and corresponding stdout
+after system. Compare the submitted row and account for the exact dump
+line using the following successful SavedState record.
+
+Final GUI SHA256 B8828AB939352D5433426B8CDD9C8D8CB343B90E944B4F88A797F19BF09BCC11
+Engine SHA256 2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+CLI SHA256 F72DD92EC23712D326D0A48A2FDC3BC9A4C8094065AEB35D0DA36AB54A7F90B0
+MCP SHA256 4221B6099463F88F0A3DC13A4604C88E87F3CCFF705FE908C29CB0E264BFEA29
+i1-4 agent-attach PASS 73/73 after building the relay.
+i1-5 workflow PASS 73/73, console PASS 62/62, evolve-history PASS 19/19,
+ide-session PASS 60/60, external-io PASS 52/52.
+i1-6 workspace-navigation PASS 181/181 including actual mouse double-click.
+Tutorial FAIL 60/61, same hidden evolve.panelRail as FIX-039.
+git diff --check PASS.
+Workflow held Run again open across entry to graphics. Triggering it and
+double-clicking sent zero inputs and added zero records. Console q sent
+one prompt_reply and added one record to the opening group. A missing
+ID, stored answer and startup filename sent nothing at Ready.
+Console exercised Copy, Run again and refusing a checkpoint.
+I1 steps 2 and 3 remain open. No full matrix or release packaging.
+
+I1 step 2 / FIX-077 / 2026-12-14
+Same build-h1 GUI target and regression runner as above, -Parallel 3 -Retry 0.
+Raw output in build-h1/i1-step2-r1 through r4. No protocol or engine changes.
+Initial compilation caught an incomplete signature change and a local test
+name collision. Corrected both. r1 ran with a stale modelhistory.cpp object
+confirmed by nm. Stopped the stalled model-history test after its failed
+dump checks. Workflow, files, external-io, session, startup, evolve-drop
+and tutorial also failed. Rebuilt the object and verified dispatchInput
+linkage. Startup and session comparisons account for exact completed private
+dump lines and echoes. Raw startup transcripts retained.
+
+r2 GUI SHA256 FC057801ABF85EC344B3F5CAD549175ADEFFF9F3D093DC506494092D87DEFF93
+PASS workflow 75/75, optimization 232/232, ide-session 60/60, console 62/62,
+evolve-history 19/19, external-io 52/52, agent-attach 73/73, files 116/116,
+checkpoints 153/153, merge-rebody 185/185, startup 170/170, model-history 77/77.
+FAIL session 87/88 (chdir followed by private dump), evolve-drop 10/11
+(startup followed by display setup), tutorial 60/61 (evolve.panelRail,
+same as FIX-039). Only verification code changed after r2.
+r3 PASS session 88/88 and evolve-drop 28/28 after matching the submitted
+row and checking the optional hidden autodisplay command separately.
+r4 GUI SHA256 936244F2740DE8A4F1913FD56693394F3369867231A0745C8F96ACE3AB7D6B60
+r4 PASS workflow 77/77. Mismatched session, execution, ID and context sent
+no frames and added no rows. Old graphics reply refused at Ready and during
+later prompts. Continuation and a procedure's blank pause answer each sent
+one reply and completed in the opening group.
+git diff --check PASS. No full matrix or packaging. I1 step 3 remains open.
+
+I1 step 3 / FIX-077 / 2026-12-14 / 36138779 plus working tree
+Same kit and build directory. Rebuilt evolver-gui, evolver-mcp and
+evolver-gui-unit. engineFrames PASS 16/16 including loopback disconnect
+between chunks. Incremental r1 compile failed on duplicate answer variable
+in verify_workflow.cpp. Renamed the receipt and rebuilt for r2.
+SHA256
+GUI 5835C1538EF062DED40703A2513E89137DA664BE1D3EC94A8C4725F335628185
+MCP B678577C11733E6B3CAFC0DBBCC7428B25671733C801C9309D71490EB0F0F487
+bin/evolver-engine.exe 2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+regressions.ps1 -Build build-h1 -Out build-h1/i1-step3-r2 -Parallel 2 -Retry 0
+PASS workflow 79/79, session 91/91, evolve-history 19/19, console 62/62,
+ide-session 60/60, external-io 52/52, agent-attach 73/73.
+FAIL tutorial 60/61 missing evolve.panelRail (FIX-039, also failed in step 2).
+Both prompt receipts saw the settled group. Replacement delivered one
+interruption for the original session. Disconnect after the first chunk
+left one interrupted attempt and no accepted receipt across restart.
+git diff --check PASS. No full matrix or packaging.
