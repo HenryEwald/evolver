@@ -34,7 +34,17 @@ QJsonObject signature(const Engine &engine)
     auto result=modelStateSignature(engine);
     const auto &v=engine.stateValues;
     result.insert("scale_limit",v["solver"].toObject()["scale_limit"]);
-    result.insert("detail_truncated",v.value("detail_truncated"));
+    // The engine sets detail_truncated when any list overflows, symbols and
+    // quantities included. The signature needs only complete bodies and
+    // parameters, which the engine publishes first.
+    const auto counts=v.value("counts").toObject();
+    bool complete=true;
+    for(auto list:{"bodies","parameters"}) {
+        const auto key=QString(list);
+        complete=complete && v.value(key+"_listed").toString()==counts.value(key).toString() &&
+                 v.value(key).toArray().size()==counts.value(key).toString().toInt();
+    }
+    result.insert("detail_truncated",!complete);
     return result;
 }
 }

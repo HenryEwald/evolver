@@ -1326,3 +1326,14 @@ copied here.
 - Workaround: run the settings route with `-Minimized` and the usability route without it
 - Session: D-275 Task 25 (relay session 25)
 - Status: open
+
+### FIX-102: History refuses every Undo on models whose snapshot detail is truncated
+
+- Date: 2026-12-14
+- Build: `evolver-gui.exe` of checkpoint 5c2e40e9 (build-h1)
+- Kind: broken feature
+- Tried: Undo or a History menu state on a model with many parameters, quantities or symbols
+- Observed: toast "History paused. The engine omitted model details needed to check this state." on every restore. The H-card guard read the engine's global `detail_truncated`, which `src/bridge.c` sets when any list overflows the 2048-token snapshot budget, including symbols and quantities that the History signature never uses. About 34 parameters plus 6 quantities on cube.fe already trip it
+- Expected: History refuses only when the bodies or parameters it compares are incomplete
+- Fix: `gui/modelhistory.cpp` `signature()` marks the signature truncated only when `bodies_listed` or `parameters_listed` differs from `counts`. Verified with `--verify-model-history` on fe/cube.fe and on cube.fe with 34 parameters and 6 quantities (planning/gui/validation/history-truncation-2026-12-14), all checks pass; unit suite 13964 passed
+- Status: fixed
