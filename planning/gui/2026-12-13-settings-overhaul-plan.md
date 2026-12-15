@@ -1,7 +1,7 @@
 # Settings overhaul plan (D-275)
 
-Status: D-275 recorded 2026-12-14. Tasks 1-33 done on branch settings-overhaul;
-Task 34 (full regression and package) remains. Proposed 2026-12-13 (the
+Status: D-275 recorded 2026-12-14. Tasks 1-34 done on branch settings-overhaul;
+final validation in validation/settings-final.md. Proposed 2026-12-13 (the
 console overhaul plan holds a proposed D-274).
 
 The GUI's settings are spread over the Edit, View and Window menus, the

@@ -2,9 +2,10 @@
 
 Updated 2026-12-14 on the shared working tree.
 
-- **Settings overhaul (D-275)** — Tasks 1-33 done on branch `settings-overhaul`
-  (worktree `evolver-settings`, not merged). Task 34, full regression and
-  package, is next. See the [plan](2026-12-13-settings-overhaul-plan.md),
+- **Settings overhaul (D-275)** — All 34 tasks done on branch `settings-overhaul`
+  (worktree `evolver-settings`, not merged). Final validation in
+  `validation/settings-final.md`: no new route failures against the
+  merge-base; package built. See the [plan](2026-12-13-settings-overhaul-plan.md),
   `gui/settings/` and the Settings section of `gui/user-guide.html`.
 
 - **Owner** — None active. R1 and R2 (D-273) finished after the G pilot.
