@@ -17,3 +17,4 @@ model 96/102 also with the pre-T1 GUI and the main checkout's GUI: pre-existing,
 
 Open: steps 2-3 (one read slot per wire connection, owner scheduler for desktop/Editor/attached reads,
 settle-once accounting, bounded expired-ID set); deadline exercised only by unit logic, not by a route.
+FIX-111 route model: hidden saved-state rows excluded from History checks; model 102/102 (build-arch/fix111-model, run 20261216-074335-2ff3907d)

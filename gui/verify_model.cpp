@@ -83,12 +83,23 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
     auto button = [&](const QString &name) {
         return shell.findChild<QPushButton *>(name);
     };
+    // Saved-state checkpoint rows are hidden drawer rows (workflow.cpp
+    // appendHistory); the History checks read only the rows a user sees.
     auto historyCount = [&] {
-        return shell.historyList ? shell.historyList->count() : 0;
+        int count = 0;
+        for (int i = 0; shell.historyList && i < shell.historyList->count(); ++i)
+            count += !shell.historyList->item(i)->isHidden();
+        return count;
     };
     auto lastHistory = [&] {
-        return shell.historyList && shell.historyList->count()
-             ? shell.historyList->item(shell.historyList->count() - 1)->text() : QString();
+        for (int i = shell.historyList ? shell.historyList->count() - 1 : -1; i >= 0; --i)
+            if (!shell.historyList->item(i)->isHidden()) return shell.historyList->item(i)->text();
+        return QString();
+    };
+    auto lastUserRecord = [&] {
+        for (int i = shell.historyRecords.size() - 1; i >= 0; --i)
+            if (!shell.historyRecords.at(i).hidden) return shell.historyRecords.at(i);
+        return decltype(shell.historyRecords.value(0)){};
     };
     auto transcriptText = [&] { return shell.transcript->toPlainText(); };
     auto value = [&](const char *key) {
@@ -528,7 +539,7 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
         << transcriptText().mid(beforeEngineRefusal).simplified().left(200) << '\n';
     check(transcriptText().mid(beforeEngineRefusal).contains("Illegal constraint number"),
           "the engine's own refusal of an undeclared constraint number is reported");
-    check(lastHistory().contains("Failed") && shell.historyRecords.last().outcome=="error",
+    check(lastHistory().contains("Failed") && lastUserRecord().outcome=="error",
           "and History records that command as an error, not as a success");
     check(!refreshSelection().contains("constraints"),
           "neither refusal left the element on a constraint");
@@ -573,8 +584,9 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
     QFile history(directory + "/history.txt");
     if (history.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream out(&history);
-        for (int i = 0; i < historyCount(); ++i)
-            out << shell.historyList->item(i)->text() << '\n';
+        for (int i = 0; shell.historyList && i < shell.historyList->count(); ++i)
+            out << (shell.historyList->item(i)->isHidden() ? "(hidden) " : "")
+                << shell.historyList->item(i)->text() << '\n';
     }
     QFile transcriptFile(directory + "/transcript.txt");
     if (transcriptFile.open(QIODevice::WriteOnly | QIODevice::Text))

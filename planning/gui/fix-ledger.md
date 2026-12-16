@@ -1470,4 +1470,6 @@ copied here.
 - Expected: the route passes, or its History checks find the command row by kind rather than position
 - Session: architecture review relay session 19
 - Triage: reproduced on base and candidate
-- Status: open
+- Cause: confirmed. Each edit that changes the model is followed by a hidden `[History state] dump` row (Kind::SavedState, hidden by design in workflow.cpp recordHistory). The route counted hidden drawer rows and read the last row by position, so it saw the checkpoint row instead of the command row. Product behaviour is correct; the route expectation was stale.
+- Fix: verify_model.cpp historyCount and lastHistory count and read only visible rows; the error-outcome check reads the last visible record; history.txt marks hidden rows. `model` 102/102 (build-arch/fix111-model).
+- Status: fixed
