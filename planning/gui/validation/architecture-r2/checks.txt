@@ -130,3 +130,9 @@ FIX-003/007/024/029 focus and input (2026-12-16, session 25, build-arch)
   Not reproduced; origin tally stays in place.
 - Routes: tutorial-coach 148/148 x3, agent-overlay 83/83 x3, agent-drive 27/27,
   workspace-navigation 181/181, ide-binding-latency 1/1 x3, selection 101/101 x3.
+- visual-styles (e) provenance (session 25): planning/gui/validation/button-roles/baseline/windows/
+  design-ribbon-*.png come from 2e3d8750 (D-253, 5 December). D-259 later added the Insert group
+  (e32559f2, 6 December) and the SHAPE group (852639c9, 8 December), accepted behaviour that changes the
+  ribbon size. The reference is stale by a documented change; it is left for the user to approve a new
+  capture rather than replaced here. The "I"-glyph gap and 1.5x toolbar padding stay open. R2 visual
+  items closed as outstanding with reasons.
