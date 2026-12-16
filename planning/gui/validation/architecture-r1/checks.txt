@@ -40,3 +40,19 @@ route-inventory-fixtures.ps1 RESULT PASS; inventory 181 declared = 176 matrix + 
 Open for R1: exit routes shell, workflow, startup-failure, worker-crash, agent-attach (new equivalence
 checks not yet run), one CAD route; qa-pairwise full partitions at QT_SCALE_FACTOR 1, 1.25, 1.5, 2.
 - Also: fluid-results 215/215, model-history 77/77 (build-arch/r2-fr).
+
+R1 exit routes (16 December, session 19, build-arch with EVOLVER_WITH_OCCT=ON for the CAD helper)
+- First batch build-arch/r1-exit (run 20261216-070915-bfbda0f6): shell 25/25, workflow 79/79,
+  startup-failure 1/1, worker-crash 17/17, agent-attach 80/81. The CAD helper was rebuilt in the same tree
+  while the batch ran, so the end hash differed: the runner marked the run MIXED and exited 1 although four
+  routes passed. This is an unplanned real instance of the exit criterion.
+- agent-attach failure: equivalence.json was read back while the writing QFile was still open and
+  unflushed (0 rows), although "exact matched 24/24". Fixed by closing the file in its own scope
+  (gui/verify_agentattach.cpp).
+- Second batch build-arch/r1-exit2 (run 20261216-071202-887a94f7): shell 25/25, workflow 79/79,
+  startup-failure 1/1, worker-crash 17/17, agent-attach 81/81 (equivalence.json read back 24 rows,
+  24 equal; missing-design self-check named design:sphere-R9.fe), cad-import 88/88. PARTIAL (filtered).
+- release-receipt.ps1 over both summaries: "release evidence incomplete (9 flags)": run 1 MIXED and
+  foreign gui, agent-attach FAIL, run 2 PARTIAL, five routes reported twice. No green receipt from the mixed
+  batch; the first failure stays recoverable from run-20261216-070915-bfbda0f6.attempts.tsv.
+Open for R1: step 4 qa-pairwise full partitions at QT_SCALE_FACTOR 1, 1.25, 1.5, 2 (carried into R2 FIX-070).
