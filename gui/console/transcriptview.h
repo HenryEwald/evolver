@@ -66,6 +66,8 @@ private:
     QList<Hotspot> hotspots;   // from the last paint, in viewport coordinates
     const Hotspot *hotspotAt(const QPoint &at) const;
     void blocksChanged();
+    void showOrphans();
+    bool showingOrphans=false;
 };
 
 } // namespace Console

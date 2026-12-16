@@ -46,4 +46,31 @@ UNIT_SUITE(consoleCards)
 
     view.clear();
     u.check(view.cards().isEmpty(),"clear retires every card");
+
+    // Retention: an evicted head leaves its lines in no card, visible, and
+    // its group's later end closes nothing else.
+    Console::TranscriptView kept;
+    kept.autoFold=false;
+    kept.setMaximumBlockCount(12);
+    auto tail=[&] { return kept.document()->lastBlock(); };
+    kept.appendPlainText("> g 20");
+    kept.markHead(tail(),1);
+    for(int i=0;i<8;++i) kept.appendPlainText("line "+QString::number(i));
+    kept.setFolded(kept.lastCard(),true);
+    kept.appendPlainText("> r");
+    kept.markHead(tail(),2);
+    u.check(tail().isVisible(),"an echo under an unfinished folded card is shown as its own head");
+    kept.appendPlainText("refined");
+    u.check(kept.cards().size()==2,"both cards fit before eviction");
+    kept.appendPlainText("more");
+    kept.appendPlainText("more");
+    const auto first=kept.document()->firstBlock();
+    bool allVisible=true;
+    for(auto b=first;b.isValid();b=b.next()) allVisible=allVisible && b.isVisible();
+    u.check(kept.cards().size()==1 && !kept.cardAt(first).isValid(),"an evicted head leaves its lines in no card");
+    u.check(allVisible,"lines of a folded card whose head was evicted are shown");
+    kept.appendPlainText("[execution 1 completed: ok at READY_MAIN]");
+    kept.markEnd(tail(),1,"ok");
+    const auto open=kept.lastCard();
+    u.check(open.isValid() && open.group==2 && !open.finished,"the evicted group's end does not close the open card");
 }

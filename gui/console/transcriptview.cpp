@@ -54,6 +54,11 @@ TranscriptView::TranscriptView(QWidget *parent) : QPlainTextEdit(parent)
     document()->setDocumentMargin(8);
     viewport()->setMouseTracking(true);
     connect(document(),&QTextDocument::blockCountChanged,this,[this](int) { blocksChanged(); });
+    // Eviction at the block limit keeps the count, so it is seen as a removal
+    // at the start of the document.
+    connect(document(),&QTextDocument::contentsChange,this,[this](int at,int removed,int) {
+        if(at==0 && removed>0) showOrphans();
+    });
     // A reader's own scroll decides whether the tail is followed. A hidden
     // view keeps the last decision; its scroll range is not current. A range
     // that grows under the reader leaves the value, and the decision, alone.
@@ -183,6 +188,16 @@ void TranscriptView::markHead(const QTextBlock &block,int group)
     if(!block.isValid()) return;
     auto *data=ensureData(block);
     data->role=CardData::Head; data->group=group;
+    // The echo arrived under a folded card that never finished, which hid it
+    // as that card's output; a head is always shown.
+    if(!block.isVisible()) {
+        QTextBlock shown=block;
+        shown.setVisible(true);
+        shown.setLineCount(qMax(1,shown.layout()->lineCount()));
+        document()->markContentsDirty(block.position(),block.length());
+        auto *layout=document()->documentLayout();
+        emit layout->documentSizeChanged(layout->documentSize());
+    }
     // A command just echoed: fold the finished card before it.
     if(autoFold)
         for(auto p=block.previous();p.isValid();p=p.previous()) {
@@ -201,6 +216,28 @@ void TranscriptView::markEnd(const QTextBlock &block,int group,const QString &ou
     auto *data=ensureData(block);
     data->role=CardData::End; data->group=group; data->outcome=outcome;
     viewport()->update();
+}
+
+void TranscriptView::showOrphans()
+{
+    // S1 retention: when the head of a folded card is evicted from the top,
+    // its hidden output is left without a chevron to open it. Those lines
+    // belong to no card now; show them. Folded output is one hidden run, so
+    // the walk stops at the first visible line or the next head.
+    if(showingOrphans) return;
+    showingOrphans=true;
+    int to=-1;
+    for(auto b=document()->firstBlock();b.isValid() && !isHead(b) && !b.isVisible();b=b.next()) {
+        b.setVisible(true);
+        b.setLineCount(qMax(1,b.layout()->lineCount()));
+        to=b.position()+b.length();
+    }
+    if(to>0) {
+        document()->markContentsDirty(0,qMin(to,document()->characterCount()));
+        auto *layout=document()->documentLayout();
+        emit layout->documentSizeChanged(layout->documentSize());
+    }
+    showingOrphans=false;
 }
 
 void TranscriptView::blocksChanged()

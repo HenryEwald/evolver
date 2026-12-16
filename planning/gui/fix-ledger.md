@@ -1637,3 +1637,27 @@ copied here.
 - Session: architecture review relay session 32, S1 slice 1 exit routes
 - Triage: reproduced on the build before S1, so not caused by it; not traced yet.
 - Status: open
+
+### FIX-124: A folded console card hides the next command's echo, and its lines stay hidden after its head is trimmed
+
+- Date: 2026-12-16
+- Build: build-arch at 6dd82301
+- Kind: broken
+- Tried: unit `consoleCards` retention case: fold a card that has not finished, dispatch another command, then print past the 2,000-line console limit so the folded card's head is trimmed.
+- Observed: the new command's echo line was hidden as output of the folded card (the "stays folded" rule ran before the echo was marked as a head). After the head was trimmed, the folded card's output lines stayed hidden with no chevron to open them.
+- Expected: a command echo is always shown as its own card head. Lines whose card head was trimmed belong to no card and are shown.
+- Session: architecture review relay session 33, S1 step 2
+- Fix: `TranscriptView::markHead` shows a hidden head block; a removal at the start of the document (trim at the block limit, which keeps the block count) shows the hidden run left without a head (`showOrphans`, console/transcriptview.cpp).
+- Status: fixed (consoleCards 13/13; console 64/64, model-history 77, workflow 79, agent-chat 24, output-settings 198)
+
+### FIX-125: evolve-history "completion survives clearing and rebuilding History" misses under parallel load
+
+- Date: 2026-12-16
+- Build: build-arch with the S1 retention change
+- Kind: intermittent
+- Tried: `regressions.ps1 -Routes console,evolve-history,model-history,workflow,agent-chat,output-settings` (parallel 4).
+- Observed: evolve-history 18/19, the check "accepted before synchronous status, completion survives clearing and rebuilding History" failed once. Three runs of the route alone passed 19/19. The check reads the row on a RUNNING status callback and waits for `engine.ready`; the change under test touched only the console view.
+- Expected: 19/19 under parallel load.
+- Session: architecture review relay session 33, S1 exit routes
+- Triage: not traced; likely the route's timing (it may see `engine.ready` before the print reaches the engine).
+- Status: open
