@@ -24,3 +24,22 @@ off-desktop minimized, no QA_PAIRWISE_* filters, -TimeoutMinutes 150)
 - 2: 108 of 108, 106 pass, 296 s (build-arch/r2-qa-s2). PW-design-009 passes 2 of 2 reruns (intermittent).
   PW-design-004 fails 4 of 4: folded Browser does not expand at 594x391 (FIX-112).
 - Total 603 cases over four partitions (262/124/109/108), each selected exactly once.
+
+R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, engine bin/evolver-engine.exe
+2ed5c5bb, OCCT on, off-desktop minimized, -Retry 0)
+- session, startup, console (-Parallel 1, run 20261216-081505-3317ac58): session 95/95, startup 170/170,
+  console 62/62. The earlier startup option-parity misses came from hidden History dump rows; 5c2e40e9's
+  withoutHistoryDumps in verify_startup.cpp covers them. No product change.
+- FIX-071 files: alone 116/116 (run 20261216-081602-7d8af8a2); with mesh and state at -Parallel 3
+  116/116, 101/101, 37/37 (run 20261216-081609-4cb77390). "a short write preserves the prior
+  Unicode-path file" and "a Unicode workspace path commits" pass in both.
+- critical-fill, constraint-surfaces, cad-convert (run 20261216-081628-5700a2e5): critical-fill 39/39 in
+  10 min 24 s, including the FIX-051 check "an engine-driven Study rebuild keeps the value being typed
+  and changes no design (7 sent 1 oldGone 1 rev 3->7 modified 1 cap 6000)"; FIX-051 not reproduced.
+  constraint-surfaces 55/55 (FIX-052 fixed in N2d). cad-convert 46/51, the same five FIX-069 checks.
+- FIX-069 diagnosis: a logged miss showed 1656 dish triangles, all in view at 1264x763, but the product
+  pick at each centroid hit face code -4 (face 0, the shell). The vessel stands on its dish, so the
+  default view sees the dish only through the shell: the pick is right, the route expectation is stale.
+  The route now uses standard view (1, 1, -1) for the four pick checks and animates back to the saved
+  camera before the helper and capture checks. cad-convert 51/51 including the scale-2 child
+  (build-arch/r2-cad3). No OCCT helper problem: the import and fit checks passed throughout.

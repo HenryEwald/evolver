@@ -694,7 +694,8 @@ copied here.
 - Workaround: Finish editing before submitting an engine command.
 - Session: architecture C1 and C2, planning/gui/validation/architecture-c/checks.txt
 - Triage: reproduced
-- Status: open
+- R2 rerun (2026-12-16, session 21, build-arch at b37dba02): the critical-fill route passes 39/39 on the pinned CAD build, including "an engine-driven Study rebuild keeps the value being typed and changes no design (7 sent 1 oldGone 1 rev 3->7 modified 1 cap 6000)". The current Study panel rebuild carries a modified field across the rebuild (designPanelsKeepTyped in gui/fluid/designpanels.cpp), so the historical failure is not reproduced. The general draft lifetime stays with U1.
+- Status: fixed (not reproduced on b37dba02; [R2 checks](validation/architecture-r2/checks.txt))
 
 ### FIX-052: Zero-thickness vane reference fails preview checks
 
@@ -915,7 +916,8 @@ copied here.
 - Expected: A viewport pick on a recognised face selects it and the face list follows (D-259).
 - Session: architecture E1-E4, planning/gui/validation/architecture-e/checks.txt
 - Triage: reproduced
-- Status: open
+- R2 diagnosis (2026-12-16, session 21, build-arch): the route now logs each missed pick. All 1656 dish triangles were in view, but the product pick at every centroid hit face 0 (the shell). The vessel stands on its dish, so from the default view the dish lies behind the shell; the pick was right and the route expectation was stale. gui/verify_cadconvert.cpp now turns the Design view to look from below (standard view 1, 1, -1) for the four pick checks, then animates back to the saved camera. cad-convert passes 51/51, including the QT_SCALE_FACTOR 2 child (build-arch/r2-cad3).
+- Status: fixed (route expectation; no product change; [R2 checks](validation/architecture-r2/checks.txt))
 
 ### FIX-070: regression route `qa-pairwise`: engine-exited cases cannot restart the engine, and the full run exceeds 30 minutes
 

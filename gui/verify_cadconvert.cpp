@@ -211,11 +211,14 @@ int verifyCadConvert(Shell &shell, Engine &engine, const QString &directory)
 
     // Select by viewport: the product pick path at the projected centroid of a face triangle.
     auto pickFace = [&](int face, bool toggle) {
+        int ofFace = 0, inView = 0;
+        QStringList misses;
         const auto clip = shell.viewport->projectionMatrix() * shell.viewport->camera.modelView();
         const QSize size = shell.viewport->size();
         for (const auto &t : shell.viewport->designScene().triangles) {
             if (t.feature != reference.id || t.face != Cad::faceCode(face))
                 continue;
+            ++ofFace;
             const QVector3D c((t.p[0][0] + t.p[1][0] + t.p[2][0]) / 3, (t.p[0][1] + t.p[1][1] + t.p[2][1]) / 3, (t.p[0][2] + t.p[1][2] + t.p[2][2]) / 3);
             const QVector4D q = clip * QVector4D(c, 1);
             if (q.w() <= 0)
@@ -224,6 +227,9 @@ int verifyCadConvert(Shell &shell, Engine &engine, const QString &directory)
             if (!QRectF(QPointF(0, 0), QSizeF(size)).contains(pixel))
                 continue;
             const auto pick = pickDesign(shell.viewport->designScene(), clip, size, pixel);
+            ++inView;
+            if (misses.size() < 3)
+                misses << QString("%1 %2 face %3").arg(pick.hit).arg(pick.feature).arg(pick.face);
             if (!pick.hit || pick.feature != reference.id || pick.face != Cad::faceCode(face))
                 continue;
             if (toggle)
@@ -232,8 +238,16 @@ int verifyCadConvert(Shell &shell, Engine &engine, const QString &directory)
                 shell.pickDesignFace(pick);
             return true;
         }
+        log << "pick miss face " << Cad::faceCode(face) << " reference " << reference.id << ": " << ofFace << " triangles, " << inView << " in view, size " << size.width() << "x" << size.height() << ", picks " << misses.join("; ") << "\n";
         return false;
     };
+    // FIX-069: the vessel stands on its dish, so from the default view every dish triangle sits
+    // behind the shell. Pick from below, where the dish and the shell both face the camera.
+    const Camera pickedFrom = shell.viewport->camera;
+    const double below[3] = {1, 1, -1};
+    shell.viewport->standardView(below);
+    wait([&] { return !shell.viewport->navigation.animating(); }, 5000);
+    QTest::qWait(100);
     check(pickFace(dish, false) && Cad::selectedFaces(shell) == QSet<int>{dish}, "a viewport pick on the dish selects it alone");
     QStringList listed;
     for (auto item : list->selectedItems())
@@ -241,6 +255,9 @@ int verifyCadConvert(Shell &shell, Engine &engine, const QString &directory)
     check(listed == QStringList{"Sphere 1"}, "the list follows the viewport: " + listed.join(","));
     check(pickFace(cylinder, true) && Cad::selectedFaces(shell) == QSet<int>{dish, cylinder}, "Ctrl-pick adds the cylinder");
     check(pickFace(cylinder, true) && Cad::selectedFaces(shell) == QSet<int>{dish}, "Ctrl-pick on the cylinder again removes it");
+    shell.viewport->navigation.animateTo(pickedFrom.decompose());
+    wait([&] { return !shell.viewport->navigation.animating(); }, 5000);
+    QTest::qWait(100);
 
     // Helpers.
     auto press = [&](const char *name) {
