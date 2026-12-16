@@ -60,8 +60,28 @@ if(-not $isccVersion) { $isccVersion='unknown (pinned by evolver.iss)' }
 
 $outDir=Join-Path $repo $Out
 $stage=Join-Path $outDir 'stage'
-if(Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $stage | Out-Null
+# Review R0: remove only a stage this script created. <Out>\stage-owner.txt
+# lists the stage directories it made; anything else, and any link or
+# junction, is refused instead of deleted (choose a new -Out).
+$owner=Join-Path $outDir 'stage-owner.txt'
+function Clear-OwnedStage($path) {
+    if(-not (Test-Path -LiteralPath $path)) { return }
+    $item=Get-Item -LiteralPath $path -Force
+    $owned=(Test-Path -LiteralPath $owner) -and ((Get-Content -LiteralPath $owner) -contains $item.FullName)
+    if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $owned) {
+        throw "$path was not made by stage.ps1 (not listed in $owner) or is a link: choose a new -Out"
+    }
+    $links=@(Get-ChildItem -LiteralPath $path -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
+    if($links) { throw "$path holds a link or junction ($($links[0].FullName)): choose a new -Out" }
+    Remove-Item -LiteralPath $path -Recurse -Force
+}
+function New-OwnedStage($path) {
+    New-Item -ItemType Directory -Path $path | Out-Null
+    Add-Content -LiteralPath $owner -Value (Get-Item -LiteralPath $path).FullName -Encoding UTF8
+}
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+Clear-OwnedStage $stage
+New-OwnedStage $stage
 
 # The GUI and its Qt/MinGW runtime. windeployqt finds the compiler runtime
 # through the MinGW bin directory on PATH. Desktop OpenGL is required
@@ -148,11 +168,12 @@ $lines=Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName |
 # and the OCCT licence notices, with their own manifest.
 $cadHelper=Join-Path $repo "$GuiBuild\gui\bin\evolver-cadimport.exe"
 $cadStage=Join-Path $outDir 'stage-cad'
-if(Test-Path -LiteralPath $cadStage) { Remove-Item -LiteralPath $cadStage -Recurse -Force }
+Clear-OwnedStage $cadStage
 $withCad=(-not $NoCad) -and (Test-Path -LiteralPath $cadHelper)
 if($withCad) {
     $occtBin=Join-Path $Occt 'win64\gcc\bin'
     Need $occtBin 'OCCT 7.8.1 DLL directory'
+    New-OwnedStage $cadStage
     New-Item -ItemType Directory -Force -Path (Join-Path $cadStage 'licenses') | Out-Null
     Copy-Item -LiteralPath $cadHelper -Destination $cadStage
     $pending=New-Object System.Collections.Queue

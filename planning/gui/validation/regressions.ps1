@@ -40,8 +40,17 @@
 # Retries are off by default, so the first attempt is the result (review R1).
 # -Retry N runs a FAIL route up to N more times, alone; one that then passes
 # is FLAKY, with its first result on the line. Foreground contention (typing
-# elsewhere during the run) is the usual cause. Every failed attempt stays in
-# <Out>/<route>-attempt-<n>.
+# elsewhere during the run) is the usual cause. The first attempt stays where
+# it ran; attempt n runs in <dir>-attempt-<n> beside it.
+#
+# Output ownership (review R0, FIX-096). The runner never deletes or moves
+# anything. Each attempt gets a new directory that this invocation creates
+# exclusively: <Out>/<route>, or <Out>/<route>-<n> with the first free n when
+# an earlier run (or anything else) already holds that name. Out and its
+# parents inside the repository must not be links or junctions. The resolved
+# directory and the child's exact command line are written beside it as
+# <dir>.argv.txt, so a route that asserts an empty directory still gets one.
+# Arguments are quoted for the child, so Out may contain spaces.
 #
 # A route still running after -TimeoutMinutes (default 30) is killed with its
 # engine processes and reported as FAIL "timeout", so one hung route cannot
@@ -109,14 +118,45 @@ if(-not $outputPath.StartsWith($workspacePath+[IO.Path]::DirectorySeparatorChar,
     [StringComparison]::OrdinalIgnoreCase)){ throw "Out must be inside the repository" }
 $Out=$outputPath
 
-function Start-Route($route){
-    $dir="$Out/$route"
+# Review R0 (FIX-096): refuse an Out that is, or sits under, a link or
+# junction inside the repository, and create every directory exclusively.
+Add-Type -Namespace RegressionRunner -Name Native -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, SetLastError=true)]
+public static extern bool CreateDirectoryW(string path, System.IntPtr security);
+'@
+function Assert-NoLink($path){
+    for($p=$path; $p -and $p.Length -gt $workspacePath.Length; $p=[IO.Path]::GetDirectoryName($p)){
+        if((Test-Path -LiteralPath $p) -and ((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){
+            throw "Out must not be or lie under a link or junction: $p"
+        }
+    }
+}
+function New-OwnedDirectory($base){
+    # The first name this invocation can create itself; an existing directory
+    # (an earlier run's evidence or anything else) is never reused.
+    for($n=1; $n -lt 10000; $n++){
+        $candidate=if($n -eq 1){$base}else{"$base-$n"}
+        if(-not $candidate.StartsWith($outputPath+[IO.Path]::DirectorySeparatorChar,
+            [StringComparison]::OrdinalIgnoreCase)){ throw "Route directory must be inside Out" }
+        if([RegressionRunner.Native]::CreateDirectoryW($candidate,[IntPtr]::Zero)){ return $candidate }
+        $code=[Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        if($code -ne 183){ throw "cannot create $candidate (Win32 error $code)" }
+    }
+    throw "no free directory name for $base"
+}
+function Format-Argument([string]$a){
+    # CommandLineToArgvW rules: quote when needed, double the backslashes
+    # before a quote, escape embedded quotes.
+    if($a -and $a -notmatch '[\s"]'){ return $a }
+    '"'+(($a -replace '(\\*)"','$1$1\"') -replace '(\\+)$','$1$1')+'"'
+}
+Assert-NoLink $outputPath
+
+function Start-Route($route,[string]$base){
+    if(-not $base){ $base=[IO.Path]::GetFullPath("$Out/$route") }
     # A route expects a fresh directory (checkpoints asserts an empty store/).
-    $routePath=[IO.Path]::GetFullPath($dir)
-    if(-not $routePath.StartsWith($outputPath+[IO.Path]::DirectorySeparatorChar,
-        [StringComparison]::OrdinalIgnoreCase)){ throw "Route directory must be inside Out" }
-    if(Test-Path $routePath){ Remove-Item -Recurse -Force -LiteralPath $routePath }
-    New-Item -ItemType Directory -Force -Path $routePath | Out-Null
+    $routePath=New-OwnedDirectory $base
+    $dir=$routePath
     $argv=switch($route){
         'test-mode' { @('--engine',$engine,'--model','fe/cube.fe','--verify-test-mode',$dir) }
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
@@ -130,17 +170,21 @@ function Start-Route($route){
         'shell'    { @('--verify',$dir) }
         default    { @('--engine',$engine,'--model','fe/cube.fe','--directory','.',"--verify-$route",$dir) }
     }
-    $clock=[Diagnostics.Stopwatch]::StartNew()
-    if ($route -in 'crash-capture','hang-capture') {
+    $harness=$route -in 'crash-capture','hang-capture'
+    if ($harness) {
         $capture=Join-Path $workspacePath "gui/tests/verify_$($route -replace '-','_').ps1"
-        $hostArgs=@('-NoProfile','-File',('"{0}"' -f $capture),'-Directory',('"{0}"' -f $routePath),
-                    '-Gui',('"{0}"' -f [IO.Path]::GetFullPath($gui)))
-        $process=Start-Process -PassThru -WindowStyle Hidden -FilePath (Get-Process -Id $PID).Path -ArgumentList $hostArgs `
-            -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
+        $program=(Get-Process -Id $PID).Path
+        $childArgs=@('-NoProfile','-File',$capture,'-Directory',$routePath,'-Gui',[IO.Path]::GetFullPath($gui))
     } else {
-        $process=Start-Process -PassThru -WindowStyle $style -FilePath $gui -ArgumentList ($place+$argv) `
-            -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
+        $program=[IO.Path]::GetFullPath($gui)
+        $childArgs=$place+$argv
     }
+    $commandLine=($childArgs | ForEach-Object { Format-Argument $_ }) -join ' '
+    [IO.File]::WriteAllLines("$routePath.argv.txt",[string[]]@("route $route","directory $routePath",
+        "program $program","arguments $commandLine"),[Text.UTF8Encoding]::new($false))
+    $clock=[Diagnostics.Stopwatch]::StartNew()
+    $process=Start-Process -PassThru -WindowStyle $(if($harness){'Hidden'}else{$style}) -FilePath $program `
+        -ArgumentList $commandLine -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
     # PowerShell 5.1 needs the handle retained for redirected-process ExitCode.
     $handle=$process.Handle
     [pscustomobject]@{ Route=$route; Dir=$dir; Clock=$clock; Process=$process }
@@ -189,8 +233,10 @@ function Get-Result($job){
          else{''}
     $status=if($why){'FAIL'}elseif($fails.Count){'KNOWN'}else{'PASS'}
     $note=if($why){$why}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}else{''}
-    $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s exit=$exit $note".TrimEnd()
-    [pscustomobject]@{ Status=$status; Lines=@($text)+($unexpected | ForEach-Object { "    $_" }) }
+    $leaf=Split-Path -Leaf $job.Dir
+    $where=if($leaf -ne $job.Route){" dir $leaf"}else{""}
+    $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s exit=$exit $note".TrimEnd()+$where
+    [pscustomobject]@{ Status=$status; Dir=$job.Dir; Lines=@($text)+($unexpected | ForEach-Object { "    $_" }) }
 }
 
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -207,23 +253,18 @@ while($queue.Count -or $running.Count){
     $running=@($running | Where-Object { $done -notcontains $_ })
 }
 foreach($route in $Routes | Where-Object { $serial -contains $_ }){ $results[$route]=Get-Result (Start-Route $route) }
+$firstDir=@{}
+foreach($route in $Routes){ $firstDir[$route]=$results[$route].Dir }
 foreach($route in @($Routes | Where-Object { $results[$_].Status -eq 'FAIL' })){
     for($i=0; $i -lt $Retry -and $results[$route].Status -eq 'FAIL'; $i++){
         $first=$results[$route].Lines[0]
-        # Start-Route requires an empty directory. Preserve the failed attempt
-        # before its retry, including crashes after the final PASS assertion.
-        $attemptPath=[IO.Path]::GetFullPath("$Out/$route-attempt-$($i+1)")
-        $failedPath=[IO.Path]::GetFullPath("$Out/$route")
-        foreach($path in $attemptPath,$failedPath){
-            if(-not $path.StartsWith($outputPath+[IO.Path]::DirectorySeparatorChar,
-                [StringComparison]::OrdinalIgnoreCase)){ throw "Retry path must be inside Out" }
-        }
-        if(Test-Path -LiteralPath $failedPath){ Move-Item -LiteralPath $failedPath -Destination $attemptPath }
-        $again=Get-Result (Start-Route $route)
+        # Every attempt keeps its own directory: the first where it ran,
+        # attempt n in <first>-attempt-<n> (review R0, nothing is moved).
+        $again=Get-Result (Start-Route $route "$($firstDir[$route])-attempt-$($i+2)")
         if($again.Status -ne 'FAIL'){
             # A pass after a failure is not a pass: report it as FLAKY.
             $again.Lines[0]=($again.Lines[0] -replace "^$([regex]::Escape($route)) $($again.Status) ","$route FLAKY ")+
-                " (attempt $($i+2) $($again.Status.ToLower()); first: $first; attempts kept in $route-attempt-*)"
+                " (attempt $($i+2) $($again.Status.ToLower()); first: $first; first attempt kept in $(Split-Path -Leaf $firstDir[$route]))"
             $again.Status='FLAKY'
         }
         $results[$route]=$again

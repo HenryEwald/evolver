@@ -1278,7 +1278,10 @@ copied here.
 - Expected: Reserve an exclusive attempt directory and preserve earlier runs and foreign sentinels.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: R0
-- Triage: unconfirmed
+- Triage: confirmed 2026-12-16 by source reading (regressions.ps1 removed an existing route directory and moved failed attempts)
+- Fix: the runner creates every attempt directory exclusively, never deletes or moves, refuses links and junctions, records each child command line in <dir>.argv.txt and quotes arguments; stage.ps1 removes only stage directories it recorded in stage-owner.txt. Evidence: [R0 checks](validation/architecture-r0/checks.txt)
+- Status: fixed
+
 ### FIX-097: regression routes `visual-styles` and `motion` fail on the settings-overhaul base
 
 - Date: 2026-12-13

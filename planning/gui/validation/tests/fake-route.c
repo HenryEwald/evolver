@@ -41,7 +41,10 @@ int main(int argc, char **argv)
     /* Fails on its first run and passes on every later one. */
     if (!strcmp(route, "fx-flaky") || !strcmp(route, "fx-flaky-no-retry")) {
         FILE *m;
-        snprintf(marker, sizeof marker, "%s.marker", dir);
+        /* Keyed by route beside the directory: a retry runs in a new one. */
+        const char *slash = strrchr(dir, '\\'), *fwd = strrchr(dir, '/');
+        int len = (int)((fwd > slash ? fwd : slash) ? (fwd > slash ? fwd : slash) - dir : 0);
+        snprintf(marker, sizeof marker, "%.*s/%s.marker", len, dir, route);
         m = fopen(marker, "r");
         if (!m) {
             m = fopen(marker, "w"); if (m) fclose(m);

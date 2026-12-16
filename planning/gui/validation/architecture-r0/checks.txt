@@ -1,0 +1,30 @@
+R0 · Keep test outputs away from user files (FIX-093, FIX-096)
+
+== Slice 1: runner and stage ownership (2026-12-16, session 14) ==
+regressions.ps1 (FIX-096): never deletes or moves. Each attempt gets a directory the run creates
+exclusively (CreateDirectoryW, ERROR_ALREADY_EXISTS -> next name): <Out>/<route>, else
+<Out>/<route>-<n>. Retries run in <first>-attempt-<n>; the first attempt stays where it ran.
+Out and its in-repository parents must not be links or junctions. <dir>.argv.txt beside each
+attempt records route, resolved directory, program and exact command line. Child arguments are
+quoted (CommandLineToArgvW rules), so Out may hold spaces. Route lines add " dir <leaf>" when
+the directory is not the route name.
+Fixtures (planning/gui/validation/tests/regressions-fixtures.ps1, stand-in fake-route.c, no
+windows): RESULT PASS, 33 checks. New: foreign tree with the route name keeps every byte (SHA256
+per file), two invocations on one Out keep both (fx-pass-2, fx-pass-3), free name used as is,
+failed retry keeps both attempts and the earlier run, Out with spaces and U+00E9 works and the
+argv record quotes it, Out under a junction refused with nothing written through it.
+fake-route.c: flaky marker keyed by route beside the directory (retries now use a new one).
+stage.ps1: removes stage/ and stage-cad/ only when <Out>\stage-owner.txt lists them (written when
+stage.ps1 creates them) and neither is nor holds a link; otherwise refuses ("choose a new -Out").
+Check: a foreign build-stage-fixture\stage with a sentinel -> exit 1, refusal message, sentinel
+hash unchanged (fixture removed after).
+Not covered here: interrupted-run residue measurement; real routes files/test-mode with the new
+runner (next session).
+
+== Slice 2 (uncommitted at session 14 end): package self-test (FIX-093) ==
+verify_package.cpp: QTemporaryFile write probe; snapshot in a new private
+package-self-test-XXXXXX directory, path logged as "snapshot <path>". selftest.ps1: reads that
+line, hashes files with the old fixed names before and requires them unchanged, -RemoveTestFiles
+removes only the logged file and its directory if empty; -Cad default|cad|nocad selects the
+component (/COMPONENTS) and verifies MANIFEST-cad.sha256 or its absence and the GUI's report.
+The installed package harness cannot run here: an existing per-user installation blocks it.
