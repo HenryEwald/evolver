@@ -23,3 +23,16 @@ Open
   partial, success, supersession, teardown) across UI, run status and MCP words.
 - Step 3 validate design/source identity before applying import or conversion results.
 - Step 4 sweep cache hits against exact bytes, build, parameters, schedule and completeness.
+
+Step 1 notes (session 30, partial trace; no change yet)
+- Shared rule Jobs::classify (jobstate.h) and test_jobstate cover the core table.
+- MCP JobManager (mcp/jobs.cpp): queued cancel completes "cancelled" directly; running cancel
+  calls the hook and settles through classify; over-budget sets needs_confirmation then cancels;
+  ~JobManager (host teardown) cancels hooks and drops waiters without a terminal state.
+- Seed sweep UI words: finished / stopped / "partial (finished with failed seeds)" from classify;
+  a seed the user stopped is not a failed part.
+- Persisted status.json words differ: ok / failed / cancelled / interrupted / queued; no
+  "partial". Critical fill passes "Cancelled" as the error on cancel, so status.json and the job
+  agree there. To check next: a job that finishes partial (MCP "partial") writes status.json
+  "ok" (tools_criticalfill.cpp stop(), tools_export.cpp, existence.cpp, tools_study.cpp metaBase).
+  Decide against D-272 whether status.json needs "partial" (format change: additive word).
