@@ -17,6 +17,8 @@ public:
     static void markLiveRunsInterrupted();
     static QString cacheKey(const QByteArray &datafile,const QJsonObject &params,const QString &engineBuild,const QString &schedule);
     std::optional<RunRecord> findCached(const QString &key) const;
+    // Current replay verdict of a run: status.json joined with its latest ledger row (N5).
+    QJsonObject replayEvidence(const RunRecord &) const;
     bool append(const RunRecord &,QString *error);
     bool appendUsage(const QString &tool,const QString &session,double seconds,QString *error);
     QVector<RunRecord> query(const QString &target,const QString &kind,int last) const;

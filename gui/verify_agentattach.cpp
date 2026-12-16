@@ -229,6 +229,26 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     }
     QFile evidence(directory+"/equivalence.json");if(evidence.open(QIODevice::WriteOnly))evidence.write(QJsonDocument(comparisons).toJson());log<<"exact matched "<<matched<<'/'<<cases.size()<<'\n';log.flush();
     headless.tool("session_close",{{"session",headlessId}});
+    {
+        // N5 (FIX-090): solve, verify with replay_cli, then solve again. The cache hit must
+        // carry the later pass and CLI identity while its frozen solve result stays unchanged.
+        result=attached.tool("design_edit",{{"session","gui"},{"what","Short replay verification schedule"},{"ops",QJsonArray{QJsonObject{{"op","set_study"},{"refinements",0},{"iterations",5}}}}});
+        result=attached.tool("design_apply",{{"session","gui"}});check(!result["isError"].toBool(),"FIX-090 short schedule applies");
+        auto finished=[&](const QJsonObject &reply,int timeout)->QJsonObject {
+            const auto data=Mcp::callResultData(reply);const auto id=data["id"].toString();
+            if(id.isEmpty()||!shell.automation->jobs().status(id))return data;
+            wait([&]{const auto s=shell.automation->jobs().status(id);return s&&Mcp::jobTerminal(s->state);},timeout);
+            const auto s=shell.automation->jobs().status(id);if(!s)return {};auto r=s->result;r["job_state"]=s->state;return r;
+        };
+        const auto first=finished(attached.tool("design_solve",{{"session","gui"},{"schedule","fluid_solve"}}),180000);
+        const auto runId=first["run_id"].toString();log<<"FIX-090 first solve "<<QJsonDocument(first).toJson(QJsonDocument::Compact).left(600)<<'\n';
+        check(!runId.isEmpty()&&first["cached"]==QJsonValue(false)&&first["replay"]=="not_run","FIX-090 first solve records a run with replay not_run");
+        const auto replay=finished(attached.tool("replay_cli",{{"run",runId}}),180000);log<<"FIX-090 replay "<<QJsonDocument(replay).toJson(QJsonDocument::Compact)<<'\n';
+        check(replay["replay"]=="pass","FIX-090 replay_cli passes on the recorded run");
+        const auto again=finished(attached.tool("design_solve",{{"session","gui"},{"schedule","fluid_solve"}}),180000);log<<"FIX-090 cached solve "<<QJsonDocument(again).toJson(QJsonDocument::Compact).left(600)<<'\n';
+        check(again["cached"]==QJsonValue(true)&&again["run_id"]==QJsonValue(runId)&&again["replay"]=="pass"&&!again["replay_cli_sha256"].toString().isEmpty()&&!again.contains("replay_conflict"),"FIX-090 cache hit returns the latest replay verdict and CLI identity");
+        check(again["engine_energy"]==first["engine_energy"]&&again["converged"]==first["converged"],"FIX-090 cache hit keeps the frozen solve energy and convergence");
+    }
     // Use a real private solve, with a deliberately long schedule so Stop is exercised.
     result=attached.tool("design_edit",{{"session","gui"},{"what","Long cancellation verification schedule"},{"ops",QJsonArray{QJsonObject{{"op","set_study"},{"refinements",1},{"iterations",1000000},{"tolerance","1e-30"}}}}});
     result=attached.tool("design_apply",{{"session","gui"}});check(!result["isError"].toBool(),"attached design Apply validates and loads through shared dispatcher");

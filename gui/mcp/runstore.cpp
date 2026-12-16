@@ -97,9 +97,11 @@ std::optional<QJsonObject> RunStore::recoverInterrupted(const QString &id,const 
     const auto document=original?QJsonDocument::fromJson(*original):QJsonDocument(); auto status=document.object();
     const bool unfinished=QStringList{"queued","running"}.contains(status.value("status").toString());
     if(!original || !document.isObject() || status.value("kind")!="evolver-mcp-run" || status.value("id")!=id || (!unfinished && status.value("replay")!="running")) return refuse("Run is not interrupted");
-    const bool recordedOwner=status.contains("owner");
+    // A replay of a finished run names its own owner; the solve owner is not kept in terminal metadata.
+    const QString ownerKey=!unfinished && status.contains("replay_owner")?"replay_owner":"owner";
+    const bool recordedOwner=status.contains(ownerKey);
     if(recordedOwner) {
-        const auto pid=status.value("owner").toObject().value("pid").toInteger(-1);
+        const auto pid=status.value(ownerKey).toObject().value("pid").toInteger(-1);
         if(pid<=0 || !request.alive || request.alive(pid)) return refuse("Owning host "+QString::number(pid)+" is still running");
     } else if(!request.legacyOwnerExited) return refuse("Run has no recorded owner; verify that no host owns it and pass --legacy-owner-exited");
     const auto start=QDateTime::fromString(status.value("time").toString(),Qt::ISODateWithMs).toUTC();
@@ -136,7 +138,7 @@ std::optional<QJsonObject> RunStore::recoverInterrupted(const QString &id,const 
     if(!write(backup,*original,false)) return refuse(diagnostic);
     const double charged=unfinished?start.msecsTo(end)/1000.0:0;
     if(unfinished) { status["status"]="interrupted"; status["elapsed_s"]=charged; }
-    if(status.value("replay")=="running") status["replay"]="interrupted";
+    if(status.value("replay")=="running") { status["replay"]="interrupted"; status.remove("replay_work"); status.remove("replay_owner"); }
     status["recovery"]=QJsonObject{{"recovered_at",now.toString(Qt::ISODateWithMs)},{"reason",request.reason},
         {"end_basis",request.endedBefore.isValid()?"ended_before":"recovery_time"},{"ended_before",end.toString(Qt::ISODateWithMs)},
         {"charged_s",charged},{"owner_check",recordedOwner?"recorded_owner_exited":"legacy_owner_attested"},
@@ -259,6 +261,7 @@ void RunStore::markLiveRunsInterrupted()
             status["interruption"]=QJsonObject{{"at",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},{"basis","host_shutdown"},{"host_pid",QCoreApplication::applicationPid()}};
         } else {
             if(status.value("replay")!="running") continue;
+            status.remove("replay_work"); status.remove("replay_owner");
             status["replay"]="interrupted";
         }
         const auto bytes=QJsonDocument(status).toJson(); QSaveFile output(entry.path);
@@ -322,6 +325,26 @@ std::optional<RunRecord> RunStore::findCached(const QString &key) const
         if(intact && readJson(r.id,"results.json")) { diagnostic.clear(); return r; }
     }
     diagnostic.clear(); return {};
+}
+QJsonObject RunStore::replayEvidence(const RunRecord &r) const
+{
+    // The solve result stays frozen; only the verification status moves on (D-215).
+    // status.json is written before the ledger row, so a mismatch means an
+    // incomplete write or a foreign edit: report it instead of choosing a side.
+    const auto saved=diagnostic; QJsonObject evidence{{"replay_ledger",r.replay}};
+    // A ledger row without a run folder (rows written by research scripts) keeps its own verdict.
+    const auto path=artifactPath(r.id,"status.json"); diagnostic=saved;
+    if(path.isEmpty() || !QFileInfo::exists(path)) { evidence["replay"]=r.replay; evidence["replay_source"]="ledger"; return evidence; }
+    const auto status=readJson(r.id,"status.json"); diagnostic=saved;
+    if(!status || status->value("kind")!="evolver-mcp-run" || status->value("id")!=r.id || !status->value("replay").isString()) {
+        evidence["replay"]="unknown"; evidence["replay_conflict"]=QJsonObject{{"reason","status_unreadable"},{"ledger",r.replay}}; return evidence;
+    }
+    const auto current=status->value("replay").toString(); evidence["replay_status"]=current;
+    if(status->value("replay_cli_sha256").isString()) evidence["replay_cli_sha256"]=status->value("replay_cli_sha256");
+    if(current=="running" || current=="interrupted" || current==r.replay) { evidence["replay"]=current; return evidence; }
+    evidence["replay"]="conflict";
+    evidence["replay_conflict"]=QJsonObject{{"reason",r.replay=="not_run" || r.replay=="running"?"ledger_incomplete":"status_ledger_differ"},{"status",current},{"ledger",r.replay}};
+    return evidence;
 }
 double RunStore::usageSeconds() const
 {

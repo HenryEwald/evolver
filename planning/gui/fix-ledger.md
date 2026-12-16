@@ -1198,7 +1198,8 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: N5
 - Triage: reproduced
-- Status: open
+- Fix: N5 2026-12-15: a cache hit projects RunStore::replayEvidence (status.json joined with the latest ledger row, explicit conflict when they differ) over the frozen result; research readers too; replay_cli records and retires its owner and work ID; the final replay marker must be finite. Evidence: [N5 checks](validation/architecture-n5/checks.txt). Open: Python conformance not run (no interpreter), no automatic status/ledger reconciliation.
+- Status: fixed
 
 ### FIX-091: A stale picture can identify a different facet after a failed command
 
@@ -1361,3 +1362,16 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 4
 - Progress: 2026-12-15 session 5: the F1 slice 2 build passed 181/181 in a parallel-2 batch (build-arch/f1-s5-d), so the failure is intermittent, not a steady branch regression
 - Status: open
+
+### FIX-104: replay_cli cancels a replay that outlasts its first reply
+
+- Date: 2026-12-15
+- Build: `evolver-gui.exe` of branch architecture-review at 5afbdbc8 plus the N5 working tree (build-arch), engine and CLI from `bin/`
+- Kind: broken
+- Tried: The N5 `agent-attach` route ran design_solve, then replay_cli on the recorded run (build-arch/n5-a/agent-attach).
+- Observed: The replay took longer than the 15 s first reply and ended "error cancelled" with no client cancel. The replay watch kept polling the request context after the reply, and McpServer reports a finished call as cancelled (`call->finished`, mcpserver.cpp), so the watch cancelled the job.
+- Expected: A replay longer than the first reply keeps running for job_wait, as design_solve does.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 8
+- Card: N5
+- Fix: `gui/mcp/tools_replay.cpp` stops the cancellation watch when the first reply is sent, like design_solve. Evidence: [N5 checks](validation/architecture-n5/checks.txt)
+- Status: fixed

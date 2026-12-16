@@ -3,6 +3,7 @@
 #include "jobs.h"
 #include "runstore.h"
 #include "schema.h"
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -82,10 +83,13 @@ bool ReplayLog::finish()
 }
 QString replayVerdict(const QByteArray &output,const QString &expected)
 {
-    const QRegularExpression marker("(?:^|\\n)[^\\r\\n]*?EVOLVER_REPLAY_ENERGY\\s+([+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[^\\S\\r\\n]*(?=\\r?\\n|$)");
+    // The final marker decides. A later non-finite marker (nan, inf, -nan(ind),
+    // 1.#QNAN) must not fall back to an earlier finite one (N5 step 3).
+    const QRegularExpression marker("(?:^|\\n)[^\\r\\n]*?EVOLVER_REPLAY_ENERGY\\s+([+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[+-]?(?:nan(?:\\([^)\\r\\n]*\\))?|inf(?:inity)?|[0-9]\\.#[A-Za-z]+[0-9]*))[^\\S\\r\\n]*(?=\\r?\\n|$)",
+                                    QRegularExpression::CaseInsensitiveOption);
     auto matches=marker.globalMatch(QString::fromUtf8(output)); QString value;
     while(matches.hasNext()) value=matches.next().captured(1);
-    bool a=false,b=false; const double x=value.toDouble(&a),y=expected.toDouble(&b);
+    bool a=false,b=false; const double x=value.contains('#')?std::numeric_limits<double>::quiet_NaN():value.toDouble(&a),y=expected.toDouble(&b);
     if(!a || !b || !std::isfinite(x) || !std::isfinite(y)) return "error missing or non-finite replay energy";
     const double relative=std::abs(x-y)/std::max(std::abs(y),1e-30);
     return relative<=1e-12?"pass":"fail "+QString::number(relative,'g',17);
@@ -136,7 +140,9 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
             if(!store->writeArtifact(work,"replay.cmd",commands.toUtf8()) || !store->writeArtifact(work,"replay-paths.json",QJsonDocument(paths).toJson())) { refuse(store->error()); return; }
             auto log=std::make_shared<ReplayLog>(*store,work);
             if(!log->error().isEmpty()) { refuse(log->error()); return; }
-            (*status)["replay"]="running";
+            // Name the replay attempt and its owner while it runs; completion clears both (N5 step 2).
+            (*status)["replay"]="running"; (*status)["replay_work"]=work;
+            (*status)["replay_owner"]=QJsonObject{{"pid",QCoreApplication::applicationPid()},{"host",QFileInfo(QCoreApplication::applicationFilePath()).fileName()}};
             if(!store->writeArtifact(run,"status.json",QJsonDocument(*status).toJson(),true)) { refuse(store->error()); return; }
             store->markReplayLive(run);
             auto *process=new QProcess(&jobs); process->setWorkingDirectory(folder);
@@ -151,7 +157,8 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
                 QString verdict=error.isEmpty()?replayVerdict(log->energyTail(),record->energy):"error "+error;
                 if(h.cancelled()) verdict="error cancelled";
                 auto current=store->readJson(record->id,"status.json");
-                if(!current || current->value("replay")!="running") { h.fail("Replay status changed or unavailable"); process->deleteLater(); return; }
+                if(!current || current->value("replay")!="running" || (current->contains("replay_work") && current->value("replay_work")!=work)) { h.fail("Replay status changed or unavailable"); process->deleteLater(); return; }
+                current->remove("replay_work"); current->remove("replay_owner");
                 (*current)["replay"]=verdict; (*current)["replay_cli_sha256"]=cliHash;
                 (*current)["elapsed_s"]=current->value("elapsed_s").toDouble()+h.elapsedSeconds();
                 auto workStatus=store->readJson(work,"status.json"); QString why;
@@ -178,9 +185,12 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
             h.setCancelHandler([p=QPointer<QProcess>(process)] { if(p) p->kill(); });
             process->start(cli,{"-x","-f","replay.cmd","model.fe"});
         });
+        // The request context reads as cancelled once the reply is sent (McpServer marks the call
+        // finished). Watch it only until then, as design_solve does; a replay that outlasts the
+        // 15 s reply keeps running for job_wait (FIX-104).
         auto *watch=new QTimer(&jobs); watch->setInterval(20);
-        QObject::connect(watch,&QTimer::timeout,&jobs,[&jobs,id,ctx,watch] { if(ctx.cancelled()) jobs.cancel(id); const auto r=jobs.status(id); if(!r || jobTerminal(r->state)) { watch->stop(); watch->deleteLater(); } }); watch->start();
-        jobs.wait(id,15000,[reply](JobRecord r) { reply(jobTerminal(r.state)?ToolResult{r.result,"Replay "+r.state,{},r.state=="failed"}:ToolResult{jobJson(r,true),"Replay running; use job_wait",{},false}); });
+        QObject::connect(watch,&QTimer::timeout,&jobs,[&jobs,id,ctx] { if(ctx.cancelled()) jobs.cancel(id); }); watch->start();
+        jobs.wait(id,15000,[reply,watch](JobRecord r) { watch->stop(); watch->deleteLater(); reply(jobTerminal(r.state)?ToolResult{r.result,"Replay "+r.state,{},r.state=="failed"}:ToolResult{jobJson(r,true),"Replay running; use job_wait",{},false}); });
     }; tools.add(spec);
 }
 }

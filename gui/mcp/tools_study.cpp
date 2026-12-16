@@ -238,6 +238,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                             auto result=runs->readJson(cached->id,"results.json");
                             if(!result) { h.fail(runs->error()); return; }
                             (*result)["cached"]=true; (*result)["requested_target"]=target;
+                            // The frozen results.json keeps the solve-time replay field; project the current verdict (N5).
+                            const auto evidence=runs->replayEvidence(*cached); for(auto e=evidence.begin();e!=evidence.end();++e) (*result)[e.key()]=e.value();
                             auto artifacts=result->value("artifacts").toArray(); artifacts.append(link(runs->artifactPath(cached->id,"results.json"),"application/json"));
                             (*result)["artifacts"]=artifacts; h.finish(compactRun(*result)); return;
                         }
