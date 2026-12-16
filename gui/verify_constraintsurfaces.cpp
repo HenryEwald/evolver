@@ -146,15 +146,21 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     const auto zeroModel=QFileInfo("fe/vanetank-zero-thickness.fe").absoluteFilePath();
     check(shell.runAction("startup.load",{{"path",zeroModel}},"Constraint view gate")&&settle(),"zero-thickness reference loads");
     check(!show->isChecked()&&show->isEnabled(),"reload clears the old Show state before the next user gesture");
+    // FIX-052: the vane planes are the named constraints xzero and yzero; read their numbers
+    // from the engine catalog (2.70a numbers them 7 and 8), as the fixture does by name.
+    auto named=[&](const QString &name){for(const auto &v:preview().value("catalog").toArray())if(v.toObject().value("name").toString()==name)return v.toObject().value("number").toString().toInt();return -1;};
+    const int xzero=named("xzero"),yzero=named("yzero");
+    log<<"zero-thickness vane constraints xzero "<<xzero<<" yzero "<<yzero<<'\n';
+    check(xzero>1&&yzero>1&&xzero!=yzero,"engine catalog names both vane planes");
     QSet<int> selected;
     for(int i=0;i<list->count();++i)if(list->item(i)->checkState()==Qt::Checked)selected.insert(list->item(i)->data(Qt::UserRole).toInt());
-    check(selected==QSet<int>{1,6,7}&&clip->currentData().toInt()==2,"file defaults select the tank guard itself and both bounded vane planes, with tank clipping");
+    check(selected==QSet<int>{1,xzero,yzero}&&clip->currentData().toInt()==2,"file defaults select the tank guard itself and both bounded vane planes, with tank clipping");
     const auto zeroEnergy=energy();const auto zeroCounts=engine.stateValues.value("counts");
     show->setChecked(true);check(settle(),"Show samples zero-thickness wall patches through production controls");
     numbers.clear();double areas[2][3]={{0,0,0},{0,0,0}};bool bounded=true;
     for(const auto &f:shell.viewport->snapshot().constraintFacets) {
-        numbers.insert(f.constraintNumber);if(f.constraintNumber!=6&&f.constraintNumber!=7)continue;
-        const int axis=f.constraintNumber==6?0:1;double centre[3]={0,0,0};
+        numbers.insert(f.constraintNumber);if(f.constraintNumber!=xzero&&f.constraintNumber!=yzero)continue;
+        const int axis=f.constraintNumber==xzero?0:1;double centre[3]={0,0,0};
         for(int i=0;i<3;++i)for(int k=0;k<3;++k)centre[k]+=f.point[i][k]/3;
         auto within=[&](const double *p){return std::abs(p[axis])<1e-12&&tankValue(p)>-1e-7&&
             (std::abs(p[1-axis])<=.15+1e-12||p[2]<=-.6+1e-12||p[2]>=.95-1e-12);};
@@ -164,7 +170,7 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
         areas[axis][region]+=.5*std::sqrt(cross[0]*cross[0]+cross[1]*cross[1]+cross[2]*cross[2]);
     }
     bool complete=true;for(auto &regions:areas)for(double area:regions)complete&=area>.01;
-    check(numbers==QSet<int>{1,6,7}&&!preview().value("truncated").toBool()&&complete,"both zero-thickness vane planes include axial strips and both dome caps without truncation");
+    check(numbers==QSet<int>{1,xzero,yzero}&&!preview().value("truncated").toBool()&&complete,"both zero-thickness vane planes include axial strips and both dome caps without truncation");
     check(bounded,"vane triangle vertices and interiors remain inside the physical patches and tank");
     check(energy()==zeroEnergy&&engine.stateValues.value("counts")==zeroCounts,"finite wall display leaves energy and numerical topology exactly unchanged");
     fit->click();check(settle(),"zero-thickness tank and vane Fit settles");
@@ -187,14 +193,14 @@ int verifyConstraintSurfaces(Shell &shell,Engine &engine,const QString &director
     changed=0;for(int y=2;y<withWalls.height()-2;++y)for(int x=2;x<withWalls.width()-2;++x)if(withWalls.pixel(x,y)!=withoutWalls.pixel(x,y))++changed;
     check(changed>1000,"finite tank and vanes change real framebuffer pixels");
     withWalls.save(out.filePath("zero-thickness-tank-and-vanes.png"));shell.grab().save(out.filePath("zero-thickness-window.png"));
-    for(int number:{6,7}) {
+    for(int number:{xzero,yzero}) {
         for(int i=0;i<list->count();++i)list->item(i)->setCheckState(list->item(i)->data(Qt::UserRole).toInt()==number?Qt::Checked:Qt::Unchecked);
         QTest::qWait(100);const auto vanes=shell.viewport->grabFramebuffer();
         changed=0;for(int y=2;y<vanes.height()-2;++y)for(int x=2;x<vanes.width()-2;++x)if(vanes.pixel(x,y)!=withoutWalls.pixel(x,y))++changed;
         check(changed>200,QString("zero-thickness vane plane %1 independently changes real framebuffer pixels").arg(number));
         vanes.save(out.filePath(QString("zero-thickness-vane-%1.png").arg(number)));
     }
-    for(int i=0;i<list->count();++i)list->item(i)->setCheckState(QSet<int>{1,6,7}.contains(list->item(i)->data(Qt::UserRole).toInt())?Qt::Checked:Qt::Unchecked);
+    for(int i=0;i<list->count();++i)list->item(i)->setCheckState(QSet<int>{1,xzero,yzero}.contains(list->item(i)->data(Qt::UserRole).toInt())?Qt::Checked:Qt::Unchecked);
     // The vanes have no model edges; their outline comes from the open rims
     // of the sampled patches. Probe both strip sides of each vane above the
     // bubble, where only the outline can change a pixel.

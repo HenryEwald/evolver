@@ -705,8 +705,8 @@ copied here.
 - Expected: Verify the fixture and defaults against the intended guard and vane patches before relying on this preview.
 - Workaround: none verified
 - Session: architecture C1 and C2, planning/gui/validation/architecture-c/checks.txt
-- Triage: reproduced
-- Status: open
+- Triage: reproduced; the cause is in the route, not the preview: the check hard-coded constraint numbers 6 and 7, but the 2.70a engine numbers the named vane planes xzero and yzero 7 and 8.
+- Status: fixed. gui/verify_constraintsurfaces.cpp reads the xzero and yzero numbers from the engine preview catalog by name. The constraint-surfaces route passes 55/55 on build-arch (2026-12-16, N2d).
 
 ### FIX-053: Stop on the run pill does not stop a procedure such as fluid_solve
 

@@ -226,3 +226,7 @@ difference is a build-mode round-off, not a template revision. A Debug unit run 
 one check as expected-different (recorded here; the check itself is unchanged).
 fluid-templates rerun (build-arch/n2c-tpl2, GUI built at 227e7da0 plus N2c slice 3 sources except
 bodymoments.cpp, engine bin/evolver-engine.exe): PASS 332/332, 1418 s, exit 0.
+
+N2d FIX-052 (2026-12-16, session 15): constraint-surfaces route reads xzero/yzero numbers from the
+preview catalog. build-arch at 21aa4a9c plus the fix, engine bin/evolver-engine.exe:
+constraint-surfaces PASS 55/55, 49 s, exit 0 (evidence build-arch/n2d-cs, not committed).
