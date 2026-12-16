@@ -83,3 +83,8 @@ units are L0-scaled, so the values above do not depend on the length unit), rest
 error and Stop (covered by critical-point, which fails pre-existing FIX-106).
 Unit: tests/test_rigidpins.cpp: plate pair from FIX-059 is 0 neutral, 2 near-zero, gap
 5.36e-6/0.0061; an evenly spread spectrum has none; negative and neutral values stay out.
+Route rerun (build-arch/n2a-tpl, build at d3a543ab plus the N2a unit checks): fluid-templates
+333 PASS 0 FAIL, ROUTE-EXIT 0 (the full route; the earlier 255/0 run was stopped by the tool).
+Unit after N2a+N2b: 418 suites 14074 passed before the FIX-059 tests; rigidpins 43, mcpDrift 895,
+mcpVersion 2, fluidContainers 22 pass on fd343ddb. GUI routes for the stability text (channel-ui,
+critical-point) not rerun.
