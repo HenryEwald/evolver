@@ -1524,3 +1524,15 @@ copied here.
 - Session: architecture review relay session 28, T5 exit routes
 - Triage: reproduced 1 of 2. Suspect a transient project save failure under parallel load, like the fixture saves retried in ea791622. Next: log `figureMessage` text on that check and rerun under `-Parallel 4`.
 - Status: open
+
+### FIX-115: design-interaction face-click sketch and end-on extrusion arrow checks fail
+
+- Date: 2026-12-16
+- Build: build-arch at 5f009fcb (baseline) and with U1 slice 1; same result on both
+- Kind: broken
+- Tried: `regressions.ps1 -Routes design-interaction -Retry 0`, three runs (one parallel with three other routes, two alone)
+- Observed: 118/120, `FAIL clicking box face starts a supported planar sketch directly` and `FAIL end-on screen arrow changes extrusion length`. Evidence build-arch/u1-routes, u1-routes2, u1-base (not committed).
+- Expected: 120/120
+- Session: architecture review relay session 28, U1 exit routes
+- Triage: reproduced 3 of 3 on the baseline, so not caused by U1. Not yet bisected; check viewport picking changes since the last recorded design-interaction pass (T4 picture-stale refusal is a candidate).
+- Status: open

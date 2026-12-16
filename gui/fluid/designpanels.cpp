@@ -133,15 +133,24 @@ void Shell::renderDesignPanels()
         // A rebuild caused by engine activity or a sweep refresh, not by a
         // design edit, keeps a value the user is still typing. After a design
         // edit the fields show the design, so a refused value reverts.
-        QHash<QString, QPair<QString, int>> typed;
-        if (property("designPanelsKeepTyped").toBool() && scroll->widget()) {
-            for (auto *field : scroll->widget()->findChildren<QLineEdit *>())
-                if (!field->objectName().isEmpty() && !field->isReadOnly() && field->isModified())
-                    typed.insert(field->objectName(), {field->text(), field->cursorPosition()});
+        // U1: a draft is the text of a modified field plus the accepted value
+        // the field showed when it was built ("designDraftBase") and the
+        // document it belongs to. It is carried over only when the accepted
+        // value and the document are still the same, so an edit from
+        // elsewhere (agent, Undo, another field) is shown, never overwritten.
+        struct Draft { QString text, base; int cursor = 0; };
+        QHash<QString, Draft> typed;
+        if (scroll->widget()) {
+            if (property("designPanelsKeepTyped").toBool() &&
+                scroll->widget()->property("designDraftDocument").toString() == design.id)
+                for (auto *field : scroll->widget()->findChildren<QLineEdit *>())
+                    if (!field->objectName().isEmpty() && !field->isReadOnly() && field->isModified())
+                        typed.insert(field->objectName(), {field->text(), field->property("designDraftBase").toString(), field->cursorPosition()});
             // takeWidget() moves the focus out of the field being typed in,
             // and its editingFinished then committed the half-typed value to
             // the design (with an Undo entry) before the loop below could
-            // disconnect it. Disconnect first; the text is carried over.
+            // disconnect it. Disconnect first, for every rebuild: no rebuild
+            // accepts a draft; only the user's own Enter or focus change does.
             for (auto child : scroll->widget()->findChildren<QObject *>())
                 QObject::disconnect(child, nullptr, this, nullptr);
         }
@@ -170,11 +179,13 @@ void Shell::renderDesignPanels()
         // Attach the finished form once, rather than laying out the visible
         // scroll area again for each control added during a sweep refresh.
         scroll->setWidget(page);
+        page->setProperty("designDraftDocument", design.id);
         for (auto *field : page->findChildren<QLineEdit *>()) {
+            field->setProperty("designDraftBase", field->text());
             const auto it = typed.constFind(field->objectName());
-            if (it == typed.cend() || field->isReadOnly()) continue;
-            if (field->text() != it->first) { field->setText(it->first); field->setModified(true); }
-            field->setCursorPosition(qMin(it->second, int(field->text().size())));
+            if (it == typed.cend() || field->isReadOnly() || field->text() != it->base) continue;
+            if (field->text() != it->text) { field->setText(it->text); field->setModified(true); }
+            field->setCursorPosition(qMin(it->cursor, int(field->text().size())));
         }
         Responsive::restoreView(scroll, view);
         scroll->setUpdatesEnabled(updates);
