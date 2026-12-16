@@ -79,13 +79,15 @@ public:
         const auto output="runs/regime-"+QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
         QJsonObject args{{"design",Fluid::regimeRunDesign(shell.design).toJson()},{"settings",settings.toJson()},{"engines",engines}};
         if(energy) args["existence"]=existence; else { args["output"]=output; folder=QDir(sessions.project).filePath(output); rows.clear(); failed.clear(); }
-        bool ok=true;
-        Mcp::runRegimeMap(tools,sessions,pool,jobs,args,{},[this,energy,&ok](Mcp::ToolResult r) {
-            message=r.summary; ok=!r.isError;
-            if(r.isError) { if(r.structured.contains("error")) message=r.structured.value("error").toString(); return; }
-            if(energy) { folder=existence; finished=existence; shell.setProperty("regimeResultsFolder",finished); message="Winners written to "+QDir::toNativeSeparators(existence); }
-            else { job=r.structured.value("id").toString(); refreshed=false; }
-        });
+        // S4: the first answer is a typed return, so nothing waits on a
+        // reference to this frame.
+        const auto start=Mcp::startRegimeMap(tools,sessions,pool,jobs,args,{});
+        const auto &r=start.result;
+        message=r.summary;
+        const bool ok=start.kind==Mcp::RegimeStart::Queued||start.kind==Mcp::RegimeStart::Completed;
+        if(!ok) { if(r.structured.contains("error")) message=r.structured.value("error").toString(); }
+        else if(start.kind==Mcp::RegimeStart::Completed) { folder=existence; finished=existence; shell.setProperty("regimeResultsFolder",finished); message="Winners written to "+QDir::toNativeSeparators(existence); }
+        else { job=start.job; refreshed=false; }
         policy.budget.sweepPoints=budgetPoints;
         if(ok&&energy) open();
         return ok;

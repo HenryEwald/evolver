@@ -1697,3 +1697,15 @@ copied here.
 - Session: architecture review relay session 34, S3 exit routes
 - Fix: `verify_evolution.cpp` `lastHistory()` skips `[History state]` rows and the outcome check skips SavedState records; `verify_modeltree.cpp` checks the T4 menu reason separately from the Mesh panel's refusal. No product change.
 - Status: fixed (evolution 97/97, model-tree 62/62, model-history 77/77)
+
+### FIX-129: critical-fill fails seven checks on builds that passed it earlier the same day
+
+- Date: 2026-12-16
+- Build: build-arch at 93726033 (S4 step 1), bin/ at 8ee776cc, and build-arch rebuilt at 0dc82507 and at ad307c82
+- Kind: broken (environment-dependent)
+- Tried: `regressions.ps1 -Routes critical-fill -Parallel 1` on each build.
+- Observed: 34/41 on all four builds, the same seven checks: the three U1 Study draft checks (the typed `7` reached the design: "modified 0 cap 7"), "the design still holds the committed cap", "Copy as JSON preserves exact shared job spec", "sphere gradient event bracket width <= fixed0.05", "table IDs match completed converged probe records". ad307c82 passed 41/41 in relay session 29 (build-arch/u1b-routes).
+- Expected: 41/41 on ad307c82 as before.
+- Session: architecture review relay session 34, S4 step 1 exit routes
+- Triage: not a code change after ad307c82, since that commit now fails the same way. Likely the desktop state during the run: focus leaving the route window (a draft committed on focus-out) and clipboard access (Copy as JSON). The later checks may follow from the changed cap. Rerun on a quiet desktop before tracing further.
+- Status: open

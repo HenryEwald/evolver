@@ -1,0 +1,27 @@
+S4 · Let GUI and MCP share study execution without duplicating a host
+=====================================================================
+
+Step 1 (93726033): Mcp::StudyHost (gui/mcp/studyhost.h/.cpp, in EVOLVER_MCP_SOURCES)
+owns one isolated run context: policy, tool catalog, engine pool, sessions and jobs,
+built from an explicit engine path, root and budget. Destructor cancels its jobs and
+closes its sessions. criticalfillpanel.cpp and regimepanel.cpp hold one host each and
+no longer call registerHostTools themselves. Critical fill keeps its unique
+critical-fill-<uuid> root, Regime map its regime-map-<uuid> root; nothing is shared.
+
+Worker characterization: each host's EnginePool caps its own workers at
+policy.budget.engines (enginepool.cpp:11,18). Two studies running together therefore
+own up to 2 x budget.engines workers, plus the desktop engine and any attached MCP
+host. Regime map runs engines/2 existence jobs at once (two workers each).
+Not changed here; a shared cap is a decision for step 4 or later.
+
+- unit 424/14418/0; regime-map 53/53, research-ui 27/27, mcp-capture 81/81
+  (evidence step1/, not committed).
+- critical-fill 34/41 and critical-point 68/69 (FIX-106) fail the same checks on the
+  pre-S4 bin/ build (base/) and on ad307c82 and 0dc82507 rebuilt: FIX-129.
+
+Steps 2-3 pilot (regime map): Mcp::startRegimeMap returns RegimeStart {Refused,
+NeedsConfirmation, Queued, Completed; result; job}. runRegimeMap is the JSON adapter
+and passes result unchanged. Regime::run uses the typed return instead of a callback
+writing a local `ok` by reference. Computation, schedules, run store and schemas
+unchanged. Unit: three typed-start checks in test_regimerun (14421/0).
+- regime-map 53/53 with the typed start (step3/, not committed). Steps 2-3 for critical fill (findCriticalFill), step 4 (run membership) and the S4 exit comparison remain.
