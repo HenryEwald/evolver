@@ -1369,7 +1369,26 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int bi=0;bi<fluids.size();++bi){auto one=d;one.features.removeIf([&](const Feature &f){return (f.role==Role::Liquid||f.role==Role::Gas)&&f.id!=fluids[bi].feature&&!fluids[bi].joined.contains(f.id);});
         for(auto &f:one.features)if(f.id==fluids[bi].feature)f.meshLength=num(fromSI(Quantity::Length,d.units.length,meshLength));
         auto s=generateOne(one,options,&out.scales,&cache,"_"+QString::number(bi+1),true,&d,&evaluated);out.errors+=s.errors;out.warnings+=s.warnings;if(!s.errors.isEmpty())return out;
-        if(s.bodyBondLoads.contains("1")){out.bodyBondLoads[QString::number(bi+1)]=s.bodyBondLoads.value("1");out.requestedBaseBond=s.requestedBaseBond;}
+        // N3 step 3: a direct dimensionless Bond gives each body its own base, Bo times its own
+        // tension (bodyBond). The ramp has one fluid_bond, so refer every body to the first
+        // liquid's base and fold the tension ratio into the body's load ratio. Then ratio*base
+        // equals the requested load for every body, not only the last, and the ramp target is
+        // continuous at the base. SI bases do not depend on tension and stay unchanged.
+        if(s.bodyBondLoads.contains("1")) {
+            auto load=s.bodyBondLoads.value("1");double base=s.requestedBaseBond;
+            if(d.units.system=="dimensionless"&&!d.gravity.bond.isEmpty()) {
+                const auto bodyFluid=d.fluid(d.feature(fluids[bi].feature)->fluid);
+                const double ratio=toSI(Quantity::Tension,d.units.tension,value(bodyFluid->tension))/sigma;
+                if(!(ratio>0)||!std::isfinite(ratio)){out.errors.append("load ramp tension ratios must be finite and positive");return out;}
+                load.ratio*=ratio;base/=ratio;
+            }
+            if(!out.bodyBondLoads.isEmpty()&&std::fabs(base-out.requestedBaseBond)>1e-12*std::max(1.0,std::fabs(base))){out.errors.append("bodies disagree on the load ramp base Bond");return out;}
+            if(out.bodyBondLoads.isEmpty())out.requestedBaseBond=base;
+            out.bodyBondLoads[QString::number(bi+1)]=load;
+        }
+        // The combined study keeps the reporting gap constant, which the stability and critical
+        // point probes read; the per-body program tails below already must agree on it.
+        if(s.gapConstant!=0)out.gapConstant=s.gapConstant;
         out.runtimeParameters.unite(s.runtimeParameters);
         supported[bi]=!s.wallConstraintName.isEmpty()||!s.model.boundaries.isEmpty()||!s.containers.isEmpty();
         if(bi==0)out.model.settings=s.model.settings;

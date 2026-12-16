@@ -1401,3 +1401,16 @@ copied here.
 - Card: N3 (exit route)
 - Triage: pre-existing on main (base-cp); the failing step varies between runs, so likely a panel refresh that misses the engine's idle transition. Not bisected further.
 - Status: open
+
+### FIX-107: regression route `channel-physics`: the solid-free study Solve does not settle
+
+- Date: 2026-12-16
+- Build: `evolver-gui.exe` from build-arch (branch architecture-review 3a322005 plus N3 step 3) and the main build of 75933a6e (main checkout `bin/evolver-gui.exe`), engine `bin/evolver-engine.exe`
+- Kind: broken
+- Tried: `regressions.ps1 -Minimized -Routes channel-physics`, three runs: build-arch/n3-s3, build-arch/n3-s3b and build-arch/base-chp (main build), the last two side by side.
+- Observed: 371/372 each time. "solid-free Solve: Solve submitted through Program" passes, then "solid-free Solve ready" fails (`gui/verify_channelphysics.cpp` line 152, `solved&&settle()`). The study uses 200 iterations, conjugate gradient, tolerance 1e-8 and 3000 convergence iterations.
+- Expected: The Solve finishes or reports why it stopped within the route's settle time, and the route passes.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 10
+- Card: N3 (exit route)
+- Triage: pre-existing on main (base-chp); not caused by N3. Not bisected; the settle limit against the 3000-iteration convergence loop is the first thing to check.
+- Status: open

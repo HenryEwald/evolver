@@ -56,3 +56,35 @@ RES bond.Water 0.29963815229260377, bond_detail coefficient 21.798675579286925 t
 The two tools now name the same three numbers; the signed Bo differs from 0.3 by the density
 contrast (Water against the ambient), as expected.
 Routes: agent-attach 78/78, fluid-results 215/215 PASS (build-arch/n3-c). Python conformance not run (no interpreter).
+
+N3 step 3 / requested base Bond and gap scalar / 2026-12-16 / base 3a322005
+Reachability: both branches are reached by supported fixtures.
+- Base Bond: tests/test_sweep.cpp fluidSweepMultipleBodies (two gas bodies in a domed tank,
+  dimensionless, direct Bo 0.3, pushed sweep) goes through generateBodies with a load program.
+  With unequal tensions (1 and 2) each body's own base is Bo times its tension, so the old code
+  kept the last body's base 0.6 and body 1 (ratio -1/3, requested -0.1) ramped to -0.2 at the
+  base's neighbours: a jump of 2x across the fluid_bond == base special case in
+  fluid/sweepload.cpp fluid_ramp_bond.
+- Gap scalar: tests/test_generator.cpp generatorPrism `combined` (two prism plugs, first gap 0,
+  second default 1, evolve 3) generates two bodies whose program tail resets gap_constant to 1,
+  but out.gapConstant stayed 0, so the Results stability probe and critical point ran without
+  the gap wrapper (fluid/resultspanel.cpp submit stability, criticalpanel.cpp hooks).
+Change: fluid/generator.cpp generateBodies. For a direct dimensionless Bond each body's load
+ratio is multiplied by its tension over the first liquid's tension and its base divided by it,
+so every body shares the first liquid's base and ratio*base = requested for each body. Bodies
+that still disagree are refused ("bodies disagree on the load ramp base Bond"). SI bases do
+not depend on tension: SI and single-body output is unchanged. The combined study now keeps
+the nonzero reporting gap constant (the tails already must agree on it).
+Tests: fluidSweepMultipleBodies, both tension orders: base 0.3 or 0.6 follows the first body;
+ratio*base = requested to 1e-15; targets at base*(1+-1e-9) stay within 1e-9 of requested.
+generatorPrism: combined.gapConstant == 1.
+Unit: 418 suites, 14064 passed, 0 failed.
+Routes (build-arch/n3-s3): fluid-sweep 51 PASS, fluid-physics 171 PASS, fluid-multiphase 19
+PASS / 6 FAIL (FIX-105, same checks as before), channel-physics 371/372 (FIX-107: solid-free
+Solve ready; same on the main build of 75933a6e, build-arch/base-chp). critical-point not rerun:
+FIX-106 pre-existing and 606 s; the gap change only adds a wrapper where the program already
+had a gap, covered by test_rigidpins/test_criticalpoint units.
+Generated datafile bytes: unchanged. GeneratedStudy metadata (bodyBondLoads ratios,
+requestedBaseBond, gapConstant) changes for dimensionless unequal-tension multi-body and
+multi-body gap studies, which changes the emitted sweep ramp procedures for them.
+N3 closed.

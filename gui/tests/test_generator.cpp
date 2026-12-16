@@ -396,6 +396,7 @@ UNIT_SUITE(generatorPrism) {
     u.check(generate(multiple).errors.join(" ").contains("share gap_evolve"),"different global evolution settings refused");
     multiple.features[0].dims["gap_constant"]="0";const auto combined=generate(multiple);
     u.check(combined.errors.isEmpty()&&combined.model.bodies.size()==2&&combined.model.settings.physicalSettings.value("gap_constant")=="3","later prism body supplies merged gap setting: "+combined.errors.join("; "));
+    u.near(combined.gapConstant,1,0,"merged study keeps the reporting gap constant for the stability probe (N3 step 3)");
     if(combined.errors.isEmpty()) {
         const auto &ops=combined.program.statements[0].body;
         u.check(ops.first().internal=="gap_constant"&&ops.first().expression=="3"&&ops[ops.size()-2].expression=="1"&&ops.last().arguments.value("count")=="5","merged solve restores both gap values");
