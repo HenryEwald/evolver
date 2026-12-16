@@ -16,3 +16,13 @@ tooltip "Wait for the run to finish, or Stop it.". r2-ca4 waits for ProgramRunne
 (Solve is a multi-step Program): "solve 417230 ms ready 0 busy 1". Both stop near 417 s although
 the limit is 1800 s: next step is to find what ends the wait (programRunner idle while the engine
 is busy, then settle 60 s?) and whether the solve itself hangs.
+
+FIX-072 Solve wait (2026-12-16, session 16)
+- CLI timing: bin/evolver.exe -p1 on the generated channel-authoring.generated.fe, fluid_solve takes
+  465 s; the final converge loop runs all 2000 steps (energy falls ~1.9e-4 per step, never under 1e-7).
+- r2-ca5 with runner logging: the Program runner ended "ok" at 454.8 s with the engine ready and idle;
+  133 ms later the engine was busy again (a follow-up command the shell sends after the run), so the
+  route's single settle failed its second check. Not a solver hang and not a runner bug.
+- Route fix: wait for a settle that stays ready (settle 5 s, retried up to 180 s).
+- r2-ca6 (build-arch with the fix): Solve returns to a ready boundary PASS at 431 s. Route 129/130:
+  remaining FAIL "Update report shows Interface shape:" (empty within 120 s after Update). Open.

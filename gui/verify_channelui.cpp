@@ -375,7 +375,18 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
     QElapsedTimer solveTime; solveTime.start();
     // FIX-072: Solve runs a multi-step Program; the engine is briefly ready
     // between its commands. The run ends when the Program runner finishes.
-    const bool solved = wait([&] { return !shell.programRunner->running(); }, 1800000) && settle(active, 60000) && !shell.programRunner->running();
+    const bool runnerDone = wait([&] { return !shell.programRunner->running(); }, 1800000);
+    {
+        const auto &runs = shell.programRunner->runs;
+        log << "solve runner " << (runnerDone ? "ended" : "still running") << " at " << solveTime.elapsed() << " ms; runs " << runs.size()
+            << " outcome " << (runs.isEmpty() ? QString() : runs.last().outcome) << " record " << (runs.isEmpty() ? -1 : runs.last().record)
+            << " status " << shell.programRunner->status.left(300) << " ready " << active.ready << " busy " << active.busy() << '\n';
+        log.flush();
+    }
+    // FIX-072: the Program ends at a ready boundary and the shell may send a
+    // follow-up command (display, report) at once, so one settle can see the
+    // engine busy again 120 ms later. Wait for a boundary that stays ready.
+    const bool solved = runnerDone && wait([&] { return settle(active, 5000); }, 180000) && !shell.programRunner->running();
     // FIX-072 diagnostics: what the engine and the panels say when Solve ends.
     log << "solve " << solveTime.elapsed() << " ms ready " << active.ready << " busy " << active.busy() << " input " << active.inputContext()
         << " study " << shell.studyStatus.left(300) << " status " << shell.statusBar()->currentMessage() << '\n';
