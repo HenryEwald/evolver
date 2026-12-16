@@ -12,6 +12,7 @@
 #include <QList>
 #include <QSet>
 #include <functional>
+#include "selection.h"
 extern "C" {
 #include "protocol/protocol.h"
 }
@@ -87,6 +88,12 @@ public:
     static bool staleSnapshot(quint64 generation,quint64 revision,
                               quint64 currentGeneration,quint64 currentRevision,
                               bool haveCurrent);
+    // T4 (FIX-091). The identity of the published picture (empty when there is none).
+    PictureIdentity publishedPicture() const;
+    // Counts and total energy of the current state, as exact strings.
+    QString stateFingerprint() const;
+    // Empty while `picture` is the current model's picture, else why not.
+    QString pictureStaleReason(const PictureIdentity &picture) const;
     QJsonObject stateValues,stateFormat;
     QString stateName,lastProtocolError;
     quint64 stateGeneration=0,stateRevision=0,staleStates=0;

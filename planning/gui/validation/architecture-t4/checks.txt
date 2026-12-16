@@ -1,0 +1,42 @@
+T4 · Refuse a pick from a superseded picture (FIX-091)
+
+2026-12-16, relay session 17, build-arch at 677161bc plus T4. Engine bin/evolver-engine.exe 2ed5c5bb (unchanged).
+bin/ hashes (sha256 prefix): evolver-gui 2e50cd84, evolver-gui-unit 0de34077, evolver-mcp 67e7f744.
+
+Design
+- PictureIdentity (gui/selection.h): generation, state revision and a fingerprint (exact counts and
+  total_energy strings) of the state a picture was captured against. Engine::publishedPicture() leaves
+  the fingerprint empty for a provisional (D-204) frame, since a live frame shows a surface between
+  boundaries.
+- Engine::pictureStaleReason(): another generation is historical; the same revision is current; a newer
+  revision is current only when the fingerprint still matches (a print or a typing error keeps picks).
+  A failed refine, a stopped run after a live frame and a move with display off make it historical.
+  A later dump or print never restores it; only a new picture does.
+- Shell keeps shownPicture (renderGeometry), reviews it at every command_finished, and labels both views
+  "Earlier picture — <why>". Viewing and local navigation go on.
+- Shell::selectFromPick and the Editor preview's picked handler refuse a stale pick: clear the selection,
+  notify, dispatch nothing, no caret jump.
+- Viewport context menu (contextmenus.cpp showViewportContextMenu): enablement and trigger are bound to the
+  opened oriented target and generation; a changed selection, another model or a stale picture retires
+  every item with a reason, and nothing falls back to other elements.
+
+Unit (ctest -R gui-unit): 419 suites, 14166 passed, 0 failed. engineFrames adds the FIX-091 trace
+(24 -> 96 facets without a picture), print with equal counts, later dump/print, first new picture,
+display-off move, new generation, Stop after a provisional frame, no picture yet.
+First run failed one case (stale picture after invalidate returned empty); the generation test now runs
+before the haveGeometry test.
+
+Routes (regressions.ps1 -Build build-arch -Minimized, -Out build-arch/t4, not committed)
+- geometry 29/29, live-geometry 32/32, viewport 61/61, mesh 101/101, ide-preview 40/40,
+  navigation 141/141, camera-commands 180/180: PASS.
+- selection 100/101 with the new section 10 (selection-route-checks.txt here): refine plus a syntax error
+  in one submission, autodisplay on, 276 -> 1104 facets, 0 new pictures; both views labelled; pick refused
+  with no selection and no dispatch; a print does not restore; g 1 publishes a picture, label clears,
+  the same pixel selects again. The one failure is the known focus check FIX-003 ("the rebuilt field
+  keeps the typed text, caret and focus"); the baseline ../evolver/build-h1 fails it the same way,
+  minimized and off-desktop.
+- display 80/81: "the control sent exactly the engine's own graphics command" also fails on the baseline
+  build-h1; recorded as FIX-110 (pre-existing).
+
+Not covered by a route: context-menu retirement while open (the menu runs a nested event loop; covered by
+source review only), delayed wheel settlement and hidden maintenance with display off.

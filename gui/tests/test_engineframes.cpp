@@ -66,6 +66,24 @@ struct EngineFrameTest {
                chunk(g, snapshot, 1, 2, "efgh") && end(g, revision, view, snapshot);
     }
     bool pending() const { return e.pending; }
+    // A boundary with model counts and total energy, as the engine publishes them.
+    bool counted(quint64 g, quint64 revision, int facets, const QString &energy) {
+        QJsonObject counts{{"vertices", "1"}, {"edges", "1"}, {"facets", QString::number(facets)}, {"bodies", "1"}};
+        QJsonObject values{{"model_present", true}, {"counts", counts}, {"total_energy", energy}};
+        return control("state_snapshot", ids(g, revision),
+                       {{"state", "READY_MAIN"}, {"values", values}, {"real_format", QJsonObject()}});
+    }
+    // One-chunk final or provisional (D-204) picture.
+    bool picture(quint64 g, quint64 revision, quint64 view, quint64 snapshot, bool provisional = false) {
+        auto fields = ids(g, revision);
+        fields.insert("geometry_revision", QString::number(view));
+        fields.insert("snapshot_id", QString::number(snapshot));
+        QJsonObject payload{{"chunk_count", "1"}, {"byte_count", "4"},
+                            {"encoding", "evolver-primitives-v2"}, {"manifest", QJsonObject()}};
+        if (provisional) payload.insert("provisional", true);
+        return control("geometry_begin", fields, payload) && chunk(g, snapshot, 0, 1, "abcd") &&
+               end(g, revision, view, snapshot);
+    }
     bool connectTransport() {
         if(!e.server.listen(QHostAddress::LocalHost)) return false;
         e.socket=new QTcpSocket(&e);
@@ -144,5 +162,56 @@ UNIT_SUITE(engineFrames)
                 engine.elementPage.value("type").toString() == "edge", "B's reply is B's page");
         u.check(t.state(1, 1, 0) && engine.stateRequest == 0 && engine.elementPageRequest == b,
                 "an unsolicited boundary answers no request and keeps the last page's request");
+    }
+    {
+        // T4 (FIX-091): refine then a syntax error, autodisplay on. The
+        // boundary moves the state from 24 to 96 facets and publishes no
+        // picture, so the 24-facet picture is historical and refuses picks.
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        t.invalidate(1);
+        u.check(t.counted(1, 1, 24, "6.0") && t.picture(1, 1, 1, 1), "the 24-facet picture is published");
+        const auto shown = engine.publishedPicture();
+        u.check(shown.isSet() && !shown.fingerprint.isEmpty() && engine.pictureStaleReason(shown).isEmpty(),
+                "a final picture of the current state is current");
+        u.check(t.counted(1, 2, 24, "6.0") && engine.pictureStaleReason(shown).isEmpty(),
+                "a print (new revision, same counts and energy) keeps the picture current");
+        u.check(t.counted(1, 3, 96, "6.0") && !engine.pictureStaleReason(shown).isEmpty(),
+                "refine then a syntax error (96 facets, no picture) makes the picture historical");
+        u.check(t.counted(1, 4, 96, "6.0") && !engine.pictureStaleReason(shown).isEmpty(),
+                "a later dump or print does not restore the old picture");
+        u.check(t.picture(1, 4, 2, 2), "the next display publishes a 96-facet picture");
+        const auto next = engine.publishedPicture();
+        u.check(engine.pictureStaleReason(next).isEmpty() && !engine.pictureStaleReason(shown).isEmpty(),
+                "the first new picture is current; the old one stays historical");
+        u.check(t.counted(1, 5, 96, "5.9") && !engine.pictureStaleReason(next).isEmpty(),
+                "a move with display off (energy changed, no picture) makes it historical");
+        u.check(t.invalidate(2) && t.counted(2, 1, 96, "5.9") && !engine.pictureStaleReason(next).isEmpty(),
+                "a picture of an earlier model is historical even with equal counts");
+        u.check(t.picture(2, 1, 1, 1) && engine.pictureStaleReason(engine.publishedPicture()).isEmpty(),
+                "a new model's first picture is current");
+    }
+    {
+        // Stop after one provisional frame (D-204): the frame shows a surface
+        // between boundaries, so it vouches for no state fingerprint.
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        t.invalidate(1);
+        u.check(t.counted(1, 1, 24, "6.0") && t.picture(1, 1, 1, 1) && t.picture(1, 1, 2, 2, true) &&
+                engine.geometryProvisional, "a provisional frame is shown during the run");
+        const auto live = engine.publishedPicture();
+        u.check(live.fingerprint.isEmpty() && engine.pictureStaleReason(live).isEmpty(),
+                "during the run the live frame is the run's picture");
+        u.check(t.counted(1, 2, 24, "6.0") && !engine.pictureStaleReason(live).isEmpty(),
+                "after Stop with no final frame the live frame is historical, even at equal counts");
+    }
+    {
+        // Failure before any picture: nothing to refuse.
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        t.invalidate(1);
+        u.check(t.counted(1, 1, 24, "6.0") && !engine.publishedPicture().isSet() &&
+                engine.pictureStaleReason(engine.publishedPicture()).isEmpty(),
+                "no picture yet has no stale reason and no identity");
     }
 }

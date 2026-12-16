@@ -110,6 +110,12 @@ void Shell::buildEditorWorkspace()
     editorPreview->setMinimumHeight(56);
     editorPreview->picked=[this](const Viewport::Pick &pick) {
         if(!pick.hit || !pick.id) return;
+        // T4 (FIX-091): no caret jump or selection from a superseded picture.
+        if(const auto stale=pictureStaleReason(); !stale.isEmpty()) {
+            clearSelection("pick refused: "+stale);
+            notify("Pick refused: "+stale,6000);
+            return;
+        }
         const QString key=editorKeyFor(pick.type,pick.id);
         if(!key.isEmpty()) editorWorkspace->moveCaretToElement(loadedModelPath,key);
         selectElement(pick.type,pick.id,pick.transformIndex,"the Editor preview");

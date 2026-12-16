@@ -686,6 +686,56 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
     check(listed == QString::number(shell.selection.ordinal),
           "the selection's ordinal is the engine's own element id: " + listed);
 
+    // ---- 10. T4 (FIX-091): a picture the model moved past refuses picks ---
+    // The second-pass trace: autodisplay on, then one submission holding a
+    // refine and a syntax error. The engine refines, fails, and publishes no
+    // picture, so the old picture's facet IDs may name other facets now.
+    if (facetPixelFound) {
+        type("autodisplay on");
+        check(ready(), "autodisplay on ran");
+        settle();
+        const auto before = counts("facets");
+        const quint64 pictures = engine.geometrySnapshots;
+        check(shell.pictureStaleReason().isEmpty() && shell.viewport->historical.isEmpty(),
+              "before the failure the picture is current and unlabelled");
+        check(shell.dispatch("r\nprint (1 + );", "Review") && ready(), "refine then a syntax error ran");
+        settle();
+        const bool noPicture = engine.geometrySnapshots == pictures;
+        log << "facets " << before << " -> " << counts("facets") << ", new pictures "
+            << (engine.geometrySnapshots - pictures) << '\n';
+        check(counts("facets") > before, "the failed submission still refined the surface");
+        if (noPicture) {
+            const auto why = shell.pictureStaleReason();
+            check(!why.isEmpty() && shell.viewport->historical == why &&
+                  (!shell.editorPreview || shell.editorPreview->historical == why),
+                  "both views label the old picture historical: " + why);
+            const int records = shell.historyRecords.size();
+            const auto pick = shell.viewport->pickAt(facetPixel.toPoint());
+            check(pick.hit, "the old picture still answers a click (viewing goes on)");
+            shell.selectFromPick(pick);
+            settle();
+            check(!shell.selection.isSet() && shell.historyRecords.size() == records,
+                  "a pick on it is refused: no selection, nothing dispatched");
+            const auto printedAnswer = printed("T4PRINT ", "printf \"T4PRINT %d\\n\",123");
+            check(printedAnswer == "123" && !shell.pictureStaleReason().isEmpty(),
+                  "a print publishes no picture and does not restore the old one");
+        } else {
+            log << "the failed submission published a picture; refusal not exercised here\n";
+        }
+        type("g 1");
+        check(ready() && wait([&] { return engine.geometrySnapshots > pictures; }),
+              "the next iteration publishes a new picture");
+        settle();
+        check(shell.pictureStaleReason().isEmpty() && shell.viewport->historical.isEmpty() &&
+              (!shell.editorPreview || shell.editorPreview->historical.isEmpty()),
+              "the first new picture is current in both views");
+        const auto fresh = shell.viewport->pickAt(facetPixel.toPoint());
+        log << "new-picture pick type " << fresh.type << " id " << fresh.id << '\n';
+        if (fresh.hit) shell.selectFromPick(fresh);
+        check(fresh.hit && waitSelection() && shell.selection.packedId == fresh.id,
+              "a pick on the new picture selects again");
+    }
+
     QFile transcriptFile(directory + "/transcript.txt");
     if (transcriptFile.open(QIODevice::WriteOnly | QIODevice::Text))
         transcriptFile.write(transcriptText().toUtf8());

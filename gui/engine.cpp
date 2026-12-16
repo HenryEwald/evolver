@@ -254,6 +254,46 @@ bool Engine::staleSnapshot(quint64 g,quint64 revision,quint64 currentGeneration,
     // is ignored rather than guessed at.
     return g!=currentGeneration || (haveCurrent && revision<currentRevision);
 }
+// T4 (FIX-091): counts and energy tell a command that changed nothing (a
+// print, a typing error) from one that changed the surface without a new
+// picture (a failed or stopped command, or display off). Exact strings, so
+// no rounding hides a change.
+QString Engine::stateFingerprint() const
+{
+    if(!haveState) return QString();
+    const auto counts=stateValues.value("counts").toObject();
+    QStringList parts{QString::number(stateGeneration)};
+    for(const auto *key:{"vertices","edges","facets","bodies"})
+        parts << counts.value(key).toVariant().toString();
+    parts << stateValues.value("total_energy").toVariant().toString();
+    return parts.join('|');
+}
+PictureIdentity Engine::publishedPicture() const
+{
+    PictureIdentity p;
+    if(!haveGeometry) return p;
+    p.generation=geometryGeneration; p.stateRevision=geometryStateRevision;
+    // A provisional frame shows a surface between boundaries, not the state it
+    // was captured against, so only a final frame vouches for a fingerprint.
+    if(!geometryProvisional && haveState && stateGeneration==p.generation &&
+       stateRevision==p.stateRevision)
+        p.fingerprint=stateFingerprint();
+    return p;
+}
+QString Engine::pictureStaleReason(const PictureIdentity &picture) const
+{
+    if(!picture.isSet() || !haveState) return QString();
+    if(picture.generation!=stateGeneration)
+        return QStringLiteral("this picture shows an earlier model");
+    if(!haveGeometry) return QString();
+    if(picture.stateRevision==stateRevision) return QString();
+    // A boundary moved the state and published no picture: still current only
+    // when the model it describes is the one the picture showed.
+    if(!picture.fingerprint.isEmpty() && picture.fingerprint==stateFingerprint()) return QString();
+    return QStringLiteral("the model changed after this picture was drawn "
+                          "(a failed or stopped command, or display off). "
+                          "Pick again once a new picture arrives.");
+}
 bool Engine::cancel()
 {
     if(failed || finished || stopping || !active || cancelRequested) return false;

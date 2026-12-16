@@ -1168,6 +1168,14 @@ private:
     QMap<QString,QString> publishedParameters,pendingEdits;
     // Viewport wiring (phase 09).
     quint64 geometryShown=0,geometryGenerationShown=0;
+    // T4 (FIX-091): the state the shown picture belongs to (both views show it).
+    PictureIdentity shownPicture;
+public:
+    // Empty when the shown picture is the current model's picture, else why not.
+    QString pictureStaleReason() const;
+    // Label both views historical when the model moved past their picture.
+    void reviewPicture();
+private:
     bool displayRequested=false,contextReported=false;
     void requestDisplay();
 };

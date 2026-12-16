@@ -284,8 +284,29 @@ void Shell::selectElement(int type, quint64 packedId, int transformIndex,
                                  QString::number(packedId));
 }
 
+// T4 (FIX-091): the shown picture against the current state (engine rule).
+QString Shell::pictureStaleReason() const
+{
+    return engine ? engine->pictureStaleReason(shownPicture) : QString();
+}
+
+void Shell::reviewPicture()
+{
+    // While a command runs the revision has not moved, so this is stable.
+    const auto why = pictureStaleReason();
+    viewport->setHistorical(why);
+    if (editorPreview) editorPreview->setHistorical(why);
+}
+
 void Shell::selectFromPick(const Viewport::Pick &pick)
 {
+    // T4 (FIX-091): an ID on a superseded picture is refused, never resolved
+    // against the current model, even when it still validates there.
+    if (const auto stale = pictureStaleReason(); pick.hit && !stale.isEmpty()) {
+        clearSelection("pick refused: " + stale);
+        notify("Pick refused: " + stale, 6000);
+        return;
+    }
     if (!pick.hit) {
         clearSelection("nothing under the pointer");
         return;

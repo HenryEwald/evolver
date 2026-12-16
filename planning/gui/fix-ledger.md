@@ -1211,8 +1211,8 @@ copied here.
 - Expected: Require current geometry or proven correspondence before using a pick (D-011, D-204, D-272).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: T4
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed in a real window (route selection section 10): 276 -> 1104 facets, no new picture, the old facet pixel still picks an ID.
+- Status: fixed on branch architecture-review (T4, 2026-12-16). Engine::pictureStaleReason judges the shown picture by generation, state revision and a counts-plus-energy fingerprint (provisional frames carry none); both views label it "Earlier picture"; viewport and Editor preview picks are refused; the viewport context menu is bound to its opened target and retires on change. See [T4 checks](validation/architecture-t4/checks.txt).
 
 ### FIX-092: Exit consent can outlive the edits it covered
 
@@ -1442,4 +1442,17 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 12
 - Card: N2c (D-270 fixtures)
 - Triage: not traced. Check whether the gravity integrand or the plate constraint lets vertices cross the plate first; the dimensionless bond coefficient itself matches D-186 (sigma0 = 1).
+- Status: open
+
+### FIX-110: regression route `display`: the edge-visibility flip check reads a later dispatch
+
+- Date: 2026-12-16
+- Build: build-arch at 677161bc plus T4, and the baseline `../evolver/build-h1`; engine `bin/evolver-engine.exe` 2ed5c5bb
+- Kind: broken
+- Tried: `regressions.ps1 -Routes display -Minimized` on both builds
+- Observed: display 80/81 on both: "FAIL the control sent exactly the engine's own graphics command" (gui/verify_display.cpp:422). The flip itself passes (edges_shown toggled and restored); `shell.lastDispatched` is not `show_trans "e"` after settle.
+- Expected: the route reads the command the Edges control sent, not whatever the shell dispatched afterwards.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 17
+- Card: T4 (found while running its routes; not caused by T4)
+- Triage: not traced. Likely a follow-up display request or query overwrites lastDispatched during settle(); check History's last record instead.
 - Status: open

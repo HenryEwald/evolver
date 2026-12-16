@@ -1080,6 +1080,7 @@ void Shell::renderGeometry()
     auto invalidate=[this](const QString &why) {
         viewport->clearSnapshot(why);
         if(editorPreview) editorPreview->clearSnapshot(why);
+        shownPicture=PictureIdentity();
     };
     if(!engine->haveGeometry) {
         invalidate("No model geometry published yet");
@@ -1110,6 +1111,9 @@ void Shell::renderGeometry()
     // D-238 Task 29: the Editor's preview draws the same snapshot through
     // the same camera; it never commits one.
     if(editorPreview) { editorPreview->camera=viewport->camera; editorPreview->setSnapshot(snapshot,engine->geometryGeneration); }
+    // T4 (FIX-091): the picture belongs to the state it was captured against.
+    shownPicture=engine->publishedPicture();
+    reviewPicture();
 }
 
 // The GUI is a display device, so it asks the engine to publish a display once
@@ -1362,6 +1366,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->commandFinished=[this,session](const QString &outcome,const QString &at) {
         REFRESH_PROBE("engine commandFinished");
+        reviewPicture();   // T4 (FIX-091): the boundary published its picture, or none
         traceLifecycle("finished "+outcome);
         const bool display=!historyPending.isEmpty() &&
             historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
