@@ -889,6 +889,16 @@ public:
     void requestExit();
     void pumpExit();
     bool exitConfirmed=false,exitPending=false,exitDispatched=false;
+    // I5 / FIX-092: consent covers the unsaved documents at their revisions
+    // when it was given; a later edit is asked about again before the close,
+    // and refusing cancels Exit and keeps the window usable.
+    QStringList exitConsent;
+    bool exitAsking=false;
+    QList<QPointer<QWidget>> exitSuspended;
+    QPointer<QTimer> exitTimer;
+    QStringList unsavedRevisions() const;
+    bool exitConsentHolds();
+    void cancelExit(const QString &why);
     qint64 exitStartedMs=0;
     // Called when the exit route has ended the engine, just before the
     // window closes: its exit code and process id (the gate checks both).

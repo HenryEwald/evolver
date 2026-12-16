@@ -1843,9 +1843,14 @@ void Shell::closeEvent(QCloseEvent *event)
     if(!exitConfirmed || (engine && !engine->finished && !engine->failed)) {
         event->ignore(); requestExit(); return;
     }
-    if(exitPending) {
+    // I5 / FIX-092: an edit made after consent is asked about again; a
+    // refused close keeps the window and its recovery marker.
+    if(!exitConsentHolds()) { event->ignore(); return; }
+    if(exitTimer) exitTimer->stop();
+    if(exitPending || exitEnginePid) {
         exitPending=false;
         if(exitObserved) exitObserved(engine?engine->exitCode():-1,exitEnginePid);
+        exitEnginePid=0;
     }
     // Retire only this window's marker on a clean exit.
     if(recoveryScanned) writeRecoveryRecord(true);

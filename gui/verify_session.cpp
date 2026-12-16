@@ -516,10 +516,37 @@ int verifySession(Shell &shell,Engine &,const QString &executable,const QString 
     shell.exitObserved=[&](int code,qint64 pid) { observedCode=code; observedPid=pid; };
     const auto pid=engine().childProcessId();
     const auto records=shell.historyRecords.size();
+    // I5 / FIX-092: consent covers the documents as they were. An edit made
+    // while the engine drains is asked about again before the close, and
+    // refusing keeps the window, the edit and a usable session.
+    bool lateEdited=false;
+    shell.confirmDiscard=[&](const QString &what) {
+        asked<<what;
+        if(asked.size()==2) {
+            QTimer::singleShot(0,&shell,[&] {
+                if(auto edit=shell.editorWorkspace->currentEditor()) { edit->append("print 3\n"); lateEdited=true; }
+            });
+            return true;
+        }
+        return discard;
+    };
+    discard=false;
+    exitAction->trigger();
+    check(wait([&] { return asked.size()==3; },30000) && lateEdited,
+          "an edit made after consent is asked about again before the window closes");
+    check(asked.value(2).contains("changed after you agreed"),"the second question names the late change: "+asked.value(2));
+    QTest::qWait(300);
+    check(shell.isVisible() && !shell.exitPending && !shell.exitConfirmed &&
+          !(shell.exitTimer && shell.exitTimer->isActive()) && shell.centralWidget()->isEnabled() &&
+          shell.editorWorkspace->currentEditor() &&
+          shell.editorWorkspace->currentEditor()->text().contains("print 3"),
+          "declining keeps the window usable, keeps the later edit and disarms the exit pump");
+    check(shell.transcript->toPlainText().contains("Exit cancelled: the documents changed during Exit were kept"),
+          "the cancellation is reported in the transcript");
     discard=true;
     exitAction->trigger();
     const bool closedWindow=wait([&] { return !shell.isVisible(); },30000);
-    check(asked.size()==2 && closedWindow,"after consent Exit closes the window when the engine has ended");
+    check(asked.size()==4 && closedWindow,"after consent Exit closes the window when the engine has ended");
     QStringList sent;
     for(auto i=records;i<shell.historyRecords.size();++i)
         sent<<shell.historyRecords.at(i).command+" ("+shell.historyRecords.at(i).origin+")";

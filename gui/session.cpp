@@ -10,11 +10,14 @@
 #include "theme.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "actions.h"
 #include "engine.h"
 #include "authoring/editordocument.h"
 #include <QAction>
 #include <QComboBox>
+#include <QCryptographicHash>
+#include <QDockWidget>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
@@ -83,6 +86,57 @@ QStringList Shell::unsavedDocuments() const
     return list;
 }
 
+// I5 / FIX-092: what Exit's consent covers. One key per unsaved document and
+// its revision, so an edit made after consent (a new document, a clean tab
+// made dirty, or a further change to a dirty one) is not covered by it.
+QStringList Shell::unsavedRevisions() const
+{
+    QStringList keys;
+    if(!designUndo.isClean())
+        keys<<"design@"+QString::number(designUndo.index())+"/"+QString::number(designUndo.count())+"/"+
+              QString::number(quintptr(designUndo.command(designUndo.index()-1)),16);
+    if(editorWorkspace)
+        for(int i=0;i<editorWorkspace->documentCount();++i) {
+            auto *editor=editorWorkspace->editorAt(i);
+            if(!editor || !editor->isModified()) continue;
+            if(editor->length()==0 && editorWorkspace->pathAt(i).isEmpty()) continue;
+            keys<<"editor:"+QString::number(quintptr(editor),16)+"@"+QString::fromLatin1(
+                QCryptographicHash::hash(editor->text().toUtf8(),QCryptographicHash::Sha256).toHex());
+        }
+    return keys;
+}
+
+bool Shell::exitConsentHolds()
+{
+    QStringList fresh;
+    for(const auto &key:unsavedRevisions()) if(!exitConsent.contains(key)) fresh<<key;
+    if(fresh.isEmpty()) return true;
+    if(exitAsking) return false;
+    exitAsking=true;
+    const auto unsaved=unsavedDocuments();
+    const bool discard=askDiscard("Exit is closing the window, and "+unsaved.join(", ")+
+        (unsaved.size()>1?" were":" was")+" changed after you agreed to discard changes.");
+    exitAsking=false;
+    if(discard) { exitConsent=unsavedRevisions(); return true; }
+    cancelExit("the documents changed during Exit were kept");
+    return false;
+}
+
+void Shell::cancelExit(const QString &why)
+{
+    const bool ended=!engine || engine->finished || engine->failed;
+    exitConfirmed=false; exitPending=false; exitDispatched=false; closingEngine=false;
+    exitConsent.clear();
+    if(exitTimer) exitTimer->stop();
+    for(const auto &widget:exitSuspended) if(widget) widget->setEnabled(true);
+    exitSuspended.clear();
+    if(!ended) exitEnginePid=0;
+    transcript->appendPlainText("[Exit cancelled: "+why+"."+
+        (ended?QString(" The engine had already ended; the Checkpoints panel offers the "
+                       "recovery choices and Restart engine starts a new one."):QString())+"]");
+    updateWorkflow();
+}
+
 void Shell::requestExit()
 {
     if(!exitConfirmed) {
@@ -95,13 +149,25 @@ void Shell::requestExit()
             return;
         }
         exitConfirmed=true;
+        exitConsent=unsavedRevisions();
     }
-    if(!engine || engine->finished || engine->failed) { exitPending=false; close(); return; }
+    if(!engine || engine->finished || engine->failed) {
+        if(!exitConsentHolds()) return;
+        exitPending=false; close(); return;
+    }
     if(!exitPending) {
         exitPending=true; closingEngine=true; exitDispatched=false;
         exitStartedMs=QDateTime::currentMSecsSinceEpoch();
         exitEnginePid=engine->childProcessId();
         transcript->appendPlainText("[Exit: ending the engine with its own quit]");
+        // No new edits while the engine drains: the document areas are
+        // suspended, and a change made anyway is caught before the close.
+        exitSuspended.clear();
+        QList<QWidget *> areas{centralWidget()};
+        for(auto *dock:findChildren<QDockWidget *>()) areas<<dock;
+        for(auto *area:areas)
+            if(area && area->isEnabled()) { area->setEnabled(false); exitSuspended<<area; }
+        if(exitTimer) exitTimer->start(100);
     }
     pumpExit();
 }
@@ -109,6 +175,7 @@ void Shell::requestExit()
 void Shell::pumpExit()
 {
     if(!exitPending || !engine) return;
+    if(!exitConsentHolds()) return;
     if(engine->finished || engine->failed) { if(isVisible()) close(); return; }
     // An engine that does not end within this time gets the protocol
     // shutdown, which also ends it at its next boundary.
@@ -485,8 +552,8 @@ void Shell::buildSessionControls()
         help->insertSeparator(help->actions().value(3));
     }
 
-    auto exitTimer=new QTimer(this);
+    exitTimer=new QTimer(this);   // I5: armed only while Exit runs
     exitTimer->setObjectName("exitPump");
     connect(exitTimer,&QTimer::timeout,this,&Shell::pumpExit);
-    exitTimer->start(100);
+
 }

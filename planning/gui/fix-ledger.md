@@ -1216,8 +1216,9 @@ copied here.
 - Expected: Revalidate the set and versions of dirty documents before closing.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: I5
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed 2026-12-15 by source reading (consent was one boolean, never rechecked before the final close)
+- Fix: consent binds the unsaved documents' identity and revision keys; pumpExit and closeEvent ask again for any later change, refusing cancels Exit, re-enables the window and keeps the recovery marker; document areas are suspended and the exit pump is armed only while Exit runs. Evidence: [I5 checks](validation/architecture-i5/checks.txt)
+- Status: fixed
 
 ### FIX-093: Package self-test can overwrite fixed names in Documents
 
