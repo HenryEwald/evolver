@@ -41,6 +41,7 @@
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QSet>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMutex>
@@ -156,6 +157,10 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
 
     // ---- cases --------------------------------------------------------------
     QList<Case> cases;
+    // Review R1 step 4: the table's scale partitions, its IDs, and whether
+    // this run covers its whole partition or a diagnostic subset.
+    QMap<QString,int> partition; QSet<QString> ids; QStringList duplicates;
+    bool filtered=false;
     {
         QFile tsv(root.filePath("planning/gui-qa/pairwise.tsv"));
         check(tsv.open(QIODevice::ReadOnly|QIODevice::Text),"pairwise.tsv readable");
@@ -167,14 +172,29 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             const auto f=line.split('\t');
             if(f.size()<10) continue;
             Case c{f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9]};
+            ++partition[c.scale];
+            if(ids.contains(c.id)) duplicates<<c.id; else ids.insert(c.id);
             if(!only.isEmpty() ? !only.contains(c.id) : c.scale!=scale) continue;
             if(!families.isEmpty() && !families.contains(c.family)) continue;
             cases << c;
         }
         const int limit=qEnvironmentVariable("QA_PAIRWISE_LIMIT").toInt();
         if(limit>0 && cases.size()>limit) cases=cases.mid(0,limit);
+        filtered=!families.isEmpty()||!only.isEmpty()||limit>0;
     }
     log<<"cases "<<cases.size()<<'\n';
+    log<<"partitions 1="<<partition.value("1")<<" 1.25="<<partition.value("1.25")<<" 1.5="<<partition.value("1.5")<<" 2="<<partition.value("2")<<'\n';
+    check(partition.value("1")==262&&partition.value("1.25")==124&&partition.value("1.5")==109&&partition.value("2")==108&&partition.size()==4,
+          "case table has the 262, 124, 109 and 108 rows of its four scale partitions");
+    check(duplicates.isEmpty(),"case table IDs are unique "+duplicates.join(','));
+    {
+        int wrongScale=0; QSet<QString> seen; int repeated=0;
+        for(const auto &c:cases) { wrongScale+=c.scale!=scale; repeated+=seen.contains(c.id); seen.insert(c.id); }
+        check(wrongScale==0&&repeated==0,QString("selected cases are all scale %1 and distinct (%2 wrong scale, %3 repeated)").arg(scale).arg(wrongScale).arg(repeated));
+    }
+    // A filtered run stays useful for diagnosis but never claims coverage.
+    log<<"selection "<<(filtered?"PARTIAL diagnostic subset":"full partition")<<' '<<cases.size()<<" of "<<partition.value(scale)<<" for scale "<<scale<<'\n';
+    if(!filtered) check(cases.size()==partition.value(scale),QString("every scale %1 case is selected (%2 of %3)").arg(scale).arg(cases.size()).arg(partition.value(scale)));
     check(!cases.isEmpty(),"cases selected for this scale");
 
     // ---- observation --------------------------------------------------------

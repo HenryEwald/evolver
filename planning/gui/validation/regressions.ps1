@@ -62,6 +62,20 @@
 #       [-Engine build-native/bin/evolver-engine.exe]
 #       [-Routes a,b] [-Out dir] [-Summary planning/gui/validation/21j-native/regressions.txt]
 #       [-TimeoutMinutes 30] [-Retry 0]
+# Run manifest (review R1). Each invocation gets a run ID and writes
+# <Out>/run-<id>.manifest.txt before any route starts: HEAD, dirty state and
+# diff hash, build cache flags, compiler, the Qt runtime the GUI loads, CAD
+# mode, display scale, environment overrides, the resolved GUI, engine, MCP
+# and unit executables with their hashes, harness and matrix hashes, and the
+# requested routes in order. Each attempt appends one tab-separated line to
+# <Out>/run-<id>.attempts.tsv (route, attempt, directory, start, end, exit,
+# terminal line, counts, status, engine given to the child, and the GUI and
+# engine hashes the child reports in resolved-tools.txt). At the end the
+# executables are hashed again; any change marks the run MIXED in the
+# manifest and the TOTAL line, and the batch exits 1. A run with filtered
+# routes is marked PARTIAL. The report starts with "RUN <id> <manifest>" so
+# release-receipt.ps1 can join a summary to what ran.
+#
 # -RouteList replaces regression-routes.txt; tests/regressions-fixtures.ps1
 # uses it to run the status rules against a stand-in GUI.
 param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
@@ -152,6 +166,68 @@ function Format-Argument([string]$a){
 }
 Assert-NoLink $outputPath
 
+function Get-Sha($path){
+    if(-not (Test-Path -LiteralPath $path -PathType Leaf)){ return 'absent' }
+    (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()
+}
+function Get-TextSha([string]$text){
+    $sha=[Security.Cryptography.SHA256]::Create()
+    ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))) -replace '-','').ToLower()
+}
+# The executables a route can resolve: the GUI, the engine given to it, and
+# the MCP, unit and CAD helpers beside the GUI.
+$guiDir=Split-Path -Parent ([IO.Path]::GetFullPath($gui))
+$tools=[ordered]@{ gui=[IO.Path]::GetFullPath($gui); engine=$engine
+    mcp=Join-Path $guiDir 'evolver-mcp.exe'; unit=Join-Path $guiDir 'evolver-gui-unit.exe'
+    cadimport=Join-Path $guiDir 'evolver-cadimport.exe' }
+function Get-ToolHashes { $h=[ordered]@{}; foreach($k in $tools.Keys){ $h[$k]=Get-Sha $tools[$k] }; $h }
+$toolsBefore=Get-ToolHashes
+$runId=(Get-Date).ToString('yyyyMMdd-HHmmss')+'-'+([guid]::NewGuid().ToString('N').Substring(0,8))
+New-Item -ItemType Directory -Force $Out | Out-Null
+$manifestPath=Join-Path $Out "run-$runId.manifest.txt"
+$attemptsPath=Join-Path $Out "run-$runId.attempts.tsv"
+$partial=@($matrix | Where-Object { $Routes -notcontains $_ }).Count -gt 0
+& {
+    $ErrorActionPreference='Continue'
+    $m=[Collections.Generic.List[string]]::new()
+    function Put($k,$v){ $m.Add(('{0,-16} {1}' -f $k,$v)) }
+    Put 'run' $runId
+    Put 'started' (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')
+    $head=(git rev-parse HEAD 2>$null | Out-String).Trim()
+    $dirty=@(git -c core.safecrlf=false status --porcelain --untracked-files=no 2>$null)
+    $diff=(git -c core.safecrlf=false -c core.autocrlf=false diff --binary HEAD 2>$null) -join "`n"
+    Put 'head' $(if($head){$head}else{'unknown (not a git tree)'})
+    Put 'dirty' "$($dirty.Count) tracked files changed, diff sha256 $(Get-TextSha $diff)"
+    $cacheFile=Join-Path $Build 'CMakeCache.txt'
+    $cache=if(Test-Path -LiteralPath $cacheFile){ Get-Content -LiteralPath $cacheFile }else{ @() }
+    function CacheValue($n){ ($cache | Where-Object { $_ -match "^${n}:" } | Select-Object -First 1) -replace '^[^=]*=','' }
+    Put 'build' "$([IO.Path]::GetFullPath($Build)) cache sha256 $(Get-Sha $cacheFile)"
+    Put 'flags' ((@('CMAKE_BUILD_TYPE','CMAKE_CXX_FLAGS','CMAKE_CXX_FLAGS_RELEASE','EVOLVER_WITH_OCCT','EVOLVER_BUILD_MCP') |
+        ForEach-Object { "$_=$(CacheValue $_)" }) -join '; ')
+    Put 'compiler' "$(CacheValue CMAKE_CXX_COMPILER)"
+    # The Qt runtime the child loads is the first Qt6Core.dll on its search
+    # path: the GUI's own directory, then PATH.
+    $core=@((@($guiDir)+($env:PATH -split ';')) | Where-Object { $_ } | ForEach-Object { Join-Path $_ 'Qt6Core.dll' } |
+        Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1)
+    Put 'qt runtime' $(if($core){"$($core[0]) $((Get-Item -LiteralPath $core[0]).VersionInfo.ProductVersion) sha256 $(Get-Sha $core[0])"}else{'not found'})
+    Put 'arch' "$env:PROCESSOR_ARCHITECTURE"
+    Put 'cad' "EVOLVER_WITH_OCCT=$(CacheValue EVOLVER_WITH_OCCT), helper $(if(Test-Path -LiteralPath $tools.cadimport){'present'}else{'absent'})"
+    $dpi=(Get-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name AppliedDPI -ErrorAction SilentlyContinue).AppliedDPI
+    Put 'display' $(if($dpi){"$dpi dpi"}else{'unknown dpi'})
+    Put 'settings' 'each route: fresh store under its own directory (gui/main.cpp)'
+    $overrides=@(Get-ChildItem Env: | Where-Object { $_.Name -match '^(QT_|QA_PAIRWISE|EVOLVER)' -and $_.Name -ne 'EVOLVERPATH' } |
+        Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" })
+    Put 'environment' $(if($overrides){$overrides -join '; '}else{'no QT_/QA_PAIRWISE/EVOLVER overrides'})
+    foreach($k in $tools.Keys){ Put "tool $k" "$($toolsBefore[$k]) $($tools[$k])" }
+    foreach($h in @($PSCommandPath,$RouteList,"$here/route-exceptions.txt","$here/verification-routes.ps1") | Where-Object { $_ }){
+        Put 'harness' "$(Get-Sha $h) $h" }
+    Put 'window' $(if($Minimized){'minimized'}else{'off-desktop 1600x960+-4000+-4000'})
+    Put 'options' "parallel $Parallel, retry $Retry, timeout $TimeoutMinutes min"
+    Put 'routes' "$($Routes.Count) of $($matrix.Count) in the matrix$(if($partial){', PARTIAL'}): $($Routes -join ',')"
+    [IO.File]::WriteAllLines($manifestPath,[string[]]$m,[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllLines($attemptsPath,[string[]]@("route`tattempt`tdir`tstart`tend`texit`tterminal`tpassed`tfailed`tstatus`tengine`tresolved"),[Text.UTF8Encoding]::new($false))
+}
+
 function Start-Route($route,[string]$base){
     if(-not $base){ $base=[IO.Path]::GetFullPath("$Out/$route") }
     # A route expects a fresh directory (checkpoints asserts an empty store/).
@@ -187,7 +263,10 @@ function Start-Route($route,[string]$base){
         -ArgumentList $commandLine -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
     # PowerShell 5.1 needs the handle retained for redirected-process ExitCode.
     $handle=$process.Handle
-    [pscustomobject]@{ Route=$route; Dir=$dir; Clock=$clock; Process=$process }
+    # The engine the child was given: none for shell (its own default) and a
+    # deliberately missing file for startup-failure.
+    $given=if($argv -contains '--engine'){ $argv[[array]::IndexOf($argv,'--engine')+1] }else{ 'default (no --engine)' }
+    [pscustomobject]@{ Route=$route; Dir=$dir; Clock=$clock; Process=$process; Started=(Get-Date); Engine=$given }
 }
 
 function Test-Overdue($job){
@@ -218,8 +297,20 @@ function Get-Result($job){
     $routeExit=@($lines | Where-Object { $_ -match '^ROUTE-EXIT -?\d+$' })
     $verdicts=@($lines | Where-Object { $_ -match '^(RESULT|ROUTE) (PASS|FAIL)\b' })
     $terminal=if($harness){ if($verdicts){ $verdicts[-1] } }elseif($routeExit){ $routeExit[-1] }
+    # Review R1 step 2: what the child says it ran (gui/main.cpp writes
+    # resolved-tools.txt at exit). A child that resolved another GUI, or
+    # another engine than the one it was given, fails. startup-failure is
+    # given a missing engine on purpose and shell picks its own default.
+    $resolvedFile="$($job.Dir)/resolved-tools.txt"
+    $resolved=@{}
+    if(Test-Path -LiteralPath $resolvedFile){ foreach($l in Get-Content -LiteralPath $resolvedFile){ $k,$h,$p=$l -split ' ',3; if($k){ $resolved[$k]=[pscustomobject]@{Hash=$h;Path=$p} } } }
+    $resolvedText=if($resolved.Count){ ($resolved.Keys | Sort-Object | ForEach-Object { "$_ $($resolved[$_].Hash.Substring(0,[Math]::Min(12,$resolved[$_].Hash.Length)))" }) -join ', ' }else{ 'not reported' }
+    $foreign=@()
+    if($resolved.gui -and $resolved.gui.Hash -ne $toolsBefore.gui){ $foreign+='gui' }
+    if($resolved.engine -and $job.Route -notin 'startup-failure','shell' -and $resolved.engine.Hash -ne $toolsBefore.engine){ $foreign+='engine' }
     # The first applicable reason decides the status and the note.
     $why=if($timedOut){"timeout after $TimeoutMinutes min, killed"}
+         elseif($foreign){"child resolved another $($foreign -join ' and ') than the run's"}
          elseif(-not (Test-Path $file)){'no checks.txt'}
          elseif(-not $lines){'empty checks.txt'}
          elseif($null -eq $code){'no exit code'}
@@ -236,10 +327,13 @@ function Get-Result($job){
     $leaf=Split-Path -Leaf $job.Dir
     $where=if($leaf -ne $job.Route){" dir $leaf"}else{""}
     $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s exit=$exit $note".TrimEnd()+$where
+    $relative=$job.Dir.Substring($outputPath.Length+1)
+    $attempt=if($relative -match '-attempt-(\d+)$'){[int]$Matches[1]}else{1}
+    [IO.File]::AppendAllLines($attemptsPath,[string[]]@((@($job.Route,$attempt,$relative,$job.Started.ToString('s'),(Get-Date).ToString('s'),
+        $exit,$(if($terminal){$terminal}else{'none'}),$pass,$fails.Count,$status,$job.Engine,$resolvedText) -join "`t")),[Text.UTF8Encoding]::new($false))
     [pscustomobject]@{ Status=$status; Dir=$job.Dir; Lines=@($text)+($unexpected | ForEach-Object { "    $_" }) }
 }
 
-New-Item -ItemType Directory -Force $Out | Out-Null
 $clock=[Diagnostics.Stopwatch]::StartNew()
 $results=@{}
 $queue=[Collections.Generic.Queue[string]]::new()
@@ -271,13 +365,21 @@ foreach($route in @($Routes | Where-Object { $results[$_].Status -eq 'FAIL' })){
     }
 }
 
-$report=@()
+$toolsAfter=Get-ToolHashes
+$changedTools=@($tools.Keys | Where-Object { $toolsBefore[$_] -ne $toolsAfter[$_] })
+$mixed=$changedTools.Count -gt 0
+$tail=@("finished         $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz'))")
+foreach($k in $changedTools){ $tail+="MIXED            tool $k changed during the run: $($toolsBefore[$k]) -> $($toolsAfter[$k])" }
+$tail+="verdict          $(if($mixed){'MIXED: not a release run'}elseif($partial){'PARTIAL: diagnostic run'}else{'complete'})"
+[IO.File]::AppendAllLines($manifestPath,[string[]]$tail,[Text.UTF8Encoding]::new($false))
+
+$report=@("RUN $runId $(Split-Path -Leaf $manifestPath) sha256-at-end $(Get-Sha $manifestPath)")
 foreach($route in $Routes){ $report+=$results[$route].Lines }
 $bad=@($Routes | Where-Object { $results[$_].Status -eq 'FAIL' }).Count
 $flaky=@($Routes | Where-Object { $results[$_].Status -eq 'FLAKY' })
 $passed=@($Routes | Where-Object { $results[$_].Status -eq 'PASS' }).Count
 $flakyText=if($flaky){" ($($flaky -join ','))"}else{''}
-$report+="TOTAL $($Routes.Count) routes, $passed PASS, $bad FAIL, $($flaky.Count) FLAKY$flakyText, retry $Retry, $([int]$clock.Elapsed.TotalSeconds)s, parallel $Parallel, evidence $Out (not committed)"
+$report+="TOTAL $($Routes.Count) routes, $passed PASS, $bad FAIL, $($flaky.Count) FLAKY$flakyText, retry $Retry, $([int]$clock.Elapsed.TotalSeconds)s, parallel $Parallel$(if($mixed){', MIXED binaries'})$(if($partial){', PARTIAL'}), evidence $Out (not committed)"
 $report
 if($Summary){ $report | Set-Content -Encoding utf8 $Summary }
-if($bad){ exit 1 }
+if($bad -or $mixed){ exit 1 }

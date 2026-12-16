@@ -11,6 +11,7 @@
 #include "motion.h"
 #include "motionstyle.h"
 #include "startup.h"
+#include <QCryptographicHash>
 #include <QSettings>
 #include <QStyleHints>
 #include <QDir>
@@ -1209,6 +1210,22 @@ int main(int argc, char **argv)
     // to match the process exit code, so a route that stops early, or crashes
     // while the window is torn down after its last PASS, cannot pass.
     if (!routeEvidence.isEmpty()) {
+        // Review R1 step 2: the executables this child actually resolved,
+        // so the runner can reject a child that ran another engine.
+        auto sha = [](const QString &path) {
+            QFile f(path);
+            if (path.isEmpty() || !f.open(QIODevice::ReadOnly)) return QByteArray("absent");
+            QCryptographicHash h(QCryptographicHash::Sha256);
+            h.addData(&f);
+            return h.result().toHex();
+        };
+        QFile tools(QDir(routeEvidence).filePath("resolved-tools.txt"));
+        if (tools.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            const QString gui = QCoreApplication::applicationFilePath();
+            const QString engineFile = shell.engine ? shell.engine->executablePath() : QString();
+            tools.write("gui " + sha(gui) + " " + QDir::toNativeSeparators(gui).toUtf8() + "\n");
+            tools.write("engine " + sha(engineFile) + " " + QDir::toNativeSeparators(engineFile).toUtf8() + "\n");
+        }
         QFile checks(QDir(routeEvidence).filePath("checks.txt"));
         if (checks.exists() && checks.open(QIODevice::Append | QIODevice::Text))
             checks.write("ROUTE-EXIT " + QByteArray::number(code) + "\n");

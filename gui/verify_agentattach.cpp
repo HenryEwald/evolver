@@ -31,6 +31,7 @@
 #include <QProcessEnvironment>
 #include <QPushButton>
 #include <QSettings>
+#include <QRegularExpression>
 #include <QSpinBox>
 #include <QTextStream>
 #include <QTimer>
@@ -218,6 +219,22 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
           recent(headless,headlessId,0)==QJsonArray{},"headless keeps its command history and last limit");
     QStringList cases;for(const auto &t:Fluid::templateLibrary())cases<<"template:"+QFileInfo(t.resource).completeBaseName();for(const auto &name:QDir(research+"/designs").entryList({"*.fe"},QDir::Files))cases<<"design:"+name;
     check(Fluid::templateLibrary().size()==17,"equivalence covers all 17 templates");QJsonArray comparisons;int matched=0;
+    // Review R1 step 5: the comparison must cover exactly these designs and
+    // the 17 templates, once each; a missing design is named, not skipped.
+    static const QStringList expectedDesigns={"capsule-R4.5-asymmetric-horizontal-vanes.fe","capsule-R4.5-full-vanes.fe",
+        "capsule-R4.5-simple-vanes.fe","capsule-R4.5.fe","sphere-R0.1.fe","sphere-R4.5.fe","sphere-R9.fe"};
+    auto caseGaps=[&](const QStringList &observed) {
+        QStringList gaps;
+        for(const auto &d:expectedDesigns) if(observed.count("design:"+d)!=1) gaps<<"design:"+d+(observed.contains("design:"+d)?" repeated":" missing");
+        for(const auto &c:observed) if(c.startsWith("design:")&&!expectedDesigns.contains(c.mid(7))) gaps<<c+" unexpected";
+        if(observed.filter(QRegularExpression("^template:")).size()!=17) gaps<<QString("%1 templates").arg(observed.filter(QRegularExpression("^template:")).size());
+        return gaps;
+    };
+    check(caseGaps(cases).isEmpty(),"equivalence cases are exactly the 7 research designs and 17 templates "+caseGaps(cases).join(", "));
+    {
+        QStringList withoutOne=cases; withoutOne.removeAll("design:sphere-R9.fe");
+        check(caseGaps(withoutOne)==QStringList{"design:sphere-R9.fe missing"},"a missing research design is named: "+caseGaps(withoutOne).join(", "));
+    }
     for(const auto &name:cases){const bool isTemplate=name.startsWith("template:");const auto stem=name.section(':',1);const auto folder=project+"/paired/"+QFileInfo(stem).completeBaseName();QDir().mkpath(folder);
         result=attached.tool(isTemplate?"design_new":"design_open",isTemplate?QJsonObject{{"session","gui"},{"template",stem}}:QJsonObject{{"session","gui"},{"path",research+"/designs/"+stem}});
         auto passed=[&](const char *step){if(result["isError"].toBool())log<<name<<' '<<step<<" error "<<QJsonDocument(Mcp::callResultData(result)).toJson(QJsonDocument::Compact).left(300).constData()<<'\n';return !result["isError"].toBool();};
@@ -228,6 +245,14 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
         comparisons.append(QJsonObject{{"case",name},{"equal",equal},{"same_input_header",a.split('\n').value(0)==b.split('\n').value(0)},{"attached_sha256",hash(a)},{"headless_sha256",hash(b)},{"first_difference",offset},{"tool_ok",ok}});
     }
     QFile evidence(directory+"/equivalence.json");if(evidence.open(QIODevice::WriteOnly))evidence.write(QJsonDocument(comparisons).toJson());log<<"exact matched "<<matched<<'/'<<cases.size()<<'\n';log.flush();
+    {
+        // Review R1 step 5: read the written evidence back; every expected
+        // case appears once with equal hashes.
+        QFile written(directory+"/equivalence.json");QStringList ids;int equalRows=0;
+        if(written.open(QIODevice::ReadOnly))for(const auto &v:QJsonDocument::fromJson(written.readAll()).array()){const auto o=v.toObject();ids<<o["case"].toString();
+            equalRows+=o["equal"].toBool()&&o["attached_sha256"].toString()==o["headless_sha256"].toString()&&!o["attached_sha256"].toString().isEmpty();}
+        check(caseGaps(ids).isEmpty()&&ids.size()==24&&equalRows==24,QString("equivalence.json holds each of the 24 cases once with equal hashes (%1 rows, %2 equal) %3").arg(ids.size()).arg(equalRows).arg(caseGaps(ids).join(", ")));
+    }
     headless.tool("session_close",{{"session",headlessId}});
     {
         // N5 (FIX-090): solve, verify with replay_cli, then solve again. The cache hit must
