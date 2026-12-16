@@ -190,6 +190,19 @@ int ModelHistory::baseFor(int position) const
     return 0;
 }
 
+// T3: baseFor for every state in one forward pass, so listing a long
+// replay-only History is linear instead of quadratic.
+QVector<int> ModelHistory::bases() const
+{
+    QVector<int> out(states.size(),0);
+    int base=0;
+    for(int i=1;i<states.size();++i) {
+        if(states.at(i).anchor) base=states.at(i).dump.isEmpty()?-1:i;
+        out[i]=base;
+    }
+    return out;
+}
+
 static bool loggingCommands(const Engine &engine)
 {
     const auto logs=engine.stateValues.value("session_logs").toObject();
@@ -233,6 +246,7 @@ void ModelHistory::populate()
                      states.isEmpty() ? "No model steps yet" : "Model states");
     QMenu *page=menu;
     constexpr int pageSize=20;
+    const auto base=bases();
     for(int i=states.size()-1;i>=0;--i) {
         if(states.size()>pageSize && (i==states.size()-1 || (i+1)%pageSize==0)) {
             const int first=i/pageSize*pageSize;
@@ -246,7 +260,7 @@ void ModelHistory::populate()
         action->setObjectName("modelState"+QString::number(i));
         action->setCheckable(i==cursor);
         action->setChecked(i==cursor);
-        const bool reachable=baseFor(i)>=0;
+        const bool reachable=base.at(i)>=0;
         action->setEnabled(ready() && i!=cursor && reachable);
         action->setToolTip(state.label+"\nEnergy "+state.values.value("total_energy").toString()+
             (!state.anchor?QString():

@@ -32,3 +32,17 @@ Evidence
   run 20261216-113758-991d581f, build-arch\t3-step1-exit (not committed).
 - Traces: build-arch\t3-trace1..8, t3-tracebase1..2, t3-nosettle1..3 (not committed; trace5..8
   fail only the 100 ms gap check, which is the measured symptom).
+
+Step 2a: nearest reachable History anchor in one forward pass
+- ModelHistory::bases() returns baseFor(i) for every state in one pass (an anchor sets the base to
+  itself, or to -1 when its dump is gone; other states inherit it; state 0 and states before the
+  first anchor are 0). ModelHistory::populate uses it instead of calling baseFor per row, so a
+  replay-only History of n states costs O(n) instead of O(n^2) scans when the menu opens. Single
+  lookups (Undo, Redo, restore, context menu) keep baseFor.
+- Not measured at 10,000 steps: the route API has no way to inject states; the change is exact
+  by construction and the menu still builds one QAction per state.
+
+Evidence
+- regressions.ps1 -Routes model-history,model,session,console -Retry 0: 4 PASS (77, 102, 95, 62),
+  run in build-arch\t3-step2-history; -Routes checkpoints,evolve-history: 2 PASS (179, 19),
+  build-arch\t3-step2-history2 (not committed). session now passes 95/95 (was 84/88 earlier).
