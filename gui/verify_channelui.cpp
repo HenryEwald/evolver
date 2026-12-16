@@ -21,6 +21,8 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
+#include <QStatusBar>
+#include "ide/programrunner.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -370,9 +372,17 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
     check(shell.loadedDesignHash == shell.design.sha256Hex(), "applied provenance matches the design");
     button("designStudy_solve");
     check(wait([&] { return active.busy(); }, 20000) || active.ready, "Solve reaches the engine");
-    check(settle(active, 1800000), "Solve returns to a ready boundary");
+    QElapsedTimer solveTime; solveTime.start();
+    // FIX-072: Solve runs a multi-step Program; the engine is briefly ready
+    // between its commands. The run ends when the Program runner finishes.
+    const bool solved = wait([&] { return !shell.programRunner->running(); }, 1800000) && settle(active, 60000) && !shell.programRunner->running();
+    // FIX-072 diagnostics: what the engine and the panels say when Solve ends.
+    log << "solve " << solveTime.elapsed() << " ms ready " << active.ready << " busy " << active.busy() << " input " << active.inputContext()
+        << " study " << shell.studyStatus.left(300) << " status " << shell.statusBar()->currentMessage() << '\n';
+    check(solved, "Solve returns to a ready boundary");
     check(shell.showDesignPanel("Results"), "Results panel shown");
     QTest::qWait(300);
+    if (auto update = shell.findChild<QWidget *>("fluidResultsUpdate")) log << "fluidResultsUpdate visible " << update->isVisible() << " enabled " << update->isEnabled() << " tip " << update->toolTip() << '\n';
     button("fluidResultsUpdate");
     auto interfaceRow = [&] {
         auto table = shell.findChild<QTableWidget *>("fluidResultsTable");

@@ -31,3 +31,7 @@ The installed package harness cannot run here: an existing per-user installation
 
 R0 slice 2 build check (2026-12-16, session 15): build-arch compiles verify_package.cpp (evolver-gui.exe
 linked); selftest.ps1 parses with 0 errors. Installed run left for the user (FIX-093).
+
+R0 exit routes with the new runner (2026-12-16, session 15, build-arch at c9c4087b): files PASS 116/116,
+test-mode PASS 21/21 (-Minimized, -Out build-arch/r0-exit). <route>.argv.txt written for both, full
+paths, arguments as passed; no issue.

@@ -1,0 +1,18 @@
+R2 FIX-072 channel-authoring (2026-12-16, session 15, build-arch, engine bin/evolver-engine.exe)
+
+Baseline (build-arch/r2-ca, before the fix): blob seed refused, "mesh quality: minimum facet angle
+4.82546310977 degrees is below 5 at edge length 0.25 (SI)", at pixel 760,720; Solve, Update report fail.
+
+Unit reproduction: tests/test_fluidshape.cpp sweeps 180 wall-side blob centres on the AR 2 ellipse
+(radius 0.4, edge 0.25, centre a quarter radius inside the wall, as anchorFromPoint places it):
+before 36 of 180 refused (first s 0.0909444, 4.17 degrees); after clippedSphere 0 of 180.
+Full unit: 419 suites, 14152 passed, 0 failed.
+
+Route after the fix (build-arch/r2-ca2..r2-ca4): blob seed 0.159501 (67 triangles), Place blob adds
+one feature, seed_outside check passes. Remaining failures: Solve returns to a ready boundary,
+fluidResultsUpdate enabled, Update report Interface shape.
+Diagnostics added to verify_channelui.cpp: r2-ca3 "solve 418643 ms ready 0 busy 1", Update report
+tooltip "Wait for the run to finish, or Stop it.". r2-ca4 waits for ProgramRunner::running() first
+(Solve is a multi-step Program): "solve 417230 ms ready 0 busy 1". Both stop near 417 s although
+the limit is 1800 s: next step is to find what ends the wait (programRunner idle while the engine
+is busy, then settle 60 s?) and whether the solve itself hangs.

@@ -951,7 +951,7 @@ copied here.
 - Expected: The checkpoint B journey passes as approved (gui/verify_channelui.cpp, Task 40), or the route follows the current blob placement gesture.
 - Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
 - Triage: reproduced on base and candidate
-- Status: open
+- Status: partly fixed (2026-12-16, R2). Blob: the wall-side clip left a sliver below the 5 degree gate for about one click position in five (unit sweep 36 of 180 refused on the AR 2 ellipse, radius 0.4, edge 0.25); gui/fluid/fluidshape.cpp clippedSphere retries a quality-only refusal with fixed rotations of the icosphere (threshold unchanged; shapes that already mesh are unchanged). Sweep 0 of 180 refused; full unit 419 suites pass; route blob checks now pass. Open: Solve is still busy after about 417 s (route build-arch/r2-ca4 logs solve ms, engine state and the Update report tooltip "Wait for the run to finish, or Stop it."); the Update report checks follow from that.
 
 ### FIX-073: History startup cleanup can remove another live window’s saved states
 
