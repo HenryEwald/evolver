@@ -83,13 +83,19 @@ QVector<TextEdit> replaceEdits(const QVector<SearchMatch> &matches)
     return edits;
 }
 
-QByteArray replaceInBytes(const QByteArray &bytes,const QString &path,const QVector<SearchMatch> &matches,bool *ok)
+QByteArray replaceInBytes(const QByteArray &bytes,const QString &path,const QVector<SearchMatch> &matches,bool *ok,
+                          QString *failure)
 {
+    if(failure) failure->clear();
     const DocumentState state=DocumentState::fromBytes(bytes,path);
     bool applied=false;
     const QString text=applyEdits(state.text(),replaceEdits(matches),&applied);
+    // F3: a replacement the file's encoding cannot store leaves the file as it is.
+    QString unstorable;
+    const QByteArray out=applied?state.toBytes(text,&unstorable):bytes;
+    if(!unstorable.isEmpty()) { if(failure) *failure=unstorable; applied=false; }
     if(ok) *ok=applied;
-    return applied?state.toBytes(text):bytes;
+    return applied?out:bytes;
 }
 
 }

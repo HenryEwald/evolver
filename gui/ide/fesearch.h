@@ -37,6 +37,8 @@ QVector<FileMatches> search(const QVector<SearchFile> &files,const QString &quer
 QString expandReplacement(const QString &templ,const QStringList &groups);
 QVector<TextEdit> replaceEdits(const QVector<SearchMatch> &);
 // The file's bytes with the matches replaced; newlines and encoding as before.
-QByteArray replaceInBytes(const QByteArray &bytes,const QString &path,const QVector<SearchMatch> &,bool *ok=nullptr);
+// F3: *ok is false and *failure names the character when the encoding cannot store the result.
+QByteArray replaceInBytes(const QByteArray &bytes,const QString &path,const QVector<SearchMatch> &,bool *ok=nullptr,
+                          QString *failure=nullptr);
 
 }

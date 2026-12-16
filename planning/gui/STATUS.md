@@ -24,7 +24,8 @@ Settings overhaul merged 2026-12-14.
   a78bd330; I3 (FIX-079) fixed 15 December, see
   [I3 checks](validation/architecture-i3/checks.txt); I4 (FIX-080) fixed 15 December, see
   [I4 checks](validation/architecture-i4/checks.txt); I5 (FIX-092) fixed 15 December, see
-  [I5 checks](validation/architecture-i5/checks.txt). Continue with F3 (FIX-085).
+  [I5 checks](validation/architecture-i5/checks.txt); F3 (FIX-085) fixed 15 December, see
+  [F3 checks](validation/architecture-f3/checks.txt). Continue with F1 (FIX-081, FIX-071).
   R1 and R2 (D-273) finished earlier, see
   [R checks](validation/architecture-r/checks.txt).
 - **Release follow-up** — After R0 and S5 isolation, run the 175-route matrix on the R candidate, then FIX-070

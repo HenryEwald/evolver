@@ -446,6 +446,61 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         check(ws->currentEditor()==ed,"closing it returns to mound.fe");
     }
 
+    // F3 (FIX-085): a legacy file refuses a character its encoding cannot
+    // store. The refusal keeps the file, the dirty mark and Undo; Validate
+    // names the character instead of checking substitute bytes. A deliberate
+    // conversion saves UTF-8 that reopens to the shown text, and a leading
+    // insertion keeps every untouched line's newline.
+    {
+        const QString legacyPath=QDir(temp.path()).filePath("legacy.fe");
+        const QByteArray legacy="// caf\xE9\r\nPARAMETER angle = 90\n// x\r\n";
+        { QFile f(legacyPath); f.open(QIODevice::WriteOnly); f.write(legacy); }
+        const auto previousAsk=ws->askYesNo;
+        QStringList asked; bool answer=false;
+        ws->askYesNo=[&](const QString &q) { asked<<q; return answer; };
+        QString lwhy;
+        check(ws->openFile(legacyPath,&lwhy),"F3: opens a Latin-1 file with mixed newlines "+lwhy);
+        const int li=ws->currentIndex(); FeEditor *le=ws->currentEditor();
+        const QString legacyEncoding=label("ideStatusEncoding");
+        check(le && (legacyEncoding=="System" || legacyEncoding=="Latin-1") && label("ideStatusNewline")=="Mixed",
+              "F3: the status bar shows the legacy encoding and Mixed newlines ("+legacyEncoding+")");
+        const QString shown=le?le->text():QString();
+        if(le) le->insertAt(QString::fromUtf8("\xC4\x80"),1,0);
+        QTest::qWait(30);
+        const QString wide=le?le->text():QString();
+        const bool refused=!ws->save(li,&lwhy);
+        check(refused && lwhy.contains("U+0100") && lwhy.contains("line 2") && asked.size()==1,
+              "F3: declining conversion refuses the save and names the character: "+lwhy);
+        check(readAll(legacyPath)==legacy,"F3: the refused save leaves the file's bytes untouched");
+        check(le && le->isModified() && le->text()==wide && tabs->tabText(li).endsWith(QString::fromUtf8(" ●")),
+              "F3: the refused edit stays in the buffer and the tab stays dirty");
+        check(!ws->inSync(li),"F3: the refused text is not in sync");
+        ws->validateNow(li); QTest::qWait(50);
+        const PreviewOutcome po=ws->previewOutcome(li);
+        bool named=false; for(const auto &p:ws->problemsAt(li)) named|=p.message.contains("U+0100");
+        check(po.ran && !po.accepted && po.failure.contains("U+0100") && named,
+              "F3: Validate does not check substitute bytes and Problems names the character: "+po.failure);
+        if(le) le->undo();
+        check(le && le->text()==shown,"F3: Undo after the refusal restores the shown text");
+        if(le) le->redo();
+        answer=true;
+        lwhy.clear(); const bool convertedSave=ws->save(li,&lwhy);
+        check(convertedSave && asked.size()==2,"F3: accepting the conversion saves "+lwhy);
+        const QByteArray converted=readAll(legacyPath);
+        const DocumentState reopened=DocumentState::fromBytes(converted);
+        check(reopened.encodingName()=="UTF-8" && le && reopened.text()==le->text() && label("ideStatusEncoding")=="UTF-8",
+              "F3: the converted file is UTF-8 and reopens to the shown text");
+        check(converted==QByteArray("// caf\xC3\xA9\r\n\xC4\x80PARAMETER angle = 90\n// x\r\n"),
+              "F3: the conversion keeps each line's newline");
+        if(le) le->insertAt("top\n",0,0);
+        const bool topSaved=ws->save(li,&lwhy);
+        check(topSaved && readAll(legacyPath)=="top\r\n"+converted,
+              "F3: a leading insertion keeps every untouched line's newline");
+        ws->askYesNo=previousAsk;
+        ws->closeDocument(li); QTest::qWait(30);
+        check(ws->currentEditor()==ed,"F3: closing the legacy file returns to mound.fe");
+    }
+
     // Captures for checkpoint A.
     ed->setFirstVisibleLine(0); ed->setCursorPosition(51,14);
     for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {

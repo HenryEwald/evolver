@@ -781,11 +781,28 @@ bool EditorWorkspace::saveAs(int index,const QString &path,QString *why)
     if(TestWritePolicy::writeRefused(path,why)) return false;
     auto &d=docs[index];
     const QString text=d.editor->text();
-    const QByteArray bytes=d.state.toBytes(text);
+    // F3 (FIX-085): bytes the file's encoding cannot hold are never written.
+    // The user may convert to UTF-8 deliberately; otherwise the save is
+    // refused and the buffer, its Undo and the file on disk stay as they are.
+    QString failure;
+    QByteArray bytes=d.state.toBytes(text,&failure);
+    const bool convert=!failure.isEmpty();
+    if(convert) {
+        const QString name=d.untitled?d.title:QFileInfo(path).fileName();
+        if(!confirm(name+": "+failure+". Convert the file to UTF-8 and save it?")) {
+            if(why) *why="Not saved: "+failure+"; convert to UTF-8 or remove the character";
+            if(statusMessage) statusMessage("Not saved: "+name+": "+failure);
+            return false;
+        }
+        DocumentState converted=d.state; converted.convertTo(DocumentState::Encoding::Utf8);
+        bytes=converted.toBytes(text,&failure);
+        if(!failure.isEmpty()) { if(why) *why="Not saved: "+failure; return false; }
+    }
     QSaveFile file(path);
     if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) {
         if(why) *why="Not saved: "+file.errorString(); return false;
     }
+    if(convert) { d.state.convertTo(DocumentState::Encoding::Utf8); d.shaRevision=~quint64(0); }
     d.state.path=QFileInfo(path).absoluteFilePath(); d.untitled=false;
     d.state.markSaved(text); d.state.diskStamp=QFileInfo(path).lastModified();
     d.editor->setModified(false); d.editor->setSavedText(text);
@@ -2011,7 +2028,9 @@ int EditorWorkspace::replaceInProject(const QVector<FileMatches> &matches)
         // IDE-8: a closed file changes only at its matches.
         QFile in(f.path); if(!in.open(QIODevice::ReadOnly)) { failed<<f.path; continue; }
         bool ok=false;
-        const QByteArray bytes=replaceInBytes(in.readAll(),f.path,f.matches,&ok);
+        QString unstorable;
+        const QByteArray bytes=replaceInBytes(in.readAll(),f.path,f.matches,&ok,&unstorable);
+        if(!unstorable.isEmpty()) { in.close(); failed<<f.path+" ("+unstorable+")"; continue; }
         in.close();
         QString refusal;
         if(TestWritePolicy::writeRefused(f.path,&refusal)) { failed<<refusal; continue; }
@@ -2107,7 +2126,8 @@ bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path
         QFile in(f); if(!in.open(QIODevice::ReadOnly)) { failed<<f; continue; }
         const DocumentState state=DocumentState::fromBytes(in.readAll(),f); in.close();
         bool ok=false; const QString text=applyEdits(state.text(),byFile[f],&ok);
-        const QByteArray bytes=state.toBytes(text);
+        QString unstorable; const QByteArray bytes=state.toBytes(text,&unstorable);
+        if(!unstorable.isEmpty()) { failed<<f+" ("+unstorable+")"; continue; }
         QString refusal;
         if(TestWritePolicy::writeRefused(f,&refusal)) { failed<<refusal; continue; }
         QSaveFile out(f);
@@ -2263,7 +2283,15 @@ void EditorWorkspace::startPreview(int index,bool forced)
     delete d.preview.data();
     const QString exe=engineExecutable?engineExecutable():QString();
     const QString folder=d.untitled?QDir::currentPath():QFileInfo(d.state.path).absolutePath();
-    const QByteArray bytes=d.state.toBytes(d.editor->text());
+    // F3: no preview of substitute bytes; Problems names the character instead.
+    QString unstorable;
+    const QByteArray bytes=d.state.toBytes(d.editor->text(),&unstorable);
+    if(!unstorable.isEmpty()) {
+        PreviewOutcome o; o.ran=true; o.failure="not run, because "+unstorable;
+        d.preview=nullptr; d.previewRevision=d.state.revision; d.previewResult=o;
+        refreshProblems(index); if(index==currentIndex()) refreshStatus();
+        return;
+    }
     auto *v=new Authoring::DisposableValidation(this);
     d.preview=v; d.previewRevision=d.state.revision; d.previewResult={}; d.previewClock.start();
     FeEditor *editor=d.editor; const quint64 revision=d.state.revision;
@@ -2478,7 +2506,9 @@ QByteArray EditorWorkspace::textSha(int index) const
 {
     const auto &d=docs[index];
     if(d.shaRevision!=d.state.revision) {
-        d.shaOfText=DocumentState::sha256(d.state.toBytes(d.editor->text()));
+        // F3: text the encoding cannot store has no bytes, so it is never in sync.
+        QString failure; const QByteArray bytes=d.state.toBytes(d.editor->text(),&failure);
+        d.shaOfText=failure.isEmpty()?DocumentState::sha256(bytes):QByteArray();
         d.shaRevision=d.state.revision;
     }
     return d.shaOfText;

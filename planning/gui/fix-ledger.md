@@ -1125,8 +1125,9 @@ copied here.
 - Expected: Block lossy writes before commit and offer an explicit encoding choice (D-238).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: F3
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed 2026-12-15 by source reading (encoder errors ignored; BOM with non-UTF-8 bytes decoded lossy; newlines assigned by line index)
+- Fix: checked serialization names the unstorable character; save refuses unless the user converts to UTF-8, keeping the file, dirty mark and Undo; preview, sync, Rename and Replace All on closed files refuse the same text; a malformed BOM file stays legacy byte for byte; mixed newlines follow their lines. Evidence: [F3 checks](validation/architecture-f3/checks.txt)
+- Status: fixed
 
 ### FIX-086: CAD Save As can copy a different reference or lose the destination
 

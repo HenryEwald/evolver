@@ -75,6 +75,14 @@ UNIT_SUITE(fesearch)
         const QByteArray mixed="a angle\nb angle\r\n";
         const auto mm=searchText(DocumentState::fromBytes(mixed,"m.fe").text(),false,"angle",all,&theta);
         u.check(replaceInBytes(mixed,"m.fe",mm)=="a theta\nb theta\r\n","mixed newlines stay per line");
+        // F3 (FIX-085): a replacement the legacy encoding cannot store leaves the bytes alone.
+        const QByteArray legacy="// caf\xE9\nPARAMETER angle = 90\n";
+        const QString wide=QString::fromUtf8("\xC4\x80ngle");
+        const auto lm=searchText(DocumentState::fromBytes(legacy,"l.fe").text(),false,"angle",noComments,&wide);
+        bool legacyOk=true; QString failure;
+        const QByteArray kept=replaceInBytes(legacy,"l.fe",lm,&legacyOk,&failure);
+        u.check(lm.size()==1 && !legacyOk && kept==legacy && failure.contains("U+0100"),
+                "an unstorable replacement is refused and the file kept: "+failure);
     }
     {   // Several files.
         const QVector<SearchFile> files{{"a.fe","x angle\n",false},{"b.cmd","print angle\n",true},{"c.fe","none\n",false}};
