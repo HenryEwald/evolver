@@ -219,7 +219,8 @@ copied here.
 - Workaround: Ctrl+Shift+O, Ctrl+P and the activity bar's Settings button
 - Session: D-258 Task 6
 - D-275 Task 11 (2026-12-13, settings-overhaul): Settings fixed. The ribbon item has no task number; `editor.settings` in `ribbonAction` opens `ideSettingsMenu` beside the ribbon button through the new `EditorWorkspace::openSettingsMenu`, which the activity bar's Settings button also uses. Symbol, Element and Hints are unchanged.
-- Status: open (Settings fixed; Symbol, Element and Hints remain)
+- Architecture review R2 (2026-12-16): Symbol and Element lose their task numbers in `ribbonGroups()` and enable with their existing `ribbonAction` handlers (`openGoTo("@")`, `openGoTo("")`). Hints had no handler and no planned behaviour (inlay hints already show without a button), so it is removed from the ribbon and from `gui/help/controls.json`; the Symbol, Element and Settings help entries no longer say the buttons are disabled. Unit 419 suites 14228/0; ide-editor 104/104, ide-navigation 84/84, ide-session 67/67, ide-port-chrome 187/187, control-help 54/54, control-ledger 38/38.
+- Status: fixed
 
 ### FIX-015: regression route `qa-pairwise`: 23 of 262 cases fail before and after D-258 Task 7
 

@@ -32202,8 +32202,8 @@
       "object": "ribbon_editor_element",
       "workspace": "editor",
       "title": "Element",
-      "short": "Go to anything (Ctrl+P); button not enabled yet.",
-      "what": "Meant to open Go to anything: files, symbols, elements such as face 7, lines, commands and manual topics.",
+      "short": "Go to anything (Ctrl+P).",
+      "what": "Opens Go to anything: files, symbols, elements such as face 7, lines, commands and manual topics.",
       "sources": [
         "gui/ide/editorworkspace.cpp:ribbonGroups",
         "gui/ide/editorworkspace.cpp:ribbonAction",
@@ -32211,7 +32211,7 @@
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "The ribbon button is still disabled with the tooltip \"Element arrives in Task 19\". Ctrl+P opens the same box. Nothing is sent to the engine.",
+      "how": "Click Element, or press Ctrl+P, to open the Go to anything box over the Editor; type to filter and press Enter to go. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -32305,27 +32305,6 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#editor",
       "shortcut": "Alt+Right",
-      "since": "D-258"
-    },
-    {
-      "id": "editor.ribbon_editor_hints",
-      "object": "ribbon_editor_hints",
-      "workspace": "editor",
-      "title": "Hints",
-      "short": "Session hints; the button is not enabled yet.",
-      "what": "A placeholder for Editor hints.",
-      "sources": [
-        "gui/ide/editorworkspace.cpp:ribbonGroups",
-        "gui/ide/editorworkspace.cpp:ribbonAction",
-        "gui/user-guide.html#editor"
-      ],
-      "act": "trigger",
-      "how": "The ribbon button is disabled with the tooltip \"Hints arrives in Task 12\" and has no handler. Nothing is sent to the engine.",
-      "effects": [
-        "none"
-      ],
-      "undo": "none",
-      "manual": "../gui/user-guide.html#editor",
       "since": "D-258"
     },
     {
@@ -32592,15 +32571,15 @@
       "object": "ribbon_editor_settings",
       "workspace": "editor",
       "title": "Settings",
-      "short": "Editor settings; use the Settings button of the activity bar.",
-      "what": "A placeholder for the Editor settings menu.",
+      "short": "Editor settings menu.",
+      "what": "Opens the Editor settings menu beside the button.",
       "sources": [
         "gui/ide/editorworkspace.cpp:ribbonGroups",
         "gui/ide/editorworkspace.cpp:activate",
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "The ribbon button is disabled with the tooltip \"Settings arrives in Task 32\". The Settings button in the activity bar opens the menu (Minimap, Split view, Math view, Appearance). Nothing is sent to the engine.",
+      "how": "Click Settings to open the menu beside the ribbon button; the Settings button in the activity bar opens the same menu (Minimap, Split view, Math view, Appearance). Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -32680,8 +32659,8 @@
       "object": "ribbon_editor_symbol",
       "workspace": "editor",
       "title": "Symbol",
-      "short": "Go to a symbol in this file (Ctrl+Shift+O); button not enabled yet.",
-      "what": "Meant to open Go to anything listing the named symbols of the current file.",
+      "short": "Go to a symbol in this file (Ctrl+Shift+O).",
+      "what": "Opens Go to anything listing the named symbols of the current file.",
       "sources": [
         "gui/ide/editorworkspace.cpp:ribbonGroups",
         "gui/ide/editorworkspace.cpp:ribbonAction",
@@ -32689,7 +32668,7 @@
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "The ribbon button is still disabled with the tooltip \"Symbol arrives in Task 19\". Ctrl+Shift+O opens the same list. Nothing is sent to the engine.",
+      "how": "Click Symbol, or press Ctrl+Shift+O, to open Go to anything with the @ prefix, which lists the named symbols of the current file. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

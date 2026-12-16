@@ -83,3 +83,7 @@ R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, eng
   now turns on Window > Panel rail for that target and restores it; no lesson targets the rail.
   tutorial 61/61, ide-editor 104/104, tutorial-coach 148/148, workspace-visual 231/231,
   workspace-navigation 181/181 (build-arch/r2-f39, r2-f39b). FIX-039 fixed.
+- Session 23 (16 December), FIX-014: Editor ribbon Symbol and Element enabled (task numbers dropped),
+  Hints removed from ribbon and controls.json, help text for Symbol, Element, Settings updated.
+  Unit 419 suites 14228/0; ide-editor 104/104, ide-navigation 84/84, ide-session 67/67,
+  ide-port-chrome 187/187, control-help 54/54, control-ledger 38/38 (build-arch/fix014).

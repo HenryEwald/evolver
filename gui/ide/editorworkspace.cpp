@@ -98,14 +98,13 @@ const QVector<RibbonGroupDef> &ribbonGroups()
                  {"save_all","Save all","ev-save",0}}},
         {"Edit",{{"undo","Undo","ev-undo",0},{"redo","Redo","ev-redo",0},{"format","Format","layout-dashboard",0},
                  {"renumber","Renumber","refresh-cw",0},{"comment","Comment","pen-line",0}}},
-        {"Navigate",{{"find","Find","search",0},{"replace","Replace","copy",0},{"symbol","Symbol","focus",19},
-                     {"element","Element","box",19},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
+        {"Navigate",{{"find","Find","search",0},{"replace","Replace","copy",0},{"symbol","Symbol","focus",0},
+                     {"element","Element","box",0},{"back","Back","rotate-ccw",0},{"forward","Fwd","rotate-cw",0}}},
         {"Insert",{{"snippet","Snippet","ev-library",0},{"constraint","Constraint","ev-constraint",0},
                    {"quantity","Quantity","ev-parameter",0},{"elements","Elements","ev-mesh",0}}},
         {"Run",{{"validate","Validate","ev-checks",0},{"apply","Apply","ev-apply",0},{"run_procedure","Run proc","play",0},
                 {"run_selection","Run sel.","step-forward",0},{"stop","Stop","ev-stop",0}}},
-        {"View",{{"split","Split","grid-2x2",0},{"minimap","Minimap","layers",0},{"math","Math","ev-preview",0},{"hints","Hints","info",12},
-                 {"settings","Settings","settings-2",0}}},     // FIX-014: opens ideSettingsMenu
+        {"View",{{"split","Split","grid-2x2",0},{"minimap","Minimap","layers",0},{"math","Math","ev-preview",0},{"settings","Settings","settings-2",0}}},  // FIX-014: opens ideSettingsMenu
     };
     return groups;
 }
