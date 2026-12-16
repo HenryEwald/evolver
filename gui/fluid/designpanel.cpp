@@ -1081,7 +1081,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
     const bool noModel=asDatafile&&!design.features.isEmpty()&&!bytes.startsWith("// >>> design ")&&!bytes.contains("\n// >>> design ");
     if(noModel)studyStatus="Saved the design only; no model was generated:\n"+problems.join("\n");
     renderDesign();renderFiles();
-    if(noModel){renderDesignPanels();notify("Saved the design only; no model was generated: "+problems.join("; "));}
+    if(noModel){refreshDesignPanels();notify("Saved the design only; no model was generated: "+problems.join("; "));}
     else if(!problems.isEmpty())notify("Saved with problems: "+problems.join("; "));
     if(!external.isEmpty())notify("Saved "+QFileInfo(full).fileName()+"; the other version is in "+QFileInfo(external).fileName(),8000);
     if(!referenceNotes.isEmpty())notify("Saved without some reference caches: "+referenceNotes.join("; "),8000);
@@ -1180,7 +1180,7 @@ bool Shell::generateDesignStudy()
     studyStatus=(generatedStudy->errors+generatedStudy->warnings).join("\n");
     const bool ok=generatedStudy->errors.isEmpty();
     if(ok){studyStatus="Generated. Preview validates in a disposable engine; Apply loads explicitly.";designMeshPreview=true;}
-    renderDesignPanels();return ok;
+    refreshDesignPanels();return ok;
 }
 
 QString Shell::designApplyBlocker() const
@@ -1207,7 +1207,7 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
 {
     const auto refuse=[&](const QString &reason) {
         studyStatus=reason;
-        renderDesignPanels();
+        refreshDesignPanels();
         if(apply&&!handoffId)notify(studyStatus,8000);
         return false;
     };
@@ -1334,11 +1334,11 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
             refused();
         if(apply&&!handoffId&&!submitted)notify(studyStatus,8000);
         validation->deleteLater();
-        renderDesignPanels();
+        refreshDesignPanels();
         observeHandoff();
     };
     studyStatus=apply?"Validating before Apply...":"Validating in a disposable engine...";
-    renderDesignPanels();
+    refreshDesignPanels();
     validation->startDatafile(source,engine->executablePath(),engine->workingDirectory());
     return true;
 }
@@ -1347,11 +1347,11 @@ bool Shell::solveDesignStudy()
 {
     if(design.features.isEmpty()) {
         studyStatus=QString::fromUtf8("Use STUDY \xe2\x80\xba RUN, or define fluid_solve in the read section");
-        renderDesignPanels();
+        refreshDesignPanels();
         return false;
     }
     refreshDesignGhosts();
-    if(!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration){studyStatus="Apply this design before Solve.";renderDesignPanels();return false;}
+    if(!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration){studyStatus="Apply this design before Solve.";refreshDesignPanels();return false;}
     // D-238 Task 30: the solve runs through Shell's ProgramRunner, so the
     // Program dock's own program is never replaced.
     // Apply already loaded the typed seam procedures. Re-emitting their large
@@ -1361,7 +1361,7 @@ bool Shell::solveDesignStudy()
     auto program=generatedStudy->seam.enabled?Authoring::ProgramDocument::empty():generatedStudy->program;
     Authoring::Statement run;run.authorId=Authoring::newAuthorId();run.kind=Authoring::Statement::Kind::Action;run.actionId="fluid.solve";program.statements.append(run);
     QString why;const bool ok=programRunner->run(program,&why,ProgramRunner::CheckModel::Loaded);
-    studyStatus=ok?"Solve submitted through Program; Stop requests safe cancellation.":"Solve refused: "+why;renderDesignPanels();return ok;
+    studyStatus=ok?"Solve submitted through Program; Stop requests safe cancellation.":"Solve refused: "+why;refreshDesignPanels();return ok;
 }
 
 bool Shell::detachDesignStudy()
@@ -1370,7 +1370,7 @@ bool Shell::detachDesignStudy()
     const auto source=designFileBytes(&problems);
     if(!problems.isEmpty()) {
         studyStatus=problems.join("\n");
-        renderDesignPanels();
+        refreshDesignPanels();
         return false;
     }
     // D-238 Task 30: the generated source opens as an untitled Editor

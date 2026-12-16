@@ -119,7 +119,7 @@ QWidget *Shell::buildFluidResults() {
         dismiss->setObjectName("fluidResultsDismiss");
         Theme::setRole(dismiss, "help", "x");
         contents->addWidget(dismiss);
-        connect(dismiss, &QPushButton::clicked, this, [this] { fluidHistoricalReport.reset(); renderDesignPanels(); });
+        connect(dismiss, &QPushButton::clicked, this, [this] { fluidHistoricalReport.reset(); refreshDesignPanels(); });
         layout->addWidget(banner);
     }
     auto table=new ResultsTable;
@@ -350,7 +350,7 @@ void Shell::finishFluidResults(const QString &outcome) {
         fluidResultsRevision=engine->stateRevision;fluidResultsSignature=resultsSignature(*engine);
     }else fluidResultsStatus="Report failed or model changed";
     const bool chain=fluidResultsOperation=="report"&&fluidResults&&outcome=="ok";
-    fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();renderDesignPanels();
+    fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();refreshDesignPanels();
     // Task 39: after a report on a starting-shape study, read the interface once to classify it.
     if(chain&&generatedStudy)for(auto it=generatedStudy->bodyFeatures.cbegin();it!=generatedStudy->bodyFeatures.cend();++it) {
         const auto *f=design.feature(it.value());
@@ -400,5 +400,5 @@ void Shell::retireFluidResults() {
     // settleFluidResults decides then. Until that, the report is not exported.
     if(fluidResults&&engine&&engine->busy()&&fluidResultsSession==engine->session&&
        fluidResultsGeneration==engine->stateGeneration&&loadedDesignHash==design.sha256Hex())return;
-    if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignPanels();}
+    if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";refreshDesignPanels();}
 }

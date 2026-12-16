@@ -16,6 +16,7 @@
 #include "units.h"
 #include "fieldlabels.h"
 #include "lifecycle.h"
+#include <QApplication>
 #include <QHeaderView>
 #include <QPainter>
 #include <QStyleOptionHeader>
@@ -79,7 +80,7 @@ QDockWidget *Shell::designPanelDock(const QString &title, const QString &objectN
             syncDesignTask(dock);
             const auto revision=dock->property("designPanelRenderRevision").toULongLong();
             QTimer::singleShot(0, this, [this,dock,revision] {
-                if(dock->property("designPanelRenderRevision").toULongLong()==revision)renderDesignPanels();
+                if(dock->property("designPanelRenderRevision").toULongLong()==revision)refreshDesignPanels();
             });
         }
     });
@@ -105,12 +106,23 @@ bool Shell::showDesignPanel(const QString &name)
     return false;
     dock->show();
     dock->raise();
-    renderDesignPanels();
+    refreshDesignPanels();
     return true;
+}
+
+void Shell::refreshDesignPanels()
+{
+    const bool before = designPanelsKeepDrafts;
+    designPanelsKeepDrafts = true;
+    renderDesignPanels();
+    designPanelsKeepDrafts = before;
 }
 
 void Shell::renderDesignPanels()
 {
+    // U1 step 1: one entry per rebuilt dock with the reason (keep or show the
+    // design), the focused field, drafts kept or dropped and the Undo index.
+    QStringList draftLog;
     QElapsedTimer renderClock;renderClock.start();QStringList renderTimings;
     if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
     // Hidden docks retain their controls while their form rebuild is deferred.
@@ -140,12 +152,19 @@ void Shell::renderDesignPanels()
         // elsewhere (agent, Undo, another field) is shown, never overwritten.
         struct Draft { QString text, base; int cursor = 0; };
         QHash<QString, Draft> typed;
+        QStringList dropped, kept;
+        QString focused;
         if (scroll->widget()) {
-            if (property("designPanelsKeepTyped").toBool() &&
-                scroll->widget()->property("designDraftDocument").toString() == design.id)
-                for (auto *field : scroll->widget()->findChildren<QLineEdit *>())
-                    if (!field->objectName().isEmpty() && !field->isReadOnly() && field->isModified())
-                        typed.insert(field->objectName(), {field->text(), field->property("designDraftBase").toString(), field->cursorPosition()});
+            if (auto *f = qobject_cast<QWidget *>(QApplication::focusWidget()); f && scroll->widget()->isAncestorOf(f))
+                focused = f->objectName();
+            const bool sameDocument = scroll->widget()->property("designDraftDocument").toString() == design.id;
+            for (auto *field : scroll->widget()->findChildren<QLineEdit *>()) {
+                if (field->objectName().isEmpty() || field->isReadOnly() || !field->isModified()) continue;
+                if (designPanelsKeepDrafts && sameDocument)
+                    typed.insert(field->objectName(), {field->text(), field->property("designDraftBase").toString(), field->cursorPosition()});
+                else
+                    dropped << field->objectName();
+            }
             // takeWidget() moves the focus out of the field being typed in,
             // and its editingFinished then committed the half-typed value to
             // the design (with an Undo entry) before the loop below could
@@ -183,16 +202,25 @@ void Shell::renderDesignPanels()
         for (auto *field : page->findChildren<QLineEdit *>()) {
             field->setProperty("designDraftBase", field->text());
             const auto it = typed.constFind(field->objectName());
-            if (it == typed.cend() || field->isReadOnly() || field->text() != it->base) continue;
+            if (it == typed.cend()) continue;
+            if (field->isReadOnly() || field->text() != it->base) { dropped << it.key(); continue; }
             if (field->text() != it->text) { field->setText(it->text); field->setModified(true); }
             field->setCursorPosition(qMin(it->cursor, int(field->text().size())));
+            kept << it.key();
         }
+        for (auto it = typed.cbegin(); it != typed.cend(); ++it)
+            if (!kept.contains(it.key()) && !dropped.contains(it.key())) dropped << it.key();
+        draftLog << QString("%1 %2 focus=%3 kept=%4 dropped=%5 undo=%6")
+            .arg(dock->objectName(), designPanelsKeepDrafts ? "keep" : "show", focused.isEmpty() ? "-" : focused,
+                 kept.join(','), dropped.join(','))
+            .arg(designUndo.index());
         Responsive::restoreView(scroll, view);
         scroll->setUpdatesEnabled(updates);
         renderTimings<<QString("%1 %2 ms exposed %3").arg(dock->objectName()).arg(renderClock.elapsed()-start).arg(!dock->visibleRegion().isEmpty());
         dock->setProperty("designPanelRenderRevision",dock->property("designPanelRenderRevision").toULongLong()+qulonglong(1));
     }
     setProperty("fluidPanelRenderTimings",renderTimings.join("; "));
+    if (!draftLog.isEmpty()) setProperty("designPanelDraftLog", draftLog.join("; "));
     if(designMeshPreview && designMode) {
         const auto hash=design.sha256Hex();
         const auto colour=Theme::tokens(Theme::current()).accent.name(QColor::HexArgb);

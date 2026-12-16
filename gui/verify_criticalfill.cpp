@@ -71,6 +71,27 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
               "an engine-driven Study rebuild keeps the value being typed and changes no design ("+(kept?kept->text():QString())+
               QString(" sent %1 oldGone %2 rev %3->%4 modified %5 cap %6)").arg(sent).arg(!typing).arg(revision).arg(after)
               .arg(kept&&kept->isModified()).arg(shell.design.study.convergenceIterations));
+        // U1: a rebuild that is not a design edit (panel shown, results
+        // cleared, sweep output, validation status) keeps the draft too; a
+        // rebuild that shows the design drops it. Neither accepts it.
+        {
+            if(kept)kept->setFocus();
+            const auto undoBefore=shell.designUndo.index();
+            shell.showDesignPanel("Study");QTest::qWait(50);
+            auto refreshed=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+            const auto refreshLog=shell.property("designPanelDraftLog").toString();
+            check(refreshed&&refreshed!=kept&&refreshed->text()=="7"&&refreshed->isModified()&&shell.design.study.convergenceIterations==6000&&
+                  shell.designUndo.index()==undoBefore&&refreshLog.contains("keep")&&refreshLog.contains("kept=design_studyConvergenceIterations"),
+                  "a non-edit Study rebuild keeps the draft, changes no design and adds no Undo entry ("+refreshLog+")");
+            if(refreshed)refreshed->setFocus();
+            shell.renderDesignPanels();QTest::qWait(50);
+            auto shown=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+            const auto showLog=shell.property("designPanelDraftLog").toString();
+            check(shown&&shown->text()=="6000"&&!shown->isModified()&&shell.design.study.convergenceIterations==6000&&
+                  shell.designUndo.index()==undoBefore&&showLog.contains("dropped=design_studyConvergenceIterations"),
+                  "a design-showing rebuild drops the draft without accepting it ("+showLog+")");
+            kept=shown;
+        }
         // Put the field back to the design value without committing anything.
         if(kept){kept->setText(QString::number(shell.design.study.convergenceIterations));kept->setModified(false);}
         check(shell.design.study.convergenceIterations==6000,"the design still holds the committed cap");

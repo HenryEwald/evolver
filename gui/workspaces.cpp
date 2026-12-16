@@ -225,7 +225,7 @@ bool Shell::cancelHandoff(const QString &reason)
         studyValidation->deleteLater();
         studyValidation=nullptr;
         studyStatus=QStringLiteral("Apply cancelled; nothing was loaded.");
-        renderDesignPanels();
+        refreshDesignPanels();
     }
     resolveHandoff(handoff.cancel(reason));
     return true;

@@ -255,7 +255,7 @@ bool Shell::runFluidSweep()
         auto refresh=new QTimer(runner);refresh->setSingleShot(true);refresh->setInterval(100);
         // Private children cannot change the applied report. Retain its form,
         // selection and controls while updating only the sweep's presentation.
-        connect(refresh,&QTimer::timeout,this,[this]{if(!refreshPrivateSweep(*this)){setProperty("designPanelsKeepTyped",true);renderDesignPanels();setProperty("designPanelsKeepTyped",false);}});
+        connect(refresh,&QTimer::timeout,this,[this]{if(!refreshPrivateSweep(*this)){refreshDesignPanels();}});
         runner->rowAdded=[this,refresh](const Fluid::SweepRow &row) {
             fluidSweepRows.append(row);if(!refresh->isActive())refresh->start();
         };
@@ -295,21 +295,21 @@ bool Shell::runFluidSweep()
             if(refreshPrivateSweep(*this)) {
                 if(ribbon)ribbon->setActionEnabled("design.study_run_sweep",canRunSweep(),"Apply the configured design before Run sweep; wait for the engine to be ready.");
                 if(auto stop=findChild<QPushButton *>("designStudy_stop"))stop->setEnabled(designFacts().running);
-            } else renderDesignPanels();
+            } else refreshDesignPanels();
             const auto panelsMs=completionClock.elapsed();
             updateWorkflow();
             setProperty("fluidSweepCompletionTimings",QString("history %1 panels %2 workflow %3 ms")
                 .arg(historyMs).arg(panelsMs-historyMs).arg(completionClock.elapsed()-panelsMs));
         };
         fluidResultsTab=1;fluidSweepStatus="Private seed sweep running; Stop cancels only its owned child.";
-        watch->start();runner->start(request);renderDesignPanels();updateWorkflow();return true;
+        watch->start();runner->start(request);refreshDesignPanels();updateWorkflow();return true;
     }
     // The socket completion can precede pipe output. Delimit the visible
     // request on stdout, rather than dropping the last rows at READY.
     const QString command="{ printf \"SWEEP_BEGIN_"+fluidSweepToken+"\\n\"; "+Actions::find("fluid.sweep")->commandTemplate+"; printf \"SWEEP_END_"+fluidSweepToken+"\\n\"; }";
     if(!dispatch(command,"Fluid Sweep")){fluidSweepActive=false;return false;}
     fluidResultsTab=1;fluidSweepStatus="Sweep running; Stop requests safe cancellation. Values are engine model units; iteration counts do not certify convergence.";
-    renderDesignPanels();return true;
+    refreshDesignPanels();return true;
 }
 void Shell::receiveSweepOutput(const QString &text)
 {
@@ -328,7 +328,7 @@ void Shell::receiveSweepOutput(const QString &text)
         if(fluidSweepStarted) { const auto rows=Fluid::parseSweep(line);if(!rows.isEmpty()){fluidSweepRows+=rows;changed=true;} }
     }
     if(fluidSweepBuffer.size()>65536){fluidSweepBuffer.clear();fluidSweepStatus="Sweep output line exceeded limit";fluidSweepActive=false;changed=true;}
-    if(changed)QTimer::singleShot(0,this,[this]{renderDesignPanels();});
+    if(changed)QTimer::singleShot(0,this,[this]{refreshDesignPanels();});
 }
 void Shell::finishFluidSweep(const QString &outcome)
 {
@@ -339,7 +339,7 @@ void Shell::finishFluidSweep(const QString &outcome)
     if(!fluidSweepActive||outcome=="ok")return;
     fluidSweepActive=false;fluidSweepBuffer.clear();
     fluidSweepStatus="Sweep stopped ("+outcome+"); retained rows are partial results.";
-    QTimer::singleShot(0,this,[this]{renderDesignPanels();});
+    QTimer::singleShot(0,this,[this]{refreshDesignPanels();});
 }
 bool Shell::exportFluidSweep(const QString &path)
 {

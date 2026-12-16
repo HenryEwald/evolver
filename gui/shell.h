@@ -285,6 +285,12 @@ public:
     void pickDesignFace(const Fluid::DesignPick &);
     QDockWidget *designPanelDock(const QString &title, const QString &objectName);
     void renderDesignPanels();
+    // U1: rebuild the panels for a reason other than a design edit (engine
+    // state, results, sweep output, validation status, dock exposure). A value
+    // the user is still typing survives when its accepted value and the
+    // document are unchanged. renderDesignPanels() alone shows the design.
+    void refreshDesignPanels();
+    bool designPanelsKeepDrafts = false;
     void buildFluidSetupForm(QFormLayout *form);
     void buildMeshForm(QFormLayout *form);
     void buildStudyForm(QFormLayout *form);
