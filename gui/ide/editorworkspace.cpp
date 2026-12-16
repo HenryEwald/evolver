@@ -4,6 +4,7 @@
 // card that delivers them.
 #include "../motionwidgets.h"
 #include "../appsettings.h"
+#include "../atomicwrite.h"
 #include "ide/editorworkspace.h"
 #include <algorithm>
 #include <QCheckBox>
@@ -779,36 +780,90 @@ bool EditorWorkspace::saveAs(int index,const QString &path,QString *why)
 {
     if(index<0 || index>=docs.size()) return false;
     if(TestWritePolicy::writeRefused(path,why)) return false;
-    auto &d=docs[index];
-    const QString text=d.editor->text();
+    FeEditor *const editor=docs[index].editor;
+    // A dialog runs an event loop: find the document again after each one.
+    auto relocate=[&]()->bool { index=indexOfEditor(editor); return index>=0; };
+    auto refuse=[&](const QString &text) {
+        if(why) *why="Not saved: "+text;
+        if(statusMessage) statusMessage("Not saved: "+text);
+        return false;
+    };
+    const QString name=docs[index].untitled?docs[index].title:QFileInfo(path).fileName();
+    // F1 (FIX-081): one file, one tab. Saving onto a file another tab holds
+    // would silently fork its contents.
+    const int holder=indexOfPath(path);
+    if(holder>=0 && holder!=index) return refuse(name+" is open in another Editor tab; save or close that tab first");
+    const QString text=docs[index].editor->text();
     // F3 (FIX-085): bytes the file's encoding cannot hold are never written.
     // The user may convert to UTF-8 deliberately; otherwise the save is
     // refused and the buffer, its Undo and the file on disk stay as they are.
     QString failure;
-    QByteArray bytes=d.state.toBytes(text,&failure);
+    QByteArray bytes=docs[index].state.toBytes(text,&failure);
     const bool convert=!failure.isEmpty();
     if(convert) {
-        const QString name=d.untitled?d.title:QFileInfo(path).fileName();
         if(!confirm(name+": "+failure+". Convert the file to UTF-8 and save it?")) {
             if(why) *why="Not saved: "+failure+"; convert to UTF-8 or remove the character";
             if(statusMessage) statusMessage("Not saved: "+name+": "+failure);
             return false;
         }
-        DocumentState converted=d.state; converted.convertTo(DocumentState::Encoding::Utf8);
+        if(!relocate()) return refuse(name+" was closed");
+        DocumentState converted=docs[index].state; converted.convertTo(DocumentState::Encoding::Utf8);
         bytes=converted.toBytes(text,&failure);
-        if(!failure.isEmpty()) { if(why) *why="Not saved: "+failure; return false; }
+        if(!failure.isEmpty()) return refuse(failure);
     }
-    QSaveFile file(path);
-    if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) {
-        if(why) *why="Not saved: "+file.errorString(); return false;
+    // F1 (FIX-081): saving onto the document's own file requires the bytes on
+    // disk to be the version this document last read or wrote. Another
+    // writer's version is replaced only by explicit choice, checked again
+    // after the question, and kept beside the file. A rename after this
+    // check is still possible (no filesystem lock); that window is short.
+    QString external;            // backup path of a replaced external version
+    const bool own=!docs[index].untitled &&
+        (indexOfPath(path)==index || QFileInfo(path).absoluteFilePath()==docs[index].state.path);
+    if(own) {
+        bool exists=false; QByteArray seen; QString readError;
+        auto readDisk=[&] {
+            QFile disk(path); exists=disk.exists(); seen.clear(); readError.clear();
+            if(!exists) return;
+            if(!disk.open(QIODevice::ReadOnly)) { readError=disk.errorString(); return; }
+            seen=disk.readAll();
+        };
+        readDisk();
+        if(!readError.isEmpty()) return refuse(name+" cannot be read to check for other changes: "+readError);
+        const QByteArray expected=docs[index].state.savedSha256;
+        const bool changed=exists?DocumentState::sha256(seen)!=expected:!expected.isEmpty();
+        if(changed) {
+            const QString what=exists?" changed on disk after the Editor last read or saved it":
+                                      " was deleted or moved after the Editor last read or saved it";
+            if(!confirm(name+what+". Replace the file on disk with the Editor's text?"+
+                        (exists?" The other version is kept beside it as a .external copy.":QString()))) {
+                if(why) *why="Not saved: "+name+what+"; reload it, or use Save As to keep both";
+                if(statusMessage) statusMessage("Not saved: "+name+what);
+                return false;
+            }
+            if(!relocate()) return refuse(name+" was closed");
+            const bool existed=exists; const QByteArray reviewed=seen;
+            readDisk();
+            if(!readError.isEmpty() || exists!=existed || seen!=reviewed)
+                return refuse(name+" changed again while the Editor asked; nothing was written");
+            if(exists) {
+                external=path+".external-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+                QString problem;
+                if(TestWritePolicy::writeRefused(external,&problem) || !AtomicWrite::replace(external,seen,&problem))
+                    return refuse("the other version could not be kept ("+problem+"); nothing was written");
+            }
+        }
     }
+    QString problem;
+    if(!AtomicWrite::replace(path,bytes,&problem)) return refuse(problem);
+    auto &d=docs[index];
     if(convert) { d.state.convertTo(DocumentState::Encoding::Utf8); d.shaRevision=~quint64(0); }
     d.state.path=QFileInfo(path).absoluteFilePath(); d.untitled=false;
     d.state.markSaved(text); d.state.diskStamp=QFileInfo(path).lastModified();
     d.editor->setModified(false); d.editor->setSavedText(text);
     rememberRecent(d.state.path); refreshTitle(index); refreshStatus();
     saveBookmarks(index); refreshBookmarkList();
-    if(statusMessage) statusMessage("Saved "+QFileInfo(path).fileName());
+    if(statusMessage) statusMessage("Saved "+QFileInfo(path).fileName()+
+                                    (external.isEmpty()?QString():"; the other version is in "+QFileInfo(external).fileName()));
     if(!largeFile(index)) startPreview(index,false);      // Task 24: on save
     return true;
 }
@@ -863,23 +918,32 @@ bool EditorWorkspace::confirmCloseAll()
 
 void EditorWorkspace::checkDisk()
 {
-    const int index=currentIndex();
+    int index=currentIndex();
     if(index<0 || docs[index].untitled) return;
-    auto &d=docs[index];
-    const QFileInfo info(d.state.path);
-    if(!info.exists() || info.lastModified()==d.state.diskStamp) return;
-    QFile file(d.state.path); if(!file.open(QIODevice::ReadOnly)) return;
-    const QByteArray bytes=file.readAll();
-    d.state.diskStamp=info.lastModified();
-    if(DocumentState::sha256(bytes)==d.state.savedSha256) return;
+    FeEditor *const editor=docs[index].editor;
+    const QString path=docs[index].state.path;
+    const QFileInfo info(path);
+    if(!info.exists() || info.lastModified()==docs[index].state.diskStamp) return;
+    QFile file(path); if(!file.open(QIODevice::ReadOnly)) return;
+    QByteArray bytes=file.readAll(); file.close();
+    // A declined reload leaves savedSha256 at the version the Editor read, so
+    // a later Save still sees the conflict (F1); only the prompt is not repeated.
+    docs[index].state.diskStamp=info.lastModified();
+    if(DocumentState::sha256(bytes)==docs[index].state.savedSha256) return;
     if(!confirm(info.fileName()+" changed on disk. Reload it?"+
-                (d.editor->isModified()?" Your unsaved changes in the Editor will be lost.":""))) return;
-    const QString path=d.state.path;
+                (editor->isModified()?" Your unsaved changes in the Editor will be lost.":""))) return;
+    // The question ran an event loop: the tab may be gone, the file newer.
+    index=indexOfEditor(editor);
+    if(index<0 || docs[index].state.path!=path) return;
+    QFile again(path); if(!again.open(QIODevice::ReadOnly)) return;
+    bytes=again.readAll();
+    const QDateTime stamp=QFileInfo(path).lastModified();
+    auto &d=docs[index];
     // Bookmarks find their line text again in the new text (Task 18).
     const QVector<Bookmark> marks=currentBookmarks(index);
     // The revision keeps counting: an index of the old text must never match the new one (IDE-3).
     const quint64 revision=d.state.revision;
-    d.state=DocumentState::fromBytes(bytes,path); d.state.diskStamp=info.lastModified(); d.state.revision=revision+1;
+    d.state=DocumentState::fromBytes(bytes,path); d.state.diskStamp=stamp; d.state.revision=revision+1;
     d.editor->setText(d.state.text()); d.editor->setSavedText(d.state.text()); d.editor->setModified(false);
     restoreBookmarks(index,marks); saveBookmarks(index);
     refreshTitle(index);

@@ -1073,7 +1073,8 @@ copied here.
 - Expected: Require fresh conflict handling for a changed document or unowned generated target while preserving Save As (D-238, D-244).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: F1
-- Triage: unconfirmed
+- Triage: confirmed 2026-12-15 by source reading (Save never compared the target with the edited baseline; Apply replaced any datafile at the .generated.fe path)
+- Progress: F1 slice 1 (Editor Save and Design Apply preconditions, see [F1 checks](validation/architecture-f1/checks.txt)). Open: compare/reload/copy choices beyond Yes/No, Design Save onto its own file, shared-datafile handoff, CAD sidecar reporting, cooperating windows
 - Status: open
 
 ### FIX-082: Project Replace and Rename can apply preview offsets to changed files
@@ -1341,3 +1342,15 @@ copied here.
 - Expected: History refuses only when the bodies or parameters it compares are incomplete
 - Fix: `gui/modelhistory.cpp` `signature()` marks the signature truncated only when `bodies_listed` or `parameters_listed` differs from `counts`. Verified with `--verify-model-history` on fe/cube.fe and on cube.fe with 34 parameters and 6 quantities (planning/gui/validation/history-truncation-2026-12-14), all checks pass; unit suite 13964 passed
 - Status: fixed
+
+### FIX-103: regression route `workspace-navigation`: rail keyboard check fails on architecture-review builds
+
+- Date: 2026-12-15
+- Build: `evolver-gui.exe` of the F1 working tree on branch architecture-review (build-arch, base 51b06a2e)
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-arch -Minimized -Routes workspace-navigation` twice (Parallel 2 batch and alone), then the same route with the main checkout's `bin/evolver-gui.exe` (main 93d20f1e era) copied into a scratch build tree
+- Observed: 180/181 on the branch build both times: "FAIL Down moves between rail rows and Enter opens the focused panel". The main exe passes 181/181. F1 changes only Editor save, checkDisk and Design Apply, so the regression probably entered earlier on the branch (H1-I5 or F3); not bisected
+- Expected: 181/181 (`gui/verify_workspacenavigation.cpp`, keyboard rail block)
+- Workaround: none
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 4
+- Status: open

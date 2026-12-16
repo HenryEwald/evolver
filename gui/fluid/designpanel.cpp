@@ -942,6 +942,35 @@ QByteArray Shell::designFileBytes(QStringList *problems) const
 }
 
 namespace {
+// F1 (FIX-081): a generated sibling is replaced only when it holds bytes a
+// Design Apply wrote there (recorded per path, across sessions) or bytes equal
+// to the new output. A design ID in its header proves nothing about the rest.
+QString generatedKey(const QString &path)
+{
+    const QString normal=QDir::cleanPath(QFileInfo(path).absoluteFilePath()).toLower();
+    return "design/generatedOutputs/"+QString::fromLatin1(QCryptographicHash::hash(normal.toUtf8(),QCryptographicHash::Sha256).toHex());
+}
+QString bytesDigest(const QByteArray &bytes)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());
+}
+void rememberGenerated(const QString &path,const QByteArray &bytes)
+{
+    appSettings().setValue(generatedKey(path),bytesDigest(bytes));
+}
+// Empty when the target is absent or known; otherwise why it is not.
+// *seen receives the bytes found, for the recheck after a question.
+QString unknownGenerated(const QString &path,const QByteArray &source,QByteArray *seen)
+{
+    seen->clear();
+    QFile file(path);
+    if(!file.exists()) return {};
+    if(!file.open(QIODevice::ReadOnly)) return "it cannot be read ("+file.errorString()+")";
+    *seen=file.readAll();
+    if(*seen==source) return {};
+    if(appSettings().value(generatedKey(path)).toString()==bytesDigest(*seen)) return {};
+    return "it was not written by Design Apply, or was changed after Apply wrote it";
+}
 bool writeDesignBytes(const QString &path,const QByteArray &bytes,QString *why)
 {
     if(TestWritePolicy::writeRefused(path,why)) return false;
@@ -1200,7 +1229,27 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
             else if(!blocker.isEmpty())studyStatus=blocker;
             else {
                 QString why;
-                const bool written=asDatafile?saveDesign(target,&why):writeDesignBytes(target,source,&why);
+                // F1 (FIX-081): an unknown file at the generated sibling is
+                // replaced only by explicit choice, rechecked after asking.
+                QByteArray seen;
+                const QString unknown=asDatafile?QString():unknownGenerated(target,source,&seen);
+                bool allowed=unknown.isEmpty();
+                if(!allowed) {
+                    const QString question=QString("The generated datafile \"%1\" already exists and %2. Replace it with this design's datafile?")
+                        .arg(QDir::toNativeSeparators(target),unknown);
+                    allowed=confirmReplaceFile?confirmReplaceFile(question):
+                        QMessageBox::question(this,"Replace generated datafile",question,
+                                              QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes;
+                    QByteArray again;
+                    if(allowed) { QFile f(target); if(f.open(QIODevice::ReadOnly)) again=f.readAll(); }
+                    if(allowed && (again!=seen || design.sha256Hex().toUtf8()!=hash || designPath!=path))
+                        { allowed=false; why="The generated datafile or the design changed while Apply asked. Click Apply again."; }
+                    else if(!allowed)
+                        why=QString("Not applied: \"%1\" %2. Use Save As with a different design name, or move that file.")
+                            .arg(QDir::toNativeSeparators(target),unknown);
+                }
+                const bool written=allowed&&(asDatafile?saveDesign(target,&why):writeDesignBytes(target,source,&why));
+                if(written&&!asDatafile)rememberGenerated(target,source);
                 if(written&&applyValidatedSource(target,source,&why)) {
                     submitted=true;
                     loadedDesignPath=path;

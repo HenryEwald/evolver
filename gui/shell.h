@@ -379,6 +379,9 @@ public:
     // Asked before a document with unsaved changes would be replaced; true
     // discards them.  Unset, a dialog asks.  Nothing is replaced silently.
     std::function<bool(const QString &what)> confirmDiscard;
+    // F1 (FIX-081): asked before Apply replaces a file it did not write.
+    // Unset, a dialog asks; true replaces.
+    std::function<bool(const QString &question)> confirmReplaceFile;
     bool askDiscard(const QString &what);
     // 21e: where the engine (its working directory and EVOLVERPATH, or this
     // process's without an engine) would open a load_library or

@@ -501,6 +501,47 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         check(ws->currentEditor()==ed,"F3: closing the legacy file returns to mound.fe");
     }
 
+    // F1 (FIX-081): Save compares the file's bytes with the version the Editor
+    // read. A same-length rewrite with the old timestamp is still a conflict;
+    // declining keeps the other version and the dirty buffer; replacing keeps
+    // the other version beside the file.
+    {
+        const QString sharedPath=QDir(temp.path()).filePath("shared.fe");
+        const QByteArray first="PARAMETER angle = 90\n";
+        { QFile f(sharedPath); f.open(QIODevice::WriteOnly); f.write(first); }
+        const auto previousAsk=ws->askYesNo;
+        QStringList asked; bool answer=false;
+        ws->askYesNo=[&](const QString &q) { asked<<q; return answer; };
+        QString swhy;
+        check(ws->openFile(sharedPath,&swhy),"F1: opens a shared file "+swhy);
+        const int si=ws->currentIndex(); FeEditor *se=ws->currentEditor();
+        const QDateTime stamp=QFileInfo(sharedPath).lastModified();
+        const QByteArray other="PARAMETER angle = 45\n";
+        { QFile f(sharedPath); f.open(QIODevice::WriteOnly); f.write(other); f.setFileTime(stamp,QFileDevice::FileModificationTime); }
+        if(se) se->insertAt("// mine\n",0,0);
+        const bool declined=!ws->save(si,&swhy);
+        check(declined && swhy.contains("changed on disk") && asked.size()==1 && readAll(sharedPath)==other &&
+              se && se->isModified(),"F1: a same-length, same-time rewrite refuses Save and keeps both versions: "+swhy);
+        answer=true; swhy.clear();
+        const bool replaced=ws->save(si,&swhy);
+        const QStringList kept=QDir(temp.path()).entryList({"shared.fe.external-*"},QDir::Files);
+        check(replaced && readAll(sharedPath)=="// mine\nPARAMETER angle = 90\n" && kept.size()==1 &&
+              readAll(QDir(temp.path()).filePath(kept.value(0)))==other && se && !se->isModified(),
+              "F1: an explicit replace writes the Editor text and keeps the other version ("+kept.join(",")+")");
+        answer=false; swhy.clear();
+        const bool clean=ws->save(si,&swhy);
+        check(clean && asked.size()==2,"F1: a save over the Editor's own last write asks nothing");
+        QFile::remove(sharedPath); swhy.clear();
+        const bool deleted=!ws->save(si,&swhy);
+        check(deleted && swhy.contains("deleted") && !QFileInfo::exists(sharedPath),"F1: a deleted file is not silently recreated: "+swhy);
+        swhy.clear();
+        const bool forked=!ws->saveAs(si,copy,&swhy);
+        check(forked && swhy.contains("another Editor tab"),"F1: Save As onto a file open in another tab is refused: "+swhy);
+        ws->askYesNo=previousAsk;
+        if(se) se->setModified(false);
+        ws->closeDocument(si); QTest::qWait(30);
+    }
+
     // Captures for checkpoint A.
     ed->setFirstVisibleLine(0); ed->setCursorPosition(51,14);
     for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {
