@@ -1500,14 +1500,14 @@ copied here.
 - Triage: reproduced 4 of 4; owner undetermined (product refold at small height or route click on a minimized window)
 - Status: open
 
-### FIX-113: Live frames stall the GUI for 180-195 ms once the Editor workspace has been built
+### FIX-113: Building the Editor workspace leaves 180-195 ms of deferred GUI work that lands in the next live run
 
 - Date: 2026-12-16
 - Build: build-arch at 79a3445b plus T2 step 2 (Editor preview live label)
 - Kind: slow
 - Tried: `live-geometry` route with `shell.buildEditorWorkspace()` called before the measured `g 300` run on cube.fe refined to 6144 facets; three runs, `regressions.ps1 -Routes live-geometry -Retry 0`
 - Observed: longest event-loop gap 195, 181 and 185 ms with the Editor workspace built (not shown); 54-72 ms without it. Evidence build-arch/t2-step2b, t2-step2c1, t2-step2c2 (not committed). `Viewport::setSnapshot` on the hidden preview is cheap, so the cost is elsewhere in the Editor's reaction to each frame or boundary.
-- Expected: a built but hidden Editor keeps live frames under the 100 ms gap budget
+- Expected: opening the Editor does not hold the event loop for more than 100 ms, at once or deferred
 - Session: architecture review relay session 26, T2 step 2
-- Triage: reproduced 3 of 3; owner T3 step 1 (measure per-consumer cost of a boundary)
+- Triage: reproduced 3 of 3. T3 diagnosis (session 26): refresh probes are identical with and without the Editor (build-arch/t3-lg-base, t3-lg-editor); with a 3 s settle after `buildEditorWorkspace` the run gap is 67 ms (t3-lg-settle). So the cost is one-time deferred Editor initialization, not per live frame. Next: time the deferred work after `Shell::buildEditorWorkspace` (route switch `EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1`, `EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE=ms`). Owner T3.
 - Status: open

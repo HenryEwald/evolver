@@ -3,9 +3,11 @@
 // mid-stream, and the numbers match a fresh plain CLI.
 #include "engine.h"
 #include "feedback.h"
+#include "refreshprobe.h"
 #include "tutorial/lessonmap.h"
 #include "shell.h"
 #include "viewport.h"
+#include <algorithm>
 #include <QAction>
 #include <QCheckBox>
 #include <QDir>
@@ -61,6 +63,10 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(engine.haveGeometry&&!engine.geometryProvisional&&!shell.viewport->liveFrame,"loaded model shows a final frame");
 
     // A long command through the console: watch the real viewport while the
+    // engine is busy. FIX-113 diagnosis: EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1
+    // builds the Editor workspace before this measured run.
+    if(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST")) { shell.buildEditorWorkspace(); QTest::qWait(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE")); }
+    RefreshProbe::reset();
     // engine is busy.
     const auto liveBefore=engine.provisionalSnapshots;
     const auto stateBefore=engine.stateRevision;
@@ -109,6 +115,14 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(sawLabel,"viewport labels a live frame");
     check(staleState,"live frames do not move the state revision");
     check(grabbed,"live frame captured from the real framebuffer");
+    {
+        // T3: where the measured run spent GUI time, slowest refresh probes first.
+        auto rows=RefreshProbe::counts().keys();
+        std::sort(rows.begin(),rows.end(),[](const QString &a,const QString &b) {
+            return RefreshProbe::counts().value(a).ns>RefreshProbe::counts().value(b).ns; });
+        for(const auto &row:rows.mid(0,12)) { const auto c=RefreshProbe::counts().value(row);
+            log<<"probe "<<row<<" calls "<<c.calls<<" ms "<<c.ns/1000000<<"\n"; }
+    }
     check(longestGap<100,"GUI event loop stays responsive during live frames (gap under 100 ms)");
     log<<"live progress: first done "<<progressFirst<<", last done "<<progressLast<<", last object "<<progressSeen<<"\n";
     check(progressFirst>=0&&progressLast>progressFirst&&progressConsistent,
@@ -122,8 +136,8 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     // Stop mid-stream: the cancelled boundary publishes no final frame, the
     // last live frame stays labelled, and the next command clears it.
     // T2: the Editor preview (built, not shown) receives every picture the
-    // main view draws. Built after the measured run: with it built, live
-    // frames stall the GUI for 180-195 ms (FIX-113, measured under T3).
+    // main view draws. Built after the measured run: building it leaves
+    // 180-195 ms of deferred work that would land in that run (FIX-113).
     shell.buildEditorWorkspace();
     check(shell.editorPreview!=nullptr,"the Editor preview exists for the live-frame label checks");
     const auto liveStop=engine.provisionalSnapshots;
