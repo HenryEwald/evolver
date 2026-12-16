@@ -1157,8 +1157,8 @@ copied here.
 - Expected: Keep the pair at 50 with dimensionless reference tension 1 (D-186, D-270).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: N3
-- Triage: reproduced
-- Status: open
+- Triage: reproduced; fixed in N3 slice 1: `fluid/generator.cpp` interfaceTension divides by the study reference `out.scales.sigma0`. Probe 2 rerun reads pair 50 for Water 72.75, 1 and 100, and the engine energy rises by exactly the interface area per unit pair tension (7.7e-15 relative). See [N3 checks](validation/architecture-n3/checks.txt).
+- Status: fixed
 
 ### FIX-088: Spline tank report fails on a rounding difference
 
@@ -1386,5 +1386,18 @@ copied here.
 - Expected: The route passes (`gui/verify_fluidmultiphase.cpp`, `install` lambda: `command("fluid_solve",600000)`).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 8
 - Card: N3 (exit route)
-- Triage: not yet bisected; first step is the same route on a build of 5afbdbc8 or 75933a6e to tell a branch regression from an older failure.
+- Triage: pre-existing on main: the same route on the main build of 75933a6e (main checkout bin/evolver-gui.exe, built 14 December 23:11, same engine) fails the same 6 checks, 19/25 (evidence build-arch/base-fm, not committed). Not caused by this branch.
+- Status: open
+
+### FIX-106: regression route `critical-point`: stability Show mode or Restore leaves the panel saying the engine is busy
+
+- Date: 2026-12-16
+- Build: `evolver-gui.exe` from build-arch (branch architecture-review 4d82bc6c plus N3 slice 1) and the main build of 75933a6e (main checkout `bin/evolver-gui.exe`), engine `bin/evolver-engine.exe`
+- Kind: broken
+- Tried: `regressions.ps1 -Minimized -Routes critical-point -Retry 0`, three runs: build-arch/n3-a (with agent-attach), build-arch/n3-b and build-arch/base-cp (main build) run side by side.
+- Observed: 68/69, 65/69 and 68/69 (main). Each time a stability control "did not come back: panel says \"The engine is running a command.\", engine ready yes, busy no, input \"\"" (stabilityRestore twice, stabilityShowMode once, which then also left Restore disabled). Each run took 606 s.
+- Expected: The route passes (`gui/verify_criticalpoint.cpp`, `press("stabilityRestore")` around line 158); the panel's busy text clears once the engine is ready and idle.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 9
+- Card: N3 (exit route)
+- Triage: pre-existing on main (base-cp); the failing step varies between runs, so likely a panel refresh that misses the engine's idle transition. Not bisected further.
 - Status: open

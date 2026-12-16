@@ -1348,11 +1348,13 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         auto copy=original;copy.authorId=Authoring::newAuthorId();copy.name=methodName(original.name,"_negated");for(auto &component:copy.vectorIntegrand)component="-("+component+")";out.model.methodInstances.append(copy);
         for(auto &q:out.model.quantities)for(const auto &m:q.methods)if(m.reference==id){auto method=m;method.reference=copy.authorId;q.methods.append(method);break;}
         negated[id]=copy.authorId;return copy.authorId;};
+    // FIX-087 (N3): a pair tension uses the same reference as body tensions, the study sigma0
+    // (the first liquid in SI, 1 in dimensionless units, D-186), never the first liquid itself.
     auto interfaceTension=[&](int a,int b)->QString{const auto fa=d.feature(fluids[a].feature)->fluid,fb=d.feature(fluids[b].feature)->fluid;double tension=NAN;
         for(const auto &t:d.tensions)if((t.a==fa&&t.b==fb)||(t.a==fb&&t.b==fa))tension=toSI(Quantity::Tension,d.units.tension,value(t.tension));
         const QString n=identifier("tension_"+name(d.fluid(fa)->name)+"_"+name(d.fluid(fb)->name));
         if(!(tension>0)){const auto error="positive interface tension required between "+d.feature(fluids[a].feature)->name+" and "+d.feature(fluids[b].feature)->name;if(!out.errors.contains(error))out.errors.append(error);return n;}
-        bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==n;if(!exists){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=num(tension/sigma);out.model.parameters.append(p);}return n;};
+        bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==n;if(!exists){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=num(tension/out.scales.sigma0);out.model.parameters.append(p);}return n;};
     auto setInterface=[&](Authoring::Facet &f,int a,int b){const auto tension=interfaceTension(a,b);f.properties.density=tension;
         f.properties.quantities.removeIf([&](const Id &id){for(const auto &i:out.model.methodInstances)if(i.authorId==id)return i.name.startsWith("tension_update_");return false;});
         const QString instanceName=methodName("update_"+tension,"_instance");Id id;for(const auto &i:out.model.methodInstances)if(i.name==instanceName)id=i.authorId;

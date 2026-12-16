@@ -1,0 +1,34 @@
+N3 slice 1 / FIX-087 / 2026-12-16 / worktree evolver-arch, branch architecture-review, base 4d82bc6c
+Change: fluid/generator.cpp interfaceTension divides the pair tension by out.scales.sigma0
+(the study reference: first liquid in SI, 1 in dimensionless, D-186) instead of the first
+liquid's SI tension. SI output is bit-identical (Fluid::scales returns sigma0 = sigma).
+Tests: tests/test_generator.cpp fluidMultiphase: SI pair = 30/sigma_Water; dimensionless
+pair stays 30 and body tension keeps its input for Water 72.75, 1, 100 in both body orders;
+pair update integrand anchored at the emitted coefficient.
+Results: evolver-gui-unit 418 suites, 14031 passed, 0 failed. fluid-physics 67/67,
+fluid-sweep 50/50 PASS (build-arch/n5-b). agent-attach 78/78 PASS (build-arch/n3-a).
+critical-point 68/69 and 65/69: a stability control leaves the panel busy (FIX-106); the main
+build of 75933a6e fails the same way, 68/69 (build-arch/base-cp), so pre-existing.
+fluid-multiphase 19/25: the single-liquid tank solve fails (FIX-105). The main build of
+75933a6e (main checkout bin/evolver-gui.exe, same engine) fails the same 6 checks
+(build-arch/base-fm), so this is pre-existing and not caused by N3.
+
+Engine check, step 1 (probe 2 repeated on the fixed generator):
+bin/evolver-mcp.exe --mode headless, toolsets core,design,advanced, fresh project per row:
+design_new 10-two-layer; design_edit set_units dimensionless length_scale 1,
+update_fluid Water tension <w>, set_gravity off; design_generate two-<w>.fe.
+Fresh bin/evolver.exe -x two-<w>.fe, commands: recalc; e0 := total_energy;
+ai := sum(facet where frontbody > 0 and backbody > 0, area); raise
+tension_Water_Light_oil by 1; recalc; e1; restore; recalc; e2.
+Water  oil  pair  e0                   e1-e0              interface area      facets  e2-e0  rel
+72.75  30   50    1275.076493342048    7.036418734501467  7.0364187345014129  782     0      7.7e-15
+1      30   50    851.47796099901188   7.036418734501467  7.0364187345014129  782     0      7.7e-15
+100    30   50    1435.9553784479394   7.036418734501467  7.0364187345014129  782     0      7.7e-15
+Before the fix the pair read 0.6872852233676976, 50 and 0.5 for these rows (second-pass.txt
+probe 2). The pair coefficient no longer depends on the first liquid, and the engine energy
+changes by exactly the shared interface area per unit pair tension at fixed geometry.
+Ambient, wetting and body terms were held fixed (only the pair parameter changed; e2 = e0).
+Generated hash change: dimensionless multi-liquid designs emit a different pair coefficient;
+SI and single-body outputs unchanged. Saved designs are not rewritten; regeneration and Apply
+are needed (the generated-bytes cache key already invalidates reuse).
+Open: steps 2 (Bond reporting fields) and 3 (requestedBaseBond, gap scalar).
