@@ -1587,3 +1587,28 @@ copied here.
 - Triage: reproduced every run at offsets 600, 1000 and 1500 ms.
 - Fix: the cancelled worker retires (`ImportJob::retire`): at most two run on while the new start begins at once, each is deleted when it finishes, and the destructor waits for all of them. Recognition polls cancellation per seed (about 240 ms on this grid). After: second start 0 ms, close at most 458 ms, five rapid starts report once and hold the owner thread 27 ms in all.
 - Status: fixed (unit 422 suites, 0 failed; cad-import, cad-convert, cad-body, cad-reimport, cad-section pass; [U3 checks](validation/architecture-u3/checks.txt))
+
+### FIX-120: A stopped MCP sweep reports different end states in its job and in its run folder
+
+- Date: 2026-12-16
+- Build: build-arch at 4ccfe876
+- Kind: broken
+- Tried: `planning/gui/validation/architecture-u3/sweep_cancel_probe.py` drives a real headless `evolver-mcp` cold sweep of the sessile-drop template (theta 50 to 100): Stop at once, Stop after the first point, and a two-point sweep to the end.
+- Observed: on Stop the sweep's `status.json` always said `cancelled`, while the job always said `partial`. The point the Stop interrupted was counted as a failed point, so a Stop before any point finished still claimed one completed and one failed point.
+- Expected: one rule (D-272): a Stop with no finished point is `cancelled` in both places, a Stop after at least one finished point is `partial` in both, and a point the user stopped is not a failed point.
+- Session: architecture review relay session 31, U3 step 1
+- Triage: reproduced on the earlier `bin/evolver-mcp.exe`; the full sweep was already `done`/`ok`.
+- Fix: `Jobs::classifyParts` and `Jobs::persistedWord` (jobstate.h) give the sweep one terminal state for the job, `status.json` and the `partial` flag. A point stopped by the user is recorded as `cancelled` in `sweep.csv` and `sweep.json` and counted in a new `stopped` field, not in `failed`; `completed` counts finished points only.
+- Status: fixed (unit suite `jobState` table; probe before FAIL, after PASS in all three cases; [U3 checks](validation/architecture-u3/checks.txt))
+
+### FIX-121: An engine budget refusal in a sweep point is reported as a file confirmation
+
+- Date: 2026-12-16
+- Build: build-arch at 4ccfe876
+- Kind: broken
+- Tried: the FIX-120 probe with `--engines 2` and one open parent session.
+- Observed: every sweep point failed with the summary "File operation requires confirmation". The point's `results.json` holds `needs_confirmation` with kind `over_budget`; the sweep worker could not get the engines it needed. With `--engines 4` the same sweep completes.
+- Expected: the summary names the engine budget, as the kind already does.
+- Session: architecture review relay session 31, U3 step 1
+- Triage: reproduced every run with two engines; the wording comes from the shared file-failure mapping in `mcp/tools_study.cpp`.
+- Status: open

@@ -36,3 +36,30 @@ Step 1 notes (session 30, partial trace; no change yet)
   agree there. To check next: a job that finishes partial (MCP "partial") writes status.json
   "ok" (tools_criticalfill.cpp stop(), tools_export.cpp, existence.cpp, tools_study.cpp metaBase).
   Decide against D-272 whether status.json needs "partial" (format change: additive word).
+
+Step 1 truth table (session 31, 2026-12-16), slice 2, FIX-120 and FIX-121
+
+Owners and words. Job = MCP job state; status = run folder status.json; UI = seed sweep panel.
+                              MCP sweep job / status (before)    after               GUI seed sweep
+  queued cancel               cancelled / (no folder)            same                n/a
+  Stop before any result      partial / cancelled  DISAGREE      cancelled/cancelled stopped
+  Stop after some results     partial / cancelled  DISAGREE      partial / partial   partial
+  failure after partial data  partial / partial                  same                partial
+  full success                done / ok                          same                finished
+  supersession                ticket drops late result           same                same (Ticket)
+  host teardown               ~JobManager cancels hooks, no word same                n/a
+- Single-run tools (design_solve, critical fill, export) already agree: cancelled / failed / ok
+  in status.json match the job's classify (no partial parts).
+- Change: Jobs::classifyParts and Jobs::persistedWord (jobstate.h); mcp/tools_sweep.cpp stop()
+  uses them for status.json, the job and the partial flag. A point the user stopped is
+  "cancelled" in sweep.csv/sweep.json and counted in a new additive "stopped" field, not failed.
+  "completed" counts finished points only. No new status word: "partial" already existed for
+  sweeps in status.json. D-272 unchanged; this applies it.
+- Real engine: sweep_cancel_probe.py (this folder) through evolver-mcp headless, sessile drop,
+  theta values, --engines 4. Before (bin/evolver-mcp.exe from main): Stop at once -> job
+  partial, status cancelled, completed 1 failed 1; Stop after first point -> partial /
+  cancelled, failed 1. After (build-arch): cancelled/cancelled completed 0 stopped 1;
+  partial/partial completed 1 stopped 1; two-point success done/ok. Outputs in
+  build-arch/u3-s2/probe-before.txt and probe-after.txt (not committed).
+- FIX-121 found on the way: with --engines 2 and an open parent session, every point fails as
+  "File operation requires confirmation" (kind over_budget, engine budget). Open.
