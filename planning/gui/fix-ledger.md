@@ -1685,3 +1685,15 @@ copied here.
 - Session: architecture review relay session 33, S2 exit routes
 - Triage: reproduced on the build before S2, so not caused by it; not traced. The action's capability is `constraint_surfaces`.
 - Status: open
+
+### FIX-128: evolution and model-tree routes read History bookkeeping and the old stale-menu reason
+
+- Date: 2026-12-16
+- Build: build-arch at 3fe2d240
+- Kind: drift
+- Tried: `regressions.ps1 -Routes evolution,model-history,model-tree -Parallel 1`.
+- Observed: evolution 92/97. After FIX-102, model states are no longer marked truncated, so Model History saves an undo anchor (`[History state] dump ...`) after each state change. The route read the last History row and found the dump row instead of `optimize off`, `optimize 1`, `ribiere off`, the convergence command and the Stop row. model-tree 60/61: since T4 (FIX-091) an open context menu retires its items with "another model was loaded after the menu opened"; the route still expected the Mesh panel's reason in the tooltip.
+- Expected: the routes check the command the control sent and the menu's own reason.
+- Session: architecture review relay session 34, S3 exit routes
+- Fix: `verify_evolution.cpp` `lastHistory()` skips `[History state]` rows and the outcome check skips SavedState records; `verify_modeltree.cpp` checks the T4 menu reason separately from the Mesh panel's refusal. No product change.
+- Status: fixed (evolution 97/97, model-tree 62/62, model-history 77/77)

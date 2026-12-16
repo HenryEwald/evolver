@@ -123,9 +123,15 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
     auto historyCount = [&] {
         return shell.historyList ? shell.historyList->count() : 0;
     };
+    // The last row a control or command produced. Model History saves its
+    // own undo anchor with a `dump` row after state changes (D-269); that
+    // row is History's bookkeeping, not the command under test.
     auto lastHistory = [&] {
-        return shell.historyList && shell.historyList->count()
-             ? shell.historyList->item(shell.historyList->count() - 1)->text() : QString();
+        for (int i = shell.historyList ? shell.historyList->count() - 1 : -1; i >= 0; --i) {
+            const auto text = shell.historyList->item(i)->text();
+            if (!text.contains("[History state]")) return text;
+        }
+        return QString();
     };
     // Every setting the engine publishes, so a whole block can be compared
     // before and after an operation that must not move one.
@@ -376,7 +382,11 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         check(ready(), "the convergence run completes on its own");
         settle();
         check(lastHistory().contains("gui_converge_steps < 200") &&
-              lastHistory().contains("Succeeded") && shell.historyRecords.last().outcome=="ok",
+              lastHistory().contains("Succeeded") &&
+              [&] { for (auto i = shell.historyRecords.size() - 1; i >= 0; --i)
+                        if (shell.historyRecords.at(i).kind != CommandHistory::Kind::SavedState)
+                            return shell.historyRecords.at(i).outcome == "ok";
+                    return false; }(),
               "History records the exact command and the engine's own outcome");
         convergedEnergy = value("total_energy");
         log << "converged energy: " << convergedEnergy << '\n';
