@@ -22,18 +22,9 @@ Engine::Engine(QObject *parent) : QObject(parent)
     connect(&closing,&QTimer::timeout,this,[this] {
         failure("Engine did not shut down at a safe boundary within five seconds");
     });
+    clock=milliseconds;
     frameTimer.setInterval(100);
-    connect(&frameTimer,&QTimer::timeout,this,[this] {
-        if(!evg_tick(&decoder,milliseconds())) failure("Control frame deadline exceeded");
-        // Legacy protocol errors need not carry a request ID. Bound the wait
-        // without guessing which outstanding read an untagged error refused.
-        if(bindingPagePending() && bindingPageDeadline.hasExpired(5000)) {
-            rememberExpired(expiredBindingRequests,transientElementRequest);
-            if(readRequest==transientElementRequest) readRequest=0;
-            finishBindingPage();
-        }
-        if(readPending()) expireOverdueRead(readClock.elapsed());
-    });
+    connect(&frameTimer,&QTimer::timeout,this,[this] { frameTick(); });
     connect(&server,&QTcpServer::newConnection,this,[this] {
         if(socket) { server.nextPendingConnection()->deleteLater(); return; }
         socket=server.nextPendingConnection(); server.close();
@@ -48,6 +39,7 @@ Engine::Engine(QObject *parent) : QObject(parent)
             const auto remaining=socket->readAll();
             if(!evg_feed(&decoder,remaining.constData(),static_cast<size_t>(remaining.size()),receive,this) ||
                 !evg_eof(&decoder)) failure("Engine closed a truncated control frame");
+            geometryAtEof();
             if(!ack && boundary!="STOPPED" && !finished && !failed) failure("Engine control connection lost; execution interrupted");
             finalize();
         });
@@ -413,6 +405,9 @@ int Engine::receive(void *ctx,unsigned kind,const unsigned char *bytes,size_t n)
 }
 bool Engine::event(const cJSON *j)
 {
+    // T2: a late end or an interleaved frame finds the transaction already
+    // past its deadline and ends the session with that reason.
+    if(!geometryOnTime()) return false;
     auto str=[](const cJSON *o,const char *key) { const char *v=evg_string(o,key);
         return v?QString::fromUtf8(v):QString(); };
     auto id=[](const cJSON *o,const char *key) { uint64_t v=0;
@@ -476,7 +471,7 @@ bool Engine::event(const cJSON *j)
             stateRevision=0; haveState=false; stateValues={};
             // A replaced model invalidates its geometry and its revisions too.
             // A transaction in flight is read to its end and dropped.
-            if(pending) beginDiscard(); else discardGeometry();
+            if(tx.open) beginDiscard(); else discardGeometry();
             haveGeometry=false; geometryBytes.clear();
             geometryBytes.squeeze(); geometryManifest={}; geometryRevision=0;
             geometryGeneration=g;
@@ -631,7 +626,7 @@ bool Engine::event(const cJSON *j)
         const auto view=id(j,"geometry_revision"),snapshot=id(j,"snapshot_id");
         const auto chunks=str(p,"chunk_count").toULongLong();
         const auto size=str(p,"byte_count").toULongLong();
-        if(pending) return false; // overlapping transactions are terminal
+        if(tx.open) return false; // overlapping transactions are terminal
         // D-259: a running execution's progress, read before the stale-frame
         // checks because it describes the execution, not the picture.
         if(active && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(p,"provisional"))) {
@@ -641,9 +636,9 @@ bool Engine::event(const cJSON *j)
         }
         if(!chunks || chunks>EVG_CHUNKS_MAX || size<chunks ||
             size>EVG_GEOMETRY_MAX || size>chunks*EVG_CHUNK_MAX) return false;
-        pending=true; pendingSnapshot=snapshot; pendingChunks=chunks;
-        pendingBytes=size; pendingIndex=0; pendingReceived=0; pendingGeneration=g;
-        pendingState=revision; pendingRevision=view;
+        tx.open=true; tx.snapshot=snapshot; tx.chunks=chunks;
+        tx.size=size; tx.index=0; tx.received=0; tx.generation=g;
+        tx.state=revision; tx.revision=view; tx.started=clock();
         // E2: a stale snapshot is still a well-formed transaction. Its chunks
         // and end are validated as usual and then dropped, never published.
         if(g!=generation || (haveGeometry && g==geometryGeneration &&
@@ -651,31 +646,31 @@ bool Engine::event(const cJSON *j)
            (haveState && (g!=stateGeneration || revision<stateRevision))) {
             beginDiscard(); return true;
         }
-        pendingEncoding=str(p,"encoding");
-        pendingProvisional=cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(p,"provisional"));
-        pendingManifest=QJsonDocument::fromJson(record.toUtf8())
+        tx.encoding=str(p,"encoding");
+        tx.provisional=cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(p,"provisional"));
+        tx.manifest=QJsonDocument::fromJson(record.toUtf8())
             .object().value("payload").toObject().value("manifest").toObject();
-        pendingGeometry.clear(); pendingGeometry.reserve(static_cast<qsizetype>(size));
+        tx.bytes.clear(); tx.bytes.reserve(static_cast<qsizetype>(size));
         return true;
     }
     if(type=="geometry_end") {
-        if(!pending || id(j,"snapshot_id")!=pendingSnapshot ||
-            id(j,"model_generation")!=pendingGeneration ||
-            id(j,"state_revision")!=pendingState ||
-            id(j,"geometry_revision")!=pendingRevision ||
-            pendingIndex!=pendingChunks || pendingReceived!=pendingBytes) {
+        if(!tx.open || id(j,"snapshot_id")!=tx.snapshot ||
+            id(j,"model_generation")!=tx.generation ||
+            id(j,"state_revision")!=tx.state ||
+            id(j,"geometry_revision")!=tx.revision ||
+            tx.index!=tx.chunks || tx.received!=tx.size) {
             discardGeometry(); return false;
         }
         // A newer model or boundary published meanwhile overtakes the frame.
-        if(!pendingDiscard && (pendingGeneration!=generation ||
-           (haveState && (pendingGeneration!=stateGeneration || pendingState<stateRevision))))
+        if(!tx.discard && (tx.generation!=generation ||
+           (haveState && (tx.generation!=stateGeneration || tx.state<stateRevision))))
             beginDiscard();
-        if(pendingDiscard) { discardGeometry(); return true; }
-        geometryBytes=pendingGeometry; geometryManifest=pendingManifest;
-        geometryEncoding=pendingEncoding; geometryGeneration=pendingGeneration;
-        geometryRevision=pendingRevision; geometrySnapshot=pendingSnapshot;
+        if(tx.discard) { discardGeometry(); return true; }
+        geometryBytes=tx.bytes; geometryManifest=tx.manifest;
+        geometryEncoding=tx.encoding; geometryGeneration=tx.generation;
+        geometryRevision=tx.revision; geometrySnapshot=tx.snapshot;
         haveGeometry=true; ++geometrySnapshots;
-        geometryProvisional=pendingProvisional; geometryStateRevision=pendingState;
+        geometryProvisional=tx.provisional; geometryStateRevision=tx.state;
         if(geometryProvisional) ++provisionalSnapshots;
         discardGeometry();
         if(geometryChanged) geometryChanged();
@@ -683,22 +678,51 @@ bool Engine::event(const cJSON *j)
     }
     return false;
 }
-void Engine::discardGeometry()
+void Engine::frameTick()
 {
-    pending=false; pendingProvisional=false; pendingDiscard=false;
-    pendingGeometry.clear(); pendingGeometry.squeeze();
-    pendingManifest={}; pendingEncoding.clear();
-    pendingSnapshot=pendingChunks=pendingBytes=pendingIndex=pendingReceived=0;
-    pendingGeneration=pendingState=pendingRevision=0;
+    if(!evg_tick(&decoder,milliseconds())) failure("Control frame deadline exceeded");
+    // The transaction deadline holds with no incoming bytes as well.
+    if(!geometryOnTime()) return;
+    // Legacy protocol errors need not carry a request ID. Bound the wait
+    // without guessing which outstanding read an untagged error refused.
+    if(bindingPagePending() && bindingPageDeadline.hasExpired(5000)) {
+        rememberExpired(expiredBindingRequests,transientElementRequest);
+        if(readRequest==transientElementRequest) readRequest=0;
+        finishBindingPage();
+    }
+    if(readPending()) expireOverdueRead(readClock.elapsed());
+}
+void Engine::geometryAtEof()
+{
+    // T2: EOF after a complete chunk but before geometry_end leaves no
+    // partial frame for evg_eof to see; the transaction is still cut.
+    if(!tx.open) return;
+    discardGeometry();
+    if(!ack) failure("Engine closed the connection inside a geometry transaction");
+}
+void Engine::discardGeometry()
+{ tx=GeometryTransaction{}; }
+bool Engine::geometryOnTime()
+{
+    // Protocol: 10 s absolute from geometry_begin, checked on every received
+    // frame and on the frame timer, so a sender that pauses between complete
+    // chunks, or never sends geometry_end, cannot hold the transaction open.
+    if(!tx.open || clock()-tx.started<geometryTransactionMs) return true;
+    const bool stale=tx.discard;
+    discardGeometry();
+    failure(stale?"Stale geometry transaction did not end within 10 seconds"
+                 :"Geometry transaction did not end within 10 seconds");
+    return false;
 }
 void Engine::beginDiscard()
 {
-    if(!pendingDiscard) ++staleGeometry;
-    pendingDiscard=true;
-    pendingGeometry.clear(); pendingGeometry.squeeze(); pendingManifest={};
+    if(!tx.discard) ++staleGeometry;
+    tx.discard=true;
+    tx.bytes.clear(); tx.bytes.squeeze(); tx.manifest={};
 }
 bool Engine::geometryChunk(const unsigned char *bytes,size_t n)
 {
+    if(!geometryOnTime()) return false;
     // 32-byte prefix: sequence, generation, snapshot id, chunk index, count.
     if(n<=32) return false;
     auto be64=[bytes](int at) { quint64 v=0;
@@ -709,16 +733,16 @@ bool Engine::geometryChunk(const unsigned char *bytes,size_t n)
     const quint32 index=be32(24),count=be32(28);
     // Chunks share the control sequence space, so a gap is still terminal.
     if(sequence!=++receiveSequence) return false;
-    if(!pending || g!=pendingGeneration || snapshot!=pendingSnapshot ||
-        count!=pendingChunks || index!=pendingIndex) { discardGeometry(); return false; }
-    if(pendingReceived+(n-32)>pendingBytes) {
+    if(!tx.open || g!=tx.generation || snapshot!=tx.snapshot ||
+        count!=tx.chunks || index!=tx.index) { discardGeometry(); return false; }
+    if(tx.received+(n-32)>tx.size) {
         discardGeometry(); return false;
     }
-    if(!pendingDiscard)
-        pendingGeometry.append(reinterpret_cast<const char *>(bytes+32),
+    if(!tx.discard)
+        tx.bytes.append(reinterpret_cast<const char *>(bytes+32),
             static_cast<qsizetype>(n-32));
-    pendingReceived+=n-32;
-    ++pendingIndex;
+    tx.received+=n-32;
+    ++tx.index;
     return true;
 }
 

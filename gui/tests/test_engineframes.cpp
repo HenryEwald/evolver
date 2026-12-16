@@ -66,7 +66,11 @@ struct EngineFrameTest {
         return begin(g, revision, view, snapshot, 2, 8) && chunk(g, snapshot, 0, 2, "abcd") &&
                chunk(g, snapshot, 1, 2, "efgh") && end(g, revision, view, snapshot);
     }
-    bool pending() const { return e.pending; }
+    bool pending() const { return e.tx.open; }
+    bool discarding() const { return e.tx.discard; }
+    void tick() { e.frameTick(); }
+    void eof() { e.geometryAtEof(); }
+    void clock(std::function<quint64()> f) { e.clock = std::move(f); }
     // A boundary with model counts and total energy, as the engine publishes them.
     bool counted(quint64 g, quint64 revision, int facets, const QString &energy) {
         QJsonObject counts{{"vertices", "1"}, {"edges", "1"}, {"facets", QString::number(facets)}, {"bodies", "1"}};
@@ -335,5 +339,72 @@ UNIT_SUITE(engineFrames)
         const auto s = engine.requestId();
         u.check(t.state(1, 2, s) && !engine.readPending(), "the state read settles normally");
         u.check(delivered == 0, "nothing is delivered to the numerical consumer that gave up");
+    }
+    // T2: the geometry transaction holds 10 s absolute from geometry_begin,
+    // on receive and on the frame timer, for stale transactions as well.
+    struct Clocked {
+        Engine engine{nullptr};
+        EngineFrameTest t{engine};
+        quint64 now = 50000;
+        QString reason;
+        Clocked() {
+            t.clock([this] { return now; });
+            engine.status = [this](const QString &s) { if (s.startsWith("FAILED")) reason = s; };
+            t.invalidate(1); t.state(1, 1);
+        }
+    };
+    {
+        Clocked c;
+        u.check(c.t.begin(1, 1, 1, 1, 2, 8) && c.t.chunk(1, 1, 0, 2, "abcd"), "transaction begins at 50 000 ms");
+        c.now += 9999; c.t.tick();
+        u.check(c.t.pending() && !c.engine.failed, "a framed pause just before the deadline keeps it open");
+        u.check(c.t.chunk(1, 1, 1, 2, "efgh") && c.t.end(1, 1, 1, 1) && c.engine.geometrySnapshot == 1 &&
+                !c.engine.failed, "chunk and end just before the deadline publish");
+    }
+    {
+        Clocked c;
+        u.check(c.t.begin(1, 1, 1, 1, 2, 8) && c.t.chunk(1, 1, 0, 2, "abcd"), "second transaction begins");
+        c.now += 10000; c.t.tick();
+        u.check(c.engine.failed && !c.t.pending() && !c.engine.haveGeometry &&
+                c.reason == "FAILED: Geometry transaction did not end within 10 seconds",
+                "a fully framed pause reaching the deadline fails on the timer tick with its reason");
+    }
+    {
+        Clocked c;
+        u.check(c.t.begin(1, 1, 1, 1, 2, 8) && c.t.chunk(1, 1, 0, 2, "abcd") &&
+                c.t.chunk(1, 1, 1, 2, "efgh"), "all chunks arrive in time");
+        c.now += 10000;
+        u.check(!c.t.end(1, 1, 1, 1) && c.engine.failed && !c.engine.haveGeometry &&
+                c.reason.contains("did not end within 10 seconds"), "a late end fails on receive and publishes nothing");
+    }
+    {
+        Clocked c;
+        u.check(c.t.begin(1, 1, 1, 1, 2, 8) && c.t.chunk(1, 1, 0, 2, "abcd"), "a chunk arrives in time");
+        c.now += 10001;
+        u.check(!c.t.chunk(1, 1, 1, 2, "efgh") && c.engine.failed && !c.t.pending(),
+                "a late chunk fails on receive");
+    }
+    {
+        Clocked c;
+        u.check(c.t.transaction(1, 1, 1, 1), "picture 1 is published");
+        u.check(c.t.begin(1, 1, 1, 2, 2, 8) && c.t.chunk(1, 2, 0, 2, "abcd") && c.t.discarding(),
+                "a stale transaction is being consumed");
+        c.now += 10000; c.t.tick();
+        u.check(c.engine.failed && !c.t.pending() && c.engine.geometrySnapshot == 1 &&
+                c.reason == "FAILED: Stale geometry transaction did not end within 10 seconds",
+                "an interrupted stale transaction is bounded too and names itself");
+    }
+    {
+        Clocked c;
+        u.check(c.t.begin(1, 1, 1, 1, 2, 8) && c.t.chunk(1, 1, 0, 2, "abcd"), "one complete chunk");
+        c.t.eof();
+        u.check(c.engine.failed && !c.t.pending() && !c.engine.haveGeometry &&
+                c.reason == "FAILED: Engine closed the connection inside a geometry transaction",
+                "EOF after a complete chunk but before end fails with its own reason");
+    }
+    {
+        Clocked c;
+        c.t.eof(); c.t.tick();
+        u.check(!c.engine.failed, "no transaction open: neither EOF check nor tick fails");
     }
 }

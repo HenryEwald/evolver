@@ -1,0 +1,21 @@
+T2 geometry transaction contract (session 26, 2026-12-16)
+
+Step 1: transaction clock
+- Engine::GeometryTransaction (gui/engine.h) replaces the loose pending* fields and records a
+  monotonic start; Engine::clock is injectable (EngineFrameTest::clock).
+- Engine::geometryOnTime enforces 10 s absolute from geometry_begin (protocol.md "Deadlines and
+  disconnect recovery") on every received control frame (Engine::event), every chunk
+  (Engine::geometryChunk) and every frame-timer tick (Engine::frameTick), for stale (discarded)
+  transactions too. Expiry discards the transaction and fails the session once with
+  "Geometry transaction did not end within 10 seconds" or "Stale geometry transaction ...".
+- Engine::geometryAtEof: EOF after a complete chunk but before geometry_end fails with
+  "Engine closed the connection inside a geometry transaction" (unless shutdown was acknowledged).
+- Well-formed stale streams are still consumed and dropped; invalid framing stays terminal.
+- No idle timeout on commands or prompts was added.
+
+Evidence
+- evolver-gui-unit engineFrames 84/0 (new: just before deadline, framed pause at deadline, late end,
+  late chunk, interrupted stale transaction, EOF inside transaction, no-transaction tick/EOF).
+- evolver-gui-unit full: 419 suites, 14254 passed, 0 failed.
+- regressions.ps1 -Routes bridge,geometry,live-geometry,viewport,camera-commands,worker-crash -Retry 0:
+  6 PASS (50, 29, 32, 61, 180, 17), run 20261216-110507-ccf8147b, evidence build-arch\t2-step1 (not committed).

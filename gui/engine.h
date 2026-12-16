@@ -212,16 +212,28 @@ private:
     bool event(const cJSON *);
     bool geometryChunk(const unsigned char *,size_t);
     void discardGeometry();
-    // One pending transaction at a time, as protocol v1 requires.
-    QByteArray pendingGeometry;
-    QJsonObject pendingManifest;
-    QString pendingEncoding;
-    quint64 pendingSnapshot=0,pendingChunks=0,pendingBytes=0,pendingIndex=0;
-    quint64 pendingGeneration=0,pendingState=0,pendingRevision=0,pendingReceived=0;
-    // E2: a transaction that can no longer be published (stale at begin, or
-    // invalidated or overtaken before its end) is still read to its end, so
-    // its well-formed chunks are not mistaken for a protocol violation.
-    bool pending=false,pendingProvisional=false,pendingDiscard=false;
+    // One pending transaction at a time, as protocol v1 requires. T2: the
+    // protocol bounds a transaction to 10 s absolute from its begin, for a
+    // stale (discarded) transaction as well as one that will publish, so the
+    // start is taken from a monotonic clock that tests can replace.
+    struct GeometryTransaction {
+        QByteArray bytes;
+        QJsonObject manifest;
+        QString encoding;
+        quint64 snapshot=0,chunks=0,size=0,index=0,received=0;
+        quint64 generation=0,state=0,revision=0,started=0;
+        // E2: a transaction that can no longer be published (stale at begin,
+        // or invalidated or overtaken before its end) is still read to its
+        // end, so its well-formed chunks are not mistaken for a violation.
+        bool open=false,provisional=false,discard=false;
+    } tx;
+    static constexpr quint64 geometryTransactionMs=10000;
+    std::function<quint64()> clock;
+    // False, after failing the session, once the open transaction is past
+    // its deadline.
+    bool geometryOnTime();
+    void frameTick();
+    void geometryAtEof();
     void beginDiscard();
     void failure(const QString &);
     void drain(bool error);
