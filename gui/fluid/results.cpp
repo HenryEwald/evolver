@@ -62,10 +62,13 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     for(const auto &w:s.reportWalls){PhysicalResults::Wall p;const QString key=w.name+"\n"+w.body;
         const QString face=faceCount.value(key)>1?QString(" (face %1, %2)").arg(++faceIndex[key]).arg(w.planar?"flat":"curved"):QString();
         p.name=w.name+face+" / "+s.bodyNames.value(w.body,w.body);p.planar=w.planar;
-        p.wettedArea=quantities.value(w.area,NAN)*L*L;p.contactLength=quantities.value(w.length,NAN)*L;p.inputAngle=parameters.value(w.theta,NAN);
+        // FIX-048: the mesh contact line integral plus the fixed-curve region (corners, pinned rings).
+        const double area=quantities.value(w.area,NAN)+w.fixedArea;
+        const double fixedHeight=parameters.value("gx",0)*w.fixedMoment.x+parameters.value("gy",0)*w.fixedMoment.y+parameters.value("gz",0)*w.fixedMoment.z;
+        p.wettedArea=area*L*L;p.contactLength=quantities.value(w.length,NAN)*L;p.inputAngle=parameters.value(w.theta,NAN);
         for(const auto &r:report.walls)if(r.wall==w.label&&r.body==w.body){p.angleMean=r.angleMean;p.angleMin=r.angleMin;p.angleMax=r.angleMax;
-            const double bond=parameters.value(w.bond,0),heightWork=bond==0?0:bond*quantities.value(w.heightMoment,NAN);
-            if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*quantities.value(w.area,NAN)+heightWork-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
+            const double bond=parameters.value(w.bond,0),heightWork=bond==0?0:bond*(quantities.value(w.heightMoment,NAN)+fixedHeight);
+            if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*area+heightWork-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
         }
         for(const auto &v:report.vertices)if(v.wall==w.label&&v.body==w.body){
             auto point=v.point*L;const double delta=parameters.value(w.offset,0)*L;point=point-w.offsetDirection*delta;

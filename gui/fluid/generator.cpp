@@ -180,6 +180,11 @@ struct Contact {
     FieldText wet, content, gravity, runtimeGravity;
     bool curved = false;
     bool user = false;   // Constraint role: user integrands, no wetting or guard
+    // FIX-048 (N2a): the wetted region bounded by fixed curves (wall corners, pinned rings)
+    // has no mesh edges. Its area and first moment, in model units, complete the report.
+    double fixedArea = 0;
+    Vec3 fixedMoment{};
+    bool fixedRegion = false;
 };
 QVector<QString> gravityField(const PlaneFrame &f) {
     // D-144: direction parameters belong in the integrand, not in numeric
@@ -709,7 +714,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         return revolutionField(Density::GravityGradient,c.revolution,g,runtime,c.offset,c.offsetDirection,ggField);
     };
     double volconst=0;
-    if(!options.closeWettedFaces)for(const auto &c:contacts) {
+    if(!options.closeWettedFaces)for(auto &c:contacts) {
         if(c.prism)continue; // CC-4 fields need no reference-face constants.
         const auto &face=liquid->faces[c.face];
         const auto content = c.content;
@@ -782,6 +787,17 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
                 }
                 out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
+                // FIX-048: the same fixed-curve integral of the wetted-area field completes the
+                // wetted area, as it completes the wetting energy above. On a plane the first
+                // moment uses the same antiderivative in u along ev as the wetting field.
+                c.fixedRegion=true;c.fixedArea+=integral(wet);
+                if(!c.curved) {
+                    const auto &fr=c.frame;
+                    auto moment=[&](int i){FieldText f;f.evaluate=[fr,i](const Vec3 &p){const Vec3 r=p-fr.origin;const double u=dot(r,fr.eu),v=dot(r,fr.ev);
+                        const double o[]={fr.origin.x,fr.origin.y,fr.origin.z},eu[]={fr.eu.x,fr.eu.y,fr.eu.z},ev[]={fr.ev.x,fr.ev.y,fr.ev.z};
+                        return fr.ev*(u*(o[i]+v*ev[i])+u*u/2*eu[i]);};return integral(f);};
+                    c.fixedMoment=c.fixedMoment+Vec3{moment(0),moment(1),moment(2)};
+                }
                 out.energyConstant+=integral(grav)*initialBond;
             }
         }
@@ -813,7 +829,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     gravityIntegral-=area*dot(g,pin.frame.n)/12*(ha*ha+hb*hb+hc*hc+ha*hb+hb*hc+hc*ha);
                 }
                 for(int j=0;j<pin.points.size();++j){Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);const auto a=pin.points[j],v=pin.points[(j+1)%pin.points.size()]-a;boundary.components={num(a.x)+"+p1*("+num(v.x)+")",num(a.y)+"+p1*("+num(v.y)+")",num(a.z)+"+p1*("+num(v.z)+")"};pin.segments.append(boundary.authorId);out.model.boundaries.append(boundary);}
-                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}
+                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);
+                    // FIX-048: the pinned polygon is wetted but has no mesh contact line.
+                    contact.fixedRegion=true;contact.fixedArea+=totalArea;for(int j=1;j+1<pin.points.size();++j){const auto a=pin.points[0],b=pin.points[j],q=pin.points[j+1];contact.fixedMoment=contact.fixedMoment+(a+b+q)*(norm(cross(b-a,q-a))/6);}}
                     if(gradient){const auto w=planeField(Density::GravityGradient,pin.frame,g,ggField);double fixed=0;for(int j=0;j<pin.points.size();++j)fixed+=lineIntegral(w,pin.points[j],pin.points[(j+1)%pin.points.size()]);out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;}}
                 continue;
             }
@@ -823,7 +841,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             out.model.boundaries.append(boundary);pins.append(pin);
             if(!options.closeWettedFaces){const double area=M_PI*pin.radius*pin.radius;
                 volconst+=area*dot(pin.frame.origin,pin.frame.n)/3;
-                for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=area*std::cos(theta*M_PI/180);}
+                for(auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=area*std::cos(theta*M_PI/180);
+                    contact.fixedRegion=true;contact.fixedArea+=area;contact.fixedMoment=contact.fixedMoment+pin.frame.origin*area;}   // FIX-048: pinned disk
                 const double gn=dot(g,pin.frame.n),gc=dot(g,pin.frame.origin);
                 const double integral=-area*gn/2*(gc*gc+pin.radius*pin.radius/4*(1-gn*gn));
                 out.gravityConstants[bondName]+=integral;
@@ -998,6 +1017,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         w.offset=c.offset;w.offsetDirection=c.offsetDirection;
         w.bond=bondName;if(!c.curved)w.heightMoment="pressure_height_"+suffix;
         w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
+        // FIX-048: a moving wall moves its fixed corners, so the constants hold only for a fixed wall.
+        if(c.fixedRegion&&c.offset.isEmpty()){w.fixedArea=c.fixedArea;w.fixedMoment=c.fixedMoment;}
+        else if(c.fixedRegion)out.warnings.append("the wetted area reported on "+c.wall->name+" omits the region enclosed by its fixed corners while the wall offset varies");
         if(!c.curved)w.normal={num(-c.frame.n.x),num(-c.frame.n.y),num(-c.frame.n.z)};
         else if(c.prism) {
             // prismNormalText is the liquid outward normal; reports use inward.

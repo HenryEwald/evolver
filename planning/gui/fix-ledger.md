@@ -654,7 +654,7 @@ copied here.
 - Workaround: add the face area inside the corner by hand
 - Session: fluid-statics MCP test loop 2026-12-11
 - Triage: reproduced
-- Status: open
+- Status: fixed in the working tree on branch architecture-review (N2a slice 1, 2026-12-16): Results adds each contact's fixed-curve region (corner integral of the same wet field, pinned disk or polygon) to the wetted area and normal force. See [N2 checks](validation/architecture-n2/checks.txt). Route triage (fluid-walls 38/39) and analytic annulus/shared-corner controls still open.
 
 ### FIX-049: Save design review warns "centroid not available ... (open boundary)" on every bundled drop template
 

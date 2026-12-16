@@ -1,0 +1,40 @@
+N2a / FIX-048 wetted area of fixed-curve regions / 2026-12-16 / base c194668d
+Reproduction before the fix (bin/evolver-mcp.exe 52313e30 headless, template 09-tank-ring,
+design_generate, design_apply, design_solve fluid_solve, results_get full):
+  Tank (face 1, flat) / Ring liquid  wetted_area -1.1668478298255134e-05 m^2  contact_length
+  0.012114127473521086 m  normal_force -0.00076067903587581046 N
+  Tank (face 2, curved) / Ring liquid  wetted_area 2.3375676258615162e-05  contact_length
+  0.017131963369370031
+  The floor value is minus the disk inside the inner contact circle: r = 0.012114/(2 pi) =
+  1.928e-3 m, pi r^2 = 1.1678e-5. The wall contact length gives R = 2.7266e-3 m, pi R^2 =
+  2.3356e-5, so the floor under the liquid is about 1.169e-5 m^2.
+Trace: fluid/generator.cpp already integrates every contact's fields along fixed corner curves
+(the face loop edges shared with another contact face) for the energy constant
+(energyConstant += -tau cos(theta) * integral(wet)), and pinned rings/polygons subtract
+area*cos(theta). The wetted_area_<contact> quantity is the same wet field integrated over the
+mesh contact edges only, so the report dropped exactly the fixed-curve term the energy keeps.
+Change: Contact carries fixedArea (the same fixed-curve integral of wet, or the pinned disk or
+polygon area) and, on planes, fixedMoment (first moment of that region, same antiderivative
+in u along ev as the wetting field). GeneratedStudy::Wall carries both (model units).
+fluid/results.cpp adds fixedArea to the wetted area, uses that area for the pressure term of
+the normal force and adds g.fixedMoment (runtime gx, gy, gz) to the height moment. A wall with
+a variable offset moves its corners, so it gets no constant and a visible warning instead.
+No absolute value or clamp. Energy, variational terms and generated datafile bytes unchanged.
+Tests: tests/test_generator.cpp fully wetted tank floor (radius 1, z = 0): fixedArea = pi/L0^2,
+fixedMoment.z = 0; translated to z = 2: area unchanged, fixedMoment.z = 2 pi/L0^3, x = 0.
+Unit: 418 suites, 14070 passed, 0 failed (build-arch/n2a-unit.txt).
+After the fix (bin/evolver-mcp.exe 52f3a368, same probe):
+  09-tank-ring  Tank (face 1, flat) wetted_area 1.1707210834706112e-05 m^2 (was -1.1668e-05);
+    corner disk pi R^2 = 2.3376e-05 with the tank's exact R, minus the mesh inner disk.
+    normal_force -7.6067903622545905e-04 N (was -7.6067903587581046e-04): the gauge pressure on
+    the floor is near zero here, so the line pull -tension*sin(theta)*length dominates; the
+    sign is physical, not the missing area. Wall row unchanged.
+  13-spline-tank  Floor / Fill wetted_area 3.1415926505431314e-06 m^2 (was 0): the covered
+    1 mm floor disk, pi*1e-6 to 9e-12 relative (patch quadrature).
+Routes (build-arch/n2a, runner stopped by the tool's 20 min limit before its summary):
+  fluid-results 215/215 PASS, tank-reference 31/31 PASS, fluid-templates 255 PASS 0 FAIL when
+  stopped (incomplete; full route had 332 checks), fluid-walls 38/39: "tank-boundary Solve
+  returns to a ready boundary" (a Solve settle, not a report value). Baseline on the main build
+  not yet run for fluid-walls.
+Open in N2a: fluid-walls baseline, rerun fluid-templates in full; annulus/dry-floor/shared-corner
+analytic controls with both orientations (plan N2a) beyond the floor-disk unit checks.

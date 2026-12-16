@@ -273,6 +273,11 @@ UNIT_SUITE(fluidContainers) {
     u.check(shifted.errors.isEmpty(),"translated tank generates");
     if(shifted.errors.isEmpty())u.near(shifted.model.bodies[0].volconst.toDouble(),0,1e-12,"translated corner: floor -2pi/3 plus side +2pi/3 cancel");
     if(shifted.errors.isEmpty()){const double gravity=-2*M_PI/std::pow(shifted.scales.L0,4);u.near(shifted.gravityConstants.value("bond_Water"),gravity,1e-12*std::fabs(gravity),"translated floor gravity corner independently -area*z^2/2");}
+    {const double L=s.scales.L0;const GeneratedStudy::Wall *fw=nullptr;for(const auto &w:s.reportWalls)if(w.planar)fw=&w;
+        u.check(fw!=nullptr,"floor report wall exists (FIX-048)");
+        if(fw){u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"fully wetted floor reports its corner disk area (FIX-048)");u.near(fw->fixedMoment.z,0,1e-12,"floor disk at z=0 has zero height moment");}}
+    if(shifted.errors.isEmpty()){const double L=shifted.scales.L0;const GeneratedStudy::Wall *fw=nullptr;for(const auto &w:shifted.reportWalls)if(w.planar)fw=&w;
+        if(fw){u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"translated floor keeps its disk area");u.near(fw->fixedMoment.z,2*M_PI/std::pow(L,3),1e-10/std::pow(L,3),"translated floor moment is area times height (FIX-048)");u.near(fw->fixedMoment.x,0,1e-10/std::pow(L,3),"floor moment centred on the axis");}}
     auto corner=sessileDesign(60,false);auto wall=corner.features[0];wall.id=Authoring::newAuthorId();wall.name="Side";wall.rotationAxis={"0","1","0"};wall.rotationDegrees="90";wall.origin.x="-0.5";corner.features.append(wall);
     u.check(generate(corner).errors.join(" ").contains("corner"),"free contact line meeting perpendicular walls refused");
 }
