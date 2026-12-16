@@ -1536,3 +1536,16 @@ copied here.
 - Session: architecture review relay session 28, U1 exit routes
 - Triage: reproduced 3 of 3 on the baseline, so not caused by U1. Not yet bisected; check viewport picking changes since the last recorded design-interaction pass (T4 picture-stale refusal is a candidate).
 - Status: open
+
+### FIX-116: Agent dismiss during a running plan stops the plan as if the user pressed Esc
+
+- Date: 2026-12-16
+- Build: build-arch at ad307c82
+- Kind: broken
+- Tried: in the ui-real-input route, open a Design plan macro (`Drive::beginMacro`), show an application-modal dialog and call `dismissOpen()` (the `ui_act` dismiss action), as an attached agent does to close a window its own press opened.
+- Observed: `Drive::eventFilter` saw the agent's synthetic Escape (`sendKey`, `QCoreApplication::sendEvent`) as the user's Esc. It stopped the plan, ended and undid its Design macro, swallowed the key and left the dialog open, so dismiss answered `dismiss_refused`. Evidence build-arch/u2-prefix (not committed): ui-real-input 19/22 with the fix disabled.
+- Expected: the agent's own keys never count as the user's Esc; the user's Esc still stops the plan.
+- Session: architecture review relay session 29, U2 slice 1
+- Triage: reproduced 1 of 1 with the fix disabled.
+- Fix: `sendKey` marks agent keys (`agentKeyDepth`), and the Esc filter ignores them. Two ui-real-input checks cover both cases. Same slice: an early reply for a press that opens a window clears the Settings actor, so later changes in that window are not recorded as the agent's, and a step whose plan the user stopped while the window was open is not counted afterwards.
+- Status: fixed (ui-real-input 22/22, agent-drive, agent-attach, agent-overlay, agent-chat, editor-assist, test-mode, automation, ui-capture pass; [U2 checks](validation/architecture-u2/checks.txt))

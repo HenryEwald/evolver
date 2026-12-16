@@ -64,6 +64,10 @@ namespace {
 
 constexpr int MacroIdleMs = 60000;
 
+// U2: keys the agent itself sends (dismiss's Escape, typed text) are not the
+// user's Esc that stops a plan.
+int agentKeyDepth = 0;
+
 // One per Shell, found by object name (the project avoids Q_OBJECT).
 class Drive : public QObject
 {
@@ -79,7 +83,8 @@ public:
 
     bool eventFilter(QObject *, QEvent *e) override
     {
-        if (e->type() != QEvent::KeyPress || static_cast<QKeyEvent *>(e)->key() != Qt::Key_Escape || !active()) return false;
+        if (e->type() != QEvent::KeyPress || static_cast<QKeyEvent *>(e)->key() != Qt::Key_Escape || !active() ||
+            agentKeyDepth > 0) return false;
         stop("The user pressed Esc and stopped the plan.");
         return true;
     }
@@ -330,6 +335,7 @@ void sendClick(QWidget *widget, const QPoint &scene)
 void sendKey(const QPointer<QWidget> &widget, int key, Qt::KeyboardModifiers modifiers={}, const QString &text={})
 {
     if (!widget) return;
+    struct Depth { Depth() { ++agentKeyDepth; } ~Depth() { --agentKeyDepth; } } depth;
     QKeyEvent press(QEvent::KeyPress,key,modifiers,text);
     QCoreApplication::sendEvent(widget,&press);
     if (!widget) return;
@@ -813,6 +819,7 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
             d.runningPlan=planId;
             // Unattended input replies while a popup or modal opened by the
             // press is still open; the press finishes when it closes.
+            const bool setting=shell.settingsStore && SettingRow::owning(w.data());
             bool replied=false;
             auto early=[&](const QJsonObject &partial) {
                 QJsonObject reply=partial;
@@ -821,10 +828,13 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
                 reply["where"]=where;
                 reply["pointer"]=false;
                 replied=true;
+                // U2: the window the press opened now belongs to whoever acts
+                // next (the user or the agent's next request, which sets its
+                // own actor); a Settings change in it is not this step's.
+                if (setting && shell.settingsStore) shell.settingsStore->setActor(QString());
                 done(reply);
             };
             // D-275 Task 30: a Settings row changed here records source "agent".
-            const bool setting=shell.settingsStore && SettingRow::owning(w.data());
             if(setting) shell.settingsStore->setActor("agent");
             r=realOperate(shell,w,action,value,unattended,menu,
                           unattended ? std::function<void(const QJsonObject &)>(early) : std::function<void(const QJsonObject &)>());
@@ -872,7 +882,7 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
                 }
             }
             if (replied) {
-                if (!r.contains("error")) d.stepDone(planId);
+                if (!r.contains("error") && !d.stopped.contains(planId)) d.stepDone(planId);
                 return;
             }
         } else if (action == "go_to_workspace") {
@@ -1050,6 +1060,28 @@ int verifyRealInput(Shell &shell, const QString &directory)
     check(plainOpened.value("kind")=="popup" && plainOpened.value("object_path").toString().endsWith("fixtureMenu") &&
           plainDismissed.value("value")==true && !QApplication::activePopupWidget(),
           "a non-blocking QMenu is named in the reply and dismiss closes it");
+    {
+        // U2: the agent's own Escape (dismiss) is not the user's Esc, which
+        // stops the running plan; the user's Esc still does.
+        auto &d=drive(shell);
+        const QString plan="u2-dismiss-fixture";
+        d.beginMacro(plan);
+        QDialog inner(&dialog);
+        inner.setObjectName("fixtureModalDuringPlan");
+        inner.setAttribute(Qt::WA_ShowWithoutActivating);
+        inner.setWindowModality(Qt::ApplicationModal);
+        inner.setGeometry(-3900,-3900,200,100);
+        inner.show();
+        QApplication::processEvents();
+        const auto closed=dismissOpen();
+        check(closed.value("value")==true && !inner.isVisible() && d.active() && !d.stopped.contains(plan),
+              "an agent dismiss during a plan closes the window and does not stop the plan");
+        QKeyEvent esc(QEvent::KeyPress,Qt::Key_Escape,Qt::NoModifier);
+        QCoreApplication::sendEvent(&dialog,&esc);
+        check(d.stopped.contains(plan) && !d.active() && dialog.isVisible(),
+              "the user's Esc during a plan still stops it");
+        d.stopped.remove(plan);
+    }
     // A check box stretched across a form row: its centre lies past the label.
     QCheckBox wide("Wide",&dialog);
     wide.setGeometry(10,160,280,30);
