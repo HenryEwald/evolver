@@ -46,3 +46,10 @@ Evidence
 - regressions.ps1 -Routes model-history,model,session,console -Retry 0: 4 PASS (77, 102, 95, 62),
   run in build-arch\t3-step2-history; -Routes checkpoints,evolve-history: 2 PASS (179, 19),
   build-arch\t3-step2-history2 (not committed). session now passes 95/95 (was 84/88 earlier).
+
+Step 3: not warranted by measurement
+- Shell::renderGeometry already decodes each snapshot once and installs the same Snapshot in the
+  main view and the Editor preview. No measured case shows decode, hash or indexing above budget
+  on the GUI thread, so nothing was moved off it. The largest remaining gaps are the first repaint
+  after the Editor build (FIX-113) and one main-viewport frame of 56-60 ms per live run.
+- Exit route visual-styles not rerun: the changes touch no style or capture code (known 383/388).
