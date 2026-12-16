@@ -1499,3 +1499,15 @@ copied here.
 - Session: architecture review relay session 20, R1 step 4
 - Triage: reproduced 4 of 4; owner undetermined (product refold at small height or route click on a minimized window)
 - Status: open
+
+### FIX-113: Live frames stall the GUI for 180-195 ms once the Editor workspace has been built
+
+- Date: 2026-12-16
+- Build: build-arch at 79a3445b plus T2 step 2 (Editor preview live label)
+- Kind: slow
+- Tried: `live-geometry` route with `shell.buildEditorWorkspace()` called before the measured `g 300` run on cube.fe refined to 6144 facets; three runs, `regressions.ps1 -Routes live-geometry -Retry 0`
+- Observed: longest event-loop gap 195, 181 and 185 ms with the Editor workspace built (not shown); 54-72 ms without it. Evidence build-arch/t2-step2b, t2-step2c1, t2-step2c2 (not committed). `Viewport::setSnapshot` on the hidden preview is cheap, so the cost is elsewhere in the Editor's reaction to each frame or boundary.
+- Expected: a built but hidden Editor keeps live frames under the 100 ms gap budget
+- Session: architecture review relay session 26, T2 step 2
+- Triage: reproduced 3 of 3; owner T3 step 1 (measure per-consumer cost of a boundary)
+- Status: open

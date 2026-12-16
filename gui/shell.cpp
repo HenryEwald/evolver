@@ -1110,7 +1110,9 @@ void Shell::renderGeometry()
     viewport->setSnapshot(snapshot,engine->geometryGeneration);
     // D-238 Task 29: the Editor's preview draws the same snapshot through
     // the same camera; it never commits one.
-    if(editorPreview) { editorPreview->camera=viewport->camera; editorPreview->setSnapshot(snapshot,engine->geometryGeneration); }
+    // T2: the preview labels a provisional frame as the main view does.
+    if(editorPreview) { editorPreview->liveFrame=engine->geometryProvisional;
+        editorPreview->camera=viewport->camera; editorPreview->setSnapshot(snapshot,engine->geometryGeneration); }
     // T4 (FIX-091): the picture belongs to the state it was captured against.
     shownPicture=engine->publishedPicture();
     reviewPicture();

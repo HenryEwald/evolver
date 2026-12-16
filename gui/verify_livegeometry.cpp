@@ -121,6 +121,11 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
 
     // Stop mid-stream: the cancelled boundary publishes no final frame, the
     // last live frame stays labelled, and the next command clears it.
+    // T2: the Editor preview (built, not shown) receives every picture the
+    // main view draws. Built after the measured run: with it built, live
+    // frames stall the GUI for 180-195 ms (FIX-113, measured under T3).
+    shell.buildEditorWorkspace();
+    check(shell.editorPreview!=nullptr,"the Editor preview exists for the live-frame label checks");
     const auto liveStop=engine.provisionalSnapshots;
     // D-259: outside a lesson the shell's run pill shows a long command. Verify
     // routes turn feedback overlays off, so this part turns them on.
@@ -149,8 +154,11 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(runPill&&wait([&]{ return !runPill->isVisible(); },3000),"the run pill hides when the run ends");
     Feedback::setOverlaysEnabled(false);
     check(engine.geometryProvisional&&shell.viewport->liveFrame,"stopped run keeps its last live frame labelled");
+    // T2: the Editor preview draws the same picture, so it carries the same label.
+    check(shell.editorPreview&&shell.editorPreview->liveFrame,"the Editor preview labels the stopped run's live frame too");
     type("g 1");
     check(settle()&&!engine.geometryProvisional&&!shell.viewport->liveFrame,"next completed command restores a final frame");
+    check(shell.editorPreview&&!shell.editorPreview->liveFrame,"the Editor preview drops the live label with the final frame");
 
     QProcess cli;cli.setWorkingDirectory(QDir::currentPath());
     auto environment=QProcessEnvironment::systemEnvironment();environment.insert("EVOLVERPATH",engine.searchPath());cli.setProcessEnvironment(environment);

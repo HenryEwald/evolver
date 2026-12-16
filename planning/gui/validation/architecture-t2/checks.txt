@@ -19,3 +19,22 @@ Evidence
 - evolver-gui-unit full: 419 suites, 14254 passed, 0 failed.
 - regressions.ps1 -Routes bridge,geometry,live-geometry,viewport,camera-commands,worker-crash -Retry 0:
   6 PASS (50, 29, 32, 61, 180, 17), run 20261216-110507-ccf8147b, evidence build-arch\t2-step1 (not committed).
+
+Step 2: provisional, accepted and authoritative geometry (verified; one fix)
+- Engine::publishedPicture gives a provisional frame no fingerprint, so after its boundary the picture
+  is historical and picks are refused (Shell::selectFromPick, context menus, Editor preview picks;
+  engineFrames "Stop after one provisional frame"). Picks on a current picture only request a selection
+  the engine confirms, so a provisional picture confers no edit authority.
+- Rejected snapshot: Shell::renderGeometry invalidate() clears the main view and the Editor preview
+  together (decode failure, unsupported encoding, no geometry).
+- Replacement: Viewport::setSnapshot on a new generation cancels the section, animation and committed
+  camera (Engine mode); clearSnapshot does the same. Camera navigation sends nothing; dispatchInput
+  syncs view_matrix only in front of a command that reads it. Local (Design) mode cancels the section
+  on entry. v2 and v3 decoders unchanged.
+- Fixed: the Editor preview drew provisional frames without the "Live frame" label. Shell::renderGeometry
+  now sets editorPreview->liveFrame. live-geometry checks it on the stopped run and its clearing.
+- Found: FIX-113 (open, T3): with the Editor workspace built, live frames stall the GUI 180-195 ms.
+
+Evidence
+- regressions.ps1 -Routes live-geometry,geometry,viewport,camera-commands,ide-binding-latency -Retry 0:
+  5 PASS (35, 29, 61, 180, 1), run 20261216-110914-94428f93, build-arch\t2-step2d (not committed).
