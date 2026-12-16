@@ -1045,8 +1045,9 @@ copied here.
 - Expected: Settle the interrupted run once on loss or replacement and retire queued pre-run work (D-272).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: I3
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed 2026-12-15 by the extended `worker-crash` route
+- Fix: `ProgramRunner::engineEnded` settles a sent Run once as "interrupted" and retires a Run queued behind its pre-run checkpoint (checkpoint kept); `pump` also checks the queued Run's engine session. `Shell::attachEngine` and the failed/finished status branch call it, clear a held Stop, and settle vertex inspection and Fluid Results on replacement. The workflow wake ignores a pending workspace load while the engine is dead. Evidence: [I3 checks](validation/architecture-i3/checks.txt)
+- Status: fixed
 
 ### FIX-080: Checkpoint completion can use evidence unrelated to its dump or load
 

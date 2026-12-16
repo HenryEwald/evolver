@@ -1198,6 +1198,13 @@ void Shell::attachEngine(Engine *controller)
         promptPlan.clear();
         promptPlanName.clear();
         finishHistory("interrupted",QString());
+        // FIX-079 (I3): every operation the old engine owned ends here, once,
+        // before the new session can complete or answer it. A held Stop was
+        // for the old command; delivered later it would cancel the new one.
+        stopRequest=false;
+        if(programRunner) programRunner->engineEnded("the engine was replaced");
+        finishVertexInspection("interrupted");
+        finishFluidResults("interrupted");
         // An attached workspace's command or query on the old engine ends
         // here, once, before any state of the new engine is visible.
         if(agentEngineReplaced) agentEngineReplaced();
@@ -1319,7 +1326,11 @@ void Shell::attachEngine(Engine *controller)
         REFRESH_PROBE("engine status");
         if(modelHistory && (!engine->inputContext().isEmpty() || engine->failed || engine->finished))
             modelHistory->resumeUpdates();
-        if(engine->failed || engine->finished) finishHistory("interrupted",QString());
+        if(engine->failed || engine->finished) {
+            finishHistory("interrupted",QString());
+            stopRequest=false;   // FIX-079: nothing is left to stop
+            if(programRunner) programRunner->engineEnded("the engine stopped");
+        }
         refreshEngineChip();
         refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();

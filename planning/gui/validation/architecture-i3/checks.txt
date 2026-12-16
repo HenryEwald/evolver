@@ -1,0 +1,61 @@
+I3 / FIX-079 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base a78bd330
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+
+Change
+- gui/ide/programrunner.{h,cpp}: ProgramRunner::engineEnded(reason). A Run sent to the
+  ended engine becomes outcome "interrupted" once (runPending() then false, so Solve,
+  History idle() and the 100 ms workflow wake are released). A Run waiting for its
+  pre-run checkpoint is never sent; the checkpoint itself is kept. pump() and its
+  queued dispatch now also require the engine session the Run was queued for
+  (pendingRunSession), not only a matching manifest path.
+- gui/shell.cpp attachEngine (old engine present): stopRequest=false, runner
+  engineEnded("the engine was replaced"), finishVertexInspection("interrupted"),
+  finishFluidResults("interrupted"), all before the new engine is attached.
+- gui/shell.cpp engine->status on failed/finished: stopRequest=false and runner
+  engineEnded("the engine stopped"), next to the existing finishHistory("interrupted").
+- gui/workflow.cpp scheduleWorkflowWake: a pending workspace load wakes only while
+  the engine is live (pumpWorkspace returns on a dead engine; the request itself is
+  kept for the deliberate relaunch in files.cpp openWorkspace).
+- gui/verify_bridge.cpp verifyWorkerCrash: long Run then crash, restart, second Run,
+  History ready, checkpoint-first Run cancelled by restart, wake back to baseline.
+
+Step 2 audit: operations touched by attach or failure
+Owner | Old owner identity | Cancellation hook on attach / failure | Permitted continuation
+History rows (historyPending) | record.session + execution | finishHistory("interrupted") on attach and on failed/finished | none; rows settled once
+Program Run (ProgramRunner) | runs.last() record, session check in commandFinished | NEW engineEnded on attach and failed/finished | none; outcome "interrupted"
+Queued checkpoint-first Run | pendingRunCheckpoint + NEW pendingRunSession | NEW engineEnded clears it; pump/queued lambda check session | none; checkpoint kept if valid
+Held Stop (stopRequest) | none (boolean) | NEW cleared on attach and failed/finished | none; was able to cancel the new engine's first command via pumpStop
+Fluid Results report | fluidResultsSession/Generation | finishFluidResults("error") on failure; NEW ("interrupted") on attach | none; file removed, status "Report failed or model changed"
+Vertex inspection | vertexInspectionSession | finishVertexInspection("error") on failure; NEW ("interrupted") on attach | none; report file removed
+Fluid sweep | fluidSweepSession/Generation/Hash | finishFluidSweep on attach and failure | none
+Mesh outcome / stability (Critical) | Critical state | Critical::engineFinished on attach and failure | none
+Prompt plan | promptPlan + name | cleared on attach (old engine present) | none
+Workspace load (pendingWorkspace) | workspace JSON | kept by design; NEW wake only while live | relaunch: pumpWorkspace on new engine (files.cpp)
+Auto-display | displayRequested | reset on attach | new engine requests its own display (session-guarded singleShot)
+Element queries / selection | elementQueue, request id | cleared on attach | none
+Automation drain | automation state | automation.reset() on attach; agentEngineReplaced() ends attached command | configureAutomation on the new session
+Handoff (D-244) | handoff phase | cancelHandoff on attach; observeHandoff on status | none
+Tutorial | tutorial step | commandFinished only from the live engine's callback; detachObservers stops old callbacks | tutorial waits for the next real command
+Editor Apply / script (I2) | pending document record with session | editorWorkspace->sessionChanged / I2 session check | per I2
+Checkpoint write | checkpointEngineId (new UUID on attach) | pumpCheckpoint abandons on mismatch (I4 owns the transaction) | none
+Model History (H-cards) | ModelHistory::reset on attach, prepareRestart guard | reset() | none
+Commands use engineSession (D-272 counter), never engine pointers, for these guards.
+
+Step 3 (worker Stop, src/evaltree.c STOP_REST): no C change in this card. Not re-verified
+as a separate bridge suite here; Stop behaviour is covered by the existing session route.
+
+Validation (final binaries)
+cmake --build build-arch --target evolver-gui evolver-gui-unit; build-arch reconfigured with
+-DEVOLVER_BUILD_MCP=ON so agent-attach finds evolver-mcp (it failed relay start without it).
+evolver-gui-unit: 418 suites, 13929 passed, 0 failed.
+First worker-crash attempt (i3-r1) hung: the Restart action shows a modal question while
+the engine is live. The route now calls shell.relaunchRequested directly for that case.
+regressions.ps1 -Build build-arch -Minimized -Retry 0:
+  i3-r3: session 91/91, workflow 79/79, fluid-results 207/207, fluid-sweep 50/50,
+         model-history 77/77 PASS (GUI before the MCP reconfigure relink, same sources).
+  i3-r4: agent-attach 73/73, worker-crash 17/17 PASS (final GUI).
+worker-crash notes: "Run interrupted: the engine stopped; ...", "Not run: the engine was
+replaced before the program was sent; the checkpoint is kept.", wake interval 500 ms after settle.
+SHA256 bin/evolver-gui.exe 8478a36bb2c6b17d31bee2609a698c70b2029a4527d1fb77d81729585bed5150
+SHA256 bin/evolver-gui-unit.exe 6fcbaa248839d829492283ac6c30aec742b858f0fc529eede290bc511bc2aca2
+bin/evolver-engine.exe 2ed5c5bb... unchanged. bin/evolver-mcp.exe replaced from build-arch (cmp OK).

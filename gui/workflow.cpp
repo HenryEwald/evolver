@@ -1468,7 +1468,9 @@ void Shell::scheduleWorkflowWake()
     const bool live=engine && !engine->failed && !engine->finished;
     qint64 delay=-1;
     const auto soon=[&](qint64 ms) { if(delay<0 || ms<delay) delay=ms; };
-    if(stopRequest || !promptPlan.isEmpty() || !pendingWorkspace.isEmpty() ||
+    // FIX-079: pumpWorkspace waits for a live engine (a relaunch keeps the
+    // request), so a dead one has nothing to wake for.
+    if(stopRequest || !promptPlan.isEmpty() || (live && !pendingWorkspace.isEmpty()) ||
        checkpointPending || restorePending || (programRunner && programRunner->running()) ||
        (live && !engine->haveState) || (engine && !recoveryScanned)) soon(100);
     const auto due=autosaveDelay();

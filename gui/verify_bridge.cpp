@@ -1,6 +1,9 @@
 #include "engine.h"
 #include "shell.h"
 #include "viewport.h"
+#include "modelhistory.h"
+#include "ide/programrunner.h"
+#include <QTimer>
 #include <QApplication>
 #include <QLineEdit>
 #include <QLabel>
@@ -544,6 +547,20 @@ int verifyWorkerCrash(Shell &shell,Engine &engine,const QString &directory)
         return condition();
     };
     check(wait([&] { return engine.ready; }),"real worker starts");
+    // FIX-079 (I3): a whole-program Run is executing when the worker dies.
+    // ModelHistory::idle() is private; the route checks what it exposes.
+    auto historySettled=[&] { return shell.modelHistory && !shell.modelHistory->locked() &&
+        !shell.modelHistory->settling() && shell.engine->ready && !shell.engine->busy(); };
+    auto runText=[&](const QByteArray &text,QString *why) {
+        Authoring::ProgramEditor editor;
+        return editor.openText(text,why) && shell.programRunner->run(editor.program(),why);
+    };
+    QString why;
+    const bool longRun=runText("while 1 do { g 1 };\n",&why);
+    if(!longRun) log<<"NOTE long run: "<<why<<'\n';
+    check(longRun && wait([&] { return shell.programRunner->runPending() && engine.busy(); }),
+          "a long program Run executes in the worker");
+    const int runsBefore=int(shell.programRunner->runs.size());
 #ifdef Q_OS_WIN
     HANDLE child=OpenProcess(PROCESS_TERMINATE,FALSE,static_cast<DWORD>(engine.childProcessId()));
     const bool killed=child && TerminateProcess(child,77);
@@ -554,6 +571,11 @@ int verifyWorkerCrash(Shell &shell,Engine &engine,const QString &directory)
 #endif
     check(wait([&] { return engine.failed && engine.finished; }) && shell.isVisible(),
           "crash marks old session failed and leaves GUI visible");
+    check(!shell.programRunner->running() && !shell.programRunner->runs.isEmpty() &&
+          shell.programRunner->runs.last().outcome=="interrupted" &&
+          shell.programRunner->status.contains("interrupted"),
+          "the crash settles the Run once as interrupted");
+    log<<"NOTE runner status: "<<shell.programRunner->status<<'\n';
     auto restart=shell.findChild<QAction *>("restartEngineAction");
     check(restart!=nullptr,"fresh-session restart action present");
     if(restart) restart->trigger();
@@ -562,6 +584,43 @@ int verifyWorkerCrash(Shell &shell,Engine &engine,const QString &directory)
     shell.input->setText("print 98760"); QTest::keyClick(shell.input,Qt::Key_Return);
     check(wait([&] { return shell.engine->ready && shell.engine->stdoutBytes.contains("98760"); }),
           "valid command works in new session");
+    check(shell.programRunner->runs.size()==runsBefore &&
+          shell.programRunner->runs.last().outcome=="interrupted",
+          "the new session does not complete the old Run");
+    // The new session can run a program, and History becomes ready.
+    why.clear();
+    const bool next=wait([&] { return historySettled(); }) &&
+                    runText("print 98761;\n",&why) &&
+                    wait([&] { return !shell.programRunner->running(); });
+    log<<"NOTE second run: ok="<<next<<" why="<<why<<" outcome="<<(shell.programRunner->runs.isEmpty()?QString():shell.programRunner->runs.last().outcome)<<" status="<<shell.programRunner->status<<'\n';
+    check(next && shell.programRunner->runs.last().outcome=="ok" &&
+          wait([&] { return shell.engine->stdoutBytes.contains("98761"); }),"the new session runs a program to completion");
+    check(wait([&] { return historySettled(); }),"History becomes ready in the new session");
+    // A Run queued behind its pre-run checkpoint is not sent to a replacement engine.
+    const int runsQueued=int(shell.programRunner->runs.size());
+    shell.programRunner->checkpointFirst=true;
+    why.clear();
+    const bool queued=runText("print 98762;\n",&why) && shell.programRunner->running() &&
+                      !shell.programRunner->runPending();
+    if(!queued) log<<"NOTE queued run: "<<why<<'\n';
+    check(queued,"a checkpoint-first Run waits for its checkpoint");
+    auto *queuedEngine=shell.engine;
+    // The Restart action asks first while the engine is live; its relaunch is the same call.
+    if(shell.relaunchRequested) shell.relaunchRequested(shell.engine->options,shell.loadedModelPath);
+    check(wait([&] { return shell.engine!=queuedEngine && shell.engine->ready; }),
+          "restart while the Run waits for its checkpoint");
+    check(!shell.programRunner->running() && shell.programRunner->status.startsWith("Not run"),
+          "the queued Run is cancelled by the restart");
+    log<<"NOTE runner status: "<<shell.programRunner->status<<'\n';
+    QTest::qWait(2000);
+    check(shell.programRunner->runs.size()==runsQueued && !shell.engine->stdoutBytes.contains("98762"),
+          "no queued Run reaches the new session");
+    shell.programRunner->checkpointFirst=false;
+    // Idle wakeups return to baseline: nothing holds the 100 ms workflow wake.
+    check(wait([&] { return historySettled() &&
+                            (!shell.workflowWake->isActive() || shell.workflowWake->interval()>100); }),
+          "workflow wakeups return to baseline");
+    log<<"NOTE wake active="<<shell.workflowWake->isActive()<<" interval="<<shell.workflowWake->interval()<<'\n';
     shell.screen()->grabWindow(shell.winId()).save(directory+"/window.png");
     shell.close(); check(wait([&] { return shell.engine->finished; }),"new worker closes cleanly");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; return passed?0:1;

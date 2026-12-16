@@ -26,6 +26,11 @@ public:
     void commandFinished(const QString &outcome,const QString &boundary);
     void engineDiagnostic(const Engine::Diagnostic &diagnostic);
     void pump();
+    // FIX-079 (I3): the engine that held the Run failed, finished or was
+    // replaced. A Run sent to it ends here as "interrupted", once; a Run
+    // still waiting for its pre-run checkpoint is never sent. A completed
+    // checkpoint is kept.
+    void engineEnded(const QString &reason);
     bool stop(QString *why=nullptr);
     bool running() const { return runPending() || awaitingCheckpoint; }
 
@@ -50,6 +55,7 @@ private:
     Shell *shell=nullptr;
     bool awaitingCheckpoint=false, checkpointRunQueued=false;
     QString pendingRunCheckpoint;
+    quint64 pendingRunSession=0;                 // FIX-079: the session the queued Run belongs to
     qsizetype runStdoutStart=-1;
     quint64 runExecution=0;
     std::unique_ptr<QTemporaryDir> runDirectory;

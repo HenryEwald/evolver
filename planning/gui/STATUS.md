@@ -19,8 +19,10 @@ Settings overhaul merged 2026-12-14.
   I1 step 3 implemented on 14 December. Seven routes pass, tutorial still
   fails on FIX-039. Keep the tutorial exit check open.
   I2 (FIX-078) implemented in the working tree on 14 December. See
-  [I2 checks](validation/architecture-i2/checks.txt). Continue with I3
-  (FIX-079), interrupted programs and deferred continuations.
+  [I2 checks](validation/architecture-i2/checks.txt). H1-I2 checkpointed as 5c2e40e9.
+  On branch architecture-review (worktree evolver-arch): FIX-102 committed
+  a78bd330; I3 (FIX-079) fixed 15 December, see
+  [I3 checks](validation/architecture-i3/checks.txt). Continue with I4 (FIX-080).
   R1 and R2 (D-273) finished earlier, see
   [R checks](validation/architecture-r/checks.txt).
 - **Release follow-up** — After R0 and S5 isolation, run the 175-route matrix on the R candidate, then FIX-070

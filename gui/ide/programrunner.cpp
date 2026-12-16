@@ -107,6 +107,7 @@ bool ProgramRunner::run(const ProgramDocument &program,QString *why,CheckModel c
         }
         awaitingCheckpoint=true;
         pendingRunCheckpoint=shell->pendingCheckpoint.value("manifest_path").toString();
+        pendingRunSession=shell->engineSession;
         status="Writing a checkpoint of the live surface; the program runs when it is validated.";
         return true;
     }
@@ -201,7 +202,7 @@ bool ProgramRunner::stop(QString *why)
     if(!shell || !shell->engine) { if(why) *why="there is no simulation"; return false; }
     if(awaitingCheckpoint) {
         // The program has not been sent yet: it simply is not sent.
-        awaitingCheckpoint=false; pendingRunCheckpoint.clear();
+        awaitingCheckpoint=false; pendingRunCheckpoint.clear(); pendingRunSession=0;
         status="Run cancelled before it started; the checkpoint being written is kept.";
         return true;
     }
@@ -209,6 +210,20 @@ bool ProgramRunner::stop(QString *why)
     shell->requestStop();
     status="Stop requested: the engine ends the program at its next iteration boundary.";
     return true;
+}
+
+void ProgramRunner::engineEnded(const QString &reason)
+{
+    if(awaitingCheckpoint) {
+        // The queued dispatch in pump() sees the cleared state and sends nothing.
+        awaitingCheckpoint=false; pendingRunCheckpoint.clear(); pendingRunSession=0;
+        status="Not run: "+reason+" before the program was sent; the checkpoint is kept.";
+        return;
+    }
+    if(!runPending()) return;
+    runs.last().outcome="interrupted";
+    runStdoutStart=-1;
+    status="Run interrupted: "+reason+"; the rest of the program did not run.";
 }
 
 void ProgramRunner::commandFinished(const QString &outcome,const QString &boundary)
@@ -300,6 +315,13 @@ void ProgramRunner::pump()
 {
     if(!awaitingCheckpoint || checkpointRunQueued || !shell || shell->checkpointPending) return;
     const auto manifest=pendingRunCheckpoint;
+    const quint64 session=pendingRunSession;
+    if(!shell->currentEngineSession(session)) {
+        // FIX-079: a matching manifest alone does not make the engine the one
+        // the Run was queued for.
+        engineEnded("the engine was replaced");
+        return;
+    }
     if(!Shell::readCheckpoint(manifest).valid) {
         awaitingCheckpoint=false;
         pendingRunCheckpoint.clear();
@@ -310,10 +332,11 @@ void ProgramRunner::pump()
     // noticed the checkpoint. D-162: keep the waiting state across the
     // queued dispatch, and let Stop cancel it.
     checkpointRunQueued=true;
-    QTimer::singleShot(0,shell,[this,manifest] {
+    QTimer::singleShot(0,shell,[this,manifest,session] {
         checkpointRunQueued=false;
-        if(!awaitingCheckpoint||pendingRunCheckpoint!=manifest)return;
-        awaitingCheckpoint=false;
+        if(!awaitingCheckpoint||pendingRunCheckpoint!=manifest||pendingRunSession!=session)return;
+        if(!shell->currentEngineSession(session)) { engineEnded("the engine was replaced"); return; }
+        awaitingCheckpoint=false; pendingRunSession=0;
         QString why;
         if(!dispatchRun(&why)) { pendingRunCheckpoint.clear(); status="Not run: "+why; }
     });
