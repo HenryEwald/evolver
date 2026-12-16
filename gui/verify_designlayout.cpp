@@ -8,6 +8,7 @@
 #include "viewporthud.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/originplanes.h"
+#include "fluid/startcard.h"
 #include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -182,16 +183,21 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         auto pages = shell.ribbon->findChild<QWidget *>("designRibbonPages");
         QVector<int> expandedWidths;
         QVector<int> collapsedWidths;
+        QVector<int> first;
         QStringList names;
         for (auto group : shell.ribbon->findChildren<QWidget *>()) {
             if (!group->objectName().startsWith("ribbonGroup_DESIGN_"))
                 continue;
+            // D-259: the CAD groups INSERT and SHAPE fold first (RibbonBar::relayout).
+            const QString groupName = group->objectName().mid(QString("ribbonGroup_DESIGN_").size());
+            if (groupName == "INSERT" || groupName == "SHAPE")
+                first.append(int(expandedWidths.size()));
             expandedWidths.append(group->sizeHint().width());
             const auto collapsed = group->parentWidget()->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly);
             collapsedWidths.append(collapsed.isEmpty() ? 0 : collapsed.first()->sizeHint().width());
             names.append(group->objectName().mid(QString("ribbonGroup_DESIGN_").size()));
         }
-        const auto collapsed = Ribbon::collapse(expandedWidths, collapsedWidths, pages->width());
+        const auto collapsed = Ribbon::collapse(expandedWidths, collapsedWidths, pages->width(), first);
         QStringList expected;
         for (int i = 0; i < collapsed.size(); ++i)
             if (collapsed[i])
@@ -321,8 +327,23 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
             auto card = shell.viewportCentre->findChild<QWidget *>("designStartCard");
             wait([&] { return !shell.browser->collapsed(); }, 2000);
             log << "NOTE after hiding the Console: centre " << shell.viewportCentre->width() << 'x' << shell.viewportCentre->height()
-                << ", Browser collapsed " << shell.browser->collapsed() << ", start card " << (card && card->isVisible()) << '\n';
-            check(!console->isVisible() && !shell.browser->collapsed() && card && card->isVisible() && card->height() >= card->minimumSizeHint().height(),
+                << ", Browser collapsed " << shell.browser->collapsed() << ", start card " << (card && card->isVisible());
+            auto rectOf = [](QWidget *w) { return w && w->isVisible() ? QString("%1,%2 %3x%4").arg(w->x()).arg(w->y()).arg(w->width()).arg(w->height()) : QString("hidden"); };
+            if (auto start = dynamic_cast<StartCard *>(card))
+                log << ", card dismissed " << start->dismissed() << " form " << start->formSizeHint(false).width() << 'x'
+                    << start->formSizeHint(false).height() << " min " << start->formMinimumHeight(false) << " compact min "
+                    << start->formMinimumHeight(true) << ", history " << rectOf(shell.viewportCentre->findChild<QWidget *>("designHistory"))
+                    << ", hud " << rectOf(shell.viewportCentre->findChild<QWidget *>("viewportHud"))
+                    << ", browser " << rectOf(shell.browser)
+                    << ", content " << shell.designFacts().hasContent << " references " << shell.design.references.size()
+                    << " sketching " << !shell.sketchEditing.isEmpty() << " chooser " << rectOf(shell.viewportCentre->findChild<QWidget *>("sketchPlaneChooser"))
+                    << " dialog " << (shell.commandDialog && shell.commandDialog->isVisible());
+            log << '\n';
+            // QA-009: the card belongs to an empty design only; earlier steps of
+            // this route may already have given the design content.
+            const bool empty = !shell.designFacts().hasContent;
+            check(!console->isVisible() && !shell.browser->collapsed() && card
+                      && (empty ? card->isVisible() && card->height() >= card->minimumSizeHint().height() : !card->isVisible()),
                   "with room again the Browser unfolds and the start card shows");
         }
     }
@@ -538,6 +559,14 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(150);
     check(!shell.design.features.isEmpty() && !shell.viewport->designScene().triangles.isEmpty(), "nonempty Design has feature geometry");
     browserEvidence("nonempty");
+    // The tree may open with its branches folded; start from all branches
+    // expanded so the clicks below fold, then unfold, every component
+    // (QTreeView::expandAll emits no itemExpanded, so the Browser would not
+    // relayout; expand each top-level branch as a click does.)
+    for (int i = 0; i < tree->topLevelItemCount(); ++i)
+        if (tree->topLevelItem(i)->childCount())
+            tree->topLevelItem(i)->setExpanded(true);
+    QTest::qWait(150);
     const int fullPanelHeight = shell.browser->panelRect().height();
     auto toggleBranches = [&] {
         for (int i = tree->topLevelItemCount() - 1; i >= 0; --i) {
@@ -550,6 +579,8 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         }
     };
     toggleBranches();
+    log << "NOTE Browser panel height full " << fullPanelHeight << " collapsed " << shell.browser->panelRect().height()
+        << " top-level " << tree->topLevelItemCount() << " expanded " << [&] { int n = 0; for (int i = 0; i < tree->topLevelItemCount(); ++i) n += tree->topLevelItem(i)->isExpanded(); return n; }() << '\n';
     check(shell.browser->panelRect().height() < fullPanelHeight, "collapsed tree components shrink Browser bounds");
     toggleBranches();
     check(shell.browser->panelRect().height() >= fullPanelHeight, "expanded tree components restore Browser bounds");

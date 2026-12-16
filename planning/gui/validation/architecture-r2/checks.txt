@@ -62,3 +62,24 @@ R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, eng
   1272x124 (baseline provenance not checked, not replaced); three list-row buttons whose label starts
   with "I" measure gap 9-10 px in the light scheme only (the thin first glyph falls under the ink
   threshold; dark measures 7 px). Toolbar padding not yet checked at QT_SCALE_FACTOR 1.5.
+- Session 22 (16 December), motion and design-layout. The r2-vis batch had used -Minimized
+  (manifest "window minimized"); SelectionIndicator::travelTo refuses to animate on a minimized window,
+  so the pill, crossfade, drawer line, underline and value flash all failed for that reason alone.
+  Off-desktop rerun (build-arch/r2-vis2): motion 45/47, only the rail edge failing because the rail is
+  optional and hidden by default (FIX-039). verify_motion.cpp now shows the rail for those checks and
+  restores it: motion 47/47 (build-arch/r2-vis5).
+- design-layout 163/170 diagnosis (all route expectations, same on base):
+  ribbon collapse 1366/1600 - the route computed Ribbon::collapse without D-259's fold-first order
+  (INSERT, SHAPE), which RibbonBar::relayout passes; the route now passes the same indices.
+  "Browser unfolds and the start card shows" - new log: the Browser unfolds, but the design already
+  has content (cube.fe was converted earlier in the route), so QA-009 hides the card correctly. The
+  check now requires the card only for an empty design and requires it hidden otherwise.
+  Tree bounds - the Browser tree opens with its branches folded, so the first toggle expanded
+  (302 -> 510). The route now expands each top-level branch with setExpanded (expandAll emits no
+  itemExpanded, so the Browser would not relayout) before measuring: full 542, folded 140.
+  The QT_SCALE_FACTOR 1.5 and 2 children failed on the same three checks. design-layout 170/170
+  (build-arch/r2-vis6).
+- FIX-039 remainder: tutorial 60/61 (catalog target evolve.panelRail hidden by default). The route
+  now turns on Window > Panel rail for that target and restores it; no lesson targets the rail.
+  tutorial 61/61, ide-editor 104/104, tutorial-coach 148/148, workspace-visual 231/231,
+  workspace-navigation 181/181 (build-arch/r2-f39, r2-f39b). FIX-039 fixed.

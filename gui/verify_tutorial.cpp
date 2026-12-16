@@ -118,6 +118,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
 
     // 2. Catalog.
     QStringList unresolved;
+    QPointer<QAction> railShown;
     // The Editor's document controls exist once a document is open.
     WorkspaceEvidence::quietSwitch(shell, 1);
     check(shell.editorWorkspace && shell.editorWorkspace->openFile(QDir::current().absoluteFilePath("fe/cube.fe")),
@@ -134,6 +135,13 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
         if (r.isNull()) {
             // A dock or toolbar may be closed in the default layout; the
             // player's own Show target is the learner's way back to it.
+            // FIX-039: the Evolve panel rail is optional and off by default;
+            // Window > Panel rail is the way back to it.
+            if (t.objectName == "evolvePanelRail")
+                if (auto *rail = shell.findChild<QAction *>("panelRailAction"); rail && !rail->isChecked()) {
+                    rail->trigger();
+                    railShown = rail;
+                }
             for (auto *c : shell.findChildren<QWidget *>(t.objectName))
                 for (QWidget *p = c; p; p = p->parentWidget())
                     if (auto *d = qobject_cast<QDockWidget *>(p)) { d->show(); d->raise(); }
@@ -146,6 +154,7 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
         log << "catalog " << t.id << " (" << (t.workspace.isEmpty() ? "any" : t.workspace) << ", " << t.objectName << "): "
             << (r.isNull() ? QString("unresolved") : QString("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())) << '\n';
     }
+    if (railShown) railShown->trigger();
     check(unresolved.isEmpty(), "every catalog target resolves to a visible control in its workspace" +
               (unresolved.isEmpty() ? QString() : ": missing " + unresolved.join(", ")));
     // The sweep opened the Study panel for its Detach row; close it again so it

@@ -541,7 +541,9 @@ copied here.
 - Expected: Routes enable the rail where they test it (`WorkspaceChrome::setRailEnabled(true)`, as verify_motion's film section already does) and find the status labels through the shell. The tutorial catalog target `evolve.panelRail` points at a control that is hidden by default; retarget it to the panel title switch (`panelSwitch_<dock>`) or show the rail during that step.
 - Workaround: Enable Window > Panel rail before following the tutorial step.
 - Session: control-sweep continuation 2026-12-11
-- Status: open
+- Cause: confirmed. The remaining failures were route expectations: motion checked the rail edge with the rail hidden (and an earlier R2 batch ran it with -Minimized, where SelectionIndicator never travels), and tutorial required the hidden rail without the documented way back. ide-editor and tutorial-coach had already been updated.
+- Fix: verify_motion.cpp shows the rail for the rail-edge checks and restores it; verify_tutorial.cpp turns on Window > Panel rail when the catalog target evolve.panelRail is missing and restores it. No lesson targets the rail. Off-desktop run (architecture review session 22): motion 47/47, tutorial 61/61, ide-editor 104/104, tutorial-coach 148/148, workspace-visual 231/231, workspace-navigation 181/181.
+- Status: fixed
 
 ### FIX-040: Test mode: Editor Save and Format rewrote fe/cube.fe outside the test profile
 
