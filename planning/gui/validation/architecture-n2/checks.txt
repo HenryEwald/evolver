@@ -224,3 +224,5 @@ CLI bin/evolver.exe -p1, identical commands on both files (print energy, g 20):
 Decision: the Release hash stays the golden value and no rounding rule changes; the -O0
 difference is a build-mode round-off, not a template revision. A Debug unit run reports this
 one check as expected-different (recorded here; the check itself is unchanged).
+fluid-templates rerun (build-arch/n2c-tpl2, GUI built at 227e7da0 plus N2c slice 3 sources except
+bodymoments.cpp, engine bin/evolver-engine.exe): PASS 332/332, 1418 s, exit 0.
