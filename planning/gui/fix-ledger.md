@@ -1251,8 +1251,8 @@ copied here.
 - Expected: Resolve the isolated store before constructing preferences and check the native store remains unchanged (D-263, D-273).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: S5
-- Triage: unconfirmed
-- Status: open
+- Triage: checked; the source was already isolated by D-275: in test mode main.cpp makes INI the default format and points it into the test profile before the Editor builds mathStore(), which uses QSettings::defaultFormat().
+- Status: fixed. Routes test-mode 21/21, automation 41/41, critical-fill 39/39, regime-map 53/53 and ide-math 62/62 pass on build-arch (2026-12-16, S5, [checks](validation/architecture-s5/checks.txt)). A disposable-account registry check is left for the user.
 
 ### FIX-095: Recursive project searches can silently omit rename targets
 

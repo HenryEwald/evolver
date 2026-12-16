@@ -1,0 +1,26 @@
+S5 · Test mode never writes ordinary native preferences (FIX-094)
+
+2026-12-16, session 16, build-arch at 84dc7d60 (GUI source for S5 unchanged since D-275).
+
+Source check
+- gui/ide/editorworkspace.cpp mathStore(): an explicit mathStoreFile opens that INI file;
+  otherwise QSettings(QSettings::defaultFormat(), UserScope, "SurfaceEvolver", "evolver-gui").
+  In test mode gui/main.cpp sets defaultFormat to IniFormat and points the UserScope and
+  SystemScope INI paths into <profile>/preferences before any window exists, so the math store
+  resolves inside the test profile and never reaches the native (registry) store.
+- No default-constructed or NativeFormat QSettings remains in criticalfillpanel or regimepanel
+  (grep). main.cpp reads the native store only in --verify-test-mode, to compare before and after.
+
+Routes (regressions.ps1 -Build build-arch, -Out build-arch/s5, not committed)
+- test-mode PASS 21/21 (native store unchanged before and after)
+- automation PASS 41/41
+- critical-fill PASS 39/39 (613 s)
+- regime-map PASS 53/53 (1429 s)
+- ide-math PASS 62/62 with off-desktop placement (-qwindowgeometry +-4000+-4000).
+  With -Minimized it fails 59/62 on three pixel checks (Preview spans, the unsupported x[1]
+  span, the caret line raw text). The baseline build ../evolver/build-h1 fails the same three
+  checks minimized, so this is a capture artifact of minimized windows, not a regression.
+  Run ide-math without -Minimized.
+
+Not covered: a disposable Windows account check that the HKCU SurfaceEvolver key stays untouched
+after a full test-mode session (left for the user).
