@@ -63,3 +63,9 @@ Owners and words. Job = MCP job state; status = run folder status.json; UI = see
   build-arch/u3-s2/probe-before.txt and probe-after.txt (not committed).
 - FIX-121 found on the way: with --engines 2 and an open parent session, every point fails as
   "File operation requires confirmation" (kind over_budget, engine budget). Open.
+
+U3 step 3 (session 32, FIX-122): CAD re-import review bound to its document and design state
+- pre-fix build (HEAD cadshell.cpp, new route check): cad-reimport FAIL 31/31, exit 0xC0000005 at stale Apply
+- with fix: cad-reimport PASS 45/45, cad-import 88/88, cad-convert 51/51, cad-body 38/38
+- evolver-gui-unit: 422 suites, 14399 passed, 0 failed (refCacheImportJob included)
+- import dialog not guarded: commits to the current document at OK; design path changes on Save As

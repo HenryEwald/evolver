@@ -1612,3 +1612,16 @@ copied here.
 - Session: architecture review relay session 31, U3 step 1
 - Triage: reproduced every run with two engines; the wording comes from the shared file-failure mapping in `mcp/tools_study.cpp`.
 - Status: open
+
+### FIX-122: Applying a CAD re-import review after the design changed applies stale rows or crashes
+
+- Date: 2026-12-16
+- Build: build-arch at f460dff4
+- Kind: broken
+- Tried: `--verify-cad-reimport`: open the re-import review, edit the linked radius by hand while the review is open, then click Apply.
+- Observed: without the fix the GUI exits with 0xC0000005 at the Apply click (route `cad-reimport` 31/31, no terminal line). The review's rows and fresh data were built against the design as it was when the review opened, and Apply used them against the edited design.
+- Expected: a review applies only to the document and design state it showed. A changed design or another open document leaves the design untouched.
+- Session: architecture review relay session 32, U3 step 3
+- Triage: reproduced every run on the pre-fix build.
+- Fix: `openReimportReview` (cad/cadshell.cpp) records the open document and the reviewed design. Apply refuses when the document changed, the reference was removed, or the design differs from the reviewed one; in the last case it rebuilds the review against the current design (a hand-edited value is then unchecked and marked kept) and says nothing was applied. A finished re-import that arrives after another document opened, or after the reference was relinked to another file, is not shown. The import dialog is left as is: it commits to the current document at OK, and its only document identity (the design path) changes on Save As.
+- Status: fixed (cad-reimport 45/45 with the fix, cad-import 88, cad-convert 51, cad-body 38 PASS)

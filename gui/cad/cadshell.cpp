@@ -12,6 +12,7 @@
 #include "../viewport.h"
 #include "../atomicwrite.h"
 #include "../fluid/vecmath.h"
+#include <functional>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -728,14 +729,24 @@ QDialog *openReimportReview(Shell &shell, const Fluid::Id &id)
         apply->setText(accepted ? QString("Apply %1 change%2").arg(accepted).arg(accepted == 1 ? "" : "s") : QString("Update the link"));
         apply->setEnabled(true);
     };
-    QObject::connect(job, &ImportJob::finished, dialog, [&shell, id, dialog, status, table, notes, review, fresh, refresh](const RefData &data) {
+    // U3 step 3: the review belongs to one document and one design state. Apply refuses a
+    // review made against an earlier state and shows it again against the current one.
+    const QString document = shell.designPath;
+    auto reviewed = std::make_shared<Fluid::FluidDesign>();
+    auto show = std::make_shared<std::function<void(const RefData &)>>();
+    *show = [&shell, id, path, status, table, notes, review, fresh, refresh, reviewed](const RefData &data) {
         const auto *r = shell.design.reference(id);
         const RefData *before = r ? referenceData(shell, *r) : nullptr;
         if (!r || !before) {
             status->setText("The reference was removed.");
             return;
         }
+        if (sourceFile(shell, *r) != path) {
+            status->setText("The reference now points to another file; close and review again.");
+            return;
+        }
         *fresh = data;
+        *reviewed = shell.design;
         *review = reviewReimport(shell.design, *r, *before, data);
         status->setText(QString("%1 linked feature%2, %3 value%4 differ%5.")
                             .arg(review->linked).arg(review->linked == 1 ? "" : "s")
@@ -763,12 +774,27 @@ QDialog *openReimportReview(Shell &shell, const Fluid::Id &id)
         }
         notes->setText((review->notes + QStringList{"A value edited by hand since import is unchecked and marked kept."}).join(QChar('\n')));
         refresh();
+    };
+    QObject::connect(job, &ImportJob::finished, dialog, [&shell, document, status, show](const RefData &data) {
+        if (shell.designPath != document) {
+            status->setText("Another document is open; this re-import no longer applies.");
+            return;
+        }
+        (*show)(data);
     });
     QObject::connect(job, &ImportJob::failed, dialog, [status](const QString &why) { status->setText("Re-import failed: " + why); });
-    QObject::connect(apply, &QPushButton::clicked, dialog, [&shell, id, dialog, table, review, fresh] {
+    QObject::connect(apply, &QPushButton::clicked, dialog, [&shell, id, dialog, status, table, review, fresh, reviewed, document, show] {
         const auto *r = shell.design.reference(id);
-        if (!r)
+        if (!r || shell.designPath != document) {
+            status->setText("Another document is open or the reference was removed; nothing was applied.");
             return;
+        }
+        if (!shell.design.sameDocument(*reviewed)) {
+            const RefData data = *fresh;
+            (*show)(data);
+            status->setText("The design changed since this review; nothing was applied. Check the values again. " + status->text());
+            return;
+        }
         QVector<bool> accept;
         for (int i = 0; i < table->rowCount(); ++i) {
             auto box = qobject_cast<QCheckBox *>(table->cellWidget(i, 0));
