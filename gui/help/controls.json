@@ -3567,6 +3567,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Consistency check. Sends `check`.",
+      "command": "check",
       "effects": [
         "history"
       ],
@@ -3592,6 +3593,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian step. Sends `hessian`.",
+      "command": "hessian",
       "effects": [
         "mesh",
         "history"
@@ -3830,6 +3832,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Use METIS Hessian ordering. Sends `metis_factor`.",
+      "command": "metis_factor",
       "effects": [
         "history"
       ],
@@ -5447,6 +5450,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as boundary_curvature. Sends `boundary_curvature on` or `boundary_curvature off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "boundary_curvature {state}",
       "effects": [
         "history"
       ],
@@ -5472,6 +5476,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as conf_edge. Sends `conf_edge on` or `conf_edge off`.",
+      "command": "conf_edge {state}",
       "effects": [
         "history"
       ],
@@ -5497,6 +5502,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as div_normal_curvature. Sends `div_normal_curvature on` or `div_normal_curvature off`.",
+      "command": "div_normal_curvature {state}",
       "effects": [
         "history"
       ],
@@ -5522,6 +5528,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as effective_area. Sends `effective_area on` or `effective_area off`.",
+      "command": "effective_area {state}",
       "effects": [
         "history"
       ],
@@ -5547,6 +5554,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as kusner. Sends `kusner on` or `kusner off`.",
+      "command": "kusner {state}",
       "effects": [
         "history"
       ],
@@ -5572,6 +5580,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as mean_curvature_integral. Sends `mean_curvature_integral on` or `mean_curvature_integral off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "mean_curvature_integral {state}",
       "effects": [
         "history"
       ],
@@ -5597,6 +5606,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as normal_curvature. Sends `normal_curvature on` or `normal_curvature off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "normal_curvature {state}",
       "effects": [
         "history"
       ],
@@ -5622,6 +5632,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as sqgauss. Sends `sqgauss on` or `sqgauss off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "sqgauss {state}",
       "effects": [
         "history"
       ],
@@ -5647,6 +5658,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print evaluation profiling. Sends `print profiling`.",
+      "command": "print profiling",
       "effects": [
         "history"
       ],
@@ -5672,6 +5684,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Profiling times (T). Sends `'T'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'T'",
       "effects": [
         "history"
       ],
@@ -5697,6 +5710,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Reset profiling. Sends `reset_profiling`.",
+      "command": "reset_profiling",
       "effects": [
         "history"
       ],
@@ -5722,6 +5736,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as List memory blocks. Sends `dump_memlist`.",
+      "command": "dump_memlist",
       "effects": [
         "history"
       ],
@@ -5747,6 +5762,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print internal counters. Sends `flush_counts`.",
+      "command": "flush_counts",
       "effects": [
         "history"
       ],
@@ -5772,6 +5788,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Free deleted elements. Sends `free_discards`.",
+      "command": "free_discards",
       "effects": [
         "mesh",
         "history"
@@ -5798,6 +5815,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Renumber all elements. Sends `renumber_all`.",
+      "command": "renumber_all",
       "effects": [
         "mesh",
         "history"
@@ -5824,6 +5842,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Reorder element storage. Sends `reorder_storage`.",
+      "command": "reorder_storage",
       "effects": [
         "mesh",
         "history"
@@ -5850,6 +5869,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Reset internal counters. Sends `reset_counts`.",
+      "command": "reset_counts",
       "effects": [
         "history"
       ],
@@ -5925,6 +5945,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Centre the view on the surface. Sends `show_trans \"m\"`.",
+      "command": "show_trans \"m\"",
       "effects": [
         "history"
       ],
@@ -6210,6 +6231,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Close native display (close_show). Sends `close_show`.",
+      "command": "close_show",
       "effects": [
         "history"
       ],
@@ -6235,6 +6257,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Backend colorfile. Sends `colorfile := {path}`. The parts in braces come from the form.",
+      "command": "colorfile := {path}",
       "effects": [
         "history"
       ],
@@ -6266,6 +6289,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Camera zoom, fit or pan. Sends `show_trans {key}`. The parts in braces come from the form. These change the camera, leaving surface geometry intact.",
+      "command": "show_trans {key}",
       "effects": [
         "history"
       ],
@@ -6297,6 +6321,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Open engine graphics prompt. Sends `show`.",
+      "command": "show",
       "effects": [
         "history"
       ],
@@ -6322,6 +6347,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Roll counterclockwise (graphics C). Sends `show_trans \"C\"`. One graphics C step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"C\"",
       "effects": [
         "history"
       ],
@@ -6347,6 +6373,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Roll clockwise (graphics c). Sends `show_trans \"c\"`. One graphics c step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"c\"",
       "effects": [
         "history"
       ],
@@ -6372,6 +6399,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Tip down (graphics d). Sends `show_trans \"d\"`. One graphics d step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"d\"",
       "effects": [
         "history"
       ],
@@ -6397,6 +6425,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Rotate left (graphics l). Sends `show_trans \"l\"`. One graphics l step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"l\"",
       "effects": [
         "history"
       ],
@@ -6422,6 +6451,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Rotate right (graphics r). Sends `show_trans \"r\"`. One graphics r step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"r\"",
       "effects": [
         "history"
       ],
@@ -6447,6 +6477,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Tip up (graphics u). Sends `show_trans \"u\"`. One graphics u step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"u\"",
       "effects": [
         "history"
       ],
@@ -6472,6 +6503,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Set show predicate. Sends `show {element} where {predicate}`. The parts in braces come from the form.",
+      "command": "show {element} where {predicate}",
       "effects": [
         "history"
       ],
@@ -6508,6 +6540,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Restore show defaults. Sends `show {element}`. The parts in braces come from the form.",
+      "command": "show {element}",
       "effects": [
         "history"
       ],
@@ -6540,6 +6573,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Set show_expr predicate. Sends `show_expr {element} where {predicate}`. The parts in braces come from the form.",
+      "command": "show_expr {element} where {predicate}",
       "effects": [
         "history"
       ],
@@ -6576,6 +6610,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Restore show_expr defaults. Sends `show_expr {element}`. The parts in braces come from the form. Otherwise use Open engine graphics prompt.",
+      "command": "show_expr {element}",
       "effects": [
         "history"
       ],
@@ -6608,6 +6643,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Close native display (show_off). Sends `show_off`.",
+      "command": "show_off",
       "effects": [
         "history"
       ],
@@ -6633,6 +6669,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Isolate surface around vertex (zoom / Z). Sends `zoom {vertex} {radius}`. The parts in braces come from the form. Save a snapshot first if you need the complete surface. Sends noninteractive zoom, equivalent to built-in Z with those prompt answers.",
+      "command": "zoom {vertex} {radius}",
       "effects": [
         "mesh",
         "history"
@@ -6671,6 +6708,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Add positioned text. Sends `{name} := display_text({x},{y},{size},{text})`. The parts in braces come from the form. Save the returned ID in the named variable; reload clears these annotations. Height is in window units; 0.04 suits most views. No font or color setting.",
+      "command": "{name} := display_text({x},{y},{size},{text})",
       "effects": [
         "history"
       ],
@@ -6696,6 +6734,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Delete positioned text. Sends `delete_text({id})`. The parts in braces come from the form.",
+      "command": "delete_text({id})",
       "effects": [
         "history"
       ],
@@ -6727,6 +6766,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Set transform color swap. Sends `{ view_transform_swap_colors[{index}] := {value}; show_trans \"\"; }`. The parts in braces come from the form. The command requests a display after writing; swaps take effect when the engine's transform color flag is active.",
+      "command": "{ view_transform_swap_colors[{index}] := {value}; show_trans \"\"; }",
       "effects": [
         "history"
       ],
@@ -6824,6 +6864,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle showing facets on a boundary. Sends `show_trans \"B\"`.",
+      "command": "show_trans \"B\"",
       "effects": [
         "history"
       ],
@@ -6849,6 +6890,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle the outline box. Sends `show_trans \"b\"`.",
+      "command": "show_trans \"b\"",
       "effects": [
         "history"
       ],
@@ -6874,6 +6916,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle showing all edges. Sends `show_trans \"e\"`.",
+      "command": "show_trans \"e\"",
       "effects": [
         "history"
       ],
@@ -6899,6 +6942,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle suppressing wall facets. Sends `show_trans \"w\"`.",
+      "command": "show_trans \"w\"",
       "effects": [
         "history"
       ],
@@ -6924,6 +6968,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle ridge colouring. Sends `show_trans \"v\"`.",
+      "command": "show_trans \"v\"",
       "effects": [
         "history"
       ],
@@ -6949,6 +6994,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle showing triple edges. Sends `show_trans \"E\"`.",
+      "command": "show_trans \"E\"",
       "effects": [
         "history"
       ],
@@ -8223,6 +8269,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Geomview binary transport. Sends `gv_binary on` or `gv_binary off`.",
+      "command": "gv_binary {state}",
       "effects": [
         "history"
       ],
@@ -8248,6 +8295,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Start Geomview (P 8). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8274,6 +8322,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop Geomview (P 9). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8300,6 +8349,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Geomview named pipe (P A). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8326,6 +8376,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop Geomview pipe (P B). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8352,6 +8403,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Geomview command pipe (P C). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8378,6 +8430,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Interactive system shell. Sends `shell`.",
+      "command": "shell",
       "effects": [
         "history"
       ],
@@ -8403,6 +8456,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Run external command. Sends `system {command}`. The parts in braces come from the form. External side effects cannot be restored by a checkpoint.",
+      "command": "system {command}",
       "effects": [
         "history"
       ],
@@ -8687,6 +8741,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Start a keystroke log. Sends `keylogfile {path}`. The parts in braces come from the form.",
+      "command": "keylogfile {path}",
       "effects": [
         "file",
         "history"
@@ -8719,6 +8774,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Start a transcript log. Sends `logfile {path}`. The parts in braces come from the form.",
+      "command": "logfile {path}",
       "effects": [
         "file",
         "history"
@@ -8751,6 +8807,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop the keystroke log. Sends `keylogfile off`.",
+      "command": "keylogfile off",
       "effects": [
         "history"
       ],
@@ -8776,6 +8833,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop the transcript log. Sends `logfile off`.",
+      "command": "logfile off",
       "effects": [
         "history"
       ],
@@ -9096,6 +9154,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element axial_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].axial_point",
       "effects": [
         "history"
       ],
@@ -9127,6 +9186,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element dihedral. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.dihedral",
       "effects": [
         "history"
       ],
@@ -9158,6 +9218,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element mid_edge. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_edge",
       "effects": [
         "history"
       ],
@@ -9189,6 +9250,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element mid_facet. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_facet",
       "effects": [
         "history"
       ],
@@ -9220,6 +9282,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element midv. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print edge[{operand}].midv",
       "effects": [
         "history"
       ],
@@ -9251,6 +9314,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element sqcurve. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].sqcurve",
       "effects": [
         "history"
       ],
@@ -9282,6 +9346,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element tetra_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].tetra_point",
       "effects": [
         "history"
       ],
@@ -9313,6 +9378,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element triple_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].triple_point",
       "effects": [
         "history"
       ],
@@ -9449,14 +9515,14 @@
       "since": "D-258"
     },
     {
-      "id": "evolve.hud_",
-      "object": "hud_",
+      "id": "evolve.hud_viewport.standard_views",
+      "object": "hud_viewport.standard_views",
       "workspace": "evolve",
       "title": "Standard views",
       "short": "Turn the camera to a standard view.",
       "what": "Opens the list of standard views: Top, Front, Right, the isometric views and the others.",
       "sources": [
-        "gui/viewporthud.cpp:hud_"
+        "gui/viewporthud.cpp:ViewportHud"
       ],
       "act": "trigger",
       "how": "Choosing a view animates the camera there and commits it once as view_matrix assignments.",
@@ -9464,6 +9530,70 @@
         "viewport.top",
         "viewport.isometric"
       ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-258"
+    },
+    {
+      "id": "evolve.hud_viewport.visual_style",
+      "object": "hud_viewport.visual_style",
+      "workspace": "evolve",
+      "title": "Visual style",
+      "short": "Engine, shaded, shaded with edges, wireframe or hidden line.",
+      "what": "Opens the visual styles of this window: Engine, Shaded, Shaded with edges, Wireframe and Hidden line.",
+      "sources": [
+        "gui/viewporthud.cpp:ViewportHud",
+        "doc/graphics.htm#graphics commands"
+      ],
+      "act": "trigger",
+      "how": "Choosing a style changes only this window's viewport. Nothing is sent to the engine.",
+      "related": [
+        "evolve.presentationStyle"
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "graphics.htm#graphics commands",
+      "since": "D-258"
+    },
+    {
+      "id": "evolve.hud_viewport.lighting",
+      "object": "hud_viewport.lighting",
+      "workspace": "evolve",
+      "title": "Lighting",
+      "short": "Studio or Legacy lighting for this window.",
+      "what": "Opens the lighting choices of this window: Studio or Legacy.",
+      "sources": [
+        "gui/viewporthud.cpp:ViewportHud",
+        "doc/graphics.htm#graphics commands"
+      ],
+      "act": "trigger",
+      "how": "Choosing a lighting changes only this window's viewport. Nothing is sent to the engine.",
+      "related": [
+        "evolve.presentationLighting"
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "graphics.htm#graphics commands",
+      "since": "D-258"
+    },
+    {
+      "id": "evolve.hud_viewport.display_options",
+      "object": "hud_viewport.display_options",
+      "workspace": "evolve",
+      "title": "Display options (local)",
+      "short": "Edge classes, vertex markers, tint and shrink for this window.",
+      "what": "Opens the local display options of this window: Edge classes, Vertex markers, Orientation tint and Element shrink.",
+      "sources": [
+        "gui/viewporthud.cpp:ViewportHud"
+      ],
+      "act": "trigger",
+      "how": "Each option is a check item that changes only this window's viewport. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -9484,6 +9614,7 @@
       ],
       "act": "trigger",
       "how": "This control in the viewport controls runs the same action as Constraint surfaces. Sends a short script that fills the engine arrays gui_constraint_view and gui_constraint_numbers (on or off, resolution, sampling box, clip constraint and the constraint numbers) and then `showq`. The engine samples each level-set constraint and publishes the sampled surfaces with the snapshot.",
+      "command": "{\ndefine gui_constraint_view real[10];\ndefine gui_constraint_numbers integer[16];\ngui_constraint_view[1]:={enabled};\ngui_constraint_view[2]:={resolution};\ngui_constraint_view[3]:={b0};\ngui_constraint_view[4]:={b1};\ngui_constraint_view[5]:={b2};\ngui_constraint_view[6]:={b3};\ngui_constraint_view[7]:={b4};\ngui_constraint_view[8]:={b5};\ngui_constraint_view[9]:={clip};\ngui_constraint_view[10]:={refresh};\ngui_constraint_numbers[1]:={n0};\ngui_constraint_numbers[2]:={n1};\ngui_constraint_numbers[3]:={n2};\ngui_constraint_numbers[4]:={n3};\ngui_constraint_numbers[5]:={n4};\ngui_constraint_numbers[6]:={n5};\ngui_constraint_numbers[7]:={n6};\ngui_constraint_numbers[8]:={n7};\ngui_constraint_numbers[9]:={n8};\ngui_constraint_numbers[10]:={n9};\ngui_constraint_numbers[11]:={n10};\ngui_constraint_numbers[12]:={n11};\ngui_constraint_numbers[13]:={n12};\ngui_constraint_numbers[14]:={n13};\ngui_constraint_numbers[15]:={n14};\ngui_constraint_numbers[16]:={n15};\nshowq;\n}",
       "effects": [
         "history"
       ],
@@ -9701,6 +9832,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element area. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print facet[{operand}].area",
       "effects": [
         "history"
       ],
@@ -9732,6 +9864,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Definitions and toggle states. Sends `list bottominfo`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "list bottominfo",
       "effects": [
         "history"
       ],
@@ -9757,6 +9890,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Current datafile name. Sends `print datafilename`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "print datafilename",
       "effects": [
         "history"
       ],
@@ -9782,6 +9916,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Current engine date and time. Sends `print date_and_time`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "print date_and_time",
       "effects": [
         "history"
       ],
@@ -9807,6 +9942,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Command history. Sends `history`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "history",
       "effects": [
         "history"
       ],
@@ -9832,6 +9968,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element length. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print edge[{operand}].length",
       "effects": [
         "history"
       ],
@@ -9863,6 +10000,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as List procedures. Sends `list procedures`.",
+      "command": "list procedures",
       "effects": [
         "history"
       ],
@@ -9888,6 +10026,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element oid. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.oid",
       "effects": [
         "history"
       ],
@@ -9919,6 +10058,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Datafile header. Sends `list topinfo`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "list topinfo",
       "effects": [
         "history"
       ],
@@ -9944,6 +10084,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print named quantity total. Sends `print total {name}`. The parts in braces come from the form.",
+      "command": "print total {name}",
       "effects": [
         "history"
       ],
@@ -9975,6 +10116,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element valence. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.valence",
       "effects": [
         "history"
       ],
@@ -10006,6 +10148,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element axial_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].axial_point",
       "effects": [
         "history"
       ],
@@ -10037,6 +10180,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect vertex mean_curvature. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mean_curvature",
       "effects": [
         "history"
       ],
@@ -10068,6 +10212,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element mid_edge. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_edge",
       "effects": [
         "history"
       ],
@@ -10099,6 +10244,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element mid_facet. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_facet",
       "effects": [
         "history"
       ],
@@ -10130,6 +10276,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element oid. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.oid",
       "effects": [
         "history"
       ],
@@ -10161,6 +10308,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element sqcurve. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].sqcurve",
       "effects": [
         "history"
       ],
@@ -10192,6 +10340,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element tetra_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].tetra_point",
       "effects": [
         "history"
       ],
@@ -10223,6 +10372,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element triple_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].triple_point",
       "effects": [
         "history"
       ],
@@ -10254,6 +10404,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element valence. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.valence",
       "effects": [
         "history"
       ],
@@ -10285,6 +10436,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect vertex vertexnormal. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].vertexnormal",
       "effects": [
         "history"
       ],
@@ -10620,6 +10772,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Average selected vertices. Sends `{mode} {selector}`. The parts in braces come from the form.",
+      "command": "{mode} {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10656,6 +10809,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Average all vertices. Sends `'V'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'V'",
       "effects": [
         "mesh",
         "history"
@@ -10682,6 +10836,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Delete selected elements. Sends `delete {selector}`. The parts in braces come from the form. The engine refuses other element types and skips edges whose fixed endpoints or constraints forbid it.",
+      "command": "delete {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10714,6 +10869,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Delete elements matching. Sends `delete {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}`. The parts in braces come from the form. A condition that matches nothing changes nothing.",
+      "command": "delete {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}",
       "effects": [
         "mesh",
         "history"
@@ -10740,6 +10896,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Dissolve selected elements. Sends `dissolve {selector}`. The parts in braces come from the form.",
+      "command": "dissolve {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10772,6 +10929,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Dissolve elements matching. Sends `dissolve {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}`. The parts in braces come from the form. A condition that matches nothing changes nothing.",
+      "command": "dissolve {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}",
       "effects": [
         "mesh",
         "history"
@@ -10865,6 +11023,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Equiangulate selected edges. Sends `equiangulate {selector}`. The parts in braces come from the form.",
+      "command": "equiangulate {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10897,6 +11056,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Equiangulate whole mesh. Sends `'u'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'u'",
       "effects": [
         "mesh",
         "history"
@@ -10923,6 +11083,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop non-minimal edges. Sends `'O'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'O'",
       "effects": [
         "mesh",
         "history"
@@ -10974,6 +11135,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop selected edges a given way. Sends `{mode} {selector}`. The parts in braces come from the form.",
+      "command": "{mode} {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11010,6 +11172,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop selected elements. Sends `pop {selector}`. The parts in braces come from the form.",
+      "command": "pop {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11042,6 +11205,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop non-minimal vertices. Sends `'o'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'o'",
       "effects": [
         "mesh",
         "history"
@@ -11086,6 +11250,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Refine selected elements. Sends `refine {selector}`. The parts in braces come from the form. Neighbouring facets follow, so the surface stays a valid complex.",
+      "command": "refine {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11119,6 +11284,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Refine whole mesh. Sends the quoted single letter 'r', which always means the built-in refine even when the datafile redefines r. The engine runs refine() in src/trirevis.c and reports the number of element structures and the memory they use. Edges and facets with the no_refine attribute are left as they are.",
+      "command": "'r'",
       "effects": [
         "mesh",
         "history"
@@ -11145,6 +11311,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Consistency check. Sends `check`.",
+      "command": "check",
       "effects": [
         "history"
       ],
@@ -11195,6 +11362,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Swap selected edges. Sends `{mode} {selector}`. The parts in braces come from the form.",
+      "command": "{mode} {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11369,6 +11537,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Release target volume. Sends `unset {body} target`. The parts in braces come from the form.",
+      "command": "unset {body} target",
       "effects": [
         "mesh",
         "history"
@@ -11543,6 +11712,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Put elements on a boundary. Sends `set {selector} boundary {boundary}`. The parts in braces come from the form.",
+      "command": "set {selector} boundary {boundary}",
       "effects": [
         "mesh",
         "history"
@@ -11579,6 +11749,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Take elements off a boundary. Sends `unset {selector} boundary {boundary}`. The parts in braces come from the form.",
+      "command": "unset {selector} boundary {boundary}",
       "effects": [
         "mesh",
         "history"
@@ -11615,6 +11786,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Make a constraint global. Sends `set constraint {constraint} global`. The parts in braces come from the form.",
+      "command": "set constraint {constraint} global",
       "effects": [
         "mesh",
         "history"
@@ -11647,6 +11819,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Put elements on a constraint. Sends `set {selector} constraint {constraint}`. The parts in braces come from the form.",
+      "command": "set {selector} constraint {constraint}",
       "effects": [
         "mesh",
         "history"
@@ -11683,6 +11856,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Make a constraint local. Sends `unset constraint {constraint} global`. The parts in braces come from the form.",
+      "command": "unset constraint {constraint} global",
       "effects": [
         "mesh",
         "history"
@@ -11715,6 +11889,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Take elements off a constraint. Sends `unset {selector} constraint {constraint}`. The parts in braces come from the form.",
+      "command": "unset {selector} constraint {constraint}",
       "effects": [
         "mesh",
         "history"
@@ -11751,6 +11926,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Fix elements. Sends `set {selector} fixed`. The parts in braces come from the form.",
+      "command": "set {selector} fixed",
       "effects": [
         "mesh",
         "history"
@@ -11891,6 +12067,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Unfix elements. Sends `unset {selector} fixed`. The parts in braces come from the form.",
+      "command": "unset {selector} fixed",
       "effects": [
         "mesh",
         "history"
@@ -12134,6 +12311,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Partition bodies (METIS). Sends `body_metis {parts}`. The parts in braces come from the form.",
+      "command": "body_metis {parts}",
       "effects": [
         "history"
       ],
@@ -12166,6 +12344,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as KMETIS partition. Sends `kmetis {parts}`. The parts in braces come from the form.",
+      "command": "kmetis {parts}",
       "effects": [
         "history"
       ],
@@ -12198,6 +12377,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as METIS partition. Sends `metis {parts}`. The parts in braces come from the form.",
+      "command": "metis {parts}",
       "effects": [
         "history"
       ],
@@ -12230,6 +12410,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Readjust partition (METIS). Sends `metis_readjust {parts}`. The parts in braces come from the form.",
+      "command": "metis_readjust {parts}",
       "effects": [
         "history"
       ],
@@ -12262,6 +12443,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian ordering (OMETIS). Sends `ometis {size}`. The parts in braces come from the form.",
+      "command": "ometis {size}",
       "effects": [
         "history"
       ],
@@ -12294,6 +12476,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Use METIS Hessian ordering. Sends `metis_factor`.",
+      "command": "metis_factor",
       "effects": [
         "history"
       ],
@@ -12319,6 +12502,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute on all tasks. Sends `parallel_exec {command}`. The parts in braces come from the form.",
+      "command": "parallel_exec {command}",
       "effects": [
         "history"
       ],
@@ -12350,6 +12534,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Repartition MPI tasks. Sends `repartition`.",
+      "command": "repartition",
       "effects": [
         "history"
       ],
@@ -12375,6 +12560,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute on task 0. Sends `task_exec 0,{command}`. The parts in braces come from the form.",
+      "command": "task_exec 0,{command}",
       "effects": [
         "history"
       ],
@@ -12406,6 +12592,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as break_after_warning. Sends `break_after_warning on` or `break_after_warning off`.",
+      "command": "break_after_warning {state}",
       "effects": [
         "history"
       ],
@@ -12431,6 +12618,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as quiet. Sends `quiet on` or `quiet off`.",
+      "command": "quiet {state}",
       "effects": [
         "history"
       ],
@@ -12456,6 +12644,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as quietgo. Sends `quietgo on` or `quietgo off`.",
+      "command": "quietgo {state}",
       "effects": [
         "history"
       ],
@@ -12481,6 +12670,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as quietload. Sends `quietload on` or `quietload off`.",
+      "command": "quietload {state}",
       "effects": [
         "history"
       ],
@@ -12506,6 +12696,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as show_all_quantities. Sends `show_all_quantities on` or `show_all_quantities off`.",
+      "command": "show_all_quantities {state}",
       "effects": [
         "history"
       ],
@@ -12531,6 +12722,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as verbose. Sends `verbose on` or `verbose off`.",
+      "command": "verbose {state}",
       "effects": [
         "history"
       ],
@@ -12556,6 +12748,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print warning messages. Sends `print warning_messages`.",
+      "command": "print warning_messages",
       "effects": [
         "history"
       ],
@@ -12581,6 +12774,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute command string. Sends `exec {command}`. The parts in braces come from the form.",
+      "command": "exec {command}",
       "effects": [
         "history"
       ],
@@ -12612,6 +12806,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute built command string. Sends `exec sprintf {format},{arguments}`. The parts in braces come from the form.",
+      "command": "exec sprintf {format},{arguments}",
       "effects": [
         "history"
       ],
@@ -12637,6 +12832,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Start subcommand interpreter. Sends `subcommand`.",
+      "command": "subcommand",
       "effects": [
         "history"
       ],
@@ -12943,6 +13139,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Assume oriented surface. Sends `assume_oriented on` or `assume_oriented off`.",
+      "command": "assume_oriented {state}",
       "effects": [
         "history"
       ],
@@ -12968,6 +13165,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Automatic recalculation. Sends `autorecalc on` or `autorecalc off`.",
+      "command": "autorecalc {state}",
       "effects": [
         "history"
       ],
@@ -12993,6 +13191,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Big-endian binary output. Sends `big_endian on` or `big_endian off`.",
+      "command": "big_endian {state}",
       "effects": [
         "history"
       ],
@@ -13018,6 +13217,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Parser trace (debug). Sends `debug on` or `debug off`.",
+      "command": "debug {state}",
       "effects": [
         "history"
       ],
@@ -13043,6 +13243,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Iteration debugging. Sends `itdebug on` or `itdebug off`.",
+      "command": "itdebug {state}",
       "effects": [
         "history"
       ],
@@ -13068,6 +13269,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Little-endian binary output. Sends `little_endian on` or `little_endian off`.",
+      "command": "little_endian {state}",
       "effects": [
         "history"
       ],
@@ -13093,6 +13295,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Memory debugging. Sends `memdebug on` or `memdebug off`.",
+      "command": "memdebug {state}",
       "effects": [
         "history"
       ],
@@ -13118,6 +13321,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as MPI debugging. Sends `mpi_debug on` or `mpi_debug off`.",
+      "command": "mpi_debug {state}",
       "effects": [
         "history"
       ],
@@ -13493,6 +13697,8 @@
       "shortcut": "Ctrl+R",
       "act": "trigger",
       "how": "Runs the registry action Refine whole mesh, which sends the quoted letter 'r'. The engine runs refine() and reports the new element counts.",
+      "command": "'r'",
+      "manual": "single.htm#r",
       "when": "Use after the surface has converged at the current resolution, to get a finer mesh and a more accurate energy.",
       "effects": [
         "mesh",
@@ -13641,6 +13847,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolve ribbon runs the same action as Run iterations. Sends go followed by the count. The engine calls iterate() in src/iterate.c once per step and prints the iterations left, the area, the energy and the scale factor after each one.",
+      "command": "go {count}",
       "effects": [
         "mesh",
         "history"
@@ -13720,6 +13927,8 @@
       "shortcut": "F5",
       "act": "trigger",
       "how": "Runs the registry action Run iterations, which sends `go N` with the count. The engine runs iterate() N times and publishes the surface when it finishes. Stop ends the run at a safe point.",
+      "command": "go {count}",
+      "manual": "single.htm#g",
       "when": "Use to evolve the surface. Run a few iterations, look at the energy, then refine and run again.",
       "effects": [
         "mesh",
@@ -13969,6 +14178,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as dirichlet. Sends `dirichlet`.",
+      "command": "dirichlet",
       "effects": [
         "mesh",
         "history"
@@ -13995,6 +14205,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as dirichlet_seek. Sends `dirichlet_seek`. Area with a fixed boundary only: no volume or other constraints.",
+      "command": "dirichlet_seek",
       "effects": [
         "mesh",
         "history"
@@ -14021,6 +14232,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Lanczos eigenvalues. Sends `lanczos {probe}`. The parts in braces come from the form.",
+      "command": "lanczos {probe}",
       "effects": [
         "history"
       ],
@@ -14052,6 +14264,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Lanczos eigenvalues with count. Sends `lanczos({probe},{count})`. The parts in braces come from the form.",
+      "command": "lanczos({probe},{count})",
       "effects": [
         "history"
       ],
@@ -14089,6 +14302,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Saddle step. Sends `saddle`.",
+      "command": "saddle",
       "effects": [
         "mesh",
         "history"
@@ -14115,6 +14329,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Saddle step with limit. Sends `saddle {maxscale}`. The parts in braces come from the form.",
+      "command": "saddle {maxscale}",
       "effects": [
         "mesh",
         "history"
@@ -14148,6 +14363,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as sobolev. Sends `sobolev`. Area with a fixed boundary only: no volume or other constraints.",
+      "command": "sobolev",
       "effects": [
         "mesh",
         "history"
@@ -14174,6 +14390,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as sobolev_seek. Sends `sobolev_seek`. The step is used as a direction for an energy line search. Area with a fixed boundary only: no volume or other constraints.",
+      "command": "sobolev_seek",
       "effects": [
         "mesh",
         "history"
@@ -14200,6 +14417,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Set blas_flag. Sends `blas_flag on` or `blas_flag off`.",
+      "command": "blas_flag {state}",
       "effects": [
         "history"
       ],
@@ -14225,6 +14443,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Switch metric conversion off. Sends `metric_conversion off`.",
+      "command": "metric_conversion off",
       "effects": [
         "history"
       ],
@@ -14250,6 +14469,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Chebyshev eigenvector. Sends `hessian_menu`. Runs hessian_menu, answers its prompts and exits with 0.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14275,6 +14495,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Chebyshev solution. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14300,6 +14521,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Dump Hessian. Sends `hessian_menu`. Runs hessian_menu, answers its prompts and exits with 0.",
+      "command": "hessian_menu",
       "effects": [
         "file",
         "history"
@@ -14326,6 +14548,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Eigenvalue probe. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14351,6 +14574,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Probe with eigenvector. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14376,6 +14600,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Lanczos. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14401,6 +14626,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Lowest eigenvalue. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14426,6 +14652,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Newton solve. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "mesh",
         "history"
@@ -14452,6 +14679,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Toggle constraint projection. Sends `hessian_menu`. Runs hessian_menu, answers its prompts and exits with 0.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14477,6 +14705,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Ritz vector. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "mesh",
         "history"
@@ -14503,6 +14732,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Selective Lanczos. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14528,6 +14758,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Section X. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14553,6 +14784,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Section Y. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14578,6 +14810,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Section Z. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14603,6 +14836,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Align section to view. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14628,6 +14862,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Flip section side. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14858,6 +15093,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Extrapolate energy. Sends `extrapolate`.",
+      "command": "extrapolate",
       "effects": [
         "history"
       ],
@@ -14883,6 +15119,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Ritz eigenvalues. Sends `ritz({shift},{count})`. The parts in braces come from the form.",
+      "command": "ritz({shift},{count})",
       "effects": [
         "history"
       ],
@@ -14920,6 +15157,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Stability test. Sends `stability_test`.",
+      "command": "stability_test",
       "effects": [
         "history"
       ],
@@ -14945,6 +15183,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Delaunay test (utest). Sends `utest`.",
+      "command": "utest",
       "effects": [
         "history"
       ],
@@ -14970,6 +15209,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Automatic edge chopping. Sends `autochop on` or `autochop off`.",
+      "command": "autochop {state}",
       "effects": [
         "history"
       ],
@@ -14995,6 +15235,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Set automatic chop length. Sends `autochop := {value}`. The parts in braces come from the form.",
+      "command": "autochop := {value}",
       "effects": [
         "history"
       ],
@@ -15026,6 +15267,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Automatic popping. Sends `autopop on` or `autopop off`. Use a fixed scale; this control does not change scale mode.",
+      "command": "autopop {state}",
       "effects": [
         "history"
       ],
@@ -15051,6 +15293,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Quartic autopop threshold. Sends `autopop_quartic on` or `autopop_quartic off`.",
+      "command": "autopop_quartic {state}",
       "effects": [
         "history"
       ],
@@ -15076,6 +15319,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Burchard scale ramp. Sends `burchard {steps}`. The parts in braces come from the form. Stop does not end this legacy loop early; recovery errors can leave the ramp scale in place.",
+      "command": "burchard {steps}",
       "effects": [
         "mesh",
         "history"
@@ -15109,6 +15353,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Force topology deletion. Sends `force_deletion on` or `force_deletion off`.",
+      "command": "force_deletion {state}",
       "effects": [
         "history"
       ],
@@ -15134,6 +15379,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Set gravity constant. Sends `{ gravity_constant := {value}; recalc }`. The parts in braces come from the form.",
+      "command": "{ gravity_constant := {value}; recalc }",
       "effects": [
         "history"
       ],
@@ -15165,6 +15411,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Assign gravity_constant. Sends `gravity_constant := {value}`. The parts in braces come from the form.",
+      "command": "gravity_constant := {value}",
       "effects": [
         "history"
       ],
@@ -15196,6 +15443,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Set gravity through G. Sends `'G'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter. Recalculates energy.",
+      "command": "'G'",
       "effects": [
         "history"
       ],
@@ -15221,6 +15469,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Turn gravity on or off. Sends `gravity on` or `gravity off`.",
+      "command": "gravity {state}",
       "effects": [
         "history"
       ],
@@ -15246,6 +15495,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Immediate autopop deletion. Sends `immediate_autopop on` or `immediate_autopop off`.",
+      "command": "immediate_autopop {state}",
       "effects": [
         "history"
       ],
@@ -15271,6 +15521,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Jiggle once. Sends `'j'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'j'",
       "effects": [
         "mesh",
         "history"
@@ -15297,6 +15548,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Kraynik edge popping. Sends `kraynikpopedge on` or `kraynikpopedge off`.",
+      "command": "kraynikpopedge {state}",
       "effects": [
         "history"
       ],
@@ -15322,6 +15574,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Kraynik vertex popping. Sends `kraynikpopvertex on` or `kraynikpopvertex off`.",
+      "command": "kraynikpopvertex {state}",
       "effects": [
         "history"
       ],
@@ -15347,6 +15600,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Long wavelength jiggle. Sends `longj`. Energy is refreshed by the next evolution or Recalculate operation.",
+      "command": "longj",
       "effects": [
         "mesh",
         "history"
@@ -15373,6 +15627,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Move along previous direction. Sends `move {step}`. The parts in braces come from the form.",
+      "command": "move {step}",
       "effects": [
         "mesh",
         "history"
@@ -15405,6 +15660,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Notch high-curvature edges. Sends `notch {angle}`. The parts in braces come from the form.",
+      "command": "notch {angle}",
       "effects": [
         "mesh",
         "history"
@@ -15439,6 +15695,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Optimize scale with bound. Sends `optimize {bound}`. The parts in braces come from the form.",
+      "command": "optimize {bound}",
       "effects": [
         "history"
       ],
@@ -15471,6 +15728,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Pause engine execution. Sends `pause`.",
+      "command": "pause",
       "effects": [
         "history"
       ],
@@ -15496,6 +15754,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Disjoin popped films. Sends `pop_disjoin on` or `pop_disjoin off`.",
+      "command": "pop_disjoin {state}",
       "effects": [
         "history"
       ],
@@ -15521,6 +15780,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Enjoin popped cones. Sends `pop_enjoin on` or `pop_enjoin off`.",
+      "command": "pop_enjoin {state}",
       "effects": [
         "history"
       ],
@@ -15546,6 +15806,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Pop prism cone to edge. Sends `pop_to_edge on` or `pop_to_edge off`.",
+      "command": "pop_to_edge {state}",
       "effects": [
         "history"
       ],
@@ -15571,6 +15832,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Pop prism cone to face. Sends `pop_to_face on` or `pop_to_face off`.",
+      "command": "pop_to_face {state}",
       "effects": [
         "history"
       ],
@@ -15596,6 +15858,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Recalculate energy and constraints. Sends `recalc`.",
+      "command": "recalc",
       "effects": [
         "history"
       ],
@@ -15621,6 +15884,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Star finagling. Sends `star_finagling on` or `star_finagling off`.",
+      "command": "star_finagling {state}",
       "effects": [
         "history"
       ],
@@ -15646,6 +15910,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Ambient pressure. Sends `ambient_pressure on` or `ambient_pressure off`.",
+      "command": "ambient_pressure {state}",
       "effects": [
         "history"
       ],
@@ -15671,6 +15936,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as DeTurck unit normal motion. Sends `deturck on` or `deturck off`.",
+      "command": "deturck {state}",
       "effects": [
         "history"
       ],
@@ -15696,6 +15962,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Dirichlet area mode. Sends `dirichlet_mode on` or `dirichlet_mode off`.",
+      "command": "dirichlet_mode {state}",
       "effects": [
         "history"
       ],
@@ -15721,6 +15988,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Homothety. Sends `homothety on` or `homothety off`.",
+      "command": "homothety {state}",
       "effects": [
         "history"
       ],
@@ -15746,6 +16014,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Constraint pinning. Sends `pinning on` or `pinning off`.",
+      "command": "pinning {state}",
       "effects": [
         "history"
       ],
@@ -15771,6 +16040,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Self-similar motion. Sends `self_similar on` or `self_similar off`.",
+      "command": "self_similar {state}",
       "effects": [
         "history"
       ],
@@ -15796,6 +16066,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Sobolev area mode. Sends `sobolev_mode on` or `sobolev_mode off`.",
+      "command": "sobolev_mode {state}",
       "effects": [
         "history"
       ],
@@ -15821,6 +16092,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Volume gradients every projection. Sends `volgrads_every on` or `volgrads_every off`.",
+      "command": "volgrads_every {state}",
       "effects": [
         "history"
       ],
@@ -15846,6 +16118,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Zener drag. Sends `zener_drag on` or `zener_drag off`.",
+      "command": "zener_drag {state}",
       "effects": [
         "history"
       ],
@@ -15871,6 +16144,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Switch approx_curv off. Sends `approx_curv off`.",
+      "command": "approx_curv off",
       "effects": [
         "history"
       ],
@@ -15896,6 +16170,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as estimate. Sends `estimate on` or `estimate off`.",
+      "command": "estimate {state}",
       "effects": [
         "history"
       ],
@@ -15921,6 +16196,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as normal_motion. Sends `normal_motion on` or `normal_motion off`.",
+      "command": "normal_motion {state}",
       "effects": [
         "history"
       ],
@@ -15946,6 +16222,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as old_area. Sends `old_area on` or `old_area off`.",
+      "command": "old_area {state}",
       "effects": [
         "history"
       ],
@@ -15971,6 +16248,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as post_project. Sends `post_project on` or `post_project off`.",
+      "command": "post_project {state}",
       "effects": [
         "history"
       ],
@@ -16201,6 +16479,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Fix the scale. Sends `optimize off`.",
+      "command": "optimize off",
       "effects": [
         "history"
       ],
@@ -16696,6 +16975,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Run iterations. Sends go followed by the count. The engine calls iterate() in src/iterate.c once per step and prints the iterations left, the area, the energy and the scale factor after each one.",
+      "command": "go {count}",
       "effects": [
         "mesh",
         "history"
@@ -16816,6 +17096,8 @@
       "shortcut": "F10",
       "act": "trigger",
       "how": "Runs the registry action Run iterations with a count of 1, which sends `go 1`.",
+      "command": "go 1",
+      "manual": "single.htm#g",
       "when": "Use to watch the surface move one step at a time, for example after changing the scale.",
       "effects": [
         "mesh",
@@ -16890,6 +17172,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Help menu runs the same action as Change working directory. Sends `chdir {path}`. The parts in braces come from the form.",
+      "command": "chdir {path}",
       "effects": [
         "history"
       ],

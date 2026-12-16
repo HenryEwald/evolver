@@ -122,8 +122,7 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
     check(runCount && runCount->act=="set", "the Run count catalog exposes an editable value");
 
     // The help target: a visible button whose entry has a manual page,
-    // Refine first. Entries bound to widgets carry no engine command
-    // (FIX-016), so Copy command is checked on the Refine ribbon entry below.
+    // Refine first. Copy command is checked on the Refine ribbon entry below.
     // The Mesh panel is opened when nothing visible qualifies.
     QWidget *control = nullptr;
     const Help::Entry *entry = nullptr;
@@ -151,6 +150,15 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
         }
     note(QString("visible Evolve buttons with an entry: %1 of %2").arg(described).arg(buttons));
     note("without an entry: " + missing.join(", "));
+    // FIX-016: the toolbar Step, Run and Refine buttons carry the commands they send.
+    for (const auto &want : {std::pair<QString, QString>{"stepAction", "go 1"}, {"runAction", "go {count}"}, {"refineAction", "'r'"}}) {
+        const Help::Entry *e = nullptr;
+        for (auto *b : shell.findChildren<QToolButton *>())
+            if (b->isVisible() && b->window() == &shell && b->defaultAction() && b->defaultAction()->objectName() == want.first)
+                if ((e = filter->entryFor(b, false))) break;
+        check(e && e->command == want.second, "the toolbar " + want.first + " card shows " + want.second + ": "
+                                                   + (e ? e->id + " " + e->command : QString("no visible button")));
+    }
     pick();
     if (!control)
         if (auto mesh = shell.findChild<QAbstractButton *>("panelSelector_mesh")) {

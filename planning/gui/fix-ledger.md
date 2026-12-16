@@ -247,7 +247,8 @@ copied here.
 - Expected: every control that sends an engine command shows it on its card (plan section 4.1), and each object name names one control
 - Workaround: none; the card shows what, how and the manual page
 - Session: D-258 Task 8
-- Status: open
+- Architecture review R2 (2026-12-16): the toolbar entries `evolve.step`, `evolve.run` and `evolve.refine` now carry `go 1`, `go {count}` and `'r'` and a manual page, so their cards copy the command they send. 213 widget entries whose `how` says they run the same action as a registry entry now carry that entry's command (matched by title; no title maps to two commands; every quoted `Sends` in `how` agrees). The HUD's Standard views, Visual style, Lighting and Display options menu buttons had no action name and all resolved to one `evolve.hud_` entry; they are now named `hud_viewport.standard_views`, `.visual_style`, `.lighting` and `.display_options` with an entry each. `--verify-control-help` checks the three toolbar commands (control-help 57/57). The visible Evolve buttons without an entry (dock float/close/settings, Inspector toggles, `stateRecalculate`, `restartPendingChip`, `modelUndo`, `modelTreeCollapse`, `panelSwitch_inspector`) are uncatalogued chrome, tracked under FIX-068. Unit 14228/0; control-help, control-ledger, viewport, visual-fixes, workspace-visual, constraint-surfaces pass.
+- Status: fixed
 
 ### FIX-017: agent overlay (`Assist::AgentOverlay`): markers clip at the window edge and tags cover neighbouring controls
 

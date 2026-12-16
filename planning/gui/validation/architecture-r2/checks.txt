@@ -87,3 +87,9 @@ R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, eng
   Hints removed from ribbon and controls.json, help text for Symbol, Element, Settings updated.
   Unit 419 suites 14228/0; ide-editor 104/104, ide-navigation 84/84, ide-session 67/67,
   ide-port-chrome 187/187, control-help 54/54, control-ledger 38/38 (build-arch/fix014).
+- FIX-016: toolbar Step/Run/Refine entries carry their commands; 213 "runs the same action as"
+  entries take the registry entry's command (unambiguous by title, consistent with quoted Sends);
+  four unnamed HUD menu buttons named, one entry each (old shared evolve.hud_ replaced).
+  Unit 14228/0; control-help 57/57 (3 new toolbar command checks), control-ledger 38/38,
+  viewport 61/61, visual-fixes 511/511, workspace-visual, constraint-surfaces 55/55
+  (build-arch/fix016c, fix016d). 16 visible Evolve chrome buttons remain uncatalogued (FIX-068).
