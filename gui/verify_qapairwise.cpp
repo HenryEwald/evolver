@@ -373,7 +373,14 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             if(item->menu()) {
                 QMenu *next=nullptr;
                 wait([&] { next=qobject_cast<QMenu *>(QApplication::activePopupWidget()); return next==item->menu(); },2000);
-                if(next!=item->menu()) { pathNote+=" (submenu did not open)"; return false; }
+                if(next!=item->menu()) {
+                    // R2 FIX-070: an intermittent miss (1 of 262); name what was open instead.
+                    auto *popup=QApplication::activePopupWidget();
+                    pathNote+=QString(" (submenu did not open; active popup %1, parent active item %2, submenu visible %3)")
+                        .arg(popup?popup->objectName()+"/"+(qobject_cast<QMenu *>(popup)?plain(qobject_cast<QMenu *>(popup)->title()):QString("-")):QString("none"))
+                        .arg(menu->activeAction()?plain(menu->activeAction()->text()):QString("none")).arg(item->menu()->isVisible());
+                    return false;
+                }
                 menu=next;
             }
         }

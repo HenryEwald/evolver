@@ -1233,7 +1233,7 @@ void Shell::attachEngine(Engine *controller)
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
     selectionNote.clear(); browsePage=QJsonObject();
-    elementQueue.clear(); elementQueryInFlight=false; elementQueryRequest=0; elementPagesApplied=0;
+    elementQueue.clear(); elementQueryInFlight=false; elementQueryRequest=0; elementPagesApplied=0; elementReadGeneration=0;
     treeNamePending=false;
     treeDatafile.clear();
     sharedDatafile.clear();

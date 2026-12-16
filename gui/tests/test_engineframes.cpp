@@ -3,6 +3,7 @@
 // fed to Engine's frame handlers without a process or a socket.
 #include "unit.h"
 #include "engine.h"
+#include "elementread.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -213,5 +214,49 @@ UNIT_SUITE(engineFrames)
         u.check(t.counted(1, 1, 24, "6.0") && !engine.publishedPicture().isSet() &&
                 engine.pictureStaleReason(engine.publishedPicture()).isEmpty(),
                 "no picture yet has no stale reason and no identity");
+    }
+    {
+        // T1 (FIX-084): only the Inspector read's own reply settles it. The
+        // desktop's decision (ElementRead::settle) is fed Engine's fields
+        // after each publication, the way Shell::applyElementPage reads them.
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        u.check(t.connectTransport(), "Inspector reads have a writable transport");
+        t.invalidate(1); t.state(1, 1); t.ready();
+        auto applied = engine.elementPages;
+        auto look = [&](quint64 waiting, bool generationMoved = false) {
+            ElementRead::Publication p;
+            p.ready = engine.ready; p.newPage = engine.elementPages != applied;
+            p.pageRequest = engine.elementPageRequest; p.stateRequest = engine.stateRequest;
+            p.engineGone = engine.failed || engine.finished; p.generationMoved = generationMoved;
+            applied = engine.elementPages;
+            return ElementRead::settle(waiting, p);
+        };
+        u.check(engine.queryElements({{"type", "vertex"}}), "read A is issued");
+        const auto a = engine.requestId();
+        u.check(t.state(1, 2, 0) && look(a) == ElementRead::Outcome::Pending,
+                "an unrelated ready snapshot between issue and reply leaves A pending");
+        u.check(t.control("protocol_error", EngineFrameTest::ids(1, 2), {{"code", "busy"}}) &&
+                look(a) == ElementRead::Outcome::Pending,
+                "an untagged refusal leaves A to its deadline, not to a guess");
+        u.check(t.state(1, 2, a, {{"type", "vertex"}}) && look(a) == ElementRead::Outcome::Applied,
+                "A's own page settles A");
+        t.ready();
+        u.check(engine.queryElements({{"type", "edge"}}), "read B is issued");
+        const auto b = engine.requestId();
+        u.check(t.state(1, 2, b) && look(b) == ElementRead::Outcome::AnsweredWithoutPage,
+                "B's own reply without a page settles B");
+        t.ready();
+        u.check(engine.queryElements({{"type", "facet"}}), "read C is issued");
+        const auto c = engine.requestId();
+        u.check(t.state(1, 2, c + 7, {{"type", "edge"}}) && look(c) == ElementRead::Outcome::Foreign,
+                "another client's page is foreign and C still waits");
+        u.check(look(c) == ElementRead::Outcome::Pending, "the same publication seen again changes nothing");
+        u.check(look(c, true) == ElementRead::Outcome::Retired && look(0, true) == ElementRead::Outcome::Pending,
+                "a new generation retires the pending read; with none pending there is nothing to retire");
+        engine.expireElementRequest(c);
+        const auto pages = engine.elementPages;
+        u.check(t.state(1, 2, c, {{"type", "facet"}}) && engine.elementPages == pages && engine.stateRequest == 0,
+                "a late reply to a read retired by its deadline contributes no page");
     }
 }

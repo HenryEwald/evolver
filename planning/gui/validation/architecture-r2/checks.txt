@@ -1,0 +1,15 @@
+R2 · Resolve failures with narrow reproductions (session 19, 16 December)
+
+FIX-070 and FIX-015, qa-pairwise (build-arch, GUI sha256 abf50827, engine bin/evolver-engine.exe 2ed5c5bb,
+off-desktop real window, hardware GL, QT_SCALE_FACTOR=1, -Retry 0)
+- Five ledger IDs (QA_PAIRWISE_CASES=PW-file-005,PW-evolve-005,PW-docks-050,PW-docks-051,PW-view-030):
+  5 of 5 pass, selection logged "PARTIAL diagnostic subset 5 of 262" (build-arch/r2-qa5).
+- Unfiltered scale-1 partition (no QA_PAIRWISE_* variables, -TimeoutMinutes 150): "selection full partition
+  262 of 262 for scale 1", partition table 262/124/109/108, 0 wrong scale, 0 repeated; 261 of 262 pass in
+  14 minutes (07:15:28 to 07:29:00), no "engine restart failed" (build-arch/r2-qa-s1, run
+  20261216-071528-507c6655). The earlier >30 minute runtime and restart failures were not reproduced.
+- Only failure: PW-view-030 View > Standard views > Top "(submenu did not open)". Three reruns of
+  PW-view-017, PW-view-026, PW-view-030 in that order: 3 of 3 pass (build-arch/r2-qa-v30-1..3). Recorded
+  as an intermittent harness or input-timing miss under FIX-015; verify_qapairwise.cpp now names the active
+  popup, the parent menu's active item and the submenu's visibility when it happens again.
+- FIX-070 status: fixed (not reproduced). FIX-015: open, narrowed to the intermittent PW-view-030 miss.

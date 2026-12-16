@@ -232,6 +232,7 @@ copied here.
 - Session: D-258 Task 7
 - R2 disposition (2026-12-12): superseded in scope by FIX-070. The full route now exceeds the 30-minute runner timeout, and engine-exited cases fail "engine restart failed" on base and candidate. PW-view-030 passed alone on both builds. The Theme > Light cases were not reached before the timeout.
 - D-275 Task 1 re-run (2026-12-13, cc4c531a sources, `QA_PAIRWISE_FAMILIES=preferences`, off-desktop with `fe/cube.fe`): 23 cases, 22 pass. The earlier "did nothing visible" and "(submenu did not open)" Theme > Light failures no longer occur. One case still fails: `PW-preferences-008	preferences	keyboard	fluid	busy	Design	themeScheme2	yes	repaint+focus+transcript	FAIL	menu Edit did not open | FAIL path: menu Edit did not open` (keyboard path, Design workspace, busy engine). Not fixed here; the Settings window work (D-275 Phase 4) moves the Theme menu.
+- R2 full scale-1 run (2026-12-16, build-arch/r2-qa-s1): 261 of 262 pass, PW-preferences-008 and every Theme case included. Only PW-view-030 failed "(submenu did not open)", and it passed three reruns with PW-view-017 and PW-view-026 before it. Open as an intermittent mouse-opened submenu miss; the route now logs the open popup on the next occurrence.
 - Status: open
 
 ### FIX-016: control help catalog: widget entries have no command, toolbar Step, Run and Refine shadow the ribbon entries, `evolve.hud_` matches several buttons
@@ -926,7 +927,8 @@ copied here.
 - Expected: Restart engine after an engine-exited case reaches a ready or file-name prompt within 30 s, and the whole route finishes within the runner timeout.
 - Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
 - Triage: reproduced on base and candidate
-- Status: open
+- R2 rerun (2026-12-16, session 19, build-arch at 337d60a0 sources): the five IDs pass together (build-arch/r2-qa5). The unfiltered scale-1 partition ran 262 of 262 cases in 14 minutes with no "engine restart failed" (build-arch/r2-qa-s1); one case failed, PW-view-030 "(submenu did not open)", which then passed in three reruns with its two predecessors (FIX-015). No source change was needed here; the restart failure was not reproduced. The route now names the active popup and the parent menu's active item when a submenu does not open.
+- Status: fixed (not reproduced on 337d60a0; [R2 checks](validation/architecture-r2/checks.txt))
 
 ### FIX-071: regression route `files`: "a Unicode workspace path commits" fails intermittently under parallel load
 
@@ -1117,7 +1119,8 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: T1
 - Triage: unconfirmed
-- Status: open
+- Progress: 2026-12-16 T1 step 1 (session 19): gui/elementread.h ElementRead::settle decides from the request IDs; Shell::applyElementPage retires the Inspector read only on its own page, its own reply without a page, engine stop, a new generation (with or without a selection, which also clears the browser page and queue) or a 10 s deadline (QTimer, late reply expired in Engine). Unit engineFrames covers an unrelated ready snapshot, an untagged refusal, missing page, foreign page and a late reply after the deadline. Steps 2-3 (one read slot per connection, owner scheduler, settle-once accounting) open. [T1 checks](validation/architecture-t1/checks.txt)
+- Status: fixed for the Inspector read (step 1); steps 2-3 open
 
 ### FIX-085: Editor can mark a lossy legacy save clean
 
@@ -1455,4 +1458,16 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 17
 - Card: T4 (found while running its routes; not caused by T4)
 - Triage: not traced. Likely a follow-up display request or query overwrites lastDispatched during settle(); check History's last record instead.
+- Status: open
+
+### FIX-111: regression route `model`: six History and panel-command checks fail
+
+- Date: 2026-12-16
+- Build: build-arch at 337d60a0 plus T1, the pre-T1 GUI in this worktree's bin/ (abf50827) and the main checkout's bin/evolver-gui.exe; same six failures on all three
+- Kind: broken
+- Tried: `regressions.ps1 -Routes model -Parallel 1` with each GUI (build-arch/t1-model, t1-model-base, t1-model-main)
+- Observed: model 96/102. FAIL "History records the typed command the panel sent", "the rebuilt parameter field keeps the typed 45 and focus, and sends nothing", "the panel sent the engine's own set command", "the panel sent `set <element> fixed`", "the panel sent the engine's own parameter assignment", "and History records that command as an error, not as a success". The engine received and published each edit. Five checks read the last History drawer row (verify_model.cpp lastHistory); a likely cause is a later row such as a saved-state checkpoint row after the command, so the route may hold a stale expectation. Not confirmed.
+- Expected: the route passes, or its History checks find the command row by kind rather than position
+- Session: architecture review relay session 19
+- Triage: reproduced on base and candidate
 - Status: open

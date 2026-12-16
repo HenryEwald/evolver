@@ -691,6 +691,10 @@ public:
     bool elementQueryInFlight=false;
     // E2: the request ID of the read in flight; only its reply is applied.
     quint64 elementQueryRequest=0,foreignElementPages=0;
+    // T1 (FIX-084): the generation the Inspector's reads and browser page
+    // belong to, and reads retired by their deadline (ElementRead).
+    quint64 elementReadGeneration=0,expiredElementReads=0;
+    void retireElementRead();
     QJsonObject browsePage;
 
     // ---- phase 13: first-order evolution controls ------------------------
