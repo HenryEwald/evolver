@@ -1142,7 +1142,8 @@ copied here.
 - Expected: Resolve the document's own reference, stage it safely and report incomplete saves (D-259).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: F4
-- Triage: unconfirmed
+- Triage: confirmed 2026-12-15 by the cad-import route (a reopened Save As copy resolved the older start.refs cache)
+- Progress: F4 slice 1 2026-12-15: resolveCache prefers <design>.refs; Save As resolves each cache from the design's own file, checks it, writes caches atomically before the design, never deletes a destination first, and refuses the save on a failed cache. Open: import hash race, MCP resolver, cache bound. Evidence: [F4 checks](validation/architecture-f4/checks.txt)
 - Status: open
 
 ### FIX-087: Dimensionless pair tension depends on the first liquid

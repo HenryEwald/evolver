@@ -10,6 +10,7 @@
 #include "../fluid/sketchcontroller.h"
 #include "../fluid/units.h"
 #include "../viewport.h"
+#include "../atomicwrite.h"
 #include "../fluid/vecmath.h"
 #include <QDir>
 #include <QDragEnterEvent>
@@ -34,6 +35,7 @@
 #include <QTreeWidget>
 #include <memory>
 #include <QHash>
+#include <QSet>
 #include <algorithm>
 
 namespace Cad {
@@ -119,14 +121,13 @@ QString cacheFolder(const Shell &shell)
 QString resolveCache(const Shell &shell, const Fluid::ReferenceBody &r)
 {
     const QString name = QFileInfo(r.cache).fileName();
-    QStringList candidates;
-    if (!shell.designPath.isEmpty()) {
-        const QDir folder = QFileInfo(shell.designPath).absoluteDir();
-        if (!r.cache.isEmpty())
-            candidates << folder.absoluteFilePath(r.cache);
-    }
-    candidates << cacheFolder(shell) + "/" + name
-               << QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/evolver-refs/" + shell.design.id + "/" + name;
+    // F4 (FIX-086): the design's own <design>.refs comes first. The stored
+    // relative path (the folder of the file the reference was imported under)
+    // is only a fallback, so an older sibling cannot win after Save As.
+    QStringList candidates{cacheFolder(shell) + "/" + name};
+    if (!shell.designPath.isEmpty() && !r.cache.isEmpty())
+        candidates << QFileInfo(shell.designPath).absoluteDir().absoluteFilePath(r.cache);
+    candidates << QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/evolver-refs/" + shell.design.id + "/" + name;
     for (const auto &c : candidates)
         if (!name.isEmpty() && QFileInfo(c).isFile())
             return QFileInfo(c).absoluteFilePath();
@@ -216,28 +217,76 @@ bool runImportAction(Shell &shell)
     return openImportDialog(shell, path) != nullptr;
 }
 
-void saveReferenceCaches(Shell &shell, const QString &newPath)
+bool prepareReferenceCaches(const Shell &shell, const QString &newPath, QVector<ReferenceCopy> *copies, QStringList *notes, QString *why)
 {
+    copies->clear();
     if (shell.design.references.isEmpty())
-        return;
+        return true;
     const QFileInfo info(newPath);
     const QString folder = info.absolutePath() + "/" + info.completeBaseName() + ".refs";
-    QDir().mkpath(folder);
+    QSet<QString> targets;
     for (const auto &r : shell.design.references) {
-        // Look the cache up as the design was before this save named it.
-        QString from;
-        for (const auto &[path, data] : loadedCaches().asKeyValueRange())
-            if (QFileInfo(path).fileName() == QFileInfo(r.cache).fileName())
-                from = path;
-        if (from.isEmpty())
-            from = resolveCache(shell, r);
-        const QString to = folder + "/" + QFileInfo(r.cache).fileName();
-        if (from.isEmpty() || QFileInfo(from).absoluteFilePath() == QFileInfo(to).absoluteFilePath())
+        // F4 (FIX-086): this design's own cache, resolved from the file it was
+        // last saved as; a loaded cache of another document with the same
+        // file name is never a candidate.
+        const QString from = resolveCache(shell, r);
+        const QString to = QFileInfo(folder + "/" + QFileInfo(r.cache).fileName()).absoluteFilePath();
+        if (from.isEmpty()) {
+            if (notes && !QFileInfo(to).isFile())
+                notes->append(r.name + " has no reference cache; it stays missing");
             continue;
-        QFile::remove(to);
-        if (!QFile::copy(from, to))
-            shell.notify("Could not copy the reference cache " + QFileInfo(from).fileName() + " beside the design");
+        }
+        if (QFileInfo(from).absoluteFilePath() == to)
+            continue;
+        if (targets.contains(to.toCaseFolded())) {
+            if (why)
+                *why = "Not saved: two references use the cache name " + QFileInfo(to).fileName() + ".";
+            return false;
+        }
+        targets.insert(to.toCaseFolded());
+        QFile in(from);
+        if (!in.open(QIODevice::ReadOnly)) {
+            if (why)
+                *why = "Not saved: the reference cache of " + r.name + " cannot be read (" + QDir::toNativeSeparators(from) + ": " +
+                       in.errorString() + "). Nothing was written.";
+            return false;
+        }
+        const QByteArray bytes = in.readAll();
+        in.close();
+        QString bad;
+        if (!readCache(from, &bad)) {
+            if (why)
+                *why = "Not saved: the reference cache of " + r.name + " is not a valid cache (" + bad + "). Nothing was written.";
+            return false;
+        }
+        copies->append({r.name, from, to, bytes});
     }
+    return true;
+}
+
+bool commitReferenceCaches(const QVector<ReferenceCopy> &copies, QString *why)
+{
+    QStringList failed;
+    for (const auto &c : copies) {
+        QDir().mkpath(QFileInfo(c.to).absolutePath());
+        QFile existing(c.to);
+        if (existing.open(QIODevice::ReadOnly) && existing.readAll() == c.bytes)
+            continue;
+        existing.close();
+        // Written beside the destination and renamed over it: a failure keeps
+        // the previous file (the old code removed it before copying).
+        QString problem;
+        if (!AtomicWrite::replace(c.to, c.bytes, &problem)) {
+            failed << c.name + ": " + problem;
+            continue;
+        }
+        QFile back(c.to);
+        if (!back.open(QIODevice::ReadOnly) || back.readAll() != c.bytes)
+            failed << c.name + ": " + QDir::toNativeSeparators(c.to) + " does not hold the bytes written";
+    }
+    if (!failed.isEmpty() && why)
+        *why = failed.join("; ");
+    return failed.isEmpty();
 }
 
 void addBrowserRows(Shell &shell, QTreeWidget *tree)

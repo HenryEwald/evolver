@@ -32,6 +32,12 @@
 #include <QWindow>
 #include <QtTest/QTest>
 #include <cmath>
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <sys/stat.h>
+#endif
 
 namespace {
 const char *childVariable = "EVOLVER_CAD_IMPORT_CHILD";
@@ -212,6 +218,58 @@ int verifyCadImport(Shell &shell, Engine &engine, const QString &directory)
     for (const auto &r : shell.design.references)
         found += QFileInfo::exists(Cad::resolveCache(shell, r)) && Cad::referenceData(shell, r);
     check(found == imported && shell.design.references.size() == imported, "every cache found after reopen: " + QString::number(found));
+
+    // F4 (FIX-086): Save As copies this design's own caches. Another document
+    // with the same reference id and cache name but a moved mesh is loaded
+    // first and never wins. A cache that cannot be read stops the save before
+    // anything is written and keeps the previous copy.
+    {
+        auto bytesOf = [](const QString &p) { QFile f(p); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+        const QString ownCache = Cad::resolveCache(shell, shell.design.references.first());
+        const QByteArray ownBytes = bytesOf(ownCache);
+        const QString cacheName = QFileInfo(ownCache).fileName();
+        const QString other = work.filePath("other.evfd"), otherCache = work.filePath("other.refs/" + cacheName);
+        QDir(work.path()).mkpath("other.refs");
+        auto moved = Cad::readCache(ownCache, &why);
+        bool made = moved.has_value();
+        if (moved)
+            for (auto &v : moved->mesh.v)
+                v.x += 1;
+        made = made && QFile::copy(saved, other) && Cad::writeCache(otherCache, *moved, &why);
+        made = made && shell.openDesign(other, &why, true) && Cad::referenceData(shell, shell.design.references.first());
+        made = made && shell.openDesign(saved, &why, true) && Cad::referenceData(shell, shell.design.references.first());
+        const QString copyPath = work.filePath("copy.evfd"), copied = work.filePath("copy.refs/" + cacheName);
+        check(made && shell.saveDesign(copyPath, &why), "F4: Save As while another document's same-named cache is loaded: " + why);
+        check(!ownBytes.isEmpty() && bytesOf(copied) == ownBytes && bytesOf(otherCache) != ownBytes,
+              "F4: the copy holds this design's own cache, not the other document's");
+        check(shell.openDesign(copyPath, &why, true) &&
+                  QFileInfo(Cad::resolveCache(shell, shell.design.references.first())) == QFileInfo(copied) &&
+                  Cad::referenceData(shell, shell.design.references.first()) &&
+                  std::abs(Cad::referenceData(shell, shell.design.references.first())->mesh.v.value(0).x -
+                           Cad::readCache(ownCache, &why)->mesh.v.value(0).x) < 1e-12,
+              "F4: reopening the copy uses its own verified cache: " + why + " resolved " + Cad::resolveCache(shell, shell.design.references.first()));
+#ifdef Q_OS_WIN
+        const QByteArray copyDesign = bytesOf(copyPath);
+        bool refused = false, keptCache = false, keptDesign = false;
+        QString refusal;
+        const bool openedOther = shell.openDesign(other, &why, true);
+        log << "F4 open other: " << openedOther << " " << why << '\n';
+        if (openedOther) {
+            int fd = -1;
+            _wsopen_s(&fd, reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(otherCache).utf16()), _O_RDONLY | _O_BINARY,
+                      _SH_DENYRW, _S_IREAD);
+            refused = fd >= 0 && !shell.saveDesign(copyPath, &refusal);
+            if (fd >= 0)
+                _close(fd);
+            keptCache = bytesOf(copied) == ownBytes;
+            keptDesign = bytesOf(copyPath) == copyDesign && QFileInfo(shell.designPath) == QFileInfo(other);
+        }
+        log << "F4 unreadable cache: " << refusal << '\n';
+        check(refused && refusal.contains("cannot be read") && keptCache && keptDesign,
+              "F4: an unreadable cache refuses Save As and keeps the destination's design and cache: " + refusal);
+#endif
+        check(shell.openDesign(saved, &why, true), "F4: back to the route design: " + why);
+    }
 
     // A corrupt file changes nothing.
     const QString corrupt = work.filePath("corrupt.stl");

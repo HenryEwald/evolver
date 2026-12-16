@@ -1054,8 +1054,20 @@ bool Shell::saveDesign(const QString &path,QString *why)
             }
         }
     }
+    // F4 (FIX-086): the reference caches are resolved from the design's
+    // current file, checked, and written to <design>.refs before the design
+    // itself. A failure writes no design and leaves designPath alone, so Save
+    // retries from the same sources; each cache already there is replaced
+    // atomically or kept.
+    QVector<Cad::ReferenceCopy> referenceCopies;QStringList referenceNotes;
+    if(!Cad::prepareReferenceCaches(*this,path,&referenceCopies,&referenceNotes,why))return false;
+    QString referenceProblem;
+    if(!Cad::commitReferenceCaches(referenceCopies,&referenceProblem)) {
+        if(why)*why="Not saved: not every reference cache could be written beside "+QFileInfo(full).fileName()+": "+
+                    referenceProblem+". The design file was not written; Save again to retry.";
+        return false;
+    }
     if(!writeDesignBytes(path,bytes,why))return false;
-    Cad::saveReferenceCaches(*this,path);   // D-259: <design>.refs beside the saved design
     designPath=full;designDiskPath=full;designDiskSha256=bytesDigest(bytes);designUndo.setClean();
     // The Design document now has its own file. A shared-datafile sync still
     // pending from an earlier load (queued while the Design workspace did not
@@ -1072,6 +1084,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
     if(noModel){renderDesignPanels();notify("Saved the design only; no model was generated: "+problems.join("; "));}
     else if(!problems.isEmpty())notify("Saved with problems: "+problems.join("; "));
     if(!external.isEmpty())notify("Saved "+QFileInfo(full).fileName()+"; the other version is in "+QFileInfo(external).fileName(),8000);
+    if(!referenceNotes.isEmpty())notify("Saved without some reference caches: "+referenceNotes.join("; "),8000);
     return true;
 }
 bool Shell::reviewDesignSave(const QString &path)

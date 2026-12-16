@@ -1,0 +1,43 @@
+F4 slice 1 / FIX-086 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base ec3ac0cf
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 708f18bbbca547d5...
+
+Triage (confirmed by route): saveReferenceCaches chose the Save As source by cache file name
+across every loaded cache of the process (any document), removed the destination before
+QFile::copy and returned nothing; saveDesign then marked the design clean. resolveCache tried
+the stored relative path (the .refs folder of the file the reference was imported under)
+before the design's own <design>.refs, so after Save As the copy was never used: reopening
+copy.evfd resolved start.refs/<id>.evref (first cad-import run, build-arch/f4-b).
+
+Change
+- cad/cadshell resolveCache: <design>.refs first, then the stored relative path, then the
+  temporary folder (old relative names and missing-reference recovery kept as fallbacks).
+- prepareReferenceCaches (before anything is written): each reference resolved from the
+  design's current file; read and decoded with readCache; duplicate targets refused; a
+  reference with no cache is a note ("stays missing"), not a failure.
+- commitReferenceCaches: skips a destination that already holds the bytes; otherwise
+  AtomicWrite::replace (never removes the destination first) and a read-back compare.
+- Shell::saveDesign: prepare, then commit the caches, then write the design. Any cache
+  failure returns false before the design file is written, keeps designPath and the dirty
+  state, and names every cache not written ("Save again to retry").
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13952 passed, 0 failed.
+- cad-import 78/78 PASS (build-arch/f4-c): another document with the same reference id and
+  cache name but a mesh moved by 1 m is loaded before Save As; the copy holds this design's
+  own bytes; reopening copy.evfd resolves copy.refs and the same first vertex; a
+  share-denied source cache refuses Save As ("cannot be read ... Nothing was written") and
+  the destination design and cache keep their bytes. Both scales.
+- cad-reimport 42/42, cad-body 28/28 PASS (f4-c); design-save-follow 38/38, files 116/116,
+  design-datafile 70/70 PASS (f4-d).
+- cad-convert 46/51: the five viewport pick checks are FIX-069 (pre-existing, same 46/51).
+- agent-attach not run: mcp/tools_cad.cpp was not changed.
+
+Residual (F4 open)
+- importjob.cpp hashes the source by reopening it after recognition (source replacement
+  during recognition not handled); missing-helper and source-replacement fixtures not added.
+- MCP (tools_cad.cpp) still reads only the temporary store; one resolver with an explicit
+  storage policy for desktop and MCP not done.
+- Process-wide loadedCaches keyed by path stay unbounded; no byte bound or owned handles.
+- No staged sidecar names or retry dialog; failure is reported through why/notify.
+- Caches already replaced before a later cache fails stay replaced (each atomic).
