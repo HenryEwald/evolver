@@ -248,8 +248,7 @@ QString boundarySquaredText(const PlateObstacle &o, const QString &u, const QStr
 }
 Vec3 rotate(Vec3 v, Vec3 k, double radians)
 {
-    return v * std::cos(radians) + cross(k, v) * std::sin(radians)
-        + k * (dot(k, v) * (1 - std::cos(radians)));
+    return rotateAxisAngle(v, k, radians);
 }
 }
 QVector<PlateBoundaryEdge> plateBoundary(const PlateObstacle &o)

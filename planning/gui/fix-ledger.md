@@ -141,7 +141,7 @@ copied here.
 - Expected: a rotation by a multiple of 90 degrees writes exact 0 and 1 coefficients, so the datafile does not depend on floating-point round-off
 - Workaround: G-CAD1 writes coefficients below 1e-15 as 0 in both datafiles before the engine runs
 - Session: D-259 cad-import session
-- Status: open
+- Status: fixed (architecture review N2c, 2026-12-16: `Fluid::cosSin` in `fluid/vecmath.h` snaps whole quarter turns to exact 0 and +-1 in geometry, film, seed mesh, obstacle and feature patterns; the ring constraint now reads `0*x+1*y+0*z`. The plane offset `-1.5e-17` on that line comes from a sampled loop, not rotation, and stays. Exposed and fixed an unstable circle-extent width in `generator.cpp` that refused 12-double-bubble. Golden hashes for templates 02, 05, 09 and 12 updated after CLI comparison; evidence in `planning/gui/validation/architecture-n2/checks.txt`. The G-CAD1 snap workaround is kept and is now a no-op for these coefficients)
 
 ### FIX-009: recognise (thin extrusions): arc walls fitted as spheres, fillet strips absorbed by planes
 
@@ -1426,4 +1426,17 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 11
 - Card: N2a (exit route)
 - Triage: pre-existing on main (n2a-base); not caused by FIX-048. Likely the Program runner submits its next step after a short idle gap, so `settle` sees a momentary ready boundary. Check `shell.programRunner` running state in `settle` first.
+- Status: open
+
+### FIX-109: generator (dimensionless, gravity on): sessile drop at tension 1 diverges to infinite energy
+
+- Date: 2026-12-16
+- Build: `evolver-mcp.exe` from build-arch (branch architecture-review, N2c FIX-008 tree) and `bin/evolver.exe`
+- Kind: broken
+- Tried: template `01-sessile-drop`, `design_edit` set_units system dimensionless and update_fluid Water tension 1, `design_generate`, then the CLI `g 100` (`planning/gui/validation/architecture-n2/d270-ops/dim1.json`)
+- Observed: emitted `tension_Water = 1`, `bond_Water = 9777.2888899` (rho*g, not divided by the tension); `g 100` prints "WARNING 1864: Motion would cause infinite energy. Restoring coordinates." and ends at total_energy -2.74e184. The same design at tension 72.75 (effective Bo 134) converges to 3716.6.
+- Expected: either a bounded equilibrium (a flat puddle on the plate) or a refusal or warning before Solve that the effective Bond number 9777 is outside what the seed mesh and contact constraint can follow; an energy below any physical bound means the liquid leaves the plate constraint or the volume constraint.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 12
+- Card: N2c (D-270 fixtures)
+- Triage: not traced. Check whether the gravity integrand or the plate constraint lets vertices cross the plate first; the dimensionless bond coefficient itself matches D-186 (sigma0 = 1).
 - Status: open

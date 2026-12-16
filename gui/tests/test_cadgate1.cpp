@@ -411,10 +411,20 @@ void runGate(Unit &u, const GateCase &g)
             d = d * (1.0 / f.loops[0].points.size());
             return norm(c - d) < 1e-6 && r.loops.size() == f.loops.size();
         }
-        Vec3 c, d;
-        for (const auto &p : r.loops[0].points) c = c + p;
-        for (const auto &p : f.loops[0].points) d = d + p;
-        return std::fabs(r.surface.radius - f.surface.radius) < 1e-6 && norm(c * (1.0 / r.loops[0].points.size()) - d * (1.0 / f.loops[0].points.size())) < 1e-6;
+        // Recognition does not promise the template's loop order (the outer
+        // shell's rims swap once rotations are exact, FIX-008), so every
+        // template rim must have a recognised rim at the same centre.
+        if (std::fabs(r.surface.radius - f.surface.radius) >= 1e-6 || r.loops.size() != f.loops.size())
+            return false;
+        const auto centre = [](const auto &l) { Vec3 c; for (const auto &p : l.points) c = c + p; return c * (1.0 / l.points.size()); };
+        for (const auto &fl : f.loops) {
+            bool found = false;
+            for (const auto &rl : r.loops)
+                found = found || norm(centre(rl) - centre(fl)) < 1e-6;
+            if (!found)
+                return false;
+        }
+        return true;
     };
     QVector<Feature> patches(wall->faces.size());
     for (int i = 0; i < wall->faces.size(); ++i)

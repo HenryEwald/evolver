@@ -1302,7 +1302,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
                 auto support=[&](double t){return surface.radius*t>=cut?surface.radius:cut*t+std::sqrt(qMax(0.0,surface.radius*surface.radius-cut*cut))*std::sqrt(qMax(0.0,1-t*t));};
                 hi=qMax(hi,dot(surface.point,axis)+support(cosine));lo=qMin(lo,dot(surface.point,axis)-support(-cosine));}
             for(const auto &l:f.loops){bool circle=!l.curveKind.isEmpty()&&std::all_of(l.curveKind.cbegin(),l.curveKind.cend(),[](int k){return k==1;});
-            if(circle){Vec3 c{};for(auto p:l.points)c=c+p;c=c*(1.0/l.points.size());auto n=unit(cross(l.points[1]-l.points[0],l.points[2]-l.points[0]));double radius=norm(l.points[0]-c)*std::sqrt(qMax(0.0,1-dot(n,axis)*dot(n,axis)));lo=qMin(lo,dot(c,axis)-radius);hi=qMax(hi,dot(c,axis)+radius);}
+            if(circle){Vec3 c{};for(auto p:l.points)c=c+p;c=c*(1.0/l.points.size());auto n=unit(cross(l.points[1]-l.points[0],l.points[2]-l.points[0]));double radius=norm(l.points[0]-c)*norm(cross(n,axis));lo=qMin(lo,dot(c,axis)-radius);hi=qMax(hi,dot(c,axis)+radius);}
             else for(auto p:l.points){lo=qMin(lo,dot(p,axis));hi=qMax(hi,dot(p,axis));}}}
         return qMakePair(lo,hi);};
     // Conservative projected ball bounds also respect cylindrical holes.

@@ -88,3 +88,70 @@ Route rerun (build-arch/n2a-tpl, build at d3a543ab plus the N2a unit checks): fl
 Unit after N2a+N2b: 418 suites 14074 passed before the FIX-059 tests; rigidpins 43, mcpDrift 895,
 mcpVersion 2, fluidContainers 22 pass on fd343ddb. GUI routes for the stability text (channel-ui,
 critical-point) not rerun.
+
+== N2c slice 1: FIX-008 exact quarter-turn rotations (2026-12-16, session 12) ==
+Change: fluid/vecmath.h cosSin/rotateAxisAngle snap an angle within 8e-16*max(1,|a|) of k*pi/2
+to exact 0/+-1; geometry.cpp, filmgen.cpp, seedmesh.cpp, obstacle.cpp and featuremods.cpp use it
+(commandhandles.cpp is display only and keeps cos/sin). Other angles unchanged bit for bit.
+Exposed defect: 12-double-bubble then failed "overlap ... neither nested nor an exactly coincident
+interface". generator.cpp extent() widened a circle loop by radius*sqrt(1-dot(n,axis)^2); a 1-ulp
+error in the unit normal gave 8.2e-12 m against tolerance 1e-12 m. Replaced by radius*|n x axis|,
+which has no cancellation. Before, both bubbles carried round-off and the test passed by chance.
+Generation (n2c-generate.ps1, all 17 templates, evolver-mcp before = c835601f era bin, after =
+this build; compared without @author and design "id" lines, n2c-numdiff.js):
+  identical: 01 03 04 06 07 08 10 11 13 14 15 16 17
+  02-pendant-drop: lines 468 structural 6 max abs numeric change 1.6653345369377348e-16
+  05-plate-bridge: lines 2 structural 0 max abs numeric change 1.2246063538223773e-16
+  09-tank-ring: lines 2 structural 0 max abs numeric change 6.123031769111886e-17
+  12-double-bubble: lines 529 structural 0 max abs numeric change 1.6653345369377348e-16
+  02 structural lines: gravity integrands lose terms with coefficients 1e-33..1e-80
+  (cos(pi) round-off), e.g. q3 becomes (bond_Water)*(0). No other change.
+  09: constraint 1 and 2 "0*x+1*y+6.1230317691118863e-17*z" become "0*x+1*y+0*z". The right
+  side -1.5362510483732215e-17 stays: it is the plane offset from a sampled loop, not rotation.
+CLI g 200 (bin/evolver.exe, identical commands, total_energy and body[1].volume):
+  02-pendant-drop before E 1.2671408048491 V 0.197078008978201
+  02-pendant-drop after E 1.26714031334465 V 0.197078008978201
+  05-plate-bridge before E 1.80107119729228 V 0.309569412594945
+  05-plate-bridge after E 1.80107119729226 V 0.309569412594945
+  09-tank-ring before E 1.623045635943 V 0.6
+  09-tank-ring after E 1.61826278828168 V 0.6
+  12-double-bubble before E 5.73862386284939 V 0.624999999999962
+  12-double-bubble after E 5.73862386284952 V 0.624999999999962
+  05 and 12 agree to 1e-13 relative; 02 to 4e-7 (not converged at 200 steps); 09 differs by
+  0.29 percent, as FIX-008 recorded: the symmetric ring start is unstable and the outcome
+  depends on the 6e-17 tilt. The new bytes no longer depend on that round-off.
+Golden hashes updated after the comparison above: generatorGradient 02 05 09 12;
+fluidSiEmissionCompatibility 02 05 09 12 (sizes 247454 444333 317822 255085);
+fluidZeroVaneEquivalence finite fixture (only rimu/rimnormal 6.1e-17 cross terms removed).
+cadGate1CylinderTank: the recognised outer shell lists its rims in the other order once the wall
+is exact; the test now matches every template rim centre to a recognised rim (order free).
+New unit suite rotationQuarterTurns (39 checks). Unit: 419 suites, all pass.
+
+== N2c slice 2: D-270 tension and gravity fixtures, MCP path (2026-12-16, session 12, partial) ==
+Template 01-sessile-drop through evolver-mcp (this build), n2c-variant.ps1 with d270-ops/*.json,
+then bin/evolver.exe "g 100" (identical commands). Emitted parameters:
+  si72 / si1 (SI, Water 72.75 or 1 mN/m): tension_Water = 1, bond_Water = 1 (1.0000000000000002
+    for 1 mN/m): SI picks L0 as the capillary length, so the tension sets the model length.
+  si72g0 / si1g0: bond_Water = 0, identical bytes in the parameters; identical energies.
+  dim72 / dim1 (dimensionless, sigma0 = 1 per D-186): tension_Water = 72.75 or 1 as typed,
+    bond_Water = 9777.2888899 = (998.21-1.204)*9.80665 in both: the coefficient is rho*g and
+    does not divide by the tension, so the effective Bond number is 9777/sigma.
+CLI results (E total_energy, V body 1, A total_area, P body 1 pressure):
+  si72 E 0.905732441372578 V 0.197078008978198 A 1.41739450555391 P 3.13714678350351
+  si1 E 146.4318763106 V 122.289075699111 A 140.202447827899 P 1.19359266857935
+  si72g0 E 2.60671244370758 V 1 A 4.17174252041078 P 1.73814881973141
+  si1g0 E 2.60671244370758 V 1 A 4.17174252041078 P 1.73814881973141
+  dim72 E 3716.63548212175 V 4.00000285116796 A 47.163628557028 P 1010.81357626852
+  dim1 
+  dim72g0 E 477.858629462313 V 4 A 10.5121436468369 P 79.6583972071938
+  dim1g0 E 6.56850387344921 V 4 A 10.5121264530117 P 1.09496676905938
+  dim1: no result; "WARNING 1864: Motion would cause infinite energy" and total_energy
+  -2.74e184 after g 100 (effective Bo 9777). Recorded as FIX-109, not fixed.
+Invariant checked: dim72g0 / dim1g0 energy ratio 72.7500 (477.858629 vs 6.568504*72.75 =
+477.858657, 6e-8 relative, area agrees to 2e-6 at 100 steps); pressure ratio 72.75 likewise.
+Not yet done for N2c: GUI path, reported Bo in results_get, active ramp, new-tank convexity,
+saved-design compatibility, mesh sensitivity, elliptic-tube hash bytes.
+Routes (build-arch/n2c-routes, this build): tank-reference 31/0, fluid-vanes 134/0 PASS;
+constraint-surfaces 51/3, the same three zero-thickness vane checks fail on the main build
+(build-arch/n2c-base), so pre-existing (N2d, FIX-049/052/072 area). fluid-templates was stopped
+by the tool's background time limit before it reported; rerun it in the foreground of a fresh run.
