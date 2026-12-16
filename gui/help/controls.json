@@ -29333,26 +29333,6 @@
       "since": "D-258"
     },
     {
-      "id": "design.sketch_constraint",
-      "object": "design.sketch_constraint",
-      "workspace": "design",
-      "title": "Sketch constraint",
-      "short": "Apply a sketch constraint to the selection.",
-      "what": "Generic registry entry for sketch constraints. The individual constraint buttons (Horizontal, Coincident and so on) apply a specific constraint.",
-      "sources": [
-        "gui/user-guide.html#fluid-sketching",
-        "gui/fluid/designworkspace.cpp:runSketchAction"
-      ],
-      "manual": "../gui/user-guide.html#fluid-sketching",
-      "act": "trigger",
-      "how": "This entry matches no constraint kind, so running it on its own does nothing; use a specific constraint.",
-      "effects": [
-        "none"
-      ],
-      "undo": "none",
-      "since": "D-258"
-    },
-    {
       "id": "design.sketch_constraint_coincident",
       "object": "design.sketch_constraint_coincident",
       "workspace": "design",

@@ -2520,7 +2520,7 @@ void registerDesign(QList<ActionSpec> &list)
                    "fluid design primitive create","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.workspace";
     }
-    for(const auto &id:QStringList{"new","edit","finish","constraint","delete_constraint","tool_select","tool_line","tool_arc","tool_circle","tool_rectangle","tool_dimension","construction"}) {
+    for(const auto &id:QStringList{"new","edit","finish","delete_constraint","tool_select","tool_line","tool_arc","tool_circle","tool_rectangle","tool_dimension","construction"}) {
         list<<make("design.sketch_"+id,"Sketch "+id,"Design","Edit the local constrained sketch with Design Undo.","fluid sketch dimension profile","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.sketch";
     }

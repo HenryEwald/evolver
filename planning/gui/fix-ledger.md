@@ -205,7 +205,8 @@ copied here.
 - Expected: either a generic constraint chooser, or no registry entry; each specific constraint already has its own `design.sketch_constraint_<kind>` action
 - Workaround: use a specific constraint action (Horizontal, Coincident and so on)
 - Session: D-258 Task 5
-- Status: open
+- Fix: the generic id is removed from the action registry (gui/actions.cpp) and the control help catalog (gui/help/controls.json); each constraint keeps its own design.sketch_constraint_<kind> action. evolver-gui-unit 419 suites, 14228 passed, 0 failed; actions 71/71 (architecture review session 22, build-arch/fix013).
+- Status: fixed
 
 ### FIX-014: Editor ribbon Symbol, Element, Hints and Settings: buttons always disabled
 
