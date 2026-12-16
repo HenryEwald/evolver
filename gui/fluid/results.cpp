@@ -25,6 +25,15 @@ bool inside(Vec3 p,const Face &face) {
     }return contained;
 }
 }
+QMap<QString,BondDetail> bondDetails(const QMap<QString,double> &parameters) {
+    QMap<QString,BondDetail> out;
+    for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_")){
+        BondDetail b;b.coefficient=i.value();const QString tension="tension_"+i.key().mid(5);
+        if(parameters.contains(tension))b.tension=parameters.value(tension);
+        if(std::isfinite(b.coefficient)&&std::isfinite(b.tension)&&b.tension>0)b.signedBond=b.coefficient/b.tension;
+        out[i.key().mid(5)]=b;}
+    return out;
+}
 PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,const ReportResult &report) {
     PhysicalResults out;const double L=s.scales.L0,S=s.scales.sigma0;out.sigma0=S;out.L0=L;out.reportLength=s.reportLength;out.reportLabel=s.reportLabel;
     out.energy=number(state["total_energy"])*S*L*L;out.energyConstant=s.energyConstant*S*L*L;out.warnings=report.errors;
@@ -39,6 +48,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     // D-270: a dimensionless bond parameter carries the liquid's tension; report Bo.
     for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_")){
         const double tension=parameters.value("tension_"+i.key().mid(5),1);out.bond[i.key().mid(5)]=tension>0?i.value()/tension:i.value();}
+    out.bondDetail=bondDetails(parameters);
     if(s.scales.capillary)out.capillaryLength=L;
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i){PhysicalResults::Body b;b.name=i.value();
         for(auto p:state["bodies"].toArray()){auto o=p.toObject();if(o["ordinal"].toString()!=i.key())continue;b.volume=number(o["volume"])*L*L*L;b.target=number(o["target_volume"])*L*L*L;b.pressure=number(o["pressure"])*S/L;pressures[i.key()]=number(o["pressure"]);}

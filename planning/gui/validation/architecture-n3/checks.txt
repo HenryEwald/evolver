@@ -32,3 +32,27 @@ Generated hash change: dimensionless multi-liquid designs emit a different pair 
 SI and single-body outputs unchanged. Saved designs are not rewritten; regeneration and Apply
 are needed (the generated-bytes cache key already invalidates reuse).
 Open: steps 2 (Bond reporting fields) and 3 (requestedBaseBond, gap scalar).
+
+N3 step 2 / FIX-089 Bond reporting / 2026-12-16 / base fc99e3a9
+Change: Fluid::bondDetails (fluid/results.cpp) names three numbers per body: coefficient (the
+emitted bond_<body>), tension (emitted tension_<body>) and signed (coefficient/tension, null
+when the tension is missing or not positive). PhysicalResults.bondDetail carries them.
+design_generate and results_get add optional bond_detail; design_generate adds bond_requested
+(the typed dimensionless Bo, null when gravity is off or Bo is not given directly). Existing
+bond fields keep their meaning, now stated in the output schemas: Generate bond = coefficient,
+Results bond = signed Bo with tension 1 when absent. catalogVersion 1.53.0 -> 1.54.0 (MR-15 #3,
+optional fields = minor). doc/agent/design.md documents the three numbers.
+Tests: fluidResults (missing tension, gas negative, zero gravity, zero tension, one entry per
+parameter); mcpStudyTools (SI: coefficient = legacy bond, tension 1, signed 1, requested null;
+dimensionless Water 72.75 Bo 0.3: requested 0.3, coefficient = legacy bond, tension 72.75,
+signed = coefficient/tension and 0 < signed <= 0.3, output schema valid).
+Unit: 418 suites, 14047 passed, 0 failed (includes mcpDrift listed-size limit).
+Probe 1 repeated (bin/evolver-mcp.exe d7708230 headless; 01-sessile-drop, dimensionless,
+Water 72.75, Bo 0.3; generate, apply, results_get full):
+GEN bond.Water 21.79867558, bond_detail coefficient 21.79867558 tension 72.75 signed 0.2996381523,
+    bond_requested 0.3
+RES bond.Water 0.29963815229260377, bond_detail coefficient 21.798675579286925 tension 72.75
+    signed 0.29963815229260377
+The two tools now name the same three numbers; the signed Bo differs from 0.3 by the density
+contrast (Water against the ambient), as expected.
+Routes: agent-attach 78/78, fluid-results 215/215 PASS (build-arch/n3-c). Python conformance not run (no interpreter).

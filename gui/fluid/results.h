@@ -5,12 +5,20 @@
 #include "fluiddesign.h"
 #include <QDateTime>
 namespace Fluid {
+// N3 (FIX-089): the numbers called Bond for one body. coefficient is the emitted bond_<body>
+// parameter, the gravity energy coefficient (D-270 scales a direct dimensionless Bo by the
+// body tension). tension is the emitted tension_<body>. signedBond is coefficient/tension, the
+// density-adjusted Bo by the body's own tension: negative for a body lighter than the ambient,
+// NaN when the tension is missing or not positive. It need not equal a typed Bo.
+struct BondDetail { double coefficient=NAN, tension=NAN, signedBond=NAN; };
+QMap<QString,BondDetail> bondDetails(const QMap<QString,double> &parameters);
 struct PhysicalResults {
     struct Body { QString name; double volume=NAN,target=NAN,pressure=NAN,height=NAN,freeArea=NAN; Vec3 centroid{NAN,NAN,NAN}; };
     struct Complement { QString container; double volume=NAN; Vec3 centroid{NAN,NAN,NAN}; Id containerId; QString phase="Liquid"; };
     struct ObstacleEstimate { double halfThickness=NAN, volume=NAN; };
     struct Wall { QString name; double wettedArea=NAN,contactLength=NAN,angleMean=NAN,angleMin=NAN,angleMax=NAN,normalForce=NAN,inputAngle=NAN; bool planar=true; };
-    QVector<Body> bodies; QVector<Wall> walls; QMap<QString,double> bond;
+    // bond keeps its D-270 meaning: signed Bo, with tension 1 when the tension is absent.
+    QVector<Body> bodies; QVector<Wall> walls; QMap<QString,double> bond; QMap<QString,BondDetail> bondDetail;
     QVector<Complement> complements;
     QVector<ObstacleEstimate> obstacleEstimates;
     int obstacleCrossings = -1;

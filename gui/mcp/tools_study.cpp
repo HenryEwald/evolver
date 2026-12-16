@@ -114,6 +114,16 @@ void loaded(SessionManager &s,Workspace *workspace,ToolContext ctx,std::function
         timer->stop(); timer->deleteLater(); done(why);
     }); timer->start();
 }
+// N3 (FIX-089): per body coefficient, tension and signed Bo, null where unavailable.
+QJsonObject bondDetailJson(const QMap<QString,Fluid::BondDetail> &details,bool full)
+{
+    auto n=[full](double value) { return std::isfinite(value)?compactNumber(QString::number(value,'g',17),full):QJsonValue(QJsonValue::Null); };
+    QJsonObject out; for(auto it=details.begin();it!=details.end();++it) out[it.key()]=QJsonObject{{"coefficient",n(it->coefficient)},{"tension",n(it->tension)},{"signed",n(it->signedBond)}};
+    return out;
+}
+const QString bondDetailText=QStringLiteral("Per body: coefficient (emitted bond_<body>), tension (emitted tension_<body>) and signed "
+    "(coefficient/tension, the density-adjusted Bo by the body's own tension, negative for a body lighter than the ambient). "
+    "null where unavailable; signed need not equal a typed Bo");
 QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionless)
 {
     auto n=[full](double value) { return std::isfinite(value)?compactNumber(QString::number(value,'g',17),full):QJsonValue(QJsonValue::Null); };
@@ -121,12 +131,13 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
     for(const auto &b:p.bodies) bodies.append({b.name,n(b.volume),n(b.target),n(b.pressure),n(b.height),n(b.freeArea),n(b.centroid.x),n(b.centroid.y),n(b.centroid.z)});
     for(const auto &w:p.walls) walls.append({w.name,n(w.wettedArea),n(w.contactLength),n(w.angleMean),n(w.angleMin),n(w.angleMax),n(w.normalForce)});
     for(auto it=p.bond.begin();it!=p.bond.end();++it) bond[it.key()]=n(it.value());
+    const QJsonObject bondDetail=bondDetailJson(p.bondDetail,full);
     const int bodyCount=bodies.size(),wallCount=walls.size();
     if(bodyCount+wallCount>200) { bodies.clear(); walls.clear(); }
     QJsonObject result{{"bodies",table({"name","volume","target","pressure","height","free_area","centroid_x","centroid_y","centroid_z"},{{"name","1"},{"volume","m^3"},{"target","m^3"},{"pressure","Pa"},{"height","m"},{"free_area","m^2"},{"centroid_x","m"},{"centroid_y","m"},{"centroid_z","m"}},bodies)},
         {"walls",table({"name","wetted_area","contact_length","angle_mean","angle_min","angle_max","normal_force"},{{"name","1"},{"wetted_area","m^2"},{"contact_length","m"},{"angle_mean","deg"},{"angle_min","deg"},{"angle_max","deg"},{"normal_force","N"}},walls)},
         {"body_count",bodyCount},{"wall_count",wallCount},{"tables_in_file",bodyCount+wallCount>200},{"energy",n(p.energy)},{"energy_constant",n(p.energyConstant)},
-        {"bond",bond},{"units",QJsonObject{{"energy","J"},{"energy_constant","J"},{"bond","1"}}},{"warnings",QJsonArray::fromStringList(p.warnings)}};
+        {"bond",bond},{"bond_detail",bondDetail},{"units",QJsonObject{{"energy","J"},{"energy_constant","J"},{"bond","1"}}},{"warnings",QJsonArray::fromStringList(p.warnings)}};
     if(dimensionless) {
         for(const auto &key:{"bodies","walls"}) { auto t=result.value(key).toObject(); auto units=t.value("units").toObject(); for(const auto &column:units.keys()) if(!column.startsWith("angle_")) units[column]="1"; t["units"]=units; result[key]=t; }
         result["units"]=QJsonObject{{"energy","1"},{"energy_constant","1"},{"bond","1"}};
@@ -177,12 +188,12 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         s.inputSchema=name=="design_generate"?objectSchema({{"session",session},{"path",prop("string","Generated .fe path")},{"overwrite",prop("boolean","Explicit replacement approval")}}, {"session"}):
             name=="results_get"?objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"}):objectSchema({{"session",session}}, {"session"});
         if(name=="design_solve") { s.toolset="jobs"; s.inputSchema=objectSchema({{"session",session},{"schedule",prop("string","Applied command or zero-argument procedure")},{"wait_s",prop("number","Initial wait, zero to twenty seconds")},{"target",prop("string","Optional research target label")}}, {"session"}); }
-        if(name=="design_generate") s.outputSchema=objectSchema({{"path",prop("string",{})},{"design_sha256",prop("string",{})},{"diagnostics",prop("object",{})},{"scales",prop("object",{})},{"bond",prop("object",{})}}, {"path","design_sha256","diagnostics","scales","bond"});
+        if(name=="design_generate") s.outputSchema=objectSchema({{"path",prop("string",{})},{"design_sha256",prop("string",{})},{"diagnostics",prop("object",{})},{"scales",prop("object",{})},{"bond",prop("object","Emitted bond_<body> coefficients (gravity energy coefficient; D-270 scales a direct dimensionless Bo by the body tension)")},{"bond_detail",prop("object",bondDetailText)},{"bond_requested",QJsonObject{{"type",QJsonArray{"number","string","null"}},{"description","The design's typed dimensionless Bond number; null when gravity is off or Bond is not given directly"}}}}, {"path","design_sha256","diagnostics","scales","bond"});
         else if(name=="design_apply") s.outputSchema=objectSchema({{"applied",prop("boolean",{})},{"design_sha256",prop("string",{})},{"model_generation",prop("string",{})}}, {"applied","design_sha256","model_generation"});
         else {
             const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
             s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
-                {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})}},
+                {"energy",real},{"energy_constant",real},{"bond",prop("object","Signed density-adjusted Bo per body: coefficient over the body tension (tension 1 when absent)")},{"bond_detail",prop("object",bondDetailText)},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})}},
                 {"bodies","walls","body_count","wall_count","tables_in_file","energy","energy_constant","bond","units","warnings","provenance"});
         }
         if(name=="design_solve") s.outputSchema=jobSchema();
@@ -387,8 +398,10 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             if(name=="design_generate") {
                 auto number=[](double v) { return compactNumber(QString::number(v,'g',17),false); };
                 QJsonObject bond; for(const auto &p:study.model.parameters) if(p.name.startsWith("bond_")) bond[p.name.mid(5)]=compactNumber(p.value,false);
+                QMap<QString,double> parameters; for(const auto &p:study.model.parameters) { bool ok=false; const double v=p.value.toDouble(&ok); parameters[p.name]=ok?v:NAN; }
+                const bool direct=d->units.system=="dimensionless"&&d->gravity.enabled&&!d->gravity.bond.trimmed().isEmpty();
                 const bool dimensionless=d->units.system=="dimensionless";
-                reply({{{"path",path},{"design_sha256",d->sha256Hex()},{"diagnostics",diag},{"scales",QJsonObject{{"L0",number(study.scales.L0)},{"sigma0",number(study.scales.sigma0)},{"g",number(study.scales.g)},{"units",QJsonObject{{"L0",dimensionless?"1":"m"},{"sigma0",dimensionless?"1":"N/m"},{"g",dimensionless?"1":"m/s^2"},{"bond","1"}}}}},{"bond",bond}},"Design generated",QJsonArray{link(path,"text/plain")},false}); return;
+                reply({{{"path",path},{"design_sha256",d->sha256Hex()},{"diagnostics",diag},{"scales",QJsonObject{{"L0",number(study.scales.L0)},{"sigma0",number(study.scales.sigma0)},{"g",number(study.scales.g)},{"units",QJsonObject{{"L0",dimensionless?"1":"m"},{"sigma0",dimensionless?"1":"N/m"},{"g",dimensionless?"1":"m/s^2"},{"bond","1"}}}}},{"bond",bond},{"bond_detail",bondDetailJson(Fluid::bondDetails(parameters),false)},{"bond_requested",direct?QJsonValue(compactNumber(d->gravity.bond.trimmed(),false)):QJsonValue(QJsonValue::Null)}},"Design generated",QJsonArray{link(path,"text/plain")},false}); return;
             }
             auto *worker=pool.acquire(&why);
             if(!worker) { reply(why.startsWith("budget")?fileFailure("over_budget"):failure(why)); return; }

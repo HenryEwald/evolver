@@ -1184,8 +1184,8 @@ copied here.
 - Expected: Distinguish the gravity coefficient and signed density-adjusted Bond number while preserving compatibility (D-270).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: N3
-- Triage: reproduced
-- Status: open
+- Triage: reproduced; fixed in N3 step 2: design_generate and results_get keep `bond` (coefficient and signed Bo respectively) and add `bond_detail` (coefficient, tension, signed per body) plus `bond_requested` on Generate; catalog 1.54.0. Probe 1 rerun names the same three numbers in both tools. See [N3 checks](validation/architecture-n3/checks.txt).
+- Status: fixed
 
 ### FIX-090: Cached solve returns superseded replay status
 
