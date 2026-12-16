@@ -5,6 +5,8 @@
 
 #include <QElapsedTimer>
 
+#include <algorithm>
+
 using namespace Ide;
 
 UNIT_SUITE(manualindex)
@@ -35,4 +37,21 @@ UNIT_SUITE(manualindex)
     u.check(missing.isEmpty(),QString("every contexts.csv anchor resolves (%1 missing) %2").arg(missing.size()).arg(missing.join(", ")));
     u.check(!ix.search(u"refine").isEmpty(),"search finds refine topics");
     u.check(!ix.find("no_such_keyword_here"),"an unknown keyword has no topic");
+    // FIX-113: the stepped build gives the same topics, one file per call;
+    // the slowest step bounds what one GUI event-loop turn pays.
+    auto stepped=ManualIndex::begin(QStringLiteral(EVOLVER_SOURCE_ROOT "/doc"));
+    int steps=0; qint64 slowest=0;
+    for(bool done=stepped.complete();!done;++steps) {
+        QElapsedTimer one; one.start();
+        done=stepped.loadNext();
+        slowest=std::max(slowest,one.elapsed());
+    }
+    bool same=stepped.size()==ix.size();
+    for(int i=0;same && i<ix.size();++i) {
+        const auto &a=ix.all().at(i); const auto &b=stepped.all().at(i);
+        same=a.file==b.file && a.anchor==b.anchor && a.title==b.title && a.text==b.text;
+    }
+    u.check(steps>1 && stepped.complete() && stepped.loadNext(),QString("MEASURED stepped build: %1 steps, slowest %2 ms").arg(steps).arg(slowest));
+    u.check(same,"stepped build matches load topic for topic");
+    u.check(slowest<50,QString("one step stays under 50 ms (%1 ms)").arg(slowest));
 }

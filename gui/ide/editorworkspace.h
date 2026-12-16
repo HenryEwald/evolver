@@ -375,7 +375,8 @@ private:
     Theme::Scheme scheme;
     QVector<QPointer<QThread>> indexThreads;
     QVector<SnippetDef> snippets;
-    ManualIndex manual; bool manualLoaded=false;
+    ManualIndex manual; bool manualLoaded=false, manualStarted=false;
+    void manualIndexStep();               // FIX-113: one manual file per event-loop turn
     QTimer *hoverTimer=nullptr, *hoverHideTimer=nullptr;
     QPointer<FeEditor> hoverEditor; QPoint hoverPoint;
     ReferencesPanel *references=nullptr;

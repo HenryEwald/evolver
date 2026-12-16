@@ -733,7 +733,9 @@ void EditorWorkspace::adopt(Doc doc)
         restoreBookmarks(index,saved);
     }
     // The manual index loads once, after the first open, not on the first keystroke.
-    if(!manualLoaded) QTimer::singleShot(0,this,[this] { manualIndex(); });
+    // FIX-113: one file per event-loop turn, so building the workspace does
+    // not hold the GUI for the whole manual (about 100 ms).
+    if(!manualStarted) QTimer::singleShot(0,this,[this] { manualIndexStep(); });
     // Task 24: the preview engine checks 1200 ms after the last edit, except
     // in large-file mode (IDE-9).
     auto preview=new QTimer(editor); preview->setSingleShot(true); preview->setInterval(1200);
@@ -1467,8 +1469,17 @@ HoverCard *EditorWorkspace::hoverCard(int index) const
 const ManualIndex &EditorWorkspace::manualIndex()
 {
     // The same doc/*.htm the help command and install.cpp use (plan 5.5).
-    if(!manualLoaded) { manual=ManualIndex::load(Actions::documentationRoot()); manualLoaded=true; }
+    if(!manualStarted) { manual=ManualIndex::begin(Actions::documentationRoot()); manualStarted=true; }
+    if(!manualLoaded) { while(!manual.loadNext()) {} manualLoaded=true; }
     return manual;
+}
+
+void EditorWorkspace::manualIndexStep()
+{
+    if(manualLoaded) return;
+    if(!manualStarted) { manual=ManualIndex::begin(Actions::documentationRoot()); manualStarted=true; }
+    if(manual.loadNext()) manualLoaded=true;
+    else QTimer::singleShot(0,this,[this] { manualIndexStep(); });
 }
 
 // Plan 5.3: a card opens after the pointer rests 450 ms on a token, stays

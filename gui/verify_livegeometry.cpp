@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <QAction>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -22,11 +23,30 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QTextStream>
+#include <QTimer>
 #include <QToolButton>
 #include <functional>
 #include <QWindow>
 #include <QtTest/QTest>
 #include <cmath>
+
+// FIX-113: the gap between two filtered events is charged to the earlier
+// event's receiver and type (its delivery plus anything it ran inline).
+struct EventTrace:QObject {
+    QElapsedTimer clock; qint64 last=-1,beat=-1; QString what; QStringList slow,window;
+    QTimer heart;
+    EventTrace() { heart.setTimerType(Qt::PreciseTimer); heart.setInterval(2);
+        QObject::connect(&heart,&QTimer::timeout,[this] { const auto now=clock.elapsed();
+            if(beat>=0&&now-beat>=30) slow<<QString("gap %1 ms at %2: %3").arg(now-beat).arg(now).arg(window.join(" | "));
+            beat=now; window.clear(); }); }
+    void start() { clock.start(); heart.start(); }
+    bool eventFilter(QObject *o,QEvent *e) override {
+        const auto now=clock.elapsed();
+        if(last>=0&&now-last>=10) window<<QString("%1 ms after %2").arg(now-last).arg(what);
+        last=now; what=QString("%1(%2) type %3").arg(o->metaObject()->className(),o->objectName()).arg(int(e->type()));
+        return false;
+    }
+};
 
 int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
 {
@@ -65,7 +85,20 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     // A long command through the console: watch the real viewport while the
     // engine is busy. FIX-113 diagnosis: EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1
     // builds the Editor workspace before this measured run.
-    if(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST")) { shell.buildEditorWorkspace(); QTest::qWait(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE")); }
+    // FIX-113 trace (EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE=1): from the build to
+    // the end of the measured run, log heartbeat gaps of 30 ms or more with
+    // the slow event deliveries inside them.
+    EventTrace trace;
+    if(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE")) { QCoreApplication::instance()->installEventFilter(&trace); trace.start(); }
+    if(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST")) {
+        QElapsedTimer build;build.start();
+        const auto before=shell.viewport->size();
+        shell.buildEditorWorkspace();
+        log<<"editor build "<<build.elapsed()<<" ms\n";
+        QTest::qWait(1);
+        log<<"viewport "<<before.width()<<"x"<<before.height()<<" then "<<shell.viewport->width()<<"x"<<shell.viewport->height()<<" window "<<shell.width()<<"x"<<shell.height()<<"\n";
+        QTest::qWait(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE"));
+    }
     RefreshProbe::reset();
     // engine is busy.
     const auto liveBefore=engine.provisionalSnapshots;
@@ -105,6 +138,8 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
         }
     }
     const auto runMs=run.elapsed();
+    QCoreApplication::instance()->removeEventFilter(&trace); trace.heart.stop();
+    for(const auto &row:trace.slow) log<<"trace "<<row<<"\n";
     check(started,"console command started an execution");
     check(settle(),"long command completes");
     log<<"run "<<runMs<<" ms, live frames received "<<(engine.provisionalSnapshots-liveBefore)
