@@ -1661,3 +1661,27 @@ copied here.
 - Session: architecture review relay session 33, S1 exit routes
 - Triage: not traced; likely the route's timing (it may see `engine.ready` before the print reaches the engine).
 - Status: open
+
+### FIX-126: action_run writes a number parameter as 17 significant digits, unlike the form
+
+- Date: 2026-12-16
+- Build: build-arch at 156f6261
+- Kind: drift
+- Tried: MCP `action_run` with `evolve.scale` and `{"value": 0.2}`; the same value typed in the action form.
+- Observed: the MCP path submitted `0.20000000000000001`, the form `0.2`. Both parse to the same double, but History, the journal and the command preview show different text for the same operation.
+- Expected: every entry point prepares the same command text for the same value.
+- Session: architecture review relay session 33, S2 step 2
+- Fix: `Mcp::actionArgText` (mcp/tools_actions.cpp) writes a JSON number in its shortest round-trip form; a string parameter passes through unchanged. The mcpActions test now uses the same function instead of a copy of the old formula and checks the text.
+- Status: fixed (mcpActions 563/563, operationJoins 5/5)
+
+### FIX-127: qa-forms reports that View > Constraint surfaces opens no dialog
+
+- Date: 2026-12-16
+- Build: bin/ at 156f6261 (before S2) and build-arch with S2
+- Kind: broken
+- Tried: `regressions.ps1 -Routes qa-forms`, three runs.
+- Observed: qa-forms 10/11 every run; `findings.tsv` has `display.constraints open menu item opened no dialog`.
+- Expected: the menu item opens its form, or the route records why this action has none.
+- Session: architecture review relay session 33, S2 exit routes
+- Triage: reproduced on the build before S2, so not caused by it; not traced. The action's capability is `constraint_surfaces`.
+- Status: open

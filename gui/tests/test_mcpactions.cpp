@@ -54,9 +54,10 @@ UNIT_SUITE(mcpActions)
     auto run=[&](const QString &id,const QJsonObject &params) { ToolResult result; bool replied=false; tools.find("action_run")->handler({{"session","test"},{"id",id},{"params",params}}, {},[&](const ToolResult &r) { result=r; replied=true; }); u.check(replied,"action reply"); return result; };
     for(const auto &entry:QVector<QPair<QString,QJsonObject>>{{"evolve.scale",{{"value",0.2}}},{"model.order",{{"order","linear"}}},{"mesh.refine",{}}}) {
         const auto *action=Actions::find(entry.first); auto values=Actions::defaults(*action);
-        for(auto it=entry.second.begin();it!=entry.second.end();++it) values[it.key()]=it.value().isString()?it.value().toString():QString::number(it.value().toDouble(),'g',17);
+        for(auto it=entry.second.begin();it!=entry.second.end();++it) values[it.key()]=actionArgText(it.value());
         const auto expected=Actions::preview(*action,values,&why); const auto result=run(entry.first,entry.second);
         u.check(!result.isError && workspace.command==expected && !expected.isEmpty(),"real number/choice/parameterless action uses exact form preview");
+        if(entry.first=="evolve.scale") u.check(workspace.command.contains("0.2") && !workspace.command.contains("0.2000"),"action_run sends 0.2 as the form would, not 0.20000000000000001: "+workspace.command);
     }
     u.check(workspace.command=="'r'","refine uses quoted built-in letter");
     const int before=workspace.submitted;

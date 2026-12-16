@@ -3,6 +3,7 @@
 #include "sessions.h"
 #include "schema.h"
 #include <QFileInfo>
+#include <QLocale>
 #include <QDirIterator>
 #include <QSaveFile>
 #include <QDateTime>
@@ -19,6 +20,11 @@ QJsonObject parameterSchema(const ParamSpec &p)
     if(p.kind==ParamSpec::SelectedElement) schema["description"]="Requires a confirmed GUI selection capture";
     return schema;
 }
+QString actionArgText(const QJsonValue &value)
+{
+    return value.isString()?value.toString():QString::number(value.toDouble(),'g',QLocale::FloatingPointShortest);
+}
+
 QJsonObject actionSchema(const ActionSpec &action)
 {
     QJsonObject properties; QStringList required;
@@ -86,7 +92,7 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
         const auto args=a.value("params").toObject(); const auto schema=actionSchema(*action); QString why;
         if(!validateArgs(schema,args,&why)) { auto r=failure(why); r.structured["input_schema"]=schema; reply(r); return; }
         auto values=Actions::defaults(*action);
-        for(auto it=args.begin();it!=args.end();++it) values[it.key()]=it.value().isString()?it.value().toString():QString::number(it.value().toDouble(),'g',17);
+        for(auto it=args.begin();it!=args.end();++it) values[it.key()]=actionArgText(it.value());
         for(const auto &p:action->parameters) {
             if(!Actions::applies(p,values)) continue;
             if(p.kind==ParamSpec::FilePath && !values.value(p.id).isEmpty()) {

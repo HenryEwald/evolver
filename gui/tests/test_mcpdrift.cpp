@@ -102,3 +102,45 @@ UNIT_SUITE(mcpDrift)
                 "guide exists and has text: " + guide);
     }
 }
+
+// S2 step 3: the joins among the action registry, gui/commands/coverage.csv,
+// the control help catalog and the local manuals. The registry is the one
+// source of an operation's command; the other tables point at it.
+#include "actions.h"
+#include "help/controlhelp.h"
+#include "mcp/tools_actions.h"
+
+UNIT_SUITE(operationJoins)
+{
+    const QString root = QStringLiteral(EVOLVER_SOURCE_ROOT);
+    auto offenders = [](const QStringList &bad) {
+        return bad.isEmpty() ? QString() : QString(" (%1 bad: %2)").arg(bad.size()).arg(QStringList(bad.mid(0, 8)).join(", "));
+    };
+    QSet<QString> coverage;
+    QFile csv(root + "/gui/commands/coverage.csv");
+    u.check(csv.open(QIODevice::ReadOnly | QIODevice::Text), "commands/coverage.csv opens");
+    for (const auto &line : QString::fromUtf8(csv.readAll()).split('\n', Qt::SkipEmptyParts).mid(1))
+        coverage.insert(line.section(',', 0, 0).trimmed());
+
+    QStringList duplicate, uncovered, command;
+    QSet<QString> ids;
+    for (const ActionSpec &a : Actions::all()) {
+        if (ids.contains(a.id)) duplicate << a.id;
+        ids.insert(a.id);
+        if (!coverage.contains(a.coverageRow.isEmpty() ? a.id : a.coverageRow)) uncovered << a.id;
+        const auto *entry = Help::findByObject(a.id);
+        // A Design action without a template submits from its own adapter;
+        // its help names what that adapter sends.
+        if (entry && !entry->command.isEmpty() && !a.commandTemplate.isEmpty() && entry->command != a.commandTemplate)
+            command << a.id + "[" + entry->command + " | " + a.commandTemplate + "]";
+    }
+    u.check(duplicate.isEmpty(), "action ids are unique" + offenders(duplicate));
+    u.check(uncovered.isEmpty(), "every action has a coverage.csv row" + offenders(uncovered));
+    u.check(command.isEmpty(), "help shows the registry's command for each action" + offenders(command));
+
+    // action_run and the form send the same text for the same value.
+    u.check(Mcp::actionArgText(0.1) == "0.1" && Mcp::actionArgText(6000.0) == "6000" &&
+            Mcp::actionArgText(QString("0.10")) == "0.10" && Mcp::actionArgText(1e-7).toDouble() == 1e-7 &&
+            Mcp::actionArgText(1.0 / 3).toDouble() == 1.0 / 3,
+            "action_run writes a number in its shortest round-trip form (" + Mcp::actionArgText(0.1) + ")");
+}
