@@ -1,0 +1,33 @@
+S3 Separate preferences, runtime state and document settings (session 33, 2026-12-16, partial)
+
+Audit against D-275 (settings registry, store and window, merged before this branch)
+- Step 1 categories: Settings::Scope has Application, Window, Engine, EngineStartup
+  (gui/settings/settingspec.h). Engine rows show the published value and change through the
+  ActionSpec via Shell::dispatch (EngineSettings); EngineStartup rows apply at the next start.
+  Design values are not registry rows; they change through document Undo. No second writable
+  copy of engine state found.
+- QSettings access: every construction outside tests goes through appSettings()
+  (appsettings.h) except the intended ones: automation.cpp:347 test-profile INI,
+  main.cpp:314 native-store probe for test profiles (S5), SettingsStore INI path for runs.
+- Step 2 keys: 50 literal keys found with value/setValue/remove/contains. Not registry rows:
+  automation/* (one Action summary row; Automation dialog owns them), ide/layout, ide/recent,
+  ide/math_last, layout/design, workspace/evolve/drawer, workspace/evolve/panel,
+  tutorials/progress, settings/activeProfile, viewport/presentation (legacy, migrated and
+  removed by SettingsStore). These are layouts, recents, progress and store state. Profiles
+  carry only registry rows (settingsprofile.cpp profileRow), so all of them are excluded from
+  profile transfer. SettingsStore::reset works per registry key, so a reset never erases
+  checkpoints, layouts or other workspaces.
+- Step 3 pilot: covered by the settings route (interaction table, page sync, exactly one
+  write per change): settings 173/173.
+
+Exit routes (exit/ parallel 4, exit-serial/ parallel 1, build-arch at 2210718e)
+- PASS: presentation 1345/1345, startup 170/170, session 95/95 (both earlier pre-existing
+  failures now pass), automation 41/41, test-mode 21/21, settings 173/173.
+- display 80/81: same check fails on the baseline (T4 checks). motion 35/46 with -Minimized:
+  same failure class as R2 (motion needs an off-desktop, not minimized, run).
+  workspace-navigation 180/181 (keyboard rail check, seen before in F1).
+- evolution 92/97 serial and parallel: History's last row is not `optimize off`,
+  `optimize 1`, `ribiere off` after the panel controls (verify_evolution.cpp:247 and on).
+  Not yet compared with a baseline build. Next: run evolution on a pre-session build and
+  read evolution/stdout.txt for the History rows.
+- S3 open until the evolution failure is attributed.
