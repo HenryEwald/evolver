@@ -1504,7 +1504,10 @@ void Shell::attachEngine(Engine *controller)
         refresh->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_R));
         refresh->setToolTip("Query authoritative engine state at a safe boundary");
         connect(refresh,&QAction::triggered,this,[this] {
-            if(!engine->queryState()) transcript->appendPlainText(
+            // T1 step 3: a read already in flight (an Inspector page, an
+            // Editor binding page or an agent read) is named as the reason.
+            if(!engine->queryState()) transcript->appendPlainText(engine->readPending()?
+                "[State query waits for the engine read already in flight; try again when it settles]":
                 "[State query needs a ready boundary; the engine is busy or prompting]");
             // QA-017: an accepted query otherwise gives no sign that it ran.
             else notify("Engine state refreshed",5000);

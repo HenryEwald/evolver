@@ -255,6 +255,18 @@ void Engine::expireElementRequest(quint64 id)
     rememberExpired(expiredElementRequests,id);
     if(id==readRequest) readRequest=0;
 }
+void Engine::retireRead(quint64 id)
+{
+    // Only a read still outstanding: an answered or already expired request
+    // needs nothing, and the expired set stays for unanswered IDs.
+    if(!id || (id!=readRequest && id!=numericalRequest)) return;
+    if(id==numericalRequest) {
+        numericalRequest=0;
+        if(id==readRequest) readRequest=0;
+        return;
+    }
+    expireElementRequest(id);
+}
 bool Engine::expireOverdueRead(qint64 elapsed)
 {
     if(!readRequest || elapsed<readDeadlineMs) return false;

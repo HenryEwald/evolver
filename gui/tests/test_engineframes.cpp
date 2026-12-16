@@ -299,5 +299,41 @@ UNIT_SUITE(engineFrames)
         u.check(!engine.readPending() && engine.queryState(), "a consumer's retirement frees the slot");
         for (quint64 i = 1; i <= 200; ++i) engine.expireElementRequest(1000 + i);
         u.check(engine.expiredElementCount() <= 64, "retired IDs stay bounded");
+        // T1 step 3: a consumer's timeout on any read frees the slot at once.
+        t.state(1, 4, engine.requestId()); t.ready();
+        u.check(engine.queryState(), "state read E is issued");
+        const auto e = engine.requestId();
+        const auto expiredBefore = engine.expiredElementCount();
+        engine.retireRead(e);
+        u.check(!engine.readPending() && engine.overdueReads == 1,
+                "a state read's consumer timeout frees the slot without the Engine deadline");
+        t.ready();
+        u.check(engine.queryElements({{"type", "vertex"}}), "the next read is accepted at once");
+        const auto f = engine.requestId();
+        u.check(t.state(1, 5, f, {{"type", "vertex"}}) && !engine.readPending(), "its own page settles it");
+        const auto counted = engine.expiredElementCount();
+        engine.retireRead(f);
+        engine.retireRead(e);
+        u.check(engine.expiredElementCount() == counted && counted >= expiredBefore,
+                "retiring an answered or already retired read changes nothing");
+    }
+    {
+        // T1 step 3: the numerical profile read, settled once by its consumer.
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        u.check(t.connectTransport(), "the numerical read has a writable transport");
+        t.invalidate(1); t.state(1, 1); t.ready();
+        engine.stateValues["capabilities"] = QJsonObject{{"state_numerical_details", true}};
+        int delivered = 0;
+        engine.numericalStateReceived = [&](QJsonObject, QString) { ++delivered; };
+        u.check(engine.queryNumericalState() && engine.readPending(), "numerical read N takes the slot");
+        const auto n = engine.requestId();
+        engine.retireRead(n);
+        u.check(!engine.readPending(), "N's consumer timeout frees the slot");
+        t.ready();
+        u.check(engine.queryState(), "the next read is accepted at once after N");
+        const auto s = engine.requestId();
+        u.check(t.state(1, 2, s) && !engine.readPending(), "the state read settles normally");
+        u.check(delivered == 0, "nothing is delivered to the numerical consumer that gave up");
     }
 }

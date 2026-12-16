@@ -84,6 +84,11 @@ public:
     // A consumer that stopped waiting retires its request; a late reply still
     // updates the published state but contributes no element page.
     void expireElementRequest(quint64 id);
+    // T1 step 3: a consumer that gave up on any read (state, element page or
+    // numerical profile) frees the slot at once, so its timeout allows the
+    // next read without waiting for the Engine's own deadline. The late reply
+    // is still consumed: a stale profile, or a boundary with no page.
+    void retireRead(quint64 id);
     // T1 (FIX-084): one read in flight per connection. The owner serves one
     // query at a boundary and refuses an overlapping one, so a second read is
     // refused here instead of drawing an untagged refusal. A read is settled

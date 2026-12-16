@@ -28,3 +28,15 @@ boundary, untagged and tagged refusal, deadline just before and at 10 s, late re
 consumer retirement, bounded set). Routes (build-arch/t1s2-routes, serial, run 20261216-081041-f5c4adca):
 state 37/37, mesh 101/101, actions 71/71, ide-binding-latency 1/1, agent-attach 81/81, model 102/102,
 selection 100/101 (FIX-003 baseline). Open: step 3 settle-once audit across Shell/Workspace consumers.
+
+T1 step 3 (session 25, 16 December): settle-once audit across consumers.
+Consumers: Inspector browser/selection reads (ElementRead, own page/reply/generation/deadline), Editor
+binding pages (bindingPageDeadline 5 s, tagged refusal, command start, generation change), ShellWorkspace
+and HeadlessWorkspace agent reads (own reply, protocol error, 10 s clock, engine failure or replacement),
+Refresh (no consumer). Gap found: an agent numerical read that timed out, and a headless state read that
+timed out, left Engine's read slot held until its own 10 s deadline (100 ms frame timer), so the next read
+was refused locally. Fix: Engine::retireRead (any outstanding read; answered or retired IDs ignored);
+both workspaces retire every abandoned read and record the numerical request ID; timeouts name the read.
+Refresh names a read in flight. Unit 14239/0. Routes (build-arch/t1s3, serial, run
+20261216-104734-e7421018): state 37/37, selection 101/101, mesh 101/101, actions 71/71,
+ide-binding-latency 1/1, agent-attach 81/81, model 102/102, mcp-equivalence 81/81. T1 done.
