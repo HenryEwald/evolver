@@ -336,7 +336,8 @@ void Shell::finishFluidResults(const QString &outcome) {
             } else if(fluidResults) fluidResults->interfaceShape="unavailable: "+why;
         }else {
             const auto report=Fluid::parseReport(text);
-            if(report.errors.isEmpty()&&report.bodies.size()==generatedStudy->bodyNames.size()) {
+            const auto coverage=Fluid::reportCoverage(report,*generatedStudy);
+            if(report.errors.isEmpty()&&coverage.isEmpty()) {
                 fluidResults=Fluid::toPhysical(*generatedStudy,engine->stateValues,report);fluidResultsStatus="Explicit report";
                 fluidResultsSource=Fluid::ReportSource{design.id, design.name, design.sha256Hex(), design.units, QDateTime::currentDateTime(), engine->session, engine->stateGeneration, engine->stateRevision};
                 fluidHistoricalReport.reset();
@@ -345,7 +346,7 @@ void Shell::finishFluidResults(const QString &outcome) {
                     if(m.hasMatch()&&ok&&std::isfinite(force))fluidResults->virtualForces[m.captured(1)]=force*generatedStudy->scales.sigma0*generatedStudy->scales.L0;
                     else {fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Virtual work failed: missing force";}
                 }
-            }else fluidResultsStatus="Report failed: "+report.errors.join("; ");
+            }else fluidResultsStatus="Report failed: "+(report.errors.isEmpty()?coverage:report.errors.join("; "));
         }
         fluidResultsRevision=engine->stateRevision;fluidResultsSignature=resultsSignature(*engine);
     }else fluidResultsStatus="Report failed or model changed";

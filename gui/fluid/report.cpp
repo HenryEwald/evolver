@@ -2,6 +2,8 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <cmath>
+#include <algorithm>
+#include <limits>
 namespace Fluid {
 QString reportProcedureText(const GeneratedStudy &s) {
     QString text="procedure fluid_report () {\n local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;\n";
@@ -87,6 +89,13 @@ bool contactFolded(const ReportResult &r)
     for(const auto &w:r.walls) if(w.wallFacets>0) return true;
     return false;
 }
+double meanRoundingBound(double angleMax,int contactVertices)
+{
+    const double u=std::ldexp(1.0,-53);
+    const double terms=6.0*std::max(1,contactVertices);
+    const double k=2*terms+2;
+    return k*u>=0.5?std::numeric_limits<double>::infinity():k*u/(1-k*u)*std::fabs(angleMax);
+}
 ReportResult parseReport(const QString &text) {
     ReportResult out;QSet<QString> seen;QMap<QString,double> folds;QMap<QString,int> facetCounts;
     for(const auto &line:text.split('\n')) {
@@ -99,7 +108,7 @@ ReportResult parseReport(const QString &text) {
             if(ok)out.freeAreas[body]=area;
         } else if(t.size()==15&&t[1]=="wall"&&t[3]=="body"&&t[5]=="mean"&&t[7]=="min"&&t[9]=="max"&&t[11]=="length"&&t[13]=="sinlength") {
             WallReport w;w.wall=id(2);w.body=id(4);w.angleMean=value(6);w.angleMin=value(8);w.angleMax=value(10);w.length=value(12);w.sinWeightedLength=value(14);
-            ok&=w.angleMin>=0&&w.angleMax<=180&&w.angleMin<=w.angleMean&&w.angleMean<=w.angleMax&&w.length>0&&w.sinWeightedLength>=0&&w.sinWeightedLength<=w.length*(1+1e-12);
+            ok&=w.angleMin>=0&&w.angleMax<=180&&w.angleMin<=w.angleMax&&w.length>0&&w.sinWeightedLength>=0&&w.sinWeightedLength<=w.length*(1+1e-12);
             const auto key="wall/"+w.wall+"/"+w.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.walls.append(w);
         } else if((t.size()==8||(t.size()==10&&t[8]=="facets"))&&t[1]=="fold"&&t[2]=="wall"&&t[4]=="body"&&t[6]=="length") {
             const auto key="wall/"+id(3)+"/"+id(5);const double length=value(7);ok&=length>=0&&!folds.contains(key);if(ok)folds[key]=length;
@@ -113,7 +122,7 @@ ReportResult parseReport(const QString &text) {
         } else if(t.size()==8&&t[1]=="vertex"&&t[3]=="body") {
             ContactVertex v;v.wall=id(2);v.body=id(4);v.point={value(5),value(6),value(7)};if(ok)out.vertices.append(v);
         } else if(t.size()==5&&t[1]=="guard"&&t[3]=="count") {
-            const auto k=id(2);double count=value(4);ok&=count>=0&&count==std::floor(count);if(ok)out.guards[k]=int(count);
+            const auto k=id(2);double count=value(4);ok&=count>=0&&count==std::floor(count)&&(!out.guards.contains(k)||out.guards.value(k)==int(count));if(ok)out.guards[k]=int(count);
         } else if (t.size() == 5 && t[1] == "obstacle_crossings" && t[3] == "deepest") {
             bool countOk = false;
             const int count = t[2].toInt(&countOk);
@@ -125,12 +134,49 @@ ReportResult parseReport(const QString &text) {
                 out.obstacleDeepest = deepest;
             }
         } else if(t.size()==4&&t[1]=="quantity"&&QRegularExpression("^[A-Za-z_][A-Za-z_0-9]*$").match(t[2]).hasMatch()) {
-            const auto v=value(3);if(ok)out.quantities[t[2]]=v;
+            const auto v=value(3);ok&=!out.quantities.contains(t[2])||out.quantities.value(t[2])==v;if(ok)out.quantities[t[2]]=v;
         } else ok=false;
         if(!ok)out.errors.append("Malformed report: "+line.trimmed());
+    }
+    // FIX-088 (N4): the engine accumulates the mean as sum(angle*length)/sum(length)
+    // in binary64, separately from the exact running extrema, so the printed mean
+    // can leave [min, max] by rounding alone. With N edge-facet terms the computed
+    // mean is within gamma(2N+2)*max of the exact one (recursive summation of N
+    // products, the same for the lengths, one division; gamma(k)=k*u/(1-k*u),
+    // u=2^-53). N is not printed: the contact edges on one wall form a planar graph
+    // on the wall's contact vertices, so at most 3V edges, each with at most two
+    // facets of the body, N <= 6V. A larger excursion is a defective report.
+    QMap<QString,int> contactVertices;
+    for(const auto &v:out.vertices) ++contactVertices["wall/"+v.wall+"/"+v.body];
+    for(int i=out.walls.size()-1;i>=0;--i) {
+        const auto &w=out.walls.at(i);
+        const auto key="wall/"+w.wall+"/"+w.body;
+        const double bound=meanRoundingBound(w.angleMax,contactVertices.value(key));
+        const double excess=std::max(w.angleMin-w.angleMean,w.angleMean-w.angleMax);
+        if(excess>bound) {
+            out.errors.append(QString("Malformed report: wall %1 body %2 mean %3 outside min %4 max %5 by %6, more than the rounding bound %7")
+                .arg(w.wall,w.body).arg(w.angleMean,0,'g',17).arg(w.angleMin,0,'g',17).arg(w.angleMax,0,'g',17).arg(excess,0,'g',3).arg(bound,0,'g',3));
+            out.walls.removeAt(i);
+        }
     }
     for(auto &w:out.walls) { const auto key="wall/"+w.wall+"/"+w.body; if(folds.contains(key)) w.foldLength=folds.take(key); w.wallFacets=facetCounts.value(key,-1); }
     for(auto it=folds.cbegin();it!=folds.cend();++it) out.errors.append("Report fold line without its wall line: "+it.key());
     return out;
+}
+QString reportCoverage(const ReportResult &r,const GeneratedStudy &s)
+{
+    // FIX-088: the same count with a wrong body ID is not the study's report.
+    QSet<QString> reported,expected;
+    for(const auto &b:r.bodies) reported.insert(b.body);
+    for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i) expected.insert(i.key());
+    if(reported==expected && r.bodies.size()==expected.size()) return {};
+    QStringList missing,extra;
+    for(const auto &b:expected) if(!reported.contains(b)) missing.append(b);
+    for(const auto &b:reported) if(!expected.contains(b)) extra.append(b);
+    std::sort(missing.begin(),missing.end());std::sort(extra.begin(),extra.end());
+    QString why="Report bodies do not match the study";
+    if(!missing.isEmpty()) why+="; missing body "+missing.join(", ");
+    if(!extra.isEmpty()) why+="; unexpected body "+extra.join(", ");
+    return why;
 }
 }

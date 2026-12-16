@@ -326,7 +326,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     QString why; QFile file(path);
                     if(!sessions.policy.canRead(path,&why) || !file.open(QIODevice::ReadOnly) || file.size()>16*1024*1024) { reply(failure("Cannot read bounded report file: "+why)); return; }
                     const auto report=Fluid::parseReport(QString::fromUtf8(file.readAll()));
-                    if(!report.errors.isEmpty() || report.bodies.size()!=source.study.bodyNames.size()) { reply(failure("Incomplete generated report: "+report.errors.join("; "))); return; }
+                    const auto coverage=Fluid::reportCoverage(report,source.study);
+                    if(!report.errors.isEmpty() || !coverage.isEmpty()) { reply(failure("Incomplete generated report: "+(report.errors.isEmpty()?coverage:report.errors.join("; ")))); return; }
                     w->queryNumericalState([&sessions,owner,w,source,report,full,path,reply,id,ctx](QJsonObject state,QString error) {
                         if(!owner) return;
                         if(ctx.cancelled()) { reply(failure("Cancelled")); return; }

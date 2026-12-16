@@ -1171,6 +1171,7 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: N4
 - Triage: reproduced
+- Progress: N4 2026-12-15: the mean may leave [min, max] only by the derived binary64 bound gamma(12V+2)*max (V contact vertices); conflicting duplicate quantity and guard lines refused; report body IDs checked as a set in Desktop and MCP. Open: rerun probe 3 (template 13, Apply, results_get) in the desktop and agent-attach. Evidence: [N4 checks](validation/architecture-n4/checks.txt)
 - Status: open
 
 ### FIX-089: Generate and Results use the same Bond key for different quantities
