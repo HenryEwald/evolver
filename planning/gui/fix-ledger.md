@@ -654,7 +654,7 @@ copied here.
 - Workaround: add the face area inside the corner by hand
 - Session: fluid-statics MCP test loop 2026-12-11
 - Triage: reproduced
-- Status: fixed in the working tree on branch architecture-review (N2a slice 1, 2026-12-16): Results adds each contact's fixed-curve region (corner integral of the same wet field, pinned disk or polygon) to the wetted area and normal force. See [N2 checks](validation/architecture-n2/checks.txt). Route triage (fluid-walls 38/39) and analytic annulus/shared-corner controls still open.
+- Status: fixed in d3a543ab on branch architecture-review (N2a slice 1, 2026-12-16): Results adds each contact's fixed-curve region (corner integral of the same wet field, pinned disk or polygon) to the wetted area and normal force. See [N2 checks](validation/architecture-n2/checks.txt). Route fluid-walls 38/39 is pre-existing (FIX-108). Analytic annulus, dry floor and shared-corner controls still open.
 
 ### FIX-049: Save design review warns "centroid not available ... (open boundary)" on every bundled drop template
 
@@ -792,8 +792,8 @@ copied here.
 - Observed: "Stable: no negative eigenvalues; 0 neutral; lambda_min 5.35767e-06" (plates) and 4.57212e-05 (rod), each a pair of equal Ritz values about 1e-3 of the next one: the bridge sliding along the plate. parseStability counts a value as neutral only when |lambda| <= 1e-6, an absolute threshold that depends on mesh scale.
 - Expected: Rigid sliding modes on unbounded plates are reported as neutral, or the summary says the threshold is absolute.
 - Session: Claude Code, 2026-12-12 (evolver-e2)
-- Triage: unconfirmed (physics ruling needed before changing the classification)
-- Status: open
+- Triage: reproduced on 05-plate-bridge at three mesh levels (pair 2.0e-3, 1.0e-5, 9.1e-7, crossing the absolute threshold at the finest mesh); see [N2 checks](validation/architecture-n2/checks.txt)
+- Status: qualified on branch architecture-review (N2b, 2026-12-16): the summary names the absolute threshold and flags a separated near-zero cluster (Results and MCP stability_check near_zero, catalog 1.55.0). The neutral and negative counts are unchanged until a physics ruling on rigid modes.
 
 ### FIX-060: Applying a second design ends the engine with exit 3 (ghost study generated on the GUI thread during the load)
 
@@ -1413,4 +1413,17 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 10
 - Card: N3 (exit route)
 - Triage: pre-existing on main (base-chp); not caused by N3. Not bisected; the settle limit against the 3000-iteration convergence loop is the first thing to check.
+- Status: open
+
+### FIX-108: regression route `fluid-walls`: tank-boundary Solve fails its ready-boundary check
+
+- Date: 2026-12-16
+- Build: `evolver-gui.exe` from build-arch (branch architecture-review d3a543ab) and the main build of 75933a6e (main-baseline junction), engine `bin/evolver-engine.exe`
+- Kind: broken
+- Tried: `regressions.ps1 -Minimized -Routes fluid-walls`: build-arch/n2a (branch) and build-arch/n2a-base (main build).
+- Observed: 38/39 on both. "tank-boundary Solve reaches the engine" passes, then "tank-boundary Solve returns to a ready boundary" fails (`gui/verify_fluidwalls.cpp` line 261). The whole route takes 30 s although the settle limit is 1200 s, so the first wait in `settle` (line 106) succeeds and the second test, 120 ms later, finds the engine busy or not ready again.
+- Expected: The route passes once the generated Solve program has finished all its steps.
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 11
+- Card: N2a (exit route)
+- Triage: pre-existing on main (n2a-base); not caused by FIX-048. Likely the Program runner submits its next step after a short idle gap, so `settle` sees a momentary ready boundary. Check `shell.programRunner` running state in `settle` first.
 - Status: open

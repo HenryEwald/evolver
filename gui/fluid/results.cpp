@@ -3,6 +3,7 @@
 #include "bodymoments.h"
 #include <QJsonArray>
 #include <QRegularExpression>
+#include <algorithm>
 #include "../actions.h"
 #include "../criticalpoint.h"
 namespace Fluid {
@@ -169,8 +170,18 @@ StabilityResult parseStability(const QString &text) {
     StabilityResult r;const auto counts=QRegularExpression("Eigencounts:\\s*(\\d+)\\s*<,\\s*(\\d+)\\s*==,\\s*(\\d+)\\s*>").match(text);
     if(counts.hasMatch()){r.valid=true;r.negative=counts.captured(1).toInt();}
     auto values=QRegularExpression("(?:^|\\n)fluid_ritz \\d+ ([-+0-9.eE]+)").globalMatch(text);
-    while(values.hasNext()){bool ok=false;const auto v=values.next().captured(1).toDouble(&ok);if(ok&&std::isfinite(v)){r.values.append(v);if(std::fabs(v)<=1e-6)++r.neutral;if(!(v>=r.lambdaMin))r.lambdaMin=v;}else r.valid=false;}
+    while(values.hasNext()){bool ok=false;const auto v=values.next().captured(1).toDouble(&ok);if(ok&&std::isfinite(v)){r.values.append(v);if(std::fabs(v)<=neutralThreshold)++r.neutral;if(!(v>=r.lambdaMin))r.lambdaMin=v;}else r.valid=false;}
+    // FIX-059: the bottom positive cluster, separated from the next value by nearZeroRatio.
+    QVector<double> positive;for(double v:r.values)if(v>neutralThreshold)positive.append(v);
+    std::sort(positive.begin(),positive.end());
+    for(int k=0;k+1<positive.size();++k)if(positive[k]<=nearZeroRatio*positive[k+1]){r.nearZero=k+1;r.nearZeroGap=positive[k]/positive[k+1];}
     return r;
+}
+QString stabilitySummary(const StabilityResult &s) {
+    QString text=(s.negative?QString("Unstable: %1 negative eigenvalue(s)").arg(s.negative):QString("Stable: no negative eigenvalues"))
+        +QString("; %1 neutral (|lambda| <= %2, model units); lambda_min %3").arg(s.neutral).arg(neutralThreshold,0,'g',3).arg(s.lambdaMin,0,'g',6);
+    if(s.nearZero)text+=QString("; %1 near-zero above the threshold (%2 of the next value; possible rigid modes)").arg(s.nearZero).arg(s.nearZeroGap,0,'g',3);
+    return text;
 }
 QByteArray toCsv(const PhysicalResults &r,const Units &u) {
     QByteArray csv="quantity,value,unit\n";

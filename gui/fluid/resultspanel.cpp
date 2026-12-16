@@ -319,8 +319,7 @@ void Shell::finishFluidResults(const QString &outcome) {
         if(fluidResultsOperation=="stability") {
             const auto stability=Fluid::parseStability(text);
             if(stability.valid&&(stability.values.size()==5||stability.values.size()==6)){fluidResults=fluidResultsBase.value_or(Fluid::toPhysical(*generatedStudy,engine->stateValues,{}));
-                fluidResults->stability=(stability.negative?QString("Unstable: %1 negative eigenvalue(s)").arg(stability.negative):QString("Stable: no negative eigenvalues"))
-                    +QString("; %1 neutral; lambda_min %2").arg(stability.neutral).arg(stability.lambdaMin,0,'g',6);
+                fluidResults->stability=Fluid::stabilitySummary(stability);
                 QStringList values;for(auto v:stability.values)values<<QString::number(v,'g',17);fluidResults->stability+="; Ritz: "+values.join(", ");fluidResultsStatus=fluidResults->stability;
                 fluidResultsSource=Fluid::ReportSource{design.id, design.name, design.sha256Hex(), design.units, QDateTime::currentDateTime(), engine->session, engine->stateGeneration, engine->stateRevision};
                 fluidHistoricalReport.reset();

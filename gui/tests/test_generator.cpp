@@ -278,6 +278,16 @@ UNIT_SUITE(fluidContainers) {
         if(fw){u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"fully wetted floor reports its corner disk area (FIX-048)");u.near(fw->fixedMoment.z,0,1e-12,"floor disk at z=0 has zero height moment");}}
     if(shifted.errors.isEmpty()){const double L=shifted.scales.L0;const GeneratedStudy::Wall *fw=nullptr;for(const auto &w:shifted.reportWalls)if(w.planar)fw=&w;
         if(fw){u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"translated floor keeps its disk area");u.near(fw->fixedMoment.z,2*M_PI/std::pow(L,3),1e-10/std::pow(L,3),"translated floor moment is area times height (FIX-048)");u.near(fw->fixedMoment.x,0,1e-10/std::pow(L,3),"floor moment centred on the axis");}}
+    {   // N2a controls: the inverted tank keeps a positive floor disk; a dry floor gets no constant.
+        auto inverted=d;for(int i=0;i<2;++i){inverted.features[i].origin.z="0";inverted.features[i].rotationAxis={"1","0","0"};inverted.features[i].rotationDegrees="180";}
+        const auto si=generate(inverted);u.check(si.errors.isEmpty(),"inverted tank generates: "+si.errors.join("; "));
+        const GeneratedStudy::Wall *fw=nullptr;for(const auto &w:si.reportWalls)if(w.planar)fw=&w;
+        if(fw){const double L=si.scales.L0;u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"inverted floor reports a positive corner disk area (N2a)");}
+        else u.check(false,"inverted floor report wall exists (N2a)");
+        auto dry=d;dry.features[0].origin.z="0";dry.features[1].origin.z="0.5";dry.features[1].dims["height"]="0.5";
+        const auto sd=generate(dry);u.check(sd.errors.isEmpty(),"dry-floor tank generates: "+sd.errors.join("; "));
+        bool floorConstant=false;for(const auto &w:sd.reportWalls)floorConstant|=w.planar&&w.fixedArea!=0;
+        u.check(!floorConstant,"dry floor carries no fixed wetted area (N2a)");}
     auto corner=sessileDesign(60,false);auto wall=corner.features[0];wall.id=Authoring::newAuthorId();wall.name="Side";wall.rotationAxis={"0","1","0"};wall.rotationDegrees="90";wall.origin.x="-0.5";corner.features.append(wall);
     u.check(generate(corner).errors.join(" ").contains("corner"),"free contact line meeting perpendicular walls refused");
 }

@@ -49,4 +49,15 @@ UNIT_SUITE(rigidpins){
     u.check(work.contains("set gap_quant energy; gap_constant := 1; if vertex_count == fluid_vertices then { ")&&work.contains("gui_cp_v.x := gui_cp_v.gui_cp_c[1]")&&work.contains("scale := fluid_scale; printf \"fluid_restored 1\\n\" } else { g 5; printf \"fluid_restored 0\\n\" }; }")&&work.count("g 5;")==2,"gap back on, then the saved surface is put back, or relaxed back as before if the mesh changed (D-243)");
     u.check(stabilityCommand({"pin_a"},0)==stabilityCommand(QStringList{"pin_a"}),"zero gap needs no wrapper");
     const auto parsed=parseStability("Eigencounts: 1 <, 0 ==, 9 >\nfluid_ritz 1 -0.25\nfluid_ritz 2 5e-7\nfluid_ritz 3 2\n");u.check(parsed.valid&&parsed.neutral==1,"neutral values counted");u.near(parsed.lambdaMin,-0.25,0,"smallest value is lambda min");
+    u.check(parsed.nearZero==0&&!stabilitySummary(parsed).contains("near-zero")&&stabilitySummary(parsed).contains("1 neutral (|lambda| <= 1e-06, model units)"),"summary names the absolute neutral threshold (FIX-059): "+stabilitySummary(parsed));
+    // FIX-059: the plate bridge pair 5.36e-6, about 1e-3 of the next value, stays positive and is
+    // not counted as neutral; the summary flags the separated bottom cluster instead.
+    const auto plates=parseStability("Eigencounts: 0 <, 0 ==, 99 >\nfluid_ritz 1 5.35767e-06\nfluid_ritz 2 5.35767e-06\nfluid_ritz 3 0.0061\nfluid_ritz 4 0.0062\nfluid_ritz 5 0.03\nfluid_ritz 6 0.04\n");
+    u.check(plates.valid&&plates.neutral==0&&plates.negative==0&&plates.nearZero==2,"plate sliding pair is a near-zero cluster, not neutral (FIX-059)");
+    u.near(plates.nearZeroGap,5.35767e-06/0.0061,1e-15,"near-zero gap is the cluster top over the next value");
+    u.check(stabilitySummary(plates).startsWith("Stable: no negative eigenvalues; 0 neutral")&&stabilitySummary(plates).contains("2 near-zero above the threshold"),"summary qualifies, classification unchanged: "+stabilitySummary(plates));
+    const auto spread=parseStability("Eigencounts: 0 <, 0 ==, 99 >\nfluid_ritz 1 0.001\nfluid_ritz 2 0.002\nfluid_ritz 3 0.004\nfluid_ritz 4 0.008\nfluid_ritz 5 0.02\n");
+    u.check(spread.nearZero==0&&std::isnan(spread.nearZeroGap),"an evenly spread spectrum has no near-zero cluster");
+    const auto mixed=parseStability("Eigencounts: 1 <, 0 ==, 99 >\nfluid_ritz 1 -0.5\nfluid_ritz 2 1e-9\nfluid_ritz 3 2e-5\nfluid_ritz 4 0.01\nfluid_ritz 5 0.02\n");
+    u.check(mixed.negative==1&&mixed.neutral==1&&mixed.nearZero==1,"negative and neutral values stay out of the near-zero cluster");
 }

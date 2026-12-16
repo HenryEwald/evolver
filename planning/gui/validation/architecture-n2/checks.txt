@@ -38,3 +38,48 @@ Routes (build-arch/n2a, runner stopped by the tool's 20 min limit before its sum
   not yet run for fluid-walls.
 Open in N2a: fluid-walls baseline, rerun fluid-templates in full; annulus/dry-floor/shared-corner
 analytic controls with both orientations (plan N2a) beyond the floor-disk unit checks.
+
+N2a analytic controls / 2026-12-16 / relay session 11 / base d3a543ab
+Probe: n2a-controls.ps1 (bin/evolver-mcp.exe 52f3a368 headless, bin/evolver-engine.exe):
+template 09-tank-ring, Ring liquid deleted, gravity off, cylinder fill of the tank radius
+R = 1000*sqrt(0.07275/(997.006*9.80665)) mm = 2.72777 mm, theta 45, tank and fill rotation set
+explicitly, design_apply, results_get at the initial (unevolved) geometry.
+Analytic: pi R^2 = 2.33757e-05 m^2, 2 pi R^2 = 4.67513e-05 m^2, 2 pi R = 0.0171391 m.
+  base (axis +z, fill height R, floor and side share the corner):
+    floor 2.3375689122242464e-05 (fixed corner disk only, contact length 0), side
+    4.6751269980267045e-05 (mesh + fixed corner term), contact length 0.0171245 (polygon).
+  inverted (tank and fill rotated 180 deg about x): identical rows (face orientation sign ok).
+  raised (tank and fill at z = R): identical rows (first moment origin independent).
+  dry floor (fill z from R/2 to R): no floor row; side "Tank / Fill" 2.3375634990133522e-05
+    = 2 pi R (R/2) to 2.3e-6 relative (two free polygon contact lines, length 0.034249).
+  Annulus: ring template, session 10 probe above (floor = corner disk minus mesh inner disk).
+Unit: tests/test_generator.cpp fluidContainers adds the inverted floor (fixedArea = pi/L0^2,
+positive) and the dry floor (no planar report wall carries a fixed area). 22/22 in the suite.
+Route triage: fluid-walls 38/39 fails the same way on the main 75933a6e build
+(build-arch/n2a-base): pre-existing, recorded as FIX-108.
+Normal force is null in these gravity-free controls (no hydrostatic pressure); not N2a scope.
+
+N2b FIX-059 near-zero sliding modes / 2026-12-16 / relay session 11
+Probe: n2b-plates.ps1 (bin/evolver-mcp.exe 52f3a368 headless): template 05-plate-bridge,
+design_solve, then engine_command "g 1; eigenprobe(-1e-6); ritz(-1e-3,6)"; each further step
+"r; g 100; hessian_normal; g 20" before the same probe. Raw Ritz values (model units):
+  step 0, 1408 facets:  0.0020408893552725004 0.0020408893552725511 | 0.025628 0.041927 0.041927 0.053399
+  step 1, 5632 facets:  1.03499463686037e-05 1.0349946368630805e-05 | 0.0062467 0.010515 0.010515 0.013108
+  step 2, 22528 facets: 9.1020378956813662e-07 9.1020378958244809e-07 | 0.0015984 0.0026903 0.0026903 0.0033099
+  Eigencounts 0 <, 0 == every step (probe -1e-6).
+Reading: the rest of the spectrum falls by about 4 per refinement (Hessian per vertex, h^2);
+the equal pair falls by 200 and then 11, faster than the mesh, as the relaxation converges: the
+bridge sliding along the unbounded plates, a rigid mode limited by convergence, not physics.
+The absolute |lambda| <= 1e-6 rule calls the pair positive at steps 0-1 and neutral at step 2,
+so it depends on mesh and convergence. Ratio of the pair to the next value: 0.080, 1.7e-3, 5.7e-4.
+Decision (conservative, no physics ruling): keep the absolute neutral count and the negative
+count unchanged, name the threshold and its unit in every summary, and add a qualifier for the
+separated bottom positive cluster (each value <= 1e-2 of the next): GUI summary "N near-zero
+above the threshold (gap of the next value; possible rigid modes)"; MCP stability_check adds
+optional neutral_threshold, near_zero, near_zero_gap (catalog 1.55.0). Step 0 (ratio 0.08) is not
+flagged: the qualifier is evidence, not proof, as the plan asks. Regime CSV columns unchanged.
+Not run here: pinned and genuinely unstable controls through the GUI, units variants (model
+units are L0-scaled, so the values above do not depend on the length unit), restoration after
+error and Stop (covered by critical-point, which fails pre-existing FIX-106).
+Unit: tests/test_rigidpins.cpp: plate pair from FIX-059 is 0 neutral, 2 near-zero, gap
+5.36e-6/0.0061; an evenly spread spectrum has none; negative and neutral values stay out.

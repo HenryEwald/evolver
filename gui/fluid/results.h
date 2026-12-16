@@ -52,6 +52,16 @@ QString virtualWorkCommand(const QString &parameter);
 QString stabilityCommand();
 QString stabilityCommand(const QStringList &pins);
 QString stabilityCommand(const QStringList &pins,double gapConstant);
-struct StabilityResult { bool valid=false; int negative=0; QVector<double> values; int neutral=0; double lambdaMin=NAN; };
+// FIX-059: neutral counts Ritz values with |lambda| <= neutralThreshold, an absolute
+// threshold in model units, like the eigenprobe that counts negative values. nearZero
+// counts the positive values above it that form the bottom cluster of the spectrum,
+// each at most nearZeroRatio of the next Ritz value (a rigid sliding mode on an
+// unbounded wall looks like this); nearZeroGap is the cluster's top value over the next.
+// It qualifies the summary and does not reclassify the values.
+struct StabilityResult { bool valid=false; int negative=0; QVector<double> values; int neutral=0; double lambdaMin=NAN;
+    int nearZero=0; double nearZeroGap=NAN; };
+inline constexpr double neutralThreshold=1e-6, nearZeroRatio=1e-2;
 StabilityResult parseStability(const QString &);
+// The summary shared by Results and MCP: "Stable: ...; N neutral (|lambda| <= 1e-6, model units); ..."
+QString stabilitySummary(const StabilityResult &);
 }
