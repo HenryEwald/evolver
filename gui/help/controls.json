@@ -30906,6 +30906,1842 @@
       "since": "D-258"
     },
     {
+      "id": "design.designUnitSystem",
+      "object": "designUnitSystem",
+      "workspace": "design",
+      "title": "Units / System",
+      "short": "SI or dimensionless units for this design.",
+      "what": "Chooses SI or Dimensionless units for the design. Dimensionless disables the five unit selectors and shows Length scale and Bond number.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnitSystem",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted; review material values and dimensions. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_length",
+      "object": "designUnit_length",
+      "workspace": "design",
+      "title": "Length unit",
+      "short": "Display unit for length values in this design.",
+      "what": "Chooses the display unit for length values (mm, cm or m). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_length",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_tension",
+      "object": "designUnit_tension",
+      "workspace": "design",
+      "title": "Tension unit",
+      "short": "Display unit for tension values in this design.",
+      "what": "Chooses the display unit for tension values (mN/m, dyn/cm or N/m). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_tension",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_density",
+      "object": "designUnit_density",
+      "workspace": "design",
+      "title": "Density unit",
+      "short": "Display unit for density values in this design.",
+      "what": "Chooses the display unit for density values (kg/m^3 or g/cm^3). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_density",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_pressure",
+      "object": "designUnit_pressure",
+      "workspace": "design",
+      "title": "Pressure unit",
+      "short": "Display unit for pressure values in this design.",
+      "what": "Chooses the display unit for pressure values (the pressure unit). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_pressure",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_force",
+      "object": "designUnit_force",
+      "workspace": "design",
+      "title": "Force unit",
+      "short": "Display unit for force values in this design.",
+      "what": "Chooses the display unit for force values (the force unit). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_force",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designLengthScale",
+      "object": "designLengthScale",
+      "workspace": "design",
+      "title": "Length scale",
+      "short": "Positive length scale L0 of a dimensionless design.",
+      "what": "Sets the length scale L0 of a dimensionless design (default 1). Shown only in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designLengthScale",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillTank",
+      "object": "designFillTank",
+      "workspace": "design",
+      "title": "Fill tank: tank",
+      "short": "Tank wall that Fill tank fills.",
+      "what": "Chooses the cylindrical tank, box tank or Revolve wall that the Fill tank button fills.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillTank",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Only a choice for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillFluid",
+      "object": "designFillFluid",
+      "workspace": "design",
+      "title": "Fill tank: fluid",
+      "short": "Liquid that Fill tank creates.",
+      "what": "Chooses the non-ambient fluid of the liquid that the Fill tank button creates.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillFluid",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Only a choice for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillHeight",
+      "object": "designFillHeight",
+      "workspace": "design",
+      "title": "Fill tank: height / fraction",
+      "short": "Fill height in design length, or a fraction of the tank.",
+      "what": "The fill height for the Fill tank button: a design length, or a fraction of the tank height when Fill fraction is checked.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillHeight",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Only a value for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillFraction",
+      "object": "designFillFraction",
+      "workspace": "design",
+      "title": "Fill fraction",
+      "short": "Read the fill height as a fraction of the tank height.",
+      "what": "When checked, the fill height is a fraction of the tank height; otherwise it is a design length.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillFraction",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "toggle",
+      "how": "Only a setting for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillTankButton",
+      "object": "designFillTankButton",
+      "workspace": "design",
+      "title": "Fill tank",
+      "short": "Add a liquid filling the chosen tank to the given height.",
+      "what": "Adds a liquid that matches the chosen tank interior below the fill height, using the tank, fluid and height fields above it.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillTankButton",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "trigger",
+      "how": "One Design Undo step; the new liquid is selected. A refused fill shows the reason. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFluid_role",
+      "object": "designFluid_role",
+      "workspace": "design",
+      "title": "Selected role",
+      "short": "Role of the selected feature: Liquid, Gas, Wall and others.",
+      "what": "Sets the role of the selected feature: Liquid, Gas, Wall, Pinned edge, Ghost, Film, Boundary curve, Constraint or Obstacle.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFluid_role",
+        "gui/user-guide.html#fluid-roles"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Obstacle runs the Obstacle role command. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.role_obstacle"
+      ],
+      "manual": "../gui/user-guide.html#fluid-roles",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designGasModel",
+      "object": "designGasModel",
+      "workspace": "design",
+      "title": "Bubble model",
+      "short": "Fixed volume or ideal gas for the selected Gas feature.",
+      "what": "Chooses Fixed volume or Ideal gas for the selected Gas feature. Ideal gas adds an ambient pressure field.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designGasModel",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_ambientPressure",
+      "object": "design_ambientPressure",
+      "workspace": "design",
+      "title": "Ambient pressure",
+      "short": "Ambient pressure of an ideal-gas bubble, in display units.",
+      "what": "Ambient pressure of the selected ideal-gas feature in the displayed pressure unit (1 in the Dimensionless system). The generated source writes it as the PRESSURE header.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:design_ambientPressure",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFluids",
+      "object": "designFluids",
+      "workspace": "design",
+      "title": "Materials",
+      "short": "Name, tension and density of each fluid.",
+      "what": "Lists the fluids of the design with name, tension and density in display units and their source. Name, tension and density cells are editable.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFluids",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each cell edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFluidLibrary",
+      "object": "designFluidLibrary",
+      "workspace": "design",
+      "title": "Fluid library",
+      "short": "Library fluid that Add from library adds.",
+      "what": "Chooses a reference fluid for Add from library. Library values are reference values; verify them for your material.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFluidLibrary",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Only a choice for Add from library; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designAddLibraryFluid"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designAddLibraryFluid",
+      "object": "designAddLibraryFluid",
+      "workspace": "design",
+      "title": "Add from library",
+      "short": "Add the chosen library fluid to Materials.",
+      "what": "Adds the fluid chosen in the library list to Materials, converted to the display units.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designAddLibraryFluid",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "trigger",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designAddCustomFluid",
+      "object": "designAddCustomFluid",
+      "workspace": "design",
+      "title": "Add custom fluid",
+      "short": "Add a fluid with water-like values to edit.",
+      "what": "Adds a fluid named Custom with water-like tension and density to Materials, for you to edit.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designAddCustomFluid",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "trigger",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designRemoveFluid",
+      "object": "designRemoveFluid",
+      "workspace": "design",
+      "title": "Remove fluid",
+      "short": "Remove the selected fluid if no feature uses it.",
+      "what": "Removes the selected fluid with its contact angles and pair tensions. The ambient fluid, and a fluid used by a liquid or gas feature, cannot be removed.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designRemoveFluid",
+        "gui/user-guide.html#fluid-design",
+        "gui/fluid/designpanel.cpp:runDesignAction"
+      ],
+      "act": "trigger",
+      "how": "The change is made in the Design document in the GUI and is one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.remove_fluid"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_off",
+      "object": "accelerationModel_off",
+      "workspace": "design",
+      "title": "Acceleration field: Off",
+      "short": "Acceleration model: no acceleration field.",
+      "what": "Selects the acceleration model of the design: no acceleration field. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_off",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_uniform",
+      "object": "accelerationModel_uniform",
+      "workspace": "design",
+      "title": "Acceleration field: Uniform",
+      "short": "Acceleration model: uniform gravity only.",
+      "what": "Selects the acceleration model of the design: uniform gravity only. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_uniform",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_gradient",
+      "object": "accelerationModel_gradient",
+      "workspace": "design",
+      "title": "Acceleration field: Orbital gravity gradient",
+      "short": "Acceleration model: the orbital gravity-gradient field only.",
+      "what": "Selects the acceleration model of the design: the orbital gravity-gradient field only. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_gradient",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_both",
+      "object": "accelerationModel_both",
+      "workspace": "design",
+      "title": "Acceleration field: Uniform + gradient",
+      "short": "Acceleration model: uniform gravity plus the orbital gravity gradient.",
+      "what": "Selects the acceleration model of the design: uniform gravity plus the orbital gravity gradient. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_both",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designGravity",
+      "object": "designGravity",
+      "workspace": "design",
+      "title": "Uniform gravity enabled",
+      "short": "Turn uniform gravity on or off.",
+      "what": "Turns uniform gravity on or off. The acceleration model follows: Off and Uniform, or Gradient and Uniform + gradient.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:designGravity",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designBondNumber",
+      "object": "designBondNumber",
+      "workspace": "design",
+      "title": "Bond number",
+      "short": "Direct Bond number of a dimensionless design.",
+      "what": "The direct Bond number of a dimensionless design. It scales each body by its density relative to the largest fluid density. Empty uses the saved gravity magnitude.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:designBondNumber",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gravityMagnitude",
+      "object": "design_gravityMagnitude",
+      "workspace": "design",
+      "title": "Gravity",
+      "short": "Uniform gravity magnitude in m/s^2.",
+      "what": "Magnitude of uniform gravity in m/s^2 (SI designs).",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gravityMagnitude",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designGravityPreset",
+      "object": "designGravityPreset",
+      "workspace": "design",
+      "title": "Settling direction",
+      "short": "Direction liquid settles: -Z, +Z, -Y or custom.",
+      "what": "Chooses the settling direction -Z, +Z or -Y; Custom keeps the gx, gy, gz fields. Acceleration toward +y means settling toward -y.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:designGravityPreset",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gx",
+      "object": "design_gx",
+      "workspace": "design",
+      "title": "Settling direction X",
+      "short": "X component of the settling direction.",
+      "what": "The X component of the settling (gravity) direction, as an expression.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gx",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gy",
+      "object": "design_gy",
+      "workspace": "design",
+      "title": "Settling direction Y",
+      "short": "Y component of the settling direction.",
+      "what": "The Y component of the settling (gravity) direction, as an expression.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gy",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gz",
+      "object": "design_gz",
+      "workspace": "design",
+      "title": "Settling direction Z",
+      "short": "Z component of the settling direction.",
+      "what": "The Z component of the settling (gravity) direction, as an expression.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gz",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationBody",
+      "object": "accelerationBody",
+      "workspace": "design",
+      "title": "Orbit body",
+      "short": "Body orbited: Earth, Moon, Mars or custom.",
+      "what": "Chooses the orbited body for the gravity-gradient field. Custom keeps the Mu and Body radius fields.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationBody",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAltitude",
+      "object": "accelerationAltitude",
+      "workspace": "design",
+      "title": "Altitude",
+      "short": "Orbit altitude in m.",
+      "what": "Orbit altitude above the body surface, in m.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAltitude",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationBodyRadius",
+      "object": "accelerationBodyRadius",
+      "workspace": "design",
+      "title": "Body radius",
+      "short": "Radius of the orbited body in m.",
+      "what": "Radius of the orbited body in m. Editing it makes the body custom.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationBodyRadius",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationMu",
+      "object": "accelerationMu",
+      "workspace": "design",
+      "title": "Mu",
+      "short": "Gravitational parameter of the body in m^3/s^2.",
+      "what": "Gravitational parameter of the orbited body in m^3/s^2. Editing it makes the body custom.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationMu",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationOmega",
+      "object": "accelerationOmega",
+      "workspace": "design",
+      "title": "Omega override",
+      "short": "Orbit rate in rad/s; empty uses the orbit.",
+      "what": "Overrides the orbit rate in rad/s. Empty computes it from the orbit.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationOmega",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxis",
+      "object": "accelerationAxis",
+      "workspace": "design",
+      "title": "Radial axis",
+      "short": "Radial (toward body) axis: z, y or custom.",
+      "what": "Chooses the radial axis of the tank frame as z or y; custom keeps the Radial X, Y, Z fields.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxis",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxisX",
+      "object": "accelerationAxisX",
+      "workspace": "design",
+      "title": "Radial X",
+      "short": "X component of the radial axis.",
+      "what": "The X component of the radial axis, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxisX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxisY",
+      "object": "accelerationAxisY",
+      "workspace": "design",
+      "title": "Radial Y",
+      "short": "Y component of the radial axis.",
+      "what": "The Y component of the radial axis, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxisY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxisZ",
+      "object": "accelerationAxisZ",
+      "workspace": "design",
+      "title": "Radial Z",
+      "short": "Z component of the radial axis.",
+      "what": "The Z component of the radial axis, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxisZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCmX",
+      "object": "accelerationCmX",
+      "workspace": "design",
+      "title": "CM X",
+      "short": "X component of the vehicle centre of mass in design lengths.",
+      "what": "The X component of the vehicle centre of mass in design lengths, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCmX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCmY",
+      "object": "accelerationCmY",
+      "workspace": "design",
+      "title": "CM Y",
+      "short": "Y component of the vehicle centre of mass in design lengths.",
+      "what": "The Y component of the vehicle centre of mass in design lengths, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCmY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCmZ",
+      "object": "accelerationCmZ",
+      "workspace": "design",
+      "title": "CM Z",
+      "short": "Z component of the vehicle centre of mass in design lengths.",
+      "what": "The Z component of the vehicle centre of mass in design lengths, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCmZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationNormalX",
+      "object": "accelerationNormalX",
+      "workspace": "design",
+      "title": "Orbit normal X",
+      "short": "X component of the orbit normal.",
+      "what": "The X component of the orbit normal, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationNormalX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationNormalY",
+      "object": "accelerationNormalY",
+      "workspace": "design",
+      "title": "Orbit normal Y",
+      "short": "Y component of the orbit normal.",
+      "what": "The Y component of the orbit normal, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationNormalY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationNormalZ",
+      "object": "accelerationNormalZ",
+      "workspace": "design",
+      "title": "Orbit normal Z",
+      "short": "Z component of the orbit normal.",
+      "what": "The Z component of the orbit normal, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationNormalZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCoefficient",
+      "object": "accelerationCoefficient",
+      "workspace": "design",
+      "title": "Energy coefficient",
+      "short": "Hydrostatic (1/2) or published (1) radial energy coefficient.",
+      "what": "Chooses the radial energy coefficient: hydrostatic uses 1/2, published uses 1. Record both in replication studies.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCoefficient",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationTidal",
+      "object": "accelerationTidal",
+      "workspace": "design",
+      "title": "Tidal model",
+      "short": "Radial or full (with orbit-normal) tidal term.",
+      "what": "Chooses the radial tidal term alone, or the full term with the orbit-normal part.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationTidal",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationArrows",
+      "object": "accelerationArrows",
+      "workspace": "design",
+      "title": "Show field arrows",
+      "short": "Draw acceleration field arrows in the Design view only.",
+      "what": "Draws arrows of the acceleration field over the Design view.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationArrows",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationEnergy",
+      "object": "accelerationEnergy",
+      "workspace": "design",
+      "title": "Generated energy",
+      "short": "Read-only field-energy lines of the generated datafile.",
+      "what": "Shows the gravity and gravity-gradient energy declarations of the current generated datafile. Generate first to fill it.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationEnergy",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "trigger",
+      "how": "Read-only; it refreshes from the last generated datafile.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_meshLength",
+      "object": "design_meshLength",
+      "workspace": "design",
+      "title": "Target edge length",
+      "short": "Target mesh edge length in design length units.",
+      "what": "Target edge length of the generated mesh, as an expression in design length units.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:design_meshLength",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_meshOverride",
+      "object": "design_meshOverride",
+      "workspace": "design",
+      "title": "Feature override",
+      "short": "Mesh edge length for the selected feature only.",
+      "what": "Mesh edge length for the selected feature only. Empty uses the target edge length.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:design_meshOverride",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designMeshOrder",
+      "object": "designMeshOrder",
+      "workspace": "design",
+      "title": "Element order",
+      "short": "Linear, quadratic or Lagrange elements.",
+      "what": "Chooses the element order of the generated model: linear, quadratic or lagrange.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designMeshOrder",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designPreviewMesh",
+      "object": "designPreviewMesh",
+      "workspace": "design",
+      "title": "Preview design mesh",
+      "short": "Preview the generated mesh in the Design view.",
+      "what": "Draws the mesh that generation produces, with contact lines coloured.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designPreviewMesh",
+        "gui/user-guide.html#fluid-design",
+        "gui/fluid/designpanel.cpp:runDesignAction"
+      ],
+      "act": "trigger",
+      "how": "Display only. Showing it sends nothing to the engine and does not change the document. Geometry is advisory; the engine remains the solver.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.preview_mesh"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_generate",
+      "object": "designStudy_generate",
+      "workspace": "design",
+      "title": "Generate",
+      "short": "Generate the datafile and report geometry and mesh errors.",
+      "what": "Generates the datafile from the design and reports named geometry and mesh errors.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:generateDesignStudy",
+        "gui/fluid/generator.h"
+      ],
+      "act": "trigger",
+      "how": "Generation runs in the GUI; nothing is sent to the engine. It refuses while a design check reports an error. On success the mesh preview turns on.",
+      "when": "Use before Preview or Apply, and after each change that should reach the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_generate"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_preview",
+      "object": "designStudy_preview",
+      "workspace": "design",
+      "title": "Preview",
+      "short": "Validate the generated datafile in a disposable engine.",
+      "what": "Checks that the generated datafile loads, using a disposable engine.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:previewDesignStudy"
+      ],
+      "act": "trigger",
+      "how": "Starts a separate engine on the composed source and reports its diagnostics with line numbers. The live engine and its model are unchanged.",
+      "when": "Use to catch datafile errors before Apply. If it fails, Detach shows the generated lines.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_preview"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_apply",
+      "object": "designStudy_apply",
+      "workspace": "design",
+      "title": "Apply",
+      "short": "Validate the saved design and load it into the engine.",
+      "what": "Validates the saved design in a disposable engine and then loads it into the live engine, staying in Design.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:previewDesignStudy",
+        "gui/workflow.cpp:applyValidatedSource"
+      ],
+      "act": "trigger",
+      "how": "An .evfd design writes a sibling .generated.fe, so its folder must be writable. The load goes through the same path as opening a model. Editing or saving alone never reloads the engine.",
+      "when": "Save first. If the engine is busy or at a prompt, finish that first.",
+      "effects": [
+        "file",
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "related": [
+        "design.study_apply",
+        "design.applyOpenEvolve"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_solve",
+      "object": "designStudy_solve",
+      "workspace": "design",
+      "title": "Solve",
+      "short": "Run the generated fluid_solve schedule in the engine.",
+      "what": "Runs the generated solve schedule (fluid_solve) on the applied design.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:solveDesignStudy",
+        "gui/actions.cpp:fluid.solve"
+      ],
+      "act": "trigger",
+      "how": "Runs the generated program through the Program runner, which sends fluid_solve to the engine; the commands appear in History. It refuses unless this exact design is applied. Stop requests safe cancellation.",
+      "when": "Reaching the iteration limit does not establish convergence.",
+      "command": "fluid_solve",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "related": [
+        "design.study_solve",
+        "fluid.solve"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_stop",
+      "object": "designStudy_stop",
+      "workspace": "design",
+      "title": "Stop",
+      "short": "Stop the running solve or sweep safely.",
+      "what": "Requests safe cancellation of the running engine command.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:runDesignAction"
+      ],
+      "act": "trigger",
+      "how": "Uses the same stop request as Stop in Evolve. The engine finishes at a safe point and keeps its surface.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_stop"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudySweep",
+      "object": "designStudySweep",
+      "workspace": "design",
+      "title": "Sweep",
+      "short": "Configure a fill or parameter sweep.",
+      "what": "Opens the sweep dialog: a Liquid or Gas body, Fill fraction or a declared runtime parameter, From, To, a positive Step, starting pushes, Push Bond, iteration limit and tolerance.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designStudySweep",
+        "gui/user-guide.html#fluid-sweep",
+        "gui/fluid/sweeppanel.cpp"
+      ],
+      "act": "trigger",
+      "how": "OK stores one Design Undo step; Cancel keeps the document. Nothing is sent to the engine until Run sweep.",
+      "when": "Fill sets the body's target to (1-fill) times the container volume, ignoring obstacle volume.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudyRunSweep",
+      "object": "designStudyRunSweep",
+      "workspace": "design",
+      "title": "Run sweep",
+      "short": "Run the configured fluid sweep in the engine.",
+      "what": "Runs the configured sweep: the generated fluid_sweep changes the fill or a runtime parameter gradually and reports phase centroids.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designStudyRunSweep",
+        "gui/user-guide.html#fluid-sweep",
+        "gui/fluid/sweeppanel.cpp:runFluidSweep",
+        "gui/actions.cpp:fluid.sweep"
+      ],
+      "act": "trigger",
+      "how": "Sends fluid_sweep() through History; the applied design must match. Results > Sweep streams the rows. Stop requests safe cancellation and keeps partial rows.",
+      "when": "Generate and Apply first. Iteration counts and completion do not certify convergence.",
+      "command": "fluid_sweep()",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "related": [
+        "design.study_run_sweep",
+        "fluid.sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudyNext",
+      "object": "designStudyNext",
+      "workspace": "design",
+      "title": "Next step",
+      "short": "Run the next step of the study: Generate, Apply, Solve and so on.",
+      "what": "Runs the next step the study card names, such as Generate, Preview, Apply, Solve, Stop or Update report. Its tooltip gives the reason.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designStudyNext",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "trigger",
+      "how": "Runs the same action as the matching Study button; see that button for what reaches the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_generate",
+        "design.study_apply",
+        "design.study_solve"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designSweepMode",
+      "object": "designSweepMode",
+      "workspace": "design",
+      "title": "Sweep mode",
+      "short": "Fill sweep, critical fill, parameter grid or regime map.",
+      "what": "Chooses which sweep the Study dock shows: Fill sweep, Critical fill, Parameter grid or Regime map.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designSweepMode",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "act": "select",
+      "how": "Changes only which controls are shown. The design and the engine do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyConvergenceIterations",
+      "object": "design_studyConvergenceIterations",
+      "workspace": "design",
+      "title": "Maximum convergence iterations",
+      "short": "Iteration limit of the final convergence loop.",
+      "what": "Iteration limit of the final convergence loop, from 1 to 1000000.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyConvergenceIterations",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyIterations",
+      "object": "design_studyIterations",
+      "workspace": "design",
+      "title": "Iterations per stage",
+      "short": "Iterations run at each refinement stage.",
+      "what": "Number of iterations the study solve runs at each stage; a positive integer.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyIterations",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyRefinements",
+      "object": "design_studyRefinements",
+      "workspace": "design",
+      "title": "Refinements",
+      "short": "Refinements in the study, 0 to 8.",
+      "what": "Number of refinement stages the study solve runs, from 0 to 8.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyRefinements",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyTolerance",
+      "object": "design_studyTolerance",
+      "workspace": "design",
+      "title": "Convergence tolerance",
+      "short": "Energy change accepted as converged.",
+      "what": "Positive energy-change tolerance of the final convergence loop.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyTolerance",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.studyConjugateGradient",
+      "object": "studyConjugateGradient",
+      "workspace": "design",
+      "title": "Conjugate-gradient approach",
+      "short": "Approach with conjugate gradients before plain final steps.",
+      "what": "Approaches with conjugate gradients, then uses plain gradient for the final 40 steps and the convergence loop. Default off; not proof of equilibrium.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyConjugateGradient",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "toggle",
+      "how": "One Design Undo step. Refused together with Hessian interleaving or Fixed-scale window. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.studyHessianInterleave",
+      "object": "studyHessianInterleave",
+      "workspace": "design",
+      "title": "Hessian interleaving (experimental)",
+      "short": "Experimental Hessian seeks between gradient steps for one gas sphere.",
+      "what": "Experimental: adds ten cycles of four plain-gradient steps and one Hessian seek, for one fixed-volume spherical gas in a spherical DomedTank only. Not scientifically qualified.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyHessianInterleave",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "toggle",
+      "how": "One Design Undo step. Refused together with conjugate gradients or Fixed-scale window. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.studyFixedScaleWindow",
+      "object": "studyFixedScaleWindow",
+      "workspace": "design",
+      "title": "Fixed-scale window (experimental)",
+      "short": "Experimental fixed scale before the final steps for one gas sphere.",
+      "what": "Experimental: fixes scale 0.001 before the final 40 plain-gradient steps, for one fixed-volume spherical gas in a spherical DomedTank only. Not scientifically qualified.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyFixedScaleWindow",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "toggle",
+      "how": "One Design Undo step. Refused together with conjugate gradients or Hessian interleaving. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_tank",
+      "object": "commandField_tank",
+      "workspace": "design",
+      "title": "Tank",
+      "short": "Tank the Fill tank dialog fills; pick it in the view.",
+      "what": "The tank feature of the open Fill tank command dialog. Pick a tank in the view to change it.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_tank",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_fluid",
+      "object": "commandField_fluid",
+      "workspace": "design",
+      "title": "Fluid",
+      "short": "Fluid of the new body or of the filled liquid; previews until OK.",
+      "what": "The fluid of the body that the open Design command dialog creates, or of the liquid that Fill tank creates.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_fluid",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "select",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_fraction",
+      "object": "commandField_fraction",
+      "workspace": "design",
+      "title": "Height is a fraction of the tank",
+      "short": "Read the fill height as a fraction of the tank height.",
+      "what": "When checked, the fill height of the open Fill tank dialog is a fraction of the tank height; otherwise a design length.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_fraction",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "toggle",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.saveReviewSave",
+      "object": "saveReviewSave",
+      "workspace": "design",
+      "title": "Save (save review)",
+      "short": "Save the design despite the listed problems.",
+      "what": "Saves the design file although the review lists problems. With errors it reads Save design only: the design is saved but cannot generate a model yet.",
+      "sources": [
+        "gui/fluid/savereview.cpp:saveReviewSave",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "trigger",
+      "how": "Writes the design file only; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.saveReviewCancel",
+      "object": "saveReviewCancel",
+      "workspace": "design",
+      "title": "Cancel (save review)",
+      "short": "Close the review without saving.",
+      "what": "Closes the save review without saving, so you can fix the listed problems first.",
+      "sources": [
+        "gui/fluid/savereview.cpp:saveReviewCancel",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "trigger",
+      "how": "Nothing is written and nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.saveReviewSkipWarnings",
+      "object": "saveReviewSkipWarnings",
+      "workspace": "design",
+      "title": "Don't show for warnings only",
+      "short": "Skip the save review when it has only warnings.",
+      "what": "When checked, later saves skip the review when it lists only warnings. Errors always show it.",
+      "sources": [
+        "gui/fluid/savereview.cpp:saveReviewSkipWarnings",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "toggle",
+      "how": "A window preference; the design and the engine do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsUpdate",
+      "object": "fluidResultsUpdate",
+      "workspace": "design",
+      "title": "Update fluid report",
+      "short": "Explicit generated contact angle and height report.",
+      "what": "Explicit generated contact angle and height report.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsUpdate",
+        "doc/commands.htm#procedure definition",
+        "gui/actions.cpp:fluid.report"
+      ],
+      "act": "trigger",
+      "how": "Sends `fluid_report()`.",
+      "when": "Use with a model generated from the Design workspace.",
+      "command": "fluid_report()",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "fluid.report"
+      ],
+      "manual": "commands.htm#procedure definition",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsVirtualWork",
+      "object": "fluidResultsVirtualWork",
+      "workspace": "design",
+      "title": "Fluid virtual work",
+      "short": "Wall force by virtual work: move the wall by +/-h and recalculate.",
+      "what": "Estimates the force on a wall by virtual work: the energy change when the wall offset moves by a small step h.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsVirtualWork",
+        "doc/commands.htm#recalc",
+        "gui/actions.cpp:fluid.virtual_work"
+      ],
+      "act": "trigger",
+      "how": "Sends a script that moves the offset parameter by +h and -h (h = 0.0001), recalculates the energy each time with the volume constraint terms removed, restores the offset and prints the negative central difference as fluid_virtual_work. Vertices are re-projected onto the moved wall.",
+      "when": "Use with a model generated from the Design workspace.",
+      "command": "{ local fluid_vw_plus, fluid_vw_minus; {offset} := {offset} + 0.0001; recalc; fluid_vw_plus := total_energy - sum(body where volfixed,pressure*(volume-target)); {offset} := {offset} - 2*0.0001; recalc; fluid_vw_minus := total_energy - sum(body where volfixed,pressure*(volume-target)); {offset} := {offset} + 0.0001; recalc; printf \"fluid_virtual_work {offset} %.17g\\n\",-(fluid_vw_plus-fluid_vw_minus)/(2*0.0001); }",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "fluid.virtual_work"
+      ],
+      "manual": "commands.htm#recalc",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsStability",
+      "object": "fluidResultsStability",
+      "workspace": "design",
+      "title": "Check fluid stability",
+      "short": "Hessian inertia and five Ritz eigenvalues of the converged model.",
+      "what": "Reports the Hessian inertia and the five lowest Ritz eigenvalues of the converged model.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsStability",
+        "doc/commands.htm#eigenprobe",
+        "gui/actions.cpp:fluid.stability"
+      ],
+      "act": "trigger",
+      "how": "Sends `eigenprobe -1e-6` and `ritz(-1e-3,5)`, then prints each eigenvalue as a fluid_ritz line. A negative eigenvalue means the equilibrium is unstable.",
+      "when": "Use with a model generated from the Design workspace.",
+      "command": "{ local fluid_ritz_index; eigenprobe -1e-6; ritz(-1e-3,5); for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "fluid.stability"
+      ],
+      "manual": "commands.htm#eigenprobe",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsTabs",
+      "object": "fluidResultsTabs",
+      "workspace": "design",
+      "title": "Results tabs",
+      "short": "Report or Sweep page of the Results dock.",
+      "what": "Switches the Results dock between the Report page and the Sweep page.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsTabs",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "select",
+      "how": "Changes only the page shown. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsTable",
+      "object": "fluidResultsTable",
+      "workspace": "design",
+      "title": "Results table",
+      "short": "Quantity, value and unit of the last fluid report.",
+      "what": "Lists the last fluid report converted to physical units: quantity, value and unit. A value tooltip shows the exact value; the context menu copies values or rows.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsTable",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "select",
+      "how": "Read-only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fluidResultsCopyValue",
+        "design.fluidResultsCopyRow"
+      ],
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsCopyValue",
+      "object": "fluidResultsCopyValue",
+      "workspace": "design",
+      "title": "Copy value",
+      "short": "Copy the exact value of the current row.",
+      "what": "Copies the exact (unrounded) value of the current Results row to the clipboard.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsCopyValue",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Clipboard only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsCopyRow",
+      "object": "fluidResultsCopyRow",
+      "workspace": "design",
+      "title": "Copy row",
+      "short": "Copy the selected Results rows.",
+      "what": "Copies the selected Results rows (quantity, exact value and unit) to the clipboard. Shortcut: the platform Copy key.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsCopyRow",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Clipboard only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsCsv",
+      "object": "fluidResultsCsv",
+      "workspace": "design",
+      "title": "Export CSV",
+      "short": "Save the shown report as a CSV file.",
+      "what": "Saves the shown report, current or historical, with its provenance as a CSV file you choose.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsCsv",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Writes the chosen file only. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsWall",
+      "object": "fluidResultsWall",
+      "workspace": "design",
+      "title": "Virtual work wall",
+      "short": "Wall whose force Virtual work measures.",
+      "what": "Chooses the wall with an offset parameter whose force Virtual work measures. Hidden when no wall has one.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsWall",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "select",
+      "how": "Only a choice for Virtual work; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fluidResultsVirtualWork"
+      ],
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsDismiss",
+      "object": "fluidResultsDismiss",
+      "workspace": "design",
+      "title": "Dismiss historical report",
+      "short": "Close the historical report shown in Results.",
+      "what": "Closes the historical report that Results shows for a saved result, returning to the open design.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsDismiss",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Changes only the Results dock. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
       "id": "help.connect_agent",
       "object": "help.connect_agent",
       "workspace": "design",

@@ -909,7 +909,8 @@ copied here.
 - Expected: Visible interactive controls have help catalog entries (gui/mcp/AGENTS.md).
 - Session: Claude Code, 2026-12-12 (desktop MCP test pass)
 - Triage: reproduced
-- Status: open
+- Architecture review R2 (2026-12-16, session 24): 86 catalog entries added in gui/help/controls.json for the static controls: Fluid setup units, Length scale, Fill tank section, Selected role, Bubble model, Ambient pressure, Materials table and library buttons, the acceleration panel (model radios, uniform gravity, Bond number, gravity and settling direction, orbit, axis, CM, normal, coefficient, tidal, field arrows, generated energy), Mesh dock fields, Study dock buttons, sweep mode and solver settings, the Fill tank dialog fields `commandField_tank`, `commandField_fluid` and `commandField_fraction`, the Results dock (tabs, table, copy actions, Update report, Export CSV, wall choice, Virtual work, Check stability, Dismiss) and the save review buttons. Buttons that run a registered action copy that action's entry. Still uncatalogued: the per-pair fields `design_interface_<a>_<b>` and `design_theta_<wall>_<fluid>` (help lookup matches object names exactly, gui/help/helpfilter.cpp `resolve`, gui/assist/agentoverlay.cpp `findControl`; they need a shared help-object property honoured by both), and the Evolve chrome listed under FIX-016. Unit 14228/0; control-help 57/57, control-ledger 38/38, fluid-core 102/102, fluid-results 215/215, design-workspace 128/128 pass; fluid-multiphase 19/25 is FIX-105 (pre-existing).
+- Status: partly fixed (static controls catalogued; per-pair fields and Evolve chrome open)
 
 ### FIX-069: CAD convert viewport picks select nothing
 
