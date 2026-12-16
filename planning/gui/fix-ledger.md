@@ -1059,8 +1059,9 @@ copied here.
 - Expected: Bind checkpoint and restore to their successful execution, pinned pair and correct engine (D-060, D-265, D-267).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: I4
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed 2026-12-15 by source reading (size test cannot grow at the 512 cap; a trailing warning hides an error); the injected case was run only against the fixed build
+- Fix: typed CheckpointRequest/RestoreRequest. A checkpoint publishes only after its own `dump` history row settles "ok" in the same engine session, with no error diagnostic of that execution (counted as it arrives, independent of the 512 cap). A restore pins the validated manifest and dump hashes and values, revalidates the pair and engine capabilities immediately before the load, requires its own load row to settle "ok" in the same session and compares with the pinned values; a changed pair is named and never resolves recovery. Evidence: [I4 checks](validation/architecture-i4/checks.txt)
+- Status: fixed
 
 ### FIX-081: A later save can overwrite external edits or an unrelated generated file
 

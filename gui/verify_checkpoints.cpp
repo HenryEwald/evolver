@@ -345,6 +345,107 @@ int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
     rejects(manifest,"not an engine dump",
             "a data file whose size and hash agree but which is not a dump");
 
+    // ---- 4b. FIX-080: publication and restore are transactions -------------
+    // A dump whose own execution reports an error publishes no manifest, even
+    // when 600 later warnings saturate the bounded list (engine.cpp evicts at
+    // 512) and the last diagnostic is a warning. The error is injected through
+    // the engine's own diagnostic path, synchronously at execution start.
+    {
+        const int manifestsBefore=QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size();
+        const auto original=engine().executionStarted;
+        bool inject=true;
+        Engine *target=&engine();
+        target->executionStarted=[&,original] {
+            if(original) original();
+            if(!inject) return;
+            inject=false;
+            auto emitOne=[&](const QString &severity,const QString &text) {
+                Engine::Diagnostic item;
+                item.severity=severity; item.text=text;
+                item.execution=target->executionId();
+                if(target->diagnostics.size()>=512) target->diagnostics.removeFirst();
+                target->diagnostics.append(item);
+                if(target->diagnostic) target->diagnostic(item);
+            };
+            emitOne("error","injected dump error");
+            for(int i=0;i<600;++i) emitOne("warning","injected warning "+QString::number(i));
+        };
+        QString why;
+        const bool began=shell.beginCheckpoint("saturated diagnostics",false,&why);
+        const auto partial=shell.pendingCheckpoint.dumpPath;
+        check(began && settled(),"a checkpoint whose dump reports an error settles");
+        target->executionStarted=original;
+        check(!inject,"the error was injected into the dump's own execution");
+        check(engine().diagnostics.size()==512 && engine().diagnostics.last().severity=="warning",
+              "the bounded list is saturated and ends in a warning");
+        check(QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size()==manifestsBefore,
+              "no manifest is published for a dump whose execution reported an error");
+        check(shell.checkpointNote.contains("injected dump error"),
+              "the refusal names the dump's own error: "+shell.checkpointNote);
+        check(!QFileInfo::exists(partial) || shell.checkpointNote.contains("left in place"),
+              "an incomplete dump is named and left in place, not claimed for cleanup");
+        if(QFileInfo::exists(partial)) QFile::remove(partial);
+    }
+    // A pair replaced or removed after it was validated, while the restore
+    // waits for the engine, is refused before the load and moves nothing.
+    auto waitsThenChanges=[&](const QString &name,auto change,const QString &because) {
+        QString copyManifest,copyDump;
+        check(copyCheckpoint(evolved,damaged,name,&copyManifest,&copyDump),
+              name+": a valid copy of the checkpoint is made");
+        check(Shell::readCheckpoint(copyManifest).valid,name+": the copy validates");
+        check(shell.runAction("evolve.go",{{"count","5"}},"Checkpoints gate") &&
+              !engine().ready,name+": the engine is running a command");
+        QString why;
+        check(shell.beginRestore(copyManifest,&why) && shell.restorePending,
+              name+": the restore is accepted and waits for the boundary");
+        const auto generation=engine().stateGeneration;
+        change(copyManifest,copyDump);
+        check(settled(),name+": the restore settles");
+        check(shell.restoreReport.note.contains(because) && !shell.restoreReport.loaded,
+              name+": it is refused before the load ("+shell.restoreReport.note+")");
+        check(engine().stateGeneration==generation,name+": no model was loaded");
+    };
+    waitsThenChanges("replaced-manifest",[&](const QString &copyManifest,const QString &) {
+        QFile file(copyManifest);
+        file.open(QIODevice::ReadOnly);
+        auto document=QJsonDocument::fromJson(file.readAll()).object();
+        file.close();
+        document.insert("label","a different checkpoint");
+        QFile out(copyManifest);
+        out.open(QIODevice::WriteOnly|QIODevice::Truncate);
+        out.write(QJsonDocument(document).toJson());
+        out.close();
+        check(Shell::readCheckpoint(copyManifest).valid,
+              "replaced-manifest: the replacement is itself a valid manifest");
+    },"manifest was replaced");
+    waitsThenChanges("missing-dump",[&](const QString &,const QString &copyDump) {
+        check(QFile::remove(copyDump),"missing-dump: the dump is removed while waiting");
+    },"no longer validates");
+    // A manifest whose recorded counts disagree with its own dump restores,
+    // and says plainly it is not within fidelity.
+    {
+        QString copyManifest,copyDump;
+        check(copyCheckpoint(evolved,damaged,"wrong-counts",&copyManifest,&copyDump),
+              "wrong-counts: a copy of the checkpoint is made");
+        QFile file(copyManifest);
+        file.open(QIODevice::ReadOnly);
+        auto document=QJsonDocument::fromJson(file.readAll()).object();
+        file.close();
+        auto counts=document.value("counts").toObject();
+        check(!counts.isEmpty(),"wrong-counts: the manifest records counts");
+        if(!counts.isEmpty()) counts.insert(counts.begin().key(),QStringLiteral("999999"));
+        document.insert("counts",counts);
+        QFile out(copyManifest);
+        out.open(QIODevice::WriteOnly|QIODevice::Truncate);
+        out.write(QJsonDocument(document).toJson());
+        out.close();
+        QString why;
+        check(shell.beginRestore(copyManifest,&why) && settled(),"wrong-counts: the restore settles");
+        check(shell.restoreReport.loaded && !shell.restoreReport.countsMatch &&
+              !shell.restoreReport.withinFidelity && shell.restoreReport.note.contains("NOT within"),
+              "wrong-counts: the report says the counts differ ("+shell.restoreReport.note+")");
+    }
+
     // A damaged checkpoint placed in the live store stays visible and says
     // why, rather than disappearing as though it had never been taken.
     check(copyCheckpoint(evolved,store,"cp-rejected-in-store",&manifest,&dump),

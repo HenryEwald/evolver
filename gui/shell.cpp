@@ -1401,6 +1401,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
         if(item.severity=="error" && lastErrorDiagnostic.isEmpty()) lastErrorDiagnostic=item.text.trimmed();
+        observeCheckpointDiagnostic(item.severity,item.text,item.execution);   // FIX-080
         if(programRunner) programRunner->engineDiagnostic(item);
         // D-238 Task 24: the Editor lists them for the document they name.
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);

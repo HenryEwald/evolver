@@ -22,7 +22,8 @@ Settings overhaul merged 2026-12-14.
   [I2 checks](validation/architecture-i2/checks.txt). H1-I2 checkpointed as 5c2e40e9.
   On branch architecture-review (worktree evolver-arch): FIX-102 committed
   a78bd330; I3 (FIX-079) fixed 15 December, see
-  [I3 checks](validation/architecture-i3/checks.txt). Continue with I4 (FIX-080).
+  [I3 checks](validation/architecture-i3/checks.txt); I4 (FIX-080) fixed 15 December, see
+  [I4 checks](validation/architecture-i4/checks.txt). Continue with I5 (FIX-092).
   R1 and R2 (D-273) finished earlier, see
   [R checks](validation/architecture-r/checks.txt).
 - **Release follow-up** — After R0 and S5 isolation, run the 175-route matrix on the R candidate, then FIX-070

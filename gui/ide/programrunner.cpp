@@ -106,7 +106,7 @@ bool ProgramRunner::run(const ProgramDocument &program,QString *why,CheckModel c
             return false;
         }
         awaitingCheckpoint=true;
-        pendingRunCheckpoint=shell->pendingCheckpoint.value("manifest_path").toString();
+        pendingRunCheckpoint=shell->pendingCheckpoint.manifestPath;
         pendingRunSession=shell->engineSession;
         status="Writing a checkpoint of the live surface; the program runs when it is validated.";
         return true;

@@ -920,7 +920,7 @@ public:
     struct Checkpoint
     {
         QString manifestPath,dumpPath,label,createdUtc,modelPath,originModel;
-        QString energy,dumpSha256,problem;
+        QString energy,dumpSha256,manifestSha256,problem;
         QMap<QString,QString> counts;
         quint64 generation=0,revision=0;
         qint64 dumpBytes=0;
@@ -958,14 +958,42 @@ public:
     // checkpoint exists only for validated state.
     bool beginCheckpoint(const QString &label,bool automatic,QString *problem);
     bool checkpointPending=false;
-    QJsonObject pendingCheckpoint;
+    // FIX-080: one typed request per checkpoint write. It names the exact
+    // history row of the engine's `dump`, so publication waits for that
+    // execution's own terminal outcome and its own error diagnostics,
+    // independent of the bounded diagnostic list.
+    struct CheckpointRequest {
+        QString engineId,label,createdUtc,dumpPath,manifestPath;
+        bool automatic=false;
+        quint64 generation=0,session=0,execution=0;
+        qint64 deadline=0;
+        int row=-1,errors=0;
+        QString firstError;
+    };
+    CheckpointRequest pendingCheckpoint;
+    void observeCheckpointDiagnostic(const QString &severity,const QString &text,quint64 execution);
     void pumpCheckpoint();
     // Restore one checkpoint: the manifest is validated first, then the dump
     // is loaded through the ordinary engine model route, then the restored
     // state is compared with what the manifest recorded.
     bool beginRestore(const QString &manifestPath,QString *problem);
     bool restorePending=false;
-    QJsonObject pendingRestore;
+    // FIX-080: what was validated at begin is pinned, so a pair replaced or
+    // removed while the request waits is noticed, and the comparison uses
+    // the validated values rather than an unchecked reread.
+    struct RestoreRequest {
+        enum class Stage { AwaitEngine, Load, Settle } stage=Stage::Load;
+        QString manifestPath,dumpPath,manifestSha256,dumpSha256,label,energy,originModel;
+        qint64 dumpBytes=0,deadline=0;
+        QMap<QString,QString> counts;
+        QJsonObject recordedEngine;
+        quint64 generationBefore=0,loadSession=0;
+        int loadRow=-1;
+        bool recovering=false;
+    };
+    RestoreRequest pendingRestore;
+    static QString checkpointPinProblem(const RestoreRequest &,const Checkpoint &);
+    static QString capabilityProblem(const QJsonObject &recorded,const QJsonObject &capabilities);
     void pumpRestore();
     bool deleteCheckpoint(const QString &manifestPath,QString *problem);
     struct RestoreReport
