@@ -1625,3 +1625,15 @@ copied here.
 - Triage: reproduced every run on the pre-fix build.
 - Fix: `openReimportReview` (cad/cadshell.cpp) records the open document and the reviewed design. Apply refuses when the document changed, the reference was removed, or the design differs from the reviewed one; in the last case it rebuilds the review against the current design (a hand-edited value is then unchecked and marked kept) and says nothing was applied. A finished re-import that arrives after another document opened, or after the reference was relinked to another file, is not shown. The import dialog is left as is: it commits to the current document at OK, and its only document identity (the design path) changes on Save As.
 - Status: fixed (cad-reimport 45/45 with the fix, cad-import 88, cad-convert 51, cad-body 38 PASS)
+
+### FIX-123: visual-overhaul cancelled run energy sample check fails
+
+- Date: 2026-12-16
+- Build: build-arch at 0dc82507 (bin/) and with the S1 slice
+- Kind: broken
+- Tried: `regressions.ps1 -Routes visual-overhaul`, four runs.
+- Observed: "cancelled run keeps an authoritative energy sample" fails every run (68/69); one run also failed "failed execution keeps the published energy authoritative". `energyTraceLatest` differs from the published energy after Stop.
+- Expected: after a cancelled Run the energy trace's latest sample equals the published `total_energy`.
+- Session: architecture review relay session 32, S1 slice 1 exit routes
+- Triage: reproduced on the build before S1, so not caused by it; not traced yet.
+- Status: open

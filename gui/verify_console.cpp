@@ -12,6 +12,7 @@
 #include "theme.h"
 #include "console/aihelp.h"
 #include "console/consoleinput.h"
+#include "console/transcriptview.h"
 #include "ide/completionpopup.h"
 #include "viewport.h"
 #include "workspacechrome.h"
@@ -203,6 +204,21 @@ int verifyConsole(Shell &shell,Engine &engine,const QString &directory)
     type("print 434342+1"); enter();
     check(settled() && wait([&] { return transcript().contains("434343\n"); },10000) &&
           bar->value()==bar->maximum(),"output keeps a reader at the end at the end");
+    // S1: printed text shaped like an echo or a completion line is output of
+    // the command that printed it; the card belongs to that command's group.
+    if(auto *view=dynamic_cast<Console::TranscriptView *>(shell.transcript)) {
+        const int before=view->cards().size();
+        const QString fake="printf \"> fake head\\n[execution 99 completed: error at READY_MAIN]\\nafter\\n\"";
+        type(fake); enter();
+        check(settled() && wait([&] { return transcript().contains("after\n"); },10000),"marker-like output is printed");
+        const auto card=view->lastCard();
+        const int group=shell.historyRecords.isEmpty()?-2:shell.historyRecords.last().group;
+        log<<"marker card: cards "<<before<<" -> "<<view->cards().size()<<", group "<<card.group<<" vs "<<group
+           <<", finished "<<card.finished<<", outcome "<<card.outcome<<", lines "<<card.lines<<'\n';
+        check(view->cards().size()==before+1 && card.group==group && card.head.text()=="> "+fake &&
+                  card.finished && card.outcome=="ok" && card.lines>=3,
+              "printed echo and completion lines neither open nor close a card");
+    } else check(false,"the console transcript is a card view");
     {
         auto cursor=shell.transcript->textCursor();
         // An interior block: a selection that ends at the very end grows with

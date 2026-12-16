@@ -1373,6 +1373,14 @@ void Shell::attachEngine(Engine *controller)
         const bool display=!historyPending.isEmpty() &&
             historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
         const auto settling=historyPending;
+        // S1: Engine wrote this execution's completion line just before this
+        // call (engine.cpp command_finished), so it is the last block. The
+        // protocol event closes the group's card; the text only locates it.
+        if(auto *cards=dynamic_cast<Console::TranscriptView *>(transcript); cards && !historyPending.isEmpty()) {
+            const auto last=transcript->document()->lastBlock();
+            if(last.text().startsWith(QLatin1String("[execution ")))
+                cards->markEnd(last,historyRecords.at(historyPending.first()).group,outcome);
+        }
         finishHistory(outcome,at);
         settleFluidResults(settling);   // FIX-083, before any early return
         // D-275 Task 17: engine rows enable again and drop "Engine busy" once

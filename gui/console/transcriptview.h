@@ -4,6 +4,10 @@
 // line is drawn as one box, and the box folds its output under the header.
 // Display only: the document keeps every line, so copying, the AI help tail
 // and the verify routes read the same plain text as before.
+// S1: the shell marks a card's head when it echoes a dispatched command and
+// its end when the protocol completes that command's journal group. Printed
+// text that looks like either is ordinary output and never opens, closes or
+// retargets a card.
 #include <QPlainTextEdit>
 #include <QTextBlock>
 
@@ -16,6 +20,7 @@ public:
 
     struct Card {
         QTextBlock head, last;     // the "> " line and the card's last line
+        int group=-1;              // the journal group whose echo opened it
         bool finished=false;       // the "[execution N completed" line arrived
         bool error=false;          // an engine error line, or a failed outcome
         QString outcome;           // "ok", "error", "cancelled", ...
@@ -26,6 +31,11 @@ public:
     Card cardAt(const QTextBlock &block) const;
     Card lastCard() const;
     QList<Card> cards() const;
+
+    // The echo of a dispatched command (journal group) and the completion
+    // line the protocol wrote for that group.
+    void markHead(const QTextBlock &block,int group);
+    void markEnd(const QTextBlock &block,int group,const QString &outcome);
 
     bool folded(const QTextBlock &head) const;
     void setFolded(const Card &card,bool fold);

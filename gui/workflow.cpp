@@ -8,6 +8,7 @@
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
 #include "modelhistory.h"
+#include "console/transcriptview.h"
 #include "appsettings.h"
 #include "testwritepolicy.h"
 #include "refreshprobe.h"
@@ -638,13 +639,20 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
         return false;
     }
     if(!sync.isEmpty()) viewport->committed=viewport->camera;
+    // S1: the echo is the card head of this journal group; the view never
+    // takes a printed "> " line for one.
+    const int echoGroup=historyPending.isEmpty()?-1:historyRecords.at(historyPending.last()).group;
+    auto *cards=dynamic_cast<Console::TranscriptView *>(transcript);
     if(system) {
         transcript->appendPlainText("> "+command);
+        if(cards) cards->markHead(transcript->document()->lastBlock(),echoGroup);
         return true;
     }
     // D-269: private state dumps stay in the journal without console echo.
-    if(kind!=Kind::SavedState)
+    if(kind!=Kind::SavedState) {
         transcript->appendPlainText("> "+command+"\n");
+        if(cards) cards->markHead(transcript->document()->lastBlock().previous(),echoGroup);
+    }
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
@@ -1608,7 +1616,7 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     for(int id:rows) renderHistoryRow(id,false);
     if(first.kind==CommandHistory::Kind::Display) return;
     if(first.origin=="Run" && first.command.startsWith("go "))
-        showConsoleRunResult(first.command,outcome,boundary);
+        showConsoleRunResult(first.command,first.group,outcome,boundary);
     if(modelHistory) modelHistory->completed(first.id,rows.size()==1);
 }
 

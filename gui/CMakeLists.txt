@@ -600,7 +600,7 @@ endif()
 
 # D-221 console aids: completion, history, check, detailed and AI help.
 target_sources(evolver-gui PRIVATE console/assist.cpp console/consoleinput.cpp console/aihelp.cpp console/shellconsole.cpp console/transcriptview.cpp verify_console.cpp)
-target_sources(evolver-gui-unit PRIVATE console/assist.cpp tests/test_consoleassist.cpp)
+target_sources(evolver-gui-unit PRIVATE console/assist.cpp console/transcriptview.cpp tests/test_consoleassist.cpp tests/test_transcriptcards.cpp)
 set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 

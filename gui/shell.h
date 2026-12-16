@@ -504,7 +504,7 @@ public:
     AiHelp *aiHelp=nullptr;
     QString consolePendingNote;     // local help text printed when the command finishes
     void setupConsoleAssist();
-    void showConsoleRunResult(const QString &command,const QString &outcome,const QString &boundary);
+    void showConsoleRunResult(const QString &command,int group,const QString &outcome,const QString &boundary);
     void submitConsoleLine();
     void consoleCommandFinished();
     void refreshConsoleVocabulary();
