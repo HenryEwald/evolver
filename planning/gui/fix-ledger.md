@@ -1102,7 +1102,8 @@ copied here.
 - Expected: Only carry results over a proven compatible transition, with explicit provenance and stale handling (D-269, FIX-054).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: N1
-- Triage: unconfirmed
+- Triage: confirmed (source)
+- Progress: N1 slice 1 2026-12-15: a report keeps its revision only over a settled compatible command (HistoryPolicy::resultsNeutral) with an unchanged resultsSignature (quantities, freshness, solver included); per-operation availability for report, stability and virtual work; the deferred interface read carries its report identity. Open: immutable report request, shared field validity (step 3). Evidence: [N1 checks](validation/architecture-n1/checks.txt)
 - Status: open
 
 ### FIX-084: An unrelated state notification can clear the Inspector’s pending page identity

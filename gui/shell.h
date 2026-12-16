@@ -361,6 +361,12 @@ public:
     bool exportFluidResults(const QString &);
     void finishFluidResults(const QString &);
     void retireFluidResults();
+    // FIX-083: decide, once the command that moved the revision has settled,
+    // whether an explicit report still describes the model.
+    void settleFluidResults(const QList<int> &rows);
+    // Empty when the operation ("report", "stability", "virtual_work") can be
+    // sent now; otherwise the reason it cannot (N1 step 4).
+    QString fluidResultsUnavailable(const QString &operation) const;
     bool fluidReportReady() const;   // Update report, stability and virtual work can be sent now
     void refreshFluidResultsButtons();
     std::optional<Fluid::PhysicalResults> fluidResults;
@@ -373,7 +379,7 @@ public:
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
-    QJsonObject fluidResultsSignature;   // modelStateSignature when the report was read
+    QJsonObject fluidResultsSignature;   // resultsSignature (resultspanel.cpp) when the report was read
     QString fluidResultsSession;
     bool applyValidatedSource(const QString &path,const QByteArray &source,QString *why=nullptr);
     // D-238 Task 30: whole-program Runs without the Program dock (Design Solve).

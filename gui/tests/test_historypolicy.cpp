@@ -45,4 +45,26 @@ UNIT_SUITE(historyPolicy) {
     u.check(!matches(QJsonObject{{"type","string"},{"text","1"}},QJsonObject{{"type","string"},{"text","01"}}) &&
             !matches("1","01","ordinal"),"exact strings and identifiers");
     u.check(matches("1","1.0000000001","volume") && !matches("1","1.00001","volume"),"dump tolerance");
+    // FIX-083: Results stay current only over a settled compatible command.
+    CommandHistory::Record r;
+    r.id=r.group=4;r.outcome="ok";
+    auto neutral=[&](QString command,CommandHistory::Kind kind=CommandHistory::Kind::Console,QString origin="Console") {
+        r.command=command;r.kind=kind;r.origin=origin;
+        return resultsNeutral(r,true);
+    };
+    u.check(neutral("print 123") && neutral("list vertices") &&
+            neutral(R"(dump "s.dmp")",CommandHistory::Kind::SavedState,"History state") &&
+            neutral(R"(dump "a.dmp")",CommandHistory::Kind::Action,"Autosave") &&
+            neutral("autodisplay on",CommandHistory::Kind::Display,"System"),"compatible transitions");
+    u.check(!neutral("g 1") && !neutral(R"(dump "a.dmp")") && !neutral("recalc") &&
+            !neutral("print 1; quantity_modulus := 2; recalc") &&
+            !neutral(R"(dump "s.dmp"; r)",CommandHistory::Kind::SavedState,"History state") &&
+            !neutral("autodisplay off",CommandHistory::Kind::Display,"System"),"unclassified commands");
+    r.dependency=CommandHistory::Dependency::Results;
+    u.check(neutral("{ fluid_report(); } >>> \"x.txt\"",CommandHistory::Kind::Action,"Fluid Results"),"Results' own read");
+    r.outcome="error";u.check(!neutral("print 123"),"failed read");
+    r.outcome="ok";r.stopRequested=true;u.check(!neutral("print 123"),"stopped read");
+    r.stopRequested=false;r.endGeneration=1;u.check(!neutral("print 123"),"changed generation");
+    r.endGeneration=0;r.group=3;u.check(!neutral("print 123"),"grouped input");
+    r.group=4;u.check(!resultsNeutral(r,false),"multiple rows");
 }

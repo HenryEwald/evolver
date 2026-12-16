@@ -1,0 +1,51 @@
+N1 slice 1 / FIX-083 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base e6253e5b
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 52225088e14cee45...
+
+Triage (source): retireFluidResults ran on every stateChanged and renewed the report's
+revision whenever modelStateSignature was equal, for any command. The bridge publishes the
+boundary snapshot before command_finished, so the decision was made before the command that
+moved the revision had settled, and without knowing what it was.
+
+Change
+- HistoryPolicy::neutralCommand (the existing Ignore list, unchanged) and
+  HistoryPolicy::resultsNeutral: a single settled ok row (no Stop, same generation, not
+  private) that is History's own complete dump, "autodisplay on", Results' own read
+  (Dependency::Results) or a neutralCommand. Nothing else is a compatible transition.
+- resultsSignature: modelStateSignature plus quantities, values_stale, volumes_current,
+  detail_truncated, solver, constraints, boundaries, mesh_counts, model_type,
+  representation, everything_quantities.
+- Shell::settleFluidResults(rows) runs from commandFinished right after finishHistory and
+  before the Display early return: the report keeps its revision only for a compatible
+  transition with an equal resultsSignature and no truncated detail; otherwise it retires.
+  retireFluidResults no longer renews; while the engine is still busy at the boundary
+  snapshot it waits for settlement. exportFluidResults refuses a live report whose revision
+  is unsettled.
+- Step 1 (partial): the deferred interface read captures session, generation, revision and
+  design hash and is dropped when the report it follows was replaced or retired.
+- Step 4: fluidResultsUnavailable(operation) is the one availability result for Update
+  report, Check stability and Virtual work; used by the initial form, refreshFluidResults-
+  Buttons (per button, no shared switch) and submitFluidResults (click guard). Adds an
+  active-sweep and a pending-request refusal; Virtual work needs a wall offset.
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13960 passed, 0 failed (historyPolicy
+  adds compatible and unclassified transitions, failure, Stop, generation, group, rows).
+- build-arch/n1-a: fluid-results 213/213, model-history 77/77, fluid-sweep 50/50,
+  critical-fill 39/39 PASS (before the new route checks).
+- build-arch/n1-b: fluid-results 215/215 (adds "FIX-083 literal report keeps the report
+  current" and "FIX-083 unclassified command retires the report", recalc), agent-attach
+  73/73 PASS.
+
+Decisions
+- Conservative: a model whose published detail is truncated never carries a report across
+  any command (Update report again). An unrecorded engine command retires the report.
+
+Residual (FIX-083 stays open)
+- Step 1: an immutable report request (study options, units, wall/body mapping, generated
+  source hash, output path) checked before reading and publication; cancel on edit.
+- Step 3: one field-level validity check shared by Desktop, MCP (tools_study, tools_export)
+  and CSV: truncation, stale flags, body IDs, units, required parameters with named reasons
+  (toPhysical's default tension 1 and Bond 0).
+- Exit routes not yet run for this slice: reportresults, fluidReport, mcpStudyTools units
+  pass in the unit run; the modulus-change probe from second-pass.txt in the desktop.

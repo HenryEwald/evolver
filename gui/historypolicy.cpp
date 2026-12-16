@@ -61,6 +61,34 @@ QString replayCommand(const QString &command,const QJsonObject &state)
     return {};
 }
 
+bool neutralCommand(const CommandHistory::Record &r)
+{
+    static const QRegularExpression dump(QRegularExpression::anchoredPattern(R"re(dump "[^"\r\n]+")re"));
+    if(r.kind==CommandHistory::Kind::Camera ||
+       ((r.origin=="Save snapshot" || r.origin=="Autosave" || r.origin=="Checkpoint") &&
+        dump.match(r.command).hasMatch())) return true;
+    // Only complete reports with literals or known built-in fields.
+    static const QRegularExpression report(QRegularExpression::anchoredPattern(
+        R"re((?:print[ \t]+[+-]?[0-9]+(?:\.[0-9]+)?)re"
+        R"re(|(?:print|printf)[ \t]+"(?:[^"\\\r\n]|\\n)*"(?:[ \t]*,[ \t]*(?:total_energy|total_area))?)re"
+        R"re(|print (?:total_energy|total_area|view_matrix)(?: >>> "[^"\\\r\n]+")?)re"
+        R"re(|list[ \t]+(?:vertex|vertices|edges?|facets?|body|bodies)(?: where id < [0-9]+)?)re"
+        R"re(|help(?:[ \t]+\w+)?))re"));
+    return report.match(r.command.trimmed()).hasMatch();
+}
+
+bool resultsNeutral(const CommandHistory::Record &r,bool single)
+{
+    if(!single || r.group!=r.id || r.stopRequested || r.outcome!="ok" ||
+       r.generation!=r.endGeneration || r.disposable) return false;
+    static const QRegularExpression dump(QRegularExpression::anchoredPattern(R"re(dump "[^"\r\n]+")re"));
+    // History's own state dump, the display switch and Results' own reads.
+    if((r.kind==CommandHistory::Kind::SavedState && dump.match(r.command).hasMatch()) ||
+       (r.kind==CommandHistory::Kind::Display && r.command=="autodisplay on") ||
+       r.dependency==CommandHistory::Dependency::Results) return true;
+    return neutralCommand(r);
+}
+
 Decision decide(const CommandHistory::Record &r,bool single,bool live,
                 const QJsonObject &before,const QJsonObject &after)
 {
@@ -69,18 +97,7 @@ Decision decide(const CommandHistory::Record &r,bool single,bool live,
        r.generation!=r.endGeneration || before["detail_truncated"].toBool() ||
        after["detail_truncated"].toBool()) return {Save,{}};
     if(before==after) {
-        static const QRegularExpression dump(QRegularExpression::anchoredPattern(R"re(dump "[^"\r\n]+")re"));
-        if(r.kind==CommandHistory::Kind::Camera ||
-           ((r.origin=="Save snapshot" || r.origin=="Autosave" || r.origin=="Checkpoint") &&
-            dump.match(r.command).hasMatch())) return {Ignore,{}};
-        // Only complete reports with literals or known built-in fields.
-        static const QRegularExpression report(QRegularExpression::anchoredPattern(
-            R"re((?:print[ \t]+[+-]?[0-9]+(?:\.[0-9]+)?)re"
-            R"re(|(?:print|printf)[ \t]+"(?:[^"\\\r\n]|\\n)*"(?:[ \t]*,[ \t]*(?:total_energy|total_area))?)re"
-            R"re(|print (?:total_energy|total_area|view_matrix)(?: >>> "[^"\\\r\n]+")?)re"
-            R"re(|list[ \t]+(?:vertex|vertices|edges?|facets?|body|bodies)(?: where id < [0-9]+)?)re"
-            R"re(|help(?:[ \t]+\w+)?))re"));
-        if(report.match(r.command.trimmed()).hasMatch()) return {Ignore,{}};
+        if(neutralCommand(r)) return {Ignore,{}};
     }
     const auto command=replayCommand(r.command,before);
     return command.isEmpty()?Decision{Save,{}}:Decision{Replay,command};

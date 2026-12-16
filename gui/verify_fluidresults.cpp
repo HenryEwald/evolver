@@ -157,6 +157,13 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     // default -p1, the button is offered. Nothing is sent here.
     if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(button->isEnabled()&&!button->toolTip().contains("D-170"),"Check stability offered under -p1 (D-170 lifted)");
     const auto revision=engine->stateRevision;QTest::qWait(250);check(engine->stateRevision==revision,"Results refresh sends no command");
+    // FIX-083 (N1): a complete literal report is a compatible transition and
+    // keeps the explicit report current at the new revision. An unclassified
+    // command retires it even when the published state does not change.
+    check(shell.fluidResults&&shell.dispatch("print 123","FIX-083 literal report")&&settle()&&
+          shell.fluidResults&&shell.fluidResultsRevision==engine->stateRevision,"FIX-083 literal report keeps the report current");
+    check(shell.dispatch("recalc","FIX-083 unclassified command")&&settle()&&!shell.fluidResults&&
+          shell.fluidResultsStatus.startsWith("Results cleared"),"FIX-083 unclassified command retires the report");
     check(shell.dispatch("go 10000","FM6 busy refusal")&&wait([&]{return engine->busy();}),"explicit running engine for refusal check");
     check(!shell.runFluidResultsAction("fluid.stability"),"stability refused while engine running");
     if(auto button=shell.findChild<QPushButton *>("fluidResultsStability")) {

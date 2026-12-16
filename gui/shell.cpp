@@ -1365,7 +1365,9 @@ void Shell::attachEngine(Engine *controller)
         traceLifecycle("finished "+outcome);
         const bool display=!historyPending.isEmpty() &&
             historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
+        const auto settling=historyPending;
         finishHistory(outcome,at);
+        settleFluidResults(settling);   // FIX-083, before any early return
         // D-275 Task 17: engine rows enable again and drop "Engine busy" once
         // the command ends, after the engine has cleared its busy flag.
         if(settingsWindow && settingsWindow->isVisible())
