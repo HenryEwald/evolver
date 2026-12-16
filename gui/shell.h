@@ -360,6 +360,7 @@ public:
     bool submitFluidResults(const QString &command,const QString &operation);
     bool exportFluidResults(const QString &);
     void finishFluidResults(const QString &);
+    void chainInterfaceRead(const QString &body,const QString &session,quint64 generation,const QString &hash,int triesLeft);
     void retireFluidResults();
     // FIX-083: decide, once the command that moved the revision has settled,
     // whether an explicit report still describes the model.

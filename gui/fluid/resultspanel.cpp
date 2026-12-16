@@ -358,14 +358,27 @@ void Shell::finishFluidResults(const QString &outcome) {
         const QString body=it.key();
         // N1 step 1: the deferred read carries the identity of the report it
         // follows, and is dropped once that report was replaced or retired.
-        QTimer::singleShot(0,this,[this,body,session=fluidResultsSession,generation=fluidResultsGeneration,
-                                   revision=fluidResultsRevision,hash=design.sha256Hex()] {
-            if(!fluidResults||!fluidResultsSource||!engine||engine->session!=session||engine->stateGeneration!=generation||
-               engine->stateRevision!=revision||fluidResultsRevision!=revision||design.sha256Hex()!=hash)return;
-            fluidResultsInterfaceBody=body;fluidResultsBaseSource=fluidResultsSource;submitFluidResults(Mcp::interfaceListing(body),"interface");
-        });
+        chainInterfaceRead(body,fluidResultsSession,fluidResultsGeneration,design.sha256Hex(),300);
         break;
     }
+}
+void Shell::chainInterfaceRead(const QString &body,const QString &session,quint64 generation,const QString &hash,int triesLeft) {
+    // FIX-072: the shell may send its own command first (a History
+    // checkpoint dump follows the report at once), so the read waits for an
+    // idle engine instead of being dropped. It is dropped only once the
+    // report it follows is retired: another session, generation or design,
+    // or a revision settleFluidResults did not carry the report over.
+    QTimer::singleShot(triesLeft==300?0:100,this,[this,body,session,generation,hash,triesLeft] {
+        if(!fluidResults||!fluidResultsSource||!engine||engine->session!=session||engine->stateGeneration!=generation||
+           design.sha256Hex()!=hash||fluidResultsSession!=session||fluidResultsGeneration!=generation)return;
+        const bool idle=engine->ready&&!engine->busy()&&engine->inputContext().isEmpty()&&fluidResultsPending.isEmpty();
+        if(idle&&fluidResultsRevision==engine->stateRevision) {
+            fluidResultsInterfaceBody=body;fluidResultsBaseSource=fluidResultsSource;
+            if(submitFluidResults(Mcp::interfaceListing(body),"interface"))return;
+        }
+        if(triesLeft>0)chainInterfaceRead(body,session,generation,hash,triesLeft-1);
+        else fluidResultsStatus="Explicit report; interface shape not read (engine stayed busy)";
+    });
 }
 void Shell::settleFluidResults(const QList<int> &rows) {
     // FIX-083 (N1 step 2): an explicit report stays current over a settled

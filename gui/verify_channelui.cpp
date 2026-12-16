@@ -395,13 +395,28 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
     QTest::qWait(300);
     if (auto update = shell.findChild<QWidget *>("fluidResultsUpdate")) log << "fluidResultsUpdate visible " << update->isVisible() << " enabled " << update->isEnabled() << " tip " << update->toolTip() << '\n';
     button("fluidResultsUpdate");
+    // FIX-072 diagnostics: did the click dispatch, and what did the report
+    // and its chained interface read leave behind?
+    auto historyTail = [&] {
+        QStringList tail;
+        for (int i = std::max(0, int(shell.historyRecords.size()) - 4); i < shell.historyRecords.size(); ++i)
+            tail << shell.historyRecords.at(i).command.left(120).replace('\n', ' ') + " => " + shell.historyRecords.at(i).outcome;
+        return tail.join(" | ");
+    };
+    log << "after Update report: status " << shell.fluidResultsStatus << " pending " << !shell.fluidResultsPending.isEmpty() << " busy " << active.busy()
+        << " history " << historyTail() << '\n';
+    log.flush();
     auto interfaceRow = [&] {
         auto table = shell.findChild<QTableWidget *>("fluidResultsTable");
         for (int r = 0; table && r < table->rowCount(); ++r)
             if (table->item(r, 0) && table->item(r, 0)->text() == "Interface shape (advisory)") return table->item(r, 1)->data(Qt::UserRole).toString();
         return QString();
     };
-    check(wait([&] { return !interfaceRow().isEmpty(); }, 120000), "Update report shows Interface shape: " + interfaceRow());
+    const bool shown = wait([&] { return !interfaceRow().isEmpty(); }, 120000);
+    log << "after interface wait: status " << shell.fluidResultsStatus << " results " << bool(shell.fluidResults)
+        << " shape " << (shell.fluidResults ? shell.fluidResults->interfaceShape : QString()) << " pending " << !shell.fluidResultsPending.isEmpty()
+        << " busy " << active.busy() << " history " << historyTail() << '\n';
+    check(shown, "Update report shows Interface shape: " + interfaceRow());
     log << "interface shape " << interfaceRow() << '\n';
     capture("results-report");
     // INSPECT Section, a second way to see inside the tube: from the side (+Y),
