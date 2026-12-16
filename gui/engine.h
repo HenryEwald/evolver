@@ -234,6 +234,11 @@ private:
     bool geometryOnTime();
     void frameTick();
     void geometryAtEof();
+    static constexpr quint64 writeProgressMs=2000;
+    quint64 writeProgressAt=0;
+    // False, after failing the session, once queued bytes made no progress
+    // for writeProgressMs.
+    bool writeOnTime(qint64 queued);
     void beginDiscard();
     void failure(const QString &);
     void drain(bool error);

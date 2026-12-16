@@ -70,6 +70,9 @@ struct EngineFrameTest {
     bool discarding() const { return e.tx.discard; }
     void tick() { e.frameTick(); }
     void eof() { e.geometryAtEof(); }
+    bool writeOnTime(qint64 queued) { return e.writeOnTime(queued); }
+    quint64 writeProgressAt() const { return e.writeProgressAt; }
+    bool send() { return e.send("cancel_request", {}); }
     void clock(std::function<quint64()> f) { e.clock = std::move(f); }
     // A boundary with model counts and total energy, as the engine publishes them.
     bool counted(quint64 g, quint64 revision, int facets, const QString &energy) {
@@ -406,5 +409,21 @@ UNIT_SUITE(engineFrames)
         Clocked c;
         c.t.eof(); c.t.tick();
         u.check(!c.engine.failed, "no transaction open: neither EOF check nor tick fails");
+    }
+    {
+        // T2 step 3: queued control bytes that make no progress for 2 s end the
+        // session once with a specific reason; nothing queued never times out.
+        Clocked c;
+        u.check(c.t.connectTransport(), "a writable transport");
+        c.now = 70000;
+        u.check(c.t.send() && c.t.writeProgressAt() == 70000, "a write into an empty queue starts the progress clock");
+        c.now += 1999;
+        u.check(c.t.writeOnTime(512) && !c.engine.failed, "1999 ms without progress is still on time");
+        u.check(c.t.writeOnTime(0), "an empty queue is never late");
+        c.now += 1;
+        u.check(!c.t.writeOnTime(512) && c.engine.failed &&
+                c.reason == "FAILED: Engine stopped reading control frames: 512 bytes unsent for 2 seconds",
+                "2000 ms without progress fails with the unsent byte count");
+        u.check(c.t.writeOnTime(512) && c.reason.startsWith("FAILED: Engine stopped reading"), "a failed session is not failed again");
     }
 }

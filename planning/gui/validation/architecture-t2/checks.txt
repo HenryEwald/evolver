@@ -38,3 +38,22 @@ Step 2: provisional, accepted and authoritative geometry (verified; one fix)
 Evidence
 - regressions.ps1 -Routes live-geometry,geometry,viewport,camera-commands,ide-binding-latency -Retry 0:
   5 PASS (35, 29, 61, 180, 1), run 20261216-110914-94428f93, build-arch\t2-step2d (not committed).
+
+Step 3: write progress and exit/drain order
+- Engine::send already failed on a short QTcpSocket::write and bounded the queue at 4 MiB. Added the
+  protocol's 2 s write-progress deadline: the clock starts when bytes enter an empty queue and every
+  bytesWritten restarts it; Engine::frameTick calls Engine::writeOnTime, which fails the session once
+  with "Engine stopped reading control frames: N bytes unsent for 2 seconds". An empty queue (a running
+  command or a prompt) never times out.
+- Exit order characterized, unchanged: Engine::finalize waits for both child exit and socket EOF, and
+  for buffered stdout/stderr, whichever arrives first, so diagnostic tails are drained (worker-crash,
+  bridge). Not added: a bound on a child that exited while its control socket stays open (would need an
+  inherited handle; no reproduction). Accepted-row behaviour is unchanged (I1 owns it).
+
+Evidence
+- evolver-gui-unit engineFrames 90/0 (write progress at 1999/2000 ms, empty queue, single failure);
+  full 419 suites, 14260 passed, 0 failed.
+- regressions.ps1 -Routes bridge,worker-crash,live-geometry,geometry,viewport,camera-commands,console,
+  agent-attach,model -Retry 0: 9 PASS, run 20261216-111819-e348e525, build-arch\t2-step3 (not committed).
+- Protocol C sources unchanged, so the runbook protocol checks were not rerun. Real GPU rendering is
+  covered by the real-window live-geometry and viewport framebuffer grabs.

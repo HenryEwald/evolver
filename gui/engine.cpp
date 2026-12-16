@@ -30,6 +30,7 @@ Engine::Engine(QObject *parent) : QObject(parent)
         socket=server.nextPendingConnection(); server.close();
         // D-151: interactive control frames must not wait for TCP coalescing.
         socket->setSocketOption(QAbstractSocket::LowDelayOption,1);
+        connect(socket,&QTcpSocket::bytesWritten,this,[this](qint64) { writeProgressAt=clock(); });
         connect(socket,&QTcpSocket::readyRead,this,[this] {
             const auto bytes=socket->readAll();
             if(!evg_tick(&decoder,milliseconds()) || !evg_feed(&decoder,bytes.constData(),
@@ -141,6 +142,9 @@ bool Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
     }
     QByteArray frame(reinterpret_cast<const char *>(header),EVG_HEADER);
     frame.append(bytes);
+    // T2: the 2 s write-progress deadline counts from the moment bytes start
+    // waiting, and every bytesWritten restarts it (Engine::writeOnTime).
+    if(socket->bytesToWrite()==0) writeProgressAt=clock();
     if(socket->write(frame)!=frame.size()) {
         failure("Incomplete engine control frame"); return false;
     }
@@ -683,6 +687,7 @@ void Engine::frameTick()
     if(!evg_tick(&decoder,milliseconds())) failure("Control frame deadline exceeded");
     // The transaction deadline holds with no incoming bytes as well.
     if(!geometryOnTime()) return;
+    if(socket && !writeOnTime(socket->bytesToWrite())) return;
     // Legacy protocol errors need not carry a request ID. Bound the wait
     // without guessing which outstanding read an untagged error refused.
     if(bindingPagePending() && bindingPageDeadline.hasExpired(5000)) {
@@ -691,6 +696,15 @@ void Engine::frameTick()
         finishBindingPage();
     }
     if(readPending()) expireOverdueRead(readClock.elapsed());
+}
+bool Engine::writeOnTime(qint64 queued)
+{
+    // Protocol: writes that cannot progress for 2 seconds end the session. A
+    // running command or a human prompt never does; only unread bytes count.
+    if(queued<=0 || failed || clock()-writeProgressAt<writeProgressMs) return true;
+    failure("Engine stopped reading control frames: "+QString::number(queued)+
+            " bytes unsent for 2 seconds");
+    return false;
 }
 void Engine::geometryAtEof()
 {
