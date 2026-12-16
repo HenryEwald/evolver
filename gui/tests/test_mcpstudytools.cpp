@@ -134,3 +134,32 @@ UNIT_SUITE(mcpStudyTools)
     u.check(row[3].isNull(),"truncated state never pretends moments complete");
     u.check(tools.find("moments_get") && tools.find("moments_get")->toolset=="design","moments tool registered in design toolset");
 }
+// T5: one budget enumeration per write group, refusals before any byte, and
+// cleanup of files the group created when a later write fails.
+UNIT_SUITE(mcpStudyWriteGroup)
+{
+    using namespace Mcp; QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(),true);
+    EnginePool pool(policy,[]()->HeadlessWorkspace* { return nullptr; }); SessionManager sessions(pool,policy,tmp.path());
+    const QDir root(tmp.path()); const QString a=root.filePath("out/a.csv"),b=root.filePath("out/a.csv.json");
+    const QByteArray big(4096,'x'),small(16,'y'); const double gb=1024.0*1024*1024; QString why;
+    auto writeFile=[](const QString &path,const QByteArray &bytes) { QDir().mkpath(QFileInfo(path).absolutePath()); QFile f(path); f.open(QIODevice::WriteOnly); f.write(bytes); };
+    resetStorageScanStats();
+    u.check(writeStudyFiles(sessions,{{a,big},{b,small}},false,&why) && QFileInfo(a).size()==4096 && QFileInfo(b).size()==16,"group writes both files: "+why);
+    u.check(storageScanStats().scans==1 && storageScanStats().lastRoot==tmp.path(),"one enumeration for a two-file group");
+    resetStorageScanStats();
+    u.check(!writeStudyFiles(sessions,{{root.filePath("c.csv"),small},{b,small}},false,&why) && why=="overwrite" && !QFileInfo::exists(root.filePath("c.csv")),"existing second file refuses before the first is written");
+    u.check(storageScanStats().scans==0,"overwrite refusal needs no enumeration");
+    u.check(!writeStudyFiles(sessions,{{root.filePath("d.csv"),small},{root.filePath("../escape.csv"),small}},false,&why) && !QFileInfo::exists(root.filePath("d.csv")),"outside-root second path refuses the whole group");
+    u.check(!writeStudyFiles(sessions,{{root.filePath("e.csv"),small},{root.filePath("./e.csv"),small}},false,&why) && !QFileInfo::exists(root.filePath("e.csv")),"duplicate path refused");
+    const qint64 used=4096+16;
+    policy.budget.diskGb=(used+4096+2048)/gb;
+    u.check(!writeStudyFiles(sessions,{{root.filePath("f.csv"),big},{root.filePath("g.csv"),big}},false,&why) && why=="over_budget" && !QFileInfo::exists(root.filePath("f.csv")) && !QFileInfo::exists(root.filePath("g.csv")),"aggregate growth over budget refuses although the first write fits alone");
+    u.check(writeStudyFiles(sessions,{{a,small},{b,small}},true,&why) && QFileInfo(a).size()==16,"replacement credits the replaced bytes: "+why);
+    policy.budget.diskGb=(32+4096)/gb;
+    writeFile(root.filePath("external.bin"),big);
+    u.check(!writeStudyFiles(sessions,{{root.filePath("h.csv"),small}},false,&why) && why=="over_budget","external growth since the last group is counted (no cached total)");
+    QFile::remove(root.filePath("external.bin")); policy.budget.diskGb=2;
+    QDir().mkpath(root.filePath("blocked.json"));
+    u.check(!writeStudyFiles(sessions,{{root.filePath("i.csv"),small},{root.filePath("blocked.json"),small}},true,&why) && why=="Cannot write output file" && !QFileInfo::exists(root.filePath("i.csv")),"failed later write removes the file the group created");
+    u.check(QFileInfo(a).size()==16 && QFileInfo(b).size()==16,"earlier groups untouched by a failed group");
+}

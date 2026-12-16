@@ -18,7 +18,7 @@ double number(const QString &text,QString *why) { bool ok=false; const double x=
 QJsonObject link(const QString &path) { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name",QFileInfo(path).fileName()},{"mimeType","text/csv"}}; }
 bool writeTable(SessionManager &s,const QString &folder,const QString &name,const QByteArray &bytes,QJsonObject sidecar,bool complete,bool overwrite,QString *why) {
     sidecar["complete"]=complete;
-    return writeStudyFile(s,folder+"/"+name,bytes,overwrite,why) && writeStudyFile(s,folder+"/"+name+".json",QJsonDocument(sidecar).toJson(),overwrite,why);
+    return writeStudyFiles(s,{{folder+"/"+name,bytes},{folder+"/"+name+".json",QJsonDocument(sidecar).toJson()}},overwrite,why);
 }
 std::optional<QByteArray> readFile(SessionManager &s,const QString &path,QString *why) {
     QFile f(path); if(!s.policy.canRead(path,why)) return {}; if(!f.open(QIODevice::ReadOnly)) { *why="Cannot read "+path; return {}; } return f.readAll();

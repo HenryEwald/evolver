@@ -1512,3 +1512,15 @@ copied here.
 - Triage: reproduced 3 of 3. T3 diagnosis (session 26): refresh probes are identical with and without the Editor (build-arch/t3-lg-base, t3-lg-editor); with a 3 s settle after `buildEditorWorkspace` the run gap is 67 ms (t3-lg-settle). So the cost is one-time deferred Editor initialization, not per live frame. Next: time the deferred work after `Shell::buildEditorWorkspace` (route switch `EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1`, `EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE=ms`). Owner T3.
 - Fix (session 27, partial): the deferred 104 ms was `EditorWorkspace::manualIndex` building the whole manual index (52 files, 1294 topics) in one queued call. `ManualIndex::begin`/`loadNext` and `EditorWorkspace::manualIndexStep` now build it one file per event-loop turn (slowest step 17-22 ms). The live-run gap with the Editor built and no settle fell from 181-195 ms to 106-138 ms. Remaining: the first window repaint after the build costs 86-109 ms; not the hidden preview, the hidden Editor ribbon or a viewport resize. Evidence [T3 checks](validation/architecture-t3/checks.txt).
 - Status: open
+
+### FIX-114: research-ui Figures Reject intermittently leaves the earlier approval in place
+
+- Date: 2026-12-16
+- Build: build-arch at 63a0de68 plus T5 (MCP storage write groups; no change to `gui/figurespanel.cpp` or `gui/research/`)
+- Kind: flaky
+- Tried: `regressions.ps1 -Routes research-ui,critical-fill,regime-map,agent-attach -Retry 0` (four routes in parallel), then `research-ui` alone
+- Observed: first run 26/27, `FAIL Reject clears prior human approval` (`gui/verify_researchui.cpp:62`); rerun alone 27/27. `FiguresPanel::approve(false)` reports a failed `Research::saveProject` only in the dialog message, which the route does not read. Evidence build-arch/t5-routes, t5-routes2 (not committed).
+- Expected: Reject always clears `approved_by`, or the route reports why the save failed
+- Session: architecture review relay session 28, T5 exit routes
+- Triage: reproduced 1 of 2. Suspect a transient project save failure under parallel load, like the fixture saves retried in ea791622. Next: log `figureMessage` text on that check and rerun under `-Parallel 4`.
+- Status: open

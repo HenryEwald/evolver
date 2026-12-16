@@ -136,7 +136,9 @@ void registerResearchTools(ToolRegistry &tools,ResourceRegistry &resources,Sessi
                 QMap<QString,QByteArray> outputs{{QDir(directory).filePath("reports/replication.md"),text.toUtf8()}};
                 if(a["format"]=="html") outputs[QDir(directory).filePath("reports/replication.html")]=("<!doctype html><meta charset=\"utf-8\"><title>"+p->title.toHtmlEscaped()+"</title><pre>"+text.toHtmlEscaped()+"</pre>").toUtf8();
                 for(auto out=outputs.begin();out!=outputs.end();++out) { if(!inside(sessions,directory,out.key(),true,&why)) { reply(failure(why)); return; } if(QFileInfo::exists(out.key()) && !a["overwrite"].toBool()) { reply(confirm("overwrite")); return; } }
-                QJsonArray files{link(ledger,"text/csv")}; for(auto out=outputs.begin();out!=outputs.end();++out) { if(!writeStudyFile(sessions,out.key(),out.value(),a["overwrite"].toBool(),&why,directory)) { reply(why=="over_budget"?confirm(why):failure(why)); return; } files.append(link(out.key(),out.key().endsWith(".html")?"text/html":"text/markdown")); }
+                QList<StudyWrite> group; for(auto out=outputs.begin();out!=outputs.end();++out) group.append({out.key(),out.value()});
+                if(!writeStudyFiles(sessions,group,a["overwrite"].toBool(),&why,directory)) { reply(why=="over_budget"?confirm(why):failure(why)); return; }
+                QJsonArray files{link(ledger,"text/csv")}; for(auto out=outputs.begin();out!=outputs.end();++out) { files.append(link(out.key(),out.key().endsWith(".html")?"text/html":"text/markdown")); }
                 reply({{{"target_count",p->targets.size()},{"files",files}},"Replication report built",files,false}); return;
             }
             if(!inside(sessions,directory,manifest,true,&why)) { reply(failure(why)); return; }

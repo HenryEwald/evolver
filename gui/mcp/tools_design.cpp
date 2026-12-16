@@ -139,9 +139,7 @@ void registerDesignTools(ToolRegistry &tools,SessionManager &sessions)
             QStringList problems;
             const auto bytes=Fluid::writeDesignFile(d->userText,Fluid::emitDatafile(g),&*d,&problems);
             if(!problems.isEmpty()) { reply(failure(problems.join("; "))); return; }
-            qint64 used=0;
-            QDirIterator files(sessions.project,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
-            while(files.hasNext()) { files.next(); used+=files.fileInfo().size(); }
+            const qint64 used=projectUsage(sessions.project);
             if(double(used)+bytes.size()-(QFileInfo::exists(path)?QFileInfo(path).size():0)>sessions.policy.budget.diskGb*1024*1024*1024) {
                 reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Design save exceeds project disk budget",{},true}); return;
             }

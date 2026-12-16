@@ -174,8 +174,7 @@ std::optional<QByteArray> RunStore::read(const QString &path) const
 bool RunStore::room(const QString &path,qint64 bytes) const
 {
     if(path.isEmpty() || !paths.canWrite(path,&diagnostic)) return false;
-    qint64 used=0; QDirIterator entries(project,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
-    while(entries.hasNext()) { entries.next(); used+=entries.fileInfo().size(); }
+    const qint64 used=projectUsage(project);
     if(double(used)+bytes-(QFileInfo::exists(path)?QFileInfo(path).size():0)>diskGb*1024*1024*1024) { diagnostic="over_budget"; return false; }
     return true;
 }

@@ -11,6 +11,8 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDirIterator>
+#include <QHash>
+#include <QSet>
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -21,25 +23,50 @@ namespace {
 ToolResult failure(const QString &why) { return {{{"error",why}},why,{},true}; }
 QJsonObject link(const QString &path,const QString &mime)
 { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name",QFileInfo(path).fileName()},{"mimeType",mime}}; }
-bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot={})
+// T5: a bounded write group. Every path passes its policy and overwrite checks
+// before anything is written, the budget root is enumerated once, and the
+// group's net growth (new bytes minus the files they replace) is reserved as
+// a whole. Each replaced size is read again just before its write, so a file
+// that grew or appeared after the scan is charged at commit without a second
+// enumeration. Exclusive creation still refuses a file created meanwhile. If a
+// later write fails, files this group created are removed; a replaced file
+// keeps its new bytes, as a single overwrite always did.
+bool storeGroup(SessionManager &s,const QList<StudyWrite> &group,bool overwrite,QString *why,const QString &budgetRoot={})
 {
-    if(!s.policy.canWrite(path,why)) return false;
-    if(QFileInfo::exists(path) && !overwrite) { *why="overwrite"; return false; }
-    qint64 used=0; QDirIterator files(budgetRoot.isEmpty()?s.project:budgetRoot,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
-    while(files.hasNext()) { files.next(); used+=files.fileInfo().size(); }
-    if(double(used)+bytes.size()-(QFileInfo::exists(path)?QFileInfo(path).size():0)>s.policy.budget.diskGb*1024*1024*1024) { *why="over_budget"; return false; }
-    if(!QDir().mkpath(QFileInfo(path).absolutePath())) { *why="Cannot create output directory"; return false; }
-    if(overwrite) {
-        QSaveFile file(path); if(file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size() && file.commit()) return true;
-    } else {
-        QFile file(path);
-        if(file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) {
-            if(file.write(bytes)==bytes.size() && file.flush()) return true;
-            file.close(); file.remove();
-        }
+    QSet<QString> seen; qint64 growth=0; QHash<QString,qint64> replaced;
+    for(const auto &w:group) {
+        if(!s.policy.canWrite(w.path,why)) return false;
+        const QString key=QFileInfo(w.path).absoluteFilePath();
+        if(seen.contains(key)) { *why="Duplicate path in one write group"; return false; } seen.insert(key);
+        const QFileInfo info(w.path);
+        if(info.exists() && !overwrite) { *why="overwrite"; return false; }
+        replaced[key]=info.exists()?info.size():0; growth+=w.bytes.size()-replaced[key];
     }
-    *why="Cannot write output file"; return false;
+    const double limit=s.policy.budget.diskGb*1024*1024*1024;
+    double used=double(projectUsage(budgetRoot.isEmpty()?s.project:budgetRoot));
+    if(used+growth>limit) { *why="over_budget"; return false; }
+    QStringList created;
+    auto undo=[&created] { for(const auto &path:created) QFile::remove(path); };
+    for(const auto &w:group) {
+        const QString key=QFileInfo(w.path).absoluteFilePath(); const QFileInfo now(w.path);
+        const bool existed=now.exists(); const qint64 current=existed?now.size():0;
+        if(current!=replaced[key]) { used+=current-replaced[key]; if(used+growth>limit) { undo(); *why="over_budget"; return false; } }
+        if(!QDir().mkpath(now.absolutePath())) { undo(); *why="Cannot create output directory"; return false; }
+        bool ok=false;
+        if(overwrite) { QSaveFile file(w.path); ok=file.open(QIODevice::WriteOnly) && file.write(w.bytes)==w.bytes.size() && file.commit(); if(ok && !existed) created.append(w.path); }
+        else {
+            QFile file(w.path);
+            if(file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) {
+                ok=file.write(w.bytes)==w.bytes.size() && file.flush();
+                if(ok) created.append(w.path); else { file.close(); file.remove(); }
+            }
+        }
+        if(!ok) { undo(); *why="Cannot write output file"; return false; }
+    }
+    return true;
 }
+bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot={})
+{ return storeGroup(s,{{path,bytes}},overwrite,why,budgetRoot); }
 ToolResult fileFailure(const QString &why)
 {
     if(why=="overwrite" || why=="over_budget") return {{{"needs_confirmation",true},{"kind",why}},"File operation requires confirmation",{},true};
@@ -178,6 +205,8 @@ void awaitStudyReady(SessionManager &s,Workspace *w,ToolContext ctx,std::functio
 { loaded(s,w,ctx,done); }
 bool writeStudyFile(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot)
 { return store(s,path,bytes,overwrite,why,budgetRoot); }
+bool writeStudyFiles(SessionManager &s,const QList<StudyWrite> &group,bool overwrite,QString *why,const QString &budgetRoot)
+{ return storeGroup(s,group,overwrite,why,budgetRoot); }
 void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {
     auto applied=std::make_shared<AppliedMap>(),generated=std::make_shared<AppliedMap>(); const auto session=prop("string","Session id");
@@ -375,7 +404,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         for(const auto &v:moments["rows"].toArray()) { const auto row=v.toArray();
                             for(int i=1;i<row.size();++i) csvBytes+=(quote(row[0].toString()+" "+columns[i].toString())+","+quote(row[i].isNull()?QString():row[i].toString())+","+quote(units[columns[i].toString()].toString())+"\n").toUtf8();
                         }
-                        if(!store(sessions,csv,csvBytes,false,&why) || !store(sessions,sidecar,QJsonDocument(meta).toJson(),false,&why)) { reply(fileFailure(why)); return; }
+                        if(!storeGroup(sessions,{{csv,csvBytes},{sidecar,QJsonDocument(meta).toJson()}},false,&why)) { reply(fileFailure(why)); return; }
                         auto compact=meta; compact.remove("state"); compact.remove("moments"); result["provenance"]=compact;
                         reply({result,"Generated fluid report",QJsonArray{link(csv,"text/csv"),link(sidecar,"application/json"),link(path,"text/plain")},false});
                     });

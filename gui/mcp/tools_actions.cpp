@@ -139,9 +139,7 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
         capture.metadata["captured_at"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
         capture.metadata["engine_build"]=w->engineBuild();
         capture.metadata["png_sha256"]=QString::fromLatin1(QCryptographicHash::hash(capture.png,QCryptographicHash::Sha256).toHex());
-        const auto metadata=QJsonDocument(capture.metadata).toJson();qint64 used=0;
-        QDirIterator files(sessions.project,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
-        while(files.hasNext()){files.next();used+=files.fileInfo().size();}
+        const auto metadata=QJsonDocument(capture.metadata).toJson();const qint64 used=projectUsage(sessions.project);
         if(double(used)+capture.png.size()+metadata.size()-(overwrite?QFileInfo(path).size()+QFileInfo(sidecar).size():0)>sessions.policy.budget.diskGb*1024*1024*1024){
             reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Capture exceeds project disk budget",{},true});return;
         }
