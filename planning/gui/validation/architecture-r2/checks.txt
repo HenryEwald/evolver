@@ -103,3 +103,11 @@ FIX-068 slice 1 (2026-12-16, session 24, build-arch)
   Evolve chrome listed under FIX-016.
 - Unit 14228/0. Routes (build-arch/r2-068): control-help 57/57, control-ledger 38/38, fluid-core
   102/102, fluid-results 215/215, design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-105.
+
+FIX-068 slice 2 (2026-12-16, session 24, build-arch)
+- Help::HelpObjectProperty ("helpObject") on design_interface_<a>_<b> and design_theta_<wall>_<fluid>;
+  entries design.design_interface and design.design_theta. HelpFilter::entryFor tries it after the
+  object name; AgentOverlay::findControl and exposedEntries too (first exposed field of a family).
+- Unit 14228/0. Routes (build-arch/r2-068b): control-help 58/58 (new check: generated contact angle
+  field resolves), control-ledger 38/38, agent-overlay 83/83, agent-drive 27/27, fluid-core 102/102,
+  design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-105.

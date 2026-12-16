@@ -32742,6 +32742,49 @@
       "since": "D-258"
     },
     {
+      "id": "design.design_interface",
+      "object": "design_interface",
+      "workspace": "design",
+      "title": "Interface tension",
+      "short": "Tension of the interface between two fluids, in display units.",
+      "what": "Tension of the interface between the two named non-ambient fluids, in the displayed tension unit. One field per pair; empty when no tension is set.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:interface_",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Touching fluids need a positive tension. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_theta",
+      "object": "design_theta",
+      "workspace": "design",
+      "title": "Contact angle",
+      "short": "Contact angle of a liquid on a wall, in degrees.",
+      "what": "Contact angle of the named liquid on the named wall, in degrees (default 90). One field per wall and liquid. 0 means film-separated: no contact line; the wall holds the body by containment.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:theta_",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Angles near 0 or 180 degrees can make the solve unstable. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.contact_angles"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
       "id": "help.connect_agent",
       "object": "help.connect_agent",
       "workspace": "design",

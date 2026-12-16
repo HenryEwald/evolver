@@ -32,6 +32,11 @@ const QList<Entry> &catalog();
 const Entry *find(const QString &id);
 // The entry whose `object` is this Qt object name or ActionSpec id.
 const Entry *findByObject(const QString &objectOrActionId);
+// FIX-068: widgets whose object name carries a generated id (one field per
+// fluid pair, wall and fluid) name their shared catalog object in this
+// dynamic property. The help filter and the agent overlay honour it after the
+// object name.
+constexpr const char *HelpObjectProperty = "helpObject";
 // The JSON form of an entry, with the schema's field names (ui_describe).
 QJsonObject toJson(const Entry &);
 

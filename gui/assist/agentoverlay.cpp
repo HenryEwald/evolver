@@ -87,6 +87,9 @@ QWidget *AgentOverlay::findControl(const QString &object, bool *exposed) const
     if (!w) return nullptr;
     *exposed = true;
     if (auto *c=Tutorial::Coach::namedTarget(w,object,false,&fallback)) return c;
+    // FIX-068: a generated-id field names its catalog object in a property.
+    for (auto *c : w->findChildren<QWidget *>())
+        if (c->property(Help::HelpObjectProperty).toString() == object && consider(c)) return c;
     for (auto *b : w->findChildren<QToolButton *>())
         if (matchesAction(b->defaultAction(), object) && consider(b)) return b;
     for (auto *a : w->findChildren<QAction *>()) {
@@ -222,6 +225,9 @@ QList<QPair<const Help::Entry *, AgentOverlay::Resolved>> AgentOverlay::exposedE
     for (auto *c : w->findChildren<QWidget *>()) {
         if (!exposedIn(c)) continue;
         if (!c->objectName().isEmpty() && !byName.contains(c->objectName())) byName.insert(c->objectName(), c);
+        // FIX-068: the first exposed field of a generated-id family stands for it.
+        const QString help = c->property(Help::HelpObjectProperty).toString();
+        if (!help.isEmpty() && !byName.contains(help)) byName.insert(help, c);
         if (auto *b = qobject_cast<QToolButton *>(c); b && b->defaultAction()) addAction(b->defaultAction(), b);
     }
     for (auto *a : w->findChildren<QAction *>())

@@ -8,6 +8,7 @@
 #include "../theme.h"
 #include "../responsive.h"
 #include "../actions.h"
+#include "../help/controlhelp.h"
 #include "../ribbon.h"
 #include "evaluator.h"
 #include "designscene.h"
@@ -465,7 +466,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
                 return;
             }
             d.tensions.append({a,b,v});
-        },true);
+        },true)->setProperty(Help::HelpObjectProperty,"design_interface");
     }
     for(const auto &wall:design.features)if(wall.role==Fluid::Role::Wall)for(const auto &liquid:design.fluids)if(!liquid.ambient) {
         const auto wid=wall.id,fid=liquid.id;
@@ -478,6 +479,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
             }
             d.angles.append({fid,wid,v});
         });
+        angle->setProperty(Help::HelpObjectProperty,"design_theta");
         angle->setToolTip("0 = film-separated: no contact line; the wall holds the body by containment");
     }
     Fluid::buildAccelerationPanel(*this,form);

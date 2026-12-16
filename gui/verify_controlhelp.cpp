@@ -159,6 +159,15 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
         check(e && e->command == want.second, "the toolbar " + want.first + " card shows " + want.second + ": "
                                                    + (e ? e->id + " " + e->command : QString("no visible button")));
     }
+    // FIX-068: a generated-id field resolves through its helpObject property.
+    {
+        QLineEdit probe(&shell);
+        probe.setObjectName("design_theta_probeWall_probeFluid");
+        probe.setProperty(Help::HelpObjectProperty, "design_theta");
+        const Help::Entry *e = filter->entryFor(&probe, false);
+        check(e && e->id == "design.design_theta",
+              "a generated contact angle field resolves to " + (e ? e->id : QString("nothing")));
+    }
     pick();
     if (!control)
         if (auto mesh = shell.findChild<QAbstractButton *>("panelSelector_mesh")) {
