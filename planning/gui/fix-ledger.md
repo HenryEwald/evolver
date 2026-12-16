@@ -1238,8 +1238,8 @@ copied here.
 - Expected: Create exclusive test paths and remove only owned files. Test with sentinels in a disposable profile.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: R0
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed by reading the source
+- Status: fixed in source, installed check pending for the user. verify_package.cpp creates the write probe with QTemporaryFile and saves the Unicode snapshot in a new private QTemporaryDir under Documents/Surface Evolver, logging its path; selftest.ps1 hashes any existing files with the old fixed names and checks they keep their bytes, and -RemoveTestFiles removes only the logged snapshot and its empty directory. Compiles on build-arch (2026-12-16); selftest.ps1 parses. The package harness needs a clean account, because an existing per-user installation blocks it here.
 
 ### FIX-094: Test mode may write ordinary native math preferences
 

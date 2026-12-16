@@ -28,3 +28,6 @@ line, hashes files with the old fixed names before and requires them unchanged, 
 removes only the logged file and its directory if empty; -Cad default|cad|nocad selects the
 component (/COMPONENTS) and verifies MANIFEST-cad.sha256 or its absence and the GUI's report.
 The installed package harness cannot run here: an existing per-user installation blocks it.
+
+R0 slice 2 build check (2026-12-16, session 15): build-arch compiles verify_package.cpp (evolver-gui.exe
+linked); selftest.ps1 parses with 0 errors. Installed run left for the user (FIX-093).
