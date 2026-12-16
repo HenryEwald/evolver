@@ -471,6 +471,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/relay.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interaction.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interactive.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
+list(APPEND EVOLVER_MCP_SOURCES mcp/studyhost.cpp)   # S4 study host
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
 list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D-258 Tasks 9-10
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12

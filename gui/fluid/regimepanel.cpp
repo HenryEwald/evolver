@@ -7,7 +7,7 @@
 #include "../actions.h"
 #include "../responsive.h"
 #include "../automationpreferences.h"
-#include "../mcp/hosttools.h"
+#include "../mcp/studyhost.h"
 #include "../mcp/regimerun.h"
 #include "../mcp/sessions.h"
 #include "../mcp/jobs.h"
@@ -39,17 +39,15 @@ namespace {
 // The private stack lives on the Shell, so panel rebuilds keep the run.
 class Regime:public QObject {
 public:
-    Shell &shell; Mcp::Policy policy; Mcp::ToolRegistry tools; Mcp::ResourceRegistry resources;
-    Mcp::EnginePool pool; Mcp::SessionManager sessions; Mcp::JobManager jobs;
+    Shell &shell; Mcp::StudyHost host;   // S4: shared setup and shutdown
+    Mcp::Policy &policy=host.policy; Mcp::ToolRegistry &tools=host.tools; Mcp::EnginePool &pool=host.pool;
+    Mcp::SessionManager &sessions=host.sessions; Mcp::JobManager &jobs=host.jobs;
     QString job,message,folder,finished,existence; QStringList failed; int engines=1,budgetPoints=200; bool refreshed=true;
     QVector<Fluid::RegimeProgressRow> rows;
-    Regime(Shell &s,QString root):QObject(&s),shell(s),pool(s.engine?s.engine->executablePath():QString(),root,policy),sessions(pool,policy,root) {
-        setObjectName("regimeMapRun"); auto settings=appSettings(); policy.budget=readAutomationPreferences(settings).budget;
-        policy.addRoot(root,true); jobs.hourBudget=policy.budget.jobHours; sessions.setProperty("mcpInteractiveHost",true);
+    Regime(Shell &s,QString root,const Mcp::Budget &budget):QObject(&s),shell(s),host(s.engine?s.engine->executablePath():QString(),root,budget) {
+        setObjectName("regimeMapRun");
         engines=policy.budget.engines; budgetPoints=policy.budget.sweepPoints;
-        Mcp::registerHostTools(tools,resources,sessions,pool,jobs,{});
     }
-    ~Regime() override { jobs.cancelAll(); for(auto v:sessions.listJson())sessions.close(v.toObject()["session"].toString()); }
     bool busy() const { auto r=jobs.status(job); return r&&!Mcp::jobTerminal(r->state); }
     std::optional<QByteArray> read(const QString &path) const { QString why; QFile f(path); if(!policy.canRead(path,&why)||!f.open(QIODevice::ReadOnly)||f.size()>64*1024*1024) return {}; return f.readAll(); }
     // CC-12: the Energy stage needs a complete existence output of this design.
@@ -65,7 +63,7 @@ public:
     }
     bool run() {
         if(busy()) return false;
-        { auto preferences=appSettings(); policy.budget=readAutomationPreferences(preferences).budget; budgetPoints=policy.budget.sweepPoints; engines=std::clamp(engines,1,policy.budget.engines); jobs.hourBudget=policy.budget.jobHours; }   // preferences may change during a session
+        { auto preferences=appSettings(); host.setBudget(readAutomationPreferences(preferences).budget); budgetPoints=policy.budget.sweepPoints; engines=std::clamp(engines,1,policy.budget.engines); }   // preferences may change during a session
         const auto settings=shell.design.regime; const bool energy=settings.stage=="energy";
         if(energy&&!energyReady()) { message="Run the Existence stage of this design to completion first (CC-12)"; return false; }
         double allowed=budgetPoints;
@@ -108,7 +106,7 @@ Regime *regime(Shell &s) {
     // FIX-028: runs go to the application data folder, never beside the design.
     QString parent=s.property("regimeMapDirectory").toString(); if(parent.isEmpty()) parent=QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath("regime-map");
     const auto root=QDir(parent).filePath("regime-map-"+QUuid::createUuid().toString(QUuid::Id128));
-    QDir().mkpath(root); return new Regime(s,root);
+    QDir().mkpath(root); auto settings=appSettings(); return new Regime(s,root,readAutomationPreferences(settings).budget);
 }
 }
 bool runRegimeMap(Shell &s) { return regime(s)->run(); }

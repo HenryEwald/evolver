@@ -6,7 +6,7 @@
 #include "../responsive.h"
 #include "../automation.h"
 #include "../automationpreferences.h"
-#include "../mcp/hosttools.h"
+#include "../mcp/studyhost.h"
 #include "../mcp/tools_criticalfill.h"
 #include "../mcp/sessions.h"
 #include "../mcp/jobs.h"
@@ -45,16 +45,15 @@
 namespace {
 class Search:public QObject {
 public:
-    Shell &shell; Mcp::Policy policy; Mcp::ToolRegistry tools; Mcp::ResourceRegistry resources;
-    Mcp::EnginePool pool; Mcp::SessionManager sessions; Mcp::JobManager jobs;
+    Shell &shell; Mcp::StudyHost host;   // S4: shared setup and shutdown
+    Mcp::Policy &policy=host.policy; Mcp::ToolRegistry &tools=host.tools; Mcp::EnginePool &pool=host.pool;
+    Mcp::SessionManager &sessions=host.sessions; Mcp::JobManager &jobs=host.jobs;
     QJsonObject spec,result; QMap<QString,QJsonObject> live; QString started; QString job,message,hash,folder,selected; bool preparing=false,cancelPreparation=false;
-    Search(Shell &s,QString root):QObject(&s),shell(s),pool(s.engine?s.engine->executablePath():QString(),root,policy),sessions(pool,policy,root) {
-        setObjectName("criticalFillSearch"); auto settings=appSettings(); policy.budget=readAutomationPreferences(settings).budget;
-        policy.addRoot(root,true); jobs.hourBudget=policy.budget.jobHours; sessions.setProperty("mcpInteractiveHost",true);
-        Mcp::registerHostTools(tools,resources,sessions,pool,jobs,{});
+    Search(Shell &s,QString root,const Mcp::Budget &budget):QObject(&s),shell(s),host(s.engine?s.engine->executablePath():QString(),root,budget) {
+        setObjectName("criticalFillSearch");
         spec={{"event","severed"},{"bracket",QJsonArray{0.3,0.9}},{"tolerance",0.0025},{"per_round",2},{"start","cold"},{"schedule","fluid_solve"},{"require_convergence",true}};
     }
-    ~Search() override { jobs.cancelAll(); for(auto v:sessions.listJson())sessions.close(v.toObject()["session"].toString()); }
+
     bool busy() const { auto r=jobs.status(job);return preparing||(r&&!Mcp::jobTerminal(r->state)); }
     void run() {
         if(busy())return;
@@ -83,7 +82,7 @@ Search *search(Shell &s) {
     QString parent=s.property("criticalFillDirectory").toString();
     if(parent.isEmpty())parent=QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath("critical-fill");
     const auto root=QDir(parent).filePath("critical-fill-"+QUuid::createUuid().toString(QUuid::Id128));
-    QDir().mkpath(root);return new Search(s,root);
+    QDir().mkpath(root);auto settings=appSettings();return new Search(s,root,readAutomationPreferences(settings).budget);
 }
 QString project(Shell &s) { auto root=s.property("researchProject").toString();if(root.isEmpty()&&s.automation)root=s.automation->sessions().project;QString why;return Research::loadProject(root,&why)?root:QString(); }
 void attach(Search &c) {
