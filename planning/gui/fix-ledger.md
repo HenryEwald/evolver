@@ -667,7 +667,7 @@ copied here.
 - Workaround: "Don't show this when there are only warnings"
 - Session: fluid-statics MCP test loop 2026-12-11
 - Triage: reproduced
-- Status: open
+- Status: fixed (2026-12-16, architecture N2d). The predicate is right: a wetted or pinned body is open and has no enclosed centroid. The advisory was the fault. bodymoments.cpp keeps the reason in bodyMomentUnavailable and Results still names it (centroidresults.cpp), but only an incomplete boundary adds a generation warning now. Unit fluidBodyMoments checks every bundled template generates without a centroid warning; template hashes unchanged.
 
 ### FIX-050: Evolve viewport: the "N facets, M edges" notice has no backdrop and is unreadable over light geometry
 

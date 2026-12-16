@@ -155,3 +155,53 @@ Routes (build-arch/n2c-routes, this build): tank-reference 31/0, fluid-vanes 134
 constraint-surfaces 51/3, the same three zero-thickness vane checks fail on the main build
 (build-arch/n2c-base), so pre-existing (N2d, FIX-049/052/072 area). fluid-templates was stopped
 by the tool's background time limit before it reported; rerun it in the foreground of a fresh run.
+
+== N2c slice 3: reported Bo, convexity default, saved designs, mesh sensitivity (2026-12-16, session 13) ==
+n2c-bond.ps1 (n2c-variant.ps1 plus design_apply and results_get precision full), template 01,
+bin/evolver-mcp.exe at 227e7da0. New ops d270-ops/dimbo2t72.json, dimbo2t1.json: dimensionless,
+gravity on with a direct Bond number 2, Water tension 72.75 or 1.
+  variant    generate coefficient / signed / tension   results_get bond (signed)   apply energy
+  si72       1 / 1 / 1                                  1                           4.887e-07
+  si1        1 / 1 / 1                                  1.0000000000000002          1.897e-08
+  dim72      9777.28889 / 134.3957236 / 72.75           134.39572357250862          12894.096
+  dim1       9777.28889 / 9777.28889 / 1                9777.2888899000009          12424.321
+  dim72g0    0 / 0 / 72.75                              0                           476.323
+  dimbo2t72  145.3245039 / 1.997587682 / 72.75          1.9975876819506919          660.894
+  dimbo2t1   1.997587682 / 1.997587682 / 1              1.9975876819506919          9.0845
+bond_requested is 2 for the dimbo2 variants and null otherwise. Generate (MCP design_generate)
+and Results (results_get) agree on the signed value to all printed digits. Signed Bo =
+requested 2 * (998.21-1.204)/998.21 = 1.99758768 (density-adjusted, D-270); coefficient =
+signed * tension. With a direct Bo the reported Bo is independent of tension, as D-270 intends.
+Without a direct Bo (dim72 / dim1) the coefficient is rho*g and the reported Bo is rho*g/sigma,
+consistent with results_get dividing by tension; this is the configuration of FIX-109.
+Apply energy ratio dimbo2t72 / dimbo2t1 = 660.894188 / 9.0844562 = 72.7500 (fixed geometry).
+CLI bin/evolver.exe, identical commands, mesh sensitivity (E, V body 1, A, P body 1):
+  dimbo2t72 g100          E 645.97028389558  A 11.0949150 P 133.125159
+  dimbo2t72 r; g100       E 657.563236321455 A 10.6610736 P 135.271954
+  dimbo2t72 r; r; g150    E 660.825625592498 A 10.5706320 P 135.505422
+  dimbo2t1  g100          E 8.87853467748906 A 11.0976403 P 1.82966218
+  dimbo2t1  r; g100       E 9.03867161731392 A 10.6610700 P 1.85940899
+  dimbo2t1  r; r; g150    E 9.08351496952951 A 10.5706295 P 1.86261804
+  V = 4 to 1e-11 in every run. Refined energy ratio 72.75 to 1.3e-7, pressure ratio to 3e-7,
+  area to 2.3e-7 (not converged at 150 steps). Energy changes 1.8 percent then 0.5 percent per
+  refinement: the 01 seed mesh is coarse; mesh study belongs to tank-reference, not to D-270.
+Active ramp: the one-base ramp with unequal tensions and both body orders is covered by the
+N3 step 3 unit checks in test_sweep.cpp:474-485 (session 10); not repeated here.
+New-tank convexity: Design commands (designcommandmodel.cpp:557-560) and MCP add_feature
+(mcp/designops.cpp:238-239) set CONVEX on new Cylindrical and Domed tanks only. New unit checks:
+designCommandModel (every primitive: CONVEX iff curved tank; an edit keeps a saved
+non-CONVEX wall) and mcpDesignOps (DomedTank add_feature CONVEX, Sphere not).
+Saved designs: fluiddesign.cpp:358 reads a missing "convex" key as false, so a saved design keeps
+its non-CONVEX wall; designchecks.cpp:52-53 warns convex_off. Nothing is rewritten on open.
+GUI path for a variant: not run in this slice (the MCP and Desktop share generate() and
+Fluid::bondDetails); recorded as a gap.
+
+== N2d slice 1: FIX-049 centroid advisory (2026-12-16, session 13) ==
+Predicate correct (open wetted / pinned bodies have no enclosed centroid). Advisory was the fault:
+bodymoments.cpp added "centroid not available ... (open boundary)" to generation warnings, which
+the save review shows for every drop template. Now only "incomplete boundary" warns at
+generation; bodyMomentUnavailable and the Results warning (centroidresults.cpp) are unchanged.
+Unit (build-arch): fluidBodyMoments 37/0 (every template: no centroid warning), fluidCentroidResults
+32/0, generatorGradient 140/0, fluidSiEmissionCompatibility 64/0, fluidZeroVaneEquivalence 120/0
+(hashes unchanged), designCommandModel 115/0, mcpDesignOps 104/0.
+Note: template 15-zero-vane-tank still warns convex_off (saved non-CONVEX tank, by design).

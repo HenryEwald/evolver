@@ -3,6 +3,8 @@
 #include "fluid/results.h"
 #include "fluid/tankvolume.h"
 #include "fluidfixture.h"
+#include "fluid/templates.h"
+#include "fluid/datafiledoc.h"
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -216,6 +218,15 @@ UNIT_SUITE(fluidBodyMoments)
         &&study.containerBodyFeatures.value(design.features[0].id).size()==1,"equivalent container aliases retain one membership");
     u.check(generate(sessileDesign()).bodyMomentUnavailable.value("1")=="open boundary","wetted open surface centroid explicitly unavailable");
     u.check(generate(bridgeDesign(true)).bodyMomentUnavailable.value("1")=="open boundary","pinned open surface centroid explicitly unavailable");
+    // FIX-049: the documented open-boundary limit is not a generation (save review) warning.
+    for(const auto &open:{generate(sessileDesign()),generate(bridgeDesign(true))})
+        u.check(!open.warnings.join("\n").contains("centroid"),"open boundary adds no centroid warning: "+open.warnings.join("; "));
+    for(const auto &info:templateLibrary()) {
+        QFile file(info.resource); if(!file.open(QIODevice::ReadOnly)) continue;
+        const auto parsed=readDesignFile(file.readAll()); if(!parsed.design) continue;
+        const auto g=generate(*parsed.design);
+        u.check(!g.warnings.join("\n").contains("centroid not available"),"template saves without a centroid warning: "+info.resource+" "+g.warnings.join("; "));
+    }
     auto pair=closedDesign();
     pair.mesh.targetLength="0.1";
     pair.features[0].origin={"0","0","0"};
