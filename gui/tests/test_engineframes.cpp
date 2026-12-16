@@ -259,4 +259,45 @@ UNIT_SUITE(engineFrames)
         u.check(t.state(1, 2, c, {{"type", "facet"}}) && engine.elementPages == pages && engine.stateRequest == 0,
                 "a late reply to a read retired by its deadline contributes no page");
     }
+    {
+        // T1 step 2: one read in flight per connection, settled once.
+        Engine engine(nullptr);
+        EngineFrameTest t(engine);
+        u.check(t.connectTransport(), "the read slot has a writable transport");
+        t.invalidate(1); t.state(1, 1); t.ready();
+        u.check(engine.queryElements({{"type", "vertex"}}) && engine.readPending(), "read A takes the slot");
+        const auto a = engine.requestId();
+        u.check(!engine.queryState() && !engine.queryElements({{"type", "edge"}}) &&
+                !engine.queryElements({{"type", "edge"}}, false) && engine.requestId() == a,
+                "a second read (Refresh, page or binding) is refused locally and consumes no request ID");
+        u.check(t.state(1, 2, 0) && engine.pendingReadRequest() == a,
+                "an unrelated boundary keeps A in the slot");
+        u.check(t.control("protocol_error", EngineFrameTest::ids(1, 2), {{"code", "busy"}}) &&
+                engine.pendingReadRequest() == a, "an untagged refusal is not guessed to be A's");
+        u.check(t.control("protocol_error", EngineFrameTest::ids(1, 2, a), {{"code", "busy"}}) &&
+                !engine.readPending(), "A's own tagged refusal settles A");
+        t.ready();
+        u.check(engine.queryState(), "the next read is accepted after a refusal");
+        const auto b = engine.requestId();
+        u.check(!engine.expireOverdueRead(Engine::readDeadlineMs - 1) && engine.pendingReadRequest() == b,
+                "just before the deadline B still holds the slot");
+        u.check(engine.expireOverdueRead(Engine::readDeadlineMs) && !engine.readPending() &&
+                engine.overdueReads == 1, "at the deadline B is retired once");
+        u.check(!engine.expireOverdueRead(Engine::readDeadlineMs), "an empty slot has nothing to retire");
+        t.ready();
+        u.check(engine.queryElements({{"type", "facet"}}), "read C is accepted after the deadline");
+        const auto c = engine.requestId();
+        const auto pages = engine.elementPages;
+        u.check(t.state(1, 3, b) && engine.stateRequest == 0 && engine.pendingReadRequest() == c,
+                "B's late reply is consumed as a boundary and leaves C waiting");
+        u.check(t.state(1, 3, c, {{"type", "facet"}}) && engine.elementPages == pages + 1 &&
+                engine.elementPageRequest == c && !engine.readPending(), "C's own page settles C");
+        t.ready();
+        u.check(engine.queryElements({{"type", "edge"}}), "read D is issued");
+        engine.expireElementRequest(engine.requestId());
+        t.ready();
+        u.check(!engine.readPending() && engine.queryState(), "a consumer's retirement frees the slot");
+        for (quint64 i = 1; i <= 200; ++i) engine.expireElementRequest(1000 + i);
+        u.check(engine.expiredElementCount() <= 64, "retired IDs stay bounded");
+    }
 }

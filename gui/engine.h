@@ -83,7 +83,20 @@ public:
     quint64 stateRequest=0;
     // A consumer that stopped waiting retires its request; a late reply still
     // updates the published state but contributes no element page.
-    void expireElementRequest(quint64 id) { if(id) expiredElementRequests.insert(id); }
+    void expireElementRequest(quint64 id);
+    // T1 (FIX-084): one read in flight per connection. The owner serves one
+    // query at a boundary and refuses an overlapping one, so a second read is
+    // refused here instead of drawing an untagged refusal. A read is settled
+    // by its own reply, its own tagged refusal, its consumer's retirement or
+    // the deadline; an untagged refusal is left to the deadline.
+    bool readPending() const { return readRequest!=0; }
+    quint64 pendingReadRequest() const { return readRequest; }
+    static constexpr qint64 readDeadlineMs=10000;
+    // Retires the read when `elapsed` has passed the deadline (the frame
+    // timer passes the read's own clock). True when it retired one.
+    bool expireOverdueRead(qint64 elapsed);
+    quint64 overdueReads=0;
+    int expiredElementCount() const { return int(expiredElementRequests.size()); }
     bool haveElementPage=false;
     static bool staleSnapshot(quint64 generation,quint64 revision,
                               quint64 currentGeneration,quint64 currentRevision,
@@ -178,6 +191,11 @@ private:
     QElapsedTimer bindingPageDeadline;
     quint64 transientElementRequest=0,bindingGeneration=0,bindingRevision=0;
     QSet<quint64> expiredBindingRequests,expiredElementRequests;
+    // Retired IDs are kept only until their late reply or a bound.
+    static void rememberExpired(QSet<quint64> &set,quint64 id);
+    quint64 readRequest=0;
+    QElapsedTimer readClock;
+    void beginRead() { readRequest=request; readClock.start(); }
     QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;

@@ -28,9 +28,11 @@ Engine::Engine(QObject *parent) : QObject(parent)
         // Legacy protocol errors need not carry a request ID. Bound the wait
         // without guessing which outstanding read an untagged error refused.
         if(bindingPagePending() && bindingPageDeadline.hasExpired(5000)) {
-            expiredBindingRequests.insert(transientElementRequest);
+            rememberExpired(expiredBindingRequests,transientElementRequest);
+            if(readRequest==transientElementRequest) readRequest=0;
             finishBindingPage();
         }
+        if(readPending()) expireOverdueRead(readClock.elapsed());
     });
     connect(&server,&QTcpServer::newConnection,this,[this] {
         if(socket) { server.nextPendingConnection()->deleteLater(); return; }
@@ -209,8 +211,8 @@ bool Engine::submit(const QString &text,const std::function<void()> &accepted)
 bool Engine::queryState()
 {
     if(failed || finished || stopping || active || cancelRequested ||
-        !ready || !context.isEmpty()) return false;
-    ++request;
+        !ready || !context.isEmpty() || readPending()) return false;
+    ++request; beginRead();
     send("query_state",{},{{"request_id",QString::number(request)},
         {"model_generation",QString::number(generation)}});
     return true;
@@ -218,9 +220,9 @@ bool Engine::queryState()
 bool Engine::queryElements(const QJsonObject &elements,bool retainReply)
 {
     if(failed || finished || stopping || active || cancelRequested ||
-        !ready || !context.isEmpty() || bindingPagePending() ||
+        !ready || !context.isEmpty() || bindingPagePending() || readPending() ||
         (!retainReply && (!haveState || stateGeneration!=generation))) return false;
-    ++request;
+    ++request; beginRead();
     if(!retainReply) {
         transientElementRequest=request;
         bindingGeneration=stateGeneration;
@@ -241,11 +243,36 @@ void Engine::finishBindingPage(const QJsonObject &page)
 bool Engine::queryNumericalState()
 {
     if(failed || finished || stopping || active || cancelRequested || !ready ||
-        !context.isEmpty() || !stateValues.value("capabilities").toObject().value("state_numerical_details").toBool()) return false;
-    numericalRequest=++request; numericalGeneration=generation; numericalRevision=stateRevision;
+        !context.isEmpty() || !stateValues.value("capabilities").toObject().value("state_numerical_details").toBool() || readPending()) return false;
+    numericalRequest=++request; beginRead(); numericalGeneration=generation; numericalRevision=stateRevision;
     send("query_state",{{"detail_profile","numerical"}},{{"request_id",QString::number(request)},
         {"model_generation",QString::number(generation)}});
     return true;
+}
+void Engine::expireElementRequest(quint64 id)
+{
+    if(!id) return;
+    rememberExpired(expiredElementRequests,id);
+    if(id==readRequest) readRequest=0;
+}
+bool Engine::expireOverdueRead(qint64 elapsed)
+{
+    if(!readRequest || elapsed<readDeadlineMs) return false;
+    const auto id=readRequest;
+    readRequest=0; ++overdueReads;
+    // The late reply is still consumed: as a stale profile, an ended binding
+    // walk, or a boundary that contributes no page.
+    if(id==numericalRequest) numericalRequest=0;
+    else if(id!=transientElementRequest) rememberExpired(expiredElementRequests,id);
+    return true;
+}
+void Engine::rememberExpired(QSet<quint64> &set,quint64 id)
+{
+    if(!id) return;
+    // Bounded: a reply that outlives 64 newer retirements is only ever a
+    // stale boundary, which the revision check already refuses.
+    while(set.size()>=64) set.erase(set.begin());
+    set.insert(id);
 }
 bool Engine::staleSnapshot(quint64 g,quint64 revision,quint64 currentGeneration,
                            quint64 currentRevision,bool haveCurrent)
@@ -382,6 +409,9 @@ bool Engine::event(const cJSON *j)
     const auto type=str(j,"message_type");
     const cJSON *p=cJSON_GetObjectItemCaseSensitive(j,"payload");
     const auto replyRequest=id(j,"request_id");
+    // T1: the read in flight is settled only by its own reply or refusal.
+    if(readRequest && replyRequest==readRequest &&
+       (type=="state_snapshot" || type=="protocol_error")) readRequest=0;
     if(type=="state_snapshot" && expiredBindingRequests.remove(replyRequest)) {
         ++staleStates;
         return true;

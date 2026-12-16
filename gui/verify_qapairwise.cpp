@@ -586,6 +586,17 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 if(!tree) for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty()) { tree=t; break; }
                 QPoint at; if(tree && tree->model() && tree->model()->rowCount()>0) at=tree->visualRect(tree->model()->index(0,0)).center();
                 op.ran=byContext(tree,at);
+                if(!tree) {
+                    // R2: name what hid the Browser tree (folded, not shown, or covered).
+                    auto unfold=shell.findChild<QToolButton *>("browserCollapse");
+                    auto design=shell.findChild<QTreeView *>("designTree");
+                    pathNote+=QString(" (unfold %1, designTree %2 visible %3 region %4x%5, window %6x%7)")
+                        .arg(!unfold?"missing":unfold->isVisible()?unfold->toolTip():"hidden")
+                        .arg(design?"found":"missing").arg(design && design->isVisible())
+                        .arg(design?design->visibleRegion().boundingRect().width():0)
+                        .arg(design?design->visibleRegion().boundingRect().height():0)
+                        .arg(shell.width()).arg(shell.height());
+                }
             }
         } else if(f=="docks") {
             if(in=="context") {

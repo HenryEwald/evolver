@@ -13,3 +13,14 @@ off-desktop real window, hardware GL, QT_SCALE_FACTOR=1, -Retry 0)
   as an intermittent harness or input-timing miss under FIX-015; verify_qapairwise.cpp now names the active
   popup, the parent menu's active item and the submenu's visibility when it happens again.
 - FIX-070 status: fixed (not reproduced). FIX-015: open, narrowed to the intermittent PW-view-030 miss.
+
+R1 step 4 · qa-pairwise other scales (session 20, 16 December; build-arch GUI ff0dcc33, -Retry 0, serial,
+off-desktop minimized, no QA_PAIRWISE_* filters, -TimeoutMinutes 150)
+- 1.25: full partition 124 of 124, 123 pass, 412 s (run 20261216-074416-1e2941e5, build-arch/r2-qa-s1p25).
+  PW-view-043 "(submenu did not open; active popup none ...)": 2 of 2 reruns pass. Same intermittent
+  Standard views miss as PW-view-030 (FIX-015).
+- 1.5: 109 of 109, 108 pass, 288 s (run 20261216-075110-6d77fbac). PW-editor-035 Ctrl+Shift+R "enabled
+  control did nothing visible": reruns 1 pass, 1 fail. Intermittent; kept under FIX-015.
+- 2: 108 of 108, 106 pass, 296 s (build-arch/r2-qa-s2). PW-design-009 passes 2 of 2 reruns (intermittent).
+  PW-design-004 fails 4 of 4: folded Browser does not expand at 594x391 (FIX-112).
+- Total 603 cases over four partitions (262/124/109/108), each selected exactly once.

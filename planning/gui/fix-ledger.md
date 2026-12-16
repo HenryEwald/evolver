@@ -1120,7 +1120,8 @@ copied here.
 - Card: T1
 - Triage: unconfirmed
 - Progress: 2026-12-16 T1 step 1 (session 19): gui/elementread.h ElementRead::settle decides from the request IDs; Shell::applyElementPage retires the Inspector read only on its own page, its own reply without a page, engine stop, a new generation (with or without a selection, which also clears the browser page and queue) or a 10 s deadline (QTimer, late reply expired in Engine). Unit engineFrames covers an unrelated ready snapshot, an untagged refusal, missing page, foreign page and a late reply after the deadline. Steps 2-3 (one read slot per connection, owner scheduler, settle-once accounting) open. [T1 checks](validation/architecture-t1/checks.txt)
-- Status: fixed for the Inspector read (step 1); steps 2-3 open
+- Progress: 2026-12-16 T1 step 2 (session 20): Engine holds one read slot per connection (readPending, pendingReadRequest). queryState, queryElements (retained and binding) and queryNumericalState are refused locally while a read is in flight and consume no request ID. The slot is settled by its own reply, its own tagged refusal, its consumer's retirement (expireElementRequest), the binding deadline or the 10 s read deadline (expireOverdueRead, from the frame timer); an untagged refusal is left to the deadline. Retired IDs are bounded at 64. ShellWorkspace treats a pending read as busy so attached reads wait. Inspector queue keeps one queued browser page and one queued selection check. Unit 14229/0; state, mesh, actions, ide-binding-latency, agent-attach, model pass; selection 100/101 (FIX-003 baseline).
+- Status: fixed for the Inspector read (step 1) and the read slot (step 2); step 3 settle-once audit open
 
 ### FIX-085: Editor can mark a lossy legacy save clean
 
@@ -1473,3 +1474,15 @@ copied here.
 - Cause: confirmed. Each edit that changes the model is followed by a hidden `[History state] dump` row (Kind::SavedState, hidden by design in workflow.cpp recordHistory). The route counted hidden drawer rows and read the last row by position, so it saw the checkpoint row instead of the command row. Product behaviour is correct; the route expectation was stale.
 - Fix: verify_model.cpp historyCount and lastHistory count and read only visible rows; the error-outcome check reads the last visible record; history.txt marks hidden rows. `model` 102/102 (build-arch/fix111-model).
 - Status: fixed
+
+### FIX-112: qa-pairwise PW-design-004 at scale 2: the folded Browser does not expand, so the Design tree context case has no target
+
+- Date: 2026-12-16
+- Build: build-arch at 2f40b62a plus T1 step 2 (GUI and route diagnostics)
+- Kind: broken
+- Tried: `QT_SCALE_FACTOR=2`, `QA_PAIRWISE_CASES=PW-design-004`, `regressions.ps1 -Routes qa-pairwise -Parallel 1`; three runs (full scale-2 partition and two reruns) plus one with the new diagnostic
+- Observed: Design workspace, no model, window 594x391 logical pixels. The Browser is folded. The route clicks `browserCollapse`; afterwards its tooltip still reads "Expand Browser" and `designTree` is hidden (visible 0, region 0x0). Fails every run. Screenshot build-arch/r2-qa-s2-re1/qa-pairwise/PW-design-004.png (not committed).
+- Expected: Expand Browser unfolds the tree at this window size, or the overlay states why it cannot and the case records it as a below-minimum note
+- Session: architecture review relay session 20, R1 step 4
+- Triage: reproduced 4 of 4; owner undetermined (product refold at small height or route click on a minimized window)
+- Status: open

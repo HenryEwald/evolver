@@ -18,3 +18,13 @@ model 96/102 also with the pre-T1 GUI and the main checkout's GUI: pre-existing,
 Open: steps 2-3 (one read slot per wire connection, owner scheduler for desktop/Editor/attached reads,
 settle-once accounting, bounded expired-ID set); deadline exercised only by unit logic, not by a route.
 FIX-111 route model: hidden saved-state rows excluded from History checks; model 102/102 (build-arch/fix111-model, run 20261216-074335-2ff3907d)
+
+T1 step 2 (session 20): one read slot per connection in Engine; local refusal of overlapping reads with no
+request ID consumed; settled by own reply, own tagged refusal, consumer retirement, binding deadline or the
+10 s read deadline; untagged refusal left to the deadline; retired IDs bounded at 64; ShellWorkspace busy
+while a read is pending; Inspector queue coalesces browser pages and selection checks.
+Unit 419 suites, 14229 passed, 0 failed (engineFrames read-slot case: second read refused, unrelated
+boundary, untagged and tagged refusal, deadline just before and at 10 s, late reply after deadline,
+consumer retirement, bounded set). Routes (build-arch/t1s2-routes, serial, run 20261216-081041-f5c4adca):
+state 37/37, mesh 101/101, actions 71/71, ide-binding-latency 1/1, agent-attach 81/81, model 102/102,
+selection 100/101 (FIX-003 baseline). Open: step 3 settle-once audit across Shell/Workspace consumers.

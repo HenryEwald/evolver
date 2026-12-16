@@ -231,6 +231,9 @@ bool Shell::requestElementPage(int type, quint64 offset)
     if (type < ElementKey::Vertex || type > ElementKey::Facetedge) return false;
     browseType = type;
     browseOffset = offset;
+    // T1: a newer browser page replaces one still queued; only the latest
+    // page the user asked for is read.
+    elementQueue.removeIf([](const QJsonObject &q) { return q.contains("offset"); });
     elementQueue.append(QJsonObject{{"type", elementTypeWord(type)},
                                     {"offset", QString::number(offset)},
                                     {"limit", QString::number(browsePageSize)}});
@@ -241,6 +244,8 @@ bool Shell::requestElementPage(int type, quint64 offset)
 bool Shell::revalidateSelection()
 {
     if (!selection.isSet()) return false;
+    // T1: one queued check of the current selection is enough.
+    elementQueue.removeIf([](const QJsonObject &q) { return q.contains("ids"); });
     elementQueue.append(QJsonObject{
         {"type", selection.typeWord()},
         {"ids", QJsonArray{QString::number(selection.packedId)}}});

@@ -102,7 +102,7 @@ bool ShellWorkspace::engineBusy() const
         running || querying || shell->engine->busy() ||
         (!shell->engine->ready && shell->engine->inputContext()!="file_name") ||
         (!shell->engine->inputContext().isEmpty() && shell->engine->inputContext()!="file_name") ||
-        shell->engine->bindingPagePending() || shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
+        shell->engine->bindingPagePending() || shell->engine->readPending() || shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
 }
 QString ShellWorkspace::busyReason() const
 {
