@@ -1375,3 +1375,16 @@ copied here.
 - Card: N5
 - Fix: `gui/mcp/tools_replay.cpp` stops the cancellation watch when the first reply is sent, like design_solve. Evidence: [N5 checks](validation/architecture-n5/checks.txt)
 - Status: fixed
+
+### FIX-105: regression route `fluid-multiphase`: tank solve fails through the dispatcher
+
+- Date: 2026-12-16
+- Build: `evolver-gui.exe` c8d539da (branch architecture-review 9d79c398 plus the uncommitted N3 slice 1 generator change), build-arch, engine `bin/evolver-engine.exe`
+- Kind: broken
+- Tried: `regressions.ps1 -Build build-arch -Minimized -Routes fluid-multiphase`, in a batch of four (build-arch/n5-b) and alone (build-arch/n5-c).
+- Observed: 19 pass, 6 fail both times: "tank generated solve through dispatcher", the FM4_CONVERGENCE_tank and FM4_HEIGHT prints, "tank converges before iteration limit", "bubble applied provenance". The tank is single-liquid; its tank.fe has only `tension_Water`, so the N3 pair-tension change cannot reach it.
+- Expected: The route passes (`gui/verify_fluidmultiphase.cpp`, `install` lambda: `command("fluid_solve",600000)`).
+- Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 8
+- Card: N3 (exit route)
+- Triage: not yet bisected; first step is the same route on a build of 5afbdbc8 or 75933a6e to tell a branch regression from an older failure.
+- Status: open
