@@ -111,3 +111,22 @@ FIX-068 slice 2 (2026-12-16, session 24, build-arch)
 - Unit 14228/0. Routes (build-arch/r2-068b): control-help 58/58 (new check: generated contact angle
   field resolves), control-ledger 38/38, agent-overlay 83/83, agent-drive 27/27, fluid-core 102/102,
   design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-105.
+
+FIX-003/007/024/029 focus and input (2026-12-16, session 25, build-arch)
+- FIX-003 selection "rebuilt field keeps ... focus, and sends nothing": the check now names each part.
+  First run (build-arch/r2-focus1) printed "active 1, focus 1, caret 4, records +2": focus was never
+  the cause. The second record is the hidden saved-state dump row (Kind::SavedState) that follows a
+  model-changing edit, as FIX-111 found for the model route. The check now counts visible rows;
+  rerun prints "visible records +1, hidden +1". Window-local focus (shell.focusWidget()) is accepted
+  only when the window has lost activation. selection 101/101 three runs (r2-focus2..4).
+- FIX-024 pattern: verify_tutorialcoach.cpp step 10 pressed Return on QApplication::focusWidget(),
+  which fails fast (0xC0000602) when null. It now restores activation only when lost, counts the
+  restore in the check text, and presses Return only on the primary button. The other focusWidget()
+  key presses in gui/verify_*.cpp already fall back to a non-null widget. keyOnFocus (FIX-024) and
+  the agent-drive hook (FIX-029) were committed in c3464bdc.
+- FIX-029: agent-overlay step 11 uses VerifyOsInput::Watch (low-level mouse hook) instead of two
+  cursor samples: "hook on, injected 0, hardware 0" in r2-focus3 and r2-focus4.
+- FIX-007: ide-binding-latency five idle seconds in Evolve counted "none" in r2-focus1..4 (four runs).
+  Not reproduced; origin tally stays in place.
+- Routes: tutorial-coach 148/148 x3, agent-overlay 83/83 x3, agent-drive 27/27,
+  workspace-navigation 181/181, ide-binding-latency 1/1 x3, selection 101/101 x3.

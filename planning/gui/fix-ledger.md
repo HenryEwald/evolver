@@ -80,7 +80,8 @@ copied here.
 - Audit: The shared runner now schedules this focus-sensitive route alone.
   The first audit batch passed 90/90. [Evidence](validation/route-audit/checks.txt).
 - R2 disposition (2026-12-12, build-r): selection passed 90/90 on the first attempt in the R2 batch, scheduled alone. No change; keep open until repeated runs stay clean.
-- Status: open
+- Cause (2026-12-16, review R2 session 25): the check printed "active 1, focus 1, caret 4, records +2". Focus held; the extra record was the hidden saved-state dump row that follows a model-changing edit (as in FIX-111). The route counted hidden rows. Fix: verify_selection.cpp counts visible rows and names each part of the check; window-local focus is accepted only when the window lost activation. selection 101/101 on three runs. [Evidence](validation/architecture-r2/checks.txt).
+- Status: fixed
 ### FIX-004: regression route `files`: Softimage export fails when the output directory path is long
 
 - Date: 2026-12-09
@@ -128,7 +129,8 @@ copied here.
 - Workaround: rerun. `Shell::dispatch` now also tallies "Shell::dispatch from <origin>", so the route report names the sender if this recurs.
 - Session: agent (latency section 3)
 - R2 disposition (2026-12-12, build-r): ide-binding-latency passed; both five-second idle windows counted no refresh or dispatch. Not reproduced in one run; keep open.
-- Status: open
+- R2 (2026-12-16, session 25): four more runs counted no refresh or dispatch in either idle window. Not reproduced in nine runs since the origin tally; the tally names any sender if it recurs. [Evidence](validation/architecture-r2/checks.txt).
+- Status: open (not reproduced)
 
 ### FIX-008: generator (Cylindrical tank): rotation round-off written into constraint formulas
 
@@ -345,7 +347,8 @@ copied here.
 - Workaround: rerun the route
 - Session: agent (D-258 Task 22)
 - Root cause (2026-12-12, D-273): not an application lifetime fault. After check 43 the route presses keys on `QApplication::focusWidget()`. When the off-desktop window has lost Qt activation that is null, QTest::keyClick fails QTEST_ASSERT, and Qt's qAbort on MinGW calls RaiseFailFastException: exit 0xC0000602 with no message, because a GUI-subsystem process sends qFatal to the debugger, not to stderr. A five-line Qt program calling `QTest::keyClick(QApplication::focusWidget(),Qt::Key_Right)` with no focus widget exits 0xC0000602 with `ASSERT: "widget" in file qtestkeyboard.h, line 194`. Three historical first attempts all stopped after check 43. Fix: `WorkspaceEvidence::keyOnFocus` restores the focus fixture and counts it; workspace-navigation adds a deterministic regression that deactivates the window first; workspace-visual uses the helper. Uncommitted, so the status stays open. See planning/gui/validation/architecture-r/checks.txt.
-- Status: open
+- Committed in c3464bdc. Session 25: the same null-focus key press in verify_tutorialcoach.cpp step 10 now restores activation only when lost, counts it, and presses only the primary button; tutorial-coach 148/148 x3, workspace-navigation 181/181. [Evidence](validation/architecture-r2/checks.txt).
+- Status: fixed
 
 ### FIX-025: engine_command: engine_command on attached session "gui" returns only the bare string "Command error" for a faili...
 
@@ -412,7 +415,8 @@ copied here.
 - Session: D-263 MCP test-mode implementation
 - Seen again: 2026-12-11, rebuilt D-263 GUI, agent-drive failed the same check on both attempts and agent-overlay passed on retry. [Evidence](validation/mcp-test-mode/checks.txt).
 - R2 disposition (2026-12-12, D-273): agent-drive now counts synthesized mouse input with a low-level hook (gui/verify_osinput.h) and allows a moved cursor only when hardware events explain it. First run: hook on, injected 0, hardware 0, passed 25/25. No application code calls SendInput, SetCursorPos or QCursor::setPos. agent-overlay still compares cursor samples, because its verifier was being edited by another session; it passed 83/83 in the same batch. Uncommitted; status stays open.
-- Status: open
+- agent-drive hook committed in c3464bdc. Session 25: agent-overlay step 11 now uses the same VerifyOsInput::Watch; "hook on, injected 0, hardware 0", 83/83 x3. [Evidence](validation/architecture-r2/checks.txt).
+- Status: fixed
 
 ### FIX-030: evolve.runCount: The visible Run count is an enabled QSpinBox, but its catalog binding rejects set because it decl...
 

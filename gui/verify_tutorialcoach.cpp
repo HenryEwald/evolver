@@ -213,11 +213,22 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
     check(card->pos() != before, QString("a 40 px panel resize moves the card to %1,%2").arg(card->pos().x()).arg(card->pos().y()));
 
     // ---- 10. Keyboard only: Ctrl+Alt+T, Enter ---------------------------------
+    // FIX-024 pattern (review R2, FIX-003): a null focus widget made
+    // QTest::keyClick fail fast with exit 0xC0000602. Restore activation
+    // only when the off-desktop window has lost it, count each restore, and
+    // judge the shortcut by the focus it gives, never by the restore.
     shell.activateWindow();
+    int coachRestores = 0;
+    if (!QApplication::focusWidget()) {
+        ++coachRestores;
+        QApplication::setActiveWindow(&shell);
+        QTest::qWait(50);
+    }
     QTest::keyClick(&shell, Qt::Key_T, Qt::ControlModifier | Qt::AltModifier);
     QTest::qWait(150);
-    check(QApplication::focusWidget() == primary, "Ctrl+Alt+T focuses the card's primary action");
-    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+    check(QApplication::focusWidget() == primary,
+          QString("Ctrl+Alt+T focuses the card's primary action (activation restores %1)").arg(coachRestores));
+    if (QApplication::focusWidget() == primary) QTest::keyClick(primary, Qt::Key_Return);
     check(wait([&] { return player->session().current() == 1; }, 2000), "Enter runs Next on the reading step");
 
     // ---- 5. Pointer input through the Dim scrim --------------------------------

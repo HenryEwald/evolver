@@ -52,6 +52,7 @@
 #include "mcp/tools_assist.h"
 #include "tutorial/coach.h"
 #include "verifycapture.h"
+#include "verify_osinput.h"
 #include <QApplication>
 #include <QAbstractButton>
 #include <QCursor>
@@ -583,7 +584,9 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
 
     // 11. Task 21: ui_act moves the agent pointer to a control and operates it
     // through its own path; the OS cursor never moves.
-    const QPoint cursorBefore = QCursor::pos();
+    // FIX-029: count synthesized mouse input instead of comparing two desktop
+    // cursor samples, which the user's own mouse also changes.
+    VerifyOsInput::Watch osInput;
     shell.setProperty("assistConsent", "edit");
     const QJsonObject toEvolve = call("ui_act", {{"target", "evolve"}, {"action", "go_to_workspace"}});
     QTest::qWait(200);
@@ -644,7 +647,10 @@ int verifyAgentOverlay(Shell &shell, Engine &engine, const QString &directory)
     check(askNoPlan.value("isError").toBool() && structured(askNoPlan).value("error").toString().contains("ui_plan_propose")
               && explainRefused.value("isError").toBool() && structured(explainRefused).value("error").toString().contains("Only explain"),
           "Ask without a plan and Only explain refuse ui_act with the reason");
-    check(QCursor::pos() == cursorBefore, "the OS cursor did not move");
+    QString osDetail;
+    const bool untouched = osInput.untouched(&osDetail);
+    note("OS mouse during ui_act: " + osDetail);
+    check(untouched, "no synthesized mouse input and the OS cursor did not move except by hardware");
 
     return finish();
 }

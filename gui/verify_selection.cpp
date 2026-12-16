@@ -411,15 +411,36 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
         // A value being typed survives a snapshot that rebuilds the form.
         QPointer<QLineEdit> z = shell.findChild<QLineEdit *>("selectionCoordinate_z");
         if (z) { z->setFocus(); z->selectAll(); QTest::keyClicks(z, "0.12"); }
-        const int records = shell.historyRecords.size();
+        // FIX-003: count the rows a user sees. A model-changing edit is
+        // followed by a hidden saved-state dump row (workflow.cpp
+        // recordHistory, as FIX-111 found for the model route), which may
+        // land after the next command.
+        auto visibleRecords = [&] {
+            int count = 0;
+            for (const auto &row : shell.historyRecords) count += !row.hidden;
+            return count;
+        };
+        const int records = visibleRecords();
+        const int allRecords = shell.historyRecords.size();
         check(z && z->isModified() && shell.dispatch("print 1+1", "Review") && ready(),
               "an unrelated command runs while a z value is being typed");
         settle();
         auto rebuilt = shell.findChild<QLineEdit *>("selectionCoordinate_z");
-        check(rebuilt && rebuilt != z.data() && rebuilt->text() == "0.12" && rebuilt->hasFocus() &&
-              rebuilt->cursorPosition() == 4 && shell.historyRecords.size() == records + 1,
+        // FIX-003 (review R2): the one recorded failure printed the right
+        // text, so focus, caret or the record count failed. When the
+        // off-desktop window has lost activation no widget has application
+        // focus, yet the form still restored its focus child; judge that
+        // window-local focus, which the application controls, and name each
+        // part so a recurrence says which one failed.
+        const bool active = shell.isActiveWindow();
+        const bool focusKept = rebuilt && (rebuilt->hasFocus() || (!active && shell.focusWidget() == rebuilt));
+        check(rebuilt && rebuilt != z.data() && rebuilt->text() == "0.12" && focusKept &&
+              rebuilt->cursorPosition() == 4 && visibleRecords() == records + 1,
               "the rebuilt field keeps the typed text, caret and focus, and sends nothing ("+
-              (rebuilt ? rebuilt->text() : QString()) + ")");
+              (rebuilt ? rebuilt->text() : QString()) +
+              QString(", active %1, focus %2, caret %3, visible records +%4, hidden +%5)")
+                  .arg(active).arg(focusKept).arg(rebuilt ? rebuilt->cursorPosition() : -1)
+                  .arg(visibleRecords() - records).arg(shell.historyRecords.size() - allRecords - (visibleRecords() - records)));
         if (rebuilt) { rebuilt->setText(shell.selectionEntry.value("coordinates").toArray().at(2).toString()); rebuilt->setModified(false); }
     }
     // A body target is the phase-10 editable property, now on the selection.
