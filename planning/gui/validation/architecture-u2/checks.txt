@@ -77,3 +77,8 @@ Slice 3 (session 30): step 3 remainder and step 4
   build-arch/u2-s4: test-mode 21/21, ui-real-input 22/22, editor-assist 41/41, fluid-sweep 50/50,
   ui-capture 8/8, automation 41/41.
 - Step 2 (queued continuations) remains: no failure reproduced so far.
+- Step 2 decision (session 30): not warranted now. The only production nested loop on an attached
+  request is a press that opens a window; it already replies early, clears its actor, retires a
+  stopped plan's step after the window closes (slice 1) and the file picker re-resolves each tick.
+  No failure reproduced across ui-real-input, agent-drive, agent-attach and test-mode. Revisit if
+  a route shows a press acting on a replaced control. U2 done.

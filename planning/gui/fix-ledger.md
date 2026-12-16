@@ -1572,5 +1572,5 @@ copied here.
 - Observed: the candidate datafile is loaded with `-x` and the working directory is the document's folder. Nothing strips the datafile's `read` section, so its commands (for example `dump`, `printf >>` or a long `g`) would run at each check, and their file writes land in the document's folder. `--sandbox` blocks only external processes. Not reproduced.
 - Expected: a check validates the document without running its commands, or says that it does.
 - Session: architecture review relay session 30, U2 step 4
-- Triage: not reproduced; needs one Editor check of a datafile whose read section writes a file.
+- Triage: the CLI (`bin/evolver.exe -p1 -x`) on cube.fe with an added `read` section `printf "probe\n" >> "probe.txt"` wrote probe.txt in its working directory at load. The engine shares that load path; an Editor check in the GUI was not run.
 - Status: open
