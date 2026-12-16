@@ -275,7 +275,12 @@ public:
             if (progress && !progress(int(80.0 * assigned / std::max(1, total))))
                 return false;
             QVector<Candidate> found;
+            const int percent = int(80.0 * assigned / std::max(1, total));
             for (int seed : seeds()) {
+                // U3 step 2: one round can take seconds on a large mesh; poll
+                // for cancellation per seed, not only per round.
+                if (progress && !progress(percent))
+                    return false;
                 const QVector<int> hoods[] = {ring(seed, 1, true), ring(seed, 2, true), ring(seed, 2, false)};
                 for (const auto &hood : hoods) {
                     QVector<Vec3> p, n;

@@ -5,9 +5,13 @@
 #include "cad/meshreaders.h"
 #include <QCborMap>
 #include <QCborValue>
+#include <QElapsedTimer>
 #include <QEventLoop>
+#include <QFile>
+#include <QThread>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <memory>
 using namespace Cad;
 using Fluid::SurfaceType;
 namespace {
@@ -196,5 +200,92 @@ UNIT_SUITE(refCacheImportJob)
     {
         QString why;
         u.check(!importMesh({":/cad/vessel-ascii.stl", "mm", "+z"}, [] { return true; }, {}, &why) && why == "Cancelled", "importMesh stops on cancel");
+    }
+}
+
+// U3 step 2: how long a second start, or the job's destruction, holds the
+// owner thread while an earlier import is still working. A grid of
+// n x n squares (2 n^2 triangles) is read, healed, recognised and hashed.
+UNIT_SUITE(importJobOwnerWait)
+{
+    QTemporaryDir folder;
+    const QString path = folder.filePath("grid.stl");
+    {
+        const int n = 400;
+        QFile f(path);
+        f.open(QIODevice::WriteOnly);
+        QByteArray header(80, ' ');
+        f.write(header);
+        const quint32 count = 2u * n * n;
+        f.write(reinterpret_cast<const char *>(&count), 4);
+        const auto tri = [&](float ax, float ay, float bx, float by, float cx, float cy) {
+            const float v[12] = {0, 0, 1, ax, ay, 0, bx, by, 0, cx, cy, 0};
+            f.write(reinterpret_cast<const char *>(v), 48);
+            f.write("\0\0", 2);
+        };
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < n; ++j) {
+                tri(i, j, i + 1, j, i + 1, j + 1);
+                tri(i, j, i + 1, j + 1, i, j + 1);
+            }
+    }
+    QElapsedTimer whole;
+    {
+        ImportJob job;
+        QEventLoop loop;
+        bool done = false;
+        QObject::connect(&job, &ImportJob::finished, &loop, [&](const RefData &) { done = true; loop.quit(); });
+        QObject::connect(&job, &ImportJob::failed, &loop, [&](const QString &) { loop.quit(); });
+        QTimer::singleShot(120000, &loop, &QEventLoop::quit);
+        whole.start();
+        job.start({path, "mm", "+z"});
+        loop.exec();
+        u.check(done, QString("grid import finishes in %1 ms").arg(whole.elapsed()));
+    }
+    qint64 worst = 0, worstClose = 0;
+    QStringList waits;
+    for (int offset : {0, 30, 100, 300, 600, 1000, 1500}) {
+        auto job = std::make_unique<ImportJob>();
+        job->start({path, "mm", "+z"});
+        QThread::msleep(offset);
+        QElapsedTimer wait;
+        wait.start();
+        job->start({path, "mm", "+z"});
+        const qint64 restart = wait.elapsed();
+        QThread::msleep(offset);
+        wait.restart();
+        job.reset();
+        const qint64 close = wait.elapsed();
+        waits << QString("%1:%2/%3").arg(offset).arg(restart).arg(close);
+        worst = std::max(worst, restart);
+        worstClose = std::max(worstClose, close);
+    }
+    // Before: the second start waited for the first worker, up to 12 s in
+    // face recognition. Now it retires the worker; closing waits for the
+    // cancelled worker's next poll (healing is the longest unpolled stage).
+    u.check(worst < 250 && worstClose < 1500,
+            QString("a second start holds the owner thread at most %1 ms, closing %2 ms (offset:restart/close %3)")
+                .arg(worst).arg(worstClose).arg(waits.join(' ')));
+    // Rapid restarts beyond the retiring bound: only the last start reports, once.
+    {
+        ImportJob job;
+        int results = 0, done = 0;
+        QEventLoop loop;
+        QObject::connect(&job, &ImportJob::finished, &loop, [&](const RefData &) { ++results; ++done; loop.quit(); });
+        QObject::connect(&job, &ImportJob::failed, &loop, [&](const QString &) { ++results; loop.quit(); });
+        QElapsedTimer starts;
+        starts.start();
+        for (int i = 0; i < 5; ++i) {
+            job.start({path, "mm", "+z"});
+            QThread::msleep(700);
+        }
+        const qint64 startTime = starts.elapsed() - 5 * 700;
+        QTimer::singleShot(120000, &loop, &QEventLoop::quit);
+        loop.exec();
+        QEventLoop settle;
+        QTimer::singleShot(500, &settle, &QEventLoop::quit);
+        settle.exec();
+        u.check(results == 1 && done == 1, QString("five rapid starts report once (%1 results)").arg(results));
+        u.check(startTime < 3000, QString("five starts held the owner thread %1 ms in all").arg(startTime));
     }
 }

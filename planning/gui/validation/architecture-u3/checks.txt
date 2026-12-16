@@ -1,0 +1,25 @@
+U3 define job settlement and cancellation at each owner (session 30, 2026-12-16, slice 1)
+
+Build: build-arch (Qt 6.8.3, MinGW-w64 GCC 13.1.0), engine bin/evolver-engine.exe.
+
+Step 2 (CAD import owner-thread wait), FIX-119
+- Measured with unit suite importJobOwnerWait (gui/tests/test_refcache.cpp): binary STL grid
+  400 x 400 squares (320,000 triangles); import stages Reading 0-30 ms, Healing 30-418 ms,
+  Recognising faces 418-12,260 ms (one growth round about 12 s on a flat grid), Hashing, Done
+  12.4 s.
+- Before: second start held the owner thread offset:ms 0:1 30:363 100:294 300:95 600:11990
+  1000:11522 1500:10917; destroying the job 0 to 11,902 ms.
+- Change: ImportJob::retire keeps a cancelled worker running (at most MaxRetiring = 2, the oldest
+  waited for beyond that), deletes it on finished, and the destructor waits for all. The ticket
+  still drops every late result of a retired start. recognise() polls cancellation per seed.
+- After: second start 0 ms at every offset; close at most 458 ms (healing is the longest unpolled
+  stage); five starts 700 ms apart report exactly once and hold the owner thread 27 ms in all.
+- Helper (STEP/IGES) imports poll every 100 ms and kill the helper; not changed.
+- Evidence: evolver-gui-unit 422 suites, 14367 passed, 0 failed; build-arch/u3-s1 (not committed):
+  cad-import 88/88, cad-convert 51/51, cad-body 38/38, cad-reimport 42/42, cad-section 37/37.
+
+Open
+- Step 1 truth table (queued cancel, Stop before results, partial plus cancel, failure after
+  partial, success, supersession, teardown) across UI, run status and MCP words.
+- Step 3 validate design/source identity before applying import or conversion results.
+- Step 4 sweep cache hits against exact bytes, build, parameters, schedule and completeness.

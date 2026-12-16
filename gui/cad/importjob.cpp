@@ -3,6 +3,7 @@
 #include "meshreaders.h"
 #include "../fluid/vecmath.h"
 #include <QCoreApplication>
+#include <utility>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -194,10 +195,38 @@ ImportJob::ImportJob(QObject *parent) : QObject(parent) { qRegisterMetaType<Cad:
 ImportJob::~ImportJob()
 {
     cancel();
-    if (worker) {
-        worker->wait();
-        delete worker;
+    if (worker)
+        retiring << worker;
+    worker = nullptr;
+    for (QThread *t : std::as_const(retiring)) {
+        t->wait();
+        delete t;
     }
+}
+
+void ImportJob::retire()
+{
+    if (!worker)
+        return;
+    QThread *old = std::exchange(worker, nullptr);
+    if (old->isFinished()) {
+        delete old;
+        return;
+    }
+    // The oldest retiring worker has been cancelled longest; waiting for it
+    // bounds the threads to MaxRetiring + 1 without stalling on the newest.
+    while (retiring.size() >= MaxRetiring) {
+        QThread *oldest = retiring.takeFirst();
+        oldest->wait();
+        delete oldest;
+    }
+    retiring << old;
+    connect(old, &QThread::finished, this, [this, old] {
+        if (!retiring.removeOne(old))
+            return;
+        old->wait();
+        delete old;
+    }, Qt::QueuedConnection);
 }
 
 bool ImportJob::running() const { return worker && worker->isRunning(); }
@@ -237,11 +266,7 @@ void ImportJob::recogniseFaces(const RefData &data)
 void ImportJob::run(const Body &body)
 {
     cancel();
-    if (worker) {
-        worker->wait();
-        delete worker;
-        worker = nullptr;
-    }
+    retire();
     stop = std::make_shared<std::atomic_bool>(false);
     const quint64 mine = ticket.begin();
     const auto flag = stop;

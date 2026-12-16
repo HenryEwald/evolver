@@ -1574,3 +1574,16 @@ copied here.
 - Session: architecture review relay session 30, U2 step 4
 - Triage: the CLI (`bin/evolver.exe -p1 -x`) on cube.fe with an added `read` section `printf "probe\n" >> "probe.txt"` wrote probe.txt in its working directory at load. The engine shares that load path; an Editor check in the GUI was not run.
 - Status: open
+
+### FIX-119: A second CAD import freezes the window until the first import's face recognition ends
+
+- Date: 2026-12-16
+- Build: build-arch at 79ee5f2d
+- Kind: broken
+- Tried: unit suite `importJobOwnerWait`: a binary STL grid of 320,000 triangles (12.4 s import), a second `ImportJob::start` 0 to 1500 ms after the first, then destroying the job.
+- Observed: `ImportJob::run` cancelled and then waited on the owner thread for the previous worker. Face recognition polls cancellation once per growth round, and one round took about 12 s, so the second start held the GUI thread 11.0 to 12.0 s once the first import reached recognition (98 to 385 ms during reading and healing). Closing waited as long.
+- Expected: a new start does not wait for a cancelled worker; closing waits only briefly.
+- Session: architecture review relay session 30, U3 step 2
+- Triage: reproduced every run at offsets 600, 1000 and 1500 ms.
+- Fix: the cancelled worker retires (`ImportJob::retire`): at most two run on while the new start begins at once, each is deleted when it finishes, and the destructor waits for all of them. Recognition polls cancellation per seed (about 240 ms on this grid). After: second start 0 ms, close at most 458 ms, five rapid starts report once and hold the owner thread 27 ms in all.
+- Status: fixed (unit 422 suites, 0 failed; cad-import, cad-convert, cad-body, cad-reimport, cad-section pass; [U3 checks](validation/architecture-u3/checks.txt))
