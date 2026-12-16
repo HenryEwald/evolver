@@ -161,7 +161,7 @@ QString roleStyleSheet(Theme::Scheme scheme)
     // that kit: the compensation put their icon and label 3 px right of
     // centre (visual-styles check d). They move back 2 px, not 3, so the
     // icon stays on whole device pixels at 150% (3 px would be 4.5).
-    css += "QToolButton[toolbarRole=\"true\"][role][iconSide=\"leading\"] { padding-left: 9px; padding-right: 2px; }";
+    css += "QToolButton[toolbarRole=\"true\"][role][iconSide=\"leading\"] { padding-left: 11px; padding-right: 0px; }";
 #endif
     // A QToolButton's size hint adds 3 px of height over the style sheet box;
     // role tool buttons keep the 28 px row of push buttons.

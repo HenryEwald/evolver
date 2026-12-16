@@ -43,3 +43,22 @@ R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, eng
   The route now uses standard view (1, 1, -1) for the four pick checks and animates back to the saved
   camera before the helper and capture checks. cad-convert 51/51 including the scale-2 child
   (build-arch/r2-cad3). No OCCT helper problem: the import and fit checks passed throughout.
+- motion, visual-styles, design-layout, workspace-visual (run 20261216 build-arch/r2-vis; base = main's
+  bin/evolver-gui.exe from 75933a6e through a junction, build-arch/r2-vis-base): workspace-visual 231/231
+  (FIX-039 part fixed earlier). motion 36/46 and design-layout 163/170 fail the same checks on base and
+  candidate (motion: pill, crossfade, rail edge, drawer line, task underline, energy flash; design-layout:
+  ribbon collapse 1366/1600, Browser unfold, tree bounds, scale 1.5 and 2 children). Not regressions;
+  left open under FIX-039/FIX-112 for later diagnosis.
+- visual-styles: 202/388 candidate, 201/388 base. 180 of the misses were check (d) on the Evolve
+  toolbar's labelled QToolButtons (Step, Run, Stop, Force terminate, Refine at -2.5 to -3 px, Undo +4.5
+  px). The D-254 Windows override (padding 9/2) now leaves the group 2.5 px left of centre; theme.cpp
+  uses 11/0 (a 2 px move, whole device pixels at 150%). Undo is a MenuButtonPopup whose arrow counted as
+  label ink; the audit now skips tool buttons with a menu, as it already skipped push buttons with one.
+  "show_expr ... dispatched through production form" compared the last History record, which is a hidden
+  SavedState dump (FIX-111 pattern); it now uses the last non-SavedState record. "98304 facet model
+  prepared/displayed" failed once and passed on reruns; the route now logs dispatch, ready, busy and the
+  transcript tail if the refine does not settle. After: 383/388 (build-arch/r2-vs5).
+- Still open: (e) Design ribbon reference windows/design-ribbon-*@1.png is 1268x135, the ribbon is now
+  1272x124 (baseline provenance not checked, not replaced); three list-row buttons whose label starts
+  with "I" measure gap 9-10 px in the light scheme only (the thin first glyph falls under the ink
+  threshold; dark measures 7 px). Toolbar padding not yet checked at QT_SCALE_FACTOR 1.5.
