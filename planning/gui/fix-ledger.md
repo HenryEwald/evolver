@@ -1549,3 +1549,28 @@ copied here.
 - Triage: reproduced 1 of 1 with the fix disabled.
 - Fix: `sendKey` marks agent keys (`agentKeyDepth`), and the Esc filter ignores them. Two ui-real-input checks cover both cases. Same slice: an early reply for a press that opens a window clears the Settings actor, so later changes in that window are not recorded as the agent's, and a step whose plan the user stopped while the window was open is not counted afterwards.
 - Status: fixed (ui-real-input 22/22, agent-drive, agent-attach, agent-overlay, agent-chat, editor-assist, test-mode, automation, ui-capture pass; [U2 checks](validation/architecture-u2/checks.txt))
+
+### FIX-117: Test-mode validation and sweep engines run without --sandbox
+
+- Date: 2026-12-16
+- Build: build-arch at 9fbc88ac
+- Kind: broken
+- Tried: traced every engine a test-mode GUI starts (U2 step 4): the session engine and its relaunch in `main.cpp`, `Authoring::DisposableValidation::launch` (Editor, Design Study and tutorial checks) and the seed sweep runner (`fluid/seedsweeprunner.cpp`).
+- Observed: only the session engine and its relaunch got `--sandbox`. Disposable validation and seed sweep engines were built with fixed options `-p1 -x`, so in test mode a datafile `system` or `shell` command in a checked document could start an external process, which the profile is meant to prevent.
+- Expected: every engine a test-mode GUI starts refuses external processes; an ordinary session is unchanged.
+- Session: architecture review relay session 30, U2 step 4
+- Triage: found by source trace; no route launched an external process.
+- Fix: `TestWritePolicy::engineOptions` adds `--sandbox` in test mode and is used at all four launch points. Unit suite `testWritePolicy` covers ordinary and test-mode options and write refusal.
+- Status: fixed (unit 421 suites, 0 failed; test-mode, ui-real-input, editor-assist, fluid-sweep, ui-capture, automation pass; [U2 checks](validation/architecture-u2/checks.txt))
+
+### FIX-118: Disposable validation may run a datafile's read section in the document's folder
+
+- Date: 2026-12-16
+- Build: build-arch at 9fbc88ac
+- Kind: suspected
+- Tried: source trace of `Authoring::DisposableValidation::launch` (U2 step 4).
+- Observed: the candidate datafile is loaded with `-x` and the working directory is the document's folder. Nothing strips the datafile's `read` section, so its commands (for example `dump`, `printf >>` or a long `g`) would run at each check, and their file writes land in the document's folder. `--sandbox` blocks only external processes. Not reproduced.
+- Expected: a check validates the document without running its commands, or says that it does.
+- Session: architecture review relay session 30, U2 step 4
+- Triage: not reproduced; needs one Editor check of a datafile whose read section writes a file.
+- Status: open

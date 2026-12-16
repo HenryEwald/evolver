@@ -756,7 +756,7 @@ int main(int argc, char **argv)
             if(chosen!=directory && QDir::setCurrent(chosen)) directory=QDir::currentPath();
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
-        if (!testProfile.isEmpty()) engine->options.append("--sandbox");
+        engine->options=TestWritePolicy::engineOptions(engine->options);
         if(!model.isEmpty()) shell.noteModelLoaded(model,-1,true);
         // Phase 19: a workspace records the engine's own command-line options,
         // which `src/tmain.c` reads once at startup, so applying a recorded
@@ -764,8 +764,7 @@ int main(int argc, char **argv)
         shell.relaunchRequested=[&,directory,enginePath=executable]
                 (const QStringList &options,const QString &wanted) {
             if(!QFileInfo(enginePath).isFile()) return;
-            auto next=options;
-            if (!testProfile.isEmpty() && !next.contains("--sandbox")) next.append("--sandbox");
+            const auto next=TestWritePolicy::engineOptions(options);
             shell.replaceEngine(next,wanted,enginePath,directory);
         };
         shell.restartRequested=[&,directory,enginePath=executable]() mutable {

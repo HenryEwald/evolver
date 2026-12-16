@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QString>
+#include <QStringList>
 
 namespace TestWritePolicy {
 
@@ -17,6 +18,16 @@ inline QString &profileRoot()
 inline void setProfile(const QString &profile)
 {
     profileRoot()=profile.isEmpty() ? QString() : QDir::cleanPath(QFileInfo(profile).absoluteFilePath());
+}
+
+// U2 step 4: every engine a test-mode GUI starts (the session engine, a
+// relaunch, disposable validation, a seed sweep) refuses external processes.
+// --sandbox does not confine the engine's own file writes; those follow its
+// working directory.
+inline QStringList engineOptions(QStringList options)
+{
+    if (!profileRoot().isEmpty() && !options.contains("--sandbox")) options.append("--sandbox");
+    return options;
 }
 
 // True, with why set, when test mode is on and path lies outside the profile.

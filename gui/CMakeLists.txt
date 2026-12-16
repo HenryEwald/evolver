@@ -524,7 +524,7 @@ if(WIN32)
 endif()
 target_sources(evolver-gui PRIVATE assist/uiinventory.cpp assist/uilayout.cpp)
 target_sources(evolver-gui-unit PRIVATE assist/uiinventory.cpp assist/uilayout.cpp tests/test_uilayout.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp tests/test_testwritepolicy.cpp)
 # D-258 Task 24: tools.csv, instructions and guides drift test.
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdrift.cpp)
 set_source_files_properties(tests/test_mcpdrift.cpp PROPERTIES

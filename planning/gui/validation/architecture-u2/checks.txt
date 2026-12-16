@@ -57,3 +57,23 @@ Slice 2 (session 29): step 3 effect table test
 - Not covered yet: attached-only GUI tools (ui_*, editor_*) are not in registerHostTools; tool_run
   is Inspect and its inner call's consent was not traced; parameter-dependent writes other than
   elements_query not listed.
+
+Slice 3 (session 30): step 3 remainder and step 4
+- Step 3: tool_run is unwrapped in McpServer before admission (mcpserver.cpp tools/call), so
+  consent, policy and logs see the inner tool; test_mcpserver covers admission and logging of the
+  inner tool. The assist tools (ui_*, editor_*) are registered by registerHostTools through
+  registerAssistTools even without a GUI (they then return an error), so the slice 2 table already
+  covers them (the slice 2 note "not covered" was wrong). Only elements_query takes an
+  argument-dependent file write (to_file). ui_capture writes a PNG only in test mode, inside the
+  profile; tutorial_note changes lesson progress, not a document. Step 3 done.
+- Step 4: test-mode resources. Preferences (QSettings path), working directory (profile/workspace),
+  checkpoints, history states, chat transcripts, agent discovery, crash guard and the write policy
+  (TestWritePolicy::writeRefused at every save path) are each set from the profile in main.cpp.
+  Child engines: FIX-117, disposable validation and seed sweep engines lacked --sandbox; fixed with
+  TestWritePolicy::engineOptions at all launch points. MCP pool engines are always sandboxed
+  (automation.cpp policy.sandbox). Open: FIX-118 (validation may run the datafile read section in
+  the document folder; --sandbox does not confine engine file writes).
+- Evidence: evolver-gui-unit 421 suites, 14363 passed, 0 failed (new suite testWritePolicy);
+  build-arch/u2-s4: test-mode 21/21, ui-real-input 22/22, editor-assist 41/41, fluid-sweep 50/50,
+  ui-capture 8/8, automation 41/41.
+- Step 2 (queued continuations) remains: no failure reproduced so far.
