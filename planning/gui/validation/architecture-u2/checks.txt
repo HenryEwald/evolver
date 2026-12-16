@@ -44,3 +44,16 @@ Open (next slices)
   window's exec(); re-resolve the target after the wait).
 - Step 3: one table test over ToolSpec::readOnly, Mcp::effect, catalog, policy and handlers.
 - Step 4: trace test-mode settings, ledger, exports, previews and child launch options.
+
+Slice 2 (session 29): step 3 effect table test
+- tests/test_mcpdrift.cpp: for every tool in gui/mcp/tools.csv, a readOnly hint needs an Inspect or
+  Navigate effect (also with to_file), a protected effect (Document and above) is never hinted
+  read-only, a destructive hint has a changing effect; unknown tools, ui_act and design_edit stay
+  protected; elements_query is protected only with to_file.
+- Drift found: oracle_solve was hinted readOnly but classed Engine. Its handler is a pure analytic
+  evaluation (no engine, no file), so Mcp::effect now classes it Inspect, as scales_compute.
+- Evidence: evolver-gui-unit 420 suites, 14357 passed, 0 failed (2 failed before the
+  reclassification); agent-attach 81/81, automation 41/41 (build-arch/u2-s3).
+- Not covered yet: attached-only GUI tools (ui_*, editor_*) are not in registerHostTools; tool_run
+  is Inspect and its inner call's consent was not traced; parameter-dependent writes other than
+  elements_query not listed.

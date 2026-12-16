@@ -47,7 +47,26 @@ UNIT_SUITE(mcpDrift)
         if (spec && protectedCall(it.key(),{{"to_file","out.csv"}}))
             u.check(spec->inputSchema.value("properties").toObject().contains("plan_id"),"plan_id on "+it.key());
         if (spec) u.check(spec->toolset == it.value(), "toolset of " + it.key() + " is " + it.value());
+        // U2 step 3: the readOnly display hint and the consent effect agree.
+        // A tool the client may treat as read-only never needs attached
+        // consent, and an inspect-only tool is not shown as a change.
+        if (spec) {
+            const auto plain = effect(it.key(), {});
+            const auto exported = effect(it.key(), {{"to_file", "out.csv"}});
+            if (spec->readOnly)
+                u.check(plain <= Effect::Navigate && exported != Effect::Engine && exported != Effect::Document,
+                        "readOnly hint has an inspect or navigate effect: " + it.key());
+            if (plain >= Effect::Document)
+                u.check(!spec->readOnly, "a protected tool is not hinted read-only: " + it.key());
+            if (spec->destructive)
+                u.check(plain >= Effect::Cancel, "a destructive hint has a changing effect: " + it.key());
+        }
     }
+    // Unknown and attached-only change tools stay protected by default.
+    u.check(effect("no_such_tool", {}) == Effect::Document && protectedCall("ui_act", {}) &&
+            protectedCall("design_edit", {}), "unknown tools and ui_act default to protected");
+    u.check(effect("elements_query", {}) == Effect::Inspect && effect("elements_query", {{"to_file", "x"}}) == Effect::Write,
+            "a mixed read/export tool is protected only when it writes");
     for (const auto &name : registered) u.check(rows.contains(name), "registered tool is in tools.csv: " + name);
 
     const QString text = serverInstructions();
