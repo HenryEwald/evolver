@@ -205,3 +205,22 @@ Unit (build-arch): fluidBodyMoments 37/0 (every template: no centroid warning), 
 32/0, generatorGradient 140/0, fluidSiEmissionCompatibility 64/0, fluidZeroVaneEquivalence 120/0
 (hashes unchanged), designCommandModel 115/0, mcpDesignOps 104/0.
 Note: template 15-zero-vane-tank still warns convex_off (saved non-CONVEX tank, by design).
+
+== N2c slice 4: unoptimized elliptic-tube hash (2026-12-16, session 14) ==
+build-arch-o0 (same source, CMAKE_BUILD_TYPE Debug -O0, same kit) unit generatorGradient: 139/1,
+only "exact template SHA256 17-elliptic-tube.fe" fails (3de47a1a... vs Release 1ace405d...).
+New hook: EVOLVER_UNIT_TEMPLATE_DUMP=<dir> writes every emitted template (test_generatorgradient.cpp).
+Byte comparison Release vs -O0, all 17 templates: 16 identical, 17 differs.
+  First differing bytes: line 58, pin_Water_axis fixed = 6.8821426964411903e-21 (Release)
+  vs -1.3764285392882381e-20 (-O0); both are zero to round-off. Then vertex coordinates from
+  line 66 (vertex 2).
+  Structure identical: 1653 lines each, identical after masking numbers (same elements, IDs,
+  order, constraints, commands). 261 lines, 466 numbers differ; largest absolute difference
+  4.15e-14 (line 95, 0.25705961320612558 vs 0.25705961320616705).
+  Iteration order is unchanged; the difference is floating-point evaluation (optimizer
+  constant folding and libm/inline math in the elliptic wall mesher, last-ulp only).
+CLI bin/evolver.exe -p1, identical commands on both files (print energy, g 20):
+  energy 24.1244620215947 (Release) vs 24.1244620215940 (-O0), area 0.928659441928784 vs ...783.
+Decision: the Release hash stays the golden value and no rounding rule changes; the -O0
+difference is a build-mode round-off, not a template revision. A Debug unit run reports this
+one check as expected-different (recorded here; the check itself is unchanged).

@@ -4,7 +4,9 @@
 #include "fluid/templates.h"
 #include "fluid/datafiledoc.h"
 #include "authoring/testauthorids.h"
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QCryptographicHash>
 UNIT_SUITE(generatorGradient)
 {
@@ -38,6 +40,10 @@ UNIT_SUITE(generatorGradient)
             Authoring::ScopedTestAuthorIds ids; const auto g=generate(*parsed.design);
             const auto bytes=emitDatafile(g); if(round==0) first=bytes;
             else u.check(bytes==first,"unchanged generator exact bytes under fixed ID input");
+        }
+        // N2c: EVOLVER_UNIT_TEMPLATE_DUMP=<dir> writes each emitted file, to compare builds byte by byte.
+        if(const auto dump=qEnvironmentVariable("EVOLVER_UNIT_TEMPLATE_DUMP");!dump.isEmpty()) {
+            QFile out(QDir(dump).filePath(QFileInfo(info.resource).fileName()));if(out.open(QIODevice::WriteOnly))out.write(first);
         }
         u.check(!first.isEmpty() && QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()==baseline.value(info.resource),"exact template SHA256: "+info.resource+" "+QString::fromLatin1(QCryptographicHash::hash(first,QCryptographicHash::Sha256).toHex()));
     }
