@@ -938,6 +938,7 @@ copied here.
 - Expected: The commit succeeds every time (A4 atomic replacement), or the route logs why it was refused.
 - Session: architecture R1-R2, planning/gui/validation/architecture-r/checks.txt
 - Triage: intermittent, 1 of 4 runs
+- Progress: 2026-12-15 F1 slice 2 instrumented the stage: AtomicWrite::replace names open, incomplete write (n of m bytes) or commit; Shell::lastWorkspaceFailure records overwrite-policy and History refusals; the route logs stage, path and sizes ([F1 checks](validation/architecture-f1/checks.txt)). Committed in a parallel-2 batch with 6 other routes (build-arch/f1-s5-d); not yet reproduced with the reason logged.
 - Status: open
 
 ### FIX-072: regression route `channel-authoring`: blob placement, Solve and Update report fail; the route was outside the matrix
@@ -1074,7 +1075,7 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: F1
 - Triage: confirmed 2026-12-15 by source reading (Save never compared the target with the edited baseline; Apply replaced any datafile at the .generated.fe path)
-- Progress: F1 slice 1 (Editor Save and Design Apply preconditions, see [F1 checks](validation/architecture-f1/checks.txt)). Open: compare/reload/copy choices beyond Yes/No, Design Save onto its own file, shared-datafile handoff, CAD sidecar reporting, cooperating windows
+- Progress: F1 slice 1 (Editor Save and Design Apply preconditions) and slice 2 (Design Save onto its own file; route cases for the generated-sibling refusal and the Design Save conflict), see [F1 checks](validation/architecture-f1/checks.txt). Open: compare/reload/copy choices beyond Yes/No, shared-datafile handoff, CAD sidecar reporting (F4), cooperating windows
 - Status: open
 
 ### FIX-082: Project Replace and Rename can apply preview offsets to changed files
@@ -1353,4 +1354,5 @@ copied here.
 - Expected: 181/181 (`gui/verify_workspacenavigation.cpp`, keyboard rail block)
 - Workaround: none
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md), relay session 4
+- Progress: 2026-12-15 session 5: the F1 slice 2 build passed 181/181 in a parallel-2 batch (build-arch/f1-s5-d), so the failure is intermittent, not a steady branch regression
 - Status: open

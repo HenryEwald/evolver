@@ -83,6 +83,28 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
             log<<"inclined fixture: a circular rim constraint supplies tangential support (D-163), with no normal component; wall measures remain attached\n";
             check(shell.designFileBytes(nullptr).contains("constraint inclined_rim formula:"),"inclined rim constraint is in the design's datafile text");
         }
+        if(name=="sessile") {
+            // F1 (FIX-081): an unknown file at the generated sibling is kept
+            // unless the user explicitly chooses to replace it.
+            const QByteArray foreign="// a plain datafile someone else wrote\nvertices\n1 0 0 0\n";
+            check(save(name+".generated.fe",foreign),"F1 unknown generated sibling placed");
+            int asked=0;QString question;
+            shell.confirmReplaceFile=[&](const QString &q){++asked;question=q;return false;};
+            click("designStudy_apply");
+            const bool refusedDone=wait([&]{return !shell.studyValidation;});
+            const bool kept=read(name+".generated.fe")==foreign;
+            const bool refused=refusedDone&&asked==1&&shell.studyStatus.startsWith("Not applied")&&kept&&shell.loadedDesignHash!=d.sha256Hex();
+            log<<"F1 refusal question: "<<question<<"\nF1 refusal status: "<<shell.studyStatus<<'\n';
+            check(refused,"F1 declined replace keeps the unknown generated sibling byte for byte and loads nothing");
+            shell.confirmReplaceFile=[&](const QString &q){++asked;question=q;return true;};
+            check(settle(),"F1 engine ready after refusal");
+            click("designStudy_apply");
+            const bool replacedDone=wait([&]{return !shell.studyValidation;})&&settle();
+            const bool replaced=replacedDone&&asked==2&&read(name+".generated.fe")!=foreign&&shell.loadedDesignHash==d.sha256Hex();
+            check(replaced,"F1 explicit replace writes and loads the design's datafile");
+            shell.confirmReplaceFile=[&check](const QString &){check(false,"F1 a generated output Apply wrote is replaced without a question");return false;};
+            // The output Apply wrote is now known: the next Apply needs no question.
+        }
         const auto stdoutBefore=engine->stdoutBytes.size();
         click("designStudy_apply");check(wait([&]{return !shell.studyValidation;})&&settle(),name+" Apply real engine");check(shell.loadedDesignHash==d.sha256Hex(),name+" provenance matches");
         if(name=="inclined") {

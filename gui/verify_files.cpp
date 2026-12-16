@@ -368,7 +368,15 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           !AtomicWrite::replace(unicode,"replacement",&issue,
               [](QSaveFile &file,const QByteArray &data) { return file.write(data.left(2)); }) &&
           head(unicode)=="original","a short write preserves the prior Unicode-path file");
-    check(shell.saveWorkspace(unicode),"a Unicode workspace path commits");
+    // FIX-071: an intermittent refusal here logged no reason. Record the
+    // stage saveWorkspace reports and the file's state before and after.
+    const qint64 unicodeBefore=QFileInfo(unicode).size();
+    const bool unicodeSaved=shell.saveWorkspace(unicode);
+    log<<"FIX-071 Unicode workspace path "<<QDir::toNativeSeparators(unicode)<<": "
+       <<(unicodeSaved?QStringLiteral("committed"):"refused, "+shell.lastWorkspaceFailure)
+       <<"; before "<<unicodeBefore<<" bytes, after "<<QFileInfo(unicode).size()<<" bytes, kind "
+       <<Shell::fileKindName(Shell::fileKind(unicode))<<'\n';
+    check(unicodeSaved,"a Unicode workspace path commits");
     const auto script=at("session.cmd");
     check(shell.exportHistoryScript(script),"the history exports as a command script");
     check(Shell::fileKind(script)==Shell::FileKind::HistoryScript,

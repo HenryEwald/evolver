@@ -36,6 +36,7 @@
 #include <QQuaternion>
 #include <QMessageBox>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include "../theme.h"
 #include "../responsive.h"
 #include "fieldlabels.h"
@@ -1007,9 +1008,55 @@ bool Shell::saveDesign(const QString &path,QString *why)
     }
     QStringList problems;
     const auto bytes=asDatafile?designFileBytes(&problems):design.serialize();
+    // F1 (FIX-081): Save onto the design's own file first checks that the
+    // file still holds the bytes Design last read or wrote. Another writer's
+    // version is replaced only by explicit choice and is kept beside it.
+    QString external;
+    const QString full=QFileInfo(path).absoluteFilePath();
+    if(!designDiskSha256.isEmpty() && !designPath.isEmpty() && QFileInfo(designPath)==QFileInfo(full) &&
+       QFileInfo(designDiskPath)==QFileInfo(full)) {
+        const QString name=QFileInfo(full).fileName();
+        bool exists=false;QByteArray seen;QString readError;
+        const auto readDisk=[&] {
+            QFile disk(full);exists=disk.exists();seen.clear();readError.clear();
+            if(exists&&!disk.open(QIODevice::ReadOnly)) readError=disk.errorString();
+            else if(exists) seen=disk.readAll();
+        };
+        readDisk();
+        if(!readError.isEmpty()) {
+            if(why)*why="Not saved: "+name+" cannot be read to check for other changes ("+readError+").";
+            return false;
+        }
+        if(!exists || bytesDigest(seen)!=designDiskSha256) {
+            const QString what=exists?" changed on disk after Design last read or saved it":
+                                      " was deleted or moved after Design last read or saved it";
+            const QString question=name+what+". Replace the file on disk with this design?"+
+                (exists?" The other version is kept beside it as a .external copy.":QString());
+            const bool replace=confirmReplaceFile?confirmReplaceFile(question):
+                QMessageBox::question(this,"Save design",question,QMessageBox::Yes|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Yes;
+            if(!replace) {
+                if(why)*why="Not saved: "+name+what+". Reopen it, or use Save As to keep both.";
+                return false;
+            }
+            const bool existed=exists;const QByteArray reviewed=seen;
+            readDisk();
+            if(!readError.isEmpty() || exists!=existed || seen!=reviewed) {
+                if(why)*why="Not saved: "+name+" changed again while Design asked; nothing was written.";
+                return false;
+            }
+            if(exists) {
+                external=full+".external-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+                QString problem;
+                if(!writeDesignBytes(external,seen,&problem)) {
+                    if(why)*why="Not saved: the other version of "+name+" could not be kept. "+problem;
+                    return false;
+                }
+            }
+        }
+    }
     if(!writeDesignBytes(path,bytes,why))return false;
     Cad::saveReferenceCaches(*this,path);   // D-259: <design>.refs beside the saved design
-    designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();
+    designPath=full;designDiskPath=full;designDiskSha256=bytesDigest(bytes);designUndo.setClean();
     // The Design document now has its own file. A shared-datafile sync still
     // pending from an earlier load (queued while the Design workspace did not
     // exist yet) would replace this saved design with the live datafile when
@@ -1024,6 +1071,7 @@ bool Shell::saveDesign(const QString &path,QString *why)
     renderDesign();renderFiles();
     if(noModel){renderDesignPanels();notify("Saved the design only; no model was generated: "+problems.join("; "));}
     else if(!problems.isEmpty())notify("Saved with problems: "+problems.join("; "));
+    if(!external.isEmpty())notify("Saved "+QFileInfo(full).fileName()+"; the other version is in "+QFileInfo(external).fileName(),8000);
     return true;
 }
 bool Shell::reviewDesignSave(const QString &path)
@@ -1073,9 +1121,10 @@ bool Shell::openDesign(const QString &path,QString *why,bool discard)
 {
     if(datafilePanel) datafilePanel->flushPendingEdit();
     QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>8*1024*1024){if(why)*why="Cannot read design (limit 8 MiB): "+file.errorString();return false;}
+    const QByteArray bytes=file.readAll();
     std::optional<Fluid::FluidDesign> parsed;
     if(QFileInfo(path).suffix().toLower()=="fe") {
-        const auto read=Fluid::readDesignFile(file.readAll());
+        const auto read=Fluid::readDesignFile(bytes);
         if(read.design) {
             parsed=read.design;
         } else {
@@ -1086,11 +1135,12 @@ bool Shell::openDesign(const QString &path,QString *why,bool discard)
         if(!read.problems.isEmpty())
             notify(read.problems.join("; "));
     } else {
-        parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);
+        parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(bytes).object(),why);
     }
     if(!parsed)return false;
     if(!discard && !designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
     replaceDesignDocument(*parsed, QFileInfo(path).absoluteFilePath());
+    designDiskPath=designPath;designDiskSha256=bytesDigest(bytes);
     renderDesign();refreshDesignGhosts();if(designMode) viewport->fit();renderFiles();return true;
 }
 
@@ -1245,7 +1295,7 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
                     if(allowed && (again!=seen || design.sha256Hex().toUtf8()!=hash || designPath!=path))
                         { allowed=false; why="The generated datafile or the design changed while Apply asked. Click Apply again."; }
                     else if(!allowed)
-                        why=QString("Not applied: \"%1\" %2. Use Save As with a different design name, or move that file.")
+                        why=QString("Not applied: \"%1\" already exists and %2. Use Save As with a different design name, or move that file.")
                             .arg(QDir::toNativeSeparators(target),unknown);
                 }
                 const bool written=allowed&&(asDatafile?saveDesign(target,&why):writeDesignBytes(target,source,&why));

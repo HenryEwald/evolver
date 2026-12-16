@@ -41,3 +41,45 @@ Not covered / open in F1
 - Compare/reload/save-a-copy choices (Yes/No only); Design Save onto its own .fe/.evfd file
   has no byte precondition yet; shared-datafile handoff; CAD sidecar reporting; two windows.
 - FIX-071 (files route Unicode workspace commit) instrumentation not started.
+
+F1 slice 2 / FIX-081, FIX-071 / 2026-12-15 / session 5, base 81d5a18c
+
+Change
+- fluid/designpanel.cpp Shell::saveDesign: Design records the file it last read (openDesign)
+  or wrote (saveDesign) with the SHA-256 of those bytes (Shell::designDiskPath,
+  designDiskSha256; replaceDesignDocument clears both). Save onto that file re-reads it; a
+  changed or deleted file asks through Shell::confirmReplaceFile (unset: dialog, default
+  Cancel). No keeps the other version and the dirty design ("Not saved: ... Reopen it, or use
+  Save As to keep both."); Yes re-reads, refuses if the file changed again while asking, keeps
+  the other version as <file>.external-<yyyyMMdd-HHmmss>, then writes. Apply of a .fe design
+  goes through the same save. A path set without a read (routes assign designPath directly)
+  carries no digest, so it is not checked.
+- Apply refusal status now reads "Not applied: "<path>" already exists and <reason>. ...".
+- FIX-071 instrumentation: AtomicWrite::replace names the failed stage (could not open for
+  writing / incomplete write, n of m bytes / commit (rename over the file) failed);
+  Shell::lastWorkspaceFailure records why saveWorkspace returned false (no path, temporary
+  History input, overwrite policy, write failed + stage); the files route logs the stage, the
+  path and the file size before and after the Unicode commit.
+
+Route cases added
+- fluid-results (sessile Apply): unknown sessile.generated.fe placed; declined question keeps
+  it byte for byte and loads nothing ("Not applied"); explicit replace writes and loads; a
+  later Apply of the output Apply wrote asks nothing. build-arch/f1-s5-fluidresults 213/213.
+- design-save-follow step 9: another program rewrites the reopened design file; declined Save
+  keeps those bytes and the dirty design; replace saves and keeps one .external copy with the
+  other bytes; saving again asks nothing. build-arch/f1-s5-c 38/38.
+
+Trap found on the way: a first version keyed the digest only by designPath; routes that set
+designPath directly then saw a stale digest from the earlier shared-datafile open, and the
+modal question blocked design-save-follow and ide-session (build-arch/f1-s5-b). Fixed by
+recording the digest's own path.
+
+Results (slice 2 build)
+- evolver-gui-unit -platform minimal: 418 suites, 13946 passed, 0 failed.
+- build-arch/f1-s5-c: ide-session 67/67, design-save-follow 38/38.
+- build-arch/f1-s5-d (parallel 2): files 116/116 (FIX-071 line: committed, 8 -> 21950 bytes),
+  fluid-results 213/213, design-datafile 70/70, test-mode 21/21, checkpoints 179/179,
+  workspace-navigation 181/181, ide-editor 102/104 (FIX-098 ribbon only).
+
+Still open in F1: compare/reload/copy choices beyond Yes/No; shared-datafile handoff
+precondition; CAD sidecar reporting (F4); cooperating windows; FIX-071 not reproduced yet.

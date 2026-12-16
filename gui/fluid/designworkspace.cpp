@@ -478,6 +478,8 @@ void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString 
     finishSketch();
     design = next;
     designPath = path;
+    designDiskPath.clear();
+    designDiskSha256.clear();
     designSelection.clear();
     designHidden.clear();
     designMeshPreview = false;

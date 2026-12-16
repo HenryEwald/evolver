@@ -241,6 +241,9 @@ public:
     Fluid::Id designSelection;
     QSet<Fluid::Id> designHidden;
     QString designPath;
+    // F1 (FIX-081): the file Design last read or wrote and the SHA-256 hex of
+    // those bytes; empty when unknown. Save onto that file compares the disk.
+    QString designDiskPath,designDiskSha256;
     void buildDesignWorkspace();
     void startUntitledDesign(WorkspaceReason reason=WorkspaceReason::Programmatic);
     QString designDisplayName() const;
@@ -379,7 +382,8 @@ public:
     // Asked before a document with unsaved changes would be replaced; true
     // discards them.  Unset, a dialog asks.  Nothing is replaced silently.
     std::function<bool(const QString &what)> confirmDiscard;
-    // F1 (FIX-081): asked before Apply replaces a file it did not write.
+    // F1 (FIX-081): asked before Apply replaces a file it did not write, and
+    // before Design Save replaces its file after another program changed it.
     // Unset, a dialog asks; true replaces.
     std::function<bool(const QString &question)> confirmReplaceFile;
     bool askDiscard(const QString &what);
@@ -868,6 +872,8 @@ public:
     bool dispatchInput(const QString &,const QString &,CommandHistory::Kind,
                        const PromptTarget *target=nullptr,Receipt *receipt=nullptr,Terminal terminal={});
     QString lastExportPath,lastWorkspacePath,lastScriptPath,lastImagePath;
+    // FIX-071: why the last saveWorkspace returned false, by stage; empty after a success.
+    QString lastWorkspaceFailure;
     QString lastSourceSavePath,lastExportFormat;
     QString workspaceNote;
     // Restart the isolated engine with a recorded launch profile and model.
