@@ -1088,8 +1088,9 @@ copied here.
 - Expected: Preflight every participating document version and report exactly which edits committed (D-238).
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: F2
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed 2026-12-15 by source reading (equal-length change keeps offsets valid; sequential commits; planned count reported)
+- Fix: preview digests per file; commitProjectEdits preflights the whole batch (changed, duplicate, unwritable, test-policy) and refuses all on conflict; closed files re-read before an atomic write; exact changed/failed counts; Replace all commits the preview shown. Residuals in the checks. Evidence: [F2 checks](validation/architecture-f2/checks.txt)
+- Status: fixed
 
 ### FIX-083: Results can stay current across a change outside the History comparison fields
 
@@ -1259,8 +1260,9 @@ copied here.
 - Expected: Identify skipped paths and require a complete or explicitly scoped preview before mutation.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: F2
-- Triage: unconfirmed
-- Status: open
+- Triage: confirmed 2026-12-15 by source reading
+- Fix: searchPaths limit counts distinct files (5000) for every pattern; unreadable files and the limit are named in a manifest; the panel discloses a partial search; Replace all and Rename refuse an incomplete scan. Evidence: [F2 checks](validation/architecture-f2/checks.txt)
+- Status: fixed
 
 ### FIX-096: Reusing a regression output path can erase prior evidence
 

@@ -3,9 +3,56 @@
 #include "ide/documentstate.h"
 #include "ide/felexer.h"
 
+#include <QCryptographicHash>
+#include <QDir>
+#include <QDirIterator>
+#include <QFileInfo>
 #include <QRegularExpression>
+#include <QSet>
 
 namespace Ide {
+
+QByteArray textDigest(const QString &text)
+{
+    return QCryptographicHash::hash(QByteArrayView(reinterpret_cast<const char *>(text.utf16()),text.size()*2),
+                                    QCryptographicHash::Sha256);
+}
+
+QStringList searchPaths(const QString &root,const QString &filter,int limit,SearchManifest *manifest)
+{
+    SearchManifest local; SearchManifest &m=manifest?*manifest:local;
+    m=SearchManifest();
+    QStringList paths; QSet<QString> seen;
+    // FIX-095: the limit counts distinct files, so overlapping patterns and a
+    // pattern that fills the limit cannot hide a later pattern's files.
+    auto add=[&](const QString &file) {
+        const QString path=QDir::cleanPath(QFileInfo(file).absoluteFilePath());
+        const QString key=path.toCaseFolded();
+        if(seen.contains(key)) return true;
+        if(paths.size()>=limit) {
+            m.complete=false;
+            m.skipped<<QString("more than %1 files match \"%2\"; narrow the Files filter").arg(limit).arg(filter.trimmed().isEmpty()?"*.fe *.cmd":filter.trimmed());
+            return false;
+        }
+        seen.insert(key); paths<<path; return true;
+    };
+    const QStringList patterns=filter.split(u' ',Qt::SkipEmptyParts);
+    bool more=true;
+    for(const QString &p:patterns.isEmpty()?QStringList{"*.fe","*.cmd"}:patterns) {
+        if(!more) break;
+        if(p.contains(u'/')) {
+            const QDir dir(QDir(root).filePath(p.section(u'/',0,-2)));
+            for(const auto &name:dir.entryList({p.section(u'/',-1)},QDir::Files,QDir::Name))
+                if(!(more=add(dir.absoluteFilePath(name)))) break;
+        } else {
+            QDirIterator it(root,{p},QDir::Files,QDirIterator::Subdirectories);
+            while(more && it.hasNext()) more=add(it.next());
+        }
+    }
+    std::sort(paths.begin(),paths.end(),[](const QString &a,const QString &b) { return a.compare(b,Qt::CaseInsensitive)<0; });
+    m.files=int(paths.size());
+    return paths;
+}
 
 QString expandReplacement(const QString &templ,const QStringList &groups)
 {
@@ -71,7 +118,7 @@ QVector<FileMatches> search(const QVector<SearchFile> &files,const QString &quer
     for(const auto &f:files) {
         auto matches=searchText(f.text,f.script,query,o,replacement,error);
         if(error && !error->isEmpty()) return {};
-        if(!matches.isEmpty()) out.append({f.path,std::move(matches)});
+        if(!matches.isEmpty()) out.append({f.path,std::move(matches),textDigest(f.text),f.open});
     }
     return out;
 }

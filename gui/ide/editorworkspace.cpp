@@ -488,9 +488,9 @@ QWidget *EditorWorkspace::buildCentre()
     engineText=new EngineOutputView;
     bottom->addTab(engineText,"Engine output");
     projectSearch=new SearchPanel;
-    projectSearch->files=[this](const QString &filter) { return searchFiles(filter); };
+    projectSearch->files=[this](const QString &filter,SearchManifest *covered) { return searchFiles(filter,covered); };
     projectSearch->activatedAt=[this](const QString &path,int line,int column) { jumpTo(path,line,column); };
-    projectSearch->replaceAll=[this](const QVector<FileMatches> &m) { replaceInProject(m); };
+    projectSearch->replaceAll=[this](const QVector<FileMatches> &m,const SearchManifest &covered) { replaceInProject(m,&covered); };
     bottom->addTab(projectSearch,"Search");
     // Task 27: the Console tab borrows Shell's console (transcript and input)
     // while the Editor is shown; it is the same widget, not a copy.
@@ -2042,69 +2042,119 @@ void EditorWorkspace::activate(const QString &name,bool toggle)
 }
 
 // "fe/*.fe" is that folder of the project root; "*.fe" searches every folder
-// under it. Open documents give their current text.
-QVector<SearchFile> EditorWorkspace::searchFiles(const QString &filter)
+// under it. Open documents give their current text. FIX-095: `covered` names
+// each file or limit the search left out.
+QVector<SearchFile> EditorWorkspace::searchFiles(const QString &filter,SearchManifest *covered)
 {
-    const QString root=projectModel->rootPath();
-    QStringList paths;
-    const QStringList patterns=filter.split(u' ',Qt::SkipEmptyParts);
-    for(const QString &p:patterns.isEmpty()?QStringList{"*.fe","*.cmd"}:patterns) {
-        if(p.contains(u'/')) {
-            const QDir dir(QDir(root).filePath(p.section(u'/',0,-2)));
-            for(const auto &name:dir.entryList({p.section(u'/',-1)},QDir::Files,QDir::Name)) paths<<dir.absoluteFilePath(name);
-        } else {
-            QDirIterator it(root,{p},QDir::Files,QDirIterator::Subdirectories);
-            while(it.hasNext() && paths.size()<2000) paths<<QFileInfo(it.next()).absoluteFilePath();
-        }
-    }
-    paths.removeDuplicates();
-    std::sort(paths.begin(),paths.end(),[](const QString &a,const QString &b) { return a.compare(b,Qt::CaseInsensitive)<0; });
+    SearchManifest local; SearchManifest &m=covered?*covered:local;
+    const QStringList paths=searchPaths(projectModel->rootPath(),filter,kProjectSearchFileLimit,&m);
     QVector<SearchFile> out;
     for(const auto &path:paths) {
         const bool script=path.endsWith(".cmd",Qt::CaseInsensitive);
         const int open=indexOfPath(path);
-        if(open>=0) { out.append({path,docs[open].editor->text(),script}); continue; }
-        QFile f(path); if(!f.open(QIODevice::ReadOnly)) continue;
-        out.append({path,DocumentState::fromBytes(f.readAll(),path).text(),script});
+        if(open>=0) { out.append({path,docs[open].editor->text(),script,true}); continue; }
+        QFile f(path);
+        if(!f.open(QIODevice::ReadOnly)) { m.complete=false; m.skipped<<path+": cannot read ("+f.errorString()+")"; continue; }
+        out.append({path,DocumentState::fromBytes(f.readAll(),path).text(),script,false});
     }
     // Untitled documents are part of the project search too.
-    for(const auto &d:docs) if(d.untitled) out.append({d.title,d.editor->text(),d.editor->styler()->isScript()});
+    for(const auto &d:docs) if(d.untitled) out.append({d.title,d.editor->text(),d.editor->styler()->isScript(),true});
     return out;
 }
 
-int EditorWorkspace::replaceInProject(const QVector<FileMatches> &matches)
+int EditorWorkspace::documentFor(const QString &pathOrTitle) const
 {
-    int total=0, closed=0;
-    for(const auto &f:matches) { total+=int(f.matches.size()); bool open=false;
-        for(const auto &d:docs) if((d.untitled && d.title==f.path) || (!d.untitled && indexOfPath(f.path)>=0)) open=true;
-        if(!open) ++closed; }
-    if(!total) return 0;
-    if(!confirm(QString("Replace %1 matches in %2 files? %3 open files change as edits you can undo; %4 closed files are written to disk now.")
-                    .arg(total).arg(matches.size()).arg(matches.size()-closed).arg(closed))) return 0;
-    int done=0; QStringList failed;
-    for(const auto &f:matches) {
-        int open=indexOfPath(f.path);
-        for(int i=0;i<docs.size();++i) if(docs[i].untitled && docs[i].title==f.path) open=i;
+    for(int i=0;i<docs.size();++i) if(docs[i].untitled && docs[i].title==pathOrTitle) return i;
+    return indexOfPath(pathOrTitle);
+}
+
+namespace {
+// F2: the status line for a project edit; `done` already holds the counts.
+QString projectEditMessage(const ProjectEditReport &r,const QString &done,const QString &again)
+{
+    if(r.refused) return "Nothing changed: "+r.conflicts.join("; ")+". "+again;
+    QString s=done;
+    if(!r.failed.isEmpty()) s+="; not changed: "+r.failed.join("; ")+(r.changed.isEmpty()?QString():"; changed: "+r.changed.join(", "));
+    return s;
+}
+}
+
+ProjectEditReport EditorWorkspace::commitProjectEdits(const QVector<ProjectEdit> &edits)
+{
+    ProjectEditReport r;
+    struct Staged { int edit=0, open=-1; QByteArray before, after; };
+    QVector<Staged> staged; QSet<QString> targets;
+    // Preflight: every file is checked against its preview before any changes.
+    for(int k=0;k<edits.size();++k) {
+        const ProjectEdit &e=edits[k];
+        const int open=documentFor(e.path);
+        QString target=open>=0?QString("open:%1").arg(open):QFileInfo(e.path).canonicalFilePath();
+        if(target.isEmpty()) target=QDir::cleanPath(QFileInfo(e.path).absoluteFilePath());
+        if(targets.contains(target.toCaseFolded())) { r.conflicts<<e.path+": the same file is listed twice"; continue; }
+        targets.insert(target.toCaseFolded());
+        if(e.edits.isEmpty()) continue;
         if(open>=0) {
-            if(docs[open].editor->applyTextEdits(replaceEdits(f.matches))) done+=int(f.matches.size()); else failed<<f.path;
+            const QString text=docs[open].editor->text();
+            bool fits=false; applyEdits(text,e.edits,&fits);
+            if(textDigest(text)!=e.digest) r.conflicts<<e.path+": changed since the preview";
+            else if(!fits) r.conflicts<<e.path+": the edits do not fit its text";
+            else if(docs[open].editor->isReadOnly()) r.conflicts<<e.path+": the document is read-only now";
+            else staged.append({k,open,{},{}});
             continue;
         }
-        // IDE-8: a closed file changes only at its matches.
-        QFile in(f.path); if(!in.open(QIODevice::ReadOnly)) { failed<<f.path; continue; }
-        bool ok=false;
-        QString unstorable;
-        const QByteArray bytes=replaceInBytes(in.readAll(),f.path,f.matches,&ok,&unstorable);
-        if(!unstorable.isEmpty()) { in.close(); failed<<f.path+" ("+unstorable+")"; continue; }
-        in.close();
+        QFile in(e.path);
+        if(!in.open(QIODevice::ReadOnly)) { r.conflicts<<e.path+": cannot read ("+in.errorString()+")"; continue; }
+        const QByteArray bytes=in.readAll(); in.close();
+        const DocumentState state=DocumentState::fromBytes(bytes,e.path);
+        if(textDigest(state.text())!=e.digest) { r.conflicts<<e.path+": changed since the preview"; continue; }
+        bool fits=false; const QString text=applyEdits(state.text(),e.edits,&fits);
+        if(!fits) { r.conflicts<<e.path+": the edits do not fit its text"; continue; }
+        QString unstorable; const QByteArray after=state.toBytes(text,&unstorable);
+        if(!unstorable.isEmpty()) { r.conflicts<<e.path+": "+unstorable; continue; }
         QString refusal;
-        if(TestWritePolicy::writeRefused(f.path,&refusal)) { failed<<refusal; continue; }
-        QSaveFile out(f.path);
-        if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) { failed<<f.path; continue; }
-        done+=int(f.matches.size());
+        if(TestWritePolicy::writeRefused(e.path,&refusal)) { r.conflicts<<refusal; continue; }
+        if(!QFileInfo(e.path).isWritable()) { r.conflicts<<e.path+": the file is read-only"; continue; }
+        staged.append({k,-1,bytes,after});
     }
-    if(statusMessage) statusMessage(QString("Replaced %1 matches").arg(done)+(failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
+    if(!r.conflicts.isEmpty()) { r.refused=true; return r; }
+    // Commit: one undoable edit per open document; each closed file is read
+    // again just before it is replaced (F1) and written atomically.
+    for(const Staged &s:staged) {
+        const ProjectEdit &e=edits[s.edit];
+        if(s.open>=0) {
+            if(docs[s.open].editor->applyTextEdits(e.edits)) { ++r.files; r.edits+=int(e.edits.size()); r.changed<<e.path; }
+            else r.failed<<e.path+": the editor refused the edits";
+            continue;
+        }
+        QFile again(e.path);
+        if(!again.open(QIODevice::ReadOnly) || again.readAll()!=s.before) { r.failed<<e.path+": changed on disk during the edit; not written"; continue; }
+        again.close();
+        QString problem;
+        const bool written=projectWriter?AtomicWrite::replace(e.path,s.after,&problem,projectWriter):AtomicWrite::replace(e.path,s.after,&problem);
+        if(!written) { r.failed<<problem; continue; }
+        ++r.files; r.edits+=int(e.edits.size()); r.changed<<e.path;
+    }
+    return r;
+}
+
+int EditorWorkspace::replaceInProject(const QVector<FileMatches> &matches,const SearchManifest *covered)
+{
+    if(covered && !covered->complete) {
+        if(statusMessage) statusMessage("Replace all needs a search of every file; nothing changed: "+covered->skipped.join("; "));
+        return 0;
+    }
+    int total=0, open=0;
+    for(const auto &f:matches) { total+=int(f.matches.size()); if(documentFor(f.path)>=0) ++open; }
+    if(!total) return 0;
+    if(!confirm(QString("Replace %1 matches in %2 files? %3 open files change as edits you can undo; %4 closed files are written to disk now.")
+                    .arg(total).arg(matches.size()).arg(open).arg(matches.size()-open))) return 0;
+    QVector<ProjectEdit> edits;
+    for(const auto &f:matches) edits.append({f.path,f.digest,replaceEdits(f.matches)});
+    const ProjectEditReport r=commitProjectEdits(edits);
+    if(statusMessage) statusMessage(projectEditMessage(r,QString("Replaced %1 matches in %2 files").arg(r.edits).arg(r.files),
+                                                       "The preview is refreshed; review it and press Replace all again."));
     projectSearch->runSearch();
-    return done;
+    return r.edits;
 }
 
 // Task 21 (IDE-7, plan section 6 items 2 and 10): rename and renumber, with
@@ -2124,7 +2174,6 @@ bool EditorWorkspace::renameAtCaret()
     }
     const Symbol sym=ix->symbols[s];
     const bool element=sym.kind==SymbolKind::Vertex || sym.kind==SymbolKind::Edge || sym.kind==SymbolKind::Face || sym.kind==SymbolKind::Body;
-    renamer->applied=[this,path](const RenamePlan &p) { applyRenamePlan(p,path); };
     if(element) {
         int label=-1; for(const auto &r:ix->rows) if(r.symbol==s) label=r.label;
         const SymbolKind type=sym.kind;
@@ -2134,6 +2183,7 @@ bool EditorWorkspace::renameAtCaret()
             return renumberElement(text,*ix,type,label,to);
         };
         renamer->textOf=[text](const QString &) { return text; };
+        renamer->applied=[this,path,text](const RenamePlan &p) { applyRenamePlan(p,path,{{path,text}}); };
         const QString word=type==SymbolKind::Vertex?"vertex":type==SymbolKind::Edge?"edge":type==SymbolKind::Face?"face":"body";
         renamer->showPlan(QString("Renumber %1 %2 and every reference to it").arg(word).arg(label),QString::number(label),true);
         return true;
@@ -2144,10 +2194,18 @@ bool EditorWorkspace::renameAtCaret()
         const QString p=docs[k].untitled?docs[k].title:docs[k].state.path;
         texts.insert(p,docs[k].editor->text()); indexes.insert(p,*indexOrBuild(k));
     }
-    for(const auto &f:searchFiles("*.cmd")) if(!texts.contains(f.path)) {
+    // FIX-095: a rename that could miss a script is refused, not applied in part.
+    SearchManifest covered;
+    const auto scripts=searchFiles("*.cmd",&covered);
+    if(!covered.complete) {
+        if(statusMessage) statusMessage("Rename needs every project script; not all were read: "+covered.skipped.join("; "));
+        return false;
+    }
+    for(const auto &f:scripts) if(!f.open && !texts.contains(f.path)) {
         texts.insert(f.path,f.text); indexes.insert(f.path,FeIndex::build(f.text,f.path,true,0));
     }
     renamer->planFor=[texts,indexes,path,s](const QString &name) { return renameSymbol(texts,indexes,path,s,name.trimmed()); };
+    renamer->applied=[this,path,texts](const RenamePlan &p) { applyRenamePlan(p,path,texts); };
     renamer->textOf=[texts,path](const QString &file) { return texts.value(file.isEmpty()?path:file); };
     renamer->showPlan(QString("Rename %1 where it is bound").arg(sym.name),sym.name,true);
     return true;
@@ -2167,12 +2225,12 @@ bool EditorWorkspace::renumberSectionAtCaret()
     const RenamePlan plan=renumberSection(text,*indexOrBuild(i),type);
     renamer->planFor=[plan](const QString &) { return plan; };
     renamer->textOf=[text](const QString &) { return text; };
-    renamer->applied=[this,path](const RenamePlan &p) { applyRenamePlan(p,path); };
+    renamer->applied=[this,path,text](const RenamePlan &p) { applyRenamePlan(p,path,{{path,text}}); };
     renamer->showPlan(QString("Renumber the %1 section 1 to N in file order").arg(regionName(region)),QString(),false);
     return true;
 }
 
-bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path)
+bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path,const QHash<QString,QString> &baseline)
 {
     if(!plan.refusal.isEmpty() || plan.edits.isEmpty()) return false;
     QStringList order; QHash<QString,QVector<TextEdit>> byFile;
@@ -2181,27 +2239,14 @@ bool EditorWorkspace::applyRenamePlan(const RenamePlan &plan,const QString &path
         if(!byFile.contains(f)) order<<f;
         byFile[f].append(plan.edits[k]);
     }
-    QStringList failed;
-    for(const QString &f:order) {
-        int open=indexOfPath(f);
-        for(int k=0;k<docs.size();++k) if(docs[k].untitled && docs[k].title==f) open=k;
-        if(open>=0) { if(!docs[open].editor->applyTextEdits(byFile[f])) failed<<f; continue; }
-        // IDE-8: a closed file changes only at the edits.
-        QFile in(f); if(!in.open(QIODevice::ReadOnly)) { failed<<f; continue; }
-        const DocumentState state=DocumentState::fromBytes(in.readAll(),f); in.close();
-        bool ok=false; const QString text=applyEdits(state.text(),byFile[f],&ok);
-        QString unstorable; const QByteArray bytes=state.toBytes(text,&unstorable);
-        if(!unstorable.isEmpty()) { failed<<f+" ("+unstorable+")"; continue; }
-        QString refusal;
-        if(TestWritePolicy::writeRefused(f,&refusal)) { failed<<refusal; continue; }
-        QSaveFile out(f);
-        if(!ok || !out.open(QIODevice::WriteOnly) || out.write(bytes)!=bytes.size() || !out.commit()) failed<<f;
-    }
-    if(statusMessage) statusMessage(QString("%1 edits in %2 files").arg(plan.edits.size()).arg(order.size())+
-                                    (failed.isEmpty()?QString():"; not changed: "+failed.join(", ")));
-    return failed.isEmpty();
+    // F2: each file commits only while its text is the one the plan was made from.
+    QVector<ProjectEdit> edits;
+    for(const QString &f:order) edits.append({f,baseline.contains(f)?textDigest(baseline.value(f)):QByteArray(),byFile[f]});
+    const ProjectEditReport r=commitProjectEdits(edits);
+    if(statusMessage) statusMessage(projectEditMessage(r,QString("%1 edits in %2 files").arg(r.edits).arg(r.files),
+                                                       "Press F2 again for a new preview."));
+    return !r.refused && r.failed.isEmpty();
 }
-
 
 // Task 24 (plan 5.7, IDE-5): local checks, the preview engine and Problems.
 bool EditorWorkspace::largeFile(int index) const

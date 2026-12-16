@@ -40,6 +40,7 @@ class QToolButton;
 class QTreeView;
 class QListWidget;
 class QMenu;
+class QSaveFile;
 class QSettings;
 class QThread;
 class QTimer;
@@ -146,13 +147,21 @@ public:
     SearchPanel *searchPanel() const { return projectSearch; }
     void openFind(bool replace);
     void openProjectSearch(bool replace);
-    int replaceInProject(const QVector<FileMatches> &);   // asks first; the number replaced
+    // Asks first; the number replaced. F2: refuses an incomplete search (FIX-095)
+    // and any file whose text changed since the preview, before changing anything.
+    int replaceInProject(const QVector<FileMatches> &,const SearchManifest *covered=nullptr);
+    // F2 (FIX-082): Replace all, Rename and Renumber commit here. Every file is
+    // checked first; one stale, duplicate or unwritable file refuses the batch.
+    ProjectEditReport commitProjectEdits(const QVector<ProjectEdit> &);
+    // Routes replace the closed-file writer to fail one commit on purpose (F2).
+    std::function<qint64(QSaveFile &,const QByteArray &)> projectWriter;
     // Task 21: F2 renames the symbol or renumbers the element at the caret;
     // Renumber relabels the section 1..N. Both preview first (IDE-7).
     bool renameAtCaret();
     bool renumberSectionAtCaret();
     RenamePreview *renamePreview() const { return renamer; }
-    bool applyRenamePlan(const RenamePlan &,const QString &path);
+    // `baseline` holds the texts the plan was made from, by path (F2).
+    bool applyRenamePlan(const RenamePlan &,const QString &path,const QHash<QString,QString> &baseline);
     // Task 24 (plan 5.7, IDE-5): local checks run with the index; the preview
     // engine checks the bytes 1200 ms after the last edit, on save and on
     // Validate (Ctrl+Shift+V), in a throwaway engine, never the session.
@@ -375,7 +384,8 @@ private:
     FindBar *finder=nullptr;
     SearchPanel *projectSearch=nullptr;
     RenamePreview *renamer=nullptr;
-    QVector<SearchFile> searchFiles(const QString &filter);
+    QVector<SearchFile> searchFiles(const QString &filter,SearchManifest *covered=nullptr);
+    int documentFor(const QString &pathOrTitle) const;   // an untitled document by its title
     ProjectIndex projectIndex;
     QPointer<QThread> projectWorker;
     GoToSources goToSources(bool projectScope);

@@ -26,7 +26,7 @@ Settings overhaul merged 2026-12-14.
   [I4 checks](validation/architecture-i4/checks.txt); I5 (FIX-092) fixed 15 December, see
   [I5 checks](validation/architecture-i5/checks.txt); F3 (FIX-085) fixed 15 December, see
   [F3 checks](validation/architecture-f3/checks.txt); F1 slices 1-2 (FIX-081 Editor Save, Design Save and Design
-  Apply preconditions; FIX-071 logging) see [F1 checks](validation/architecture-f1/checks.txt). F1 remainder (compare/reload choices, handoff, windows) recorded there; next F2.
+  Apply preconditions; FIX-071 logging) see [F1 checks](validation/architecture-f1/checks.txt). F1 remainder (compare/reload choices, handoff, windows) recorded there; F2 (FIX-082, FIX-095) fixed 15 December, see [F2 checks](validation/architecture-f2/checks.txt); next F4.
   R1 and R2 (D-273) finished earlier, see
   [R checks](validation/architecture-r/checks.txt).
 - **Release follow-up** — After R0 and S5 isolation, run the 175-route matrix on the R candidate, then FIX-070

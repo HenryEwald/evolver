@@ -33,9 +33,12 @@ public:
     const QVector<FileMatches> &matches() const { return found; }
     // The files to search for a name filter such as "fe/*.fe" (open documents
     // with their current text); the workspace supplies them.
-    std::function<QVector<SearchFile>(const QString &filter)> files;
+    // FIX-095: the workspace also fills in which files the search covered.
+    std::function<QVector<SearchFile>(const QString &filter,SearchManifest *)> files;
+    const SearchManifest &manifest() const { return covered; }
     std::function<void(const QString &path,int line,int column)> activatedAt;
-    std::function<void(const QVector<FileMatches> &)> replaceAll;
+    // F2: Replace all commits the preview shown, never a search the user has not seen.
+    std::function<void(const QVector<FileMatches> &,const SearchManifest &)> replaceAll;
 private:
     QLineEdit *query=nullptr, *replacement=nullptr, *filter=nullptr;
     QToolButton *caseButton=nullptr, *wordButton=nullptr, *regexButton=nullptr;
@@ -43,6 +46,9 @@ private:
     QLabel *summary=nullptr;
     QTreeWidget *tree=nullptr;
     QVector<FileMatches> found;
+    SearchManifest covered;
+    QString foundKey;                          // the inputs `found` was searched with (F2)
+    QString inputsKey() const;
     bool dark=true;
     void fill();
     void setFileRow(QTreeWidgetItem *,bool expanded);

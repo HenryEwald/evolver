@@ -104,7 +104,15 @@ SearchPanel::SearchPanel(QWidget *parent) : QWidget(parent)
     connect(replacement,&QLineEdit::textChanged,this,[this] { if(!query->text().isEmpty()) runSearch(); });
     for(auto *b:{caseButton,wordButton,regexButton,declarations,elements,readScope,comments})
         connect(b,&QToolButton::toggled,this,[this] { runSearch(); });
-    connect(every,&QToolButton::clicked,this,[this] { runSearch(); if(!found.isEmpty() && replaceAll) replaceAll(found); });
+    connect(every,&QToolButton::clicked,this,[this] {
+        // F2: a preview of other inputs is refreshed first; Replace all then commits what it shows.
+        if(foundKey!=inputsKey()) {
+            runSearch();
+            if(!found.isEmpty()) summary->setText(summary->text()+" · preview updated; press Replace all to apply it");
+            return;
+        }
+        if(!found.isEmpty() && replaceAll) replaceAll(found,covered);
+    });
     connect(tree,&QTreeWidget::itemClicked,this,[this](QTreeWidgetItem *item,int) {
         if(!item->parent()) setFileRow(item,!item->isExpanded());       // the ▾/▸ row folds its matches
     });
@@ -147,12 +155,21 @@ void SearchPanel::focusQuery(bool replace)
     (replace?replacement:query)->selectAll();
 }
 
+QString SearchPanel::inputsKey() const
+{
+    const SearchOptions o=options();
+    return QStringList{query->text(),replacement->text(),filter->text(),
+                       QString("%1%2%3%4%5%6%7").arg(o.regex).arg(o.caseSensitive).arg(o.wholeWord).arg(o.declarations)
+                           .arg(o.elements).arg(o.read).arg(o.comments)}.join(QChar(0x1f));
+}
+
 void SearchPanel::runSearch()
 {
-    found.clear();
+    found.clear(); covered=SearchManifest();
+    foundKey=inputsKey();
     QString error;
     const QString with=replacement->text();
-    if(!query->text().isEmpty() && files) found=search(files(filter->text()),query->text(),options(),&with,&error);
+    if(!query->text().isEmpty() && files) found=search(files(filter->text(),&covered),query->text(),options(),&with,&error);
     if(!error.isEmpty()) { tree->clear(); summary->setText("Bad pattern: "+error); summary->setToolTip(summary->text()); return; }
     fill();
 }
@@ -199,8 +216,12 @@ void SearchPanel::fill()
         setFileRow(file,true);
         total+=int(f.matches.size());
     }
-    summary->setText(query->text().isEmpty()?QString():QString("%1 in %2 files").arg(total).arg(found.size()));
-    summary->setToolTip(summary->text());
+    QString text=query->text().isEmpty()?QString():QString("%1 in %2 files").arg(total).arg(found.size());
+    // FIX-095: a search that did not cover every file says so; Replace all refuses it.
+    if(!query->text().isEmpty() && !covered.complete)
+        text+=" · partial search: "+(covered.skipped.size()==1?covered.skipped.first():QString("%1 files or limits not searched").arg(covered.skipped.size()));
+    summary->setText(text);
+    summary->setToolTip(covered.complete?text:text+"\n"+covered.skipped.join("\n"));
 }
 
 }

@@ -3,6 +3,7 @@
 #include "mcp/discovery.h"
 #include "mcp/toolregistry.h"
 #include "shell.h"
+#include "ide/documentstate.h"
 #include "ide/editorworkspace.h"
 #include "modelhistory.h"
 #include "ide/feeditor.h"
@@ -132,13 +133,20 @@ int verifyTestMode(Shell &shell, const QString &directory, const QVariantMap &na
         }
         if(ws && opened && !before.isEmpty()) {
             const QString replacement="X";
-            const auto matches=Ide::searchText(QString::fromUtf8(before),false,QString::fromUtf8(before.left(1)),{},&replacement);
+            const QString beforeText=Ide::DocumentState::fromBytes(before,outside).text();
+            const auto matches=Ide::searchText(beforeText,false,beforeText.left(1),{},&replacement);
             const auto ask=ws->askYesNo;
             ws->askYesNo=[](const QString &){ return true; };
-            const int changed=ws->replaceInProject({{outside,matches}});
+            QString refusalShown;
+            const auto status=ws->statusMessage;
+            ws->statusMessage=[&](const QString &m) { refusalShown=m; if(status) status(m); };
+            const int changed=ws->replaceInProject({{outside,matches,Ide::textDigest(beforeText)}});
+            ws->statusMessage=status;
+            log << "outside replace message: " << refusalShown << '\n';
             ws->askYesNo=ask;
             reread.close();
-            check(!matches.isEmpty() && !changed && reread.open(QIODevice::ReadOnly) && reread.readAll()==before,
+            check(!matches.isEmpty() && !changed && refusalShown.contains("Test mode writes only inside the test profile") &&
+                  reread.open(QIODevice::ReadOnly) && reread.readAll()==before,
                   "project replacement cannot commit a closed external file");
         }
         const QDir external(QFileInfo(outside).absolutePath());
