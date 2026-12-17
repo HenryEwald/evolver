@@ -90,3 +90,23 @@ Results
 Still open: step 1 immutable report request (study options, units, wall/body mapping,
 generated source hash, output path) and tools_export's own body/moment tables, which still
 refuse a truncated state as a whole (raw engine units, no physical conversion).
+
+N1 step 1 (2026-12-16, relay session 39): immutable report request
+- Shell::FluidResultsRequest (gui/shell.h) captured in submitFluidResults: output path,
+  operation, engine session, generation and revision at submit, design hash, generated
+  design hash, design id/name, units and a copy of the generated study.
+- finishFluidResults reads the reply only when fluidResultsRequestMismatch() is empty
+  (same path, session, generation, design hash, generated hash, applied design and
+  generation); otherwise "Report failed or model changed: <reason>". Conversion, coverage,
+  virtual-work scaling and the ReportSource use the request's study, units and identity.
+  The request is dropped with the pending path on every exit (dispatch failure, finish).
+- verify_fluidresults: report sent, design edited before the reply, reply refused with
+  "design edited", report current again after the edit is undone.
+Results (build-arch, not committed)
+- n1-s1 (-Retry 0, parallel 3, PARTIAL): model-history 77/77, fluid-sweep 50/50,
+  agent-attach 81/81, critical-fill 42/42, channel-authoring 130/130 PASS; fluid-results
+  215/218 (the new check left no current report for three later checks; route fixed).
+- n1-s1b: fluid-results 220/220 PASS (route-only change since n1-s1; production code same).
+- evolver-gui-unit not rebuilt: no unit target compiles shell.h or resultspanel.cpp.
+Residual: tools_export raw body/moment tables still refuse a truncated state whole (raw
+engine units, no physical conversion); accepted. FIX-083 fixed.

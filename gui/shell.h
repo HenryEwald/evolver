@@ -388,6 +388,18 @@ public:
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
     QJsonObject fluidResultsSignature;   // resultsSignature (resultspanel.cpp) when the report was read
     QString fluidResultsSession;
+    // N1 step 1 (FIX-083): what a pending Results request was sent against.
+    // finishFluidResults reads the reply only while engine and design still
+    // match it, and converts with the study and units captured here.
+    struct FluidResultsRequest {
+        QString path, operation, session, designHash, generatedHash, designId, designName;
+        quint64 generation = 0, revision = 0;
+        Fluid::Units units;
+        Fluid::GeneratedStudy study;
+    };
+    std::optional<FluidResultsRequest> fluidResultsRequest;
+    // Empty when the pending request still describes the engine and design.
+    QString fluidResultsRequestMismatch() const;
     bool applyValidatedSource(const QString &path,const QByteArray &source,QString *why=nullptr);
     // D-238 Task 30: whole-program Runs without the Program dock (Design Solve).
     std::unique_ptr<ProgramRunner> programRunner;

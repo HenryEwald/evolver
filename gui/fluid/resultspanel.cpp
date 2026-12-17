@@ -287,10 +287,11 @@ bool Shell::submitFluidResults(const QString &command,const QString &operation) 
     if(!engine||!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration||!engine->ready||engine->busy()||!engine->inputContext().isEmpty()||!fluidResultsPending.isEmpty()||!fluidResultsDirectory.isValid())return false;
     fluidResultsPending=fluidResultsDirectory.filePath(QUuid::createUuid().toString(QUuid::WithoutBraces)+".txt");fluidResultsOperation=operation;fluidResultsBase=fluidResults;
     fluidResultsGeneration=engine->stateGeneration;fluidResultsSession=engine->session;
+    fluidResultsRequest=FluidResultsRequest{fluidResultsPending,operation,engine->session,design.sha256Hex(),generatedDesignHash,design.id,design.name,engine->stateGeneration,engine->stateRevision,design.units,*generatedStudy};
     // A multi-line command (the gap-aware stability probe converts quantities
     // first) keeps its leading lines outside the redirected block.
     const auto lines=command.split('\n');const QString lead=lines.size()>1?QStringList(lines.mid(0,lines.size()-1)).join('\n')+"\n":QString();
-    if(!dispatch(lead+"{ "+lines.last()+"; } >>> "+Actions::quoteString(fluidResultsPending),"Fluid Results")){QFile::remove(fluidResultsPending);fluidResultsPending.clear();fluidResultsBase.reset();return false;}
+    if(!dispatch(lead+"{ "+lines.last()+"; } >>> "+Actions::quoteString(fluidResultsPending),"Fluid Results")){QFile::remove(fluidResultsPending);fluidResultsPending.clear();fluidResultsBase.reset();fluidResultsRequest.reset();return false;}
     historyRecords[lastAppliedRow].dependency=CommandHistory::Dependency::Results;
     historyRecords[lastAppliedRow].dependencyPath=fluidResultsPending;
     fluidResultsStatus="Explicit "+operation+" requested";return true;
@@ -312,46 +313,59 @@ bool Shell::exportFluidResults(const QString &path) {
     if(TestWritePolicy::writeRefused(path,&refusal)) { statusBar()->showMessage(refusal); return false; }
     QSaveFile file(path);return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size()&&file.commit();
 }
+QString Shell::fluidResultsRequestMismatch() const {
+    if(!fluidResultsRequest||fluidResultsRequest->path!=fluidResultsPending)return "no request record";
+    const auto &r=*fluidResultsRequest;
+    if(!engine||engine->session!=r.session)return "engine session changed";
+    if(engine->stateGeneration!=r.generation)return "model reloaded";
+    if(design.sha256Hex()!=r.designHash)return "design edited";
+    if(!generatedStudy||generatedDesignHash!=r.generatedHash||generatedDesignHash!=r.designHash)return "study regenerated";
+    if(loadedDesignHash!=r.designHash||loadedDesignGeneration!=r.generation)return "applied design changed";
+    return {};
+}
 void Shell::finishFluidResults(const QString &outcome) {
     if(fluidResultsPending.isEmpty())return;
     QFile file(fluidResultsPending);fluidResults.reset();fluidResultsSource.reset();
-    if(outcome=="ok"&&engine&&engine->session==fluidResultsSession&&engine->stateGeneration==fluidResultsGeneration&&generatedStudy&&loadedDesignHash==design.sha256Hex()&&file.open(QIODevice::ReadOnly)) {
+    const QString mismatch=fluidResultsRequestMismatch();
+    if(outcome=="ok"&&mismatch.isEmpty()&&file.open(QIODevice::ReadOnly)) {
+        // N1 step 1: convert with the study and units the request was sent against.
+        const auto &request=*fluidResultsRequest;const auto &study=request.study;
         const auto text=QString::fromUtf8(file.readAll());
         if(fluidResultsOperation=="stability") {
             const auto stability=Fluid::parseStability(text);
-            if(stability.valid&&(stability.values.size()==5||stability.values.size()==6)){fluidResults=fluidResultsBase.value_or(Fluid::toPhysical(*generatedStudy,engine->stateValues,{}));
+            if(stability.valid&&(stability.values.size()==5||stability.values.size()==6)){fluidResults=fluidResultsBase.value_or(Fluid::toPhysical(study,engine->stateValues,{}));
                 fluidResults->stability=Fluid::stabilitySummary(stability);
                 QStringList values;for(auto v:stability.values)values<<QString::number(v,'g',17);fluidResults->stability+="; Ritz: "+values.join(", ");fluidResultsStatus=fluidResults->stability;
-                fluidResultsSource=Fluid::ReportSource{design.id, design.name, design.sha256Hex(), design.units, QDateTime::currentDateTime(), engine->session, engine->stateGeneration, engine->stateRevision};
+                fluidResultsSource=Fluid::ReportSource{request.designId, request.designName, request.designHash, request.units, QDateTime::currentDateTime(), request.session, request.generation, engine->stateRevision};
                 fluidHistoricalReport.reset();
             }else fluidResultsStatus="Stability failed: incomplete inertia or Ritz output";
         }else if(fluidResultsOperation=="interface") {
             // Task 39: the starting-shape body's advisory class (CC-8), beside the report it follows.
             Fluid::InterfaceInput input;QString why;fluidResults=fluidResultsBase;fluidResultsSource=fluidResultsBaseSource;
-            const auto *shape=design.feature(generatedStudy->bodyFeatures.value(fluidResultsInterfaceBody));
+            const auto *shape=design.feature(study.bodyFeatures.value(fluidResultsInterfaceBody));
             const auto host=shape?Fluid::fluidShapeHost(design,*shape,&why):std::nullopt;
             if(fluidResults&&host&&Mcp::parseInterfaceFile(text.toUtf8(),input,&why)) {
-                input.profile=std::make_shared<Fluid::PrismProfile>(Fluid::scaledPrism(*host,1/generatedStudy->scales.L0));
+                input.profile=std::make_shared<Fluid::PrismProfile>(Fluid::scaledPrism(*host,1/study.scales.L0));
                 fluidResults->interfaceShape=Fluid::classifyInterface(input).cls;fluidResultsStatus="Explicit report";
             } else if(fluidResults) fluidResults->interfaceShape="unavailable: "+why;
         }else {
             const auto report=Fluid::parseReport(text);
-            const auto coverage=Fluid::reportCoverage(report,*generatedStudy);
+            const auto coverage=Fluid::reportCoverage(report,study);
             if(report.errors.isEmpty()&&coverage.isEmpty()) {
-                fluidResults=Fluid::toPhysical(*generatedStudy,engine->stateValues,report);fluidResultsStatus="Explicit report";
-                fluidResultsSource=Fluid::ReportSource{design.id, design.name, design.sha256Hex(), design.units, QDateTime::currentDateTime(), engine->session, engine->stateGeneration, engine->stateRevision};
+                fluidResults=Fluid::toPhysical(study,engine->stateValues,report);fluidResultsStatus="Explicit report";
+                fluidResultsSource=Fluid::ReportSource{request.designId, request.designName, request.designHash, request.units, QDateTime::currentDateTime(), request.session, request.generation, engine->stateRevision};
                 fluidHistoricalReport.reset();
                 if(fluidResultsOperation=="virtual_work") {
                     const auto m=QRegularExpression("fluid_virtual_work ([A-Za-z_][A-Za-z_0-9]*) ([-+0-9.eE]+)").match(text);bool ok=false;const auto force=m.captured(2).toDouble(&ok);
-                    if(m.hasMatch()&&ok&&std::isfinite(force))fluidResults->virtualForces[m.captured(1)]=force*generatedStudy->scales.sigma0*generatedStudy->scales.L0;
+                    if(m.hasMatch()&&ok&&std::isfinite(force))fluidResults->virtualForces[m.captured(1)]=force*study.scales.sigma0*study.scales.L0;
                     else {fluidResults.reset();fluidResultsSource.reset();fluidResultsStatus="Virtual work failed: missing force";}
                 }
             }else fluidResultsStatus="Report failed: "+(report.errors.isEmpty()?coverage:report.errors.join("; "));
         }
         fluidResultsRevision=engine->stateRevision;fluidResultsSignature=resultsSignature(*engine);
-    }else fluidResultsStatus="Report failed or model changed";
+    }else fluidResultsStatus=mismatch.isEmpty()?QString("Report failed or model changed"):"Report failed or model changed: "+mismatch;
     const bool chain=fluidResultsOperation=="report"&&fluidResults&&outcome=="ok";
-    fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();refreshDesignPanels();
+    fluidResultsBase.reset();fluidResultsRequest.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();refreshDesignPanels();
     // Task 39: after a report on a starting-shape study, read the interface once to classify it.
     if(chain&&generatedStudy)for(auto it=generatedStudy->bodyFeatures.cbegin();it!=generatedStudy->bodyFeatures.cend();++it) {
         const auto *f=design.feature(it.value());

@@ -136,6 +136,12 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     const auto sessileResult=report("sessile");
     const auto angle=sessileResult.walls.value(0).angleMean;log<<"contact angle mean "<<QString::number(angle,'g',17)<<" target 60 tolerance 2 degrees\n";check(std::isfinite(angle)&&std::fabs(angle-60)<=2,"sessile contact angle within 2 degrees");
     relative(sessileResult.walls.value(0).wettedArea,M_PI*cap.footprint*cap.footprint,0.01,"sessile wetted area within 1 percent");
+    // N1 step 1 (FIX-083): a design edited while its report is pending
+    // refuses the reply instead of converting it with the edited study.
+    {const auto kept=shell.design.name;click("fluidResultsUpdate");const bool sent=!shell.fluidResultsPending.isEmpty();shell.design.name+=" edited";
+     check(sent&&settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();}),"N1 edited-design report boundary");
+     check(!shell.fluidResults&&shell.fluidResultsStatus.contains("design edited"),"N1 report refused after a design edit: "+shell.fluidResultsStatus);
+     shell.design.name=kept;click("fluidResultsUpdate");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value(),"N1 report current again once the edit is undone");}
     // Independent typed engine and a fresh CLI use the emitted source and the
     // identical visible solve command. Redirected files close at the boundary.
     const auto generated=out.filePath("sessile.generated.fe");
