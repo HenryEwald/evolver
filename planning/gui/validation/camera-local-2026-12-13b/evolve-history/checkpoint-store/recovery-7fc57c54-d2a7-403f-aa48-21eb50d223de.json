@@ -1,0 +1,16 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "engine_id": "db3ebe0d-60d5-4386-9b1a-e08511f4b563",
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "recovery_version": 1,
+    "session": "7fc57c54-d2a7-403f-aa48-21eb50d223de",
+    "state_generation": "1",
+    "updated_utc": "2026-12-13T18:59:04Z"
+}

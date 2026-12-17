@@ -1,0 +1,4 @@
+options: -p1 -q -x -e -f C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13/startup/scripts/evolve.cmd
+autodisplay on
+show_all_quantities on
+Q

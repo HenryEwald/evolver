@@ -1,0 +1,4 @@
+
+ERROR 2073: Command aborted due to user interrupt.
+(source file stdin, line 10)
+

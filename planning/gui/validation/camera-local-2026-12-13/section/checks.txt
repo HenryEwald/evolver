@@ -1,0 +1,68 @@
+PASS cube snapshot arrives at READY_MAIN
+PASS real exposed off-desktop GPU window
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 610.88
+PASS View and HUD production controls exist
+PASS checkable Section action remains reachable in View after menu construction
+PASS clear engine default plane 1 for unused-plane fixture
+PASS fixed FRONT camera
+PASS fitted camera committed
+PASS outside probe projects into viewport
+PASS enable chooses plane 1
+PASS enabling sends no model command
+PASS 60px drag sets real clipping uniform
+PASS drag preview leaves History unchanged
+PASS Studio preview also discards outside probe with real uniform
+PASS lighting changes preserve owned engine plane
+PASS probe outside kept side
+PASS downward Z handle drag decreases offset in model units
+PASS 60px offset agrees with independent projected model-unit calculation
+PASS release replaced by engine snapshot and clears local clipping
+FAIL release dispatches exactly one expected command in History
+PASS independent engine types same section commands
+PASS independent show snapshot published
+PASS section snapshot SHA-256 equals independent engine
+active hash a98fb2373866c4e73c3161e6d7290592da0b4d621b8110c2b401022ba6ac4fd0 independent hash a98fb2373866c4e73c3161e6d7290592da0b4d621b8110c2b401022ba6ac4fd0
+PASS engine removes outside probe half-space
+PASS outside probe shows background in preview and engine frame
+FAIL Off dispatches clip_view off once
+PASS Off restores full cube snapshot
+PASS typed edit makes plane 1 foreign
+PASS Off keeps coefficients; re-enable chooses next unused plane
+FAIL popup Flip commits exact plane without touching plane 1
+FAIL popup choice 0 dispatches exact plane once
+PASS other occupied plane left unchanged
+FAIL popup choice 1 dispatches exact plane once
+PASS other occupied plane left unchanged
+FAIL popup choice 2 dispatches exact plane once
+PASS other occupied plane left unchanged
+FAIL popup choice 3 dispatches exact plane once
+PASS other occupied plane left unchanged
+PASS typed engine coefficient synchronizes gizmo without local clipping
+PASS second section turned off
+PASS engine seeded default plane 1 restored
+PASS section panel pops up when the section is enabled
+PASS seeded plane 1 is not reused as the section plane
+FAIL panel Y preset commits one command
+PASS first section commit zeroes the seeded plane 1
+PASS plane now cuts perpendicular to Y
+FAIL exact position entry commits that offset
+FAIL azimuth 0 tilts the plane normal to X
+PASS rotate +Z steps the normal by 15 degrees
+PASS rotate +Z re-cuts the engine geometry on the new plane
+during drag down=1 value=150 clipping=1 n0=0.965926
+FAIL azimuth slider drag to 60 degrees commits that normal
+slider normal 0.965926 0.258819 0 history dump "C:/Users/Henry/AppData/Local/Temp/evolver-history/0b0f1109-074b-4d7e-b762-e5fbfaa92e5e/state-18-18.dmp"
+PASS azimuth slider re-cuts the engine geometry on the new plane
+PASS panel section turned off
+PASS panel hides when the section is off
+PASS start go 2000
+PASS busy enabling refused with reason and nothing sent
+PASS busy run cancelled at boundary
+PASS section enabled for refused-release check
+PASS engine becomes busy during section drag
+PASS busy release retains fragment preview and queues no section command
+PASS refused-release run cancelled
+PASS Off discards refused preview through engine command
+PASS ten occupied planes published
+PASS all ten occupied refused with exact reason
+ROUTE-EXIT 1

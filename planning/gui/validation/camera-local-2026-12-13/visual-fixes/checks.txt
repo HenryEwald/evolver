@@ -1,0 +1,706 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+PASS real hardware OpenGL
+INFO renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 610.88
+PASS workspace switch exists
+INFO requested size = 1000x768 actual size = 1000x768
+INFO actual DPR = 1.5
+INFO capture VF0-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF0-1000x768
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+INFO capture VF0-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF0-1280x800
+INFO requested size = 1600x960 actual size = 1600x960
+INFO actual DPR = 1.5
+INFO capture VF0-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF0-1600x960
+BLOCK VF-9
+PASS VF-9 open sessile-drop template: 
+PASS VF-9 save drop: 
+PASS VF-9 Apply drop
+PASS VF-9 Solve drop
+PASS VF-9 explicit drop report
+PASS VF-9 drop height displayed
+PASS VF-9 switch to vane template: 
+PASS VF-9 current report cleared on switch
+PASS VF-9 historical source names drop design
+PASS VF-9 visible historical banner names drop
+PASS VF-9 historical height keeps report units
+PASS VF-9 Study status reset on switch
+PASS VF-9 historical Update report disabled
+PASS VF-9 export historical report
+PASS VF-9 historical CSV names drop source
+INFO capture VF9-historical actual size = 1600x960 DPR = 1.5
+PASS capture VF9-historical
+PASS VF-9 Dismiss exists
+PASS VF-9 Dismiss removes historical rows
+PASS VF-9 empty design has no historical banner after Dismiss
+BLOCK VF-10
+PASS VF-10 open sessile template: 
+PASS VF-10 save drop: 
+INFO VF-10 before bounds 1 -0.0060000000521540642 0.0060000000521540642 -0.0060000000521540642 0.0060000000521540642 -0.0010000000474974513 0.00091415632050484419
+INFO VF-10 before camera 48.317993451359307 48.317993451359307 48.317993451359307 0.0020738983193345334 -59.177214675484713 59.177214675484713 0 0.3816513761467889 -34.165980822783368 -34.165980822783368 68.331961645566693 0.21761183421275448 0 0 0 1
+INFO VF-10 before datafileSceneKey-base64 
+PASS VF-10 before Apply projected bounds inside available viewport
+PASS VF-10 before Apply projected bounds cover at least 10 percent width
+INFO capture VF10-before-apply actual size = 1600x960 DPR = 1.5
+PASS capture VF10-before-apply
+PASS VF-10 Apply drop
+INFO VF-10 after bounds 1 -0.0060000000521540642 0.0060000000521540642 -0.0060000000521540642 0.0060000000521540642 -0.0010000000474974513 0.00091415632050484419
+INFO VF-10 after camera 48.317993451359307 48.317993451359307 48.317993451359307 0.0020738983193345334 -59.177214675484713 59.177214675484713 0 0.3816513761467889 -34.165980822783368 -34.165980822783368 68.331961645566693 0.21761183421275448 0 0 0 1
+INFO VF-10 after datafileSceneKey-base64 
+PASS VF-10 after Apply projected bounds inside available viewport
+PASS VF-10 after Apply projected bounds cover at least 10 percent width
+PASS VF-10 local camera unchanged after Apply (source fix, no fallback)
+PASS VF-10 Apply sends no view_matrix command
+INFO capture VF10-after-apply actual size = 1600x960 DPR = 1.5
+PASS capture VF10-after-apply
+PASS VF-10 inset Fit succeeds in Local mode
+PASS VF-10 inset Fit projected bounds inside available viewport
+PASS VF-10 inset Fit projected bounds cover at least 10 percent width
+PASS VF-10 inset Fit sends no engine command
+PASS VF-10 Explore shows engine snapshot and camera
+PASS VF-10 inset Fit refuses Engine mode without changing camera
+BLOCK VF-11
+PASS VF-11 load cube baseline
+BLOCK VF-25 lifecycle sequence
+PASS VF-11 stage Empty
+PASS VF-11 Empty names applied file
+PASS VF-11 Empty chip refresh sends no command
+PASS VF-25 primary action Empty
+PASS VF-25 Study card stage Empty
+PASS VF-25 Stop enabled only while running Empty
+PASS VF-25 stage refresh sends no command or Undo Empty
+INFO capture VF25-study-Empty actual size = 1600x960 DPR = 1.5
+PASS capture VF25-study-Empty
+PASS VF-11 open unsaved drop: 
+PASS VF-11 stage Not saved
+PASS VF-11 Not saved names applied file
+PASS VF-11 Not saved chip refresh sends no command
+PASS VF-25 primary action Not saved
+PASS VF-25 Study card stage Not saved
+PASS VF-25 Stop enabled only while running Not saved
+PASS VF-25 stage refresh sends no command or Undo Not saved
+INFO capture VF25-study-Not-saved actual size = 1600x960 DPR = 1.5
+PASS capture VF25-study-Not-saved
+PASS VF-11 save unapplied drop: 
+PASS VF-11 stage Not applied
+PASS VF-11 Not applied names applied file
+PASS VF-11 Not applied chip refresh sends no command
+PASS VF-25 primary action Not applied
+PASS VF-25 Study card stage Not applied
+PASS VF-25 Stop enabled only while running Not applied
+PASS VF-25 stage refresh sends no command or Undo Not applied
+INFO capture VF25-study-Not-applied actual size = 1600x960 DPR = 1.5
+PASS capture VF25-study-Not-applied
+PASS VF-11 foreign model tooltips name their ownership
+PASS VF-25 primary Apply starts explicit validation
+PASS VF-11 Apply saved drop
+PASS VF-11 stage Applied
+PASS VF-11 Applied names applied file
+PASS VF-11 Applied chip refresh sends no command
+PASS VF-25 primary action Applied
+PASS VF-25 Study card stage Applied
+PASS VF-25 Stop enabled only while running Applied
+PASS VF-25 stage refresh sends no command or Undo Applied
+INFO capture VF25-study-Applied actual size = 1600x960 DPR = 1.5
+PASS capture VF25-study-Applied
+PASS VF-11 stage Changed since Apply
+PASS VF-11 Changed since Apply names applied file
+PASS VF-11 Changed since Apply chip refresh sends no command
+PASS VF-25 primary action Changed since Apply
+PASS VF-25 Study card stage Changed since Apply
+PASS VF-25 Stop enabled only while running Changed since Apply
+PASS VF-25 stage refresh sends no command or Undo Changed since Apply
+INFO capture VF25-study-Changed-since-Apply actual size = 1600x960 DPR = 1.5
+PASS capture VF25-study-Changed-since-Apply
+PASS VF-11 Apply edited drop
+PASS VF-11 request current report
+PASS VF-11 stage Reported
+PASS VF-11 Reported names applied file
+PASS VF-11 Reported chip refresh sends no command
+PASS VF-25 primary action Reported
+PASS VF-25 Study card stage Reported
+PASS VF-25 Stop enabled only while running Reported
+PASS VF-25 stage refresh sends no command or Undo Reported
+INFO capture VF25-study-Reported actual size = 1600x960 DPR = 1.5
+PASS capture VF25-study-Reported
+PASS VF-11 compact Design energy retains exact tooltip
+PASS VF-11 current model energy tooltip has no foreign prefix
+INFO requested size = 1000x768 actual size = 1000x768
+INFO actual DPR = 1.5
+INFO capture VF11-footer-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF11-footer-1000x768
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+INFO capture VF11-footer-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF11-footer-1280x800
+INFO requested size = 1600x960 actual size = 1600x960
+INFO actual DPR = 1.5
+INFO capture VF11-footer-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF11-footer-1600x960
+PASS VF-11 Explore hides Design chips; energy at display precision, exact in the tooltip
+BLOCK VF-12
+PASS VF-12 open vane template: 
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-12 feature exists: Gas
+PASS VF-12 Gas 1280x800 has no form-level horizontal scroll
+PASS VF-12 Gas 1280x800 short form captions stay on one line
+PASS VF-12 Gas 1280x800 editors meet minimum widths
+PASS VF-12 Gas 1280x800 editors fit viewport x range
+PASS VF-12 Gas 1280x800 Origin X label retains key tooltip
+INFO capture VF12-gas-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF12-gas-1280x800
+PASS VF-12 feature exists: Tank
+PASS VF-12 Tank 1280x800 has no form-level horizontal scroll
+PASS VF-12 Tank 1280x800 short form captions stay on one line
+PASS VF-12 Tank 1280x800 editors meet minimum widths
+PASS VF-12 Tank 1280x800 editors fit viewport x range
+PASS VF-12 Tank 1280x800 Origin X label retains key tooltip
+PASS VF-12 feature exists: Vanes
+PASS VF-12 Vanes 1280x800 has no form-level horizontal scroll
+PASS VF-12 Vanes 1280x800 short form captions stay on one line
+PASS VF-12 Vanes 1280x800 editors meet minimum widths
+PASS VF-12 Vanes 1280x800 editors fit viewport x range
+PASS VF-12 Vanes 1280x800 Origin X label retains key tooltip
+INFO requested size = 1000x768 actual size = 1000x768
+INFO actual DPR = 1.5
+PASS VF-12 feature exists: Gas
+PASS VF-12 Gas 1000x768 has no form-level horizontal scroll
+PASS VF-12 Gas 1000x768 short form captions stay on one line
+PASS VF-12 Gas 1000x768 editors meet minimum widths
+PASS VF-12 Gas 1000x768 editors fit viewport x range
+PASS VF-12 Gas 1000x768 Origin X label retains key tooltip
+INFO capture VF12-gas-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF12-gas-1000x768
+PASS VF-12 feature exists: Tank
+PASS VF-12 Tank 1000x768 has no form-level horizontal scroll
+PASS VF-12 Tank 1000x768 short form captions stay on one line
+PASS VF-12 Tank 1000x768 editors meet minimum widths
+PASS VF-12 Tank 1000x768 editors fit viewport x range
+PASS VF-12 Tank 1000x768 Origin X label retains key tooltip
+PASS VF-12 feature exists: Vanes
+PASS VF-12 Vanes 1000x768 has no form-level horizontal scroll
+PASS VF-12 Vanes 1000x768 short form captions stay on one line
+PASS VF-12 Vanes 1000x768 editors meet minimum widths
+PASS VF-12 Vanes 1000x768 editors fit viewport x range
+PASS VF-12 Vanes 1000x768 Origin X label retains key tooltip
+PASS VF-12 presentation sends no command or Design Undo
+BLOCK VF-13
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-13 Vanes has no form-level horizontal scroll
+PASS VF-13 window shows both height bounds
+PASS VF-13 constraint expression is complete and wraps
+PASS VF-13 Copy details matches every displayed expression
+PASS VF-13 Copy details sends no command or Undo
+INFO capture VF13-vanes actual size = 1280x800 DPR = 1.5
+PASS capture VF13-vanes
+BLOCK VF-14
+PASS VF-14 open drop template: 
+PASS VF-14 save drop: 
+PASS VF-14 Apply drop
+PASS VF-14 solve drop for nonzero pressure
+PASS VF-14 update explicit drop report
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-14 Drop pressure row exists
+PASS VF-14 units fully visible in stacked value or Unit column
+PASS VF-14 compact pressure retains exact tooltip
+PASS VF-14 table has no horizontal scroll
+PASS VF-14 Copy value uses exact text
+PASS VF-14 Results has no form-level horizontal scroll
+PASS VF-14 status names report source
+INFO capture VF14-results-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF14-results-1280x800
+PASS VF-14 wide Unit column fully visible
+PASS VF-14 open unapplied drop: 
+PASS VF-14 unapplied template explains Apply
+PASS VF-14 empty wall combo hidden
+BLOCK VF-15
+PASS VF-15 open sessile template: 
+PASS VF-15 Drop selected
+INFO requested size = 1000x768 actual size = 1000x768
+INFO actual DPR = 1.5
+PASS VF-15 Fluid setup 1000x768 has no form-level horizontal scroll
+PASS VF-15 Fluid setup 1000x768 designAddCustomFluid inside viewport x range
+PASS VF-15 Fluid setup 1000x768 designRemoveFluid inside viewport x range
+INFO capture VF15-fluid-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF15-fluid-1000x768
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-15 Fluid setup 1280x800 has no form-level horizontal scroll
+PASS VF-15 Fluid setup 1280x800 designAddCustomFluid inside viewport x range
+PASS VF-15 Fluid setup 1280x800 designRemoveFluid inside viewport x range
+PASS VF-15 unit hint wraps to at least two lines
+INFO capture VF15-fluid-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF15-fluid-1280x800
+INFO requested size = 1600x960 actual size = 1600x960
+INFO actual DPR = 1.5
+PASS VF-15 Fluid setup 1600x960 has no form-level horizontal scroll
+PASS VF-15 Fluid setup 1600x960 designAddCustomFluid inside viewport x range
+PASS VF-15 Fluid setup 1600x960 designRemoveFluid inside viewport x range
+INFO capture VF15-fluid-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF15-fluid-1600x960
+PASS VF-15 presentation sends no command or Undo
+BLOCK VF-16
+PASS VF-16 open vane template: 
+PASS VF-16 template has a sketch
+INFO requested size = 1000x768 actual size = 1000x768
+INFO actual DPR = 1.5
+PASS VF-16 section 1000x768 overlays do not collide with each other or History
+PASS VF-16 section 1000x768 History visible
+PASS VF-16 section 1000x768 hud_viewport.home visible and uncovered
+PASS VF-16 section 1000x768 hud_fitViewAction visible and uncovered
+PASS VF-16 section 1000x768 designSectionDone visible and uncovered
+PASS VF-16 section 1000x768 Design Fit succeeds
+PASS VF-16 section 1000x768 projected bounds inside Design Fit insets
+INFO capture VF16-section-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF16-section-1000x768
+PASS VF-16 sketch camera settled
+PASS VF-16 palette hint status shown
+PASS VF-16 sketch 1000x768 overlays do not collide with each other or History
+PASS VF-16 sketch 1000x768 History visible
+PASS VF-16 sketch 1000x768 hud_viewport.home visible and uncovered
+PASS VF-16 sketch 1000x768 hud_fitViewAction visible and uncovered
+PASS VF-16 sketch 1000x768 designSectionDone visible and uncovered
+PASS VF-16 sketch 1000x768 Design Fit succeeds
+PASS VF-16 sketch 1000x768 projected bounds inside Design Fit insets
+INFO capture VF16-sketch-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF16-sketch-1000x768
+PASS VF-16 browser 1000x768 overlays do not collide with each other or History
+PASS VF-16 browser 1000x768 History visible
+PASS VF-16 browser 1000x768 hud_viewport.home visible and uncovered
+PASS VF-16 browser 1000x768 hud_fitViewAction visible and uncovered
+PASS VF-16 browser 1000x768 designSectionDone visible and uncovered
+PASS VF-16 browser 1000x768 Design Fit succeeds
+PASS VF-16 browser 1000x768 projected bounds inside Design Fit insets
+INFO capture VF16-browser-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF16-browser-1000x768
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-16 section 1280x800 overlays do not collide with each other or History
+PASS VF-16 section 1280x800 History visible
+PASS VF-16 section 1280x800 hud_viewport.home visible and uncovered
+PASS VF-16 section 1280x800 hud_fitViewAction visible and uncovered
+PASS VF-16 section 1280x800 designSectionDone visible and uncovered
+PASS VF-16 section 1280x800 Design Fit succeeds
+PASS VF-16 section 1280x800 projected bounds inside Design Fit insets
+INFO capture VF16-section-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF16-section-1280x800
+PASS VF-16 sketch camera settled
+PASS VF-16 palette hint status shown
+PASS VF-16 sketch 1280x800 overlays do not collide with each other or History
+PASS VF-16 sketch 1280x800 History visible
+PASS VF-16 sketch 1280x800 hud_viewport.home visible and uncovered
+PASS VF-16 sketch 1280x800 hud_fitViewAction visible and uncovered
+PASS VF-16 sketch 1280x800 designSectionDone visible and uncovered
+PASS VF-16 sketch 1280x800 Design Fit succeeds
+PASS VF-16 sketch 1280x800 projected bounds inside Design Fit insets
+INFO capture VF16-sketch-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF16-sketch-1280x800
+PASS VF-16 browser 1280x800 overlays do not collide with each other or History
+PASS VF-16 browser 1280x800 History visible
+PASS VF-16 browser 1280x800 hud_viewport.home visible and uncovered
+PASS VF-16 browser 1280x800 hud_fitViewAction visible and uncovered
+PASS VF-16 browser 1280x800 designSectionDone visible and uncovered
+PASS VF-16 browser 1280x800 Design Fit succeeds
+PASS VF-16 browser 1280x800 projected bounds inside Design Fit insets
+INFO capture VF16-browser-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF16-browser-1280x800
+INFO requested size = 1600x960 actual size = 1600x960
+INFO actual DPR = 1.5
+PASS VF-16 section 1600x960 overlays do not collide with each other or History
+PASS VF-16 section 1600x960 History visible
+PASS VF-16 section 1600x960 hud_viewport.home visible and uncovered
+PASS VF-16 section 1600x960 hud_fitViewAction visible and uncovered
+PASS VF-16 section 1600x960 designSectionDone visible and uncovered
+PASS VF-16 section 1600x960 Design Fit succeeds
+PASS VF-16 section 1600x960 projected bounds inside Design Fit insets
+INFO capture VF16-section-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF16-section-1600x960
+PASS VF-16 sketch camera settled
+PASS VF-16 palette hint status shown
+PASS VF-16 sketch 1600x960 overlays do not collide with each other or History
+PASS VF-16 sketch 1600x960 History visible
+PASS VF-16 sketch 1600x960 hud_viewport.home visible and uncovered
+PASS VF-16 sketch 1600x960 hud_fitViewAction visible and uncovered
+PASS VF-16 sketch 1600x960 designSectionDone visible and uncovered
+PASS VF-16 sketch 1600x960 Design Fit succeeds
+PASS VF-16 sketch 1600x960 projected bounds inside Design Fit insets
+INFO capture VF16-sketch-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF16-sketch-1600x960
+PASS VF-16 browser 1600x960 overlays do not collide with each other or History
+PASS VF-16 browser 1600x960 History visible
+PASS VF-16 browser 1600x960 hud_viewport.home visible and uncovered
+PASS VF-16 browser 1600x960 hud_fitViewAction visible and uncovered
+PASS VF-16 browser 1600x960 designSectionDone visible and uncovered
+PASS VF-16 browser 1600x960 Design Fit succeeds
+PASS VF-16 browser 1600x960 projected bounds inside Design Fit insets
+INFO capture VF16-browser-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF16-browser-1600x960
+PASS VF-16 layout and Fit send no command or Undo
+BLOCK VF-17
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-17 Gas feature exists
+PASS VF-17 edited sketch owns selection
+PASS VF-17 Editing Sketch 1 header visible at Properties top
+PASS VF-17 unrelated feature origin editor absent
+PASS VF-17 sketch hint text fits its wrapped rectangle
+PASS VF-17 sketch context overlays do not collide with each other or History
+PASS VF-17 non-sketch features have local opacity 0.35 inside wall tank
+INFO capture VF17-sketch-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF17-sketch-1280x800
+PASS VF-17 Finish restores Gas selection and clears retained selection
+PASS VF-17 Finish restores normal scene opacity
+PASS VF-17 sketch presentation leaves document Undo and engine history unchanged
+BLOCK VF-18
+PASS VF-18 Design ribbon tab bar exists
+PASS VF-18 ribbon DESIGN raises mapped dock
+PASS VF-18 ribbon FLUID raises mapped dock
+PASS VF-18 ribbon MESH raises mapped dock
+PASS VF-18 ribbon STUDY raises mapped dock
+PASS VF-18 ribbon RESULTS raises mapped dock
+INFO capture VF18-results-tab actual size = 1280x800 DPR = 1.5
+PASS capture VF18-results-tab
+PASS VF-18 finishing without an active sketch preserves the Results task
+PASS VF-18 dock tab selects ribbon DESIGN
+PASS VF-18 dock tab selects ribbon FLUID
+PASS VF-18 dock tab selects ribbon MESH
+PASS VF-18 dock tab selects ribbon STUDY
+PASS VF-18 dock tab selects ribbon RESULTS
+PASS VF-18 raising Results while editing keeps SKETCH tab
+PASS VF-18 Finish returns to matching DESIGN and Properties task
+PASS VF-18 task synchronization sends no engine command or Undo
+BLOCK VF-19
+PASS VF-19 open vane template: 
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS theme action exists
+VF-19 ribbon_design_sketch_new theme 1 opaque pixels 477 mean #9ac0fa contrast 8.9794924160374574
+PASS VF-19 ribbon_design_sketch_new icon contrast >=3 theme 1
+VF-19 designCreateDomedTank theme 1 opaque pixels 144 mean #adcff5 contrast 10.351908067674914
+PASS VF-19 designCreateDomedTank icon contrast >=3 theme 1
+VF-19 ribbon_save theme 1 opaque pixels 212 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 ribbon_save icon contrast >=3 theme 1
+VF-19 ribbon_undo theme 1 opaque pixels 83 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 ribbon_undo icon contrast >=3 theme 1
+VF-19 ribbon_redo theme 1 opaque pixels 83 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 ribbon_redo icon contrast >=3 theme 1
+VF-19 browserCollapse theme 1 opaque pixels 38 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 browserCollapse icon contrast >=3 theme 1
+INFO capture VF19-dark actual size = 1280x800 DPR = 1.5
+PASS capture VF19-dark
+PASS theme action exists
+VF-19 ribbon_design_sketch_new theme 2 opaque pixels 477 mean #648ac4 contrast 3.1939775328543374
+PASS VF-19 ribbon_design_sketch_new icon contrast >=3 theme 2
+VF-19 designCreateDomedTank theme 2 opaque pixels 144 mean #34567c contrast 6.893340026200816
+PASS VF-19 designCreateDomedTank icon contrast >=3 theme 2
+VF-19 ribbon_save theme 2 opaque pixels 212 mean #1b1f24 contrast 15.048022877113434
+PASS VF-19 ribbon_save icon contrast >=3 theme 2
+VF-19 ribbon_undo theme 2 opaque pixels 83 mean #1b1f24 contrast 15.048022877113434
+PASS VF-19 ribbon_undo icon contrast >=3 theme 2
+VF-19 ribbon_redo theme 2 opaque pixels 83 mean #1b1f24 contrast 15.048022877113434
+PASS VF-19 ribbon_redo icon contrast >=3 theme 2
+VF-19 browserCollapse theme 2 opaque pixels 38 mean #1b1f24 contrast 15.048022877113434
+PASS VF-19 browserCollapse icon contrast >=3 theme 2
+INFO capture VF19-light actual size = 1280x800 DPR = 1.5
+PASS capture VF19-light
+PASS theme action exists
+VF-19 ribbon_design_sketch_new theme 1 opaque pixels 477 mean #9ac0fa contrast 8.9794924160374574
+PASS VF-19 ribbon_design_sketch_new icon contrast >=3 theme 1
+VF-19 designCreateDomedTank theme 1 opaque pixels 144 mean #adcff5 contrast 10.351908067674914
+PASS VF-19 designCreateDomedTank icon contrast >=3 theme 1
+VF-19 ribbon_save theme 1 opaque pixels 212 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 ribbon_save icon contrast >=3 theme 1
+VF-19 ribbon_undo theme 1 opaque pixels 83 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 ribbon_undo icon contrast >=3 theme 1
+VF-19 ribbon_redo theme 1 opaque pixels 83 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 ribbon_redo icon contrast >=3 theme 1
+VF-19 browserCollapse theme 1 opaque pixels 38 mean #e6e9ef contrast 13.727736703436912
+PASS VF-19 browserCollapse icon contrast >=3 theme 1
+INFO capture VF19-dark actual size = 1280x800 DPR = 1.5
+PASS capture VF19-dark
+PASS VF-19 theme switches send no engine command or Design Undo
+BLOCK VF-20
+PASS VF-20 open Gas template: 
+PASS VF-20 feature exists Gas
+PASS theme action exists
+PASS VF-20 selected tile contrast >=4.5 Gas theme 1
+PASS VF-20 selected tile interior pixel matches fill Gas theme 1
+PASS VF-20 history icon exists Sketch 1 Gas theme 1
+PASS VF-20 history icon exists Sketch 2 Gas theme 1
+PASS VF-20 history icon exists Tank Gas theme 1
+PASS VF-20 history icon exists Vanes Gas theme 1
+PASS VF-20 history icon exists Gas Gas theme 1
+INFO capture VF20-history-dark-Gas actual size = 1280x800 DPR = 1.5
+PASS capture VF20-history-dark-Gas
+PASS theme action exists
+PASS VF-20 selected tile contrast >=4.5 Gas theme 2
+PASS VF-20 selected tile interior pixel matches fill Gas theme 2
+PASS VF-20 history icon exists Sketch 1 Gas theme 2
+PASS VF-20 history icon exists Sketch 2 Gas theme 2
+PASS VF-20 history icon exists Tank Gas theme 2
+PASS VF-20 history icon exists Vanes Gas theme 2
+PASS VF-20 history icon exists Gas Gas theme 2
+INFO capture VF20-history-light-Gas actual size = 1280x800 DPR = 1.5
+PASS capture VF20-history-light-Gas
+PASS VF-20 selecting Gas changes no engine command or Design Undo
+PASS VF-20 open Drop template: 
+PASS VF-20 feature exists Drop
+PASS theme action exists
+PASS VF-20 selected tile contrast >=4.5 Drop theme 1
+PASS VF-20 selected tile interior pixel matches fill Drop theme 1
+PASS VF-20 history icon exists Plate Drop theme 1
+PASS VF-20 history icon exists Drop Drop theme 1
+INFO capture VF20-history-dark actual size = 1280x800 DPR = 1.5
+PASS capture VF20-history-dark
+PASS theme action exists
+PASS VF-20 selected tile contrast >=4.5 Drop theme 2
+PASS VF-20 selected tile interior pixel matches fill Drop theme 2
+PASS VF-20 history icon exists Plate Drop theme 2
+PASS VF-20 history icon exists Drop Drop theme 2
+INFO capture VF20-history-light actual size = 1280x800 DPR = 1.5
+PASS capture VF20-history-light
+PASS VF-20 selecting Drop changes no engine command or Design Undo
+PASS theme action exists
+BLOCK VF-21
+PASS VF-21 open unsaved vane template: 
+INFO requested size = 1000x768 actual size = 1000x768
+INFO actual DPR = 1.5
+PASS VF-21 ribbon names unsaved vane design
+PASS VF-21 workspace button has explicit name
+VF-21 INSPECT text 8,37,47,16 indicator 65,0,12,53
+PASS VF-21 collapsed INSPECT text clears its style menu indicator
+VF-21 STUDY text 8,37,37,16 indicator 55,0,12,53
+PASS VF-21 collapsed STUDY text clears its style menu indicator
+PASS theme action exists
+PASS VF-21 Fluid Study Results dock icons differ theme 1
+INFO capture VF21-chrome-dark-explore actual size = 1000x768 DPR = 1.5
+PASS capture VF21-chrome-dark-explore
+INFO capture VF21-chrome-dark-design actual size = 1000x768 DPR = 1.5
+PASS capture VF21-chrome-dark-design
+PASS theme action exists
+PASS VF-21 Fluid Study Results dock icons differ theme 2
+INFO capture VF21-chrome-light-explore actual size = 1000x768 DPR = 1.5
+PASS capture VF21-chrome-light-explore
+INFO capture VF21-chrome-light-design actual size = 1000x768 DPR = 1.5
+PASS capture VF21-chrome-light-design
+PASS theme action exists
+BLOCK VF-22
+INFO requested size = 1600x900 actual size = 1600x900
+INFO actual DPR = 1.5
+PASS theme action exists
+PASS VF-22 Search keeps its caption and shortcut theme 1 workspace 0
+PASS VF-22 Search accessible name theme 1 workspace 0
+PASS VF-22 clicking Search opens action search off desktop theme 1 workspace 0
+PASS VF-22 Escape closes action search theme 1 workspace 0
+INFO capture VF22-search-dark-explore actual size = 1600x900 DPR = 1.5
+PASS capture VF22-search-dark-explore
+PASS theme action exists
+PASS VF-22 Search keeps its caption and shortcut theme 1 workspace 2
+PASS VF-22 Search accessible name theme 1 workspace 2
+PASS VF-22 clicking Search opens action search off desktop theme 1 workspace 2
+PASS VF-22 Escape closes action search theme 1 workspace 2
+INFO capture VF22-search-dark-design actual size = 1600x900 DPR = 1.5
+PASS capture VF22-search-dark-design
+PASS theme action exists
+PASS VF-22 Search keeps its caption and shortcut theme 2 workspace 0
+PASS VF-22 Search accessible name theme 2 workspace 0
+PASS VF-22 clicking Search opens action search off desktop theme 2 workspace 0
+PASS VF-22 Escape closes action search theme 2 workspace 0
+INFO capture VF22-search-light-explore actual size = 1600x900 DPR = 1.5
+PASS capture VF22-search-light-explore
+PASS theme action exists
+PASS VF-22 Search keeps its caption and shortcut theme 2 workspace 2
+PASS VF-22 Search accessible name theme 2 workspace 2
+PASS VF-22 clicking Search opens action search off desktop theme 2 workspace 2
+PASS VF-22 Escape closes action search theme 2 workspace 2
+INFO capture VF22-search-light-design actual size = 1600x900 DPR = 1.5
+PASS capture VF22-search-light-design
+PASS theme action exists
+BLOCK VF-23
+PASS VF-23 Selection opens in the Inspector's place
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-23 entry control visible without scrolling solver_runAction 1280
+PASS VF-23 Console input visible solver_runAction 1280
+INFO capture VF23-evolution-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF23-evolution-1280x800
+PASS VF-23 entry control visible without scrolling meshRefineWhole 1280
+PASS VF-23 Console input visible meshRefineWhole 1280
+INFO capture VF23-mesh-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF23-mesh-1280x800
+INFO requested size = 1600x960 actual size = 1600x960
+INFO actual DPR = 1.5
+PASS VF-23 entry control visible without scrolling solver_runAction 1600
+PASS VF-23 Console input visible solver_runAction 1600
+INFO capture VF23-evolution-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF23-evolution-1600x960
+PASS VF-23 entry control visible without scrolling meshRefineWhole 1600
+PASS VF-23 Console input visible meshRefineWhole 1600
+INFO capture VF23-mesh-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF23-mesh-1600x960
+BLOCK VF-24
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+VF-24 evolution page 346 viewport 346
+PASS VF-24 evolution 1280 has no form-level horizontal scroll
+PASS VF-24 evolution 1280 short form captions stay on one line
+INFO capture VF24-evolution actual size = 1280x800 DPR = 1.5
+PASS capture VF24-evolution
+VF-24 analysis page 346 viewport 346
+PASS VF-24 analysis 1280 has no form-level horizontal scroll
+PASS VF-24 analysis 1280 short form captions stay on one line
+INFO capture VF24-analysis actual size = 1280x800 DPR = 1.5
+PASS capture VF24-analysis
+VF-24 model page 346 viewport 346
+PASS VF-24 model 1280 has no form-level horizontal scroll
+PASS VF-24 model 1280 short form captions stay on one line
+INFO capture VF24-model actual size = 1280x800 DPR = 1.5
+PASS capture VF24-model
+VF-24 display page 346 viewport 346
+PASS VF-24 display 1280 has no form-level horizontal scroll
+PASS VF-24 display 1280 short form captions stay on one line
+INFO capture VF24-display actual size = 1280x800 DPR = 1.5
+PASS capture VF24-display
+VF-24 checkpoints page 346 viewport 346
+PASS VF-24 checkpoints 1280 has no form-level horizontal scroll
+PASS VF-24 checkpoints 1280 short form captions stay on one line
+INFO capture VF24-checkpoints actual size = 1280x800 DPR = 1.5
+PASS capture VF24-checkpoints
+VF-24 mesh page 346 viewport 346
+PASS VF-24 mesh 1280 has no form-level horizontal scroll
+PASS VF-24 mesh 1280 short form captions stay on one line
+INFO capture VF24-mesh actual size = 1280x800 DPR = 1.5
+PASS capture VF24-mesh
+VF-24 files page 346 viewport 346
+PASS VF-24 files 1280 has no form-level horizontal scroll
+PASS VF-24 files 1280 short form captions stay on one line
+INFO capture VF24-files actual size = 1280x800 DPR = 1.5
+PASS capture VF24-files
+VF-24 inspector page 330 viewport 330
+PASS VF-24 inspector 1280 has no form-level horizontal scroll
+PASS VF-24 inspector 1280 short form captions stay on one line
+INFO capture VF24-inspector actual size = 1280x800 DPR = 1.5
+PASS capture VF24-inspector
+INFO requested size = 1600x960 actual size = 1600x960
+INFO actual DPR = 1.5
+VF-24 evolution page 346 viewport 346
+PASS VF-24 evolution 1600 has no form-level horizontal scroll
+PASS VF-24 evolution 1600 short form captions stay on one line
+VF-24 analysis page 346 viewport 346
+PASS VF-24 analysis 1600 has no form-level horizontal scroll
+PASS VF-24 analysis 1600 short form captions stay on one line
+VF-24 model page 346 viewport 346
+PASS VF-24 model 1600 has no form-level horizontal scroll
+PASS VF-24 model 1600 short form captions stay on one line
+VF-24 display page 346 viewport 346
+PASS VF-24 display 1600 has no form-level horizontal scroll
+PASS VF-24 display 1600 short form captions stay on one line
+VF-24 checkpoints page 346 viewport 346
+PASS VF-24 checkpoints 1600 has no form-level horizontal scroll
+PASS VF-24 checkpoints 1600 short form captions stay on one line
+VF-24 mesh page 346 viewport 346
+PASS VF-24 mesh 1600 has no form-level horizontal scroll
+PASS VF-24 mesh 1600 short form captions stay on one line
+VF-24 files page 346 viewport 346
+PASS VF-24 files 1600 has no form-level horizontal scroll
+PASS VF-24 files 1600 short form captions stay on one line
+VF-24 inspector page 344 viewport 344
+PASS VF-24 inspector 1600 has no form-level horizontal scroll
+PASS VF-24 inspector 1600 short form captions stay on one line
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+VF-24 Inspector value width 147 viewport 149 page 149 min 147
+PASS VF-24 Inspector dock sized to the width its values need
+PASS VF-24 Inspector at its value width has no form-level horizontal scroll
+INFO capture VF24-inspector-value-width actual size = 1280x800 DPR = 1.5
+PASS capture VF24-inspector-value-width
+PASS VF-24 Inspector engine details collapsed by default
+PASS VF-24 exact file text retained in tooltip
+PASS VF-24 Copy keeps full exact file text
+PASS VF-24 narrow exact text retains Unicode repeated spaces and comparison characters
+PASS VF-24 elided exact text copies original Unicode text
+PASS VF-24 widening restores complete exact text
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+VF-24 narrow evolution dock 300
+PASS VF-24 dock reaches 300px evolution
+PASS VF-24 narrow evolution has no form-level horizontal scroll
+VF-24 narrow analysis dock 300
+PASS VF-24 dock reaches 300px analysis
+PASS VF-24 narrow analysis has no form-level horizontal scroll
+VF-24 narrow model dock 300
+PASS VF-24 dock reaches 300px model
+PASS VF-24 narrow model has no form-level horizontal scroll
+VF-24 narrow display dock 300
+PASS VF-24 dock reaches 300px display
+PASS VF-24 narrow display has no form-level horizontal scroll
+VF-24 narrow checkpoints dock 300
+PASS VF-24 dock reaches 300px checkpoints
+PASS VF-24 narrow checkpoints has no form-level horizontal scroll
+VF-24 narrow mesh dock 300
+PASS VF-24 dock reaches 300px mesh
+PASS VF-24 narrow mesh has no form-level horizontal scroll
+VF-24 narrow files dock 300
+PASS VF-24 dock reaches 300px files
+PASS VF-24 narrow files has no form-level horizontal scroll
+VF-24 narrow inspector dock 300
+PASS VF-24 dock reaches 300px inspector
+PASS VF-24 narrow inspector has no form-level horizontal scroll
+BLOCK VF-26
+INFO requested size = 1000x768 actual size = 1000x768
+INFO actual DPR = 1.5
+PASS VF-26 empty start card visible 1000
+PASS VF-26 start card centred in unobscured rectangle 1000
+PASS VF-26 empty 1000 overlays do not collide with each other or History
+PASS VF-26 empty History uses 36px strip 1000
+INFO capture VF26-empty-1000x768 actual size = 1000x768 DPR = 1.5
+PASS capture VF26-empty-1000x768
+INFO requested size = 1280x800 actual size = 1280x800
+INFO actual DPR = 1.5
+PASS VF-26 empty start card visible 1280
+PASS VF-26 start card centred in unobscured rectangle 1280
+PASS VF-26 empty 1280 overlays do not collide with each other or History
+PASS VF-26 empty History uses 36px strip 1280
+INFO capture VF26-empty-1280x800 actual size = 1280x800 DPR = 1.5
+PASS capture VF26-empty-1280x800
+INFO requested size = 1600x960 actual size = 1600x960
+INFO actual DPR = 1.5
+PASS VF-26 empty start card visible 1600
+PASS VF-26 start card centred in unobscured rectangle 1600
+PASS VF-26 empty 1600 overlays do not collide with each other or History
+PASS VF-26 empty History uses 36px strip 1600
+INFO capture VF26-empty-1600x960 actual size = 1600x960 DPR = 1.5
+PASS capture VF26-empty-1600x960
+PASS VF-26 start presentation sends no command or Undo
+PASS VF-26 themed icon designStartSketch
+PASS VF-26 themed icon designStartSolid
+PASS VF-26 themed icon designStartTemplate
+PASS VF-26 template description uses actual library count
+PASS VF-26 template action opens and cancels library
+PASS VF-26 solid action opens domed tank command
+PASS VF-26 cancelling solid restores empty start card
+PASS VF-26 sketch action shows plane chooser
+PASS VF-26 sketch content hides start card
+PASS VF-26 Dismiss hides start card
+PASS VF-26 Dismiss persists for this session across workspace reentry
+BLOCK VF-25 live activity
+PASS VF-25 Apply live activity fixture
+PASS VF-25 submitted command immediately offers Stop
+PASS VF-25 explicit run becomes busy
+PASS VF-25 live Running updates primary and secondary Stop without reopening Study
+PASS VF-25 primary Stop retains usable height in short Study dock
+PASS VF-25 short Study card retains wrapped status height
+INFO capture VF25-study-Running actual size = 1600x960 DPR = 1.5
+PASS capture VF25-study-Running
+PASS VF-25 primary Stop returns to Ready
+PASS VF-25 idle restores Solve and disables Stop without reopening Study
+PASS VF-25 retained Study Stop updates while dock is hidden
+PASS VF-25 retained Study Stop returns to Ready across workspace switch
+ROUTE-EXIT 0

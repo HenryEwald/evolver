@@ -1,0 +1,2 @@
+options: -p1 -x -f C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13-baseline/startup/scripts/warning.cmd
+autodisplay on

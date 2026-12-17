@@ -1,0 +1,16 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13/model-history/history-source.fe",
+    "engine_id": "67355f47-74eb-4fef-86e7-e7c4656a2d4a",
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13/model-history/history-source.fe",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13/model-history/history-source.fe",
+    "recovery_version": 1,
+    "session": "a43b3ffc-578a-477a-a7c9-5fb6e06dcd07",
+    "state_generation": "18",
+    "updated_utc": "2026-12-13T18:53:33Z"
+}

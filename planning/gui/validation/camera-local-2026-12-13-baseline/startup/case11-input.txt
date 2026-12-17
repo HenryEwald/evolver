@@ -1,0 +1,4 @@
+options: -p1 -a-
+autodisplay on
+lagrange 1
+print 5

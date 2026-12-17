@@ -1,0 +1,18 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "engine_id": "d6ba0dde-3cbe-4e7c-9c61-bf124d43828f",
+    "engine_options": [
+        "-p1",
+        "-f",
+        "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13-baseline/startup/scripts/evolve.cmd"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "recovery_version": 1,
+    "session": "8bd48623-d6d2-4db4-b544-a083141aef05",
+    "state_generation": "1",
+    "updated_utc": "2026-12-13T18:56:07Z"
+}

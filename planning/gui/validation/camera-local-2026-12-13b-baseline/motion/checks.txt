@@ -1,0 +1,55 @@
+platform windows scale 1.5
+PASS real engine ready with cube.fe
+PASS GL viewport drawing
+PASS workspace bar and Evolve chrome present
+PASS route runs with interface motion Full
+PASS the crossfade adds under 100 ms to the switch (Off 13 ms, Full 27 ms)
+PASS workspace pill travels on a switch
+PASS workspace page crossfade overlay shown
+overlay viewport colours 352
+PASS crossfade overlay holds the drawn GL viewport (no blank frame)
+PASS workspace pill rests within 300 ms (245 ms)
+PASS workspace crossfade starts after the first frame, within 400 ms (123 ms)
+PASS workspace crossfade runs its full 200 ms once started (219 ms)
+PASS no frame stalls the running crossfade over 60 ms (25 ms)
+PASS no button keeps the transit property at rest
+PASS workspace pill: a second click mid-transition ends on the second target
+PASS rail rows and edge present
+FAIL rail edge travels on a panel change
+PASS rail edge rests within 300 ms (61 ms)
+  rail edge destination 0,0 0x0 resting 6,8 3x28 hidden 1 moving 0
+FAIL rail edge: a second click mid-transition ends on the second target
+PASS drawer selectors and line present
+PASS drawer line travels on a pane change
+PASS drawer line rests within 300 ms (199 ms)
+  drawer line destination 4,4 98x2 resting 4,4 98x2 hidden 1 moving 0
+PASS drawer line: a second click mid-transition ends on the second target
+PASS Design task underline rests within 300 ms (205 ms)
+PASS dispatch during a transition is not delayed (returned 4 ms, engine 45 ms)
+PASS busy line present
+PASS short command g 1 ran
+PASS busy line stays hidden for a short command (34 ms)
+PASS g 5 ran
+PASS a changed published energy switches to the published text and flashes
+PASS notice card posted
+PASS notice announced
+PASS notice kept in history
+PASS notice pauses while hovered (3530 -> 3530 ms)
+PASS notice resumes when the pointer leaves
+PASS notice leaves after its life
+PASS a repeated notice shows once (1 shown)
+PASS a failed command opens the error banner
+PASS error banner dismisses
+PASS console counts unread lines (65)
+PASS Ctrl+End scrolls to the end and clears the pill
+PASS Off and Full end with identical geometry
+PASS cube.fe refined three times
+GL renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; idle orbit Off 421.557 fps, Full 423.137 fps
+PASS Full motion costs the idle orbit under 10% (423.1 vs 421.6 fps)
+PASS g 100 started
+g 100 on refined cube.fe: 0.255453 s, orbit 144.841 fps
+PASS viewport holds 50 fps during g 100 (144.8 fps)
+PASS busy line shows after 300 ms for a long command (at 332 ms)
+PASS busy line hides after the command
+RESULT FAIL
+ROUTE-EXIT 1

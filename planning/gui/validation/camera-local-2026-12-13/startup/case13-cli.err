@@ -1,0 +1,2087 @@
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token LEAD_INTEGER_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token LEAD_INTEGER_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token LEAD_INTEGER_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token LEAD_INTEGER_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token LEAD_INTEGER_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token LEAD_INTEGER_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token LEAD_INTEGER_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token LEAD_INTEGER_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token LEAD_INTEGER_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token LEAD_INTEGER_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token LEAD_INTEGER_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token LEAD_INTEGER_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token LEAD_INTEGER_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token LEAD_INTEGER_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token REAL_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token REAL_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token EDGES_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token EDGES_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token EXPRESSION_START_TOK ()
+Shifting token EXPRESSION_START_TOK ()
+Entering state 1
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 242 (line 832), EXPRESSION_START_TOK -> estart
+Stack now 0
+Entering state 4
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 4
+Entering state 121
+Reading a token: Next token is token READ_TOK ()
+Reducing stack by rule 243 (line 834), estart rexpr -> whole
+Cleanup: discarding lookahead token READ_TOK ()
+Cleanup: popping nterm rexpr ()
+Cleanup: popping nterm estart ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Now at end of input.
+Reducing stack by rule 1 (line 221), COMMAND_START_TOK -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Now at end of input.
+Reducing stack by rule 1 (line 221), COMMAND_START_TOK -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Next token is token NEWIDENT_TOK ()
+Reducing stack by rule 2 (line 223), -> @1
+Stack now 0 2
+Entering state 5
+Next token is token NEWIDENT_TOK ()
+Shifting token NEWIDENT_TOK ()
+Entering state 135
+Reading a token: Next token is token ASSIGN_TOK ()
+Shifting token ASSIGN_TOK ()
+Entering state 452
+Reading a token: Next token is token '{' ()
+Reducing stack by rule 439 (line 1854), NEWIDENT_TOK ASSIGN_TOK -> newlvalue
+Stack now 0 2 5
+Entering state 321
+Next token is token '{' ()
+Shifting token '{' ()
+Entering state 767
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Reducing stack by rule 454 (line 1933), -> @16
+Stack now 0 2 5 321 767
+Entering state 1030
+Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030
+Entering state 298
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030
+Entering state 303
+Reducing stack by rule 45 (line 375), commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token ';' ()
+Reducing stack by rule 113 (line 543), single_letter_cmd -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token HESSIAN_TOK ()
+Shifting token HESSIAN_TOK ()
+Entering state 139
+Reducing stack by rule 218 (line 792), HESSIAN_TOK -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Reading a token: Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token ';' ()
+Reducing stack by rule 113 (line 543), single_letter_cmd -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token HESSIAN_TOK ()
+Shifting token HESSIAN_TOK ()
+Entering state 139
+Reducing stack by rule 218 (line 792), HESSIAN_TOK -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Reading a token: Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token '}' ()
+Reducing stack by rule 31 (line 335), commandlistterm -> commands
+Stack now 0 2 5 321 767 1030
+Entering state 1232
+Next token is token '}' ()
+Shifting token '}' ()
+Entering state 1314
+Reducing stack by rule 455 (line 1933), newlvalue '{' @16 commands '}' -> command
+Stack now 0 2 5
+Entering state 298
+Reading a token: Now at end of input.
+Reducing stack by rule 44 (line 373), command -> commandlist
+Stack now 0 2 5
+Entering state 304
+Reducing stack by rule 30 (line 333), commandlist -> commands
+Stack now 0 2 5
+Entering state 300
+Reducing stack by rule 4 (line 225), commands -> commandline
+Stack now 0 2 5
+Entering state 297
+Reducing stack by rule 3 (line 222), COMMAND_START_TOK @1 commandline -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Now at end of input.
+Reducing stack by rule 1 (line 221), COMMAND_START_TOK -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Now at end of input.
+Reducing stack by rule 1 (line 221), COMMAND_START_TOK -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Now at end of input.
+Reducing stack by rule 1 (line 221), COMMAND_START_TOK -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Next token is token NEWIDENT_TOK ()
+Reducing stack by rule 2 (line 223), -> @1
+Stack now 0 2
+Entering state 5
+Next token is token NEWIDENT_TOK ()
+Shifting token NEWIDENT_TOK ()
+Entering state 135
+Reading a token: Next token is token ASSIGN_TOK ()
+Shifting token ASSIGN_TOK ()
+Entering state 452
+Reading a token: Next token is token '{' ()
+Reducing stack by rule 439 (line 1854), NEWIDENT_TOK ASSIGN_TOK -> newlvalue
+Stack now 0 2 5
+Entering state 321
+Next token is token '{' ()
+Shifting token '{' ()
+Entering state 767
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Reducing stack by rule 454 (line 1933), -> @16
+Stack now 0 2 5 321 767
+Entering state 1030
+Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030
+Entering state 298
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030
+Entering state 303
+Reducing stack by rule 45 (line 375), commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token ';' ()
+Reducing stack by rule 113 (line 543), single_letter_cmd -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token HESSIAN_TOK ()
+Shifting token HESSIAN_TOK ()
+Entering state 139
+Reducing stack by rule 218 (line 792), HESSIAN_TOK -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Reading a token: Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token ';' ()
+Reducing stack by rule 113 (line 543), single_letter_cmd -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token HESSIAN_TOK ()
+Shifting token HESSIAN_TOK ()
+Entering state 139
+Reducing stack by rule 218 (line 792), HESSIAN_TOK -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Reading a token: Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token LAGRANGE_TOK ()
+Shifting token LAGRANGE_TOK ()
+Entering state 207
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 207
+Entering state 591
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 193 (line 765), LAGRANGE_TOK rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token HESSIAN_TOK ()
+Shifting token HESSIAN_TOK ()
+Entering state 139
+Reducing stack by rule 218 (line 792), HESSIAN_TOK -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Reading a token: Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token LAGRANGE_TOK ()
+Shifting token LAGRANGE_TOK ()
+Entering state 207
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 207
+Entering state 591
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 193 (line 765), LAGRANGE_TOK rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token HESSIAN_TOK ()
+Shifting token HESSIAN_TOK ()
+Entering state 139
+Reducing stack by rule 218 (line 792), HESSIAN_TOK -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Reading a token: Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token LAGRANGE_TOK ()
+Shifting token LAGRANGE_TOK ()
+Entering state 207
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 207
+Entering state 591
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 193 (line 765), LAGRANGE_TOK rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token SINGLE_LETTER_TOK ()
+Shifting token SINGLE_LETTER_TOK ()
+Entering state 163
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 111 (line 540), SINGLE_LETTER_TOK -> single_letter_cmd
+Stack now 0 2 5 321 767 1030 305
+Entering state 312
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 312
+Entering state 751
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 118 (line 560), single_letter_cmd rexpr -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token HESSIAN_TOK ()
+Shifting token HESSIAN_TOK ()
+Entering state 139
+Reducing stack by rule 218 (line 792), HESSIAN_TOK -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Reading a token: Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token NEWIDENT_TOK ()
+Shifting token NEWIDENT_TOK ()
+Entering state 135
+Reading a token: Next token is token ASSIGN_TOK ()
+Shifting token ASSIGN_TOK ()
+Entering state 452
+Reading a token: Next token is token '(' ()
+Reducing stack by rule 439 (line 1854), NEWIDENT_TOK ASSIGN_TOK -> newlvalue
+Stack now 0 2 5 321 767 1030 305
+Entering state 321
+Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111
+Entering state 380
+Reading a token: Next token is token '*' ()
+Shifting token '*' ()
+Entering state 413
+Reading a token: Next token is token BODIES_TOK ()
+Shifting token BODIES_TOK ()
+Entering state 32
+Reducing stack by rule 629 (line 2688), BODIES_TOK -> eltype
+Stack now 0 2 5 321 767 1030 305 321 111 380 413
+Entering state 124
+Reading a token: Next token is token '[' ()
+Shifting token '[' ()
+Entering state 422
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111 380 413 124 422
+Entering state 891
+Reading a token: Next token is token ']' ()
+Reducing stack by rule 560 (line 2483), rexpr -> elindex
+Stack now 0 2 5 321 767 1030 305 321 111 380 413 124 422
+Entering state 892
+Next token is token ']' ()
+Shifting token ']' ()
+Entering state 1162
+Reducing stack by rule 633 (line 2711), eltype '[' elindex ']' -> single
+Stack now 0 2 5 321 767 1030 305 321 111 380 413
+Entering state 125
+Reading a token: Next token is token '.' ()
+Shifting token '.' ()
+Entering state 423
+Reducing stack by rule 639 (line 2736), single '.' -> singlep
+Stack now 0 2 5 321 767 1030 305 321 111 380 413
+Entering state 126
+Reading a token: Next token is token VOLUME_TOK ()
+Shifting token VOLUME_TOK ()
+Entering state 35
+Reducing stack by rule 681 (line 2881), VOLUME_TOK -> getattrib
+Stack now 0 2 5 321 767 1030 305 321 111 380 413 126
+Entering state 127
+Reducing stack by rule 717 (line 2926), getattrib -> ggetattrib
+Stack now 0 2 5 321 767 1030 305 321 111 380 413 126
+Entering state 128
+Reading a token: Next token is token '/' ()
+Reducing stack by rule 718 (line 2930), ggetattrib -> fullattrib
+Stack now 0 2 5 321 767 1030 305 321 111 380 413 126
+Entering state 431
+Reducing stack by rule 736 (line 3054), singlep fullattrib -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111 380 413
+Entering state 876
+Next token is token '/' ()
+Reducing stack by rule 793 (line 3240), rexpr '*' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111
+Entering state 380
+Next token is token '/' ()
+Shifting token '/' ()
+Entering state 414
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111 380 414
+Entering state 878
+Reading a token: Next token is token '/' ()
+Reducing stack by rule 792 (line 3222), rexpr '/' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111
+Entering state 380
+Next token is token '/' ()
+Shifting token '/' ()
+Entering state 414
+Reading a token: Next token is token PI_TOK ()
+Shifting token PI_TOK ()
+Entering state 17
+Reducing stack by rule 781 (line 3169), PI_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111 380 414
+Entering state 878
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 792 (line 3222), rexpr '/' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 321
+Entering state 768
+Reading a token: Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 768 416 111
+Entering state 380
+Reading a token: Next token is token '/' ()
+Shifting token '/' ()
+Entering state 414
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 768 416 111 380 414
+Entering state 878
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 792 (line 3222), rexpr '/' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 768 416 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 321 768 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 321
+Entering state 768
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 448 (line 1900), newlvalue rexpr -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token PRINTF_TOK ()
+Shifting token PRINTF_TOK ()
+Entering state 190
+Reading a token: Next token is token QUOTATION_TOK ()
+Shifting token QUOTATION_TOK ()
+Entering state 437
+Reducing stack by rule 656 (line 2832), QUOTATION_TOK -> quotation_concat
+Stack now 0 2 5 321 767 1030 305 190
+Entering state 448
+Reading a token: Next token is token ',' ()
+Reducing stack by rule 658 (line 2841), quotation_concat -> stringexpr
+Stack now 0 2 5 321 767 1030 305 190
+Entering state 562
+Reducing stack by rule 495 (line 2150), PRINTF_TOK stringexpr -> printfhead
+Stack now 0 2 5 321 767 1030 305
+Entering state 323
+Next token is token ',' ()
+Shifting token ',' ()
+Entering state 774
+Reading a token: Next token is token INTERNAL_VARIABLE_TOK ()
+Shifting token INTERNAL_VARIABLE_TOK ()
+Entering state 95
+Reducing stack by rule 752 (line 3106), INTERNAL_VARIABLE_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774
+Entering state 828
+Reading a token: Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410
+Entering state 869
+Reading a token: Next token is token '*' ()
+Shifting token '*' ()
+Entering state 413
+Reading a token: Next token is token PI_TOK ()
+Shifting token PI_TOK ()
+Entering state 17
+Reducing stack by rule 781 (line 3169), PI_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 869 413
+Entering state 876
+Reading a token: Next token is token '*' ()
+Reducing stack by rule 793 (line 3240), rexpr '*' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410
+Entering state 869
+Next token is token '*' ()
+Shifting token '*' ()
+Entering state 413
+Reading a token: Next token is token IDENT_TOK ()
+Shifting token IDENT_TOK ()
+Entering state 25
+Reading a token: Next token is token '^' ()
+Reducing stack by rule 754 (line 3108), IDENT_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 869 413
+Entering state 876
+Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 869 413 876 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 869 413
+Entering state 876
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 793 (line 3240), rexpr '*' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410
+Entering state 869
+Next token is token ';' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774
+Entering state 828
+Next token is token ';' ()
+Reducing stack by rule 491 (line 2142), rexpr -> exprlist
+Stack now 0 2 5 321 767 1030 305 323 774
+Entering state 1041
+Reducing stack by rule 502 (line 2165), printfhead ',' exprlist -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token PRINTF_TOK ()
+Shifting token PRINTF_TOK ()
+Entering state 190
+Reading a token: Next token is token QUOTATION_TOK ()
+Shifting token QUOTATION_TOK ()
+Entering state 437
+Reducing stack by rule 656 (line 2832), QUOTATION_TOK -> quotation_concat
+Stack now 0 2 5 321 767 1030 305 190
+Entering state 448
+Reading a token: Next token is token ',' ()
+Reducing stack by rule 658 (line 2841), quotation_concat -> stringexpr
+Stack now 0 2 5 321 767 1030 305 190
+Entering state 562
+Reducing stack by rule 495 (line 2150), PRINTF_TOK stringexpr -> printfhead
+Stack now 0 2 5 321 767 1030 305
+Entering state 323
+Next token is token ',' ()
+Shifting token ',' ()
+Entering state 774
+Reading a token: Next token is token MAX_TOK ()
+Shifting token MAX_TOK ()
+Entering state 59
+Reducing stack by rule 834 (line 3357), MAX_TOK -> aggregate
+Stack now 0 2 5 321 767 1030 305 323 774
+Entering state 131
+Reducing stack by rule 855 (line 3409), -> @30
+Stack now 0 2 5 321 767 1030 305 323 774 131
+Entering state 433
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 896
+Reading a token: Next token is token VERTICES_TOK ()
+Shifting token VERTICES_TOK ()
+Entering state 29
+Reducing stack by rule 626 (line 2685), VERTICES_TOK -> eltype
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896
+Entering state 792
+Reading a token: Next token is token ',' ()
+Reducing stack by rule 631 (line 2690), eltype -> multiple
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896
+Entering state 793
+Next token is token ',' ()
+Reducing stack by rule 646 (line 2781), multiple -> element_gen
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896
+Entering state 1166
+Next token is token ',' ()
+Shifting token ',' ()
+Entering state 1283
+Reading a token: Next token is token MATHFUNC_TOK ()
+Shifting token MATHFUNC_TOK ()
+Entering state 12
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 336
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token COORD_TOK ()
+Shifting token COORD_TOK ()
+Entering state 46
+Reducing stack by rule 671 (line 2871), COORD_TOK -> getattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 111
+Entering state 127
+Reducing stack by rule 717 (line 2926), getattrib -> ggetattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 111
+Entering state 128
+Reading a token: Next token is token '-' ()
+Reducing stack by rule 718 (line 2930), ggetattrib -> fullattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 111
+Entering state 129
+Reducing stack by rule 735 (line 3037), fullattrib -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 111
+Entering state 380
+Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 111 380 410
+Entering state 869
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336
+Entering state 800
+Reading a token: Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336
+Entering state 800
+Reading a token: Next token is token '+' ()
+Shifting token '+' ()
+Entering state 409
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token COORD_TOK ()
+Shifting token COORD_TOK ()
+Entering state 46
+Reducing stack by rule 671 (line 2871), COORD_TOK -> getattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 127
+Reducing stack by rule 717 (line 2926), getattrib -> ggetattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 128
+Reading a token: Next token is token '-' ()
+Reducing stack by rule 718 (line 2930), ggetattrib -> fullattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 129
+Reducing stack by rule 735 (line 3037), fullattrib -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111 380 410
+Entering state 869
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 866 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token '+' ()
+Reducing stack by rule 789 (line 3186), rexpr '+' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336
+Entering state 800
+Next token is token '+' ()
+Shifting token '+' ()
+Entering state 409
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token COORD_TOK ()
+Shifting token COORD_TOK ()
+Entering state 46
+Reducing stack by rule 671 (line 2871), COORD_TOK -> getattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 127
+Reducing stack by rule 717 (line 2926), getattrib -> ggetattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 128
+Reading a token: Next token is token '-' ()
+Reducing stack by rule 718 (line 2930), ggetattrib -> fullattrib
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 129
+Reducing stack by rule 735 (line 3037), fullattrib -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111 380 410
+Entering state 869
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409 866 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 789 (line 3186), rexpr '+' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283 12 336
+Entering state 800
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 1131
+Reducing stack by rule 785 (line 3173), MATHFUNC_TOK '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 131 433 896 1166 1283
+Entering state 1350
+Reading a token: Next token is token ')' ()
+Shifting token ')' ()
+Entering state 1397
+Reducing stack by rule 856 (line 3408), aggregate @30 '(' element_gen ',' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774
+Entering state 828
+Reading a token: Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token MIN_TOK ()
+Shifting token MIN_TOK ()
+Entering state 60
+Reducing stack by rule 835 (line 3358), MIN_TOK -> aggregate
+Stack now 0 2 5 321 767 1030 305 323 774 828 410
+Entering state 131
+Reducing stack by rule 855 (line 3409), -> @30
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131
+Entering state 433
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 896
+Reading a token: Next token is token VERTICES_TOK ()
+Shifting token VERTICES_TOK ()
+Entering state 29
+Reducing stack by rule 626 (line 2685), VERTICES_TOK -> eltype
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896
+Entering state 792
+Reading a token: Next token is token ',' ()
+Reducing stack by rule 631 (line 2690), eltype -> multiple
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896
+Entering state 793
+Next token is token ',' ()
+Reducing stack by rule 646 (line 2781), multiple -> element_gen
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896
+Entering state 1166
+Next token is token ',' ()
+Shifting token ',' ()
+Entering state 1283
+Reading a token: Next token is token MATHFUNC_TOK ()
+Shifting token MATHFUNC_TOK ()
+Entering state 12
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 336
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token COORD_TOK ()
+Shifting token COORD_TOK ()
+Entering state 46
+Reducing stack by rule 671 (line 2871), COORD_TOK -> getattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 111
+Entering state 127
+Reducing stack by rule 717 (line 2926), getattrib -> ggetattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 111
+Entering state 128
+Reading a token: Next token is token '-' ()
+Reducing stack by rule 718 (line 2930), ggetattrib -> fullattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 111
+Entering state 129
+Reducing stack by rule 735 (line 3037), fullattrib -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 111
+Entering state 380
+Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 111 380 410
+Entering state 869
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336
+Entering state 800
+Reading a token: Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336
+Entering state 800
+Reading a token: Next token is token '+' ()
+Shifting token '+' ()
+Entering state 409
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token COORD_TOK ()
+Shifting token COORD_TOK ()
+Entering state 46
+Reducing stack by rule 671 (line 2871), COORD_TOK -> getattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 127
+Reducing stack by rule 717 (line 2926), getattrib -> ggetattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 128
+Reading a token: Next token is token '-' ()
+Reducing stack by rule 718 (line 2930), ggetattrib -> fullattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 129
+Reducing stack by rule 735 (line 3037), fullattrib -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111 380 410
+Entering state 869
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 866 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token '+' ()
+Reducing stack by rule 789 (line 3186), rexpr '+' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336
+Entering state 800
+Next token is token '+' ()
+Shifting token '+' ()
+Entering state 409
+Reading a token: Next token is token '(' ()
+Shifting token '(' ()
+Entering state 111
+Reading a token: Next token is token COORD_TOK ()
+Shifting token COORD_TOK ()
+Entering state 46
+Reducing stack by rule 671 (line 2871), COORD_TOK -> getattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 127
+Reducing stack by rule 717 (line 2926), getattrib -> ggetattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 128
+Reading a token: Next token is token '-' ()
+Reducing stack by rule 718 (line 2930), ggetattrib -> fullattrib
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 129
+Reducing stack by rule 735 (line 3037), fullattrib -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token '-' ()
+Shifting token '-' ()
+Entering state 410
+Reading a token: Next token is token REAL_TOK ()
+Shifting token REAL_TOK ()
+Entering state 9
+Reducing stack by rule 778 (line 3166), REAL_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111 380 410
+Entering state 869
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 111
+Entering state 380
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 844
+Reducing stack by rule 750 (line 3103), '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token '^' ()
+Shifting token '^' ()
+Entering state 416
+Reading a token: Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409 866 416
+Entering state 882
+Reducing stack by rule 797 (line 3267), rexpr '^' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336 800 409
+Entering state 866
+Reading a token: Next token is token ')' ()
+Reducing stack by rule 789 (line 3186), rexpr '+' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283 12 336
+Entering state 800
+Next token is token ')' ()
+Shifting token ')' ()
+Entering state 1131
+Reducing stack by rule 785 (line 3173), MATHFUNC_TOK '(' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410 131 433 896 1166 1283
+Entering state 1350
+Reading a token: Next token is token ')' ()
+Shifting token ')' ()
+Entering state 1397
+Reducing stack by rule 856 (line 3408), aggregate @30 '(' element_gen ',' rexpr ')' -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774 828 410
+Entering state 869
+Reading a token: Next token is token ';' ()
+Reducing stack by rule 790 (line 3202), rexpr '-' rexpr -> rexpr
+Stack now 0 2 5 321 767 1030 305 323 774
+Entering state 828
+Next token is token ';' ()
+Reducing stack by rule 491 (line 2142), rexpr -> exprlist
+Stack now 0 2 5 321 767 1030 305 323 774
+Entering state 1041
+Reducing stack by rule 502 (line 2165), printfhead ',' exprlist -> vcommand
+Stack now 0 2 5 321 767 1030 305
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5 321 767 1030 305
+Entering state 737
+Next token is token ';' ()
+Shifting token ';' ()
+Entering state 733
+Reducing stack by rule 42 (line 369), command ';' -> commandsemic
+Stack now 0 2 5 321 767 1030 305
+Entering state 302
+Reducing stack by rule 43 (line 371), commandsemic -> commandterm
+Stack now 0 2 5 321 767 1030 305
+Entering state 738
+Reducing stack by rule 47 (line 380), commandlistterm commandterm -> commandlistterm
+Stack now 0 2 5 321 767 1030
+Entering state 305
+Reading a token: Next token is token '}' ()
+Reducing stack by rule 31 (line 335), commandlistterm -> commands
+Stack now 0 2 5 321 767 1030
+Entering state 1232
+Next token is token '}' ()
+Shifting token '}' ()
+Entering state 1314
+Reducing stack by rule 455 (line 1933), newlvalue '{' @16 commands '}' -> command
+Stack now 0 2 5
+Entering state 298
+Reading a token: Now at end of input.
+Reducing stack by rule 44 (line 373), command -> commandlist
+Stack now 0 2 5
+Entering state 304
+Reducing stack by rule 30 (line 333), commandlist -> commands
+Stack now 0 2 5
+Entering state 300
+Reducing stack by rule 4 (line 225), commands -> commandline
+Stack now 0 2 5
+Entering state 297
+Reducing stack by rule 3 (line 222), COMMAND_START_TOK @1 commandline -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Next token is token TOGGLENAME_TOK ()
+Reducing stack by rule 2 (line 223), -> @1
+Stack now 0 2
+Entering state 5
+Next token is token TOGGLENAME_TOK ()
+Shifting token TOGGLENAME_TOK ()
+Entering state 154
+Reading a token: Next token is token ON_TOK ()
+Shifting token ON_TOK ()
+Entering state 438
+Reducing stack by rule 654 (line 2829), ON_TOK -> toggle
+Stack now 0 2 5 154
+Entering state 504
+Reducing stack by rule 235 (line 823), TOGGLENAME_TOK toggle -> vcommand
+Stack now 0 2 5
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5
+Entering state 298
+Reading a token: Now at end of input.
+Reducing stack by rule 44 (line 373), command -> commandlist
+Stack now 0 2 5
+Entering state 304
+Reducing stack by rule 30 (line 333), commandlist -> commands
+Stack now 0 2 5
+Entering state 300
+Reducing stack by rule 4 (line 225), commands -> commandline
+Stack now 0 2 5
+Entering state 297
+Reducing stack by rule 3 (line 222), COMMAND_START_TOK @1 commandline -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_TOK ()
+Shifting token COMMAND_START_TOK ()
+Entering state 2
+Reading a token: Next token is token PRINT_TOK ()
+Reducing stack by rule 2 (line 223), -> @1
+Stack now 0 2
+Entering state 5
+Next token is token PRINT_TOK ()
+Shifting token PRINT_TOK ()
+Entering state 192
+Reading a token: Next token is token INTEGER_TOK ()
+Reducing stack by rule 511 (line 2212), PRINT_TOK -> print
+Stack now 0 2 5
+Entering state 326
+Next token is token INTEGER_TOK ()
+Shifting token INTEGER_TOK ()
+Entering state 8
+Reducing stack by rule 776 (line 3160), INTEGER_TOK -> rexpr
+Stack now 0 2 5 326
+Entering state 786
+Reading a token: Now at end of input.
+Reducing stack by rule 520 (line 2296), print rexpr -> vcommand
+Stack now 0 2 5
+Entering state 299
+Reducing stack by rule 5 (line 227), vcommand -> command
+Stack now 0 2 5
+Entering state 298
+Now at end of input.
+Reducing stack by rule 44 (line 373), command -> commandlist
+Stack now 0 2 5
+Entering state 304
+Reducing stack by rule 30 (line 333), commandlist -> commands
+Stack now 0 2 5
+Entering state 300
+Reducing stack by rule 4 (line 225), commands -> commandline
+Stack now 0 2 5
+Entering state 297
+Reducing stack by rule 3 (line 222), COMMAND_START_TOK @1 commandline -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()

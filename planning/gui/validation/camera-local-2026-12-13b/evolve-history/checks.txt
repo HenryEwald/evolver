@@ -1,0 +1,21 @@
+PASS Evolve History, Console, Step and live Stop controls exist
+PASS real engine with cube and an exposed off-desktop hardware window: NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS the Step command succeeds and its row displays the final elapsed time
+PASS a real recoverable console error is timed and marked Failed on its own row
+PASS History shows Running while the live indicator reaches one second
+PASS live Stop cancels the timed command and leaves the separate Stop request row
+PASS Stop is attached to the execution it cancelled
+PASS double-clicking History replays only the original command and adds a completed row
+PASS all three earlier rows retain their exact duration and outcome after replay
+PASS the graphics command opens a real engine prompt
+PASS the graphics command and its reply share the execution outcome and elapsed time
+PASS script export keeps exact command lines and the existing error comment
+13:59:05  Succeeded · 0.012 s  [Step]  go 1
+13:59:05  Failed · 0.011 s  [Console]  print history_check_unknown_name
+13:59:05  Cancelled · 1.290 s  [Console]  g 1000000
+PASS captured the completed History rows
+PASS captured History in the light palette
+PASS dispatch from the ready notification leaves the failed and successful rows with their own results
+PASS accepted before synchronous status, completion survives clearing and rebuilding History
+PASS losing the engine at a prompt times the pending row and marks it Interrupted
+ROUTE-EXIT 0

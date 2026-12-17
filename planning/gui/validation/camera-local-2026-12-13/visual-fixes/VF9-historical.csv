@@ -1,0 +1,25 @@
+# design,Sessile drop on a plate
+# design_id,df42fd17-4bb7-420f-a038-31615a236e49
+# design_sha256,de0cb9a3ff5824b609cae206e632af27ae5385205eb87f5936639ec89d051f2d
+# made,2026-12-13T13:54:36
+# engine_generation,2,revision,4
+quantity,value,unit
+"Drop volume","4.0000000000000009","mm^3"
+"Drop target","4.0000000000000009","mm^3"
+"Drop pressure","83.665565702103763","Pa"
+"Drop height up","0.91046203081458665","mm"
+"Centroid Drop","unavailable","mm"
+"Plate / Drop wetted area","7.9161910462168823","mm^2"
+"Plate / Drop contact length","9.974036847944836","mm"
+"Plate / Drop angle input","60","deg"
+"Plate / Drop angle mean","59.641672377151984","deg"
+"Plate / Drop angle min","59.540636328055164","deg"
+"Plate / Drop angle max","59.774028818855953","deg"
+"Plate / Drop normal force","36.19656456798446","uN"
+"Water Bond","1","1"
+"Capillary length","2.727767025236699","mm"
+"L0","2.727767025236699","mm"
+"sigma0","72.75","mN/m"
+"Energy","0.48995853038388965","uJ"
+"Fixed-face energy constant","0","uJ"
+"Capillary number","not applicable (static equilibrium)","1"

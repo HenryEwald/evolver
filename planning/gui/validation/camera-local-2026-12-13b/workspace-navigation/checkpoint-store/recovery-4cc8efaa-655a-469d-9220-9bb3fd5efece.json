@@ -1,0 +1,16 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13b/workspace-navigation/editor-apply.fe",
+    "engine_id": "4414217c-13f5-4bee-920d-bbad6252db57",
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13b/workspace-navigation/editor-apply.fe",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13b/workspace-navigation/editor-apply.fe",
+    "recovery_version": 1,
+    "session": "4cc8efaa-655a-469d-9220-9bb3fd5efece",
+    "state_generation": "9",
+    "updated_utc": "2026-12-13T19:00:02Z"
+}
