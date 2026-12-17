@@ -1,6 +1,9 @@
 #include "verificationroutes.h"
+#include "about.h"
+#include "engine.h"
 #include "shell.h"
 #include <QCoreApplication>
+#include <QPointer>
 #include <QTimer>
 
 namespace {
@@ -37,13 +40,32 @@ bool VerificationRoutes::usesStartupPreference() const
     return false;
 }
 
+// B2: the handler runs on the engine the window holds when the timer fires,
+// not a reference taken at scheduling. A route whose setup replaced the
+// engine still gets the live one; a window with no engine fails the route
+// instead of dereferencing a destroyed object.
+Engine *VerificationRoutes::currentEngine(Shell &shell,Engine *scheduled)
+{
+    Engine *current=shell.engine;
+    if(current && current!=scheduled)
+        qWarning("verification route: engine replaced before the route started; using the current engine");
+    return current;
+}
+
 void VerificationRoutes::schedule(Shell &shell,Engine &engine) const
 {
     for(const auto &route:routes) {
         const auto directory=directories.value(route.name);
         if(directory.isEmpty()) continue;
-        QTimer::singleShot(1000,&shell,[&shell,&engine,directory,run=route.run] {
-            QCoreApplication::exit(run(shell,engine,directory));
+        QTimer::singleShot(1000,&shell,[&shell,scheduled=QPointer<Engine>(&engine),directory,
+                                        name=QString::fromLatin1(route.name),run=route.run] {
+            Engine *current=currentEngine(shell,scheduled.data());
+            if(!current) {
+                qWarning("verification route %s: the window holds no engine", qPrintable(name));
+                QCoreApplication::exit(1);
+                return;
+            }
+            QCoreApplication::exit(run(shell,*current,directory));
         });
     }
 }

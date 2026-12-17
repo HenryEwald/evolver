@@ -1721,3 +1721,27 @@ copied here.
 - Session: architecture review relay session 36, B1 step 2 routes
 - Fix: `verify_evolution.cpp` `historyCount()` skips `[History state]` rows, as `lastHistory()` does. No product change.
 - Status: fixed (evolution 97/97 on three runs in a row)
+
+### FIX-131: model-history "typed Step reconstructed" fails intermittently
+
+- Date: 2026-12-16
+- Build: build-arch at 8f6bd0ef plus B2 slice 1
+- Kind: flaky (route)
+- Tried: `regressions.ps1 -Routes model-history` four times (twice with eight other routes, once with section at -Parallel 1, twice alone).
+- Observed: 51/52 on two runs: Undo after the typed `g 1` and `r` did not reach the Step state within the wait; the route returns at that check. 77/77 on the two runs alone, and 77/77 on B1 (step2/).
+- Expected: 77/77 every run.
+- Session: architecture review relay session 36, B2 slice 1 routes
+- Triage: not traced. Candidates: the asynchronous History undo anchor (as FIX-130) or toolbar relayout after the engine is replaced. The migrated route resolves the same engine object as before (no "engine replaced" warning in stderr).
+- Status: open
+
+### FIX-132: section route fails eleven plane-dispatch checks
+
+- Date: 2026-12-16
+- Build: build-arch at 8f6bd0ef, and the same build plus B2 slice 1
+- Kind: broken (route or product, not traced)
+- Tried: `regressions.ps1 -Routes section` with other routes and at -Parallel 1.
+- Observed: 52/63 on both builds. The failures all count dispatched commands: "release dispatches exactly one expected command in History", "Off dispatches clip_view off once", popup Flip and choices 0-3, panel Y preset, exact position entry, azimuth 0 and azimuth slider drag.
+- Expected: 63/63.
+- Session: architecture review relay session 36, B2 slice 1 routes
+- Triage: same build fails before and after the B2 migration, so not caused by it. The checks count History rows; likely the History undo-anchor rows (FIX-128, FIX-130 pattern). Check first whether the route's counts skip `[History state]` rows.
+- Status: open

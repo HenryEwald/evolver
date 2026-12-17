@@ -111,7 +111,7 @@ if($duplicate){ throw "route(s) requested twice: $($duplicate -join ', ')" }
 # Keep historical evidence, but every new failure must now fail the batch.
 $known=@{}
 # Keep the VP1 orbit benchmark isolated, like phase 22's usability measurement.
-$serial='console','bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles','fluid-core','fluid-physics','fluid-multiphase','sketch','model-tree','fluid-results','fluid-templates','sketch-tools','design-commands','cad-import','cad-convert','cad-section','design-booleans','cad-body','design-modify','cad-reimport','design-interaction','fluid-walls','tank-reference','constraint-surfaces','live-geometry','design-layout','fluid-vanes','visual-fixes','qa-pairwise','control-ledger','workspace-navigation','workspace-visual','tutorial-exercise','tutorial-tube','tutorial-practice','tutorial-author','tutorial-coach','tutorial-p5','control-help','agent-overlay','agent-chat','editor-assist','agent-drive'
+$serial='console','bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles','fluid-core','fluid-physics','fluid-multiphase','sketch','fluid-results','fluid-templates','sketch-tools','design-commands','cad-import','cad-convert','cad-section','design-booleans','cad-body','design-modify','cad-reimport','design-interaction','fluid-walls','tank-reference','constraint-surfaces','live-geometry','design-layout','fluid-vanes','visual-fixes','qa-pairwise','control-ledger','workspace-navigation','workspace-visual','tutorial-exercise','tutorial-tube','tutorial-practice','tutorial-author','tutorial-coach','tutorial-p5','control-help','agent-overlay','agent-chat','editor-assist','agent-drive'
 $catalog=& "$here/verification-routes.ps1"
 foreach($route in $Routes){
     if($catalog.ContainsKey($route) -and !$catalog[$route].NoModel -and
@@ -120,7 +120,7 @@ foreach($route in $Routes){
     }
 }
 $serial += @($catalog.Keys | Where-Object { $catalog[$_].Serial })
-$serial += 'evolve-start','about','viewport-image','evolve-history','evolve-drop','visual-overhaul','pointer'
+$serial += 'evolve-start','evolve-drop','visual-overhaul'
 # Review R1: channel authoring drives sketch tools with keyboard focus.
 $serial += 'channel-authoring'
 $style=if($Minimized){'Minimized'}else{'Normal'}

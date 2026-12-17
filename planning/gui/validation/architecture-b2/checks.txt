@@ -1,0 +1,37 @@
+B2 route pilot, slice 1 (relay session 36, 16 December 2026)
+
+Change: seven unexceptional delayed callbacks moved from gui/main.cpp to the
+shared table gui/verificationroutes.inc: model-history (Parallel), evolve-history,
+model-tree, about, pointer, viewport-image (Serial), section (Parallel); all Cube
+fixture, Verify workspace. Their seven parse lines, seven variables and seven
+timers are gone from main.cpp. regressions.ps1 no longer lists the five serial
+ones by hand; they come from the table.
+
+Step 2 (guarded engine): VerificationRoutes::schedule no longer captures an
+Engine reference. The timer holds a QPointer to the scheduled engine and resolves
+shell.engine when it fires (VerificationRoutes::currentEngine). A replaced engine
+logs a warning and the route gets the live one; a window with no engine fails the
+route with exit 1 instead of dereferencing a destroyed object. No fixture route
+for replacement before the callback yet (open).
+
+Diffs, before vs after (identical):
+- route-inventory.ps1: "ROUTES 181 declared = 176 matrix + 2 alias + 1 child +
+  2 separate harness; 0 errors", "SERIAL 57 of 176". Same route partition.
+- Resolved command line: all seven use the runner's default case
+  (--engine, --model fe/cube.fe, --directory ., --verify-<name>) before and after.
+- Scheduling 1000 ms single shot on the Shell, exit with the handler's code: same.
+- tests/route-inventory-fixtures.ps1 RESULT PASS.
+- tests/regressions-fixtures.ps1 PASS on a clean worktree at 8f6bd0ef with the new
+  regressions.ps1. In this worktree its receipt checks fail: release-receipt.ps1
+  hashes untracked files and an untracked evidence path with a non-ASCII name
+  (architecture-b1/pilot/files/files work/save-λ.evw) breaks Resolve-Path.
+  Environment, not this change.
+
+Routes (slice1b..e, not committed): mesh 101/101, files 116/116,
+evolve-history 19/19, model-tree 62/62, about 16/16, pointer 12/12,
+viewport-image 21/21, model-history 77/77 alone twice (51/52 twice with others:
+FIX-131), section 52/63 on the pre-migration build too (FIX-132).
+Unmigrated special launch: not yet run (open; e.g. evolve-drop or startup-failure).
+
+Open for B2: step 1 next batches, step 2 fixtures (engine replaced before the
+callback; route re-reading the engine mid-test), step 3 source lists.
