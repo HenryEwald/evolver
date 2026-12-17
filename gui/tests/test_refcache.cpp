@@ -196,6 +196,25 @@ UNIT_SUITE(refCacheImportJob)
         u.check(results == 1 && formats.size() == 1 && !job.running(),
                 "a replaced start never reports; the current one reports exactly once (" + formats.join(',') + ")");
     }
+    // F4 (FIX-086): a source replaced during reading or recognition is refused;
+    // an unchanged source keeps the hash of the bytes that were read.
+    {
+        QTemporaryDir folder;
+        const QString path = folder.filePath("part.stl");
+        u.check(QFile::copy(":/cad/cylinder-binary.stl", path) &&
+                QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner), "copy the fixture");
+        QString why;
+        const auto kept = importMesh({path, "mm", "+z"}, {}, {}, &why);
+        u.check(kept && kept->sha256 == fileSha256(path), "unchanged source keeps its hash: " + why);
+        bool replaced = false;
+        const auto changed = importMesh({path, "mm", "+z"}, {}, [&](int, const QString &stage) {
+            if (stage != "Healing" || replaced) return;
+            QFile f(path);
+            replaced = f.open(QIODevice::Append) && f.write("x", 1) == 1;
+        }, &why);
+        u.check(replaced && !changed && why.contains("changed while it was being imported"),
+                "source replaced during import is refused: " + why);
+    }
     // The worker honours the cancel flag itself.
     {
         QString why;

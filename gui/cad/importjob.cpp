@@ -44,6 +44,14 @@ std::optional<RefData> importMesh(const ImportJob::Request &request, const std::
     const double metres = metresPerUnit(request.units);
     if (!(metres > 0))
         return fail("Choose the file's units (m, cm, mm, um, in or ft)");
+    // F4 (FIX-086): hash the bytes before reading them and again after
+    // recognition, so a file replaced while it was imported cannot pair new
+    // bytes with geometry read from the old ones.
+    if (report)
+        report(2, "Hashing");
+    const QString hashBefore = fileSha256(request.path, cancelled);
+    if (hashBefore.isEmpty())
+        return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : "Cannot read " + QFileInfo(request.path).fileName());
     if (report)
         report(5, "Reading");
     ReadLimits limits;
@@ -87,6 +95,8 @@ std::optional<RefData> importMesh(const ImportJob::Request &request, const std::
     d.sha256 = fileSha256(request.path, cancelled);
     if (d.sha256.isEmpty())
         return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : "Cannot read " + QFileInfo(request.path).fileName());
+    if (d.sha256 != hashBefore)
+        return fail(QFileInfo(request.path).fileName() + " changed while it was being imported. Import it again.");
     if (report)
         report(100, "Done");
     return d;

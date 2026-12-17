@@ -1171,6 +1171,7 @@ copied here.
 - Card: F4
 - Triage: confirmed 2026-12-15 by the cad-import route (a reopened Save As copy resolved the older start.refs cache)
 - Progress: F4 slice 1 2026-12-15: resolveCache prefers <design>.refs; Save As resolves each cache from the design's own file, checks it, writes caches atomically before the design, never deletes a destination first, and refuses the save on a failed cache. Open: import hash race, MCP resolver, cache bound. Evidence: [F4 checks](validation/architecture-f4/checks.txt)
+- F4 slice 2 (2026-12-16, relay session 37): the mesh import hashes the source before reading and after recognition and refuses a changed source; refCacheImportJob and four CAD routes pass. Residual listed in [F4 checks](validation/architecture-f4/checks.txt).
 - Status: open
 
 ### FIX-087: Dimensionless pair tension depends on the first liquid

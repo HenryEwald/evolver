@@ -41,3 +41,14 @@ Residual (F4 open)
 - Process-wide loadedCaches keyed by path stay unbounded; no byte bound or owned handles.
 - No staged sidecar names or retry dialog; failure is reported through why/notify.
 - Caches already replaced before a later cache fails stay replaced (each atomic).
+
+F4 slice 2 (relay session 37, 16 December 2026): source hash bound to the read
+- Cad::importMesh hashes the source before reading and again after recognition;
+  a different hash fails with "<name> changed while it was being imported. Import
+  it again." The stored sha256 is therefore the hash of the bytes that were read.
+- Unit refCacheImportJob: unchanged copy keeps fileSha256; a copy appended to at
+  the Healing stage is refused. evolver-gui-unit 426 suites, 14450 passed, 0 failed.
+- Routes (build-arch, evidence import-hash/, not committed): cad-import 88/88,
+  cad-reimport 45/45, cad-convert 51/51, cad-body 38/38.
+- Remaining residual: helper (STEP/IGES) path not hashed here; missing-helper
+  fixture; one desktop/MCP resolver; cache byte bound; staged sidecars.
