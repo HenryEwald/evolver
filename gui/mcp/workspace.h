@@ -60,6 +60,9 @@ public:
     virtual bool loadModel(const QString &,QString *)=0;
     virtual std::optional<Fluid::FluidDesign> design() const=0;
     virtual bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *)=0;
+    // The file the design was opened from or saved to; empty when unsaved
+    // or the host keeps no design file (F4: reference caches resolve from it).
+    virtual QString designPath() const { return {}; }
     virtual QString transcriptPath() const=0;
     // Display evidence only. QtCore hosts never synthesize a renderer.
     virtual ViewCapture captureView(const QString &,bool) { return {{},{},"Viewport capture requires a consented attached GUI session"}; }

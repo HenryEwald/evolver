@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSaveFile>
+#include <QStandardPaths>
 #include <QtEndian>
 #include <cmath>
 #include <cstring>
@@ -83,6 +84,29 @@ QVector<Vec3> points(const QVector<double> &flat)
         out.append({flat[i], flat[i + 1], flat[i + 2]});
     return out;
 }
+}
+
+QStringList cacheCandidates(const QString &designPath, const QString &designId, const QString &cache)
+{
+    const QString name = QFileInfo(cache).fileName();
+    if (name.isEmpty())
+        return {};
+    QStringList out;
+    if (!designPath.isEmpty()) {
+        const QFileInfo info(designPath);
+        out << info.absolutePath() + "/" + info.completeBaseName() + ".refs/" + name;
+        out << info.absoluteDir().absoluteFilePath(cache);
+    }
+    out << QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/evolver-refs/" + designId + "/" + name;
+    return out;
+}
+
+QString resolveCachePath(const QString &designPath, const QString &designId, const QString &cache)
+{
+    for (const auto &c : cacheCandidates(designPath, designId, cache))
+        if (QFileInfo(c).isFile())
+            return QFileInfo(c).absoluteFilePath();
+    return {};
 }
 
 double metresPerUnit(const QString &units)

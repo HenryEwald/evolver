@@ -121,18 +121,11 @@ QString cacheFolder(const Shell &shell)
 
 QString resolveCache(const Shell &shell, const Fluid::ReferenceBody &r)
 {
-    const QString name = QFileInfo(r.cache).fileName();
     // F4 (FIX-086): the design's own <design>.refs comes first. The stored
     // relative path (the folder of the file the reference was imported under)
-    // is only a fallback, so an older sibling cannot win after Save As.
-    QStringList candidates{cacheFolder(shell) + "/" + name};
-    if (!shell.designPath.isEmpty() && !r.cache.isEmpty())
-        candidates << QFileInfo(shell.designPath).absoluteDir().absoluteFilePath(r.cache);
-    candidates << QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/evolver-refs/" + shell.design.id + "/" + name;
-    for (const auto &c : candidates)
-        if (!name.isEmpty() && QFileInfo(c).isFile())
-            return QFileInfo(c).absoluteFilePath();
-    return {};
+    // is only a fallback, so an older sibling cannot win after Save As. MCP
+    // resolves through the same Cad::resolveCachePath.
+    return Cad::resolveCachePath(shell.designPath, shell.design.id, r.cache);
 }
 
 const RefData *referenceData(const Shell &shell, const Fluid::ReferenceBody &r)

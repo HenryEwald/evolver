@@ -3,3 +3,4 @@ B2-step2,1,417,routeEngine,model-history,pass
 F4-slice2,0,443,refCacheImportJob,cad-import,pass
 N1-step3-shared,0,2820,fluidCentroidResults,fluid-results,pass
 N1-step1,0,75,none,fluid-results,fail
+F4-slice3,1,238,mcpCadTools,cad-import,pass

@@ -287,6 +287,7 @@ bool ShellWorkspace::loadModel(const QString &file,QString *error)
     return running;
 }
 std::optional<Fluid::FluidDesign> ShellWorkspace::design() const { return shell?std::optional<Fluid::FluidDesign>(shell->design):std::nullopt; }
+QString ShellWorkspace::designPath() const { return shell?shell->designPath:QString(); }
 bool ShellWorkspace::replaceDesign(const Fluid::FluidDesign &after,const QString &what,QString *error)
 {
     error->clear(); if(busy()) { *error="busy"; return false; }

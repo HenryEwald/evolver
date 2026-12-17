@@ -2,6 +2,7 @@
 // design_edit modify op, against a fake workspace.
 #include "unit.h"
 #include "mcp/tools_cad.h"
+#include "cad/refcache.h"
 #include "mcp/tools_design.h"
 #include "mcp/sessions.h"
 #include "mcp/schema.h"
@@ -11,11 +12,14 @@
 #include "fluid/geometry.h"
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 namespace {
 class CadWorkspace : public Mcp::Workspace {
 public:
     std::optional<Fluid::FluidDesign> document;
+    QString savedPath;
+    QString designPath() const override { return savedPath; }
     QString id() const override { return "fake"; }
     QString kind() const override { return "headless"; }
     bool busy() const override { return false; }
@@ -79,6 +83,20 @@ UNIT_SUITE(mcpCadTools)
         if (f.toObject()["type"] == "cylinder" && std::fabs(f.toObject()["radius"].toDouble() - 60) < 1e-3)
             cylinder = f.toObject()["index"].toInt();
     u.check(!r.isError && faces.size() == 4 && cylinder >= 0 && r.structured["units"] == "mm", "faces listed in mm with the R 60 cylinder");
+    {
+        // F4 (FIX-086): MCP finds a saved design's own <design>.refs cache,
+        // through the same resolver as the desktop.
+        const QString temp = Cad::resolveCachePath({}, w.document->id, w.document->references[0].cache);
+        w.savedPath = QDir(tmp.path()).filePath("saved.evfd");
+        const QString refs = QDir(tmp.path()).filePath("saved.refs");
+        QDir().mkpath(refs);
+        const QString moved = refs + "/" + QFileInfo(temp).fileName();
+        u.check(!temp.isEmpty() && QFile::rename(temp, moved), "temp cache moved beside the saved design");
+        u.check(!call("reference_faces", {{"reference", ref}}).isError, "reference_faces reads the saved design's own cache");
+        w.savedPath.clear();
+        u.check(call("reference_faces", {{"reference", ref}}).isError, "an unsaved design without a temp cache is refused");
+        u.check(QFile::rename(moved, temp), "temp cache restored");
+    }
 
     r = call("design_convert", {{"reference", "vessel.stl"}, {"faces", QJsonArray{cylinder}}, {"name", "Shell"}});
     const auto added = r.structured["added"].toArray();

@@ -52,3 +52,19 @@ F4 slice 2 (relay session 37, 16 December 2026): source hash bound to the read
   cad-reimport 45/45, cad-convert 51/51, cad-body 38/38.
 - Remaining residual: helper (STEP/IGES) path not hashed here; missing-helper
   fixture; one desktop/MCP resolver; cache byte bound; staged sidecars.
+
+F4 slice 3 (relay session 39, 16 December 2026): one cache resolver for desktop and MCP
+- Cad::cacheCandidates / Cad::resolveCachePath (cad/refcache.cpp): <design>.refs, then the
+  stored path relative to the design file, then <temp>/evolver-refs/<design id>.
+  cadshell resolveCache and MCP tools_cad loadCache both call it. Workspace::designPath()
+  (ShellWorkspace returns shell.designPath; headless hosts return empty).
+- Unit mcpCadTools: a cache moved into saved.refs is found with designPath set; refused
+  once the design is unsaved and no temp cache exists. evolver-gui-unit 426 suites,
+  14465 passed, 0 failed.
+- Routes (build-arch/f4-s3, -Retry 0, parallel 3, PARTIAL, not committed): cad-import 88/88,
+  cad-reimport 45/45, cad-convert 51/51, cad-body 38/38, design-save-follow 38/38,
+  agent-attach 81/81.
+- MCP import still writes the temp store (desktop copies it on Save). Catalog version not
+  bumped: no schema change, lookup fix only.
+- Remaining residual: helper (STEP/IGES) path not hashed; missing-helper fixture; cache byte
+  bound and owned handles; staged sidecars and retry dialog.
