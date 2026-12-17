@@ -33,3 +33,34 @@ checkpoints 179/179, session 95/95, model-tree 62/62, evolve-history 19/19,
 evolution 96/97 ("reconciling the box sent no command of its own" under parallel
 load); evolution alone 97/97 (pilot-evolution/). Treated as load timing, same
 family as FIX-125; not a regression of this header-only change.
+
+## Step 2 rest (session 36)
+
+Journal now owns the journal logic as well as its storage (gui/commandhistory.h,
+header-only, Qt core only): append() assigns the stable ID and the group (first
+pending row), settle() writes one Settlement onto a command's rows and ignores
+IDs outside the journal, group() lists one group's rows, windowStart() is the
+drawer's visible-row projection (newest 2000 non-Display rows), resultLabel() is
+the drawer's result text. Shell::recordHistory, rebuildHistory, renderHistoryRow
+and finishHistory call them (gui/workflow.cpp); no behavior change. Script
+preparation already lives outside Shell (historyscript.h, header-only); the stray
+empty gui/historyscript.cpp added by slice 1 (not compiled, it broke
+route-inventory.ps1 with a null input) is removed.
+
+Pure unit: gui/tests/test_commandjournal.cpp, suite commandJournal, 18 checks,
+in evolver-gui-unit beside test_historypolicy/test_historystore.
+Unit 14441/0.
+Routes (step2/, not committed): model-history 77/77, files 116/116,
+checkpoints 179/179, session 95/95, model-tree 62/62, evolve-history 19/19,
+evolution 96/97. Evolution alone failed 2 of 3 runs on the same check: FIX-130,
+the route counted History's asynchronous undo-anchor rows. Route fixed;
+evolution 97/97 on three runs in a row (step2-evolution4..6).
+
+## Steps 3 and 4: paused (session 36)
+
+The pilot target (halve the journal header's dependents) was met in slice 1 and
+the journal now has a narrow owner with a unit. Step 3 (checkpoint pending values,
+Design study state behind owners) and step 4 (narrow verifier queries) each touch
+shell.h and dozens of route files for no measured build or correctness gain
+beyond what slice 1 gave; the plan allows pausing the broader move. Kept as
+candidates for a later card; not started.

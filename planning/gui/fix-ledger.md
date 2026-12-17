@@ -1709,3 +1709,15 @@ copied here.
 - Session: architecture review relay session 34, S4 step 1 exit routes
 - Triage: not a code change after ad307c82, since that commit now fails the same way. Likely the desktop state during the run: focus leaving the route window (a draft committed on focus-out) and clipboard access (Copy as JSON). The later checks may follow from the changed cap. Rerun on a quiet desktop before tracing further.
 - Status: open
+
+### FIX-130: evolution route counts History's asynchronous undo-anchor rows
+
+- Date: 2026-12-16
+- Build: build-arch at ccc7a0ee plus the B1 journal step
+- Kind: flaky (route)
+- Tried: `regressions.ps1 -Routes evolution`, alone, three times.
+- Observed: 96/97 on two of three runs: "reconciling the box sent no command of its own". The `[History state] dump ...` undo anchor (D-269) lands asynchronously; when it fell between the check's two counts the drawer had two new rows instead of one. FIX-128 made `lastHistory()` skip these rows, but `historyCount()` still counted them. Earlier "parallel load" readings of this failure (sessions 35 and 36) were the same race.
+- Expected: the count covers only the rows the commands under test produced.
+- Session: architecture review relay session 36, B1 step 2 routes
+- Fix: `verify_evolution.cpp` `historyCount()` skips `[History state]` rows, as `lastHistory()` does. No product change.
+- Status: fixed (evolution 97/97 on three runs in a row)

@@ -121,12 +121,16 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         if (at < before) return QString();
         return text.mid(at + tag.size(), text.indexOf('\n', at) - at - tag.size()).trimmed();
     };
+    // Model History saves its own undo anchor with a `dump` row after state
+    // changes (D-269); that row is History's bookkeeping, not the command
+    // under test, and it lands asynchronously, so counts skip it too.
     auto historyCount = [&] {
-        return shell.historyList ? shell.historyList->count() : 0;
+        int rows = 0;
+        for (int i = shell.historyList ? shell.historyList->count() - 1 : -1; i >= 0; --i)
+            if (!shell.historyList->item(i)->text().contains("[History state]")) ++rows;
+        return rows;
     };
-    // The last row a control or command produced. Model History saves its
-    // own undo anchor with a `dump` row after state changes (D-269); that
-    // row is History's bookkeeping, not the command under test.
+    // The last row a control or command produced.
     auto lastHistory = [&] {
         for (int i = shell.historyList ? shell.historyList->count() - 1 : -1; i >= 0; --i) {
             const auto text = shell.historyList->item(i)->text();

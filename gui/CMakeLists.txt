@@ -160,7 +160,7 @@ target_sources(evolver-gui PRIVATE verify_evolvestart.cpp about.cpp verify_about
 target_sources(evolver-gui PRIVATE verify_viewportimage.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvehistory.cpp)
 target_sources(evolver-gui PRIVATE modelhistory.cpp verify_modelhistory.cpp historypolicy.cpp historystore.cpp)
-target_sources(evolver-gui-unit PRIVATE historypolicy.cpp historystore.cpp tests/test_historystore.cpp tests/test_historypolicy.cpp)
+target_sources(evolver-gui-unit PRIVATE historypolicy.cpp historystore.cpp tests/test_historystore.cpp tests/test_historypolicy.cpp tests/test_commandjournal.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvedrop.cpp)
 target_sources(evolver-gui PRIVATE verify_pointer.cpp)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/VERSION")
