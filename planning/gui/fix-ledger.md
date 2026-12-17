@@ -1759,3 +1759,15 @@ copied here.
 - Session: architecture review relay session 36, B2 slice 1 routes
 - Triage: same build fails before and after the B2 migration, so not caused by it. The checks count History rows; likely the History undo-anchor rows (FIX-128, FIX-130 pattern). Check first whether the route's counts skip `[History state]` rows.
 - Status: open
+
+### FIX-133: moments_get returns null moments after g without saying why
+
+- Date: 2026-12-17
+- Build: build-r3 at f60a497b (R3 candidate)
+- Kind: unusable (MCP tool)
+- Tried: `gui/mcp/python/test_mcp.py` against the clean R3 build; step 9 calls `moments_get` after `g 10`.
+- Observed: every M_x, M_y, M_z and centroid is null and the result carries no warning. The state reports `values_stale: true` because info-only moment quantities are evaluated neither by `g` nor by `recalc`; D-278 (57ca6908) refuses stale quantities. A top-level `v` command (show_volumes) evaluates them, after which the values are returned. `v` inside a compound command does not.
+- Expected: a refused value names the reason (as the desktop report does) and the refresh to run, or `moments_get` offers an explicit evaluation.
+- Session: architecture review relay session 40, R3 Python MCP conformance
+- Triage: the conformance test now sends a separate `v` before each `moments_get` (11/11). The test previously read the pre-move values. Product gap left open: add a warning (or a refresh option) to `moments_get` and `results_get` moments, and say it in the fluid-statics guide.
+- Status: open
