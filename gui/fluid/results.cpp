@@ -48,7 +48,13 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     for(auto i=report.quantities.cbegin();i!=report.quantities.cend();++i)quantities[i.key()]=i.value();
     // D-270: a dimensionless bond parameter carries the liquid's tension; report Bo.
     for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_")){
-        const double tension=parameters.value("tension_"+i.key().mid(5),1);out.bond[i.key().mid(5)]=tension>0?i.value()/tension:i.value();}
+        // N1 step 3: the generator writes tension_<fluid> with every bond_<fluid>,
+        // so a missing one means incomplete state. The legacy value keeps its
+        // unit-tension default (N3, FIX-089); the warning names the gap.
+        const QString fluid=i.key().mid(5);
+        if(!parameters.contains("tension_"+fluid))
+            out.warnings.append("Bond number for "+fluid+" assumes unit tension: tension_"+fluid+" is missing from the engine state");
+        const double tension=parameters.value("tension_"+fluid,1);out.bond[fluid]=tension>0?i.value()/tension:i.value();}
     out.bondDetail=bondDetails(parameters);
     if(s.scales.capillary)out.capillaryLength=L;
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i){PhysicalResults::Body b;b.name=i.value();
@@ -68,7 +74,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
         const double fixedHeight=parameters.value("gx",0)*w.fixedMoment.x+parameters.value("gy",0)*w.fixedMoment.y+parameters.value("gz",0)*w.fixedMoment.z;
         p.wettedArea=area*L*L;p.contactLength=quantities.value(w.length,NAN)*L;p.inputAngle=parameters.value(w.theta,NAN);
         for(const auto &r:report.walls)if(r.wall==w.label&&r.body==w.body){p.angleMean=r.angleMean;p.angleMin=r.angleMin;p.angleMax=r.angleMax;
-            const double bond=parameters.value(w.bond,0),heightWork=bond==0?0:bond*(quantities.value(w.heightMoment,NAN)+fixedHeight);
+            const double bond=w.bond.isEmpty()?0:parameters.value(w.bond,NAN),heightWork=bond==0?0:bond*(quantities.value(w.heightMoment,NAN)+fixedHeight);
             if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*area+heightWork-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
         }
         for(const auto &v:report.vertices)if(v.wall==w.label&&v.body==w.body){
@@ -85,6 +91,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
         out.walls.append(p);
     }
     addPhysicalCentroids(out,s,state,report);
+    if(state["detail_truncated"].toBool())out.warnings.append("The engine state detail is truncated; values missing from it are shown as unavailable.");
     if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
     return out;
 }

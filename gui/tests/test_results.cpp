@@ -29,6 +29,17 @@ UNIT_SUITE(fluidResults) {
     const auto noTension=Fluid::toPhysical(s,state,report);
     u.near(noTension.bond.value("Water"),2,0,"legacy bond defaults a missing tension to 1");
     u.check(noTension.bondDetail.value("Water").coefficient==2&&std::isnan(noTension.bondDetail.value("Water").tension)&&std::isnan(noTension.bondDetail.value("Water").signedBond),"missing tension leaves signed Bo unavailable");
+    // N1 step 3 (FIX-083): named reasons for incomplete state.
+    u.check(noTension.warnings.contains("Bond number for Water assumes unit tension: tension_Water is missing from the engine state"),
+            "missing tension is named in the warnings");
+    {
+        auto noBond=state;noBond["parameters"]=QJsonArray{QJsonObject{{"name","sigma"},{"value","1"}}};noBond["detail_truncated"]=true;
+        const auto partial=Fluid::toPhysical(s,noBond,report);
+        u.check(std::isnan(partial.walls[0].normalForce),"a named Bond parameter missing from the state leaves the normal force unavailable");
+        u.check(std::isfinite(partial.walls[0].wettedArea)&&
+                partial.warnings.contains("The engine state detail is truncated; values missing from it are shown as unavailable."),
+                "truncated detail is named and unrelated values stay valid");
+    }
     const auto details=Fluid::bondDetails({{"bond_Water",14.55},{"tension_Water",72.75},{"bond_Gas",-0.5},{"tension_Gas",2},{"bond_Off",0},{"tension_Off",1},{"bond_Flat",1},{"tension_Flat",0}});
     u.near(details.value("Water").signedBond,0.2,1e-15,"signed Bo divides the coefficient by the body tension");
     u.near(details.value("Gas").signedBond,-0.25,0,"a body lighter than the ambient has negative signed Bo");

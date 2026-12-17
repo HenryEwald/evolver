@@ -49,3 +49,16 @@ Residual (FIX-083 stays open)
   (toPhysical's default tension 1 and Bond 0).
 - Exit routes not yet run for this slice: reportresults, fluidReport, mcpStudyTools units
   pass in the unit run; the modulus-change probe from second-pass.txt in the desktop.
+
+N1 step 3 slice (relay session 37, 16 December 2026): named reasons in toPhysical
+- A bond_<fluid> without tension_<fluid> keeps the legacy unit-tension Bo (N3
+  decision, FIX-089) and now adds the warning "Bond number for <fluid> assumes
+  unit tension: tension_<fluid> is missing from the engine state".
+- A wall whose generated Bond parameter is missing from the state now gives an
+  unavailable normal force instead of silently dropping the hydrostatic term
+  (bond defaulted to 0). A wall with no Bond parameter keeps 0.
+- detail_truncated adds a named warning; unrelated values stay valid.
+- Unit fluidResults +3 checks; evolver-gui-unit 426 suites, 14453 passed, 0 failed.
+- Routes (step3-warnings/, not committed): fluid-results 215/215, fluid-sweep 50/50.
+- Still open: one validity check shared with MCP (tools_study, tools_export) and
+  CSV; step 1 immutable report request.
