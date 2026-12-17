@@ -1625,7 +1625,8 @@ copied here.
 - Expected: the summary names the engine budget, as the kind already does.
 - Session: architecture review relay session 31, U3 step 1
 - Triage: reproduced every run with two engines; the wording comes from the shared file-failure mapping in `mcp/tools_study.cpp`.
-- Status: open
+- Fix (relay session 42, 2026-12-17): `fileFailure` in `gui/mcp/tools_study.cpp` gives over_budget its own summary ("Project budget reached (engines, disk or job hours); confirm or raise the budget"); structured fields unchanged. Not yet rerun with the FIX-120 probe.
+- Status: fixed (pending probe rerun)
 
 ### FIX-122: Applying a CAD re-import review after the design changed applies stale rows or crashes
 
@@ -1758,7 +1759,8 @@ copied here.
 - Expected: 63/63.
 - Session: architecture review relay session 36, B2 slice 1 routes
 - Triage: same build fails before and after the B2 migration, so not caused by it. The checks count History rows; likely the History undo-anchor rows (FIX-128, FIX-130 pattern). Check first whether the route's counts skip `[History state]` rows.
-- Status: open
+- Fix (relay session 42, 2026-12-17): confirmed the History anchor dump row (log: last row `dump ".../state-18-18.dmp"`); the route now counts rows other than SavedState. build-arch: 62/63. Remaining: "azimuth slider drag to 60 degrees commits that normal" — the plane stays at the +Z rotate step (normal 0.966, 0.259); not traced.
+- Status: partly fixed
 
 ### FIX-133: moments_get returns null moments after g without saying why
 
@@ -1770,7 +1772,8 @@ copied here.
 - Expected: a refused value names the reason (as the desktop report does) and the refresh to run, or `moments_get` offers an explicit evaluation.
 - Session: architecture review relay session 40, R3 Python MCP conformance
 - Triage: the conformance test now sends a separate `v` before each `moments_get` (11/11). The test previously read the pre-move values. Product gap left open: add a warning (or a refresh option) to `moments_get` and `results_get` moments, and say it in the fluid-statics guide.
-- Status: open
+- Fix (relay session 42, 2026-12-17): `moments_get` now returns the report's `warnings` (optional field, catalog 1.57.0) and, when values are stale, says to send a top-level `v` before calling again; fluid-statics guide says the same; `test_mcp.py` checks the warning before its `v`. Python conformance not yet rerun.
+- Status: fixed (pending test_mcp.py rerun)
 
 ### FIX-134: History anchor dumps enter the output and History counts that second-order, memory-diagnostics, optional-builds and evolve-start compare
 
@@ -1782,7 +1785,8 @@ copied here.
 - Expected: the private anchor dump does not appear in the user's printed output, or the routes wait for the anchor before capturing.
 - Session: architecture review relay session 41, R3 matrix
 - Triage: `startDump` is unchanged from the branch base `75933a6e`; no earlier result records these three routes in the architecture review, so this is pre-existing, not a regression of the candidate. Main (not merged here) records the same History saved-state line as stabilization S11 and scopes route output checks to new rows with `verify_historyoutput.h` (`../evolver/planning/gui/validation/stabilization-s10-s11/checks.txt`). The same line appears in ui-sweep's failure transcript.
-- Status: open
+- Fix (relay session 42, 2026-12-17): the three routes compare output through `withoutHistoryDumps` (`gui/verify_historyoutput.h`), which now also matches a dump row still pending at capture and can keep CR LF ends; evolve-start counts rows other than SavedState and Display (the "autodisplay on" restore). build-arch: second-order 344/344, memory-diagnostics 109/109, optional-builds 58/58, evolve-start 13/13 (build-arch/s42-routes2, s42-routes3, not committed).
+- Status: fixed (routes)
 
 ### FIX-135: ui-sweep `delete edges` on the fluid model ends in engine internal error 2480
 

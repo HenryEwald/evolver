@@ -53,17 +53,20 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     double low[3],high[3];v.snapshot().bounds(low,high);
     const double outside[]={(low[0]+high[0])/2,low[1]+.3*(high[1]-low[1]),low[2]+.85*(high[2]-low[2])};QPointF probe;
     check(v.projectPoint(outside,&probe),"outside probe projects into viewport");
-    const int history=shell.historyRecords.size();
+    // FIX-132: Model History's private anchor dump adds a hidden SavedState row (D-269);
+    // count only the rows the user sees.
+    auto userRows=[&shell]{QList<CommandHistory::Record> rows;for(const auto &row:shell.historyRecords)if(row.kind!=CommandHistory::Kind::SavedState)rows<<row;return rows;};
+    const int history=userRows().size();
     action->trigger();QTest::qWait(100);
     check(v.sectionEnabled&&v.presentation.sectionPlane==1,"enable chooses plane 1");
-    check(shell.historyRecords.size()==history,"enabling sends no model command");
+    check(userRows().size()==history,"enabling sends no model command");
     const QPoint handle=v.sectionHandlePixel().toPoint(),end=handle+QPoint(0,60);
     QTest::mousePress(&v,Qt::LeftButton,Qt::NoModifier,handle);
     QMouseEvent move(QEvent::MouseMove,end,v.mapToGlobal(end),Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
     QCoreApplication::sendEvent(&v,&move);QTest::qWait(100);
     const QImage preview=v.grabFramebuffer();preview.save(directory+"/preview.png");
     check(v.sectionDragging&&v.sectionClipping&&v.renderEvidence().previewClipping(),"60px drag sets real clipping uniform");
-    check(shell.historyRecords.size()==history,"drag preview leaves History unchanged");
+    check(userRows().size()==history,"drag preview leaves History unchanged");
     auto studio=preset;studio.lighting=ViewPresentation::Lighting::Studio;studio.gradientBackground=true;v.setPresentation(studio);
     const QImage studioPreview=v.grabFramebuffer();studioPreview.save(directory+"/studio-preview.png");
     const QPoint studioPixel=(probe*v.devicePixelRatioF()).toPoint();
@@ -81,7 +84,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     const auto snapshot=engine.geometrySnapshot;
     QTest::mouseRelease(&v,Qt::LeftButton,Qt::NoModifier,end);
     check(ready(engine)&&wait([&]{return engine.geometrySnapshot>snapshot&&!v.sectionClipping;}),"release replaced by engine snapshot and clears local clipping");
-    check(shell.historyRecords.size()==history+1&&shell.historyRecords.last().command==expected&&shell.historyRecords.last().origin=="section plane","release dispatches exactly one expected command in History");
+    check(userRows().size()==history+1&&userRows().last().command==expected&&userRows().last().origin=="section plane","release dispatches exactly one expected command in History");
     Engine independent(nullptr);independent.launch(engine.executablePath(),QDir(engine.workingDirectory()).filePath("fe/cube.fe"),engine.workingDirectory());
     check(ready(independent)&&typed(independent,"autodisplay on")&&typed(independent,expected),"independent engine types same section commands");
     check(independent.submit("show")&&wait([&]{return independent.inputContext()=="graphics";})&&typed(independent,"q"),"independent show snapshot published");
@@ -96,25 +99,25 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     const QColor background=full.pixelColor(3,full.height()/2);
     auto backgroundAt=[&](const QImage &frame){const QColor c=frame.pixelColor(pixel);return std::abs(c.red()-background.red())<=1&&std::abs(c.green()-background.green())<=1&&std::abs(c.blue()-background.blue())<=1;};
     check(!backgroundAt(full)&&backgroundAt(preview)&&backgroundAt(committed),"outside probe shows background in preview and engine frame");
-    const int offHistory=shell.historyRecords.size();action->trigger();
-    check(ready(engine)&&!v.sectionEnabled&&shell.historyRecords.size()==offHistory+1&&shell.historyRecords.last().command=="clip_view off","Off dispatches clip_view off once");
+    const int offHistory=userRows().size();action->trigger();
+    check(ready(engine)&&!v.sectionEnabled&&userRows().size()==offHistory+1&&userRows().last().command=="clip_view off","Off dispatches clip_view off once");
     check(engine.geometryBytes==fullBytes,"Off restores full cube snapshot");
     // Occupied plane and popup changes use the same production path.
     // A typed edit makes plane 1 foreign, so the tool must not reuse it (an unedited own plane is reused).
     check(shell.dispatch("clip_coeff[1][4] := 99","section verification")&&ready(engine),"typed edit makes plane 1 foreign");
     action->trigger();check(v.sectionEnabled&&v.presentation.sectionPlane==2,"Off keeps coefficients; re-enable chooses next unused plane");
     auto flip=hud->findChild<QAction *>("sectionChoice4");
-    const int flipHistory=shell.historyRecords.size();const auto flipped=Section::flipped(v.sectionCurrent);
+    const int flipHistory=userRows().size();const auto flipped=Section::flipped(v.sectionCurrent);
     if(flip)flip->trigger();
-    check(flip&&ready(engine)&&shell.historyRecords.size()==flipHistory+1&&shell.historyRecords.last().command==Section::commitCommands(2,flipped),"popup Flip commits exact plane without touching plane 1");
+    check(flip&&ready(engine)&&userRows().size()==flipHistory+1&&userRows().last().command==Section::commitCommands(2,flipped),"popup Flip commits exact plane without touching plane 1");
     const QJsonValue firstPlane=engine.stateValues.value("display").toObject().value("clip_coeff").toArray()[0];
     for(int choice=0;choice<4;++choice) {
         auto control=hud->findChild<QAction *>(QString("sectionChoice%1").arg(choice));
         SectionPlane target;
         if(choice<3)target=Section::axisPlane(choice,low,high);
         else {const double direction[]={1,0,0},centre[]={(low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2};target=Section::alignedToView(direction,centre);}
-        const int before=shell.historyRecords.size();if(control)control->trigger();
-        check(control && ready(engine) && shell.historyRecords.size()==before+1 && shell.historyRecords.last().command==Section::commitCommands(2,target),QString("popup choice %1 dispatches exact plane once").arg(choice));
+        const int before=userRows().size();if(control)control->trigger();
+        check(control && ready(engine) && userRows().size()==before+1 && userRows().last().command==Section::commitCommands(2,target),QString("popup choice %1 dispatches exact plane once").arg(choice));
         check(engine.stateValues.value("display").toObject().value("clip_coeff").toArray()[0]==firstPlane,"other occupied plane left unchanged");
     }
     check(shell.dispatch("clip_coeff[2][4] := .125","section verification")&&ready(engine)&&v.sectionCurrent.offset==.125&&!v.sectionClipping,"typed engine coefficient synchronizes gizmo without local clipping");
@@ -129,21 +132,21 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
         if(panel) {
             check(v.presentation.sectionPlane==2,"seeded plane 1 is not reused as the section plane");
             auto yButton=panel->findChild<QPushButton *>("sectionPanelAxis1");
-            const int before=shell.historyRecords.size();
+            const int before=userRows().size();
             if(yButton)yButton->click();
-            check(yButton&&ready(engine)&&shell.historyRecords.size()==before+1,"panel Y preset commits one command");
+            check(yButton&&ready(engine)&&userRows().size()==before+1,"panel Y preset commits one command");
             const auto clip=engine.stateValues.value("display").toObject().value("clip_coeff").toArray();
             bool seeded=true;for(int j=0;j<4;++j)seeded&=clip[0].toArray()[j].toString().toDouble()==0&&clip[0].toArray()[j].toDouble()==0;
             check(seeded,"first section commit zeroes the seeded plane 1");
             check(std::abs(v.sectionCurrent.normal[1]-1)<1e-12&&v.sectionCurrent.normal[0]==0,"plane now cuts perpendicular to Y");
             auto offsetBox=panel->findChild<QDoubleSpinBox *>("sectionOffset");
-            const int before2=shell.historyRecords.size();
+            const int before2=userRows().size();
             if(offsetBox)offsetBox->setValue(0.125);
-            check(offsetBox&&ready(engine)&&shell.historyRecords.size()==before2+1&&std::abs(v.sectionCurrent.offset-0.125)<1e-9,"exact position entry commits that offset");
+            check(offsetBox&&ready(engine)&&userRows().size()==before2+1&&std::abs(v.sectionCurrent.offset-0.125)<1e-9,"exact position entry commits that offset");
             auto azBox=panel->findChild<QDoubleSpinBox *>("sectionAzimuth");
-            const int before3=shell.historyRecords.size();
+            const int before3=userRows().size();
             if(azBox)azBox->setValue(0);
-            check(azBox&&ready(engine)&&shell.historyRecords.size()==before3+1&&std::abs(v.sectionCurrent.normal[0]-1)<1e-9,"azimuth 0 tilts the plane normal to X");
+            check(azBox&&ready(engine)&&userRows().size()==before3+1&&std::abs(v.sectionCurrent.normal[0]-1)<1e-9,"azimuth 0 tilts the plane normal to X");
             // Engine geometry must follow every committed orientation, not only the panel numbers.
             auto engineCut=[&](const SectionPlane &want){
                 const auto cut=Snapshot::decode(engine.geometryBytes,engine.geometryManifest);bool ok=cut.valid&&!cut.facets.isEmpty();
@@ -160,32 +163,32 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
             if(azSlider){azSlider->setSliderDown(true);azSlider->setSliderPosition(600);QTest::qWait(50);log<<"during drag down="<<azSlider->isSliderDown()<<" value="<<azSlider->value()<<" clipping="<<v.sectionClipping<<" n0="<<v.sectionCurrent.normal[0]<<'\n';azSlider->setSliderDown(false);}
             const double sixty=3.14159265358979323846/3;
             check(azSlider&&ready(engine)&&wait([&]{return engine.geometrySnapshot>snapBefore&&!v.sectionClipping;})&&std::abs(v.sectionCurrent.normal[0]-std::cos(sixty))<1e-6&&std::abs(v.sectionCurrent.normal[1]-std::sin(sixty))<1e-6,"azimuth slider drag to 60 degrees commits that normal");
-            log<<"slider normal "<<v.sectionCurrent.normal[0]<<" "<<v.sectionCurrent.normal[1]<<" "<<v.sectionCurrent.normal[2]<<" history "<<shell.historyRecords.last().command<<'\n';
+            log<<"slider normal "<<v.sectionCurrent.normal[0]<<" "<<v.sectionCurrent.normal[1]<<" "<<v.sectionCurrent.normal[2]<<" history "<<userRows().last().command<<'\n';
             check(engineCut(v.sectionCurrent),"azimuth slider re-cuts the engine geometry on the new plane");
         }
         action->trigger();check(ready(engine)&&!v.sectionEnabled,"panel section turned off");
         check(!v.findChild<QFrame *>("sectionPanel")->isVisible(),"panel hides when the section is off");
     }
     check(shell.dispatch("go 2000","section verification"),"start go 2000");
-    const int busyHistory=shell.historyRecords.size();const bool enabled=v.setSection(true);
-    check(!enabled&&!action->isEnabled()&&!v.sectionEnabled&&shell.historyRecords.size()==busyHistory&&shell.statusBar()->currentMessage().contains("READY_MAIN"),"busy enabling refused with reason and nothing sent");
+    const int busyHistory=userRows().size();const bool enabled=v.setSection(true);
+    check(!enabled&&!action->isEnabled()&&!v.sectionEnabled&&userRows().size()==busyHistory&&shell.statusBar()->currentMessage().contains("READY_MAIN"),"busy enabling refused with reason and nothing sent");
     engine.cancel();check(ready(engine),"busy run cancelled at boundary");
     action->trigger();check(v.sectionEnabled,"section enabled for refused-release check");
     const QPoint retryHandle=v.sectionHandlePixel().toPoint(),retryEnd=retryHandle+QPoint(0,20);
     QTest::mousePress(&v,Qt::LeftButton,Qt::NoModifier,retryHandle);
     QMouseEvent retryMove(QEvent::MouseMove,retryEnd,v.mapToGlobal(retryEnd),Qt::NoButton,Qt::LeftButton,Qt::NoModifier);QCoreApplication::sendEvent(&v,&retryMove);
     check(v.sectionDragging&&shell.dispatch("go 2000","section verification"),"engine becomes busy during section drag");
-    const int releaseHistory=shell.historyRecords.size();
+    const int releaseHistory=userRows().size();
     QTest::mouseRelease(&v,Qt::LeftButton,Qt::NoModifier,retryEnd);
-    check(v.sectionEnabled&&v.sectionClipping&&!v.sectionDragging&&shell.historyRecords.size()==releaseHistory,"busy release retains fragment preview and queues no section command");
+    check(v.sectionEnabled&&v.sectionClipping&&!v.sectionDragging&&userRows().size()==releaseHistory,"busy release retains fragment preview and queues no section command");
     engine.cancel();check(ready(engine),"refused-release run cancelled");
     action->trigger();check(ready(engine)&&!v.sectionEnabled&&!v.sectionClipping,"Off discards refused preview through engine command");
     // All ten occupied planes are refused without modifying their coefficients.
     QStringList occupied;
     for(int k=1;k<=10;++k)occupied<<Section::commitCommands(k,SectionPlane{}).section("; clip_view",0,0);
     check(shell.dispatch(occupied.join("; "),"section verification")&&ready(engine),"ten occupied planes published");
-    const int occupiedHistory=shell.historyRecords.size();
-    check(!v.setSection(true) && shell.historyRecords.size()==occupiedHistory && shell.statusBar()->currentMessage()=="All 10 engine clip planes are in use","all ten occupied refused with exact reason");
+    const int occupiedHistory=userRows().size();
+    check(!v.setSection(true) && userRows().size()==occupiedHistory && shell.statusBar()->currentMessage()=="All 10 engine clip planes are in use","all ten occupied refused with exact reason");
     independent.stop();
     QFile activeLog(directory+"/engine.txt"),typedLog(directory+"/independent.txt");
     if(activeLog.open(QIODevice::WriteOnly))activeLog.write(engine.stdoutBytes+engine.stderrBytes);

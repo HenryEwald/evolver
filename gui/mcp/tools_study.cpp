@@ -69,7 +69,9 @@ bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool ov
 { return storeGroup(s,{{path,bytes}},overwrite,why,budgetRoot); }
 ToolResult fileFailure(const QString &why)
 {
-    if(why=="overwrite" || why=="over_budget") return {{{"needs_confirmation",true},{"kind",why}},"File operation requires confirmation",{},true};
+    // FIX-121: over_budget also comes from the engine pool, so the summary names the budget.
+    if(why=="overwrite") return {{{"needs_confirmation",true},{"kind",why}},"File operation requires confirmation (overwrite)",{},true};
+    if(why=="over_budget") return {{{"needs_confirmation",true},{"kind",why}},"Project budget reached (engines, disk or job hours); confirm or raise the budget",{},true};
     return failure(why);
 }
 QString uniquePath(SessionManager &s,const QString &leaf)
@@ -467,10 +469,21 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
     ToolSpec moments; moments.name="moments_get"; moments.title="Body volume moments"; moments.toolset="design";
     moments.description="Report each body's authoritative volume, first moments and centroid in physical units. Unavailable values are null; full precision returns decimal strings.";
     moments.inputSchema=objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"});
-    moments.outputSchema=objectSchema({{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},{"provenance",prop("object",{})}}, {"moments","body_count","tables_in_file","provenance"});
+    moments.outputSchema=objectSchema({{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})}}, {"moments","body_count","tables_in_file","provenance"});
     const auto reportHandler=tools.find("results_get")->handler;
     moments.handler=[reportHandler](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
-        reportHandler(a,ctx,[reply](ToolResult r) { if(!r.isError) { QJsonObject result; for(const auto &key:{"moments","body_count","tables_in_file","provenance"}) result[key]=r.structured[key]; r.structured=result; r.summary="Body volume moments"; } reply(r); });
+        reportHandler(a,ctx,[reply](ToolResult r) {
+            if(!r.isError) {
+                QJsonObject result; for(const auto &key:{"moments","body_count","tables_in_file","provenance"}) result[key]=r.structured[key];
+                // FIX-133: a null moment carries its reason. Info-only moment quantities are
+                // evaluated by a top-level v (show_volumes), not by g or recalc (D-278).
+                auto warnings=r.structured["warnings"].toArray();
+                bool stale=false; for(const auto &w:warnings) stale|=w.toString().contains("stale",Qt::CaseInsensitive);
+                if(stale) warnings.append("Volume moments are info-only quantities: g and recalc do not evaluate them. Send a top-level v command, then call moments_get again.");
+                result["warnings"]=warnings; r.structured=result; r.summary="Body volume moments";
+            }
+            reply(r);
+        });
     }; tools.add(moments);
 }
 }

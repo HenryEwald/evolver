@@ -286,7 +286,10 @@ async def check(args, project):
                 (RAW / 'topology.json').write_text(json.dumps(topology, indent=2) + '\n', encoding='utf-8')
                 # Info-only moment quantities are not evaluated by g or recalc,
                 # so the published values predate the last move and D-278
-                # refuses them; v (show_volumes) evaluates them.
+                # refuses them; v (show_volumes) evaluates them. FIX-133: the
+                # refused read names that refresh.
+                stale_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
+                require(any('top-level v' in w for w in stale_result.get('warnings', [])), 'Stale moments name the v refresh (FIX-133)')
                 await call('engine_command', {'session': topology_session, 'command': 'v'})
                 moment_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
                 # Zero-g translation is unconstrained: evolution need not keep

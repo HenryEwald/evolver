@@ -3,6 +3,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "verify_historyoutput.h"
 #include "viewport.h"
 #include <QDir>
 #include <QDockWidget>
@@ -141,7 +142,7 @@ int verifySecondOrder(Shell &shell,Engine &active,const QString &executable,cons
         const auto ea=active.stderrBytes.size(),eb=second.stderrBytes.size();
         check(!command.isEmpty() && formRun(id,values,command),name+": control completes");
         check(typedReplies(command,replies),name+": typed command and replies complete");
-        const auto gui=active.stdoutBytes.mid(a),typedOut=second.stdoutBytes.mid(b);
+        const auto gui=withoutHistoryDumps(shell,active.stdoutBytes.mid(a),0,true),typedOut=second.stdoutBytes.mid(b);
         save(name+"-gui-out.txt",gui); save(name+"-typed-out.txt",typedOut);
         check(!gui.isEmpty() && gui==typedOut,name+": control and typed print identical lines");
         check(gui.contains(marker.toUtf8()),name+": output has "+marker);
