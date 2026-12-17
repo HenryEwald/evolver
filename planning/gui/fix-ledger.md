@@ -1549,6 +1549,7 @@ copied here.
 - Expected: 120/120
 - Session: architecture review relay session 28, U1 exit routes
 - Triage: reproduced 3 of 3 on the baseline, so not caused by U1. Not yet bisected; check viewport picking changes since the last recorded design-interaction pass (T4 picture-stale refusal is a candidate).
+- Triage (relay session 43, 2026-12-17): route diagnostics added. The face click at the box top centre picks origin plane XZ (sketch plane 1, no face feature): the click point lies on the XZ and YZ origin planes, and `Viewport::mouseReleaseEvent` gives a highlighted origin plane priority over a face by design (comment at gui/viewport.cpp:1121). Route fix planned: choose a top-face pixel where `view.designPlaneHover` is -1 and `pickDesign` hits the box top. End-on arrow: handle at 602,398, a 20 px drag leaves distance 1; not traced yet.
 - Status: open
 
 ### FIX-116: Agent dismiss during a running plan stops the plan as if the user pressed Esc
@@ -1587,6 +1588,7 @@ copied here.
 - Expected: a check validates the document without running its commands, or says that it does.
 - Session: architecture review relay session 30, U2 step 4
 - Triage: the CLI (`bin/evolver.exe -p1 -x`) on cube.fe with an added `read` section `printf "probe\n" >> "probe.txt"` wrote probe.txt in its working directory at load. The engine shares that load path; an Editor check in the GUI was not run.
+- Skipped (relay session 43, 2026-12-17): needs a user decision on whether a check runs the datafile's read section (the timeout message already tells the user it does), or runs it in a private folder with the document folder on EVOLVERPATH.
 - Status: open
 
 ### FIX-119: A second CAD import freezes the window until the first import's face recognition ends
@@ -1651,7 +1653,8 @@ copied here.
 - Expected: after a cancelled Run the energy trace's latest sample equals the published `total_energy`.
 - Session: architecture review relay session 32, S1 slice 1 exit routes
 - Triage: reproduced on the build before S1, so not caused by it; not traced yet.
-- Status: open
+- Fix (relay session 43, 2026-12-17): route only. The cancelled `g` changes the state, so Model History adds an undo-anchor dump row (SavedState) after the command row; the check read that row's outcome. It now reads the last row that is not SavedState and prints outcome, trace and energy (gui/verify_visualoverhaul.cpp). The energy sample was already equal.
+- Status: fixed (visual-overhaul 69/69)
 
 ### FIX-124: A folded console card hides the next command's echo, and its lines stay hidden after its head is trimmed
 
@@ -1699,7 +1702,8 @@ copied here.
 - Expected: the menu item opens its form, or the route records why this action has none.
 - Session: architecture review relay session 33, S2 exit routes
 - Triage: reproduced on the build before S2, so not caused by it; not traced. The action's capability is `constraint_surfaces`.
-- Status: open
+- Fix (relay session 43, 2026-12-17): route only. The form lives in the Display dock; the route took focus moving into a dock as the form opening, but a minimized or inactive route window has no `QApplication::focusWidget()`. It now falls back to the window's own focus child (gui/verify_qaforms.cpp). It passed 11/11 in the R3 matrix and passes 11/11 minimized.
+- Status: fixed (qa-forms 11/11)
 
 ### FIX-128: evolution and model-tree routes read History bookkeeping and the old stale-menu reason
 
@@ -1760,7 +1764,8 @@ copied here.
 - Session: architecture review relay session 36, B2 slice 1 routes
 - Triage: same build fails before and after the B2 migration, so not caused by it. The checks count History rows; likely the History undo-anchor rows (FIX-128, FIX-130 pattern). Check first whether the route's counts skip `[History state]` rows.
 - Fix (relay session 42, 2026-12-17): confirmed the History anchor dump row (log: last row `dump ".../state-18-18.dmp"`); the route now counts rows other than SavedState. build-arch: 62/63. Remaining: "azimuth slider drag to 60 degrees commits that normal" — the plane stays at the +Z rotate step (normal 0.966, 0.259); not traced.
-- Status: partly fixed
+- Fix (relay session 43, 2026-12-17): the remaining slider check was a product defect. `QAbstractSlider::setSliderPosition` emits `sliderMoved` before it updates `value()`, so the Section panel's azimuth/elevation drag previewed the old angle, the panel refresh reset the slider and a mouse drag could not move it. `EngineSectionPanel` now reads `sliderPosition()` while the slider is down (gui/enginesectionpanel.cpp). build-arch: section 63/63.
+- Status: fixed (section 63/63; gui-unit 14469/0)
 
 ### FIX-133: moments_get returns null moments after g without saying why
 

@@ -90,3 +90,15 @@ same; FIX-137 (dispatch at the file-name prompt). Fixed self-test in
 build-arch, staged copy with the rebuilt GUI: RESULT PASS 25 checks, energy
 after g 5 5.1124931277273991, after reload 5.1124931277274044.
 bin/evolver-gui.exe now = build-arch GUI (sha256 02062fa06cb010655176d2da0ea11ec4fbdc8ee448f332fb04b145bdc95c5a4f), cmp equal.
+
+Interim candidate 2 (relay session 43, 2026-12-17)
+Fresh build-r3 at b8fb9f5a (old tree build-r3-c1). gui-unit 426 suites
+14469/0. test_mcp.py RESULT PASS 11 groups. Routes (build-r3/routes2,
+-Engine build-native, -Minimized, -TimeoutMinutes 90): second-order 344/344,
+memory-diagnostics 109/109, optional-builds 58/58, evolve-start 13/13,
+agent-attach 81/81, section 62/63, fluid-vanes 259/266 (classified in the
+release index). Stage: 213 files, installer sha256 c5224ad1...a8 (50076166
+bytes). Staged GUI --verify-package from the stage folder, Windows-only
+PATH, no EVOLVERPATH: RESULT PASS 25 checks. bin/ gui, gui-unit, mcp and
+cadimport were set to these builds (cmp equal), then gui and gui-unit to
+build-arch after the session 43 fixes (FIX-132, FIX-123, FIX-127).

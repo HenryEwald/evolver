@@ -188,6 +188,10 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     }
     click(&view, topPixel.toPoint());
     settle();
+    log << "face click: sketches " << shell.design.sketches.size();
+    for (const auto &sk : shell.design.sketches)
+        log << " plane " << int(sk.plane) << " face feature " << sk.faceFeature << " box " << box;
+    log << " controller " << (shell.sketchController != nullptr) << '\n';
     check(shell.sketchController && shell.design.sketches.size() == 1 && shell.design.sketches[0].plane == SketchPlane::Face && shell.design.sketches[0].faceFeature == box,
           "clicking box face starts a supported planar sketch directly");
     if (!shell.sketchController)
@@ -285,7 +289,10 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     const int endOn = handleIndex("distance");
     check(endOn >= 0, "normal-to-sketch view retains extrusion arrow");
     if (endOn >= 0) {
-        drag(endOn, view.commandHandlePixel(endOn) + QPointF(0, -20));
+        const QPointF endOnPixel = view.commandHandlePixel(endOn);
+        log << "end-on handle " << endOnPixel.x() << ',' << endOnPixel.y() << " distance before " << (field("distance") ? field("distance")->text() : QString("none")) << '\n';
+        drag(endOn, endOnPixel + QPointF(0, -20));
+        log << "end-on distance after " << (field("distance") ? field("distance")->text() : QString("none")) << '\n';
         check(field("distance") && field("distance")->text().toDouble() > 1, "end-on screen arrow changes extrusion length");
         capture("extrude-end-on");
         field("distance")->setText("1");

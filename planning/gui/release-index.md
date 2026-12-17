@@ -1,6 +1,8 @@
 # Current release index
 
-Version 1, 2026-12-17. Architecture review card R3, branch `architecture-review`.
+Version 2, 2026-12-17. Architecture review card R3, branch `architecture-review`.
+Version 2 adds the interim candidate 2 (below); the tables after it are
+candidate 1 and stay as recorded.
 
 This file is the one current record of what the release candidate is, what
 was run on it, and what is still open. Older counts in
@@ -46,6 +48,34 @@ CAD helper on); TDM-GCC 10.3 for engine and CLI (`build-native`). Host:
 Windows 11 Home x64, NVIDIA RTX 4080 SUPER, desktop OpenGL, scale 1.5.
 Staged files and repo `bin/` copies are `cmp` equal to the tested
 executables.
+
+## Interim candidate 2 (source `b8fb9f5a`)
+
+Rebuilt in a fresh `build-r3` (candidate 1 tree kept as `build-r3-c1`) at
+`b8fb9f5a`, which adds the FIX-133, FIX-134, FIX-136, FIX-137 and FIX-121
+route and wording fixes. Engine and CLI unchanged (`build-native`, hashes as
+in candidate 1). Phase 2 step 4 rebuilds once more after later fixes, so
+this candidate is interim.
+
+| File | sha256 |
+|---|---|
+| evolver-gui.exe | ff54317f3e581cbf33b3c621be03da3bd002c9a880b32c66768d2ee78a345704 |
+| evolver-cadimport.exe | 0bd210cffa4a2bc3320af13b87cc7f7a1a75f7115d0f028276850335099e9d6c |
+| SurfaceEvolver-2.70a-win64-setup.exe | c5224ad1b4bbaf5783a7e2bc94227efb026bcb2f299fd65ab3750907f33374a8 (50076166 bytes, 213 staged files) |
+
+| Check | Result |
+|---|---|
+| evolver-gui-unit | 426 suites, 14469 passed, 0 failed |
+| Python MCP test_mcp.py | RESULT PASS, 11 groups (moments group 9 passes with the FIX-133 hint) |
+| second-order, memory-diagnostics, optional-builds, evolve-start | 344/344, 109/109, 58/58, 13/13 (FIX-134 fixed) |
+| agent-attach | 81/81 |
+| section | 62/63 (slider residual, fixed after this candidate: FIX-132) |
+| fluid-vanes | 259/266: ZV3 isolation now passes (FIX-136). FAIL: the two W4 ring ERROR 5883 lifecycle checks and three scale totals (same as the base build), one ZV3 event-loop gap of 131 ms while builds ran at idle priority on the same host, and "ZV3 Results keyboard focus visible" (passed in the three earlier runs; recheck in the final matrix) |
+| Staged GUI `--verify-package` (stage folder, Windows-only PATH, no EVOLVERPATH) | RESULT PASS 25 checks (FIX-137 fixed); energy after g 5 5.1124931277273991 |
+
+Evidence untracked: `build-r3/routes2/`, `build-r3/pkgtest-s43/`,
+`build-r3/package/build.txt`. Installer lifecycle on a clean account not
+run (user step).
 
 ## Results on these executables
 

@@ -83,7 +83,7 @@ EngineSectionPanel::EngineSectionPanel(Viewport *parent):QFrame(parent),viewport
         connect(slider,&QSlider::sliderMoved,this,[this]{
             if(updating)return;
             QSignalBlocker a(azimuth),e(elevation);
-            azimuth->setValue(azimuthSlider->value()/10.);elevation->setValue(elevationSlider->value()/10.);
+            azimuth->setValue(azimuthSlider->sliderPosition()/10.);elevation->setValue(elevationSlider->sliderPosition()/10.);
             applyAngles(false);
         });
         connect(slider,&QSlider::sliderReleased,this,[this]{viewport->sectionEditing=false;applyAngles(true);});
@@ -203,7 +203,7 @@ void EngineSectionPanel::applyAngles(bool commit)
 {
     double pivot[3];viewport->sectionAnchorPoint(pivot);
     const bool slider=azimuthSlider->isSliderDown() || elevationSlider->isSliderDown();
-    const double az=slider?azimuthSlider->value()/10.:azimuth->value(),el=slider?elevationSlider->value()/10.:elevation->value();
+    const double az=slider?azimuthSlider->sliderPosition()/10.:azimuth->value(),el=slider?elevationSlider->sliderPosition()/10.:elevation->value();
     const auto next=Section::withAngles(viewport->sectionPlaneState(),az,el,pivot);
     if(commit)viewport->applySectionPlane(next);else viewport->previewSectionPlane(next);
 }

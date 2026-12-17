@@ -309,8 +309,17 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
     type("g 100000");
     check(wait([&] { return engine.busy() && stop && stop->isEnabled(); }),"long run enables safe Stop");
     if(stop) stop->trigger();
-    check(wait(idle) && shell.historyRecords.last().outcome=="cancelled" &&
-          exact("energyTraceLatest")==energy(),"cancelled run keeps an authoritative energy sample");
+    // A changed state adds a History undo-anchor dump row (SavedState) after the
+    // command row, so the outcome is read from the last row that is not one (FIX-123).
+    const auto lastCommand=[&] {
+        for(auto i=shell.historyRecords.size();i>0;--i)
+            if(shell.historyRecords.at(i-1).kind!=CommandHistory::Kind::SavedState) return shell.historyRecords.at(i-1);
+        return CommandHistory::Record{};
+    };
+    const bool cancelIdle=wait(idle);
+    check(cancelIdle && lastCommand().outcome=="cancelled" && exact("energyTraceLatest")==energy(),
+          QString("cancelled run keeps an authoritative energy sample (outcome %1, trace %2, energy %3)")
+              .arg(lastCommand().outcome,exact("energyTraceLatest"),energy()));
 
     QProcess cli;
     auto env=QProcessEnvironment::systemEnvironment();
