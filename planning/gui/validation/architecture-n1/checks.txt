@@ -62,3 +62,31 @@ N1 step 3 slice (relay session 37, 16 December 2026): named reasons in toPhysica
 - Routes (step3-warnings/, not committed): fluid-results 215/215, fluid-sweep 50/50.
 - Still open: one validity check shared with MCP (tools_study, tools_export) and
   CSV; step 1 immutable report request.
+
+N1 step 3 shared check (relay session 38, 16 December 2026, base 266570bd), D-278
+Triage: three readings of the same published values disagreed.
+- toPhysical: wall wetted area, contact length and body volume used the published
+  quantity and volume even when the quantity was marked stale or volumes_current was false.
+- addPhysicalCentroids: refused a quantity marked stale or any quantity under values_stale,
+  and a volume when volumes_current was false.
+- MCP bodyMomentTable (moments_get, results_get): honoured per-quantity stale and
+  volumes_current but ignored values_stale, and nulled every moment and volume when
+  detail_truncated was set, even entries still listed.
+Change
+- Fluid::stateFields(state, report) in fluid/results.cpp is the one reading, used by all
+  three. Quantity: listed, finite, not stale, values_stale false. Volume: listed, finite,
+  volumes_current not false. Truncation removes entries only. Explicit report values
+  replace published ones case-insensitively.
+- toPhysical names refused stale quantities (first eight) and outdated body volumes.
+- MCP catalog 1.56.0 (results semantics, no schema change).
+Results
+- evolver-gui-unit -platform minimal: 426 suites, 14458 passed, 0 failed (fluidCentroidResults
+  adds stale wall quantity, report replacement, outdated volume; mcpStudyTools truncated and
+  values_stale rows changed to the shared rule).
+- build-arch/n1-s3b-4d8b4a1c (-Retry 0, parallel 4, PARTIAL, not committed): fluid-results
+  215/215, fluid-sweep 50/50, tank-reference 31/31, fluid-templates 332/332, agent-attach
+  81/81 PASS; model-history 51/52 (FIX-131, same check "typed Step reconstructed");
+  critical-fill 35/42 (FIX-129, the same seven checks).
+Still open: step 1 immutable report request (study options, units, wall/body mapping,
+generated source hash, output path) and tools_export's own body/moment tables, which still
+refuse a truncated state as a whole (raw engine units, no physical conversion).

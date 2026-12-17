@@ -1126,7 +1126,7 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: N1
 - Triage: confirmed (source)
-- Progress: N1 slice 1 2026-12-15: a report keeps its revision only over a settled compatible command (HistoryPolicy::resultsNeutral) with an unchanged resultsSignature (quantities, freshness, solver included); per-operation availability for report, stability and virtual work; the deferred interface read carries its report identity. Open: immutable report request, shared field validity (step 3). Evidence: [N1 checks](validation/architecture-n1/checks.txt)
+- Progress: N1 slice 1 2026-12-15: a report keeps its revision only over a settled compatible command (HistoryPolicy::resultsNeutral) with an unchanged resultsSignature (quantities, freshness, solver included); per-operation availability for report, stability and virtual work; the deferred interface read carries its report identity. Open: immutable report request, shared field validity (step 3). Evidence: [N1 checks](validation/architecture-n1/checks.txt) N1 step 3 2026-12-16 (D-278): Fluid::stateFields is the one reading of published quantities and volumes for toPhysical, centroids and MCP moments; stale wall quantities and outdated volumes are unavailable and named, truncation removes entries only. Open: step 1 immutable report request; tools_export raw tables.
 - N1 step 3 slice (2026-12-16, relay session 37): toPhysical names a missing tension, a truncated state detail, and leaves the normal force unavailable when the wall's Bond parameter is missing. [N1 checks](validation/architecture-n1/checks.txt).
 - Status: open
 

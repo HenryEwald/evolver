@@ -175,21 +175,18 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
 QJsonObject bodyMomentTable(const Fluid::GeneratedStudy &study,const QJsonObject &state,bool full,bool dimensionless)
 {
     const double L=study.scales.L0;
-    QMap<QString,QJsonObject> quantities,bodies;
-    for(const auto &v:state["quantities"].toArray()) { const auto q=v.toObject(); quantities[q["name"].toString().toCaseFolded()]=q; }
-    for(const auto &v:state["bodies"].toArray()) { const auto b=v.toObject(); bodies[b["ordinal"].toString()]=b; }
-    auto number=[](QJsonValue value) { bool ok=false; const double n=value.toString().toDouble(&ok); return ok && std::isfinite(n)?n:NAN; };
+    // N1 step 3 (D-278): the field-level reading shared with the desktop report.
+    const Fluid::StateFields fields=Fluid::stateFields(state);
     auto converted=[full](double n) { return std::isfinite(n)?compactNumber(QString::number(n,'g',17),full):QJsonValue(QJsonValue::Null); };
     QVector<QJsonArray> rows;
     for(auto b=study.bodyNames.cbegin();b!=study.bodyNames.cend();++b) {
-        const auto body=bodies.value(b.key());
         const bool validScale=std::isfinite(L) && L>0;
-        const double volume=validScale && !state["detail_truncated"].toBool() && state["volumes_current"].toBool(true)?number(body["volume"]):NAN;
+        const double volume=validScale?fields.volume(b.key()):NAN;
         const auto names=study.bodyMomentQuantities.value(b.key());
         QJsonArray row{b.value(),converted(volume*L*L*L)}; QVector<double> moments;
         for(int i=0;i<3;++i) {
-            const auto q=quantities.value(names.value(i).toCaseFolded());
-            const double m=validScale && !state["detail_truncated"].toBool() && !q["stale"].toBool()?number(q["value"]):NAN;
+            const QString name=names.value(i);
+            const double m=validScale && !name.isEmpty()?fields.quantity(name):NAN;
             moments.append(m); row.append(converted(m*L*L*L*L));
         }
         for(double m:moments) row.append(converted(volume>0?m*L/volume:NAN));

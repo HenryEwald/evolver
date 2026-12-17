@@ -328,6 +328,23 @@ UNIT_SUITE(fluidCentroidResults)
     quantities[1]=item;
     broken["quantities"]=quantities;
     u.check(std::isnan(toPhysical(s,broken,{}).bodies[0].centroid.x),"per-quantity stale flag refuses entire triple");
+    {
+        // N1 step 3 (D-278): walls, volumes and centroids read published values one way.
+        GeneratedStudy w=s; GeneratedStudy::Wall wall; wall.name="Floor"; wall.body="1"; wall.label="1"; wall.area="wa"; wall.length="wl"; w.reportWalls={wall};
+        auto walled=published(w,{{"1",2}},{{"1",{2,4,6}}});
+        auto list=walled["quantities"].toArray();
+        list.append(QJsonObject{{"name","wa"},{"value","3"},{"stale",true}}); list.append(QJsonObject{{"name","WL"},{"value","5"}});
+        walled["quantities"]=list;
+        auto r=toPhysical(w,walled,{});
+        u.check(std::isnan(r.walls[0].wettedArea) && std::isfinite(r.walls[0].contactLength) && std::isfinite(r.bodies[0].centroid.x),"stale wall quantity unavailable; unrelated length and centroid kept");
+        u.check(r.warnings.join(" ").contains("Stale published quantities are shown as unavailable: wa"),"stale wall quantity is named");
+        ReportResult fresh; fresh.quantities["WA"]=3;
+        r=toPhysical(w,walled,fresh);
+        u.check(r.walls[0].wettedArea==3*w.scales.L0*w.scales.L0 && !r.warnings.join(" ").contains("Stale published"),"explicit report value replaces a stale one, case-insensitively");
+        walled["volumes_current"]=false;
+        r=toPhysical(w,walled,{});
+        u.check(std::isnan(r.bodies[0].volume) && r.warnings.join(" ").contains("body volumes are not current"),"outdated body volume unavailable and named");
+    }
     report.quantities["my"]=INFINITY;
     u.check(std::isnan(toPhysical(s,state,report).bodies[0].centroid.x),"nonfinite explicit report cannot become zero");
 

@@ -45,6 +45,22 @@ QByteArray toCsv(const PhysicalResults &, const ReportSource &);
 // Text that is not numeric is returned unchanged.
 QString displayValue(const QString &exact, int significant = 7);
 
+// N1 step 3 (FIX-083, D-278): one field-level reading of published engine values, shared by
+// toPhysical, the centroid table and MCP moments_get/results_get. A quantity is available when
+// it is listed, finite, not marked stale and values_stale is not set (any mutation after the
+// last recalculation advances the timestamp every stored value is compared with). A body volume
+// is available when it is listed, finite and volumes_current is not false. Entries cut by
+// detail_truncated are simply absent: present entries keep their own validity. Explicit report
+// values are authoritative and replace published ones.
+struct StateFields {
+    QMap<QString,double> parameters;           // by engine name
+    QMap<QString,double> quantities, volumes;  // case-folded quantity name; body ordinal
+    QStringList staleQuantities;               // listed but refused as stale, engine names
+    bool valuesStale=false, volumesCurrent=true;
+    double quantity(const QString &name) const { return quantities.value(name.toCaseFolded(),NAN); }
+    double volume(const QString &ordinal) const { return volumes.value(ordinal,NAN); }
+};
+StateFields stateFields(const QJsonObject &state,const ReportResult &report=ReportResult());
 PhysicalResults toPhysical(const GeneratedStudy &,const QJsonObject &,const ReportResult &);
 QVector<ResultRow> resultRows(const PhysicalResults &,const Units &);
 QByteArray toCsv(const PhysicalResults &,const Units &);

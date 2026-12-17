@@ -120,7 +120,7 @@ UNIT_SUITE(mcpStudyTools)
     r=call("design_generate",{{"path","invalid.fe"}});
     u.check(r.isError && !QFileInfo::exists(QDir(tmp.path()).filePath("invalid.fe")),"invalid expression diagnostics prevent generated file creation");
     Fluid::GeneratedStudy study; study.scales.L0=2; study.bodyNames["1"]="Gas"; study.bodyMomentQuantities["1"]={"mx","my","mz"};
-    QJsonObject state{{"volumes_current",true},{"values_stale",true},{"bodies",QJsonArray{QJsonObject{{"ordinal","1"},{"volume","4"}}}},
+    QJsonObject state{{"volumes_current",true},{"values_stale",false},{"bodies",QJsonArray{QJsonObject{{"ordinal","1"},{"volume","4"}}}},
         {"quantities",QJsonArray{QJsonObject{{"name","mx"},{"value","8"}},QJsonObject{{"name","my"},{"value","-4"}},QJsonObject{{"name","mz"},{"value","0"}}}}};
     auto momentTable=bodyMomentTable(study,state,true,false); auto row=momentTable["rows"].toArray()[0].toArray();
     u.check(row[1]==QJsonValue("32") && row[2]==QJsonValue("128") && row[3]==QJsonValue("-64") && row[5]==QJsonValue("4") && row[6]==QJsonValue("-2"),"engine moments convert with L cubed/fourth and centroid length scale");
@@ -130,8 +130,10 @@ UNIT_SUITE(mcpStudyTools)
     u.check(row[2].isNull() && row[5].isNull() && row[3].isString(),"stale moment and centroid unavailable without hiding current axes");
     state["volumes_current"]=false; row=bodyMomentTable(study,state,true,false)["rows"].toArray()[0].toArray();
     u.check(row[1].isNull() && row[6].isNull(),"stale volume cannot give a centroid");
-    state["detail_truncated"]=true; row=bodyMomentTable(study,state,true,false)["rows"].toArray()[0].toArray();
-    u.check(row[3].isNull(),"truncated state never pretends moments complete");
+    state["detail_truncated"]=true; state["volumes_current"]=true; quantities=state["quantities"].toArray(); quantities.removeAt(1); state["quantities"]=quantities; row=bodyMomentTable(study,state,true,false)["rows"].toArray()[0].toArray();
+    u.check(row[3].isNull() && row[4].isString() && row[1].isString(),"truncated state: an absent moment is unavailable, listed current values stay valid (D-278)");
+    state["detail_truncated"]=false; state["values_stale"]=true; row=bodyMomentTable(study,state,true,false)["rows"].toArray()[0].toArray();
+    u.check(row[4].isNull() && row[1].isString(),"values_stale refuses published moments but not a current body volume, as on the desktop");
     u.check(tools.find("moments_get") && tools.find("moments_get")->toolset=="design","moments tool registered in design toolset");
 }
 // T5: one budget enumeration per write group, refusals before any byte, and
