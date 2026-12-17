@@ -35,3 +35,46 @@ Unmigrated special launch: not yet run (open; e.g. evolve-drop or startup-failur
 
 Open for B2: step 1 next batches, step 2 fixtures (engine replaced before the
 callback; route re-reading the engine mid-test), step 3 source lists.
+
+B2 step 2 fixtures and exit (relay session 37, 16 December 2026)
+
+Change: the engine resolution in VerificationRoutes::currentEngine is now
+resolveRouteEngine() in verificationroutes.h, a template over the engine type
+that takes the scheduled engine as a QPointer. Unit suite routeEngine
+(gui/tests/test_routeengine.cpp, 6 checks) covers: unchanged engine, engine
+replaced before the delayed callback, no engine, guard cleared on destruction,
+and a successor built at the destroyed engine's address (a raw pointer compare
+would call it unchanged; the guard reports it replaced).
+Re-reading the engine mid-test: covered by a real migrated route.
+verify_modelhistory.cpp restarts through Startup options (shell.engine is
+replaced, line ~264) and continues against shell.engine; model-history 77/77.
+Handlers that replace the engine must read shell.engine after the replacement,
+never the Engine& they started with (same rule as the ten verify_*.cpp files
+that already do so).
+
+Results at this change (build-arch, evidence step2/, not committed):
+- evolver-gui-unit: 426 suites, 14447 passed, 0 failed (was 14441).
+- regressions.ps1 -Retry 0 PARTIAL: model-history 77/77, about 16/16 (migrated);
+  evolve-drop 28/28 and startup-failure 1/1 (unmigrated special launches).
+- route-inventory.ps1: "ROUTES 181 declared = 176 matrix + 2 alias + 1 child +
+  2 separate harness; 0 errors", "SERIAL 57 of 176". Identical to slice 1.
+- tests/route-inventory-fixtures.ps1 RESULT PASS. tests/regressions-fixtures.ps1
+  not rerun: regressions.ps1 is unchanged since slice 1, where it passed on a
+  clean worktree (this worktree's untracked non-ASCII evidence path breaks its
+  receipt checks).
+- Incremental build of evolver-gui and evolver-gui-unit after this change: 19.5 s.
+
+Registration after B2: a new simple Cube/Verify route needs one row in
+verificationroutes.inc, its handler file listed in gui/CMakeLists.txt, and a
+prototype in a header verificationroutes.cpp includes. No parse line, variable,
+timer or regressions.ps1 serial entry by hand (the runner reads the table).
+
+Step 3 (shared source lists): no change, recorded as not warranted now. The G
+comparison found differing Qt definitions and resource needs between the GUI,
+unit and MCP targets; sharing compiled objects would first need an effective
+compiler-command comparison, and B1 showed rebuild cost is dominated by header
+fan-out, not duplicate compilation. Explicit per-target lists stay.
+
+Further batches (fluid-results, visual-styles, presentation, navigation timers
+near gui/main.cpp:880-960) are optional; the exit's "new simple route needs no
+hand-edited parse, scheduling or runner branch" already holds. B2 closed.

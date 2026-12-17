@@ -44,10 +44,10 @@ bool VerificationRoutes::usesStartupPreference() const
 // not a reference taken at scheduling. A route whose setup replaced the
 // engine still gets the live one; a window with no engine fails the route
 // instead of dereferencing a destroyed object.
-Engine *VerificationRoutes::currentEngine(Shell &shell,Engine *scheduled)
+Engine *VerificationRoutes::currentEngine(Shell &shell,const QPointer<Engine> &scheduled)
 {
     Engine *current=shell.engine;
-    if(current && current!=scheduled)
+    if(resolveRouteEngine(current,scheduled)==RouteEngine::Replaced)
         qWarning("verification route: engine replaced before the route started; using the current engine");
     return current;
 }
@@ -59,7 +59,7 @@ void VerificationRoutes::schedule(Shell &shell,Engine &engine) const
         if(directory.isEmpty()) continue;
         QTimer::singleShot(1000,&shell,[&shell,scheduled=QPointer<Engine>(&engine),directory,
                                         name=QString::fromLatin1(route.name),run=route.run] {
-            Engine *current=currentEngine(shell,scheduled.data());
+            Engine *current=currentEngine(shell,scheduled);
             if(!current) {
                 qWarning("verification route %s: the window holds no engine", qPrintable(name));
                 QCoreApplication::exit(1);
