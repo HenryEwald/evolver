@@ -97,3 +97,117 @@ Not done here (see planning/gui/SE-FIT-1A-IMPLEMENTATION.md)
 - Study -> Limit search panel, Results view, --verify-limit-search route.
 - Real-window checks, screens 01-03 dark and light comparison.
 - Volume and general runtime A2 adapters. Card NOT complete.
+
+Windows continuation, 2026-12-17 (open)
+---------------------------------------
+Isolated worktree evolver-fit, aee310ed plus working changes. Base d65a59b.
+Release Qt 6.8.3, MinGW 13.1.0, TDM-GCC 10.3.0 CLI + engine.
+The initial GUI tree had EVOLVER_BUILD_MCP=OFF, so asking that tree for
+evolver-mcp reported no rule for the target after both GUI builds succeeded.
+Built the relay separately with EVOLVER_BUILD_MCP=ON. CLI smoke passed.
+ctest -R gui-unit passed (428 suites, 14169 checks, 0 failed), including
+limitSearch 73, bodyExtent 20, signedBond 27, mcpLimitSearch 26.
+Official SDK 1.27.1 test_mcp.py 11/11. Both --verify-mcp-equivalence and
+--verify-mcp-attach exited 0 (aliases of the same attach verification).
+Inventory 182 declared, 177 matrix, 2 aliases, 1 child, 2 harnesses, 0 errors.
+check.ps1 -Plan inspected for the nine handoff paths and for the UI changes.
+
+First baseline failure in critical-fill: Study rebuild committed a partial
+"7" over the 6000 iteration cap (rev 3 -> 8, modified false). Reproduced
+alone. The altered cap also broke spec, convergence and linked-row checks.
+A trace showed focus loss during creation of a parentless Study button.
+Parent controls before showing them. Initial agent-attach lacked the relay,
+then passed 84/84 with evolver-mcp alongside the GUI.
+Baseline ui-sweep FAIL 2271/2274 (27 skips). Editor Run selection sent
+"constraint 1" without a model, then Apply and File > Open recent failed
+loading cube.fe. The route had appended an incomplete constraint and
+reformatted the checkout fixture. Preserved the altered bytes under build-gui
+and restored the tracked fixture. No known-failure exemption added.
+The first development --verify-limit-search exited -1073741819 after native
+OpenGL setup. Empty form validation had accessed a missing bracket through
+non-const JSON indexing. Require two bounds before indexing. The next run
+passed validation and completed G-2. Raw logs and PNGs stay in build-gui.
+
+Windows G-2 (first full native job, build-gui/real2/limit-search/g2.json)
+Signed Bo [-1,1], max z of gas, rising, plane 0.413 L0, band +/-0.001 L0,
+width 0.0625, seven converged cold attempts, solver |dE| <= 1e-7.
+spec SHA256 9406b00b7edc1c069b45aef74b7f83400d4f8c8eaf7bebae4b960c8266744643
+engine SHA256 b902069f685a8b48aa5544c6c731e914d1cf1ad315942912d3ee9493af4bb78a
+command SHA256 e5c96c4f4eea1488aeea94684fb7a58bce66682123cf83fe3951fc2d1c7fe266
+lower 20261217-212726-1 Bo 0.375 zmax 0.41062852809807454 E 2.0593163927118816
+model SHA256 aa279bd326068f731c9692134c7fcd9e975b2b72c45d18a7246ba5269d90113a
+upper 20261217-212909-1 Bo 0.4375 zmax 0.41580623343378464 E 2.0587495875757562
+model SHA256 66dfc47039f967262d5e9712139b98ea2f516aa04c5308776e78cce7e42e7965
+
+CLI mesh sensitivity, independent of the exact source replays. Start from
+the same generated tank, set bond_Water = -Bo, recalc, fluid_solve. Add
+two successive r, g 40 and plain convergence stages (5000 cap, 1e-7).
+The first extra-stage script had a syntax error. Repeated from cold with
+a CLI while loop. Read body 1 facet vertices and the engine total energy.
+facets   Bo      zmax                 energy              |dE|
+ 1632   .375    .41062852809807454   2.0593163927118816  9.957e-8
+ 6528   .375    .40951182583361401   2.0580542958154817  1.602e-8
+26112   .375    .40918636820975623   2.0577304379654082  2.275e-9
+ 1632   .4375   .41580623343378464   2.0587495875757562  9.999e-8
+ 6528   .4375   .41467829688813296   2.0574871696481187  1.600e-8
+26112   .4375   .41434963700483296   2.057163242463186   2.279e-9
+Both sides survive. The finest upper margin beyond the band is only
+0.000349637 L0. No mesh-resolution or Hessian-stability claim.
+Scientific review required: the existing "both" rotation/gravity-gradient
+field (omega 2) provides the restoring effect keeping this gas interior.
+No added force. This is not a uniform-gravity-only equilibrium.
+
+Exact Windows replay: checked model.fe and run.cmd SHA256 against both
+probe records, ran bin/evolver.exe -x model.fe with the recorded commands
+and printed body[1].volume. EVOLVER_REPLAY_ENERGY was 2.0593163927118816
+and 2.0587495875757562. Relative energy differences 0 and 0 (limit 1e-12).
+V = 0.26808257310632944 and 0.26808257310632921, relative residuals
+1.45e-15 and 6.22e-16 against 4*pi*0.4^3/3. Fresh cold probes at both
+endpoints after a nonzero viewport orbit gave identical engine extrema,
+and live state revision was unchanged. First native verification passed
+20/20 before adding reload and the central report.
+
+Final Release binaries, same engine as above. Byte comparisons to bin/ passed.
+GUI SHA256 7ee324201038a7d5042ffe2f52c37b12fe957cfe33224b8dd9acb68f1df6f932
+unit SHA256 81b2fe363feb7b5e899fd55c9bb0cc1d0a476eb4ab43dcba13b6781e9903befd
+Rebuilt ctest gui-unit PASS 428 suites, 14169 checks, 309.86 s.
+The default V14 coverage script used an obsolete authoring tally and failed.
+Re-ran with the tally named by the tracked coverage-authoring.md
+(planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv).
+PASS 77/77 authoring, 219/219 operational. Help, guide anchor and CSV paths checked.
+
+Final --verify-limit-search PASS 22/22, 605 s. Raw build-gui/native/limit-search.
+G-2 seven probes, unchanged signed limits, zmax, energies and volumes above.
+spec SHA256 fd927e3e572740e25cdbc881b0411ccb8c295c86349cfb3375dd98b13b6f4fcb
+lower 20261217-213715-1 model SHA256 a44c874692162c97bf3284f2ab5c1038870e237d5fc02a0e10395a017faa1c71
+upper 20261217-213831-1 model SHA256 570049e32f03ba3172343e5922d090ea262d8465fa3d3a6ef62c30969929239e
+Rechecked both hashes and the unchanged command digest. Both CLI replays again
+matched at 17 digits, relative errors 0. After orbit 20261217-213950-2 and
+20261217-213950-3 gave identical extrema. The UI selected both endpoints,
+verified saved result, inputs and commands on reload and left the live revision alone.
+
+Visual verdicts from se-fit-mockups/compare.html (pair, native size and wipe).
+Native Windows Qt 6.8.3, NVIDIA RTX 4080 SUPER, DPR 1 via QT_SCALE_FACTOR
+2/3 on the 150% desktop, 1440 x 900 client PNGs. All six sizes match.
+01 dark / light NEEDS WORK. Right Study dock, event, limits, Run and Stop fit.
+The viewport capture lacks a visible crossing plane and selected internal gas.
+The light theme retains the dark viewport. G-2 uses vertical loading.
+02 dark / light NOT VERIFIED. Actual active job and Stop captured, but this
+is initial progress, not the approved held replacement state. Worker log,
+per-attempt inspector and verified retry presentation remain 1b work.
+03 dark / light NEEDS WORK. Central table and Results dock show actual
+post-orbit endpoint probes, event, convergence, energy, links and unevaluated
+mesh/Hessian status. Missing the interval graphic, tabbed attempts, history
+and direct dump link. The selected row is the upper bound.
+Other window sizes and 150% layout review for the new route remain open.
+No visual sign-off. No changes to the approved assets.
+
+Final regression results (build-gui/post): critical-fill 39/39 including
+cap preservation and exact copied spec, fluid-sweep 50/50, fluid-results
+207/207, fluid-core 102/102, design-workspace 128/128, checkpoints 153/153,
+session 91/91, files 116/116, agent 62/62, agent-attach 84/84. All PASS.
+Additional actions 71/71, workflow 79/79, workspace-navigation 181/181 PASS.
+ui-sweep remains failed on the baseline, not rerun on the final binary
+because of its observed writes to fe/cube.fe. Isolate editor test inputs
+before repeating that sweep. Card OPEN pending this route, visual gates
+and scientific review. git diff --check and staged whitespace checks clean.

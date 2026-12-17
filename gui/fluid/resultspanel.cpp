@@ -1,6 +1,7 @@
 #include "theme.h"
 #include "../shell.h"
 #include "criticalfillpanel.h"
+#include "limitsearchpanel.h"
 #include "interface.h"
 #include "fluidshape.h"
 #include "../mcp/interfaceacquire.h"
@@ -83,6 +84,7 @@ protected:
 
 QWidget *Shell::buildFluidResults() {
     auto widget=new QWidget;auto layout=new QVBoxLayout(widget);
+    layout->addWidget(limitSearchResults(*this));
     const bool historical = !fluidResults && fluidHistoricalReport.has_value();
     if (historical) {
         const auto &t = Theme::tokens(Theme::current());

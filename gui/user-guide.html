@@ -2043,6 +2043,23 @@ Ordinary test launches require Evolver to own the foreground. Add
 own windows and use Qt file pickers while another app has focus. Read the testing guide at
 <code>evolver://guide/testing</code> for workflow cards and report fields.</p>
 
+<section><a name="limit-search"></a><h2>Limit search</h2>
+<p>In Study, select Limit search. Use a dimensionless design with an active gas
+body and a uniform load (alone or with the existing gradient field). Enter ordered
+signed Bond bounds and a positive target width. Choose the model axis, minimum
+or maximum gas vertex coordinate, plane and nonnegative tolerance in L0.</p>
+<p>For a rising crossing, the lower probe must lie strictly below the tolerance
+band and the upper probe strictly above it. Falling reverses these sides.
+Equality or a measurement inside the band is indeterminate. Keep the tolerance fixed.</p>
+<p>Run starts private cold <code>fluid_solve</code> probes with one midpoint per round.
+Set the attempt count, silence timeout and deadline in seconds. Stop cancels the job.
+Review in Results shows the frozen event and per-probe energy and convergence.
+Select either bound to inspect its run and open the folder containing
+<code>model.fe</code> and <code>run.cmd</code>. Verify and reload evidence checks
+the saved result and the recorded input and command hashes. Return to viewport
+hides the central report without changing the live model.
+An unresolved interval is diagnostic
+only. A geometric crossing establishes neither mesh resolution nor Hessian stability.</p></section>
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
 <p>In Study, choose Sweep mode: Fill sweep, Critical fill or Parameter grid.
 The existing sweep configuration selects fill or a runtime parameter; Critical fill

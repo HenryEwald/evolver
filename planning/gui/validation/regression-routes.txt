@@ -120,6 +120,7 @@ agent
 acceleration-ui
 
 critical-fill
+limit-search
 research-ui
 agent-attach
 vane-profiles

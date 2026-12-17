@@ -23009,6 +23009,28 @@
       "since": "D-258"
     },
     {
+      "id": "design.limit_search",
+      "object": "design.limit_search",
+      "workspace": "design",
+      "title": "Limit search",
+      "short": "Bracket a geometric crossing in signed Bond number.",
+      "what": "Measure a gas body extreme against a plane in model coordinates.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp",
+        "gui/mcp/tools_limitsearch.cpp"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "trigger",
+      "how": "Select the gas and plane, enter bounds, width and tolerance, then run private cold probes. Stop cancels the job.",
+      "when": "Use a dimensionless design. A crossing alone does not establish stability.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1a"
+    },
+    {
       "id": "design.critical_fill",
       "object": "design.critical_fill",
       "workspace": "design",

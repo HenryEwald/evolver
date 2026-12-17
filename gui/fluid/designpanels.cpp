@@ -2,6 +2,7 @@
 #include "../shell.h"
 #include "accelerationpanel.h"
 #include "criticalfillpanel.h"
+#include "limitsearchpanel.h"
 #include "regimepanel.h"
 #include <QStackedWidget>
 #include "../docktitle.h"
@@ -633,7 +634,7 @@ void Shell::buildStudyForm(QFormLayout *form)
     status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto statusPolicy=status->sizePolicy();statusPolicy.setVerticalPolicy(QSizePolicy::Minimum);status->setSizePolicy(statusPolicy);
     cardLayout->addWidget(status);
-    auto primary=new QPushButton(step.label);primary->setObjectName("designStudyNext");
+    auto primary=new QPushButton(step.label,card);primary->setObjectName("designStudyNext");
     primary->setVisible(!step.actionId.isEmpty());primary->setToolTip(step.reason);
     // D-253: the card's next step is the surface's one filled action; Stop is
     // a caution outline, never a red fill.
@@ -678,26 +679,28 @@ void Shell::buildStudyForm(QFormLayout *form)
     auto run=new QWidget;auto runRow=new FlowLayout(run);
     studyButton("apply",runRow);studyButton("solve",runRow);studyButton("stop",runRow);form->addRow(run);
     header("Sweep");
-    auto mode=new QComboBox;mode->setObjectName("designSweepMode");mode->addItems({"Fill sweep","Critical fill","Parameter grid","Regime map"});
+    auto mode=new QComboBox;mode->setObjectName("designSweepMode");mode->addItems({"Fill sweep","Critical fill","Parameter grid","Regime map","Limit search"});
     mode->setCurrentIndex(property("designSweepMode").toInt());form->addRow("Mode",mode);
-    auto critical=criticalFillPanel(*this);critical->setVisible(mode->currentIndex()==1);form->addRow(critical);
-    auto map=regimePanel(*this);map->setVisible(mode->currentIndex()==3);form->addRow(map);
-    connect(mode,&QComboBox::activated,this,[this,mode,critical,map]{setProperty("designSweepMode",mode->currentIndex());critical->setVisible(mode->currentIndex()==1);map->setVisible(mode->currentIndex()==3);});
+    auto critical=criticalFillPanel(*this);form->addRow(critical);critical->setVisible(mode->currentIndex()==1);
+    auto map=regimePanel(*this);form->addRow(map);map->setVisible(mode->currentIndex()==3);
+    auto limit=limitSearchPanel(*this);form->addRow(limit);limit->setVisible(mode->currentIndex()==4);
+    connect(mode,&QComboBox::activated,this,[this,mode,critical,map,limit]{limit->setVisible(mode->currentIndex()==4);setProperty("designSweepMode",mode->currentIndex());critical->setVisible(mode->currentIndex()==1);map->setVisible(mode->currentIndex()==3);});
 
     auto sweep=new QPushButton(Actions::find("design.study_sweep")->title);sweep->setObjectName("designStudySweep");Theme::setRole(sweep,"command","sliders-horizontal");form->addRow(sweep);
     connect(sweep,&QPushButton::clicked,this,[this]{showSweepDialog();});
-    sweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,sweep,[mode,sweep]{sweep->setVisible(mode->currentIndex()%2==0);});
+    sweep->setVisible(mode->currentIndex()==0||mode->currentIndex()==2);connect(mode,&QComboBox::activated,sweep,[mode,sweep]{sweep->setVisible(mode->currentIndex()==0||mode->currentIndex()==2);});
     auto runSweep=new QPushButton(Actions::find("design.study_run_sweep")->title);runSweep->setObjectName("designStudyRunSweep");Theme::setRole(runSweep,"command","play");form->addRow(runSweep);
     runSweep->setEnabled(canRunSweep());runSweep->setToolTip("Apply the configured design before running fluid_sweep() through History. Stop requests safe cancellation.");
     connect(runSweep,&QPushButton::clicked,this,[this]{runFluidSweep();});
-    runSweep->setVisible(mode->currentIndex()%2==0);connect(mode,&QComboBox::activated,runSweep,[mode,runSweep]{runSweep->setVisible(mode->currentIndex()%2==0);});
+    runSweep->setVisible(mode->currentIndex()==0||mode->currentIndex()==2);connect(mode,&QComboBox::activated,runSweep,[mode,runSweep]{runSweep->setVisible(mode->currentIndex()==0||mode->currentIndex()==2);});
     studyButton("detach",nullptr);
     const auto sweepCapability=Actions::availability(*Actions::find("fluid.sweep"),publishedValues(),haveEngineState());
     const QString reason=sweepCapability.state==Actions::Availability::Unknown?QString("Engine capability not yet published"):Fluid::sweepPrerequisite(designFacts());
     auto next=new QLabel(runSweep->isEnabled()?QString():reason);
     next->setObjectName("designStudySweepNextStep");next->setWordWrap(true);
     next->setStyleSheet(QString("color: %1;").arg(Theme::tokens(Theme::current()).mutedText.name()));
-    next->setVisible(!runSweep->isEnabled()&&!reason.isEmpty());form->addRow(next);
+    auto showReason=[mode,next,runSweep]{next->setVisible(mode->currentIndex()!=4&&!runSweep->isEnabled()&&!next->text().isEmpty());};
+    form->addRow(next);showReason();connect(mode,&QComboBox::activated,next,showReason);
     if(!runSweep->isEnabled()&&!reason.isEmpty())runSweep->setToolTip(reason);
     header("Solver settings");
     // Study settings (design section 5) are part of the document and its Undo.

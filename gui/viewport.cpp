@@ -1,4 +1,5 @@
 #include "viewport.h"
+#include "fluid/limitsearchpanel.h"
 #include "appsettings.h"
 #include <algorithm>
 #include "constraintview.h"
@@ -315,6 +316,7 @@ void Viewport::paintGL()
     QPainter painter(this);
     if(cameraMode==CameraMode::Local){paintDesignOrigin(painter);paintDesignSketches(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
     else if(sectionEnabled)paintSection(painter);
+    if(cameraMode==CameraMode::Local&&property("limitPreview").isValid())paintLimitPreview(*this,painter);
     if (cameraMode == CameraMode::Local && !designAxisHighlights.isEmpty()) {
         painter.save();
         painter.setPen(QPen(Theme::tokens(Theme::current()).selection, 3));

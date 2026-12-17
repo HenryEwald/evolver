@@ -120,6 +120,7 @@ int verifyJiggle(Shell &,Engine &,const QString &,const QString &);
 int verifyAutomation(Shell &,Engine &,const QString &);
 int verifyAgentDock(Shell &,Engine &,const QString &);
 int verifyCriticalFill(Shell &,Engine &,const QString &);
+int verifyLimitSearch(Shell &,Engine &,const QString &);
 int verifyChannelPhysics(Shell &,Engine &,const QString &);
 int verifyChannelAuthoring(Shell &,Engine &,const QString &);
 int verifyIdeEditor(Shell &,Engine &,const QString &);
@@ -405,6 +406,7 @@ int main(int argc, char **argv)
             shell.checkpointRoot = evidence.filePath("checkpoint-store");
             if (shell.tutorial) shell.tutorial->practiceRoot = evidence.filePath("app-data/tutorials");
             if (shell.chat) shell.chat->transcriptFolder = evidence.filePath("app-data/chat");
+            shell.setProperty("limitSearchDirectory", evidence.filePath("app-data/limit-search"));
             shell.setProperty("criticalFillDirectory", evidence.filePath("app-data/critical-fill"));
             shell.setProperty("regimeMapDirectory", evidence.filePath("app-data/regime-map"));
             // FIX-073: History's saved states and its abandoned-session sweep
@@ -453,6 +455,7 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifyEvolutionDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir,verifyResearchUiDir,verifyAgentAttachDir;
+        QString verifyLimitSearchDir;
         QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir,verifyChannelPhysicsDir,verifyChannelAuthoringDir,verifyRegimeMapDir,verifyIdeSpikeDir,verifyIdeEditorDir,verifyIdeWritingDir,verifyIdeNavigationDir,verifyIdeDiagnosticsDir,verifyIdeSessionDir,verifyIdeMathDir,verifyIdePreviewDir;
         QString verifyIdePortSelectorsDir;
         QString verifyCriticalPointDir;
@@ -628,6 +631,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-fluid-gg") verifyFluidGgDir=value;
             else if(option=="--verify-console") verifyConsoleDir=value;
             else if(option=="--verify-critical-fill") verifyCriticalFillDir=value;
+            else if(option=="--verify-limit-search") verifyLimitSearchDir=value;
             else if(option=="--verify-channel-physics") verifyChannelPhysicsDir=value;
             else if(option=="--verify-channel-authoring") verifyChannelAuthoringDir=value;
             else if(option=="--verify-ide-editor") verifyIdeEditorDir=value;
@@ -969,6 +973,7 @@ int main(int argc, char **argv)
             app.exit(verifyFluidPhysics(shell,*engine,verifyFluidPhysicsDir));
         });
         if(!verifyCriticalFillDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCriticalFillDir] { app.exit(verifyCriticalFill(shell,*engine,verifyCriticalFillDir)); });
+        if(!verifyLimitSearchDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyLimitSearchDir] { app.exit(verifyLimitSearch(shell,*engine,verifyLimitSearchDir)); });
         if(!verifyChannelPhysicsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyChannelPhysicsDir] { app.exit(verifyChannelPhysics(shell,*engine,verifyChannelPhysicsDir)); });
         if(!verifyChannelAuthoringDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyChannelAuthoringDir] { app.exit(verifyChannelAuthoring(shell,*engine,verifyChannelAuthoringDir)); });
         if(!verifyIdeEditorDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyIdeEditorDir] { app.exit(verifyIdeEditor(shell,*engine,verifyIdeEditorDir)); });

@@ -56,7 +56,7 @@ scales_compute,physics,Design unit scales,gui/mcp/tools_physics.cpp
 oracle_solve,physics,Physics reference gates,gui/mcp/tools_physics.cpp
 topology_get,design,Results topology advisory,gui/mcp/tools_topology.cpp
 critical_fill_find,jobs,Study Critical fill,gui/mcp/tools_criticalfill.cpp
-limit_search_find,jobs,Study Limit search (pending panel),gui/mcp/tools_limitsearch.cpp
+limit_search_find,jobs,Study Limit search,gui/mcp/tools_limitsearch.cpp
 checks_get,design,Checks panel,gui/mcp/tools_channel.cpp
 stability_check,jobs,Results Check stability,gui/mcp/tools_channel.cpp
 existence_find,jobs,Study Existence,gui/mcp/tools_channel.cpp

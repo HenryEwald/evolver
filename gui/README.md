@@ -2379,6 +2379,12 @@ descriptors. Unsupported geometry and stale sources are refused. See
 Lists over 200 regions go to a new, budget-checked full-precision JSON file;
 the inline result retains the count and a resource link.
 
+Study > Limit search runs the same signed Bond job as `limit_search_find`.
+See the [Limit search guide](user-guide.html#limit-search) for event tolerances,
+worker limits and linked evidence. The native `--verify-limit-search` route
+uses a private dimensionless tank fixture. Its existing combined acceleration
+field needs scientific review before any physical interpretation.
+
 MCP catalog 1.13 adds `critical_fill_find` in the `jobs` toolset. Supply a
 full design document, gas feature ID/name, event and a bracket strictly inside
 `(0,1)`. Events are `severed`, `touches_wall`, `touches_feature` (an applied

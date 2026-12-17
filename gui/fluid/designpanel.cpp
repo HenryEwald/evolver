@@ -830,10 +830,11 @@ bool Shell::runDesignAction(const QString &id)
         return showDesignPanel("Fluid setup");
     if (operation == "show_mesh")
         return showDesignPanel("Mesh");
-    if(operation=="critical_fill"||operation=="regime_map") {
+    if(operation=="critical_fill"||operation=="regime_map"||operation=="limit_search") {
         // Task 41: the regime map is sweep mode 3 of the Study dock.
-        const bool map=operation=="regime_map";const auto name=map?QString("regimePanel"):QString("criticalFillPanel");
-        const auto windowSize=size();setProperty("designSweepMode",map?3:1);const bool shown=showDesignPanel("Study");
+        const bool limit=operation=="limit_search",map=operation=="regime_map";
+        const auto name=limit?QString("limitSearchPanel"):map?QString("regimePanel"):QString("criticalFillPanel");
+        const auto windowSize=size();setProperty("designSweepMode",limit?4:map?3:1);const bool shown=showDesignPanel("Study");
         QTimer::singleShot(50,this,[this,windowSize,name]{if(!designMode||!designStudyDock||!designStudyDock->isVisible())return;resize(windowSize);auto scroll=qobject_cast<QScrollArea *>(designStudyDock->widget());auto panel=findChild<QWidget *>(name);if(scroll&&panel){scroll->widget()->adjustSize();scroll->verticalScrollBar()->setValue(panel->mapTo(scroll->widget(),QPoint()).y());}});return shown;
     }
     if(operation=="topology")return showDesignPanel("Results");

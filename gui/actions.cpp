@@ -2824,6 +2824,9 @@ void registerDesign(QList<ActionSpec> &list)
                        "fluid place shape drop plug sleeve bridge blob channel solid construction vessel","../gui/user-guide.html","place-fluid","","","",{},false);
         spec.coverageRow="design.channels";spec.ribbonTab="FLUID";spec.ribbonGroup="PLACE";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-place-fluid";list.append(spec);
     }
+    auto limit=make("design.limit_search","Limit search","Design","Bracket a gas body crossing a plane under signed Bond loading.",
+                    "study limit search gas plane signed bond","../gui/user-guide.html","limit-search","","","",{},false);
+    limit.coverageRow=limit.id;list.append(limit);
     for(const auto &entry:QVector<QPair<QString,QString>>{{"critical_fill","Critical fill"},{"topology","Topology"}}) {
         auto spec=make("design."+entry.first,entry.second,"Design","Inspect engine probe records and advisory topology.",
                        "critical fill topology moments","../gui/user-guide.html","critical-fill","","","",{},false);

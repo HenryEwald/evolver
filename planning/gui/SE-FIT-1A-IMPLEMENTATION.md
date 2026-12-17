@@ -20,7 +20,23 @@ Measured: Bo in [0.375, 0.4375] for plane z = 0.413 L0 ± 1e-3 (G-2). The
 linked runs are named in the evidence. The 0.413 plane was chosen from pilot
 data. It does not come from the mockups.
 
-## Outstanding (Windows and UI)
+## Windows continuation
+
+The separate Windows checkout uses the same branch at `aee310ed` plus the UI
+changes. Study > Limit search and its Results report share the private job
+with MCP. The typed Shell dispatch freezes the current design. There are no
+new live engine commands or protocol fields. Use the [guide](../../gui/user-guide.html#limit-search)
+and [checks](validation/se-fit-1a/checks.txt) for the current workflow, native
+measurements, provenance, visual verdicts and regression failures.
+
+The original cloud checklist below is retained for provenance. The pinned
+build, unit suite, signed-Bond form, results, native test registration,
+G-2 CLI replay, mesh sensitivity study and SDK checks have now been exercised.
+Keep this card open for remaining visual and regression gates and scientific
+review. The combined acceleration field is essential to the interior-bubble
+fixture. Volume and general runtime adapters remain separate.
+
+## Original cloud checklist (historical)
 
 1. Run a pinned Qt 6.8.3 / MinGW 13.1 build of `evolver-gui` and
    `evolver-gui-unit`, then run `ctest -R gui-unit`. The cloud used Qt 6.4 with

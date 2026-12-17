@@ -531,6 +531,7 @@ public:
         int row=-1,group=-1;
     };
     using Terminal=std::function<void(Receipt,const CommandHistory::Record &)>;
+    bool dispatch(const struct LimitSearchJob &);
     bool dispatch(const QString &command, const QString &origin,
                   Receipt *receipt=nullptr,Terminal terminal={});
     struct PromptTarget {
