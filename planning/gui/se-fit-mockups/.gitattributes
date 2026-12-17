@@ -1,0 +1,5 @@
+# Preserve the exact approved gallery bytes for SHA256SUMS.txt on every OS.
+review.html -text whitespace=cr-at-eol
+Review.pdf binary
+approved/*.png binary
+SHA256SUMS.txt text eol=lf
