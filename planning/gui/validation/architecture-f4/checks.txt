@@ -68,3 +68,15 @@ F4 slice 3 (relay session 39, 16 December 2026): one cache resolver for desktop 
   bumped: no schema change, lookup fix only.
 - Remaining residual: helper (STEP/IGES) path not hashed; missing-helper fixture; cache byte
   bound and owned handles; staged sidecars and retry dialog.
+
+F4 slice 4 (relay session 39, 16 December 2026): helper path hash bound to the read
+- importWithHelper hashes the source before starting evolver-cadimport and again after
+  reading its cache; a different hash, or a cache sha256 different from the first hash,
+  fails with "<name> changed while it was being imported. Import it again." An unreadable
+  source is still left to the helper's own error message.
+- Unit cadHelperStub: the stub (unit_main --stub-cadimport) can append to --in and copy a
+  prepared cache to --out; unchanged source keeps the hash, an append is refused.
+  evolver-gui-unit 426 suites, 14469 passed, 0 failed.
+- Routes (build-arch/f4-s4, PARTIAL, not committed): cad-import 88/88, cad-reimport 45/45,
+  cad-convert 51/51, cad-body 38/38.
+- Remaining residual: cache byte bound and owned handles; staged sidecars and retry dialog.

@@ -148,6 +148,33 @@ UNIT_SUITE(cadHelperStub)
     const auto cancelled = [&] { stop = true; return true; };
     u.check(!importWithHelper(self, prefix, r, 30000, cancelled, {}, &why) && why == "Cancelled", "cancel kills the helper: " + why);
     u.check(!importWithHelper("", {}, r, 1000, {}, {}, &why) && why.contains("not installed"), "no helper: " + why);
+    {
+        // F4 (FIX-086): the helper path binds the stored hash to the bytes read.
+        QTemporaryDir dir;
+        const QString part = dir.filePath("part.step"), cache = dir.filePath("prepared.evref");
+        QFile f(part);
+        u.check(f.open(QIODevice::WriteOnly) && f.write("ISO-10303-21;\n") > 0, "helper hash fixture written");
+        f.close();
+        const QString hash = fileSha256(part);
+        RefData prepared;
+        prepared.units = "mm";
+        prepared.format = "step";
+        prepared.sha256 = hash;
+        QString writeWhy;
+        u.check(writeCache(cache, prepared, &writeWhy), "prepared cache written: " + writeWhy);
+        ImportJob::Request p;
+        p.path = part;
+        qputenv("EVOLVER_STUB_EXIT", "0");
+        qputenv("EVOLVER_STUB_SLEEP", "0");
+        qputenv("EVOLVER_STUB_CACHE", cache.toUtf8());
+        const auto same = importWithHelper(self, prefix, p, 30000, {}, {}, &why);
+        u.check(same && same->sha256 == hash, "unchanged source keeps the hash of the bytes read: " + why);
+        qputenv("EVOLVER_STUB_APPEND", "extra\n");
+        u.check(!importWithHelper(self, prefix, p, 30000, {}, {}, &why) && why.contains("changed while it was being imported"),
+                "a source changed while the helper ran is refused: " + why);
+        qunsetenv("EVOLVER_STUB_APPEND");
+        qunsetenv("EVOLVER_STUB_CACHE");
+    }
     qunsetenv("EVOLVER_STUB_EXIT");
     qunsetenv("EVOLVER_STUB_SLEEP");
     qunsetenv("EVOLVER_STUB_MESSAGE");

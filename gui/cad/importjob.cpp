@@ -147,6 +147,11 @@ std::optional<RefData> importWithHelper(const QString &program, const QStringLis
     if (!folder.isValid())
         return fail("Cannot create a temporary folder for the CAD import");
     const QString out = folder.filePath("part.evref");
+    // F4 (FIX-086): the helper hashes the file after reading it, so a change
+    // during the read would be recorded as the new bytes. Hash before it
+    // starts and again after; an unreadable file is left to the helper's own
+    // error.
+    const QString hashBefore = fileSha256(request.path, cancelled);
     QStringList arguments = prefix;
     arguments << "--in" << request.path << "--out" << out << "--accuracy" << QString::number(request.accuracy, 'g', 9);
     if (request.heal)
@@ -188,6 +193,13 @@ std::optional<RefData> importWithHelper(const QString &program, const QStringLis
     auto data = readCache(out, &why);
     if (!data)
         return fail("The CAD import component wrote no usable cache: " + why);
+    const QString name = QFileInfo(request.path).fileName();
+    if (hashBefore.isEmpty())
+        return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : "Cannot read " + name);
+    const QString hashAfter = fileSha256(request.path, cancelled);
+    if (hashAfter != hashBefore || data->sha256.compare(hashBefore, Qt::CaseInsensitive) != 0)
+        return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : name + " changed while it was being imported. Import it again.");
+    data->sha256 = hashBefore;
     if (report)
         report(100, "Done");
     return data;
