@@ -95,6 +95,8 @@ struct Execution : std::enable_shared_from_this<Execution> {
     SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; LimitSearchRequest req; ToolContext ctx; QString root;
     QVector<std::shared_ptr<Attempt>> live; double savedSeconds = 0;
+    struct Frozen { QString model, commands, engine; };
+    QMap<QString, Frozen> first;   // B2: identity of each probe's first attempt
     Execution(SessionManager &s, EnginePool &p, JobManager &j, JobHandle &h) : sessions(s), pool(p), jobs(j), job(h), store(s.project), owner(&s), manager(&j) {}
     bool alive() const { return owner && manager; }
     std::vector<L::StagePolicy> stages() const
@@ -139,6 +141,10 @@ struct Execution : std::enable_shared_from_this<Execution> {
         if (!store.writeArtifact(a->record.id, "model.fe", a->model) || !store.writeArtifact(a->record.id, "run.cmd", commands)
             || !store.writeArtifact(a->record.id, "mapping.json", QJsonDocument(signedBondRecord(*copy, *a->study, r.parameter)).toJson())) { finish(a, "storage: " + store.error(), false); return; }
         if (job.cancelled()) { finish(a, "Stopped by user", false); return; }
+        const QString probeId = QString::fromStdString(r.probeId);
+        const Frozen frozen{store.artifactHash(a->record.id, "model.fe"), store.artifactHash(a->record.id, "run.cmd"), {}};
+        if (r.attempt == 1) first.insert(probeId, frozen);
+        else if (!verifyRetry(a, frozen, {})) return;
         auto *w = pool.acquire(&why);
         if (!w) { finish(a, why.startsWith("budget") ? "over_budget" : why, false); return; }
         a->w = w; a->lane = sessions.addWorkspace(w); a->transcriptBytes = QFileInfo(w->transcriptPath()).size();
@@ -152,7 +158,11 @@ struct Execution : std::enable_shared_from_this<Execution> {
                 if (!self->alive() || a->finished) return;
                 if (!why.isEmpty() || !a->w) { self->finish(a, why.isEmpty() ? "Worker closed during load" : why, !a->w); return; }
                 a->w->appliedStudy = a->study; a->w->appliedDesign = a->design; a->w->appliedGeneration = a->w->generation();
-                a->record.engineBuild = a->w->engineBuild(); self->enter(a, "solve");
+                a->record.engineBuild = a->w->engineBuild();
+                const QString probeId = QString::fromStdString(a->request.probeId);
+                if (a->request.attempt == 1) self->first[probeId].engine = a->record.engineBuild;
+                else if (!self->verifyRetry(a, {self->first.value(probeId).model, self->first.value(probeId).commands, a->record.engineBuild}, a->record.engineBuild)) return;
+                self->enter(a, "solve");
                 QFile cmd(self->store.artifactPath(a->record.id, "run.cmd")); cmd.open(QIODevice::ReadOnly);
                 runWorkspaceCommand(self->sessions, a->lane, QString::fromUtf8(cmd.readAll()), self->ctx, [self, a](ToolResult r) {
                     if (!self->alive() || a->finished) return;
@@ -161,6 +171,20 @@ struct Execution : std::enable_shared_from_this<Execution> {
                 }, self->req.hardSeconds);
             });
         });
+    }
+    // B2: a replacement must load the same source closure and commands on the
+    // same engine build, with time left; otherwise it fails without retry.
+    bool verifyRetry(const std::shared_ptr<Attempt> &a, const Frozen &now, const QString &engine)
+    {
+        const auto was = first.value(QString::fromStdString(a->request.probeId));
+        L::RetryEvidence e; e.verdict = L::Verdict::Exited; e.cancelled = job.cancelled(); e.retriesUsed = 0; e.retriesAllowed = req.spec.retriesPerProbe;
+        e.sourceClosure = was.model.toStdString(); e.retrySourceClosure = now.model.toStdString();
+        e.commandsHash = was.commands.toStdString(); e.retryCommandsHash = now.commands.toStdString();
+        e.engineBuild = engine.isEmpty() ? "pending" : was.engine.toStdString(); e.retryEngineBuild = engine.isEmpty() ? "pending" : engine.toStdString();
+        e.remainingSeconds = sessions.policy.budget.jobHours * 3600 - jobs.runtimeSeconds(); e.requiredSeconds = std::min(req.hardSeconds, e.remainingSeconds > 0 ? e.remainingSeconds : req.hardSeconds);
+        const auto refusal = L::retryRefusal(e);
+        if (refusal.empty()) { a->row["retry_verified"] = true; return true; }
+        finish(a, "retry refused: " + QString::fromStdString(refusal), false); return false;
     }
     // B1: read-only liveness. Transcript growth is engine output; nothing is
     // submitted to the engine and the watch never extends the hard deadline.
