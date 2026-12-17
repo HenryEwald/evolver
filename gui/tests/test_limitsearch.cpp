@@ -151,5 +151,12 @@ UNIT_SUITE(signedBond)
     u.check(!withSignedBond(si, 0.1, &why) && why.contains("dimensionless"), "A2: SI design refused");
     auto off = base; off.gravity.enabled = false;
     u.check(!withSignedBond(off, 0.1, &why) && why.contains("disabled"), "A2: disabled gravity refused");
+    auto gradient = base; gradient.acceleration.model = "gradient"; gradient.acceleration.omega = "2";
+    u.check(!withSignedBond(gradient, 0.1, &why) && why.contains("no uniform Bond load"), "A2: gradient-only acceleration refused (generator clears uniform load)");
+    auto both = base; both.acceleration.model = "both"; both.acceleration.omega = "2";
+    const auto combined = withSignedBond(both, -0.25, &why);
+    const auto combinedStudy = combined ? generate(*combined) : GeneratedStudy{};
+    u.check(combined && combinedStudy.errors.isEmpty() && generatedBondParameters(combinedStudy).value("bond_Gas").toDouble() == 0.25 && signedBondRecord(*combined, combinedStudy, -0.25).value("acceleration_model") == "both",
+            "A2: uniform plus gradient keeps the signed load");
     u.check(exactDecimal(0.1).toDouble() == 0.1 && exactDecimal(-1e-300).toDouble() == -1e-300, "A2: exact decimal round-trips");
 }

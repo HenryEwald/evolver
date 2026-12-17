@@ -16,7 +16,8 @@ struct GeneratedStudy;
 // A 17-significant-digit decimal ("%.17g") that parses back to exactly x.
 QString exactDecimal(double x);
 // A copy with gravity.bond = exactDecimal(bo). Requires a dimensionless design
-// with gravity enabled and a direct Bond expression; refuses non-finite Bo.
+// with gravity enabled, a uniform load (acceleration model unset, uniform or
+// both) and a direct Bond expression; refuses non-finite Bo.
 std::optional<FluidDesign> withSignedBond(const FluidDesign &, double bo, QString *why);
 // The generated bond_* parameters (name -> exact emitted decimal). Every body
 // load the generator emits is one of these; none is recomputed here.

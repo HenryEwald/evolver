@@ -11,6 +11,10 @@ std::optional<FluidDesign> withSignedBond(const FluidDesign &d, double bo, QStri
     if (!std::isfinite(bo)) return refuse("Bond number must be finite");
     if (d.units.system != "dimensionless") return refuse("Signed Bond search requires a dimensionless design (D-186)");
     if (!d.gravity.enabled) return refuse("Gravity is disabled; no load to map");
+    // generator.cpp generate(): a gradient-only acceleration model clears the
+    // uniform load, so Bo would be ignored rather than applied.
+    const auto model = d.acceleration.model;
+    if (!model.isEmpty() && model != "uniform" && model != "both") return refuse("Acceleration model " + model + " applies no uniform Bond load");
     if (d.gravity.bond.isEmpty()) return refuse("Design has no direct Bond expression");
     auto copy = d; copy.gravity.bond = exactDecimal(bo);
     return copy;
@@ -27,6 +31,7 @@ QJsonObject signedBondRecord(const FluidDesign &d, const GeneratedStudy &study, 
     for (auto it = bonds.begin(); it != bonds.end(); ++it) parameters[it.key()] = it.value();
     return {{"bond", exactDecimal(bo)}, {"length_scale", d.units.lengthScale}, {"L0", exactDecimal(study.scales.L0)}, {"sigma0", exactDecimal(study.scales.sigma0)},
             {"direction", QJsonArray{d.gravity.direction.x, d.gravity.direction.y, d.gravity.direction.z}}, {"bond_parameters", parameters},
+            {"acceleration_model", d.acceleration.model.isEmpty() ? QString("uniform") : d.acceleration.model},
             {"convention", "D-186/D-270: bond_<fluid> = Bo*(rho_fluid-rho_ambient)/rho_max*tension; Bo>0 loads along the authored settling direction, Bo<0 reverses it"}};
 }
 QString verifyAppliedBond(const GeneratedStudy &study, const QJsonObject &state)

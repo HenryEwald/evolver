@@ -18,7 +18,7 @@ Effect effect(const QString &name,const QJsonObject &args)
         "issue_record","session_summary"};
     static const QSet<QString> engine{
         "session_open","session_close","engine_command","action_run","design_apply","design_solve",
-        "results_get","sweep_run","replay_cli","oracle_solve","critical_fill_find","stability_check",
+        "results_get","sweep_run","replay_cli","oracle_solve","critical_fill_find","limit_search_find","stability_check",
         "existence_find","regime_map_run"};
     static const QSet<QString> writes{
         "viewport_capture","design_save","design_generate","export_data",
