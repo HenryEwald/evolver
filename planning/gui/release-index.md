@@ -88,18 +88,30 @@ executables.
     fluid-walls FIX-108, channel-physics FIX-107, qa-pairwise FIX-015 and
     FIX-112, visual-overhaul FIX-123; workspace-visual Apply focus check,
     the same 230/231 as `validation/architecture-f/checks.txt`.
-  - Not yet explained: fluid-vanes 244/266, ZV3 "applied
-    PID/session/generation/revision/energy/volume/model unchanged" in 19
-    places and one event-loop gap of 143 ms. The route passed these checks
-    in earlier runs. Diagnosis is running (FIX-136).
-- Release receipt (`release-receipt.ps1`) not written: an untracked evidence
-  path with U+03BB under `validation/architecture-b1/pilot/` breaks its
-  untracked-file hashing in Windows PowerShell 5.1.
+  - FIX-136 fluid-vanes 244/266: 19 ZV3 isolation checks compared
+    snapshot fields that a same-revision element read changes (route fixed
+    after the candidate; PID, revision, energy and model were unchanged);
+    two lifecycle checks fail on W4 ring ERROR 5883, the same on the base
+    build (pre-existing). The single 143 ms event-loop gap did not recur in
+    the diagnosis run (max 84 ms).
+- Staged GUI package self-test (`--verify-package`, the call selftest.ps1
+  makes) fails 25 checks with the candidate: FIX-137, the self-test sends
+  cube.fe as a command at the file-name prompt. The base build fails the same
+  way. Fixed in the self-test after the candidate; the staged package with
+  the rebuilt GUI passes 25/25. The installer lifecycle therefore needs a
+  rebuilt candidate GUI.
+- After the candidate, repo `bin/evolver-gui.exe` holds the build-arch GUI
+  with the FIX-136 and FIX-137 route fixes (sha256 02062fa0...5a4f), not the
+  candidate GUI; the candidate GUI stays in `build-r3/gui/bin` and the
+  package.
+- Release receipt: [receipt](validation/architecture-r3/receipt.txt), written
+  after `release-receipt.ps1` read untracked paths as UTF-8. It lists 33
+  route flags, so it says "incomplete"; each flag is classified above.
 
 ## Residual warnings and open issues
 
 Open ledger entries at this candidate (see [fix ledger](fix-ledger.md)):
 FIX-007 (not reproduced), 009 (partly), 015, 028, 050, 059 (qualified),
 061 (partly), 068 (partly), 071, 077, 078, 081, 086, 097-101, 103, 105-110,
-112-115, 118, 121, 123, 125, 127, 129, 131-135. FIX-001 and 017-021 are
+112-115, 118, 121, 123, 125, 127, 129, 131-135, 136 (partly). FIX-001 and 017-021 are
 implemented in shared work and await their own verification.

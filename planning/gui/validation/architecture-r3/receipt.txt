@@ -1,0 +1,99 @@
+﻿Surface Evolver desktop release receipt
+created                2026-12-17 13:13:46 -05:00
+host                   DESKTOP, Microsoft Windows 11 Home build 26300
+commit                 34ab51ebc1ecf73f3d685015b865123866894a35 (Record the R3 full matrix, classify its failures and open FIX-134 and FIX-135 (R3 in progress))
+tracked diff           5 files, sha256 f898d60653aa8af81ff0e194419cccf4b5ea220ceb84608a27b8509e5983f766
+untracked              4645 files, sha256 1bbe05f93f5c5208f736ad73b4ce14d2bfb7c1795fd8efc02c910683d4336095
+evolver-gui.exe        f89a62ae78576403a546565386948cad4a1da99ee88f0ad72105301b91fa1f6a 2026-12-16 23:52:56 build-r3/gui/bin/evolver-gui.exe
+evolver-mcp.exe        65169a4a5ae2e1f838bca9fed536dc1b4235d5e6d0b28cf82d6684a23cb39f75 2026-12-16 23:57:36 build-r3/gui/bin/evolver-mcp.exe
+evolver-gui-unit.exe   b6d0b2a64cda969f3bd2d9c8af3e12c8bed1662b9480eaf35a6be384e7429108 2026-12-16 23:56:08 build-r3/gui/bin/evolver-gui-unit.exe
+evolver-cadimport.exe  3042253d44668030260a9c24fa05b521bf44243aeadff7ad96d57baf84bf6778 2026-12-16 23:57:43 build-r3/gui/bin/evolver-cadimport.exe
+evolver-engine.exe     d7e596741ffbf79b3d3d4fd5ab1379ad27a94f9233890ddce6a20ed044a81cf3 2026-12-16 23:47:12 build-native/bin/evolver-engine.exe
+bin/evolver-gui.exe    matches the candidate
+bin/evolver-mcp.exe    matches the candidate
+bin/evolver-engine.exe matches the candidate
+build tree             C:\Users\Henry\Documents\evolver-arch\build-r3
+generator              MinGW Makefiles, Release
+compiler               C:/Qt/Tools/mingw1310_64/bin/g++.exe (g++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0)
+Qt                     C:/Qt/6.8.3/mingw_64 (6.8.3.0)
+CAD mode               EVOLVER_WITH_OCCT=ON, helper present
+flags                  EVOLVER_BUILD_CLI=OFF; EVOLVER_BUILD_GUI=ON; EVOLVER_BUILD_MCP=ON; EVOLVER_WITH_OCCT=ON; CMAKE_CXX_FLAGS=; CMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG
+graphics               NVIDIA GeForce RTX 4080 SUPER, driver 32.0.16.1088 (2026-07-21), 1920x1080
+graphics               AMD Radeon(TM) Graphics, driver 32.0.21042.62 (2026-09-17), x
+display scale          96 dpi (1x)
+settings seed          each route: fresh INI store in <route>/settings and checkpoint store in <route>/checkpoint-store (gui/main.cpp); test-mode routes use their profile
+fixtures               fe/ 88 files, sha256 3c81d46413e094077542ee220395622cb4cf31c8df82d36ece2926890b48cf20
+matrix                 sha256 3b8cdf2e935fd7f19fed06bc302c2d201789f8b4146f9745d29c2b90b3660743
+inventory              ROUTES 181 declared = 176 matrix + 2 alias + 1 child + 2 separate harness; 0 errors
+summary                build-r3/matrix-summary.txt sha256 e6d940102142f8627c23c8e1ab8e6050ac91d1f36d35af0f66de353973ca5628
+  total                TOTAL 176 routes, 143 PASS, 33 FAIL, 0 FLAKY, retry 0, 10389s, parallel 2, evidence C:\Users\Henry\Documents\evolver-arch\build-r3\matrix (not committed)
+  run                  20261217-000840-9652178f head f60a497b037ed4c1c05d96dc7830f841594a6a09, 11 tracked files changed, diff sha256 14f0367a32acdef29b38cb35219b91b470d7c4e48508d63f2091c9a06574e58f, verdict complete
+  not passed           display FAIL 80/81 14s exit=1 exit 1
+  not passed           ide-port-strings FAIL 12/18 374s exit=1 exit 1
+  not passed           ide-port-references FAIL 15/20 15s exit=1 exit 1
+  not passed           ide-port-integrands FAIL 24/25 9s exit=1 exit 1
+  not passed           ide-port-element-values FAIL 19/20 8s exit=1 exit 1
+  not passed           ide-port-element-flags FAIL 19/20 8s exit=1 exit 1
+  not passed           ide-port-attributes FAIL 16/18 10s exit=1 exit 1
+  not passed           ide-port-quantity-methods FAIL 19/20 34s exit=1 exit 1
+  not passed           ide-port-selectors FAIL 27/29 8s exit=1 exit 1
+  not passed           ide-port-element-ops FAIL 23/26 11s exit=1 exit 1
+  not passed           ide-port-arrays FAIL 21/24 5s exit=1 exit 1
+  not passed           ide-port-targets FAIL 14/16 5s exit=1 exit 1
+  not passed           ide-port-output FAIL 25/28 12s exit=1 exit 1
+  not passed           ide-port-file-commands FAIL 27/28 9s exit=1 exit 1
+  not passed           display-entry FAIL 85/91 10s exit=1 exit 1
+  not passed           second-order FAIL 318/344 41s exit=1 exit 1
+  not passed           memory-diagnostics FAIL 90/109 18s exit=1 exit 1
+  not passed           optional-builds FAIL 53/58 8s exit=1 exit 1
+  not passed           visual-styles FAIL 199/355 57s exit=1 exit 1
+  not passed           section FAIL 52/63 12s exit=1 exit 1
+  not passed           fluid-multiphase FAIL 19/25 62s exit=1 exit 1
+  not passed           sketch FAIL 460/462 163s exit=1 exit 1
+  not passed           design-interaction FAIL 118/120 15s exit=1 exit 1
+  not passed           fluid-walls FAIL 38/39 35s exit=1 exit 1
+  not passed           fluid-vanes FAIL 244/266 2499s exit=1 exit 1
+  not passed           channel-physics FAIL 371/372 270s exit=1 exit 1
+  not passed           ide-port-physical-settings FAIL 27/28 5s exit=1 exit 1
+  not passed           qa-pairwise FAIL 10/11 789s exit=1 exit 1
+  not passed           workspace-visual FAIL 230/231 203s exit=1 exit 1
+  not passed           motion FAIL 46/47 29s exit=1 exit 1
+  not passed           ui-sweep FAIL 2269/2272 743s exit=1 exit 1
+  not passed           evolve-start FAIL 12/13 5s exit=1 exit 1
+  not passed           visual-overhaul FAIL 68/69 12s exit=1 exit 1
+flag                   route display FAIL
+flag                   route ide-port-strings FAIL
+flag                   route ide-port-references FAIL
+flag                   route ide-port-integrands FAIL
+flag                   route ide-port-element-values FAIL
+flag                   route ide-port-element-flags FAIL
+flag                   route ide-port-attributes FAIL
+flag                   route ide-port-quantity-methods FAIL
+flag                   route ide-port-selectors FAIL
+flag                   route ide-port-element-ops FAIL
+flag                   route ide-port-arrays FAIL
+flag                   route ide-port-targets FAIL
+flag                   route ide-port-output FAIL
+flag                   route ide-port-file-commands FAIL
+flag                   route display-entry FAIL
+flag                   route second-order FAIL
+flag                   route memory-diagnostics FAIL
+flag                   route optional-builds FAIL
+flag                   route visual-styles FAIL
+flag                   route section FAIL
+flag                   route fluid-multiphase FAIL
+flag                   route sketch FAIL
+flag                   route design-interaction FAIL
+flag                   route fluid-walls FAIL
+flag                   route fluid-vanes FAIL
+flag                   route channel-physics FAIL
+flag                   route ide-port-physical-settings FAIL
+flag                   route qa-pairwise FAIL
+flag                   route workspace-visual FAIL
+flag                   route motion FAIL
+flag                   route ui-sweep FAIL
+flag                   route evolve-start FAIL
+flag                   route visual-overhaul FAIL
+release evidence       incomplete (33 flags)
+exception              Matrix FAIL routes classified in planning/gui/release-index.md,Installer lifecycle not run (clean account needed)
+install lifecycle      not covered by this receipt; see packaging/windows/selftest.ps1 evidence for the staged package

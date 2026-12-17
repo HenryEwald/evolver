@@ -50,7 +50,13 @@ Add 'commit' "$head ($((git log -1 --format=%s).Trim()))"
 $diff=(git -c core.safecrlf=false -c core.autocrlf=false diff --binary HEAD 2>$null) -join "`n"
 $changed=@(git -c core.safecrlf=false diff --name-only HEAD 2>$null)
 Add 'tracked diff' "$($changed.Count) files, sha256 $(TextSha $diff)"
-$untracked=@(git ls-files --others --exclude-standard | Sort-Object)
+# Windows PowerShell 5.1 decodes native output in the OEM code page, and git
+# quotes non-ASCII paths; read the list as UTF-8 so a path such as save-λ.evw
+# names a file that exists.
+$consoleEncoding=[Console]::OutputEncoding
+[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+try { $untracked=@(git -c core.quotepath=false ls-files --others --exclude-standard | Sort-Object) }
+finally { [Console]::OutputEncoding=$consoleEncoding }
 $untrackedText=($untracked | ForEach-Object { "$_ $(Sha $_)" }) -join "`n"
 Add 'untracked' "$($untracked.Count) files, sha256 $(TextSha $untrackedText)"
 

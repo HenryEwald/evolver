@@ -1795,3 +1795,27 @@ copied here.
 - Session: architecture review relay session 41, R3 matrix
 - Triage: not reproduced alone; engine source is the base's, so pre-existing. Depends on the mesh state the sweep leaves; reproduce with the sweep's fluid prefix before changing `src/`.
 - Status: open
+
+### FIX-136: fluid-vanes ZV3 isolation compares read-dependent snapshot fields; W4 ring lifecycle seed hits ERROR 5883
+
+- Date: 2026-12-17
+- Build: build-r3 at f60a497b (R3 candidate); diagnosis in build-arch with temporary logging; baseline main `bin/evolver-gui.exe` built at the branch base 75933a6e
+- Kind: wrong (route comparison); engine error on a coarse seed
+- Tried: fluid-vanes alone with logging that names each differing state key (build-arch/r3-vanes-diag), and the same route with the base GUI (build-base/r3-base-vanes).
+- Observed: (1) 19 "ZV3 applied PID/session/generation/revision/energy/volume/model unchanged" failures. PID, session, generation 3, revision 1, energy 7.2840751233979635 and model bytes are unchanged; only `element_page` (absent, then present), `symbols`, `symbols_listed` (42, then 41) and `extra_symbol_names` differ. A desktop element read answered at the same revision after the route captured the state (`Engine` takes an ordinary element reply as the state, engine.cpp:533), and the page uses part of the snapshot's detail budget, so one symbol moves out of the listing. The base build passes these checks, so the read timing changed on this branch (Inspector read changes in T1 are the likely source; not bisected). (2) "ZV3 cancellation at completed-child boundary preserves finalized rows" and "ZV3 no next seed after stdout drain": the lifecycle request (refinements 0, maxIterations 1) makes the W4 ring child stop in `fluid_rampbond` with ERROR 5883 "Vertex 3 hits more constraints than dimension of space". It reproduces in the CLI from the saved seed, also with 1.8e-17 round-off put back on the zero coordinates. The base build fails the same two checks the same way: pre-existing. (3) The three QT_SCALE_FACTOR lines are the route totals.
+- Expected: (1) the isolation check compares the applied model and its physical values, not the listing an element read happens to carry. (2) a W4 ring seed on the coarse lifecycle mesh either runs or the route uses a seed that the coarse mesh supports.
+- Session: R3 continuation, 2026-12-17
+- Triage: (1) fixed in the route: wait for pending element reads before the capture and compare the state without `element_page`, `symbols`, `symbols_listed`, `extra_symbol_names` and `detail_truncated`. Product note left open: a same-revision element reply replaces the published symbol listing with a shorter one. (2) open; the zero-vane window, plane and height constraints leave four constraints on a corner vertex of the coarse ring mesh. Check one-sided hits in `fluid_rampbond` before changing the generator.
+- Status: partly fixed
+
+### FIX-137: package self-test sends cube.fe as a command and the file-name prompt refuses it
+
+- Date: 2026-12-17
+- Build: build-r3 at f60a497b (R3 candidate) and main `bin/evolver-gui.exe` at the branch base 75933a6e
+- Kind: wrong (package self-test)
+- Tried: `evolver-gui.exe -qwindowgeometry 1400x900+-4000+-4000 --verify-package <dir>` from the staged package, foreign working directory, Windows-only PATH, no EVOLVERPATH (the selftest.ps1 call).
+- Observed: RESULT FAIL 25 checks. The transcript shows "[Package self-test not sent: the engine is not ready for a command]" at the NO_MODEL file-name prompt, so cube.fe never loads and the g 5, help, snapshot save and reload checks fail after it. `verify_package.cpp` uses `Shell::dispatch`, which since I1 (FIX-077) refuses input at a prompt; a prompt answer goes through `dispatchAnswer` with the live prompt. The base build fails the same way. `packaging/windows/selftest.ps1` runs this self-test on the installed GUI, so the installer lifecycle cannot pass with the candidate executable.
+- Expected: the self-test answers the file-name prompt as the Open path does.
+- Session: R3 continuation, 2026-12-17
+- Triage: fixed in `gui/verify_package.cpp` (dispatchAnswer with `currentPrompt()`); the staged package with the rebuilt GUI passes 25/25 (energy after g 5 5.1124931277273991, after reload 5.1124931277274044). The release candidate needs a rebuilt GUI before the installer lifecycle.
+- Status: fixed (after the candidate)

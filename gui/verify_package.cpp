@@ -138,7 +138,8 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
     // ---- open a sample by name and evolve ----------------------------------
     check(wait([&] { return engine().inputContext()=="file_name" && engine().stateName=="NO_MODEL"; }),
           "the engine waits at its file-name prompt with no model");
-    check(shell.dispatch("cube.fe","Package self-test"),"the bare name cube.fe is sent");
+    // The file-name prompt takes an answer bound to the live prompt (FIX-077).
+    check(shell.dispatchAnswer("cube.fe","Package self-test",shell.currentPrompt()),"the bare name cube.fe is sent");
     check(settled() && engine().stateValues.value("model_present").toBool() &&
           value("total_energy")=="6","cube.fe resolves through the installed EVOLVERPATH (energy 6)");
     check(shell.viewport->isValid() && shell.viewport->context() &&

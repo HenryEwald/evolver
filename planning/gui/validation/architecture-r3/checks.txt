@@ -67,3 +67,26 @@ EVOLVERPATH: cube.fe by name, g 10, r, g 10, exit 0, energy 4.90465376266204.
 Receipt: release-receipt.ps1 fails in untracked-file hashing on the
 U+03BB evidence path (architecture-b1/pilot/files/files work/save-λ.evw);
 no receipt written.
+
+R3 continuation (2026-12-17, after relay session 41)
+fluid-vanes diagnosis (build-arch/r3-vanes-diag, temporary R3DIAG logging):
+19 ZV3 isolation FAILs differ only in element_page, symbols, symbols_listed
+(42 -> 41) and extra_symbol_names; PID, session, generation 3, revision 1,
+energy 7.2840751233979635 and model bytes unchanged. Two lifecycle FAILs:
+W4 ring child ERROR 5883 "Vertex 3 hits more constraints than dimension of
+space" in fluid_rampbond (refinements 0); reproduced in the CLI from the
+saved seed, also with round-off put back on zero coordinates.
+Baseline: main bin/evolver-gui.exe built at 75933a6e (sha256 f6911817...),
+build-base/r3-base-vanes: 261 PASS, 5 FAIL (the two W4 ring lifecycle checks
+and the three scale totals); ZV3 isolation passes there.
+Route fix (FIX-136): wait for element reads before capture, compare the state
+without read-dependent fields. build-arch/r3-vanes-fix: 261 PASS, 5 FAIL, the
+same five as the base; 16 isolation checks pass; max ZV3 gap 64 ms.
+Receipt: release-receipt.ps1 now reads untracked paths as UTF-8; receipt.txt
+written, "incomplete (33 flags)", each flag classified in release-index.md.
+Staged GUI package self-test (stage exe, foreign working directory, Windows
+PATH only, no EVOLVERPATH): candidate RESULT FAIL 25 checks; base exe the
+same; FIX-137 (dispatch at the file-name prompt). Fixed self-test in
+build-arch, staged copy with the rebuilt GUI: RESULT PASS 25 checks, energy
+after g 5 5.1124931277273991, after reload 5.1124931277274044.
+bin/evolver-gui.exe now = build-arch GUI (sha256 02062fa06cb010655176d2da0ea11ec4fbdc8ee448f332fb04b145bdc95c5a4f), cmp equal.
