@@ -13,6 +13,7 @@
 #include "../mcp/runstore.h"
 #include "../mcp/tools_study.h"
 #include <QSignalBlocker>
+#include <QPointer>
 #include "../research/project.h"
 #include <QApplication>
 #include <QClipboard>
@@ -48,7 +49,7 @@ public:
     Shell &shell; Mcp::StudyHost host;   // S4: shared setup and shutdown
     Mcp::Policy &policy=host.policy; Mcp::ToolRegistry &tools=host.tools; Mcp::EnginePool &pool=host.pool;
     Mcp::SessionManager &sessions=host.sessions; Mcp::JobManager &jobs=host.jobs;
-    QJsonObject spec,result; QMap<QString,QJsonObject> live; QString started; QString job,message,hash,folder,selected; bool preparing=false,cancelPreparation=false;
+    QJsonObject spec,result; QMap<QString,QJsonObject> live; QString job,message,hash,folder,selected; bool preparing=false,cancelPreparation=false;
     Search(Shell &s,QString root,const Mcp::Budget &budget):QObject(&s),shell(s),host(s.engine?s.engine->executablePath():QString(),root,budget) {
         setObjectName("criticalFillSearch");
         spec={{"event","severed"},{"bracket",QJsonArray{0.3,0.9}},{"tolerance",0.0025},{"per_round",2},{"start","cold"},{"schedule","fluid_solve"},{"require_convergence",true}};
@@ -57,14 +58,23 @@ public:
     bool busy() const { auto r=jobs.status(job);return preparing||(r&&!Mcp::jobTerminal(r->state)); }
     void run() {
         if(busy())return;
-        result={};job.clear();folder.clear();live.clear();started=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);selected.clear();hash=shell.design.sha256Hex();preparing=true;cancelPreparation=false;message="Preparing immutable design; Stop remains available";
-        auto args=spec;args["design"]=shell.design.toJson();Mcp::ToolContext ctx;ctx.cancelled=[this]{return cancelPreparation;};
-        Mcp::findCriticalFill(tools,sessions,pool,jobs,args,ctx,[this](Mcp::ToolResult r) {preparing=false;job=r.structured.value("id").toString();message=r.summary;if(r.isError)result=r.structured;});
+        result={};job.clear();folder.clear();live.clear();selected.clear();hash=shell.design.sha256Hex();preparing=true;cancelPreparation=false;message="Preparing immutable design; Stop remains available";
+        auto args=spec;args["design"]=shell.design.toJson();Mcp::ToolContext ctx;
+        // S4: a typed first answer. Design generation may finish after this
+        // call returns, so the continuation holds a guarded pointer, not this frame.
+        QPointer<Search> self(this);ctx.cancelled=[self]{return !self||self->cancelPreparation;};
+        Mcp::startCriticalFill(tools,sessions,pool,jobs,args,ctx,[self](Mcp::CriticalFillStart s) {
+            if(!self)return;
+            self->preparing=false;self->message=s.result.summary;
+            if(s.kind==Mcp::CriticalFillStart::Queued)self->job=s.job;else self->result=s.result.structured;
+        });
     }
     void refresh() {
         auto r=jobs.status(job);if(!r)return;message=r->state+": "+r->message;
         if(!Mcp::jobTerminal(r->state)) {
-            Mcp::RunStore store(sessions.project);for(const auto &row:store.query({},"critical_fill_probe",policy.budget.sweepPoints))if(row.time>=started&&!live.contains(row.id))if(auto data=store.readJson(row.id,"results.json")){data->remove("engine_state");(*data)["run_id"]=row.id;(*data)["energy"]=row.energy;const auto params=QJsonDocument::fromJson(row.paramsJson.toUtf8()).object();(*data)["fill"]=params.value("fill");live[row.id]=*data;}
+            Mcp::RunStore store(sessions.project);// S4 step 4: a row belongs to this search only when it names this job as
+            // its parent; start time no longer decides membership.
+            for(const auto &row:store.query({},"critical_fill_probe",policy.budget.sweepPoints)){if(live.contains(row.id))continue;const auto params=QJsonDocument::fromJson(row.paramsJson.toUtf8()).object();if(params.value("parent_job").toString()!=job)continue;if(auto data=store.readJson(row.id,"results.json")){data->remove("engine_state");(*data)["run_id"]=row.id;(*data)["energy"]=row.energy;(*data)["fill"]=params.value("fill");live[row.id]=*data;}}
             return;
         }
         if(!result.isEmpty())return;

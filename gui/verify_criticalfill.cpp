@@ -1,8 +1,11 @@
 #include <QDockWidget>
+#include "commandhistory.h"
 #include <QPointer>
 #include "shell.h"
 #include "engine.h"
 #include "fluid/criticalfillpanel.h"
+#include "mcp/runstore.h"
+#include <QSet>
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
@@ -181,6 +184,11 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     const auto projects=QDir(directory).entryList({"critical-fill-*"},QDir::Dirs|QDir::NoDotAndDotDot);const auto root=projects.isEmpty()?QString():QDir(directory).filePath(projects.last());
     QFile ledger(root+"/runs/ledger.csv");const auto ledgerBytes=ledger.open(QIODevice::ReadOnly)?ledger.readAll():QByteArray();
     for(auto v:probes){auto p=v.toObject();QFile runFile(root+"/runs/"+p["run_id"].toString()+"/results.json");const auto record=runFile.open(QIODevice::ReadOnly)?QJsonDocument::fromJson(runFile.readAll()).object():QJsonObject();persisted&=record["engine_energy"]==p["energy"]&&ledgerBytes.contains(p["run_id"].toString().toUtf8());lastState=record["engine_state"].toObject();}
+    {   // S4 step 4: every listed probe row names one parent run and job and says no cache was used.
+        Mcp::RunStore runs(root);QSet<QString> listed,parents;for(auto v:probes)listed<<v.toObject()["run_id"].toString();int members=0;bool fields=true;
+        for(const auto &row:runs.query({},"critical_fill_probe",100000)){if(!listed.contains(row.id))continue;++members;const auto params=QJsonDocument::fromJson(row.paramsJson.toUtf8()).object();parents<<params["parent_job"].toString()+"|"+params["parent_run"].toString();fields&=params["cached"]==QJsonValue(false)&&!params["parent_job"].toString().isEmpty()&&!params["parent_run"].toString().isEmpty();}
+        check(members==probes.size()&&parents.size()==1&&fields,"probe rows name one parent run and job and record no cache use");
+    }
     check(persisted,"probe table matches persisted run energies and sweep ledger IDs");if(table&&!probes.isEmpty())table->setCurrentCell(probes.size()-1,0);
     log<<"user engine before "<<pid<<"/"<<generation<<"/"<<revision<<" after "<<engine.childProcessId()<<"/"<<engine.stateGeneration<<"/"<<engine.stateRevision<<'\n';for(auto it=state.begin();it!=state.end();++it)if(engine.stateValues.value(it.key())!=it.value())log<<"changed key "<<it.key()<<'\n';
     QFile events(directory+"/user-events.jsonl");if(events.open(QIODevice::WriteOnly|QIODevice::Text))for(const auto &event:engine.records)events.write(event.toUtf8()+'\n');

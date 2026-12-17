@@ -93,6 +93,18 @@ UNIT_SUITE(mcpCriticalFill)
     u.check(criticalFillSchema()==registered,"panel and MCP share one spec schema");
     policy.budget.engines=0; tool->handler(args,{},[&](ToolResult v) { r=v; });
     u.check(r.isError && r.structured.value("needs_confirmation").toBool(),"engine budget asks before launching"); policy.budget.engines=4;
-    policy.budget.diskGb=0; tool->handler(args,{},[&](ToolResult v) { r=v; }); const QString id=r.structured.value("id").toString();
+    // S4: the typed first answer names its kind; refusals start no job.
+    {
+        auto invalid=args;invalid["contact_tolerance"]=0;bool answered=false;CriticalFillStart refusedStart;
+        startCriticalFill(tools,sessions,pool,jobs,invalid,{},[&](CriticalFillStart s){refusedStart=s;answered=true;});
+        u.check(answered&&refusedStart.kind==CriticalFillStart::Refused&&refusedStart.result.isError&&refusedStart.job.isEmpty(),"typed start: invalid controls are refused before any job");
+    }
+    policy.budget.diskGb=0;
+    {
+        CriticalFillStart queued;startCriticalFill(tools,sessions,pool,jobs,args,{},[&](CriticalFillStart s){queued=s;});
+        u.check(queued.kind==CriticalFillStart::Queued&&!queued.result.isError&&!queued.job.isEmpty()&&queued.job==queued.result.structured.value("id").toString(),"typed start: queued answer names its job");
+        QEventLoop typedLoop;jobs.wait(queued.job,1000,[&](JobRecord){typedLoop.quit();});typedLoop.exec();
+    }
+    tool->handler(args,{},[&](ToolResult v) { r=v; }); const QString id=r.structured.value("id").toString();
     QEventLoop budgetLoop; jobs.wait(id,1000,[&](JobRecord record) { u.check(record.state=="failed" && record.result.value("needs_confirmation").toBool(),"disk refusal remains needs_confirmation on job failure"); budgetLoop.quit(); }); budgetLoop.exec();
 }
