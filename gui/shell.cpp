@@ -1,4 +1,5 @@
 #include "energytrace.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "workspacebar.h"
 #include <QHeaderView>
@@ -197,6 +198,7 @@ private:
 }
 
 Shell::Shell()
+    : journal(std::make_unique<CommandHistory::Journal>()),historyRecords(journal->records)
 {
     setWindowTitle("Surface Evolver — provisional desktop feasibility shell");
     programRunner=std::make_unique<ProgramRunner>(this);   // D-238 Task 30

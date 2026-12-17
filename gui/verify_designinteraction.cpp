@@ -1,6 +1,7 @@
 // D-179: finished sketches, direct solid-face support and dimension handles.
 // Real window input; authoring previews must never dispatch an engine command.
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"

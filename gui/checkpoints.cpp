@@ -22,6 +22,7 @@
 // A manifest whose dump is missing, the wrong size, the wrong hash, or not an
 // engine dump at all is rejected and named; it is never partially applied.
 #include "theme.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "refreshprobe.h"
 #include "workspacechrome.h"

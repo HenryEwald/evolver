@@ -11,6 +11,7 @@
 // one identical schedule; children at QT_SCALE_FACTOR 1.5 and 2 repeat the
 // Design and capture steps only (Task 9 owns the reference numerics).
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"

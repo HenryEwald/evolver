@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "../commandhistory.h"
 #include "historypolicy.h"
 #include <QJsonArray>
 

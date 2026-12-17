@@ -3,6 +3,7 @@
 // entering it hides the Explore docks the way Design does and restores them
 // on leaving.
 #include "shell.h"
+#include "commandhistory.h"
 #include "refreshprobe.h"
 #include "workspacechrome.h"
 #include "ide/editorworkspace.h"

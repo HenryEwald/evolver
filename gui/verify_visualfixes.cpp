@@ -1,4 +1,5 @@
 #include "numberdisplay.h"
+#include "commandhistory.h"
 #include "verify_workspacecommon.h"
 #include "shell.h"
 #include "modelhistory.h"

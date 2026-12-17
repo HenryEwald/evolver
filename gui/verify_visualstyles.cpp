@@ -1,5 +1,6 @@
 // VP3: production display controls, real engine snapshots and framebuffer probes.
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "actions.h"
 #include "renderrules.h"

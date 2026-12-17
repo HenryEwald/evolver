@@ -1,4 +1,5 @@
 #include "assist/agentdrive.h"
+#include "../commandhistory.h"
 #include "actions.h"
 #include "assist/agentoverlay.h"
 #include "assist/chatqueue.h"

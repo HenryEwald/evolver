@@ -7,6 +7,7 @@
 // which tools are shown. An explicit Open can share its accepted datafile
 // with the other workspaces, including pages built on first entry.
 #include "shell.h"
+#include "commandhistory.h"
 #include "tutorial/player.h"
 #include "engine.h"
 #include "workspacebar.h"

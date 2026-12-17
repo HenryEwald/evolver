@@ -1,4 +1,5 @@
 #include "criticalpanel.h"
+#include "commandhistory.h"
 #include "criticalplot.h"
 #include "criticalpoint.h"
 #include "actions.h"

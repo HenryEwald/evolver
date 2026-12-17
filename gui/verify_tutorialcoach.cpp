@@ -21,6 +21,7 @@
 //      without its answers; tutorial_note marks the step with help; Ask agent
 //      opens the Chat tab with lesson and step chips.
 #include "engine.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
 #include "tutorial/card.h"

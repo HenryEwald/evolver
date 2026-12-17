@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "viewport.h"
 #include "camera.h"

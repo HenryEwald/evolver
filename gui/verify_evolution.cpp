@@ -13,6 +13,7 @@
 //   5. reading status and drawing or clearing the plot send no command, advance
 //      no state revision and change no published number.
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "evolution.h"
 #include "actions.h"

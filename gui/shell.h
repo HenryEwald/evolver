@@ -1,6 +1,6 @@
 #pragma once
 
-#include "commandhistory.h"
+#include "commandhistorykind.h"   // B1: the record layout is in commandhistory.h
 #include "selection.h"
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
@@ -881,7 +881,11 @@ public:
     static constexpr int historyRecordRole=Qt::UserRole+1;
     // Append-only for the window lifetime. Row IDs are immutable offsets,
     // independent of the drawer, private jobs and engine replacements.
-    QList<HistoryRecord> historyRecords;
+    // B1 pilot: the journal owns the storage; historyRecords is the
+    // compatibility view consumers use until they move to the journal.
+    // A reader of the records includes commandhistory.h itself.
+    std::unique_ptr<CommandHistory::Journal> journal;
+    QList<HistoryRecord> &historyRecords;
     int lastAppliedRow=-1;
     void renderHistoryRow(int id,bool append);
     void rebuildHistory();

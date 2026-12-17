@@ -15,6 +15,7 @@
 // (D-031), from the shared action registry (D-038); the workspace, the
 // screenshot and the history script are client documents.
 #include "theme.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "historyscript.h"
 #include "modelhistory.h"

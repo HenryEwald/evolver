@@ -7,6 +7,7 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "commandhistory.h"
 #include "modelhistory.h"
 #include "console/transcriptview.h"
 #include "appsettings.h"

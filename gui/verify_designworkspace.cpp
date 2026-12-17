@@ -1,4 +1,5 @@
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "ribbon.h"
 #include "engine.h"

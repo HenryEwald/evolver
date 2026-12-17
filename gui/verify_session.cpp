@@ -9,6 +9,7 @@
 // step is File > Exit: it asks before an unsaved document is lost, then ends
 // the engine with exit code 0 and leaves no process.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"

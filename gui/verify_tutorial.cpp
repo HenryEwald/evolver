@@ -14,6 +14,7 @@
 //   6. Progress resumes after the lesson is closed and reopened, and a hidden
 //      target is revealed on request.
 #include "engine.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
 #include "tutorial/lesson.h"

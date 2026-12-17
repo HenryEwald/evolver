@@ -20,6 +20,7 @@
 //   6. capability enablement is the engine's own published answer: a model
 //      with no constraints disables the constraint controls and names the key.
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "actions.h"
 #include "selection.h"

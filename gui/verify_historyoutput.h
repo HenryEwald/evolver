@@ -1,6 +1,7 @@
 #pragma once
 
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 

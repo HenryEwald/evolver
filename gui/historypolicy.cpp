@@ -1,4 +1,5 @@
 #include "historypolicy.h"
+#include "commandhistory.h"
 #include <QJsonArray>
 #include <QRegularExpression>
 #include <algorithm>

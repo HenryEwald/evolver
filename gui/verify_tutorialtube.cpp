@@ -18,6 +18,7 @@
 //      Step finishes the lesson. Its energy matches a fresh CLI run of the
 //      same practice copy.
 #include "engine.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
 #include "tutorial/exerciseview.h"

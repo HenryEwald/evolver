@@ -4,6 +4,7 @@
 // the real engine. Before D-244 the switch made the engine follow the saved
 // Design file and Design follow the engine's datafile.
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "verifycapture.h"

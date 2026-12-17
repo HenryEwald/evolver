@@ -1,4 +1,5 @@
 #include "actions.h"
+#include "commandhistory.h"
 #include "console/transcriptview.h"
 #include "energytrace.h"
 #include "numberdisplay.h"

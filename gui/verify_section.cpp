@@ -1,5 +1,6 @@
 ﻿#include "shell.h"
 #include "engine.h"
+#include "commandhistory.h"
 #include <QAction>
 #include <QCryptographicHash>
 #include <QDir>

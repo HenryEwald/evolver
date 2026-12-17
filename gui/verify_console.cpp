@@ -7,6 +7,7 @@
 // suggested command Tab inserts and Enter runs in the engine.  The user's
 // saved console history is restored at the end.
 #include "engine.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
 #include "theme.h"

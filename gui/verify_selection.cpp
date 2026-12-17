@@ -12,6 +12,7 @@
 //   * an edit made in the inspector and the same edit typed into the console
 //     reach the same value by the same route.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "selection.h"
 #include "shell.h"

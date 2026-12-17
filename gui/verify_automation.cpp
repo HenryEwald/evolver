@@ -1,4 +1,5 @@
 #include "automation.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "agentdock.h"
 #include "assist/chatqueue.h"

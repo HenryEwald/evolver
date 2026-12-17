@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "commandhistory.h"
 #include "feedback.h"
 #include "shell.h"
 #include "verifycapture.h"

@@ -1,4 +1,5 @@
 #include "automation.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "mcp/discovery.h"
 #include "mcp/toolregistry.h"

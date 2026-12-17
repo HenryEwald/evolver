@@ -5,6 +5,7 @@
 // plain command-line Evolver in a separate process, and the four kinds of save
 // are identified from their own bytes rather than from their names.
 #include "engine.h"
+#include "commandhistory.h"
 #include "fluid/seedhistory.h"
 #include "fluid/seedvariants.h"
 #include "tests/zerovanefixture.h"

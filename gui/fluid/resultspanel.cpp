@@ -1,4 +1,5 @@
 #include "theme.h"
+#include "../commandhistory.h"
 #include "../shell.h"
 #include "criticalfillpanel.h"
 #include "interface.h"

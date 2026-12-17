@@ -8,6 +8,7 @@
 // registry sends the built-in spelling, says so, and offers the bare letter
 // only as a deliberate choice that it labels as such.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 #include "viewport.h"

@@ -1,4 +1,5 @@
 #include "shellworkspace.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "mcp/sessions.h"

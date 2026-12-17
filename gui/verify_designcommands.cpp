@@ -11,6 +11,7 @@
 // and 2 and captures the whole window at each scale, one with the local
 // Design section on so the fragment discard is seen.
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"

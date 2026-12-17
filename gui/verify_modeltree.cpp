@@ -1,6 +1,7 @@
 // VP6 / D-142: the live Model tree, viewport context menus and hover, on the
 // real engine and real desktop OpenGL. Launched with --model fe/mound.fe.
 #include "shell.h"
+#include "commandhistory.h"
 #include "modelhistory.h"
 #include "engine.h"
 #include "viewport.h"

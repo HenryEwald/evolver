@@ -1,6 +1,7 @@
 // D-238 Task 30: see programrunner.h. Moved from gui/programs.cpp; the
 // comments that explain a guard or a measurement are kept with it.
 #include "ide/programrunner.h"
+#include "../commandhistory.h"
 #include "actions.h"
 #include "authoring/editordocument.h"
 #include "authoring/programsource.h"

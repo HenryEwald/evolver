@@ -6,6 +6,7 @@
 // byte for byte unchanged. Captures the whole window at QT_SCALE_FACTOR 1
 // and runs itself again at 2. Nothing here sends an engine command.
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "viewport.h"

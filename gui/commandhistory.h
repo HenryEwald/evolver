@@ -1,12 +1,10 @@
 #pragma once
 
+#include "commandhistorykind.h"
+#include <QList>
 #include <QString>
 
 namespace CommandHistory {
-enum class Kind { Action, Console, Menu, Form, Editor, Agent, Camera, Startup, Reply, Display, SavedState, Seed };
-enum class Dependency { None, Program, PrivateModel, Results };
-enum class Replay { Command, Answer, StartingModel, Audit };
-
 struct Record {
     QString command,origin,outcome;
     bool disposable=false,hidden=false;
@@ -22,5 +20,12 @@ struct Record {
     QString dependencyPath;
     QByteArray source,sha256;
     bool attached() const { return !disposable && !hidden && outcome!="sent"; }
+};
+// B1 pilot: the private owner of the journal's record storage. Append-only
+// for the window lifetime; row IDs are immutable offsets into `records`.
+// Shell keeps `historyRecords` as a compatibility view while consumers move.
+class Journal {
+public:
+    QList<Record> records;
 };
 }

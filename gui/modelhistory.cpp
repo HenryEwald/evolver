@@ -1,4 +1,5 @@
 #include "historypolicy.h"
+#include "commandhistory.h"
 #include "modelhistory.h"
 #include "actions.h"
 #include "shell.h"

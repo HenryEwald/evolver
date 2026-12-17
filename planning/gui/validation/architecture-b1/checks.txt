@@ -1,0 +1,35 @@
+B1 · Reduce header fan-out with a measured pilot
+================================================
+
+Slice 1 (session 35, 16 December). Tree build-arch: Qt 6.8.3, MinGW-w64 GCC 13.1.0,
+Release, MinGW Makefiles, -j 8. Counts from the compiler depfiles (*.obj.d) of all
+targets in the tree; times are wall seconds for `cmake --build build-arch -j 8`,
+compile and link together (route time separate, below). One sample each.
+
+Change: commandhistory.h split. commandhistorykind.h holds the public enums (Kind,
+Dependency, Replay) and forward declarations of Record and Journal; shell.h includes
+only that. commandhistory.h holds Record and the new owner CommandHistory::Journal
+(record storage). Shell holds std::unique_ptr<Journal> journal and keeps
+`QList<HistoryRecord> &historyRecords` as the compatibility view, so no consumer
+logic changed; the 70 files that read records include commandhistory.h themselves.
+
+Dependents (objects whose depfile lists the header):
+  journal record header commandhistory.h   before 236   after 71   (-70 %)
+  commandhistorykind.h (enums only)        -            236
+  shell.h                                  233          233
+Rebuild after touching (objects, seconds):
+  no-op                                    0, 3
+  implementation only (historypolicy.cpp)  2, 9
+  journal data change (commandhistory.h)   before = every shell.h dependent: 236, 226
+                                           after 71, 74
+  enum change (commandhistorykind.h)       236, 226
+The pilot target (halve the journal header's GUI dependents) is met. No new
+feature registration step. Group lookup, script preparation and visible-row
+projection still live in Shell: steps 2 (rest), 3 and 4 remain.
+
+Validation: unit 424 suites 14423/0.
+Routes (pilot/, -Parallel 3, not committed): model-history 77/77, files 116/116,
+checkpoints 179/179, session 95/95, model-tree 62/62, evolve-history 19/19,
+evolution 96/97 ("reconciling the box sent no command of its own" under parallel
+load); evolution alone 97/97 (pilot-evolution/). Treated as load timing, same
+family as FIX-125; not a regression of this header-only change.

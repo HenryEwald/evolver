@@ -1,5 +1,6 @@
 #pragma once
 #include "../shell.h"
+#include "../commandhistory.h"
 #include "seedsweeprunner.h"
 
 namespace Fluid {
