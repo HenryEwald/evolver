@@ -1376,9 +1376,9 @@ copied here.
 - Expected: History refuses only when the bodies or parameters it compares are incomplete
 - Fix: `gui/modelhistory.cpp` `signature()` marks the signature truncated only when `bodies_listed` or `parameters_listed` differs from `counts`. Verified with `--verify-model-history` on fe/cube.fe and on cube.fe with 34 parameters and 6 quantities (planning/gui/validation/history-truncation-2026-12-14), all checks pass; unit suite 13964 passed
 - Class: data-integrity
-- S09: Local code matches architecture a78bd330. Verified complete and incomplete parameters in both route starts. Main integration pending.
+- S09: Local code matches architecture a78bd330. Verified complete and incomplete parameters in both route starts. Integrated on main at d565cf32 with modelhistory.cpp blob 84254743.
 - Evidence: [History budget tests](validation/stabilization-s08-s09/checks.txt)
-- Status: Verified
+- Status: Closed
 
 ### FIX-103: display route fails the exact edge visibility command assertion
 

@@ -10,18 +10,17 @@ tools/regression/README.md. Follow gui/AGENTS.md, gui/mcp/AGENTS.md, any
 other applicable directory instructions, GUI_PLAN.md, decisions, protocol
 and validation. Consult reference/collicott-guide/README.md for fluids.
 
-Main 75933a6e plus local edits. Preserve all edits, untracked workflow
+Main merged 09770005 at d565cf32. Original evidence uses 75933a6e plus local edits. Preserve all edits, untracked workflow
 files and raw evidence. Do not merge ../evolver-arch or replace local
 work. Check overlaps first. Read the branch-title table at
 planning/gui/validation/stabilization-events/ledger-titles.csv before
 assigning IDs. At architecture-review ccc7a0ee, FIX-102 a78bd330 is
 already an ancestor followed by T3 6dca2a7e. Main HEAD lacks a78bd330
-but local gui/modelhistory.cpp matches it. B1 slice 1 committed at ccc7a0ee. Keep Journal ownership,
+but d565cf32 includes the identical gui/modelhistory.cpp blob 84254743. B1 slice 1 committed at ccc7a0ee. Keep Journal ownership,
 shell.h historyRecords reference, shell.cpp binding and commandhistory.h
 includes in modelhistory.cpp and verify_evolvehistory.cpp. B1 pilot
 evolve-history passed 19/19. Separate evolution failed 96/97 then passed
-97/97 alone. Check later B1 commits and new logs in both worktrees. Preserve tracing and confirm the eventual
-main SHA. R2 owns
+97/97 alone. Check later B1 commits and new logs in both worktrees. Preserve tracing and record the future architecture merge SHA separately. R2 owns
 main FIX-003/039/069/106/140 and sweep rows 23/31. R3 owns certification.
 No dashboard, dependencies or release claims.
 
