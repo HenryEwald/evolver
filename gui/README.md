@@ -27,6 +27,10 @@ to two seconds total. Streams still pending at the deadline are marked
 truncated. Pipe attribution remains best effort (D-153, D-267).
 See [command output](../doc/agent/research.md#command-output).
 
+Restarting the engine ends attached MCP sessions. The relay reports the
+disconnect on stderr and exits with code 2. Attach again after restart.
+Even a client with the same name must obtain fresh session consent.
+
 The Workflow and Workspace toolbars share one row in D-253 button roles
 (D-254): Open and Save, then Step, Run count, Run (the filled action), Stop,
 Force terminate, Refine and the live model's name on the left; Focus console,

@@ -1782,6 +1782,10 @@ an explicitly enabled GUI host and named-client consent. Use
 <code>--attach PID</code> to select a window and <code>--client NAME</code>
 for its consent label. Auto mode reports its startup choice to stderr;
 an attached session ends if that window disconnects.</p>
+<p>Restarting the engine disconnects attached clients and clears session
+consent. The relay explains the disconnect on stderr and exits with code 2.
+When the new engine is ready, attach again and approve the connection,
+even if the client name is unchanged.</p>
 
 <a name="automation-ai"></a><h2 id="automation-ai">Automation and AI agents</h2>
 <p>Open <b>RESEARCH &gt; Connect an agent</b> to copy a configuration with the

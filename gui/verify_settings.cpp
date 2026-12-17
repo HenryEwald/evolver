@@ -627,6 +627,18 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         }
         qApp->installEventFilter(&popupTrace);
         window->close();
+        log<<"after close visible="<<window->isVisible()<<" exposed="
+           <<(window->windowHandle() && window->windowHandle()->isExposed())
+           <<" active="<<(QApplication::activeWindow()==window)<<Qt::endl;
+        // close() hides the widget synchronously. Deliver native exposure
+        // and focus changes before a synthetic click can open a Qt::Popup.
+        // Off-desktop and minimized owners need not become active.
+        QGuiApplication::sync();
+        check(wait([&] {
+            return !window->isVisible() && QApplication::activeWindow()!=window &&
+                   (!window->windowHandle() || !window->windowHandle()->isExposed()) &&
+                   !QApplication::activePopupWidget();
+        }),"Settings window is hidden and inactive before the first gear click");
     }
     // D-275 Task 23: each dock's gear opens a popover with its page's rows; a
     // change there reaches the page control in the same turn.
@@ -645,21 +657,31 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
                <<" focus="<<(focus?QString(focus->metaObject()->className())+"/"+focus->objectName():"none")
                <<" popup="<<(popup?popup->objectName():"none")<<" visible="<<(popup && popup->isVisible())<<'\n';
         };
-        for(const auto &[dockName,page,key] : gears) {
-            popupTrace.phase=dockName;
+        auto clickGear=[&](const QString &dockName,const QString &page,bool allSettings=false) {
+            // Finish the preceding popup's native close before opening the
+            // next one. Never retry a click or accept another popup.
+            QGuiApplication::sync();
+            popupTrace.phase=allSettings?QString("All settings"):dockName;
             popupTrace.expected.clear();
             auto *gear=shell.findChild<QToolButton *>("dockSettings_"+dockName);
             if(gear) gear->click();
             tracePage(page);
+            QPointer<Settings::PagePopover> first=popupTrace.expected;
+            const bool opened=gear && first && first->isVisible() && first->page()==page &&
+                              first.data()==QApplication::activePopupWidget();
             QTest::qWait(30);
             tracePage(page);
-            auto *popover=dynamic_cast<Settings::PagePopover *>(QApplication::activePopupWidget());
+            return opened && first && first->isVisible() && first==popupTrace.expected &&
+                   first.data()==QApplication::activePopupWidget()?first.data():nullptr;
+        };
+        for(const auto &[dockName,page,key] : gears) {
+            auto *popover=clickGear(dockName,page);
             const bool open=popover && popover->objectName()=="pageSettingsPopover";
             const int expected=Settings::onPage(page).size();
             const auto rows=open?popover->rows():QList<SettingRow *>();
             bool hasKey=false;
             for(auto *r : rows) hasKey|=r->spec().key==key;
-            check(gear && open && expected>0 && rows.size()==expected && hasKey
+            check(open && expected>0 && rows.size()==expected && hasKey
                   && popover->findChild<QToolButton *>("pageSettingsAll"),
                   QString("gear %1 opens %2 rows (%3)").arg(dockName).arg(rows.size()).arg(expected));
             if(open && dockName=="displayPanel") {
@@ -681,11 +703,8 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             }
         }
         // All settings › opens the window at the first row's category.
-        popupTrace.phase="All settings";
-        popupTrace.expected.clear();
-        if(auto *gear=shell.findChild<QToolButton *>("dockSettings_evolution")) gear->click();
-        wait([&] { return QApplication::activePopupWidget()!=nullptr; },2000);
-        auto *all=QApplication::activePopupWidget()?QApplication::activePopupWidget()->findChild<QToolButton *>("pageSettingsAll"):nullptr;
+        auto *solver=clickGear("evolution","Evolve › Evolution",true);
+        auto *all=solver?solver->findChild<QToolButton *>("pageSettingsAll"):nullptr;
         tracePage("Evolution / All settings / solver");
         if(all) all->click();
         wait([&] { return shell.settingsWindow && shell.settingsWindow->isVisible(); },2000);
