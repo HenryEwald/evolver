@@ -409,17 +409,45 @@ int verifyDisplay(Shell &shell,Engine &engine,const QString &directory)
 
     // ---- 11. visibility flips are the engine's own graphics command -------
     const bool edgesBefore=display().value("edges_shown").toBool();
-    check(shell.runDisplayAction("display.edges",{},"acceptance") && ready(),
+    const auto previousObserver=engine.controlSent;
+    QStringList submissions;
+    engine.controlSent=[&](const QJsonObject &frame) {
+        if(previousObserver) previousObserver(frame);
+        const auto type=frame.value("message_type").toString();
+        const auto text=frame.value("payload").toObject().value("text").toString();
+        log << "request " << frame.value("request_id").toString() << ' ' << type << ' ' << text << '\n';
+        if(type=="submit_input") submissions.append(text);
+    };
+    // Capture only the synchronous action. Event processing can submit other commands.
+    auto toggleEdges=[&](QStringList &sent) {
+        log << "action display.edges\n";
+        const auto start=submissions.size();
+        const bool accepted=shell.runDisplayAction("display.edges",{},"acceptance");
+        sent=submissions.mid(start);
+        return accepted && ready();
+    };
+    QStringList firstToggle,secondToggle;
+    check(toggleEdges(firstToggle),
           "the edge-visibility graphics command is sent through the registry"); settle();
     check(display().value("edges_shown").toBool()!=edgesBefore,
           "the engine flipped its own edgeshow flag");
     check(shell.viewport->display().edgesShown==display().value("edges_shown").toBool(),
           "the renderer follows the engine's edge-visibility flag");
-    check(shell.runDisplayAction("display.edges",{},"acceptance") && ready(),
+    log << "after first toggle: " << shell.lastDispatched << '\n';
+    check(toggleEdges(secondToggle),
           "the flip is undone with the same command"); settle();
     check(display().value("edges_shown").toBool()==edgesBefore,
           "the flag returned to the state the engine started in");
-    check(shell.lastDispatched=="show_trans \"e\"",
+    log << "after second toggle: " << shell.lastDispatched << '\n';
+    check(shell.viewport->display().edgesShown==edgesBefore,
+          "the renderer restored the original edge visibility");
+    const auto beforePrint=submissions.size();
+    check(shell.dispatch("print 123","acceptance") && submissions.size()==beforePrint+1 &&
+          submissions.last()=="print 123" && shell.lastDispatched=="print 123" && ready(),
+          "an unrelated print replaces the latest dispatch");
+    engine.controlSent=previousObserver;
+    const QStringList expectedEdges={"show_trans \"e\""};
+    check(firstToggle==expectedEdges && secondToggle==expectedEdges,
           "the control sent exactly the engine's own graphics command");
 
     // ---- 12. a value being edited survives the next snapshot --------------

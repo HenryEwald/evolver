@@ -82,7 +82,8 @@ target_sources(evolver-gui-unit PRIVATE tests/test_designreferences.cpp)
 target_sources(evolver-gui PRIVATE fluid/fluiddesign.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/fluiddesign.cpp
   authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp)
-target_sources(evolver-gui-unit PRIVATE authoring/programdocument.cpp authoring/programsource.cpp authoring/sourceimport.cpp)
+target_sources(evolver-gui-unit PRIVATE authoring/programdocument.cpp authoring/programsource.cpp authoring/sourceimport.cpp
+  tests/test_programoperands.cpp)
 target_sources(evolver-gui-unit PRIVATE actions.cpp)
 target_sources(evolver-gui-unit PRIVATE install.cpp selection.cpp)
 set(fluid_calculations

@@ -21,6 +21,7 @@
 //      with no constraints disables the constraint controls and names the key.
 #include "engine.h"
 #include "shell.h"
+#include "verifyhistory.h"
 #include "actions.h"
 #include "selection.h"
 #include "viewport.h"
@@ -87,8 +88,11 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
         return shell.historyList ? shell.historyList->count() : 0;
     };
     auto lastHistory = [&] {
-        return shell.historyList && shell.historyList->count()
-             ? shell.historyList->item(shell.historyList->count() - 1)->text() : QString();
+        for (int i = historyCount()-1; i >= 0; --i) {
+            auto item = shell.historyList->item(i);
+            if (!item->isHidden()) return item->text();
+        }
+        return QString();
     };
     auto transcriptText = [&] { return shell.transcript->toPlainText(); };
     auto value = [&](const char *key) {
@@ -275,13 +279,14 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
         // A value being typed survives the rebuild a published snapshot makes.
         QPointer<QLineEdit> typing = field("modelParameter_angle");
         if (typing) { typing->setFocus(); typing->selectAll(); QTest::keyClicks(typing, "45"); }
-        const int records = historyCount();
+        const int records = shell.historyRecords.size();
         check(typing && typing->isModified() && shell.dispatch("print 2+2", "Review") && ready(),
               "an unrelated command runs while a parameter value is being typed");
         settle();
         auto rebuilt = field("modelParameter_angle");
         check(rebuilt && !typing && rebuilt->text() == "45" && rebuilt->hasFocus() &&
-              historyCount() == records + 1 && parameter("angle").value("value").toString() == "60",
+              Verify::commandsSince(shell.historyRecords,records).size() == 1 &&
+              Verify::commandsSince(shell.historyRecords,records).first().command == "print 2+2" && parameter("angle").value("value").toString() == "60",
               "the rebuilt parameter field keeps the typed 45 and focus, and sends nothing");
         if (rebuilt) { rebuilt->setText("60"); rebuilt->setModified(false); }
     }
@@ -521,6 +526,7 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
     // element already on a boundary - needs a datafile that declares both, and
     // no shipped sample does; it is recorded as not exercised, not asserted.)
     const int beforeEngineRefusal = transcriptText().size();
+    const int refusalStart = shell.historyRecords.size();
     type("set " + vertexReference + " constraint 1");
     ready();
     settle();
@@ -528,7 +534,8 @@ int verifyModel(Shell &shell, Engine &engine, const QString &directory)
         << transcriptText().mid(beforeEngineRefusal).simplified().left(200) << '\n';
     check(transcriptText().mid(beforeEngineRefusal).contains("Illegal constraint number"),
           "the engine's own refusal of an undeclared constraint number is reported");
-    check(lastHistory().contains("Failed") && shell.historyRecords.last().outcome=="error",
+    const auto refusal = Verify::commandsSince(shell.historyRecords, refusalStart);
+    check(lastHistory().contains("Failed") && refusal.size()==1 && refusal.first().outcome=="error",
           "and History records that command as an error, not as a success");
     check(!refreshSelection().contains("constraints"),
           "neither refusal left the element on a constraint");

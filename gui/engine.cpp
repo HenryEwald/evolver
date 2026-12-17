@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QPointer>
 #include <QRandomGenerator>
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -294,6 +295,33 @@ void Engine::failure(const QString &reason)
     if(process.state()!=QProcess::NotRunning) process.kill();
     else if(exited) exited(3);
 }
+void Engine::afterCommandDrain(QObject *context, std::function<void()> done)
+{
+    // D-153 drains 16 KiB per turn. D-267's latency allowance can expire
+    // with many turns still queued. Keep the capture open for that backlog,
+    // without waiting indefinitely or claiming exact pipe attribution.
+    auto timer=new QTimer(context);
+    QElapsedTimer elapsed;
+    elapsed.start();
+    connect(timer,&QTimer::timeout,context,
+            [engine=QPointer<Engine>(this),token=capture,timer,elapsed,done=std::move(done)] {
+        const auto current=token.lock();
+        if(engine && current && current==engine->capture.lock() &&
+           (engine->drainScheduled[0] || engine->drainScheduled[1])) {
+            if(elapsed.elapsed()<2000) {
+                timer->start(10);
+                return;
+            }
+            if(engine->drainScheduled[0]) current->out.truncated=true;
+            if(engine->drainScheduled[1]) current->err.truncated=true;
+        }
+        timer->stop();
+        timer->deleteLater();
+        done();
+    });
+    timer->start(100);
+}
+
 void Engine::drain(bool error)
 {
     // D-153: cap each GUI-turn's pipe/console work. QProcess retains unread

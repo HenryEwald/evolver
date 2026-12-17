@@ -2,7 +2,7 @@
 //
 // D-238 Task 34 (ide-port-attributes): the Declarations and Author dock
 // gestures became the same text typed in the Editor. Through the Editor,
-// the active engine and the plain CLI (bin/evolver.exe -p1):
+// the active engine and the plain CLI (engine-adjacent evolver.exe -p1):
 //   1. what `define <element> attribute NAME TYPE[n]...` and an element
 //      line's initializer do is measured live on the CLI (datatypes, element
 //      types and their spellings, names, sizes, scalar and array values in
@@ -20,8 +20,7 @@
 //      fe/mylarcube.fe's five declarations typed back in the Editor on a
 //      copy without them print the same values and energies in the CLI;
 //      fe/relaxed.fe's ref_coord values typed back read as the handwritten
-//      ones (the CLI is built with MAXCOORD 4 and refuses the 5-dimensional
-//      file, ERROR 1061);
+//      ones, including all six components measured on the 5D model.
 //   4. the manual links, the author JSON and the sample corpus.
 #include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
@@ -109,7 +108,6 @@ QStringList readScript(const QStringList &reads)
 
 int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
-    Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
     if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
@@ -146,7 +144,7 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -180,10 +178,10 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
         {"t_uchar",d("vertex attribute uc uchar"),"uc 65","","","",true,true,{"vertex[1].uc"},{"65"},{},{},""},
         {"t_ushort_int",d("vertex attribute us ushort_int"),"us 9","","","",true,true,{"vertex[1].us"},{"9"},{},{},""},
         {"t_uint",d("vertex attribute ui uint"),"","","","",true,true,{"vertex[1].ui"},{"0"},{},{},"declared only"},
-        {"t_uint_value",d("vertex attribute ui uint"),"ui 11","","","",false,true,{"vertex[1].ui"},{"0"},{"2105"},
-         "does not read uint","read_single_value() has no uint case: the value is skipped with warning 2105"},
+        {"t_uint_value",d("vertex attribute ui uint"),"ui 11","","","",false,false,{},{},{"DATAFILE ERROR 2105","ERROR 1325"},
+         "does not read uint","read_single_value() has no uint case: the vertex line fails with 2105"},
         {"t_long_int",d("vertex attribute li long_int"),"","","","",true,true,{"vertex[1].li"},{"0"},{},{},"declared only"},
-        {"t_long_int_value",d("vertex attribute li long_int"),"li 5","","","",false,true,{"vertex[1].li"},{"0"},{"2105"},
+        {"t_long_int_value",d("vertex attribute li long_int"),"li 5","","","",false,false,{},{},{"DATAFILE ERROR 2105","ERROR 1325"},
          "does not read long_int","no long_int case either"},
         {"t_char",d("vertex attribute ch char"),"ch 3","","","",true,true,{"vertex[1].ch"},{"3"},{},{},""},
         {"t_short_int",d("vertex attribute sh short_int"),"sh -4","","","",true,true,{"vertex[1].sh"},{"-4"},{},{},""},
@@ -199,8 +197,8 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
          {"3","4"},{},{},""},
         {"e_facetedge",d("facetedge attribute fe real"),"","","","",true,true,{"facetedge[1].fe"},{"0"},{},{},
          "declared only: facet-edges have no datafile lines"},
-        {"n_single",d("vertex attribute q real"),"","","","",false,true,{},{},{"2329"},"single-letter",
-         "the engine warns 2329"},
+        {"n_single",d("vertex attribute q real"),"","","","",false,false,{},{},{"DATAFILE ERROR 1067","ERROR 1325"},"single-letter",
+         "q is reserved"},
         {"n_parameter",d("vertex attribute pp real"),"","","","",false,false,{},{},{"1067"},"1067",""},
         {"n_datafile_keyword",d("vertex attribute density real"),"","","","",false,false,{},{},{"1067"},"1067",""},
         {"n_command_keyword",d("vertex attribute refine real"),"","","","",false,true,{},{},{"2328"},"2328",
@@ -215,9 +213,13 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
          {"vertex[1].a8[1][1][1][1][1][1][1][2]"},{"2"},{},{},"eight dimensions"},
         {"s_nine",d("vertex attribute a9 real[1][1][1][1][1][1][1][1][1]"),"","","","",false,false,{},{},{"2566"},
          "2566",""},
-        {"s_negative",d("vertex attribute vn real[-1]"),"","","","",false,false,{},{},{"1069"},"1069",""},
-        {"s_fraction",d("vertex attribute vf real[2.5]"),"","","","",false,false,{},{},{"1069"},"1069",""},
-        {"s_expression",d("vertex attribute vx real[1+2]"),"","","","",false,false,{},{},{"1106"},"1069",""},
+        {"s_negative",d("vertex attribute vn real[-1]"),"","","","",false,false,{},{},{"DATAFILE ERROR 1070"},"1070",""},
+        {"s_fraction",d("vertex attribute vf real[2.5]"),"vf {6,7}","","","",true,true,
+         {"sizeof(vf)","vertex[1].vf[2]"},{"2","7"},{},{},"truncation toward zero"},
+        {"s_expression",d("vertex attribute vx real[1+2]"),"vx {4,5,6}","","","",true,true,
+         {"sizeof(vx)","vertex[1].vx[3]"},{"3","6"},{},{},"constant expression"},
+        {"s_parameter",d("vertex attribute vp real[pp+1]"),"vp {4,5,6}","","","",true,true,
+         {"sizeof(vp)","vertex[1].vp[3]"},{"3","6"},{},{},"previous parameter"},
         {"s_space",d("vertex attribute vs real [3]"),"vs {1,2,3}","","","",true,true,{"vertex[1].vs[3]"},{"3"},{},{},
          "a space before [3]"},
         {"v_expression",d("vertex attribute aa real"),"aa 2*pi","","","",true,true,{"vertex[1].aa"},
@@ -243,17 +245,17 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
          {"vertex[1].mm[1][1]","vertex[1].mm[1][2]","vertex[1].mm[2][1]","vertex[1].mm[2][2]"},{"1","2","3","4"},{},{},""},
         {"v_matrix_partial",d("vertex attribute mm real[2][2]"),"mm {{1},{3,4}}","","","",true,true,
          {"vertex[1].mm[1][1]","vertex[1].mm[1][2]","vertex[1].mm[2][1]","vertex[1].mm[2][2]"},{"1","0","3","4"},{},{},""},
-        {"v_matrix_flat",d("vertex attribute mm real[2][2]"),"mm 1 2 3 4","","","",false,true,
-         {"vertex[1].mm[1][1]"},{"0"},{"2105"},"nested braces","the reader ignores the values with warnings"},
+        {"v_matrix_flat",d("vertex attribute mm real[2][2]"),"mm 1 2 3 4","","","",false,false,
+         {},{},{"DATAFILE ERROR 2105","ERROR 1325"},"nested braces","flat matrix fails to load"},
         {"v_matrix_rows",d("vertex attribute mm real[2][2]"),"mm {1,2},{3,4}","","","",false,false,{},{},{"2134"},
          "2134",""},
         {"v_matrix_rows_many",d("vertex attribute mm real[2][2]"),"mm {{1,2},{3,4},{5,6}}","","","",false,false,{},{},
          {"2133"},"2133",""},
         {"v_scalar_braces",d("vertex attribute aa real"),"aa {3}","","","",false,false,{},{},{"2587"},"2587",""},
         {"v_missing",d("vertex attribute aa real"),"aa fixed","","","",false,false,{},{},{"2587"},"2587",""},
-        {"v_vertex_on_edge",d("vertex attribute aa real"),"","aa 5","","",false,true,{"vertex[1].aa"},{"0"},{"2110"},
-         "misreads","the edge reader ignores the value with warning 2110"},
-        {"v_edge_on_vertex",d("edge attribute ee real"),"ee 5","","","",false,false,{},{},{"2511"},"misreads",""},
+        {"v_vertex_on_edge",d("vertex attribute aa real"),"","aa 5","","",false,false,{},{},
+         {"DATAFILE ERROR 4320","WARNING 2110","ERROR 1325"},"4320","wrong element"},
+        {"v_edge_on_vertex",d("edge attribute ee real"),"ee 5","","","",false,false,{},{},{"2511"},"2511",""},
         {"v_twice",d("vertex attribute aa real"),"aa 1 aa 2","","","",false,true,{"vertex[1].aa"},{"2"},{},"twice",
          "the reader keeps the last"},
         {"f_function",d("vertex attribute fz real function {self.fz := 7;}"),"","","","",false,false,{},{},{"2099"},
@@ -516,10 +518,7 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
                   .arg(same).arg(handMylar.size()));
     }
     {
-        // fe/relaxed.fe is space_dimension 5, which this CLI (MAXCOORD 4)
-        // refuses (ERROR 1061); its values are checked in the author model:
-        // typed back in the Editor on a copy without them, the text imports
-        // as the same values as the handwritten file.
+        // Compare imported entries and both live 5D datafiles.
         const auto relaxedBytes=readPath("fe/relaxed.fe");
         const auto relaxed=QString::fromUtf8(relaxedBytes).replace("\r\n","\n");
         const auto typedBack=typeBack(relaxed,QRegularExpression(" ref_coord [01] [01]"),evidence("relaxed-editor.fe"));
@@ -535,11 +534,17 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
                                                                                          b.value,y.toList().join(","));
             equal&=x==y && !x.isEmpty();
         }
-        const bool cli=QString::fromUtf8(cliOn("relaxed-handwritten","fe/relaxed.fe",{})).contains("1061");
-        check(typedBack==relaxed && equal && cli,
-              "fe/relaxed.fe without its ref_coord values: typed back in the Editor the text reads back the same "
-              "entries as the handwritten file ("+relaxedRows.join("; ")+"); this CLI is built with MAXCOORD 4 "
-              "and refuses the 5-dimensional file (ERROR 1061), so no engine run compares it");
+        QStringList reads={"space_dimension"};
+        for(int v=1;v<=3;++v) for(int i=1;i<=2;++i)
+            reads<<QString("vertex[%1].ref_coord[%2]").arg(v).arg(i);
+        const auto script=readScript(reads);
+        const auto original=marked(cliOn("relaxed-handwritten","fe/relaxed.fe",script));
+        const auto rebuilt=marked(cliOn("relaxed-editor",evidence("relaxed-editor.fe"),script));
+        const QMap<QString,QString> expected={{"r1","5"},{"r2","0"},{"r3","0"},{"r4","1"},
+                                              {"r5","0"},{"r6","0"},{"r7","1"},{"energy","0"}};
+        check(typedBack==relaxed && equal && original==expected && rebuilt==expected,
+              "fe/relaxed.fe typed back in the Editor matches the handwritten text and imported entries ("+
+              relaxedRows.join("; ")+"). Both CLI runs report dimension 5, all six reference values and zero energy");
     }
 
     // ---- 4. the manual, JSON and the corpus ----------------------------------------------------

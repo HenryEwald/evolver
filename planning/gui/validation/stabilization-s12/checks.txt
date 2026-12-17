@@ -1,0 +1,132 @@
+2026-12-16 S12 on main 75933a6e plus local work. No integration or release claim.
+Windows build-h1 Release Qt 6.8.3 MinGW-w64 13.1.0. NVIDIA RTX 4080 SUPER.
+cmake --build build-h1 --parallel 5 --target evolver-gui evolver-gui-unit evolver-mcp
+Isolated build-native/bin/evolver-engine.exe 1C72D7F62EAD94FF and sibling
+CLI D6D68EC725DF53B6. No engine, protocol or shared bin changes.
+tools/regression/check.ps1 -Build build-h1 -Engine build-native/bin/evolver-engine.exe
+Explicit routes, no baseline or retries. Raw build-regression/<id>/raw/<route>.
+IDs below are local. Do not reuse partial probes as full route results.
+
+FIX-103. Original bed1c91d5b264563bc2a57bfd635cd82 and isolated
+96c1a8fd47714f229c012b87bd46f997 (GUI 95FFFD03AA4110A5) both display 80/81.
+Only failure "the control sent exactly the engine's own graphics command".
+One follow-up stopped before launch on redirected Git CRLF warnings.
+Reran without native stderr redirection, process-local core.safecrlf=false.
+ef561be034cf404e8a03a63fd63cce9b GUI EFDFC6E1849A9546 parallel 4
+display 83/83. Engine::controlSent, all requests in the observation window
+49 display.edges submit_input show_trans "e"
+50 saved state dump state-1-19.dmp, lastDispatched after settle
+51 display.edges submit_input show_trans "e"
+52 saved state dump state-2-20.dmp, lastDispatched after settle
+53 unrelated print 123, latest dispatch changed, both exact submissions retained.
+Renderer matched the engine on toggle and restoration.
+The historical bed1 report includes display only among these eight. First
+matched observations of the other seven in ef56, in route order
+display-entry 85/91 first show facets where id <= 2 History text
+model 96/102 first typed panel command in History, also typed 45 and refusal
+section 52/63 first exact release command count, also slider stayed at 15 degrees
+sketch 460/462 runtime unchanged and production Solve completion
+design-interaction 118/120 box face pick and end-on extrusion
+evolve-start 12/13 startup load once
+evolve-drop 28/28 including FE and DMP Explorer child launches.
+
+GUI 338322E581EF204A serial b171691916924041a51812ad691a63d4
+display 83/83, display-entry 91/91, model 102/102, section 64/64,
+evolve-drop 28/28. Same two design-interaction failures and evolve-start
+12/13. Startup log shows one cube load followed by System autodisplay on.
+Section 60 degree preview sends nothing. One release gives (0.5,0.866025,0)
+and clipping passes. Independent first drag SHA256 agrees with active engine.
+Standalone c10278a1eaca42f5b44459f783c3b686 sketch 461/462. Waiting for
+History to settle preserves the original 150 ms quiet period and solve limit.
+Solve passed. Runtime assertion still failed. Production, independent and CLI
+energy 3.8383890541933292, relative difference 0 at 1e-12. Spherical cap
+3.8383165853550265, relative difference 1.8880370258982744e-05 at 0.005.
+
+Diagnostic f2f134c326634597aec7cbe246fdf3d7 GUI 501FB5422B55DFBF serial
+EVOLVER_SKETCH_USABILITY_CHILD=1, partial sketch 262/262 only.
+Typing Sketch perpendicular issued request 3 Settings show_trans "e",
+then 4 History state dump. In actionform.cpp, setting flags and initializing
+a checkbox after inserting it in the list emits itemChanged. The handler
+sent an engine command before the user opened any result.
+Evolve-start 13/13, design-interaction 121/121, end-on distance increased
+from 1 to 1.0512733985083786. D-179 and both manuals specify face priority.
+The first fix treated a datafile triangle as a Design solid. Design-layout
+158/170 including five new XZ hover and selection failures. Separate the
+datafile overlay from Design faces in both hover and release.
+
+Final build GUI C9E3A940B8BD101B unit 9DE2A3ACAF132C71 MCP 5165A72F5E923AFB
+Existing warnings include missing initializers. Build log build-h1/s12c-build.log.
+4c53cd84003b4405b9e9ac546082d38c parallel 4, all eight requested routes passed
+display 83, display-entry 91, model 102, section 64, sketch 463,
+design-interaction 121, evolve-start 13, evolve-drop 28. Total 965/965.
+Same 49-53 trace. The sketch search sends nothing. Generation 1, revision 2
+and view_matrix unchanged. Production solve, CLI and independent engine
+retain the numerical results above. Additional cube viewport 69/69.
+Additional design-layout 163/170, so the combined run exits 1. XZ hover,
+visible highlight, click, Sketch tab and chooser dismissal pass at scale
+factors 1, 1.5 and 2. Five failures in each window are ribbon collapse at
+1366 and 1600, restored start card, Browser tree shrink and restore. At
+575x343 Browser unfolds but the card stays hidden. Both scale children
+therefore fail, shrink child passes. R2 already records 163/170 in
+2026-12-13-architecture-review.md. No assertion or reference changes.
+FIX-140 tracks that R2 work. No coverage row or protocol changes.
+
+planning/gui/validation/regressions.ps1 -Build build-h1 -Minimized
+-Engine build-native/bin/evolver-engine.exe -Routes settings -Parallel 1
+-Out build-h1/s12-settings-min. PASS 172/172, including explicit Enter
+toggle and reset. ctest --test-dir build-h1 -R gui-unit -V passed twice,
+424 suites, 14032 passed, 0 failed in 270.02 and 273.22 s. Logs under
+build-h1/s12-units.log and s12-final-units.log. Optional tank physics
+and CAD engine gates were not run. No certification or package build.
+
+2026-12-16 S12 FIX-105 and FIX-107 follow-up on 75933a6e plus local work.
+Same kit and isolated engine as above. Four targets including evolver-cadimport.
+GUI 0FE5F9E011B2062C, unit 9DE2A3ACAF132C71, MCP 5165A72F5E923AFB,
+CAD helper EEABD9C9E904A5A7. Verification sources only. No change to
+navigation, camera, History implementation, protocol, CLI or shared bin.
+
+FIX-105 stale expectation. Raw build-h1/s12-105-{before,after}-{1,1.5}-
+{17-elliptic-tube,cube}/checks.txt and view-*.txt. --verify-viewport
+--model gui/fluid/templates/17-elliptic-tube.fe or fe/cube.fe on native
+150% display. QT_SCALE_FACTOR 1 and 1.5 produced DPR 1.5 and 2.25.
+Before at each scale, elliptic 67/69 and cube 69/69. After 69/69 on all four.
+The accepted viewport design (planning/viewport/2026-10-04-modeling-viewport-design.md,
+Pivot orbit, plan VP2.3) uses snapshot bounds centre on a miss. The controller
+transforms it into view coordinates. Navigation::orbitAbout applies T(q) R T(-q).
+src/grapher.c left multiplies by spinr with no pivot. For 12 px at 0.5 deg/px
+the typed matrix places the same centre at Rq. Translate that matrix by q-Rq.
+Elliptic q=(0.079734,6.00709e-17,0). Raw preview and sync offsets 0.00833447
+both equal the predicted offset. Largest residual 4.44089e-16 for each.
+Cube correction zero, residual 1.11022e-16. Both limits remain 1e-9.
+Typed z difference zero. S08 backing and pick probes retained.
+Standalone -Parallel 1 and grouped -Parallel 2
+18d188b341c34246b02653289227646b viewport 69/69
+5c157e7e5e654514bc36107a555d7d38 navigation 141/141
+15b3ac41acb04e9b95043ab75ca59e70 camera-commands 180/180
+8c52b2ec4fdb42f4be93791580493669 grouped 390/390
+Standalone picked pivot displacement 2.97427e-05 px and wheel cursor
+displacement 5.94854e-05 px, each within one pixel.
+
+FIX-107 original S09 e9b9af05c146434091492614a56f6a3d 18/19 retained.
+-Parallel 2 -Routes viewport,model-history,evolve-history,session,checkpoints,cad-import,cad-convert,cad-section
+294c16d134f045b082e85941c17b8367 print 123 row 11 request/execution 12
+432b2825d58f4367b42790b07861c79f row 12 request/execution 13
+9ba7fc496fa3439598d34abb3be62d62 standalone 19/19 row 12 request/execution 13
+Final GUI FA067D245ABED3F2 added controlSent trace from the reentrant Step
+probe through completion, logging execution after Shell handles started.
+Other three binaries unchanged. CTest -R gui-unit -V 424 suites, 14032
+passed, 0 failed in 263.58 s (build-h1/s12-105-units.log).
+94f70d7819424cf1962eaec92d4b8017 final group. Request 11 deliberate
+error, 12 reentrant go 1, 13 print 123. No intervening request. RUNNING
+row 12 sent, engine request/execution 13/12. Started execution 13.
+Completion and rebuilt row 12 kept request 13 execution 13 READY_MAIN ok.
+Listed, accepted, ready and sent true. Missing and changed program refusals
+and Interrupted controls passed. Same strict global execution check plus
+specific accepted and rebuilt row identity. No application change justified.
+FIX-107 remains intermittent for S13. The runner schedules evolve-history
+serially even in the two-worker group.
+All three fresh groups failed only cad-convert 46/51, same FIX-069
+dish, list, two Ctrl-picks and scale 2 child, Architecture R2. Each passed
+viewport 69/69, model-history 88/88, evolve-history 19/19, session 91/91,
+checkpoints 153/153, cad-import 83/83 and cad-section 37/37. Stable
+inputs, zero reuse and retries. No certification or integrated S13 run.

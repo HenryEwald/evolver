@@ -8,6 +8,13 @@ web application.
 
 ## Start here
 
+- For implementation and bug investigations follow
+  [the development workflow](planning/development/WORKFLOW.md). On Windows run
+  `tools/development/session-start.ps1` first, inspect
+  `tools/regression/check.ps1 -Plan` for affected GUI checks, then record the
+  handoff with `tools/development/session-close.ps1`. Preserve required checks
+  below and in directory instructions. No special prompt is needed.
+
 - For MCP and agent automation, read `gui/mcp/AGENTS.md`; for research
   projects, read `research/README.md`.
 - Preserve `CLAUDE.md` and any Claude configuration. It remains the detailed

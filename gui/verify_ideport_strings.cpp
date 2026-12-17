@@ -2,7 +2,7 @@
 //
 // Through the Editor (D-238 Task 34, ide-port-strings; the Expression builder
 // and Program dock are removed), the expression validator, a separate real
-// engine and the plain CLI (bin/evolver.exe -p1), on fe/cube.fe:
+// engine and the plain CLI (adjacent evolver.exe -p1), on fe/cube.fe:
 //   1. the catalog is the lexer's and the grammar's: each string form is a
 //      src/datafile.lex keyword with a src/command.yac stringexpr rule, and
 //      the forms sprintf accepts for %s are src/evalmore.c's list;
@@ -15,7 +15,7 @@
 //      lines, the engine formatting every text;
 //   4. what the engine refuses is refused before any engine with the
 //      engine's error, and a real engine confirms each code; a text assigned
-//      to a numeric variable is refused because it ends the CLI;
+//      to a numeric variable is refused with error 6003;
 //   5. program text with string expressions in other spellings imports with
 //      no opaque block, re-emits its exact bytes and runs in the CLI;
 //   6. the Editor's manual index has a topic for every string form and for
@@ -118,7 +118,7 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -147,34 +147,43 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
         QStringList missing;
         for(const auto &f: stringForms()) {
             if(f.name=="concat") {
-                // quotation_concat : quotation_concat QUOTATION_
-                if(!yac.contains("quotation_concat : quotation_concat QUOTATION_") ||
+                // quotation_concat : quotation_concat QUOTATION_TOK
+                if(!yac.contains("quotation_concat : quotation_concat QUOTATION_TOK") ||
                    !yac.contains("stringexpr : quotation_concat")) missing<<"concat grammar";
                 continue;
             }
             if(!QRegularExpression("\\{\\s*\""+f.name+"\"\\s*,\\s*"+f.token+"\\s*\\}").match(lex).hasMatch())
                 missing<<f.name+" lexer row";
-            const QString rule=f.name=="sprintf"?"sprintfhead : SPRINTF_":"stringexpr : "+f.token;
+            const QString rule=f.name=="sprintf"?"sprintfhead : SPRINTF_TOK":"stringexpr : "+f.token;
             if(!yac.contains(rule)) missing<<f.name+" grammar rule";
         }
-        // src/evalmore.c: the node types sprintf accepts for %s.
+        QSet<QString> grammar={"SPRINTF_TOK","QUOTATION_TOK"};
+        for(auto it=QRegularExpression("stringexpr\\s*:\\s*([A-Z_]+_TOK)").globalMatch(yac);it.hasNext();)
+            grammar.insert(it.next().captured(1));
+        QSet<QString> catalog={"STRINGGLOBAL_TOK","PERM_STRINGGLOBAL_TOK"};
+        for(const auto &f: stringForms()) catalog.insert(f.token);
+        // Text formatting accepts both explicitly named nodes and STRING_TYPE.
+        // Binary printf has its own narrower check (3212).
+        const auto nodes=QString::fromLatin1(readPath("src/yexparse.c"));
         const int at=eval.indexOf("String format does not have string argument");
-        const auto block=eval.mid(qMax(0,at-900),900);
+        const int start=eval.lastIndexOf("case 's':",at);
+        const auto block=eval.mid(start,at-start);
         QStringList accepted;
-        for(auto it=QRegularExpression("nnode->type == ([A-Z_]+)\\)").globalMatch(block);it.hasNext();)
+        for(auto it=QRegularExpression("nnode->type == ([A-Z_]+_NODE)\\)").globalMatch(block);it.hasNext();)
             accepted<<it.next().captured(1);
-        QStringList catalogAccepted;
-        for(const auto &f: stringForms()) if(f.formatArgument && f.name!="concat") catalogAccepted<<f.token;
-        // STRINGGLOBAL_/PERM_STRINGGLOBAL_ are string variables and
-        // SPRINTFHEAD_ an sprintf without values; the rest are forms.
-        QStringList expected=catalogAccepted;
-        expected<<"STRINGGLOBAL_"<<"PERM_STRINGGLOBAL_"<<"SPRINTFHEAD_";
+        QStringList expected={"STRINGGLOBAL_NODE","PERM_STRINGGLOBAL_NODE","SPRINTFHEAD_NODE",
+                              "DATE_AND_TIME_NODE","DATAFILENAME_NODE","EVOLVER_VERSION_NODE"};
+        for(const QString node: {"WARNING_MESSAGES_NODE","GET_TRANSFORM_EXPR_NODE","SPRINTF_NODE"}) {
+            const int pos=nodes.indexOf("case "+node+":");
+            if(pos<0 || !nodes.mid(pos,nodes.indexOf("break;",pos)-pos).contains(".datatype = STRING_TYPE;"))
+                missing<<node+" datatype";
+        }
         std::sort(accepted.begin(),accepted.end()); std::sort(expected.begin(),expected.end());
-        check(missing.isEmpty() && stringForms().size()==6,
+        check(missing.isEmpty() && grammar==catalog && stringForms().size()==7,
               "the string forms are src/datafile.lex keyword rows with src/command.yac stringexpr rules: "+
               QStringList([&] { QStringList l; for(const auto &f: stringForms()) l<<f.name+"="+f.token; return l; }()).join(", ")+
               (missing.isEmpty()?QString():"; missing: "+missing.join(", ")));
-        check(accepted==expected,
+        check(accepted==expected && block.contains("HAS_STRING") && block.contains("nnode->datatype == STRING_TYPE"),
               "the forms accepted for sprintf's %s are src/evalmore.c's list (a literal carries HAS_STRING): "+
               accepted.join(" ")+" (catalog: "+expected.join(" ")+")");
     }
@@ -185,7 +194,7 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
             "\"ab\" \"cd\"","\"a\"  \"b\"   \"c\"","sprintf \"%s-%d-%5.2f|%g\", s1, 42, 3.14159, 1e-3",
             "SPRINTF \"%d\", 2","sprintf \"x%dy\", 7","sprintf s1","sprintf \"[%s]\", \"lit\" \"eral\"",
             "sprintf \"[%s]\", date_and_time","date_and_time","DATE_AND_TIME","datafilename","DataFileName",
-            "warning_messages","transform_expr","sizeof(sprintf \"%d\", 12345)","is_defined(sprintf \"s%d\", 1)",
+            "warning_messages","transform_expr","evolver_version","sizeof(sprintf \"%d\", 12345)","is_defined(sprintf \"s%d\", 1)",
             "sizeof(s1)","sizeof(\"a\" \"bc\")","sprintf \"%5.1f%%\", 12.345","sprintf \"%s %s\", s1, datafilename",
             "sprintf \"%u %X %E %G\", 7, 255, 1.5, 2.5","sprintf \"%s\", sprintf \"no values\"","s1",
             "sprintf \"%0.0sX%.0sY\""};
@@ -325,13 +334,35 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
 
     // ---- 4. refusals before any engine, confirmed by a real engine ------------------------------
     {
+        const QList<QPair<QString,QString>> valid={
+            {"sprintf \"[%s]\", warning_messages","[]"},
+            {"sprintf \"[%s]\", transform_expr","[]"},
+            {"sprintf \"[%s]\", sprintf \"%d\", 5","[5]"},
+            {"sprintf \"[%s]\", evolver_version","[2.70a]"},
+            {"sprintf \"[%c]\", 65","[A]"}};
+        for(const auto &[text,result]: valid) {
+            const auto parsed=parse(text,scope);
+            QByteArray output;
+            const auto codes=submit(probe,"print "+text,&output);
+            check(parsed.expr && !hasErrors(validate(*parsed.expr,scope)) && codes.isEmpty() &&
+                  QString::fromUtf8(output).trimmed()==result,text+" prints "+result);
+        }
+        const auto lifetime=cliOn("warning-lifetime","fe/cube.fe",{
+            "w21 := warning_messages","w21 := w21","print sprintf \"empty=[%s]\", w21",
+            "print total_area^0","w21 := warning_messages","w21 := w21","print total_area^1",
+            "print sprintf \"saved=[%s]\", w21","print sprintf \"live=[%s]\", warning_messages",
+            "q","fe/cube.fe","print sprintf \"reset=[%s]\", warning_messages"});
+        const auto &saved=lifetime.out;
+        const int copy=saved.indexOf("saved=[WARNING 1432");
+        const int live=saved.indexOf("live=[WARNING 1432");
+        check(!lifetime.crashed && saved.contains("empty=[]") && copy>=0 && live>copy &&
+              !saved.mid(copy,live-copy).contains("WARNING 1433") &&
+              saved.indexOf("WARNING 1433",live)>live && saved.contains("reset=[]"),
+              "warning assignment survives self-copy, later warnings and reload");
         struct Refusal { QString text,code,engine; bool parse=false; };
         const QList<Refusal> refusals={
-            {"sprintf \"%d %d\", 1","sprintf_arity","2044"},
+            {"sprintf \"%d %d\", 1","sprintf_arity","1926"},
             {"sprintf \"%s\", 3","sprintf_argument","3111"},
-            {"sprintf \"[%s]\", warning_messages","sprintf_argument","3111"},
-            {"sprintf \"[%s]\", transform_expr","sprintf_argument","3111"},
-            {"sprintf \"%s\", sprintf \"%d\", 5","sprintf_argument","3111"},
             {"\"a\" == \"a\"","type_mismatch","2333"},
             {"s21 + 1","type_mismatch","2333"},
             {"1 ? \"a\" : \"b\"","type_mismatch","3824"},
@@ -359,13 +390,12 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
         log<<"refusals:\n  "<<refusalLog.join("\n  ")<<'\n';
         check(agreed==refusals.size(),
               QString("the expression validator refuses with the engine's error and a real engine gives the same code: "
-                      "%1/%2 (more conversions than values 2044; %s of a number, warning_messages, transform_expr or an "
-                      "sprintf with values 3111; string comparison and arithmetic 2333; a text conditional 3824; "
+                      "%1/%2 (more conversions than values 1926; %s of a number 3111; string comparison and arithmetic 2333; a text conditional 3824; "
                       "sprintf(...) 3894; a parenthesized text 2401)").arg(agreed).arg(refusals.size()));
 
         // Conversions the engine accepts silently but prints wrongly.
         struct Silent { QString text,output; };
-        const QList<Silent> silent={{"sprintf \"%d\", \"x\"","0"},{"sprintf \"[%i|%c]\", 5, 6","[0|]"}};
+        const QList<Silent> silent={{"sprintf \"%d\", \"x\"","0"},{"sprintf \"[%i|%c]\", 5, 6","[0|\x05]"}};
         int silentOk=0; QStringList silentLog;
         for(const auto &s: silent) {
             const auto message=messages(s.text,{"sprintf_argument","sprintf_conversion"},false);
@@ -384,11 +414,22 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
         log<<"silent:\n  "<<silentLog.join("\n  ")<<'\n';
         check(silentOk==silent.size(),
               "a numeric conversion of a text and an unrecognized conversion are refused by the validator; a real "
-              "engine gives no error and prints the wrong text (0 for %d of \"x\"; [0|] for %i and %c): "+
+              "engine gives no error and prints the wrong text (0 for %d of \"x\"; %i gives 0 and %c consumes byte 5): "+
               silentLog.join(" | "));
 
-        // Assignments: a text into a numeric variable ends the CLI; += of a text is 3988.
-        const auto crash=cliOn("string-into-number","fe/cube.fe",{"n21 := 3","n21 := sprintf \"%d\", 4","print n21"});
+        const auto numeric=cliOn("string-into-number","fe/cube.fe",{
+            "n21 := 3","n21 := sprintf \"%d\", 4","printf \"21h kept %g\\n\", n21","print \"21h alive\""});
+        // A silent assignment may start and finish in one event-loop turn.
+        const auto beforeSetup=probe.executionId();
+        const bool initialized=probe.submit("nz21 := 0") && wait([&] {
+            return probe.executionId()!=beforeSetup && probe.ready && !probe.busy();
+        },10000);
+        const auto refusal=submit(probe,"nz21 := \"text\"",&out);
+        const auto readback=submit(probe,"print nz21",&out);
+        log<<"numeric setup "<<initialized<<" refusal "<<refusal.join(',')<<" readback "
+           <<readback.join(',')<<" value ["<<out.trimmed()<<"]\n";
+        const bool recovered=initialized && refusal==QStringList{"6003"} &&
+                             readback.isEmpty() && out.trimmed()=="0";
         const auto typed=importProgramText("k21 := 3\nk21 := \"now text\"\nq21 := \"a\"\nq21 += \"b\"\nq21 := 7\n");
         QStringList codes;
         for(const auto &d: typed.program.validate({},{}))
@@ -397,15 +438,18 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
                 log<<"  "<<d.code<<" at block "<<typed.program.label(d.authorId)<<": "<<d.message<<'\n';
             }
         const auto plus=submit(probe,"s21 += \"b\"",&out);
-        const auto retype=markedLines(cli("string-to-number",{"q21 := \"a\"","q21 := 7","printf \"21h retyped %g\\n\", q21"}));
-        log<<"assignment refusals: "<<codes.join(',')<<" | engine += "<<plus.join(',')<<" | crash exit "<<crash.exitCode
-           <<" | retype "<<retype.join(" ")<<'\n';
-        check(crash.crashed && codes==QStringList{"string_into_number","string_assign_operator"} &&
-              plus.contains("3988") && retype==QStringList{"21h retyped 7"},
-              QString("a text assigned to a variable that holds a number ends the CLI (exit code %1), so the program "
-                      "check refuses it; += of a text is refused and a real engine gives 3988; a string variable may "
-                      "take a number and then a text again (q21 := 7 prints 7): %2")
-                  .arg(crash.exitCode).arg(codes.join(", ")));
+        const auto retype=cli("string-to-number",{"q21 := \"a\"","q21 := 7","printf \"21h kept %s\\n\", q21",
+                                                 "q21 := \"again\"","printf \"21h updated %s\\n\", q21"});
+        log<<"assignment refusals: "<<codes.join(',')<<" | engine += "<<plus.join(',')<<" | numeric exit "<<numeric.exitCode
+           <<" | retype "<<markedLines(retype).join(" ")<<'\n';
+        check(!numeric.crashed && numeric.out.count("ERROR ")==1 &&
+              numeric.out.contains("ERROR 6003: Cannot assign a string to a non-string variable.") &&
+              markedLines(numeric.out)==QStringList{"21h kept 3","21h alive"} && recovered &&
+              codes==QStringList{"string_into_number","string_assign_operator","number_into_string"} &&
+              plus.contains("3988") && retype.contains("ERROR 6002") &&
+              markedLines(retype)==QStringList{"21h kept a","21h updated again"},
+              "numeric targets survive text assignment (6003), += rejects text (3988), and assigning a number to a string "
+              "preserves the text (6002) until another string assignment");
     }
 
     // ---- 5. program text with string expressions ---------------------------------------------------
@@ -436,17 +480,17 @@ int verifyIdePortStrings(Shell &shell,Engine &active,const QString &engineExecut
                   .arg(problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
         // An sprintf value before other printf values is not split wrongly:
         // 21z types it as one value, as the engine reads it, and the check
-        // reports the engine's ERROR 3111 for %s of an sprintf with values.
+        // reports the inner sprintf count mismatch before the outer printf.
         const auto ambiguous=importProgramText("printf \"%s %d\\n\", sprintf \"%d\", 3, 4\n");
         int ambiguousOpaque=0,values=-1; bool reported=false;
         for(const auto &s: ambiguous.program.statements) {
             if(s.kind==Statement::Kind::Opaque) ++ambiguousOpaque;
             if(s.kind==Statement::Kind::Printf) values=s.values.size();
         }
-        for(const auto &d: ambiguous.program.validate({},{})) reported|=d.code=="format_argument";
+        for(const auto &d: ambiguous.program.validate({},{})) reported|=d.code=="sprintf_arity" && d.message.contains("ERROR 1926");
         check(ambiguous.valid && ambiguousOpaque==0 && values==1 && reported,
               "a printf whose sprintf value is followed by other values is one printf block with one sprintf value "
-              "(the engine's sprintf takes the rest of the list), refused as engine ERROR 3111 (21z)");
+              "(the engine's sprintf takes the rest of the list), refused as engine ERROR 1926 (21z)");
     }
 
     // ---- 6. help: the Editor's manual index ---------------------------------------------------------

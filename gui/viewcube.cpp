@@ -148,7 +148,18 @@ void ViewCube::paint(QPainter &p,const double r[3][3],const Layout &l,const Them
         p.restore();
     }
     if(axes)paintCubeAxes(p,r,l,t,true);
-    p.setFont(buttonsFont);p.setPen(t.text);p.drawText(l.home,Qt::AlignCenter,"⌂");p.drawText(l.rollLeft,Qt::AlignCenter,"↶");p.drawText(l.rollRight,Qt::AlignCenter,"↷");p.restore();
+    p.setFont(buttonsFont);
+    auto button=[&](const QRectF &box,HitKind kind,const QString &glyph) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(hover.kind==kind?t.hover:t.raised);
+        p.drawRoundedRect(box,4,4);
+        p.setPen(t.text);
+        p.drawText(box,Qt::AlignCenter,glyph);
+    };
+    button(l.home,HitKind::Home,"⌂");
+    button(l.rollLeft,HitKind::RollLeft,"↶");
+    button(l.rollRight,HitKind::RollRight,"↷");
+    p.restore();
 }
 void ViewCube::paintTriad(QPainter &p,const double r[3][3],const QRectF &w,const Theme::Tokens &t,bool planar)
 {

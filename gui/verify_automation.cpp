@@ -101,10 +101,17 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     consent.stop();
     check(levelShown && storedConsent()=="explain" && shell.property("assistConsent")=="explain","consent dialog shows Agent may and stores the level chosen with Allow");
     int id=1;
-    auto rpc=[&](const QString &method,const QJsonObject &params) {
+    auto rpc=[&](const QString &method,const QJsonObject &params,QString *error=nullptr) {
         const int request=id++; send(socket,{{"jsonrpc","2.0"},{"id",request},{"method",method},{"params",params}});
         QElapsedTimer clock; clock.start();
-        while(clock.elapsed()<15000) { const auto message=receive(socket); if(message.value("id")==request) return message.value("result").toObject(); if(message.isEmpty()) break; }
+        while(clock.elapsed()<15000) {
+            const auto message=receive(socket);
+            if(message.value("id")==request) {
+                if(error) *error=message.value("error").toObject().value("message").toString();
+                return message.value("result").toObject();
+            }
+            if(message.isEmpty()) break;
+        }
         return QJsonObject{};
     };
     auto tool=[&](const QString &name,const QJsonObject &args) { return rpc("tools/call",{{"name",name},{"arguments",args}}); };
@@ -120,7 +127,15 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     if(!why.isEmpty())log<<"initial load diagnostic "<<why<<'\n';
     check(workspace && wait([&] { return !workspace->busy() && engine.ready && engine.geometryGeneration==engine.stateGeneration && engine.geometrySnapshot>0; }),"initial model display resumes after owned stdout drain");
     const QJsonObject args{{"session","gui"},{"command","print 40"}};
+    const QJsonObject action{{"session","gui"},{"id","evolve.recalc"},{"params",QJsonObject{}}};
     const auto count=shell.historyRecords.size();
+    // D-226 keeps advanced actions outside the attached catalog at every level.
+    auto actionUnavailable=[&] {
+        QString error;
+        rpc("tools/call",{{"name","action_run"},{"arguments",action}},&error);
+        return error=="Unknown tool" && shell.historyRecords.size()==count;
+    };
+    check(actionUnavailable(),"Explain rejects unavailable action_run without dispatch");
     check(Mcp::callResultData(tool("engine_command",args))["error"].toString().contains("Only explain") &&
           shell.historyRecords.size()==count,"Explain blocks console before solve approval or dispatch");
     QJsonObject change{{"session","gui"},{"what","Consent probe"},{"ops",QJsonArray{
@@ -130,6 +145,32 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
     check(tool("design_edit",change)["isError"].toBool() && shell.design.serialize()==initial &&
           shell.designUndo.index()==undoIndex,"Explain refuses Design without an undo entry");
     check(setAssistConsent(shell,"ask",&why),"switch to Ask");
+    auto *server=shell.automation->server();
+    auto checkCommand=[&](const QString &name,QJsonObject request,const QString &command) {
+        const auto start=shell.historyRecords.size();
+        check(Mcp::callResultData(tool(name,request))["error"].toString().contains("Ask before each change") &&
+              shell.historyRecords.size()==start,name+" refused without plan");
+        const QJsonObject step{{"tool",name},{"text",command},{"args",request}};
+        const auto proposal=Mcp::callResultData(tool("ui_plan_propose",{{"title",command},{"wait_s",0},{"steps",QJsonArray{step}}}));
+        const auto id=proposal["plan_id"].toString();
+        check(shell.chat && !id.isEmpty() && shell.chat->plans.decide(id,"approved"),name+" exact plan approved");
+        request["plan_id"]=id;
+        const auto question=Mcp::callResultData(tool(name,request));
+        const auto ticket=question["question_id"].toString();
+        check(question["needs_confirmation"].toBool() && !ticket.isEmpty() && shell.historyRecords.size()==start &&
+              server && server->answerQuestion(ticket,{{"action","accept"},{"content",QJsonObject{{"approve",true}}}}),
+              name+" waits for separate solve approval without spending plan");
+        const auto result=tool(name,request);
+        check(!result.isEmpty() && !result["isError"].toBool() && shell.historyRecords.size()==start+1 &&
+              shell.historyRecords.last().command==command,name+" dispatches exact command once");
+        const auto replay=tool(name,request);
+        check(replay["isError"].toBool() && Mcp::callResultData(replay)["error"].toString().contains("no approved step") &&
+              shell.historyRecords.size()==start+1,name+" refuses replay without dispatch");
+    };
+    check(actionUnavailable(),"Ask rejects unavailable action_run without dispatch");
+    checkCommand("engine_command",args,"print 40");
+    check(tool("design_edit",change)["isError"].toBool() && shell.design.serialize()==initial &&
+          shell.designUndo.index()==undoIndex,"Ask refuses Design without plan or undo entry");
     auto proposed=Mcp::callResultData(tool("ui_plan_propose",{{"title","Set parameter"},{"wait_s",0},
         {"steps",QJsonArray{QJsonObject{{"tool","design_edit"},{"text","Set consent probe"},{"args",change}}}}}));
     const auto plan=proposed["plan_id"].toString();
@@ -142,14 +183,14 @@ int verifyAutomation(Shell &shell,Engine &engine,const QString &directory)
           "Ask preserves numeric strings and rejects changed arguments");
     const auto accepted=tool("design_edit",change);
     check(!accepted.isEmpty() && !accepted["isError"].toBool() && shell.designUndo.index()==undoIndex+1 &&
-          tool("design_edit",change)["isError"].toBool(),"Ask permits exactly one invocation");
+          tool("design_edit",change)["isError"].toBool() && shell.designUndo.index()==undoIndex+1,
+          "Ask permits exactly one invocation");
     if(shell.designUndo.index()>undoIndex) shell.designUndo.undo();
     check(shell.design.serialize()==initial,"Undo restores pre-approval document");
     check(setAssistConsent(shell,"edit",&why),"enable Edit for independent solve checks");
     auto result=tool("engine_command",args); const auto pending=Mcp::callResultData(result);
     const auto ticket=pending.value("question_id").toString();
     check(pending.value("needs_confirmation").toBool() && !ticket.isEmpty(),"ask-each-solve guards console with fallback question");
-    auto *server=shell.automation->server();
     check(server && server->answerQuestion(ticket,{{"action","accept"},{"content",QJsonObject{{"approve",true}}}}),"trusted GUI can approve exact pending request");
     result=tool("engine_command",args);
     check(!result.isEmpty() && !result.value("isError").toBool() && Mcp::callResultData(result).value("stdout_tail").toString().contains("40"),"approved request dispatches real engine command");

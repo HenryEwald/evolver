@@ -1,10 +1,30 @@
 # Native desktop console and fixture workspace
 
+In programs, write variable members with `pdelta` and `pscale`. The Editor
+reports 3384 for invalid members such as scale. Use set and unset for
+axial_point, tetra_point and triple_point.
+
+The Editor retains undeclared facet `tag` text and reports warning 2115 as
+a validation error. Declare a facet attribute to store a tag. Edge and facet
+colors and facet opacity accept constant expressions. Unsupported vertex
+flags and density cause datafile error 2105 followed by 1325.
+
+The Editor checks numeric `eprint` operands, format argument counts, array
+print slices, string element assignments and direct array products against
+2.70a. Text formats accept nested `sprintf`, `warning_messages`,
+`transform_expr` and `evolver_version` for `%s`. The engine returns empty
+text before the first warning. Assigning text to a numeric variable gives
+error 6003 and preserves the number. Extra attribute dimensions accept
+constant arithmetic and earlier numeric parameters. See the [program examples](user-guide.html#program).
+
 The engine keeps recent diagnostic events up to 10,000 entries or 4 MiB of
 serialized UTF-8. Older entries expire without interrupting a solve. Each
 raw pipe prefix remains capped at 2 MiB. Attached and headless commands
 collect separate decoded tails even after those prefixes fill. MCP catalog
 1.52 adds capture metadata to `engine_command` and `action_run`.
+After the initial 100 ms allowance, queued pipe reads can continue for up
+to two seconds total. Streams still pending at the deadline are marked
+truncated. Pipe attribution remains best effort (D-153, D-267).
 See [command output](../doc/agent/research.md#command-output).
 
 The Workflow and Workspace toolbars share one row in D-253 button roles
@@ -149,7 +169,8 @@ and clicking it starts that plane's sketch. Esc cancels the picker from any
 focused control. These guides are display-only and follow orbit and zoom.
 You can also click a planar face of a solid while Create Sketch is waiting,
 for example the top or side of a box. The face takes priority over origin
-guides. Pick a planar face enters face-only picking when no face is selected.
+guides. Datafile overlays leave origin guides selectable.
+Pick a planar face enters face-only picking when no face is selected.
 Finish Sketch keeps its flat curves visible in the 3D view; select them there
 or in the Browser to use the sketch in a feature. Browser visibility hides
 the sketch display as well.
@@ -611,6 +632,10 @@ checks, History, stdout/stderr, structured events, captures and the published
 values the CLI reload is compared against.
 
 ## Action registry and guided forms (phase 11)
+
+Model → Create facet starts with blank IDs. Enter a closed loop of signed
+edge IDs or capture the oriented edges in order. The engine checks that
+the endpoints meet before creating the facet. Simplex facets use vertex IDs.
 
 Every operation the GUI offers is described once, in [actions.cpp](actions.cpp):
 title, menu, summary, search keywords, manual page and anchor, capability key,
@@ -1149,6 +1174,10 @@ no Qt search occurs in that configuration. Use the phase-02 engine commands in
 `../planning/gui/validation.md` and a separate native/WSL build directory.
 
 ## CAD import component (D-259)
+
+For triangle meshes, recognition gives a ruled cylinder priority when the
+angular spread of its normals exceeds what one plane can accept. This keeps
+the end strips of a thin extruded fillet together at tangent planes.
 
 STEP and IGES import runs in `evolver-cadimport.exe`, an optional helper
 linked against OpenCASCADE (OCCT) **7.8.1** (LGPL-2.1 with the OCCT
@@ -1822,8 +1851,8 @@ It sets the plane by X, Y, Z or View presets and Flip; an exact normal (X, Y, Z)
 azimuth and elevation sliders and boxes; Rotate -/+ buttons about X, Y and Z with a
 step angle; and the position as a slider, an exact box in model units along the unit
 normal, nudge buttons (2% of the model) and Centre. Rotation pivots on the point of
-the plane nearest the model centre. A slider drag previews locally and commits once on
-release; a box or button commits one clip_coeff command through History.
+the plane nearest the model centre. The preview follows the slider thumb during a drag.
+Release, a box edit or a button click commits one clip_coeff command through History.
 
 The tool requires an engine model in three dimensions at READY_MAIN. It is
 unavailable in Design, while busy or at an input prompt, or while slice_view is

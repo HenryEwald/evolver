@@ -1,0 +1,16 @@
+{
+  "Smoke": {"routes":"startup-failure state shell"},
+  "Integration": {"routes":"workflow session files checkpoints ide-session model-history evolution selection display settings agent-drive fluid-core"},
+  "History": {"pattern":"history|checkpoint|^gui/session","routes":"model-history evolve-history session checkpoints","extra":"workflow files ide-session evolution"},
+  "Editor": {"pattern":"editor|^gui/ide|^gui/verify_ide|project|encoding","routes":"ide-editor ide-session files","extra":"ide-writing ide-preview ide-navigation ide-diagnostics ide-binding-latency"},
+  "Settings": {"pattern":"setting|preference","routes":"settings usability numeric-settings","extra":"startup session presentation output-settings"},
+  "Console": {"pattern":"console|transcript","routes":"console workflow","extra":"evolve-history output-settings external-io"},
+  "Viewport": {"pattern":"viewport|camera|render|selection|display|opengl|geometry","routes":"viewport selection display camera-commands","extra":"viewport-image geometry display-backend pointer"},
+  "CAD": {"pattern":"cadimport|^gui/cad|^gui/fluid/cad|verify_cad","routes":"cad-import cad-convert","extra":"cad-reimport cad-body cad-section"},
+  "Fluid": {"pattern":"fluid|design|sketch|tank|stability|criticalfill|channel|^fe/","routes":"fluid-core design-workspace fluid-results","extra":"fluid-physics fluid-templates fluid-walls sketch design-interaction critical-fill","gate":"For physics changes run the reference and fresh CLI replay gates in gui/AGENTS.md."},
+  "Agent": {"pattern":"agent|mcp|assist|automation|^scripts/control-sweep","routes":"agent-drive agent-attach test-mode","extra":"mcp-capture agent-overlay ui-real-input agent-chat automation","gate":"Check affected MCP unit and SDK groups per gui/mcp/AGENTS.md."},
+  "Chrome": {"pattern":"ribbon|layout|workspace|motion|tutorial|theme|style|panel","routes":"workspace-navigation workspace-visual usability","extra":"tutorial tutorial-coach motion visual-styles design-layout"},
+  "Dispatch": {"pattern":"^gui/(shell|main\\.|action|dispatch|program|engine|command|verificationroutes)","routes":"actions workflow evolution console model-history agent-drive","broad":true},
+  "Bridge": {"pattern":"^src/|protocol|bridge","routes":"bridge state geometry workflow","broad":true,"gate":"Run CLI smoke and affected samples. For bridge/protocol also run protocol CTest, Python and real-engine gates."},
+  "Validation": {"pattern":"^tools/(development|regression)/|^planning/gui/validation/[^/]+\\.(ps1|txt)$|^planning/gui/validation/tests/","routes":"state startup-failure","gate":"Run regression tooling fixtures when the runner or selection rules change."}
+}

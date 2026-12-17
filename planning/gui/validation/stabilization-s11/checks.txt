@@ -1,0 +1,310 @@
+2026-12-15 main 75933a6e plus campaign edits, build-h1 Release
+Qt 6.8.3 MinGW-w64 GCC 13.1.0. Built evolver-gui, evolver-gui-unit and
+evolver-mcp. Existing missing field initializer warnings. SHA256 prefixes
+GUI 56E2193D3F371016 unit 729ECB1F78395716 MCP 9A6129957E1F92C4
+unchanged bin/evolver-engine.exe 2ED5C5BBC3FDB287 and bin/evolver.exe
+F72DD92EC23712D3. No CAD, solver, protocol, packaging or shared bin edits.
+ctest -R gui-unit PASS 292.95s, 420 suites, 14002 passed, 0 failed.
+programOperands 17/17. Inventory 181 routes, 0 errors. No baseline reuse.
+V14-coverage.py default historical tally failed. With the published
+planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv
+PASS 77/77 and 218/218. Authoring report unchanged. Omitted unrelated
+operational report drift. Inventory counts do not certify engine parity.
+
+First failures under ../stabilization-s10-s11/checks.txt. Raw evidence
+in build-regression/<id>/raw. Git CRLF warnings redirected into PowerShell
+stopped s11first.txt before execution. Repeated with native stderr separate.
+48655bfd589f448d8de1de3e3af167f1 output 29/29, arrays 26/26, strings
+12/18. Inputs changed during the string waits. Discarded for sign-off.
+Final check.ps1 -Build build-h1 -Parallel 2 -Retry 0 explicit routes,
+excluding unrelated campaign work. 7f92e3c1835b4d35bba013bee2b7c163 stable
+PASS ide-port-output 29/29, ide-port-arrays 26/26,
+ide-port-file-commands 28/28 and ide-port-debugger 95/95.
+
+FIX-109 D-009 scoped History filtering retained. Both user dumps,
+separate stderr, file bytes and abort mappings checked.
+FIX-112 src/command.yac and ytab.c after ad8af94f. Exact engine messages
+and matching author codes. binary_printf 2/1 ERROR 5624, nested sprintf
+1/2 ERROR 1926, errprintf 2/1 ERROR 1934, printf 1/2 ERROR 1933.
+FIX-111 D-238 CLI -p1 fe/cube.fe and typed handwritten/generated scripts
+print 4 then assigned 5, sqrt 4 then 2, unary minus 3 then -3, power
+2 then 8. All 11 negative controls including redirect crash guard and
+15 accepted contexts passed. Separate parentheses control prints 8 then 8.
+FIX-110 build-h1/s11-values.cmd replay and typed element initialization
+both yield row {1,2}, hi and product {{19,22},{43,50}} overwriting right.
+Canonical and handwritten CLI plus Editor, bound AuthorId round trip.
+Edge declaration syntax error, oversized slice ERROR 3023, incompatible
+inner sizes ERROR 1916. Unit controls include result shape, rank, zero,
+nested bounds and string/numeric type mismatches. Dynamic sizes left to
+the engine. matrix_multiply alias restrictions unchanged.
+
+Neighbor run 4546339c283541c0836d81dddb7b42a0
+CLI controls build-h1/s11-control-0.txt through -15.txt, one fresh cube
+per command. FIX-113 w21 := warning_messages exits 0xC0000005 before
+S11 alive. sizeof(warning_messages) returns 0. lexinit.c resets pointer
+to NULL, evalmore.c WARNING_MESSAGES_NODE passes it on. SET_SGLOBAL_NODE
+allows NULL for allocation length then calls strcpy(*ss,s) unconditionally.
+The string route loses both engines. Treat dependent failures as incomplete.
+FIX-114 grammar checks assume old suffixes. Compare *_TOK and *_NODE,
+including the STRING_TYPE path and EVOLVER_VERSION_NODE.
+FIX-115 isolated sprintf %s accepts nested sprintf with values (5),
+transform_expr ([]) and warning_messages ([(NULL)]). Numeric 3 still 3111.
+FIX-116 attributes probes.txt differs on t_uint_value t_long_int_value
+n_single s_negative s_fraction s_expression v_matrix_flat v_vertex_on_edge.
+FIX-117 relaxed-handwritten.txt loads fe/relaxed.fe, exit 0. Check actual
+5D values instead of assuming MAXCOORD 4 or ignoring unsuccessful loads.
+FIX-118 references attributes-by-element.txt 233/240. tag on five types
+3458 and bare for facet/body 1460. FIX-119 quantities.txt 69/73 and
+refusal controls 15/18. newx + 1 gives 1922, newx[1][1] gives 1909,
+edge[1].ebox[1] accepted, sq_mean_curvature 3458.
+Independent FIX-117 replay build-h1/s11relaxed.txt and s11relaxed-editor.txt
+on the original and raw/ide-port-attributes/relaxed-editor.fe, -p1.
+Identical output for print space_dimension (5), print vertex[2].ref_coord
+({1,0}) and print vertex[3].ref_coord ({0,1}).
+Stable neighboring run, no retries or reuse. Failures remain open.
+ide-port-strings FAIL 12/18 373s exit=1 exit 1
+ide-port-attributes FAIL 16/18 9s exit=1 exit 1
+ide-port-references FAIL 15/20 14s exit=1 exit 1
+
+2026-12-16 main 75933a6e plus local edits, S11
+TDM-GCC 10.3.0 headless build-native/bin SHA256 prefixes
+evolver.exe B371DF9D1B2BD907 evolver-engine.exe 419CA6390E0C2DE6
+Shared bin unchanged CLI F72DD92EC23712D3 engine 2ED5C5BBC3FDB287.
+Both pairs report 2.70a on startup. --version is unsupported (CLI prints
+usage, engine exits 2). Checked engine banners and print evolver_version
+through protocol Peer. Both smoke transcripts byte-identical, cube energy
+6 -> 4.90465376266204. No solver, protocol or bridge edits.
+build-h1 Release Qt 6.8.3 MinGW-w64 13.1.0 SHA256 prefixes
+GUI 7DE5139424A68BE8 unit 247188C501536212 MCP 6F874CA90860E25A.
+Existing compiler warnings. Earlier unit run 14006/14006 in 276.38s.
+Final ctest -R gui-unit PASS 420 suites, 14008/14008 in 292.58s.
+V14 default historical tally fails. Published R7-final-validation/
+final-post63c/source-only-tally.csv passes 77/77 and 218/218.
+Omitted unrelated operational inventory drift.
+
+FIX-113 reproduced pinned 0xC0000005 build-h1/s11-before113.txt.
+Fresh native CLI and real engine reach S11 alive. Empty text [], snapshot
+of warning 1432 survives self-copy and later 1433, reload clears warning
+buffer. See build-h1/s11-build-native-peer.txt and cli/warning-lifetime.txt.
+FIX-114/115 text printf/sprintf uses STRING_TYPE. Binary 3212 path
+remains separate. Exact [], [], [5], [2.70a], [A] positives. Numeric
+3111, inner 1926, outer 1933/1934/5624, comparison and redirect guards
+retained. String := number gives 6002 and keeps the old text.
+FIX-118/119 found while reconciling FIX-114. 51 attributes, 46 grammar
+tokens, 260/260 element cases including 5 tag refusals. 81/81 quantity
+and reference cases. Partial ebox row { 7, 9}, 1922 scalar addition,
+1909 excess rank, 3458 unknown. No tolerance changes.
+
+First redirected wrapper stopped at Git CRLF warnings before routes.
+7433c7a208e845d9af0f7e739d111114 unstable during MCP build, discarded.
+Strings 23/24 exposed 6002. References 16/20 exposed missing catalog
+entries, renamed aliases, parameter members and remaining slice errors.
+be211da696304ab5b662cca06e4083df stable 7/7 before string list correction.
+83a4013cb47446a5aca30ab941287cf8 final stable 7/7, 421/421, no reuse or retries.
+ide-port-strings 24/24, ide-port-references 21/21, ide-port-output 29/29,
+ide-port-arrays 26/26, ide-port-file-commands 28/28, ide-port-debugger
+95/95, output-settings 198/198. All use -Engine build-native/bin/evolver-engine.exe.
+Strings, references, output, arrays and file-commands use its adjacent CLI.
+Debugger retains the pinned root CLI. Raw build-regression/<id>/raw.
+FIX-120 remains reproduced by ide-port-strings/cli/string-into-number.txt.
+The gate verifies the Editor guard and the current direct CLI crash.
+Do not interpret its PASS as engine safety for numeric destinations.
+
+2026-12-16 main 75933a6e plus local edits. S11 FIX-120, FIX-116, FIX-117
+Isolated build-native/bin, TDM-GCC 10.3. Both banners and evolver_version
+give 2.70a. SHA256 prefixes CLI D6D68EC725DF53B6, engine 1C72D7F62EAD94FF.
+Shared bin unchanged. No bridge, protocol, solver or numerical changes.
+CLI smoke versus bin/evolver.exe identical including 6 -> 4.90465376266204.
+Raw logs under build-h1 include s11pin.log, s11new.log and s11native.log.
+
+FIX-120 confirmed exit -1073741819 on B371DF9D1B2BD907 before editing.
+command.yac and ytab.c reject numeric destinations before SET_SGLOBAL_NODE
+changes flags and evalmore.c treats numeric storage as a string pointer.
+s11-assignment-matrix.txt 16/16 independent CLI processes on cube.fe -p1.
+0, 3 and -1.25 with literal, sprintf and warning_messages each give one 6003,
+preserve the number and print the next marker. Numeric local and real argument
+refuse 6003. Permanent numeric ::= text retains 3 with 3988. Fresh sprintf and
+self-copy of local, global and permanent strings pass. Real Peer from
+gui/protocol/test_real_engine.py returned error 6003, then 3 and S11 alive
+on two successful commands in the same engine (s11-cube-peer.log).
+
+FIX-116 replay of 4546339c283541c0836d81dddb7b42a0 probes on isolated pair.
+s11-peer-attributes.txt records real engine load failures ending in 1325.
+uint/long_int vertex initializers and a flat vertex matrix give 2105,
+q gives 1067, [-1] gives 1070, vertex name on edge gives 4320 plus warning
+2110. [2.5] and [1+2] resolve to 2 and 3. Earlier pp=2 gives [pp+1] size 3
+(s11-s11param-peer.log). CLI [-0.5] gives 0. Kept text retains expressions.
+Canonical output uses resolved integer sizes. Unsupported expressions are
+refused. The importer checks int range and count before initializer allocation.
+
+FIX-117 s11-relaxed-peer.log and s11-relaxed-editor-peer.log both loaded
+fe/relaxed.fe and the previous Editor reconstruction respectively, dimension
+5, vertex ref_coord pairs (0,0), (1,0), (0,1), total_energy 0.
+V14-coverage.py with published final-post63c tally PASS 77/77 and 218/218.
+Kept existing report files to avoid unrelated generated report drift.
+
+Release build-h1 Qt 6.8.3 GCC 13.1.0, separate from TDM. GUI, GUI unit
+and MCP built. Existing compiler warnings. s11build.log, s11rebuild.log,
+s11-observer.log. Final SHA256 prefixes GUI 004199B6C2B51672,
+unit E761B1B8A5A8E0FA, MCP 3D2FE5A4A5CE4A0C.
+Focused programOperands 24/24, attributeDimensions 7/7.
+Initial CTest 421 suites 13899 passed 1 failed. Restricted build PATH hid
+Node for fluidZeroVaneEquivalence. Preserved s11-ctest-first.log.
+
+Five stable runs using -Engine build-native/bin/evolver-engine.exe,
+parallel 4, no baseline reuse or automatic retries. Raw build-regression/<id>/raw.
+First GUI 77F278C1C1E5C386. 79ff63288706480dafb276b18de1a8a0 438/439.
+Strings 23/24. Direct transcript had 6003, 3, alive and exit 0. A silent
+setup could finish before observing busy. Wait for a new execution ID
+at the ready boundary. Record exact refusal and readback independently.
+Final ab75e1acc7f246c8b4f22ab35c04a94f 8/8 PASS 439/439.
+ide-port-strings 24/24 (setup 1, refusal 6003, value 0), attributes 18/18
+(57/57 probes, 33/33 canonical, both 5D CLI reads), references 21/21,
+output 29/29, arrays 26/26, file-commands 28/28, debugger 95/95,
+output-settings 198/198. Attributes joins the engine-adjacent CLI routes.
+Debugger retains the pinned root CLI.
+
+Additional settings-final families, pinned root CLI and isolated engine.
+b55ccd79ff18443bad989f030348f850 first, 32561d88615940a9a928a5660801d815
+final. Both 0/8 routes, 172/184 assertions. Same 12 FAIL lines after
+normalizing run IDs. Unclassified against integration. No release claim.
+element-flags 19/20 and element-values 19/20. FIX-121/122/132/133.
+Isolated CLI replay build-h1/s11-next-controls.log shows vertex efixed,
+no_refine, noncontent, no_display and density fail 2105 then 1325.
+Tag 3 and 1.5 load with warnings 2115 and fail facet[1].tag read 3458.
+Color 1+2 reads 3, 2.5 reads 2 and opacity 0.5 reads 0.5.
+targets 14/16 FIX-123. Handwritten opt21.scale fails 3384. Isolated
+readback remains 1, pscale sets 5. Two invalid members predict 3380.
+element-ops 23/26 and selectors 27/29 FIX-124 through FIX-127.
+Both output-compare.txt files differ by a private History dump. Also
+0/51 mutation attributes, missing triple_point refusal and wetfoam2 braces.
+integrands 24/25 FIX-128/129. All three equivalent listings yield
+2.1293923730427391 after g 5. E1 spacing differs. e7 warns 1139 and loads.
+physical-settings 27/28 FIX-130. No identity words missing from index.
+quantity-methods 19/20 FIX-131. family-probes.txt 222/230.
+
+Separate final confirmation 70b8528016b24acaa30d20199959b395 stable.
+ide-port-strings 24/24 and ide-port-attributes 18/18 with no retries.
+CTest after restoring Node on PATH passed in 262.29s. 421 suites, 14016
+passed, 0 failed, including PT2-ring-seeds.cjs. s11-finalunit-retry.log
+and s11-ctest-final.log. Link and binary hash checks passed.
+
+2026-12-16 main 75933a6e plus local edits. S11 FIX-122/121/132/133 verified locally.
+Prior failures b55ccd79ff18443bad989f030348f850 and 32561d88615940a9a928a5660801d815 above.
+Release build-h1 GUI 6437224D8D90499E, MCP FE337E8911C44D0E, unit A704373404D0109C.
+Unchanged isolated build-native/bin CLI D6D68EC725DF53B6, engine 1C72D7F62EAD94FF.
+Interrupted intermediate unit run s11units.log. Initial overlapping compile retained
+old sourceimport text. Forced GUI object rebuild, checked binary strings and confirmed
+all three targets with s11b-confirm.log. Focused elementReaderValues 4/4.
+Full byte-identical s11b-unit copy 422 suites, 14020 passed, 0 failed
+(build-h1/s11b-finalunits.log). V14 authoring 77/77 with final-post63c tally.
+Unrelated generated operational drift reverted. First wrapper stopped before a run ID
+on redirected Git CRLF warnings. Reran with native stderr separate.
+Stable fresh run b3bc21142c36421e9dc7a3a66500858b, no retries, 192/192.
+ide-port-element-values 20/20, ide-port-element-flags 20/20, ide-port-attributes 18/18,
+ide-port-references 21/21, ide-editor 89/89, ide-port-strings 24/24. Inventory 0 errors.
+38/38 value probes and 23/23 canonical comparisons. 29/29 flag probes and 16/16 emissions.
+Undeclared tag 3 and 1.5 warn 2115, readback fails 3458. Bytes retained. Declared
+facet integer tag reads 3 before and after emission. Unsupported vertex flags and
+density fail 2105 then 1325 without energy. Edge and facet controls remain valid.
+Facet 1+2 sets both sides to 3, 2.5 stores 2, separate sides 3/2 and opacity 1 / 2
+reads 0.5. Default 1 on neighbor. After g 5 and r, 16 matching descendants per
+color and opacity probe. Energy 6 then 5.1124931277273991 after g 5. Invalid names
+give 1169 or 2502 and 1325. Edge/body opacity ignored, vertex invalid.
+V14 active and independent engines 7/7 identical at relative tolerance 1e-12.
+Load, g 10, r then g 10 energies 6, 5.1130025831926442, 4.9067422516164694.
+Volumes 1, 0.99999999728141609, 1.0000000025604168. Bottom residual 0.
+Raw probes, CLI transcripts and v14-cube-engines.txt in run raw/ide-port-element-values.
+No engine changes, shared binary updates or release certification.
+
+2026-12-16 main 75933a6e plus local edits. FIX-123 through FIX-127 verified locally.
+Release build-h1 Qt 6.8.3 MinGW 13.1.0 GUI 90F345234E4FB0DD, unit 182FBBB797456B65,
+MCP B100CCFA4C235A33. Unchanged build-native 2.70a CLI D6D68EC725DF53B6,
+engine 1C72D7F62EAD94FF. No shared bin changes or release certification.
+Both original runs reproduced the same seven failures on these three routes.
+b61f62f34a944e479a5332b0596f6292 before edits, 14/16, 23/26 and 27/29.
+Old harness used root CLI. All three routes now use the engine sibling.
+183d675353e54e07957eccebf7e3acd7 first rebuild 5/6 routes, unstable inputs
+while unit and documentation edits continued. Discard comparison. Matching _TOK
+exposed 45/51, missing set/unset of three flags. Final builds s11c-final-build.log.
+c3b1854c24b843fc9f9c1c3e8a730a32 fresh, no retries, 137/137.
+ide-port-targets 16/16, ide-port-element-ops 34/34, ide-port-selectors 29/29,
+ide-port-element-values 20/20, ide-port-element-flags 20/20, ide-port-attributes 18/18.
+b636e568fcaf47fc81f4e55365dd39cf fresh, no retries, 167/167.
+ide-editor 89/89, ide-port-output 29/29, ide-port-file-commands 28/28,
+ide-port-references 21/21. V14 final-post63c tally 77/77 authoring.
+FIX-123 refusal codes 12/12. Isolated scale 3384 leaves 1, pscale sets 5.
+side21.modulus and opt21.delta also give 3384. See build-h1/s11c-scale*.log.
+FIX-124 original stdout retained. Only matching successful private History
+dumps for this run removed. All 9 and 66 output lines match, energy
+5.2032497874595114. Visible dumps and stderr controls retained.
+FIX-125 inventory 51/51 and 17/17 verbs. All 550 measured cases agree.
+no_transform excludes non-edge/non-facet owners on set (3033).
+no_hessian_normal reads 1 and 0 on five types. centerofmass body readback
+1 and 0. Non-body unset gives 5881. Editor rejects non-body set before
+get_body_cm writes body storage. No unsafe engine write attempted.
+FIX-126 axial_point, tetra_point and triple_point read 1 then 0 on five
+owners. Direct triple_point assignment 3574. 23 flag/owner pairs preserve
+14 vertices, 36 edges, 24 facets, 1 body and 72 facetedges. Cube listings
+before and after 30 point changes identical except flags, whitespace and
+prompts (build-h1/s11c-topology.log). All ten mutation negatives pass.
+FIX-127 vertest braces enclose the same single assignment. Both scripts
+failed 1933 in wetbodies. Only the extra argument to the ID print changed.
+10/10 scripts agree, wetfoam2 16 definitions, 656 lines. phelanc.fe wetfoam
+export and reload give 9 bodies, border_body 9 and volume sum 8.
+See build-h1/s11c-wet.log, s11c-wet.fe and s11c-reload.log.
+Original and canonical wetfoam scripts generated byte-identical 118178-byte
+models (s11c-original.fe, s11c-canonical.fe). Focused programMemberWrites 8/8.
+CTest gui-unit passed in 237.89 s, 423 suites, 14028 passed, 0 failed.
+See build-h1/s11c-ctest.log and build-h1/Testing/Temporary/LastTest.log.
+
+2026-12-16 S11 FIX-128 through FIX-131, main 75933a6e plus local edits
+Original stable b55ccd79ff18443bad989f030348f850 and
+32561d88615940a9a928a5660801d815 both had integrands 24/25 (26/32 probes),
+physical settings 27/28 and quantity methods 19/20 (222/230 families).
+Raw checks, probes, CLI transcripts and family tables retained under both IDs.
+2.70a import ad8af94f changed MAXCOORD. No engine, CLI or shared bin edits.
+Isolated build-native CLI D6D68EC725DF53B6 and engine 1C72D7F62EAD94FF.
+build-h1 Release with Qt 6.8.3 and GCC 13.1.0. All three routes use the
+engine sibling CLI. Independent replays build-h1/s11d.py and s11d-*.fe,
+.log and .err with separate stderr. CLI reports evolver_version 2.70a.
+
+FIX-128 Match the full E1 expression with whitespace at the unary signs.
+base, nocolon and sameline after g 5 all 2.1293923730427391.
+FIX-129 No energy block, one, four, seven and nine components in R3 all
+4.0571327823713936. Wrong constraint counts warn 1139. Reader matches
+one digit despite 15 slots. e10 gives 1106. Boundary e6 lists and leaves
+the three-coordinate control unchanged. Boundary e7 gives 1106 then 1325.
+p1 is PARAM_NODE (evaltree.c get_param), not a coordinate. Keep refused.
+ep -3.8241713747844761 with 1055, x and zero 4.0571327823713936.
+bep 12.069554830506631, x and zero 11.755395565147671.
+Two mound engines 11/11 identical, worst difference or residual 0 at 1e-12.
+All four respelled CLI fixtures match. Physical settings retain 1e-10.
+FIX-130 Index finds commands.htm#content_rank and datafile.htm#constraint decl.
+
+FIX-131 Windows (NaN) indicates a value was printed, not numerical success.
+Film g 1 error 3005 follows NaN for sq_mean_curv_cyl, mean_curvature_integral_A
+and levine_energy (also 2586). String sq_mean_curv_cyl and dihedral_hooke
+warn 1863 after NaN. String mean_curvature_integral_A and levine_energy
+fail to load with 4594 and 1573. After M 2 returns, qq.value gives 2486,
+4595 and 1575 for sq_mean_curv_cyl, mean_curvature_integral_A and
+dihedral_hooke respectively. Quadratic levine_energy warns 2586 and prints
+NaN. ackerman prints 0 on all three R3 models, R4 fails 1580 (2N > 6).
+Four restored conversion probes include edge_min_knot_energy (1578 at g 1).
+Three uniform knot normalizers still time out after 20 s reading qq.value.
+Only conversion verified for those, with a marker before evaluation.
+Compound g 10 energy 7.4446212742693376, 10/10 identical. Defaults 8/8.
+
+Initial launch stopped before run ID on PowerShell Git CRLF warning redirection.
+Process-only core.safecrlf=false for wrapper. V14 --help ran stale default
+tally, failed. Explicit published final-post63c tally passed 77/77 and 218/218.
+Stable 805e3da2483d4af9850904896c6e4c54 GUI 97CFDF5144917B00, 185/185.
+Then added boundary e6/e7 and required timing of the diagnostics above.
+Final stable d147cd4c0da0463999c0490f3d024595 fresh, no retries, parallel 2.
+GUI 95FFFD03AA4110A5, unit 9DE2A3ACAF132C71, MCP 5165A72F5E923AFB.
+185/185. ide-port-integrands 26/26 (34/34 probes), ide-port-physical-settings
+28/28, ide-port-quantity-methods 21/21 (234/234 family comparisons),
+ide-port-references 21/21, ide-editor 89/89. Unit authoringDimensions 4/4.
+First CTest gui-unit passed 14032 checks in 424 suites, 286.61 s.
+Final CTest gui-unit 424 suites, 14032 passed, 0 failed in 250.23 s.
+See build-h1/s11d-final-ctest.log and build-h1/Testing/Temporary/LastTest.log.

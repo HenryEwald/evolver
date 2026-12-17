@@ -16,6 +16,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -385,5 +386,45 @@ int verifyModelHistory(Shell &shell,Engine &engine,const QString &directory)
     check(shell.dispatch("logfile off","Console") && wait() && !shell.modelHistory->statePath(3).isEmpty() &&
           transcript.open(QIODevice::ReadOnly) && !transcript.readAll().contains("dump "),
           "saved after logging ends without private dump in transcript");
+    // FIX-102: exhaust the snapshot budget after and within the parameter list.
+    QFile seed("fe/cube.fe");
+    if(!check(seed.open(QIODevice::ReadOnly),"read cube for History budget fixtures")) return 1;
+    const QByteArray sourceBytes=seed.readAll();
+    for(int count:{34,200}) {
+        QByteArray data;
+        for(int i=0;i<count;++i)
+            data+="parameter ndp"+QByteArray::number(i)+" = "+QByteArray::number(i)+".125\n";
+        for(int i=0;i<6;++i)
+            data+="quantity ndq"+QByteArray::number(i)+" info_only method facet_area\n";
+        data+=sourceBytes;
+        QFile fixture(QDir(directory).absoluteFilePath(QString("budget-%1.fe").arg(count)));
+        if(!check(fixture.open(QIODevice::WriteOnly) && fixture.write(data)==data.size(),
+                  "write snapshot budget fixture")) return 1;
+        fixture.close();
+        if(!check(shell.openModel(fixture.fileName()) && wait(),"open budget fixture")) return 1;
+        const auto v=shell.engine->stateValues;
+        const int listed=v["parameters"].toArray().size();
+        const int total=v["counts"].toObject()["parameters"].toString().toInt();
+        const bool complete=count==34;
+        log<<"parameters "<<listed<<"/"<<total<<" truncated "<<v["detail_truncated"].toBool()<<Qt::endl;
+        if(!check(v["detail_truncated"].toBool() && total>=count &&
+                  v["parameters_listed"].toString().toInt()==listed &&
+                  (complete ? listed==total : listed<total),"verify actual truncation boundary")) return 1;
+        const auto initial=state();
+        if(!check(click("stepAction") && undo->isEnabled() && state()!=initial,
+                  "Step changes the budget fixture")) return 1;
+        const auto stepped=state();
+        const auto revision=shell.engine->stateRevision;
+        const auto generation=shell.engine->stateGeneration;
+        answer(QMessageBox::Ok);
+        undo->trigger();
+        if(complete)
+            check(wait() && state()==initial && redo->isEnabled(),"Undo accepts unrelated metadata truncation");
+        else
+            check(wait() && state()==stepped && shell.engine->stateRevision==revision &&
+                  shell.engine->stateGeneration==generation && !redo->isEnabled() &&
+                  shell.statusBar()->currentMessage().contains("omitted model details"),
+                  "incomplete parameters refuse Undo before reload");
+    }
     return passed?0:1;
 }

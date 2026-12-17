@@ -34,4 +34,9 @@ UNIT_SUITE(viewCube)
     u.near(hit.direction[2], M_SQRT1_2, 1e-12, "upper band is FRONT/TOP edge (z)");
     hit = ViewCube::hitTest(identity, l, l.home.center());
     u.check(hit.kind == ViewCube::HitKind::Home, "home button");
+    u.check(ViewCube::hitTest(identity,l,l.rollLeft.center()).kind==ViewCube::HitKind::RollLeft &&
+            ViewCube::hitTest(identity,l,l.rollRight.center()).kind==ViewCube::HitKind::RollRight,
+            "both roll buttons retain their targets");
+    u.check(ViewCube::hitTest(identity,l,(l.home.center()+l.rollLeft.center())/2).kind==ViewCube::HitKind::None,
+            "gap between buttons stays available to the scene");
 }

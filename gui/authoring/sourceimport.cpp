@@ -1229,25 +1229,22 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     // 21k: an element's valued property at word n (color, frontcolor,
     // backcolor, density/tension, tag, original), stored as written and
     // linked by its keyword as role; validation decides which element type
-    // takes which.  `opacity` and `colour` are not element-line words for the
-    // datafile reader (measured: warnings 2328/2115, 2110), so they are
-    // refused here.  True when the word was consumed.
+    // takes which. Declared attributes use their own value reader.
     auto elementValueWord=[&](const Line &line,const Words &w,int &n,ElementProperties &properties,
                               const AuthorId &owner,const QString &what) {
         const auto word=canonicalKeyword(w[n].first);
-        if(word=="opacity" || word=="colour") {
-            issue(result,file,"value_not_read",what+": the datafile reader does not take '"+
-                  QString::fromUtf8(w[n].first)+"' on an element line (engine warning "+
-                  (word=="opacity"?"2328/2115; opacity is the display setting `opacity`":"2110/2115; the keyword is color")+
-                  ")",w[n].second.first,owner);
+        if(word=="tag" && attributeIndex.contains("tag")) return false;
+        if(word=="colour") {
+            issue(result,file,"value_not_read",what+": the datafile keyword is color, not colour (2110/2115)",
+                  w[n].second.first,owner);
             n=valueEnd(w,n+1,false)-1;
             return true;
         }
         QString *target=word=="color"?&properties.color:word=="frontcolor"?&properties.frontColor:
                         word=="backcolor"?&properties.backColor:word=="density"?&properties.density:
-                        word=="tag"?&properties.tag:word=="original"?&properties.original:nullptr;
+                        word=="opacity"?&properties.opacity:word=="tag"?&properties.tag:word=="original"?&properties.original:nullptr;
         if(!target || n+1>=w.size() || elementPropertyWord(w[n+1].first)) return false;
-        const int end=valueEnd(w,n+1,word=="density");
+        const int end=valueEnd(w,n+1,word!="original" && word!="tag");
         *target=codeText(line,w[n+1].second.first,w[end-1].second.second);
         addLink(result,file,owner,w[n+1].second.first,w[end-1].second.second,QString::fromLatin1(word));
         // The reader's color sets both sides of a facet, overriding an
@@ -2457,18 +2454,30 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                         item.authorId=idFor(line,"attribute",name);
                         item.element=element; item.name=name; item.type=match.captured(1).toLower();
                         bool sizesOk=true;
+                        int entries=1;
                         static const QRegularExpression size("\\[\\s*([^\\]]*?)\\s*\\]");
                         for(auto it=size.globalMatch(match.captured(2));it.hasNext();) {
                             const auto text=it.next().captured(1);
-                            bool ok=false; const int value=text.toInt(&ok);
-                            static const QRegularExpression digits("^[0-9]+$");
-                            if(!ok || !digits.match(text).hasMatch()) {
-                                issue(result,file,"attribute_size","Extra attribute "+name+" size '"+text+
-                                      "' is not an integer literal; the reader takes digits only (DATAFILE ERROR "
-                                      "1069; a parameter name ends the CLI, measured)",fields[4].second.first);
+                            // lexinit.c reads a constant expression, then casts to int
+                            // before checking the sign. Keep the source spelling in the link.
+                            const auto number=result.document.advisoryValue(text);
+                            if(!number || *number>=double(std::numeric_limits<int>::max())+1 ||
+                               *number<=-1) {
+                                const auto reason=number && *number<=-1
+                                    ? " is negative after truncation (DATAFILE ERROR 1070)"
+                                    : " needs a finite constant expression within the integer range";
+                                issue(result,file,"attribute_size","Extra attribute "+name+" size '"+text+"'"+
+                                      reason,fields[4].second.first);
                                 sizesOk=false; break;
                             }
-                            item.sizes.append(value);
+                            const int sizeValue=int(*number);
+                            if(sizeValue && entries>std::numeric_limits<int>::max()/sizeValue) {
+                                issue(result,file,"attribute_size","Extra attribute "+name+
+                                      " has too many entries for the initializer",fields[4].second.first);
+                                sizesOk=false; break;
+                            }
+                            entries*=sizeValue;
+                            item.sizes.append(sizeValue);
                         }
                         if(!sizesOk) continue;
                         result.document.attributes.append(item);
@@ -3361,7 +3370,7 @@ static bool sameModel(const ModelDocument &a,const ModelDocument &b)
         return x.fixed==y.fixed && x.noRefine==y.noRefine && x.constraints==y.constraints &&
             x.boundary==y.boundary && x.quantities==y.quantities && x.color==y.color &&
             x.frontColor==y.frontColor && x.backColor==y.backColor && x.density==y.density &&
-            x.tag==y.tag && x.original==y.original && x.efixed==y.efixed && x.bare==y.bare &&
+            x.opacity==y.opacity && x.tag==y.tag && x.original==y.original && x.efixed==y.efixed && x.bare==y.bare &&
             x.hitPartner==y.hitPartner && x.axialPoint==y.axialPoint && x.noncontent==y.noncontent &&
             x.noDisplay==y.noDisplay && x.extras==y.extras;
     };
@@ -3632,7 +3641,7 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
     auto elementValueFields=[&](const AuthorId &id,const ElementProperties &was,ElementProperties &now) {
         valueField(id,"color",was.color,now.color); valueField(id,"frontcolor",was.frontColor,now.frontColor);
         valueField(id,"backcolor",was.backColor,now.backColor); valueField(id,"density",was.density,now.density);
-        valueField(id,"tag",was.tag,now.tag); valueField(id,"original",was.original,now.original);
+        valueField(id,"opacity",was.opacity,now.opacity); valueField(id,"tag",was.tag,now.tag); valueField(id,"original",was.original,now.original);
         extraFields(id,was.extras,now.extras);
     };
     for(auto &item:mid.vertices) if(vertexIndices.contains(item.authorId)) {

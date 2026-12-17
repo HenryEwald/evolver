@@ -2,7 +2,7 @@
 //
 // Through the Editor (D-238 Task 34, ide-port-references; the Expression
 // builder and Program dock are removed), the expression validator, the active
-// engine, a separate real engine and the plain CLI (bin/evolver.exe -p1):
+// engine, a separate real engine and the plain CLI (adjacent evolver.exe -p1):
 //   1. the attribute catalog is the grammar's getattrib rules with their lexer
 //      spellings, and the quantity attributes are the grammar's
 //      QUANTITY_NAME_ / METHOD_NAME_ / IDENT_ member rules;
@@ -165,7 +165,7 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -215,10 +215,12 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
     // ---- 1. catalogs against the grammar and the lexer -----------------------------------------
     {
         const auto lex=QString::fromLatin1(readPath("src/datafile.lex"));
-        const auto yac=QString::fromLatin1(readPath("src/command.yac"));
+        // Attribute metadata stores token stems. Strip only the lexer suffix.
+        const auto yac=QString::fromLatin1(readPath("src/command.yac"))
+                           .replace(QRegularExpression("_TOK\\b"),"_");
         auto spellings=[&](const QString &token) {
             QSet<QString> set;
-            for(auto it=QRegularExpression("\\{\\s*\"([a-z_0-9]+)\"\\s*,\\s*"+token+"\\s*\\}").globalMatch(lex);it.hasNext();)
+            for(auto it=QRegularExpression("\\{\\s*\"([a-z_0-9]+)\"\\s*,\\s*"+token+"TOK\\s*\\}").globalMatch(lex);it.hasNext();)
                 set.insert(it.next().captured(1));
             return set;
         };
@@ -240,27 +242,25 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
         }
         for(const auto &a: attributes()) {
             if(a.token=="COORD_") continue;
-            if(a.token=="EXTRA_ATTRIBUTE_") {
-                // src/storage.c add_attribute() predefines them.
-                if(!readPath("src/storage.c").contains(("add_attribute("+a.elements.value(0).toUpper()+",\""+a.name+"\"").toLatin1()))
-                    problems<<a.name+" is not predefined for a "+a.elements.value(0)+" in src/storage.c";
-                continue;
-            }
-            if(a.token=="VERTEXNORMAL_") {
-                // The lexer reads vertexnormal as the predefined __vertex_normal.
-                if(!spellings(a.token).contains(a.name) || !readPath("src/datafile.lex").contains("\"__vertex_normal\"") ||
-                   !readPath("src/storage.c").contains("add_attribute(VERTEX,\"__vertex_normal\""))
-                    problems<<a.name;
+            if(a.token=="EXTRA_ATTRIBUTE_" || a.token=="VERTEXNORMAL_") {
+                // The lexer maps historical spellings to storage names.
+                const auto name=a.token=="VERTEXNORMAL_"?QString("__vertex_normal"):a.name;
+                const auto alias=QRegularExpression("strcmp\\(lexeme,\""+name+
+                    "\"\\) == 0 \\)\\s+strcpy\\(lexeme,\"([a-z_]+)\"\\)").match(lex);
+                const auto declaration="add_attribute("+a.elements.value(0).toUpper()+",\""+alias.captured(1)+"\"";
+                if(!alias.hasMatch() || !readPath("src/storage.c").contains(declaration.toLatin1()) ||
+                   (a.token=="VERTEXNORMAL_" && !spellings(a.token).contains(a.name)))
+                    problems<<a.name+" lexer alias or storage declaration";
                 continue;
             }
             if(!grammarTokens.contains(a.token)) problems<<a.name+" token "+a.token+" has no getattrib rule";
         }
-        check(problems.isEmpty() && unreadable==QStringList{"STAR_"},
+        check(problems.isEmpty() && unreadable.isEmpty(),
               QString("the attribute catalog is every src/command.yac getattrib rule with its src/datafile.lex "
                       "spellings (%1 attributes, %2 grammar tokens; coordinates, boundary parameters, quantities and "
-                      "extra attributes separately; STAR_ has no spelling so no text reads it)%3")
+                      "extra attributes separately)%3")
                   .arg(attributes().size()).arg(grammarTokens.size())
-                  .arg(problems.isEmpty()?QString():": "+problems.join("; ")+" unreadable "+unreadable.join(",")));
+                  .arg(problems.isEmpty() && unreadable.isEmpty()?QString():": "+problems.join("; ")+" unreadable "+unreadable.join(",")));
 
         QSet<QString> quantityGrammar,methodGrammar;
         for(auto it=QRegularExpression("rexpr\\s*:\\s*QUANTITY_NAME_\\s+'\\.'\\s+([A-Z_]+)").globalMatch(yac);it.hasNext();)
@@ -268,9 +268,7 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
         for(auto it=QRegularExpression("rexpr\\s*:\\s*METHOD_NAME_\\s+'\\.'\\s+([A-Z_]+)").globalMatch(yac);it.hasNext();)
             for(const auto &s: spellings(it.next().captured(1))) methodGrammar.insert(s);
         QSet<QString> parameterGrammar;
-        // A variable's members: the lvalues IDENT_ '.' DELTA_/SCALE_ (read
-        // through rexpr : lvalue) and rexpr IDENT_ '.' FIXED_.
-        for(auto it=QRegularExpression("(?:lvalue|rexpr)\\s*:\\s*IDENT_\\s+'\\.'\\s+(DELTA_|SCALE_|FIXED_)").globalMatch(yac);it.hasNext();)
+        for(auto it=QRegularExpression("(?:lvalue|rexpr)\\s*:\\s*IDENT_\\s+'\\.'\\s+([A-Z_]+_)").globalMatch(yac);it.hasNext();)
             for(const auto &s: spellings(it.next().captured(1))) parameterGrammar.insert(s);
         QSet<QString> quantityCatalog,methodCatalog,parameterCatalog;
         for(const auto &a: quantityAttributes()) {
@@ -278,8 +276,6 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
             if(a.owners.contains("method_instance")) methodCatalog.insert(a.name);
             if(a.owners.contains("parameter")) parameterCatalog.insert(a.name);
         }
-        // SCALE_ is also spelled scale (findQuantityAttribute reads it as pscale).
-        if(findQuantityAttribute("scale") && findQuantityAttribute("scale")->name=="pscale") parameterCatalog.insert("scale");
         const bool total=yac.contains(QRegularExpression("rexpr\\s*:\\s*TOTAL_\\s+QUANTITY_NAME_")) && spellings("TOTAL_").contains("total");
         check(quantityCatalog==quantityGrammar && methodCatalog==methodGrammar && parameterCatalog==parameterGrammar && total,
               "the quantity attributes are the grammar's QUANTITY_NAME_ '.' rules ("+QStringList(quantityGrammar.values()).join(" ")+
@@ -308,6 +304,8 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
             // its [1] is a run-time error (3023); the lists print whole.
             probes<<"print "+e+"[1]."+a.name+(a.dimensions>0 && !a.name.endsWith("constraint_list")?"[1]":"");
         }
+        // Keep all five legacy tag probes after its removal from getattrib.
+        for(const auto &e: elements) probes<<"print "+e+"[1].tag";
         const auto replies=probeReplies("attributes-by-element",model,probes);
         int agreed=0; QStringList table,disagree;
         for(int i=0;i<probes.size();++i) {
@@ -361,6 +359,10 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
                <<"print facet[1].edge[1]"<<"print vertex[1].edges"<<"print ff.vertex[1].x"<<"print vertex[1].sq_mean_curvature"
                <<"print vertex[1].qarea"<<"print facet[1].qarea"<<"print edge[1].elen"<<"print sum(facets, qarea)"
                <<"print sum(vertices, newx[1])"<<"print sum(vertices, x[2])"<<"print vertex[1].__v_constraint_list";
+        const auto slice=probeReplies("slice",model,{"set edge ebox[1][1] 7","set edge ebox[1][2] 9",
+                                                     "print edge[1].ebox[1]"});
+        check(slice.last().contains("{ 7, 9}") && builderOutcome("edge[1].ebox[1]",known)=="ok",
+              "a partially indexed extra attribute reads the selected row in order");
         const auto qReplies=probeReplies("quantities",model,qProbes);
         int qAgreed=0; QStringList qTable,qDisagree;
         for(int i=0;i<qProbes.size();++i) {
@@ -382,8 +384,8 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
             "printf \"21i silent %g %g %g\\n\", newx[1], vertex[1].newx[1], vertex[8].newx[1]"}).out);
         check(qAgreed==qProbes.size() && silentRun==QStringList{"21i silent 10 10 80"},
               QString("every quantity, method instance and variable attribute, total, extra and indexed attribute rule: the "
-                      "builder agrees with the CLI and cites its code (3819, 3907, 3817, 2385, 1896, 2333, 3268, 2238, "
-                      "2568, 1498, 3678, 3574, 2381, 3573): %1/%2 (quantities.txt); newx[1] with no element is refused "
+                      "builder agrees with the CLI and cites its code (3819, 3907, 3817, 2385, 1896, 1922, 1909, 2238, "
+                      "2568, 1498, 3678, 3574, 2381, 3458): %1/%2 (quantities.txt); newx[1] with no element is refused "
                       "because the engine silently reads element 1 (%3)%4").arg(qAgreed).arg(qProbes.size())
                   .arg(silentRun.join(" ")).arg(qDisagree.isEmpty()?QString():"; differ: "+qDisagree.join(" | ")));
     }
@@ -554,10 +556,11 @@ int verifyIdePortReferences(Shell &shell,Engine &active,const QString &engineExe
         struct Refusal { QString text,engine; };
         const QList<Refusal> refusals={
             {"qarea.foo","3819"},{"elen.target","3907"},{"side21.value","3817"},{"total elen","2385"},{"qarea","1896"},
-            {"vertex[1].newx + 1","2333"},{"vertex[1].newx[1][1]","3268"},{"vertex[1].newx[0]","2238"},
+            {"vertex[1].newx + 1","1922"},{"vertex[1].newx[1][1]","1909"},
+            {"edge[1].ebox[1] + 1","1922"},{"vertex[1].newx[0]","2238"},
             {"facet[1].vertex[0].id","2229"},{"vertex[1].body[1].id","1419"},{"facet[1].facet[1].id","1418"},
             {"vertex[1].x[1][1]","2568"},{"vertex[1].id[1]","1498"},{"vertex[1].ebox[1][1]","3678"},
-            {"ff.vertex[1].x","2381"},{"vertex[1].sq_mean_curvature","3573"},{"vertex[1].length","1462"},
+            {"ff.vertex[1].x","2381"},{"vertex[1].sq_mean_curvature","3458"},{"vertex[1].length","1462"},
             {"facet[1].body[3].id","1287"}};
         // No element names in scope, as at the command prompt.
         int agreed=0; QStringList refusalLog;

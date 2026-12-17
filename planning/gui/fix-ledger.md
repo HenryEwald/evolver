@@ -80,6 +80,7 @@ copied here.
 - Audit: The shared runner now schedules this focus-sensitive route alone.
   The first audit batch passed 90/90. [Evidence](validation/route-audit/checks.txt).
 - R2 disposition (2026-12-12, build-r): selection passed 90/90 on the first attempt in the R2 batch, scheduled alone. No change; keep open until repeated runs stay clean.
+- Seen again: 2026-12-15, build-h1, [workflow integration](validation/development-workflow/checks.txt), 89/90 with the same 0.12 assertion.
 - Status: open
 ### FIX-004: regression route `files`: Softimage export fails when the output directory path is long
 
@@ -154,7 +155,12 @@ copied here.
 - Expected: two cylinders (R 30 and R 14, axis +z) and planes that stop at the tangent lines, as for the vessel shell (plan 4.3: the simplest surface under the tolerance; normals should separate a cylinder from a sphere)
 - Workaround: Section to sketch snaps only exact (STEP/IGES) faces, so the section follows the tessellation
 - Session: D-259 cad-import session, Task 15
-- Status: partly fixed (CAD import review session: a sphere fit whose triangle normals are all perpendicular to one direction is a ruled region and is dropped, so the R 30, R 14 and R 10 arcs are cylinders; unit suite recogniseThinExtrusion. Planes taking part of the fillet are not rechecked)
+- Previous status: partly fixed (CAD import review session: a sphere fit whose triangle normals are all perpendicular to one direction is a ruled region and is dropped, so the R 30, R 14 and R 10 arcs are cylinders; unit suite recogniseThinExtrusion. Planes taking part of the fillet are not rechecked)
+- Class: application
+- 2026-12-15: The old ruled-sphere exclusion left two 10-triangle R14 fragments. Prioritize ruled cylinders spanning more than one plane can accept. Bracket walls, tangent boundaries, vessel dish, import and section passed. Separate FIX-069 remains open.
+- Evidence: main 75933a6e plus local changes, [S03 through S05](validation/stabilization-s03-s05/checks.txt).
+- Follow-up: S04 initially split a dome into 29 faces. Preserve stronger sphere candidates. Dome and bracket now pass together. [Evidence](validation/stabilization-s08-s09/checks.txt)
+- Status: Verified
 
 ### FIX-010: --verify-design-commands: crashes when INSPECT > Section is not on the ribbon
 
@@ -367,7 +373,8 @@ copied here.
 - Expected: at Ask, each change runs only as the user approved it (plan section 4.4): the step should pin target, action and value, show them on the card, and be used once
 - Workaround: none; the agent guide (doc/agent/ui-assist.md) tells agents to pass full args
 - Session: agent (D-258 Task 24)
-- Status: open
+- Evidence: c3464bdc verified on main 75933a6e in [S01 and S02](validation/stabilization-s01-s02/checks.txt).
+- Status: Verified
 
 ### FIX-027: design_edit, action_run, engine_command: the Agent may level is not enforced
 
@@ -381,7 +388,8 @@ copied here.
 - Session: agent (D-258 Task 24)
 - Test-mode coverage: D-263 routes these three tools through the consent gate
   in test profiles. Normal-mode enforcement remains open.
-- Status: open
+- Evidence: c3464bdc verified on main 75933a6e in [S01 and S02](validation/stabilization-s01-s02/checks.txt). D-226 excludes advanced actions from attachment. Enabled action coverage uses the unit registry.
+- Status: Verified
 
 ### FIX-028: Critical fill search: run folders land next to the design file, so `fe/` holds 103 `critical-fill-*` folders
 
@@ -455,7 +463,8 @@ copied here.
 - Expected: Delete only verified, exclusively owned checkpoint pairs. Allow explicit removal of a bad manifest without deleting unverified data.
 - Workaround: Preserve the store before cleanup.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- Evidence: c3464bdc verified on main 75933a6e in [S01 and S02](validation/stabilization-s01-s02/checks.txt).
+- Status: Verified
 
 ### FIX-033: Autosave can stall after model replacement or engine restart
 
@@ -467,7 +476,8 @@ copied here.
 - Expected: Track the autosave mark by engine session and generation, then compare revisions within that identity.
 - Workaround: Create a manual checkpoint.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- Evidence: c3464bdc verified on main 75933a6e in [S01 and S02](validation/stabilization-s01-s02/checks.txt).
+- Status: Verified
 
 ### FIX-034: Recovery can offer a checkpoint from a different session
 
@@ -479,7 +489,8 @@ copied here.
 - Expected: Distinguish live, clean and interrupted owners. Offer only matching recovery candidates automatically.
 - Workaround: Inspect model and checkpoint details manually before choosing a restore.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- Evidence: c3464bdc verified on main 75933a6e in [S01 and S02](validation/stabilization-s01-s02/checks.txt).
+- Status: Verified
 
 ### FIX-035: Session evidence exhaustion interrupts the live engine
 
@@ -516,7 +527,10 @@ copied here.
 - Expected: Capture bounded per-command output independently with explicit truncation and attribution status.
 - Workaround: Consult the live transcript while available.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- Class: application
+- 2026-12-15: Independent tails survived prefix saturation but the desktop 100 ms reply left queued reads in the next two results. Allow bounded continuation and flag unfinished streams. Both MCP workspaces retained successive markers after a 2257200-byte burst.
+- Evidence: main 75933a6e plus local changes, [S03 through S05](validation/stabilization-s03-s05/checks.txt).
+- Status: Verified
 
 ### FIX-038: Project Go To can accept obsolete worker results
 
@@ -680,7 +694,10 @@ copied here.
 - Workaround: none
 - Session: fluid-statics MCP test loop 2026-12-11
 - Triage: unconfirmed (seen in ui_capture grabs only)
-- Status: open
+- Class: application
+- S08: c3464bdc removed the count. Reproduced with the remaining warning and camera buttons. Added painted backings and checked geometry picks at both scales.
+- Evidence: [Elliptic tube and cube](validation/stabilization-s08-s09/checks.txt)
+- Status: Verified
 
 ### FIX-051: Study rebuild commits a partially typed convergence limit
 
@@ -818,7 +835,11 @@ copied here.
 - Expected: The client learns why the session ended, or the session survives an engine restart.
 - Session: Claude Code, 2026-12-12 (evolver-e2)
 - Triage: reproduced
-- Status: partly fixed (uncommitted). gui/mcp/relay.cpp prints "The window closed the attached session: Automation stopped or the engine was replaced. Attach again to continue." before exiting. Keeping the session across an engine restart needs a decision (sessions hold the engine).
+- Previous status: partly fixed (uncommitted). gui/mcp/relay.cpp prints "The window closed the attached session: Automation stopped or the engine was replaced. Attach again to continue." before exiting. Keeping the session across an engine restart needs a decision (sessions hold the engine).
+- Class: application
+- 2026-12-15: Verified c3464bdc relay exit 2 with replacement cause and attach-again advice on stderr, fresh consent, print 73 and Revoke. Automatic reconnection still requires a session lifetime decision.
+- Evidence: main 75933a6e plus local changes, [S03 through S05](validation/stabilization-s03-s05/checks.txt).
+- Status: Partial
 
 ### FIX-062: Design Results buttons stay disabled after History's hidden state dump; fluid-results route fails
 
@@ -906,12 +927,15 @@ copied here.
 
 ### FIX-069: CAD convert viewport picks select nothing
 
+- 2026-12-16 [S13 replay](validation/stabilization-s13/checks.txt) reproduced the dish, list and two Ctrl-pick failures in both parent and scale-2 child. 46/51 overall. Architecture R2 retains ownership.
+
 - Date: 2026-12-12
 - Build: build-e (architecture E, no OCCT) and pre-E build-d/checked, Qt 6.8.3 Windows, hardware GL
 - Kind: broken
 - Tried: Run the cad-convert route serially with -Retry 0.
 - Observed: "a viewport pick on the dish selects it alone", "the list follows the viewport: Cylinder 1", both Ctrl-pick checks and the QT_SCALE_FACTOR 2 child run fail. The other 46 checks pass. Both builds fail the same five checks.
 - Expected: A viewport pick on a recognised face selects it and the face list follows (D-259).
+- Seen again: 2026-12-15 build-h1 with OCCT, [46/51 at S04](validation/stabilization-s03-s05/checks.txt). Same picks fail at both scales. Architecture R2 owns this issue.
 - Session: architecture E1-E4, planning/gui/validation/architecture-e/checks.txt
 - Triage: reproduced
 - Status: open
@@ -1267,6 +1291,8 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: R0
 - Triage: unconfirmed
+- Status: open
+
 ### FIX-097: regression routes `visual-styles` and `motion` fail on the settings-overhaul base
 
 - Date: 2026-12-13
@@ -1289,7 +1315,10 @@ copied here.
 - Expected: every check passes (`gui/verify_ideeditor.cpp`)
 - Workaround: none; compare the failure list against this entry
 - Session: D-275 Task 11
-- Status: open
+- Class: harness
+- 2026-12-15 S06: Minimized startup omitted the runner geometry. Both wide assertions measured 1280 px. The route now requests and checks 1600, 1024 and 1600 px and operates Minimap twice from folded View. No production layout change.
+- Evidence: [S06 and S07](validation/stabilization-s06-s07/checks.txt).
+- Status: Verified
 
 ### FIX-099: regression route `evolution`: optimize, ribiere and History checks fail on the settings-overhaul base
 
@@ -1299,9 +1328,13 @@ copied here.
 - Tried: `regressions.ps1 -Build build-base -Routes evolution -Minimized` and the same with `-Build build-settings`
 - Observed: 92 checks pass and 5 fail on both builds: "it sent `optimize off`", "it sent `optimize 1`", "clicking the box sent `ribiere off` and the engine agrees", "History records the exact command and the engine's own outcome", "and the Stop request itself is recorded"
 - Expected: every check passes (`gui/verify_evolution.cpp`)
+- Seen again: 2026-12-15, build-h1, [workflow integration](validation/development-workflow/checks.txt), identical five failures.
 - Workaround: none; compare the failure list against this entry
 - Session: D-275 Task 12 (relay session 13)
-- Status: open
+- Class: stale-expectation
+- 2026-12-15: Hidden D-269 dumps displaced the visible receipt. Verify one visible action against its own command and outcome plus a separate Stop request. Both routes passed twice after also correcting the toggle count.
+- Evidence: main 75933a6e plus local changes, [S03 through S05](validation/stabilization-s03-s05/checks.txt).
+- Status: Verified
 
 ### FIX-100: regression route `motion`: workspace, rail, drawer and underline transition checks fail on the settings-overhaul base
 
@@ -1325,4 +1358,565 @@ copied here.
 - Expected: the settings route passes in both window modes (`gui/verify_settings.cpp`, Task 23 section)
 - Workaround: run the settings route with `-Minimized` and the usability route without it
 - Session: D-275 Task 25 (relay session 25)
+- Class: intermittent
+- 2026-12-15 S07: Three fresh normal and three minimized runs each passed 173/173 on main with focus and visibility diagnostics. All four pages and the Solver link worked on first attempts. No timing change or proven cause. Retain for recurrence.
+- Evidence: [S06 and S07](validation/stabilization-s06-s07/checks.txt).
+- 2026-12-16 [S13 settings](validation/stabilization-s13/checks.txt) passed 172/172 normal and minimized. All 18 focus samples showed the popover. Cause still unknown.
+- 2026-12-16 [Timing follow-up](validation/stabilization-timing/checks.txt) passed 172/172 in each of six fresh windows. Shell activation changed between Display and Evolution in all three normal runs. All 54 samples retained the expected popup and focus. Keep open.
+- 2026-12-16 [Event traces](validation/stabilization-events/checks.txt) Six windows passed 172/172 with 54 matching popup samples, all with inactive shell. Still open.
 - Status: open
+
+### FIX-102: History refuses every Undo on models whose snapshot detail is truncated
+
+- Date: 2026-12-14
+- Build: `evolver-gui.exe` of checkpoint 5c2e40e9 (build-h1)
+- Kind: broken feature
+- Tried: Undo or a History menu state on a model with many parameters, quantities or symbols
+- Observed: toast "History paused. The engine omitted model details needed to check this state." on every restore. The H-card guard read the engine's global `detail_truncated`, which `src/bridge.c` sets when any list overflows the 2048-token snapshot budget, including symbols and quantities that the History signature never uses. About 34 parameters plus 6 quantities on cube.fe already trip it
+- Expected: History refuses only when the bodies or parameters it compares are incomplete
+- Fix: `gui/modelhistory.cpp` `signature()` marks the signature truncated only when `bodies_listed` or `parameters_listed` differs from `counts`. Verified with `--verify-model-history` on fe/cube.fe and on cube.fe with 34 parameters and 6 quantities (planning/gui/validation/history-truncation-2026-12-14), all checks pass; unit suite 13964 passed
+- Class: data-integrity
+- S09: Local code matches architecture a78bd330. Verified complete and incomplete parameters in both route starts. Main integration pending.
+- Evidence: [History budget tests](validation/stabilization-s08-s09/checks.txt)
+- Status: Verified
+
+### FIX-103: display route fails the exact edge visibility command assertion
+
+- Date: 2026-12-15
+- Build: build-h1 GUI F6911817B658, bin engine 2ED5C5BBC3FD
+- Kind: verifier reads a later saved state
+- Class: harness
+- Origin: unknown
+- Tried: `tools/regression/check.ps1 -Build build-h1 -Profile Integration`
+- Observed: display 80/81. Both edge visibility changes took effect. The check of `shell.lastDispatched` after the second change failed.
+- Expected: verify_display.cpp expects `show_trans "e"`. Trace intervening commands and the actual submission before changing either dispatch or the check.
+- Workaround: none for the check
+- Session: [development workflow validation](validation/development-workflow/checks.txt)
+- Card: S12
+- Triage: reproduced
+- Status: Verified
+- Verification: Both display.edges calls submit exactly `show_trans "e"`. History then saves a state. The verifier records each submission before processing other requests and checks both renderer states and a later print. [S12 evidence](validation/stabilization-s12/checks.txt)
+
+### FIX-104: In-session regression wrapper loses the digest function
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local workflow scripts, Windows PowerShell 5.1
+- Class: harness
+- Origin: feature
+- Tried: In an existing PowerShell session run `tools/regression/check.ps1 -Build build-h1 -Routes automation`.
+- Observed: GetNewClosure could not resolve script-local Get-FileDigest when recording a result. Launching with powershell -File masked this.
+- Expected: Every completed attempt has a digest and journal entry in either invocation.
+- Card: Regression tooling
+- Evidence: [In-session fixture and real windows](validation/stabilization-s01-s02/checks.txt)
+- Status: Verified
+
+### FIX-105: Elliptic tube drag and typed rotation differ in translation
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: stale-expectation
+- Origin: existing
+- Tried: Run `--verify-viewport` with gui/fluid/templates/17-elliptic-tube.fe at DPR 1.5 and 2.25.
+- Observed: Off-model 12 px drag and its subsequent sync differ from typed r by 0.00833447 in translation before and after S08. Cube passes.
+- Expected: Determine whether the bounds centre used by navigation matches the engine rotation pivot on this model before applying the cube equivalence criterion.
+- Card: S12
+- Evidence: [S08 camera comparisons](validation/stabilization-s08-s09/checks.txt)
+- Diagnosis: VP2.3 keeps the bounds centre fixed on a miss. Typed r rotates around the view origin. The measured q-Rq translation accounts for the full difference.
+- Verification: [S12 controls](validation/stabilization-s12/checks.txt) compare preview and sync with the pivot-adjusted typed matrix at 1e-9. Elliptic and cube passed at both scales, with picked orbit and cursor zoom controls.
+- Status: Verified | Local 75933a6e plus edits
+
+### FIX-106: Workspace visual check misses keyboard focus on Apply and open Evolve
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: risk
+- Origin: unknown
+- Tried: Run `workspace-visual` off desktop on the native 150% display.
+- Observed: The enabled Apply button failed the combined hasFocus and changed image check. Applying the model succeeded.
+- Expected: Tab focus reaches the enabled button and visibly changes its rendering. Distinguish lost window activation from missing focus paint.
+- Card: Architecture R2
+- Evidence: [S08 workspace run](validation/stabilization-s08-s09/checks.txt)
+- 2026-12-16 [S13 replay](validation/stabilization-s13/checks.txt) 231/231 including native Apply focus and all three scale children. S08 remains unexplained. Keep under R2.
+- Status: Reported
+
+### FIX-107: Evolve History completion check intermittently fails after rebuilding the list
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: intermittent
+- Origin: unknown
+- Tried: Run evolve-history in the S09 two-worker group, then twice alone.
+- Observed: 18/19 in group, 19/19 twice alone. The combined synchronous acceptance and completion check for print 123 failed. The prior reentrant Step check passed.
+- Expected: The accepted row has its request before RUNNING and keeps its execution, READY_MAIN boundary and outcome across a rebuild. Record individual predicates and intervening requests on recurrence.
+- Card: S12, continued in S13
+- Evidence: [S09 attempts](validation/stabilization-s08-s09/checks.txt)
+- Follow-up: [S12 grouped replays](validation/stabilization-s12/checks.txt) passed the History check. Trace outgoing requests, synchronous acceptance, execution and rebuilt row identity. No causal failure trace yet.
+- 2026-12-16 [S13 grouped replay](validation/stabilization-s13/checks.txt) passed 19/19. Request 11 followed reentrant Step 10 without intervening traffic. Row 10 retained execution 11 and READY_MAIN ok on rebuild. Keep tracing.
+- 2026-12-16 [Timing follow-up](validation/stabilization-timing/checks.txt) found the same untraced failure under architecture-review FIX-125 at 156f6261. Both fresh main runs passed 19/19 with no intervening request. The architecture runner also serialized this route. Cause unresolved.
+- 2026-12-16 [Event traces](validation/stabilization-events/checks.txt) Grouped 19/19. Requests 9 through 11 matched their completed rows without an intervening dump or query. Still open.
+- Status: Reported | Intermittent, retain grouped tracing after S13
+
+### FIX-108: Create facet submits an arbitrary open boundary
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: application
+- Origin: existing
+- Tried: Accept Model → Create facet on cube.fe, UI sweep row 14.
+- Observed: The default 1,2,3 sent an open loop, ERROR 2013.
+- Expected: Require an explicit boundary. D-121 leaves connectivity with the engine.
+- Card: S10
+- Evidence: [Fresh form, refusal and oriented triangle](validation/stabilization-s10-s11/checks.txt)
+- Status: Verified
+
+### FIX-109: IDE parity checks count private History dumps as script output
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: harness
+- Origin: existing
+- Tried: Run ide-port-file-commands and ide-port-output with History enabled.
+- Observed: An extra saved-state line follows the script and abort output.
+- Expected: Compare all script output including user dump lines. Account for successful History saves in this request only.
+- Card: S11
+- Evidence: [Three assertions corrected](validation/stabilization-s10-s11/checks.txt). Output still fails FIX-111/112.
+- Verification: Both History routes passed together. [S11 evidence](validation/stabilization-s11/checks.txt)
+- Status: Verified
+
+### FIX-110: Array authoring and parity checks retain older CLI restrictions
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: application
+- Origin: existing
+- Tried: Run ide-port-arrays on cube.fe.
+- Observed: 2.70a prints a slice, assigns string elements and multiplies matrices. Authoring explicitly rejects the product.
+- Expected: Match supported forms and check resulting values, invalid shapes, types and indices.
+- Card: S11
+- Evidence: [Nonzero controls](validation/stabilization-s10-s11/checks.txt)
+- Verification: Typed slice, string and aliased product results match the CLI. [S11 evidence](validation/stabilization-s11/checks.txt)
+- Status: Verified
+
+### FIX-111: Author rejects eprint operands accepted by 2.70a
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: application
+- Origin: existing
+- Tried: Run ide-port-output with arithmetic, sqrt and unary minus.
+- Observed: eprint_operand rejects all three. CLI emits no ERROR 3711.
+- Expected: Preserve expression binding and side effects for accepted operands. Retain the redirected print crash guard.
+- Card: S11
+- Evidence: [Output probes](validation/stabilization-s10-s11/checks.txt)
+- Verification: Numeric operands retain their output and precedence. [S11 evidence](validation/stabilization-s11/checks.txt)
+- Status: Verified
+
+### FIX-112: Output format checks expect obsolete diagnostic codes
+
+- Date: 2026-12-15
+- Build: main 75933a6e with local changes, build-h1
+- Class: stale-expectation
+- Origin: existing
+- Tried: Run ide-port-output format argument failures.
+- Observed: 2.70a gives 5624, 1926 and 1934 for the three invalid forms.
+- Expected: Preserve exact diagnostic checks against the pinned engine and matching author guidance.
+- Card: S11
+- Evidence: [Output probes](validation/stabilization-s10-s11/checks.txt)
+- Verification: Exact parser diagnostics match author errors, including extra arguments. [S11 evidence](validation/stabilization-s11/checks.txt)
+- Status: Verified
+
+### FIX-113: Assigning an empty warning buffer crashes the engine
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local edits, build-h1
+- Class: application
+- Origin: existing
+- Tried: On a fresh -p1 fe/cube.fe run w21 := warning_messages then print 1.
+- Observed: Access violation 0xC0000005 before print. The Editor and independent engine both stop.
+- Expected: An empty buffer must be safe to read and assign. Preserve real warning text and ownership.
+- Card: S11
+- Evidence: [S11 evidence](validation/stabilization-s11/checks.txt)
+- Verification: Empty warnings return empty text. Self-assignment, populated copies, later warnings and reload passed on the isolated pair. See the December 16 run above.
+- Status: Verified
+
+### FIX-114: String and reference catalog probes use legacy token names
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local edits, build-h1
+- Class: harness
+- Origin: existing
+- Tried: Compare string forms and attribute catalogs with datafile.lex, command.yac and evalmore.c.
+- Observed: Lexer and grammar suffixes changed. The formatter probe omits datatype checks.
+- Expected: Check exact current spellings and node semantics. Keep missing and extra entry checks.
+- Card: S11
+- Evidence: [S11 evidence](validation/stabilization-s11/checks.txt)
+- Verification: Matched lexer tokens, grammar, typed nodes and storage aliases. Both catalogs passed. See the December 16 run above.
+- Status: Verified
+
+### FIX-115: String formatting rejects valid string expressions
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local edits, build-h1
+- Class: application
+- Origin: existing
+- Tried: Pass nested sprintf, transform_expr and warning_messages separately to %s.
+- Observed: The author expects 3111 while the CLI prints the values.
+- Expected: Match supported string nodes. Preserve 3111 for a number and test after FIX-113.
+- Card: S11
+- Evidence: [S11 evidence](validation/stabilization-s11/checks.txt)
+- Verification: Text %s accepts every string form. Numeric 3111, arity 1926 and outer command diagnostics remain covered. Rejected numeric reassignment keeps the string (6002). See the December 16 run above.
+- Status: Verified
+
+### FIX-116: Extra attribute declarations and initializers disagree with the reader
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local edits, build-h1
+- Class: application
+- Origin: existing
+- Tried: Replay the 56 ide-port-attributes CLI probes.
+- Observed: Eight results differ, including dimension expressions and rejected datafiles.
+- Expected: Validate declarations and stored values against successful reads. Distinguish errors from ignored input.
+- Card: S11
+- Evidence: [S11 evidence](validation/stabilization-s11/checks.txt)
+- Verification: 57/57 probes and 33/33 canonical CLI comparisons passed. The importer resolves constant sizes and reports failed reads. [Final S11 run](validation/stabilization-s11/checks.txt)
+- Status: Verified
+
+### FIX-117: Relaxed fixture assumes a four-coordinate build
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local edits, build-h1
+- Class: stale-expectation
+- Origin: existing
+- Tried: Open fe/relaxed.fe and compare the Editor reconstruction.
+- Observed: The pinned CLI loads the file while the check expects 1061.
+- Expected: Check real engine values for both files on supported builds.
+- Card: S11
+- Evidence: [S11 evidence](validation/stabilization-s11/checks.txt)
+- Verification: Both files matched all six reference components, dimension 5 and zero energy. The Editor reconstruction matched the original text. [Final S11 run](validation/stabilization-s11/checks.txt)
+- Status: Verified
+
+### FIX-118: Element attribute catalog disagrees on tag and bare
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local edits, build-h1
+- Class: application
+- Origin: existing
+- Tried: Run the 240 element probes.
+- Observed: All five tag checks and facet/body bare differ.
+- Expected: Match supported element kinds and exact refusals.
+- Card: S11
+- Evidence: [S11 evidence](validation/stabilization-s11/checks.txt)
+- Verification: 260/260 including all five tag refusals and both bare refusals. See the December 16 run above.
+- Status: Verified
+
+### FIX-119: Indexed extra attribute and unknown attribute checks differ
+
+- Date: 2026-12-15
+- Build: main 75933a6e plus local edits, build-h1
+- Class: application
+- Origin: existing
+- Tried: Run the quantity and reference refusal probes.
+- Observed: Partial ebox reads, newx diagnostics and sq_mean_curvature differ.
+- Expected: Check slice values and exact rank, type and unknown-name refusals.
+- Card: S11
+- Evidence: [S11 evidence](validation/stabilization-s11/checks.txt)
+- Verification: 81/81 quantity and attribute probes, ordered slice { 7, 9}, scalar addition 1922, excess rank 1909 and unknown attribute 3458. See the December 16 run above.
+- Status: Verified
+
+### FIX-120: Assigning a string to an existing numeric global crashes the CLI
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-native
+- Class: application
+- Origin: existing
+- Tried: On fe/cube.fe run n21 := 3 then n21 := sprintf "%d", 4 and print n21.
+- Observed: CLI exit 0xC0000005. The Editor blocks this with string_into_number. The reverse assignment gives 6002.
+- Expected: Reject safely with a recoverable error, preserve the number and accept the next command. Retain the Editor guard.
+- Card: S11
+- Evidence: [Separate CLI control](validation/stabilization-s11/checks.txt)
+- Verification: The grammar refuses typed numeric destinations with 6003 before retyping. CLI and real engine kept the original number and executed the next command. [Final S11 run](validation/stabilization-s11/checks.txt)
+- Status: Verified
+
+### FIX-121: Vertex qualifiers fail to load instead of being ignored
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-element-flags ide-port-element-values with the pinned root CLI.
+- Observed: efixed, no_refine, noncontent, no_display and density on vertex rows yield 2105 then 1325. The Editor still describes ignored input.
+- Expected: Distinguish failed loads from warnings and preserve accepted element owners.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: Vertex flags and density fail with 2105 and 1325, without load energy. Valid owners pass. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-122: The Editor accepts a facet tag the reader discards
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and isolated pair
+- Class: data-integrity
+- Origin: unknown
+- Tried: Replay ide-port-element-values ftag and ftagreal, then print facet[1].tag.
+- Observed: Both load with warnings 2115 and readback error 3458. The Editor accepts tag 3. Matching energies conceal the ignored value.
+- Expected: Preserve the text and diagnose the ignored qualifier. Check actual readback before claiming a round trip.
+- Card: S11
+- Evidence: [Two stable runs and isolated replay](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: The Editor preserves and rejects both undeclared tags. Readback fails 3458. A declared integer tag retains 3. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-123: Variable member writes accept an invalid scale alias
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-targets with the pinned root CLI.
+- Observed: Handwritten opt21.scale stops at 3384. Generated pscale succeeds. Two invalid members predict 3380 instead of 3384.
+- Expected: Keep pdelta and pscale writes, refuse invalid members and cover the original spelling as a negative control.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: All 12 refusal codes agree, including 3384 for scale, modulus and delta. Invalid scale leaves 1 unchanged. Writing pscale sets 5. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-124: Two more script comparisons include private History output
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: harness
+- Origin: unknown
+- Tried: Run ide-port-element-ops ide-port-selectors with the pinned root CLI.
+- Observed: Each output-compare.txt ends with one private state dump after matching script lines. Related to FIX-109.
+- Expected: Compare all script output, excluding only confirmed private dumps for this execution.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: Only matching successful SavedState dumps from the current execution are excluded. All 9 operation lines and 66 selector lines agree. Visible file dumps and stderr checks pass. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-125: Mutation grammar inventory finds zero attribute keywords
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: harness
+- Origin: unknown
+- Tried: Run ide-port-element-ops with the pinned root CLI.
+- Observed: The gate counts 0/51 attributes and 17/17 verbs.
+- Expected: Match the current grammar and retain explicit coverage or refusals for every keyword.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: The inventory reads _TOK names and covers 51/51 productions and 17/17 verbs. Added no_transform, no_hessian_normal and body-only centerofmass. Invalid no_transform owners give 3033. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-126: Editor refuses setting triple_point without the expected engine error
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-element-ops with the pinned root CLI.
+- Observed: The real engine reports no 1235 for the vertex mutation.
+- Expected: Verify stored flags and topology before deciding which element types support this write.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: All three point flags set and clear on five element types with unchanged topology. Direct assignment still gives 3574. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-127: wetfoam2 procedure comparison differs at the hivalence assignment
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-selectors with the pinned root CLI.
+- Observed: Nine of ten scripts agree. The first difference includes an extra opening brace in the canonical listing.
+- Expected: Check actual scope and statement grouping before normalizing any text.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: Both inputs failed 1933 on an extra bod.target argument. Removed it from the ID print. The volume print is unchanged. All ten scripts agree, including the single-statement vertest loop. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-128: Equivalent constraint listings differ in unary minus spacing
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: stale-expectation
+- Origin: unknown
+- Tried: Run ide-port-integrands with the pinned root CLI.
+- Observed: base, nocolon and sameline print the same energy but the listed E1 contains additional spaces.
+- Expected: Preserve signs, grouping, energy and the no-integrand control.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Resolution: Match the complete E1 line with whitespace at the two unary signs. All three energies agree and differ from the control.
+- Verification: [Final S11 run](validation/stabilization-s11/checks.txt), local main 75933a6e plus edits.
+- Status: Verified
+
+### FIX-129: Integrand component and parameter probes differ from 2.70a
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-integrands with the pinned root CLI.
+- Observed: e7 loads with warning 1139. ep and bep list p1 and evolve.
+- Expected: Measure dimension and parameter semantics before changing validation.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Resolution: Corrected the constraint and boundary reader limits to e9 and e6. Constraint e7 warns 1139 and contributes nothing in R3. Boundary e7 gives 1106. Both p1 cases change energy and stay refused.
+- Verification: [Final S11 run](validation/stabilization-s11/checks.txt), local main 75933a6e plus edits.
+- Status: Verified
+
+### FIX-130: Manual lookup expects content_rank to be missing
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: stale-expectation
+- Origin: unknown
+- Tried: Run ide-port-physical-settings with the pinned root CLI.
+- Observed: The identity metadata lookup lists no missing words.
+- Expected: Verify the actual indexed topic and constraint declaration link.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Resolution: The Editor resolves content_rank to commands.htm#content_rank. The gate also requires datafile.htm#constraint decl and every other identity keyword.
+- Verification: [Final S11 run](validation/stabilization-s11/checks.txt), local main 75933a6e plus edits.
+- Status: Verified
+
+### FIX-131: Family checks disagree on eight method and model combinations
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and build-native engine
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-quantity-methods with the pinned root CLI.
+- Observed: 222/230 agree. See family-probes.txt for sq_mean_curv_cyl, mean_curvature_integral_A, levine_energy, dihedral_hooke and ackerman.
+- Expected: Separate load, iteration and conversion outcomes with exact codes and unchanged numerical controls.
+- Card: S11
+- Evidence: [Two stable runs](validation/stabilization-s11/checks.txt)
+- Resolution: Allow ackerman in R3 and retain 1580 in R4. Check Windows (NaN), iteration diagnostics and value evaluation after M 2 separately. All 234 family comparisons agree. Three existing knot normalizers verified conversion only before value timeouts.
+- Verification: [Final S11 run](validation/stabilization-s11/checks.txt), local main 75933a6e plus edits.
+- Status: Verified
+
+### FIX-132: Facet colors accept constant expressions
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and isolated pair
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-element-values and read the stored facet values on the isolated CLI.
+- Observed: color 1+2 reads 3 and color 2.5 reads 2. The Editor rejects both.
+- Expected: Verify front, back and combined color readbacks including canonical emission.
+- Card: S11
+- Evidence: [Two stable runs and isolated replay](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: Both sides read 3 for 1+2 and 2 for 2.5. Side overrides and refinement pass. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-133: The Editor treats facet opacity as display-only
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local edits, build-h1 and isolated pair
+- Class: application
+- Origin: unknown
+- Tried: Run ide-port-element-values and read the stored facet values on the isolated CLI.
+- Observed: opacity 0.5 stores 0.5 in facet[1].opacity. The Editor rejects it.
+- Expected: Preserve the value, distinguish unsupported owners and verify unchanged defaults on other facets.
+- Card: S11
+- Evidence: [Two stable runs and isolated replay](validation/stabilization-s11/checks.txt)
+- Status: Verified
+- Verification: Opacity 0.5, neighbor default 1, refinement, invalid owners, JSON and source edits pass. [Local S11 checks](validation/stabilization-s11/checks.txt)
+
+### FIX-134: Display entry, Model and Section confuse a private History save with the requested command
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local work, build-h1 with isolated 2.70a
+- Class: harness
+- Origin: existing
+- Tried: Run display-entry model section in real windows.
+- Observed: display-entry 85/91, model 96/102 and section 52/63. A hidden History state dump follows the submitted command. Model history.txt contains the correct angle assignment and failed constraint command.
+- Expected: Match the action in its own interval, preserve command counts, refusal, focus and geometry checks.
+- Card: S12
+- Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
+- Status: Verified
+- Verification: Only hidden SavedState records are excluded from the command slices. Model reads the visible receipt. Display-entry 91/91, model 102/102 and section 64/64.
+
+### FIX-135: Section angle drag previews and commits the previous slider value
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local work, build-h1 with isolated 2.70a
+- Class: application
+- Origin: existing
+- Tried: Run section viewport in real windows.
+- Observed: The 60 degree drag restored 15 degrees during sliderMoved. The preview refreshed the controls before valueChanged.
+- Expected: Preview the thumb position locally and submit one plane on release.
+- Card: S12
+- Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
+- Status: Verified
+- Verification: Both angle controls use sliderPosition. The 60 degree preview leaves History unchanged, release commits once and the engine cut agrees.
+
+### FIX-136: Try the cube counts display setup as a second load
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local work, build-h1 with isolated 2.70a
+- Class: stale-expectation
+- Origin: existing
+- Tried: Run evolve-start evolve-drop in real windows.
+- Observed: evolve-start 12/13. One successful cube load is followed by a successful hidden System autodisplay on.
+- Expected: Require exactly one startup load and allow only the documented display setup, as in evolve-drop.
+- Card: S12
+- Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
+- Status: Verified
+- Verification: Verified the path, origin and outcome and constrained the optional second row. Evolve-start 13/13, evolve-drop 28/28.
+
+### FIX-137: Action search sends a setting while building the results list
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local work, build-h1 with isolated 2.70a
+- Class: application
+- Origin: existing
+- Tried: Run sketch settings display in real windows.
+- Observed: Typing Sketch perpendicular submitted show_trans "e" from Settings and triggered a saved state. The runtime revision changed without an explicit edit.
+- Expected: Typing must leave the engine and store alone. Explicit activation must still apply the selected setting.
+- Card: S12
+- Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
+- Status: Verified
+- Verification: Block item notifications during setting row construction. Verify no dispatch while typing and preserve the original generation, revision and camera comparison.
+
+### FIX-138: Sketch samples solve completion during the History save
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local work, build-h1 with isolated 2.70a
+- Class: harness
+- Origin: existing
+- Tried: Run sketch in real windows.
+- Observed: The solve completion check failed while both independent replays matched the production energy exactly.
+- Expected: Wait for a quiet ready boundary within the same timeout before reading results.
+- Card: S12
+- Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
+- Status: Verified
+- Verification: Wait through pending History saves. Require ready, no prompt and no active work for 150 ms. Standalone solve and both energy controls passed.
+
+### FIX-139: An origin guide intercepts a sketch pick on a solid face
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local work, build-h1 with isolated 2.70a
+- Class: application
+- Origin: existing
+- Tried: Run design-interaction design-layout in real windows.
+- Observed: Clicking the box top created the wrong sketch plane. The subsequent end-on extrusion failed too. 50ddc276 gave an overlapping guide priority against D-179.
+- Expected: Give the Design face priority for hover and click. Keep origin guides usable over the datafile overlay.
+- Card: S12
+- Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
+- Status: Verified
+- Verification: The original box pick and end-on drag pass. The new hover check covers the same point. The separate origin test covers a displayed datafile.
+
+### FIX-140: Design layout fails ribbon and Browser checks across scales
+
+- Date: 2026-12-16
+- Build: main 75933a6e plus local work, build-h1 with isolated 2.70a
+- Class: risk
+- Origin: existing
+- Tried: Run design-layout in real windows.
+- Observed: The R2 review records 163/170. The ribbon collapse checks at 1366 and 1600, restored start card, Browser tree bounds and scale children need separate review.
+- Expected: Check the actual responsive layout, Browser bounds and start card at all three scales under R2.
+- Card: Architecture R2
+- Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
+- 2026-12-16 [S13 replay](validation/stabilization-s13/checks.txt) 163/170 again. The same five ribbon, card and tree assertions failed in all three windows. XZ sketch creation passed.
+- Status: Reproduced

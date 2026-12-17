@@ -1,0 +1,68 @@
+2026-12-16 follow-up on main 75933a6e plus local edits. No rebuild.
+Rechecked SHA256 prefixes against ../stabilization-s13/checks.txt.
+build-h1 Release GUI FA067D245ABED3F2, unit 9DE2A3ACAF132C71,
+MCP 5165A72F5E923AFB, CAD helper EEABD9C9E904A5A7.
+build-native/bin engine 1C72D7F62EAD94FF and CLI D6D68EC725DF53B6.
+Recounted 11 stable S13 reports against the distinct ownership.json
+S01-S13 routes. 47 PASS, 2 FAIL, only agent extra. Keep the filtered
+creation sweep and all S11 numerical limitations. No change to coverage.
+
+Architecture comparison (separate worktree, no merge)
+architecture-review 772471a2 through the S4 regime map pilot. Main still
+has a78bd330 modelhistory.cpp blob 84254743. Architecture has aa1e0ed2
+after 6dca2a7e added the T3 reachability pass. Engine and History policy
+also differ. Do not pool results. Ledger titles diverge for all 27 IDs
+FIX-103 through FIX-129. Qualify by branch and title during integration.
+
+Main FIX-107 / architecture FIX-125
+At architecture 156f6261 see planning/gui/validation/architecture-s1/
+slice2/evolve-history/checks.txt and slice2-rerun1 through slice2-rerun3.
+Same combined failure as S09 after the reentrant Step, then three isolated
+passes. Both failing logs lack predicate traces. Architecture FIX-107 is
+channel-physics. Main FIX-125 is the mutation grammar inventory.
+The S1 script explicitly drains parallel work before running evolve-history
+alone even at -Parallel 4. Concurrent sibling routes are unproven.
+In both sources successful input clears ready before acceptance and
+RUNNING. command_finished checks request and execution before restoring
+ready at READY_MAIN. A stale true flag on entry to the wait is therefore
+insufficient as an explanation. The deliberate error can schedule a saved
+state via ModelHistory::refresh and startDump on an idle event turn.
+This is a candidate for intervening traffic, not an observed cause.
+S12 final print used row 12 request/execution 13, S13 row 10 and 11.
+Neither had intervening requests. Compare within each run only.
+
+Main FIX-101
+Read original ../evolver-settings/build-settings/routes-t25{f,h}/settings/
+checks.txt from the sibling worktree. Both lost Display and Evolution
+(0 of 24 and 30), while Console and Inspector passed. Only f also missed
+the Solver link. Neither log has focus samples. Current verification
+samples the active popup immediately and 30 ms after each click, then
+once before All settings. It cannot distinguish a hidden popover from
+a different active popup between samples or show why focus changed.
+
+Fresh regressions.ps1 -Build build-h1 -Engine build-native/bin/evolver-engine.exe
+-Parallel 1 -Retry 0. Raw build-h1/timing-55a9c8492d4a4135963287290ba41fe9/
+{1,2,3}-{normal,min}/settings and history/evolve-history. Alternating
+off-desktop Normal then -Minimized. History normal.
+Settings 172/172 each. All 54 samples visible with the S07 focus targets.
+All three normal runs showed active=0 twice on Display then active=1
+for the other seven samples. All minimized samples had active=0.
+Display 24, Evolution 30, Console 3, Inspector 1 and Solver link passed.
+Shell activation alone did not reproduce the failure. PagePopover source
+unchanged from e7772f00. Keep FIX-101 open.
+
+Standalone History 19/19. Follow-up for the architecture recurrence
+using tools/regression/check.ps1 with the same build and engine,
+-Parallel 2 -Retry 0 -Routes viewport,model-history,evolve-history,session,checkpoints,cad-import,cad-convert,cad-section
+build-regression/7820910be0c74517abe823e1b237a13a stable, zero reuse.
+Source 1F76296BC52D26E7 matches S12 final and S13, differs from S09.
+PASS viewport 69/69, model-history 88/88, evolve-history 19/19,
+session 91/91, checkpoints 153/153, cad-import 83/83, cad-section 37/37.
+FAIL cad-convert 46/51, wrapper exit 1. Same five failures as S13.
+Dish pick, list and both Ctrl-picks failed at both scales plus the
+parent child-result assertion. R2 FIX-069 retains ownership.
+Both History traces show deliberate error 11, reentrant Step 12, print
+123 request 13. RUNNING row 12 sent execution 0 engine 13/12, started
+13/13, completion and rebuilt row 12 execution 13 READY_MAIN ok.
+Sent, accepted, ready and listed true. No intervening request. Missing
+and changed program refusals and Interrupted passed. FIX-107 still open.

@@ -11,6 +11,7 @@
 #include "authoring/expression.h"
 #include "authoring/programsource.h"
 #include "engine.h"
+#include "verify_historyoutput.h"
 #include "verify_ideport.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
@@ -355,13 +356,14 @@ int verifyIdePortFileCommands(Shell &shell,Engine &active,const QString &engineE
     QStringList genStdout,genStderr;
     QMap<QString,QByteArray> genFiles;
     {
+        const auto firstHistory=shell.historyRecords.size();
         const auto outStart=active.stdoutBytes.size(),errStart=active.stderrBytes.size();
         const auto generation=active.stateGeneration;
         QString why;
         check(IdePort::runScript(shell,genPath,120000,nullptr,&why),
               "the Editor's Run script runs the generated program in the active engine "+why);
         QTest::qWait(800);
-        genStdout=lines(active.stdoutBytes.mid(outStart),generated); genStderr=lines(active.stderrBytes.mid(errStart));
+        genStdout=lines(withoutHistoryDumps(shell,active.stdoutBytes.mid(outStart),firstHistory),generated); genStderr=lines(active.stderrBytes.mid(errStart));
         genFiles=sandboxFiles();
         check(active.stateGeneration==generation && shell.modelOrigin!=Shell::ModelOrigin::Program,
               "addload keeps the model generation, so the model origin is unchanged");

@@ -115,7 +115,7 @@ QHash<QString,MethodNotes> buildNotes()
                                      facet("form_factors","2839",{3},"2850")};
     // An edge attribute of any type marks the edges (src/sqcurve2.c).
     notes["sqcurve_string_marked"].attributes={{"edge","sqcurve_string_mark",{},"2184",{},false}};
-    notes["ackerman"].maxSpaceDimension=2;
+    notes["ackerman"].maxSpaceDimension=3;
     notes["ackerman"].maxDimensionError="1580";
     return notes;
 }

@@ -2,7 +2,7 @@
 //
 // Through the Editor (D-238 Task 34, ide-port-quantity-methods; the Quantities,
 // Model settings and Expression docks are removed), the active engine and
-// the plain CLI (bin/evolver.exe -p1):
+// the plain CLI (engine-adjacent evolver.exe -p1):
 //   1. the method catalog is reconciled row by row with src/quantity.c
 //      basic_gen_methods[], read at run time, now with each row's gradient
 //      and Hessian (generate_method_catalog.py --check too);
@@ -179,7 +179,6 @@ QVector<SourceRow> sourceRows(QByteArray text)
 
 int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
-    Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
     if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
@@ -216,7 +215,7 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -319,6 +318,11 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
 
     // ---- 2. the knot, curvature and elastic families on the CLI --------------------------
     {
+        const auto high=evidence("family/ackerman-4d.fe");
+        writePath(high,"space_dimension 4\nquantity qq energy method ackerman global\nvertices\n1 0 0 0 0\nedges\nfaces\n");
+        check(cliOn("ackerman-4d",high,{"print qq.value"}).contains("ERROR 1580") &&
+              methodNotes("ackerman").maxSpaceDimension==3,"ackerman needs 2N <= MAXCOORD 6, R4 gives 1580");
+
         QStringList table{"method\tfamily\tmodel\tengine\tauthor\tagree\tengine errors\tauthor refusal"};
         int agree=0,total=0;
         QStringList differ;
@@ -347,7 +351,7 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
                          (string?QString::fromLatin1(loopBody):cube());
                 job.path=evidence("family/"+job.name+".fe");
                 writePath(job.path,job.text.toUtf8());
-                job.script=quadratic?QStringList{"M 2","printf \"21p v0 %.17g\\n\", qq.value"}:
+                job.script=quadratic?QStringList{"M 2","printf \"21p converted 1\\n\"","printf \"21p v0 %.17g\\n\", qq.value"}:
                                      QStringList{"printf \"21p v0 %.17g\\n\", qq.value","g 1"};
                 // Measured: three knot normalizers compute for minutes in the
                 // quadratic model, so a conversion probe stops after 20 s.
@@ -367,7 +371,7 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
                     process->setProcessEnvironment(environment);
                     process->setProcessChannelMode(QProcess::MergedChannels);
                     process->setWorkingDirectory(root.absolutePath());
-                    process->start(root.filePath("bin/evolver.exe"),{"-p1",jobs[next].path});
+                    process->start(QFileInfo(engineExecutable).dir().filePath("evolver.exe"),{"-p1",jobs[next].path});
                     process->write((jobs[next].script.join('\n')+"\nq\nq\n").toUtf8());
                     process->closeWriteChannel();
                     Running r{next++,process,{}};
@@ -388,8 +392,23 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
                 }
             }
         }
+        // The Windows CLI prints (NaN) on these degenerate fixtures. It reached
+        // the command prompt, but no finite numerical comparison has passed.
+        auto loaded=[](const QByteArray &out) {
+            return marked(out).contains("v0") || out.contains("21p v0 (NaN)");
+        };
+        const QMap<QString,QString> expectedDiagnostics={
+            {"sq_mean_curv_cyl-film","ERROR 3005"},{"sq_mean_curv_cyl-string","WARNING 1863"},
+            {"sq_mean_curv_cyl-quadratic","ERROR 2486"},
+            {"mean_curvature_integral_A-film","ERROR 3005"},{"mean_curvature_integral_A-string","ERROR 4594"},
+            {"mean_curvature_integral_A-quadratic","ERROR 4595"},
+            {"levine_energy-film","WARNING 2586 ERROR 3005"},{"levine_energy-string","ERROR 1573"},
+            {"levine_energy-quadratic","WARNING 2586"},{"dihedral_hooke-string","WARNING 1863"},
+            {"dihedral_hooke-film",""},{"dihedral_hooke-quadratic","ERROR 1575"},
+            {"ackerman-film",""},{"ackerman-string",""},{"ackerman-quadratic",""}
+        };
         QHash<QString,bool> filmLoads;
-        for(const auto &job: jobs) if(job.model=="film") filmLoads.insert(job.method,marked(job.out).contains("v0"));
+        for(const auto &job: jobs) if(job.model=="film") filmLoads.insert(job.method,loaded(job.out));
         for(const auto &job: jobs) {
             const auto notes=methodNotes(job.method);
             const bool quadratic=job.model=="quadratic";
@@ -397,7 +416,7 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
             // method the film probe cannot load is counted there only.
             if(quadratic && !filmLoads.value(job.method)) continue;
             const bool engineRefuses=quadratic?QString::fromUtf8(job.out).contains(QRegularExpression("ERROR [0-9]+")):
-                                               !marked(job.out).contains("v0") || job.out.contains("ERROR 1578");
+                                               !loaded(job.out) || job.out.contains("ERROR 1578");
             auto imported=SourceDocument::importRoot(job.text.toUtf8(),job.path);
             QStringList authorErrors;
             ModelDocument model=imported.document();
@@ -408,20 +427,39 @@ int verifyIdePortQuantityMethods(Shell &shell,Engine &active,const QString &engi
                 if(x.severity==Diagnostic::Error && x.authorId==quantityId &&
                    (!quadratic || x.message.contains("linear model"))) authorErrors<<x.message;
             const bool authorRefuses=!authorErrors.isEmpty();
-            const bool ok=authorRefuses==engineRefuses;
+            const auto diagnostics=engineErrors(job.out);
+            const bool nan=job.out.contains("21p v0 (NaN)");
+            const bool expectNan=diagnostics.contains("ERROR 3005") || diagnostics.contains("WARNING 1863") ||
+                                 (quadratic && job.method=="levine_energy");
+            // In these linear-only cases M 2 returns to the prompt. It is
+            // evaluating qq.value in the new model that triggers the error.
+            const auto marker=job.out.indexOf("21p converted 1");
+            const bool phaseOk=quadratic ? marker>=0 && job.out.indexOf(engineRefuses?"ERROR ":"21p v0 ")>marker :
+                !expectNan || job.out.indexOf(job.model=="film"?"ERROR 3005":"WARNING 1863")>
+                              job.out.indexOf("21p v0 (NaN)");
+            const bool measured=!expectedDiagnostics.contains(job.name) ||
+                (phaseOk && diagnostics==expectedDiagnostics.value(job.name) && nan==expectNan &&
+                 (job.method!="ackerman" || marked(job.out).value("v0")=="0"));
+            // Three expensive normalizers can time out on qq.value after M 2.
+            // Require proof of conversion independently of the value request.
+            const bool converted=marked(job.out).contains("converted") && job.out.contains("Changing to QUADRATIC");
+            const bool ok=authorRefuses==engineRefuses && measured &&
+                          (!quadratic || engineRefuses || converted) &&
+                          (!job.out.contains("[killed") || (converted && job.method.startsWith("uniform_knot") &&
+                                                           job.method.contains("normalizer")));
             agree+=ok; ++total;
             if(!ok) differ<<job.name;
-            if(!ok || engineRefuses || job.out.contains("[killed"))
+            if(!ok || engineRefuses || expectedDiagnostics.contains(job.name) || job.out.contains("[killed"))
                 writePath(evidence("cli/family-"+job.name+".txt"),job.out);
             table<<job.method+"\t"+notes.family+"\t"+job.model+"\t"+(engineRefuses?"refuses":"takes")+"\t"+
-                   (authorRefuses?"refuses":"takes")+"\t"+(ok?"yes":"NO")+"\t"+engineErrors(job.out)+
+                   (authorRefuses?"refuses":"takes")+"\t"+(ok?"yes":"NO")+"\t"+diagnostics+(nan?" (NaN)":"")+
                    (job.out.contains("[killed")?" (killed after 20 s)":"")+"\t"+authorErrors.value(0).left(200);
         }
         writePath(evidence("family-probes.txt"),(table.join('\n')+"\n").toUtf8());
-        check(agree==total && total>=200,
+        check(agree==total && total>=234,
               QString("every knot, curvature and elastic method in a soap-film cube, a string loop, the cube without "
                       "the extra attributes it needs and after M 2: the author document refuses exactly what the "
-                      "engine refuses (a load refusal, error 1578 at the first iteration, or the conversion's error): "
+                      "engine refuses (a load refusal, error 1578 at the first iteration, or an error during conversion or evaluation): "
                       "%1/%2 agree, measured live on the CLI (family-probes.txt)%3").arg(agree).arg(total)
                   .arg(differ.isEmpty()?QString():"; differ: "+differ.join(" ")));
     }

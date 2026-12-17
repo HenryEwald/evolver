@@ -1,0 +1,83 @@
+2026-12-15 main 75933a6e plus local changes. Release build-h1.
+Pinned Qt 6.8.3, GCC 13.1.0, OCCT 7.8.1, separate bin/evolver-engine.exe.
+cmake --build build-h1 --target evolver-gui evolver-gui-unit evolver-mcp evolver-cadimport --parallel 10
+Repeated incremental build after last probe edits. No shared bin updates.
+Explicit scope excludes unrelated local changes. No baseline accepted or retries.
+Raw run IDs below are under build-regression/. No release certification.
+
+S03 FIX-037 and FIX-061. D-153, D-267, c3464bdc relay.
+tools/regression/check.ps1 -Build build-h1 -Routes agent-attach,mcp-capture -Retry 0
+51f4247aa2d44f8d9abab68146c26331 old routes 73/73 each, comparison discarded
+because verify source changed during the run. Neither tested restart or saturation.
+b18223eb5be445cda16ddf6b7f283b4e new probes before fix 80/84 and 81/84.
+Headless passed. Attached lost both late markers. Restart already worked.
+83e1a8791c8c4b6796a359863d533388 diagnostic only, 18 x 128 lines instead
+of one 2200-line burst, 84/84 each. This isolated backlog from prefix loss.
+08828dd5696544c5b628280f473c1409 mcp-capture only, original burst 81/84.
+Headless observed 2257200 bytes. Desktop observed 507904, then 507904
+and 573440 in the next two captures. All three commands reported success.
+Preserve 16 KiB per turn, continue queued drains after 100 ms, flag pending
+streams at 2 s. No protocol, catalog, engine process or relay changes.
+Both shared routes require real restart, stderr cause and reattach advice,
+exit 2, new consent, print 73 and Revoke. Automatic reconnect remains separate.
+
+S04 FIX-009. D-259. Stock recogniseThinExtrusion passed 3/3 despite duplicate
+R14 walls. New probe before fix 12 pass 5 fail. R30 intact. R14 split into
+two 10-triangle faces plus cones and strips on planes at 38.036 and 60.037 mm.
+Scratch trace in build-h1/gui found a 36-triangle candidate before selection.
+Deferring planes alone admitted spurious large-radius cylinders (10 failures).
+Prioritize ruled cylinders whose normals exceed the angular span of a plane.
+No change to tolerance, fit, B-rep assignment or topology. Check the fixture
+generator scripts/cad/make-mesh-fixtures.py, 5 degree steps, 10 mm extrusion.
+R30, R14 and R10 require +Z, correct centres and 72/36/144 wall triangles.
+Each tangent plane must end at its tangent and contain only two triangles.
+The vessel control requires a genuine R120 spherical dish.
+
+S05 FIX-099. Prior runs 27fc6de9b3c947c984cbf128262549ce and
+226a21b6ed124e7bbba4b41b5e1c9b65 evolution 92/97. Stop row printed a
+hidden History state dump (D-269). Bind visible rows since each action
+to historyRecordRole, exact command, outcome and separate Stop receipt.
+No dispatcher, saved state, solver or numerical tolerance changes.
+
+Focused build-h1/gui/bin/evolver-gui-unit.exe <suite>, 239/239.
+commandCapture 3, commandDrain 2, engineFrames 16, mcpCoreTools 36,
+recogniseThinExtrusion 15, recogniseVessel 16, recogniseSelection 9,
+recogniseNoisyCube 6, recogniseImportJob 7, recogniseDeterministic 4,
+cadFitPrimitives 30, cadFitBest 8, cadFitDegenerate 10, curveFitBracketSection 4,
+cadHelperFixtures 23, historyPolicy 17, historyModel 14, historyStore 19.
+cmake -P scripts/smoke.cmake before and after PASS CLI 2.70a 6 -> 4.90465376266204.
+
+.\tools\regression\check.ps1 -Build build-h1 -Routes agent-attach,mcp-capture,bridge,cad-import,cad-convert,cad-section,evolution,evolve-history -Parallel 3 -Retry 0
+9933444853114bc7b83de9a0daadb120 GUI 0A3C3A8852D72154.
+Single-burst capture 2257200 bytes truncated, next two commands 12 and 13
+bytes untruncated in both workspaces. Evolution original five passed, new
+failure on conj_grad on. history.txt shows the one Console row followed
+by a hidden History state dump. Previous 226a21b6 had earlier dumps
+between the preceding printf calls. Check both toggles and the scale-bound
+receipt explicitly with the same row-to-record binding.
+agent-attach 84/84, mcp-capture 84/84, bridge 50/50,
+cad-import 83/83 including vessel.step, cad-section 37/37,
+evolution 96/97, evolve-history 19/19.
+cad-convert FAIL 46/51. Dish pick, list, both Ctrl-picks and scale 2 child.
+Same failures as FIX-069 on build-e and build-d/checked (architecture-e).
+Both scales show R60 cylinder, R120 sphere, plane and R48/r12 torus.
+List selection, tangent chain and conversion passed. Architecture R2 owns
+picking. No CAD route failure waived and no change to picking.
+
+After only verify_evolution.cpp changed, repeated build and ran
+tools/regression/check.ps1 -Build build-h1 -Issue FIX-099 -Retry 0
+673e86d420c1417296f697c6ca8c3a25 -Parallel 1 PASS evolution 97/97 evolve-history 19/19
+4ffcdc7ed746452daef4511bc7bffe18 -Parallel 2 PASS evolution 97/97 evolve-history 19/19
+GUI and typed values identical in first integrated run and corrected route.
+cube.fe energy 5.1124931277273991 residual 0
+mound.fe energy 4.0359009098887055 volume 0.99999999978626919
+residual -2.1373081082742829e-10. Exact string parity. Stop request separate
+from cancelled command. No changes to solver state or numerical comparisons.
+
+Final SHA256
+008711D011232D665DE9A25051DD76D3D2726EFE58A56404B3D1E066508B57E3 GUI
+1B29E5F383FEDB8E100FA649911AACB35305365D52119AC26E1B8FFEFBA07CB3 unit
+5EF797A4EDC0661BCBDFC20906361F4DF61E52C95184390A0E69F5BA9478352B MCP
+4E8FCD8EA7835D3C401D86840BE64E12FDEC63878E6BA54C385C3EC029BB5BA6 CAD helper
+2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA engine
+F72DD92EC23712D326D0A48A2FDC3BC9A4C8094065AEB35D0DA36AB54A7F90B0 CLI

@@ -294,11 +294,23 @@ int verifyAgentDrive(Shell &shell, Engine &engine, const QString &directory)
         step("Open the Evolve workspace", {{"target", "evolve"}, {"action", "go_to_workspace"}}),
         QJsonObject{{"text", "Run ten iterations"}, {"tool", "ui_act"}, {"command", "go 10"},
                     {"args", QJsonObject{{"target", "evolve.ribbon.run"}, {"action", "trigger"}, {"value", QJsonObject{{"count", 10}}}}}}};
+    auto runArgs = run.last().toObject().value("args").toObject();
+    auto partial = runArgs;
+    partial.remove("value");
+    runArgs["plan_id"] = approvedPlan("Run without a count", {step("Run", partial)});
+    const auto beforeRun = shell.historyRecords.size();
+    const auto extra = call("ui_act", runArgs);
+    check(extra.isError && error(extra).contains("no approved step") && shell.historyRecords.size() == beforeRun,
+          "a partial approval cannot authorize an added iteration count: " + error(extra));
     const QString planRun = approvedPlan("Run ten iterations", run);
     const QStringList failuresRun = drive(run, planRun, run.size());
     wait([&] { return !engine.busy(); }, 60000);
     QTest::qWait(300);
     QString agentRow;
+    runArgs["plan_id"] = planRun;
+    const auto replay = call("ui_act", runArgs);
+    check(replay.isError && error(replay).contains("no approved step") && shell.historyRecords.size() == beforeRun + 1,
+          "the consumed Run step cannot dispatch a second command: " + error(replay));
     for (int i = rowsBefore; history && i < history->count(); ++i)
         if (history->item(i)->data(Qt::UserRole).toString() == "go 10" && history->item(i)->text().contains("[agent]"))
             agentRow = history->item(i)->text();

@@ -142,7 +142,7 @@ QJsonObject propertiesJson(const ElementProperties &properties)
     auto value=[&](const char *key,const QString &text) { if(!text.isEmpty()) result.insert(key,text); };
     value("color",properties.color); value("frontcolor",properties.frontColor);
     value("backcolor",properties.backColor); value("density",properties.density);
-    value("tag",properties.tag); value("original",properties.original);
+    value("opacity",properties.opacity); value("tag",properties.tag); value("original",properties.original);
     // 21l, additive: element flags, written only when set.
     auto flag=[&](const char *key,bool on) { if(on) result.insert(key,true); };
     flag("efixed",properties.efixed); flag("bare",properties.bare); flag("hit_partner",properties.hitPartner);
@@ -246,7 +246,7 @@ QString propertyText(const ElementProperties &properties,
     };
     value("color",properties.color); value("frontcolor",properties.frontColor);
     value("backcolor",properties.backColor); value("density",properties.density);
-    value("tag",properties.tag); value("original",properties.original);
+    value("opacity",properties.opacity); value("tag",properties.tag); value("original",properties.original);
     // 21m: extra attribute values, each its name and initializer as held.
     for(const auto &extra: properties.extras)
         values << attributeNames.value(extra.attribute,"<missing>")+" "+extra.value.trimmed();
@@ -382,6 +382,7 @@ ElementProperties readProperties(const QJsonValue &value)
     result.frontColor=object.value("frontcolor").toString();
     result.backColor=object.value("backcolor").toString();
     result.density=object.value("density").toString();
+    result.opacity=object.value("opacity").toString();
     result.tag=object.value("tag").toString();
     result.original=object.value("original").toString();
     result.efixed=object.value("efixed").toBool();
@@ -632,12 +633,12 @@ QList<Diagnostic> ModelDocument::validate() const
     QStringList parameterNames;
     for(const auto &item: parameters) parameterNames<<item.name;
     auto checkExpression=[&](const QString &text,Ex::Context context,const AuthorId &owner,
-                             const QString &field,const QString &what) {
+                             const QString &field,const QString &what,bool allowUnknown=true) {
         if(text.trimmed().isEmpty()) return;
         // A finite numeric literal has no names, operators or context rules
         // to validate. Large imported models contain thousands of these.
         if(plainNumber(text)) return;
-        context.allowUnknownSymbols=true;
+        context.allowUnknownSymbols=allowUnknown;
         if(context.spaceDimension==0) context.spaceDimension=settings.spaceDimension;
         const auto parsed=Ex::parse(text,context);
         if(!parsed.expr) {
@@ -930,20 +931,16 @@ QList<Diagnostic> ModelDocument::validate() const
             "Declaration name '"+label+"' is duplicated",owner,"source_label");
         declarationNames.insert(label.toLower());
     };
-    // 21j: energy and content integrands (src/lexinit2.c).  Each component is
-    // an exparse(SDIM) expression: coordinates, parameters, no boundary
-    // parameter and no equation (measured: the engine reads `e1: p1` and
-    // `e1: y = 0` without an error, as P1 and as y).  The engine integrates
-    // an integrand only when it has exactly integrandComponents() components
-    // (src/cnstrnt.c); any other count is an engine error or is silently
-    // ignored, so every other count is refused here.
+    // 21j: lexinit2.c parses each component with exparse(SDIM).
+    // p1 reads vertex parameter storage, even on an edge, and y = 0
+    // becomes y. Refuse both and require the field shape for this model.
     auto checkIntegrands=[&](const DeclarationIntegrands &in,const AuthorId &owner,const QString &what,
                              bool boundary) {
         const int wanted=integrandComponents();
         const int n=settings.spaceDimension;
-        // MAXCONCOMP = MAXCOORD*(MAXCOORD-1)/2 energy components for a
-        // constraint, MAXCOORD for a boundary; content stops at SDIM.
-        const int energyLimit=boundary?4:6;
+        // lexinit2.c reads MAXCOORD boundary components. Constraints have
+        // MAXCONCOMP (15) slots, but the reader matches one digit in e1..e9.
+        const int energyLimit=boundary?6:9;
         auto components=[&](const QVector<QString> &list,const QString &block,QChar letter) {
             for(int k=0;k<list.size();++k) {
                 const QString field=block+":"+QString::number(k);
@@ -968,8 +965,9 @@ QList<Diagnostic> ModelDocument::validate() const
                   "(engine error 1106, illegal token)",owner,"energy");
         else if(!in.energy.isEmpty() && in.energy.size()!=wanted)
             issue(result,"integrand_components",what+" energy has "+QString::number(in.energy.size())+
-                  " component(s), but "+shape+"; the engine ignores it (warning 1139 on each edge on it, "
-                  "measured)",owner,"energy");
+                  " component(s), but "+shape+
+                  (boundary || settings.representation!="soapfilm" ? "" :
+                   "; the engine ignores it (warning 1139 on each constrained edge)"),owner,"energy");
         if(in.content.size()>n)
             issue(result,"integrand_components",what+" content has "+QString::number(in.content.size())+
                   " components; the engine reads at most c"+QString::number(n)+" in R^"+QString::number(n)+
@@ -1166,7 +1164,7 @@ QList<Diagnostic> ModelDocument::validate() const
                   owner,prefix+"method");
         if(notes.maxSpaceDimension>0 && n>notes.maxSpaceDimension)
             issue(result,"method_model",what+": "+info->name+" works in phase space of 2N coordinates, at most "
-                  "MAXCOORD 4, so R^"+QString::number(n)+" is too high (engine error "+notes.maxDimensionError+
+                  "MAXCOORD 6, so R^"+QString::number(n)+" is too high (engine error "+notes.maxDimensionError+
                   ", measured)",owner,prefix+"method");
         for(const auto &need: notes.attributes) {
             const ExtraAttribute *found=nullptr;
@@ -2044,7 +2042,7 @@ QList<Diagnostic> ModelDocument::validate() const
     // an internal variable, a color, a predefined attribute or any declared
     // name is DATAFILE ERROR 1067; a command keyword draws warning 2328 and
     // the attribute cannot be read back (ERROR 3574); a single letter draws
-    // warning 2329 (it is a one-letter command); a longer name than 31
+    // error 1067 for a command such as q; a longer name than 31
     // characters is cut to 31 (ATTR_NAME_SIZE) and no longer reads back.
     {
         QSet<QString> attributeNames;
@@ -2064,8 +2062,9 @@ QList<Diagnostic> ModelDocument::validate() const
                       "measured)",item.authorId,"name");
             else if(item.name.size()==1)
                 issue(result,"attribute_single_letter",what+": a one-letter name is a single-letter command "
-                      "(engine warning 2329); choose a longer name",item.authorId,"name");
-            else if(const auto clash=attributeNameClash(item.name); !clash.isEmpty())
+                      "(engine error 1067 for q); choose a longer name",item.authorId,"name");
+            // Unlike the legacy keyword list, 2.70a accepts a declared tag attribute.
+            else if(const auto clash=attributeNameClash(item.name); key!="tag" && !clash.isEmpty())
                 issue(result,"reserved_name",what+": the name is "+clash,item.authorId,"name");
             else if(declarationNames.contains(key) || attributeNames.contains(key))
                 issue(result,"duplicate_declaration",what+": the name is already declared; the reader needs a new "
@@ -2079,7 +2078,7 @@ QList<Diagnostic> ModelDocument::validate() const
                 issue(result,"attribute_dimensions",what+" has "+QString::number(item.sizes.size())+
                       " dimensions; the engine allows 8 (MAXARRAYDIMS, error 2566)",item.authorId,"sizes");
             for(const int size: item.sizes) if(size<0) {
-                issue(result,"attribute_size",what+": a size is an integer of at least 0 (engine error 1069)",
+                issue(result,"attribute_size",what+": a size is an integer of at least 0 (engine error 1070)",
                       item.authorId,"sizes");
                 break;
             }
@@ -2102,8 +2101,7 @@ QList<Diagnostic> ModelDocument::validate() const
             const QString name=what+" "+item->name;
             if(item->element!=kind) {
                 issue(result,"attribute_element",name+": "+item->name+" is a "+item->element+" attribute; the "+kind+
-                      " reader misreads its name (measured: the value is ignored with a warning on an edge "
-                      "line, or the line fails with DATAFILE ERROR 2511 on a vertex line)",owner,field);
+                      " reader rejects it on this element (4320 on an edge, 2511 on a vertex)",owner,field);
                 continue;
             }
             if(seen.contains(extra.attribute))
@@ -2111,10 +2109,10 @@ QList<Diagnostic> ModelDocument::validate() const
                       owner,field);
             seen.insert(extra.attribute);
             // src/lexinit.c read_single_value() has no case for uint and
-            // long_int: the reader skips the value with warning 2105 (measured).
+            // long_int: the vertex reader rejects the unconsumed token (2105).
             if(item->type=="uint" || item->type=="long_int") {
                 issue(result,"attribute_value_type",name+": the datafile reader does not read "+item->type+
-                      " values (it ignores them with warning 2105, measured); declare the attribute integer, or set "
+                      " values (DATAFILE ERROR 2105 on a vertex); declare the attribute integer, or set "
                       "it with a command",owner,field);
                 continue;
             }
@@ -2130,10 +2128,7 @@ QList<Diagnostic> ModelDocument::validate() const
     for(const auto &item: bodies) extraValues(item.extras,"body",item.sourceLabel,item.authorId);
 
     // ---- 21k: element values, measured on the CLI (src/lexinit.c) -----------
-    // A color is one integer token or a color name (gettok(INTEGER_)): `1+2`
-    // and `2.5` are refused by the reader (warning 2115 or an invalid
-    // datafile).  A value on an element type whose reader does not take it
-    // is ignored with warning 2105 (vertex) or 2110 (edge).
+    // read_const reads colors and facet opacity. Only the engine converts colors to short.
     static const QRegularExpression integer("^[-+]?[0-9]+$");
     auto colorValue=[&](const QString &text,const AuthorId &owner,const QString &field,const QString &what) {
         const auto t=text.trimmed();
@@ -2145,8 +2140,7 @@ QList<Diagnostic> ModelDocument::validate() const
                     "(0-15) or clear (-1); the engine stores the number as given",owner,field});
             return;
         }
-        if(!Ex::findColor(t)) issue(result,"invalid_color",what+" '"+t+"' must be an integer or a color name; "
-            "the reader takes one integer token (engine error 1136/1169-1171 or warning 2115)",owner,field);
+        if(!Ex::findColor(t)) checkExpression(text,value,owner,field,what,false);
     };
     auto integerValue=[&](const QString &text,const AuthorId &owner,const QString &field,const QString &what,
                           bool positive,const QString &engine) {
@@ -2159,21 +2153,23 @@ QList<Diagnostic> ModelDocument::validate() const
         // Fixed is allowed on every element; absent values and flags need no
         // diagnostics. Reference and extra-attribute checks run separately.
         if(p.color.isEmpty() && p.frontColor.isEmpty() && p.backColor.isEmpty() &&
-           p.density.isEmpty() && p.tag.isEmpty() && p.original.isEmpty() &&
+           p.density.isEmpty() && p.opacity.isEmpty() && p.tag.isEmpty() && p.original.isEmpty() &&
            !p.efixed && !p.noRefine && !p.bare && !p.hitPartner && !p.noncontent &&
            !p.noDisplay && !p.axialPoint) return;
         const QString kind=QLatin1String(elementKind);
         const QString what=kind+" "+label;
         const bool edge=kind=="Edge",facet=kind=="Facet";
-        const QString ignored=kind=="Vertex"?"2105":kind=="Edge"?"2110":"2115";
+        const QString failure=kind=="Vertex" ? "datafile error 2105 followed by 1325" :
+            "ignored with warning "+QString(edge?"2110":"2115");
         auto refuse=[&](const QString &keyword,const QString &text) {
             if(text.isEmpty()) return false;
             issue(result,"value_not_read",what+": the datafile reader does not take "+keyword+" on a "+
-                  kind.toLower()+" line; it ignores it with warning "+ignored,owner,keyword);
+                  kind.toLower()+" line; "+failure,owner,keyword);
             return true;
         };
         if(!edge && !facet) { refuse("color",p.color); refuse("density",p.density); }
-        if(!facet) { refuse("frontcolor",p.frontColor); refuse("backcolor",p.backColor); refuse("tag",p.tag); }
+        if(!facet) { refuse("frontcolor",p.frontColor); refuse("backcolor",p.backColor); refuse("opacity",p.opacity); }
+        refuse("tag",p.tag);
         if((edge || facet) && !p.color.isEmpty()) colorValue(p.color,owner,"color",what+" color");
         if(facet && !p.frontColor.isEmpty()) colorValue(p.frontColor,owner,"frontcolor",what+" frontcolor");
         if(facet && !p.backColor.isEmpty()) colorValue(p.backColor,owner,"backcolor",what+" backcolor");
@@ -2181,18 +2177,21 @@ QList<Diagnostic> ModelDocument::validate() const
             if(p.density.trimmed().isEmpty()) issue(result,"missing_value",what+" density is empty",owner,"density");
             checkExpression(p.density,value,owner,"density",what+" density");
         }
-        if(facet && !p.tag.isEmpty()) integerValue(p.tag,owner,"tag",what+" tag",false,"engine error 1172");
+        if(facet && !p.opacity.isEmpty()) {
+            if(p.opacity.trimmed().isEmpty()) issue(result,"missing_value",what+" opacity is empty",owner,"opacity");
+            checkExpression(p.opacity,value,owner,"opacity",what+" opacity",false);
+        }
         if(!p.original.isEmpty()) integerValue(p.original,owner,"original",what+" original",true,
             "the reader takes one integer token; a negative number is stored as a meaningless id, measured");
         // 21l: element flags.  Vertices take fixed, bare and hit_partner;
         // edges fixed/efixed, no_refine, bare and noncontent; facets fixed,
         // no_refine, noncontent and no_display (nodisplay).  Any other flag
-        // is ignored by the reader with the element type's warning.
+        // is rejected here, including vertex datafile errors.
         const bool vertex=kind=="Vertex";
         auto refuseFlag=[&](const QString &keyword,bool on) {
             if(!on) return;
             issue(result,"flag_not_read",what+": the datafile reader does not take "+keyword+" on a "+
-                  kind.toLower()+" line; it ignores it with warning "+ignored,owner,keyword);
+                  kind.toLower()+" line; "+failure,owner,keyword);
         };
         refuseFlag("efixed",p.efixed && !edge);
         refuseFlag("no_refine",p.noRefine && vertex);
@@ -3971,6 +3970,7 @@ QString ModelDocument::propertySummary(const ElementProperties &properties) cons
     if(!properties.frontColor.isEmpty()) parts<<"frontcolor "+properties.frontColor;
     if(!properties.backColor.isEmpty()) parts<<"backcolor "+properties.backColor;
     if(!properties.density.isEmpty()) parts<<"density "+properties.density;
+    if(!properties.opacity.isEmpty()) parts<<"opacity "+properties.opacity;
     if(!properties.tag.isEmpty()) parts<<"tag "+properties.tag;
     if(!properties.original.isEmpty()) parts<<"original "+properties.original;
     // 21m: extra attribute values.
@@ -4075,8 +4075,7 @@ AttributeInitializer parseAttributeInitializer(const QString &text,const QVector
     if(tokens.isEmpty()) { result.error="the value is missing (engine error 2587)"; return result; }
     if(tokens.first().kind!=InitToken::Open) {
         if(sizes.size()>1) {
-            result.error=QString("a %1-dimensional attribute needs its values in nested braces; the reader ignores "
-                                 "values without them with a warning (2105, measured)").arg(sizes.size());
+            result.error=QString("a %1-dimensional attribute needs its values in nested braces (DATAFILE ERROR 2105 on a vertex)").arg(sizes.size());
             return result;
         }
         int count=0; bool comma=true;

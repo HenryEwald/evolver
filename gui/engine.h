@@ -143,6 +143,7 @@ public:
     qsizetype recordLimit=10000,recordByteLimit=4*1024*1024;
     bool traceComplete() const { return droppedRecords==0; }
     std::weak_ptr<CommandCapture> capture;
+    void afterCommandDrain(QObject *context, std::function<void()> done);
     // Optional observation of frames already queued to the transport. Verifiers
     // use this to distinguish background GUI commands from private worker input.
     std::function<void(const QJsonObject &)> controlSent;

@@ -99,8 +99,15 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
                            shell.loadedModelPath==cubePath && !shell.viewport->snapshot().facets.isEmpty(); }),
           "Try the cube loads the sample and renders its surface: "+cubePath);
     const auto &history=shell.historyRecords;
-    check(history.size()==1 && history.first().command==cubePath &&
-          history.first().origin=="Try the cube (startup prompt)","the startup load goes through History once");
+    for(const auto &row:shell.historyRecords)
+        log << row.origin << ' ' << row.command << ' ' << row.outcome << '\n';
+    // As in evolve-drop, the system may turn on display after the load.
+    const bool setup=history.size()==2 && history.last().kind==CommandHistory::Kind::Display &&
+        history.last().hidden && history.last().origin=="System" &&
+        history.last().command=="autodisplay on" && history.last().outcome=="ok";
+    check((history.size()==1 || setup) && history.first().command==cubePath &&
+          history.first().outcome=="ok" && history.first().origin=="Try the cube (startup prompt)",
+          "the startup load goes through History once");
     check(!panel->isVisible() && shell.viewport->parentWidget()==shell.viewportCentre && shell.viewport->isValid(),
           "loaded Evolve shows the original viewport and hides the panel");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';

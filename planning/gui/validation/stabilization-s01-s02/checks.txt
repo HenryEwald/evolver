@@ -1,0 +1,36 @@
+2026-12-15 main 75933a6e with pre-existing local workflow and History edits.
+Release build-h1, Qt 6.8.3 MinGW-w64 13.1.0. PowerShell 5.1 at repo root.
+cmake --build build-h1 --target evolver-gui evolver-gui-unit evolver-mcp --parallel 6
+SHA256 prefixes GUI 90734D25DA996E, MCP 5C2FCB2CF1FD26, bin engine 2ED5C5BBC3FDB2.
+No shared bin replacement. No production C++, engine or protocol change.
+
+FIX-104. In-session tools/regression/check.ps1 -Build build-h1 -Routes agent-drive,automation,agent-attach,agent -Retry 0
+8666abbc1dbf430ba95c80a69320ba8f incomplete. Get-FileDigest not found in observer.
+Capture the digest script block before creating the closure. New in-session state
+fixture PASS. Previous six integration scenarios and 22 unit probes PASS.
+regressions-fixtures and route-inventory-fixtures PASS with separate fresh Work paths.
+63956257231b426d95b143e33e5a6a46 before new GUI checks, PASS 27/41/73/54 by route.
+
+S01. c3464bdc already enforces exact arguments, consumes once and checks normal
+attached changes before execution. ChatPanel renders the arguments. D-258, D-226.
+Changed verify sources invalidated -Baseline as expected. Fresh runs, no retries.
+96924ff337034f6daff498eabd4c140b agent-drive 30/30, automation 47/53.
+Six new action assertions assumed advanced tools were exposed by attachment.
+ToolRegistry::find filters disabled sets before authorization. Check explicit
+Unknown tool and unchanged History at Explain and Ask. Exercise enabled action
+with ConsentGate and a counting Workspace in mcpActions, not a live attachment.
+567f20d011054d39aa7c234813d3a3f1 same four-route command PASS
+agent-drive 30/30 automation 49/49 agent-attach 73/73 agent 62/62.
+Partial Run plus count refused, exact go 10 once, replay refused. Console plan
+survives solve question and dispatches print 40 once. Design Undo count checked.
+Focused evolver-gui-unit.exe suites PASS consentGate 35, mcpInteraction 21,
+mcpDrift 895, chatQueue 55, assistTools 36, mcpActions 568.
+Final unit SHA256 prefix 779E367029C58C after explicit empty binding initializer.
+
+S02. D-265, c3464bdc. tools/regression/check.ps1 -Build build-h1 -Issue FIX-032 -Retry 0
+133a3783ede14bf1a850dc069e424cf9 PASS checkpoints 153/153 session 91/91 worker-crash 7/7.
+External sentinel with matching hash survives rotation and deletion attempt.
+Reload, recovered model and replacement engine autosave below old revision after edit.
+Crash selects own checkpoint over newer peer. Legacy record cannot suggest peer.
+Plain CLI checkpoint energy 4.9046537626620381 within existing 1e-12 relative check.
+Raw runs under build-regression/<id>. No full matrix or release certification.

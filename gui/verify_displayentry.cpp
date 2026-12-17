@@ -2,6 +2,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "verifyhistory.h"
 #include <QCryptographicHash>
 #include <QDir>
 #include <QDockWidget>
@@ -109,10 +110,12 @@ int verifyDisplayEntry(Shell &shell,Engine &active,const QString &executable,con
             {"display.show_expr","edges","0"},
             {"display.show_default","edges",""},
             {"display.show_expr_default","facets",""}}) {
+        const int start=shell.historyRecords.size();
         const auto command=formRun(entry[0],entry[1],entry[2]);
         check(settle(active) && typed(second,command),command+": form and typed command complete");
         equalSnapshot(command);
-        check(!shell.historyRecords.isEmpty() && shell.historyRecords.last().command==command,
+        const auto rows=Verify::commandsSince(shell.historyRecords,start);
+        check(rows.size()==1 && rows.first().command==command && rows.first().outcome=="ok",
               command+": History records exact dispatched text");
         const QString report="{ foreach facet ff where ff.show do printf \"FACET %d\\n\",ff.id; "
             "foreach edge ee where ee.show do printf \"EDGE %d\\n\",ee.id; }";

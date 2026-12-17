@@ -1,0 +1,49 @@
+Development workflow and regression wrapper, 2026-12-15
+
+HEAD 75933a6e plus existing local History work and workflow changes.
+Existing build-h1 GUI F6911817B6581298CE18AAD494EC457DEEF3AC4CFFA8015652806767170CE3F2
+bin engine 2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA
+No application source edits or executable deployment by this session.
+Windows PowerShell 5.1, normal off-desktop windows, parallel 4, retry 0.
+Raw output under build-regression/<id>. Development checks only.
+
+tools/regression/tests.ps1
+22 checks passed, including multiset comparison, missing evidence, selection
+and conservative fallback. Unknown path warning intentional.
+tools/regression/integration-tests.ps1
+Stand-in routes exercise incomplete, identical failure, flaky, resume,
+tampered output, settings mismatch. Fixture expected failures are isolated.
+planning/gui/validation/tests/{regressions,route-inventory}-fixtures.ps1
+Both RESULT PASS with separate unique Work paths.
+Route inventory 181 declared, 176 matrix, 2 aliases, 1 child, 2 harnesses.
+
+Benchmark during development, single pair including PowerShell startup.
+Original runner -Routes startup-failure,state,shell    8.80s wall
+check.ps1 -Profile Smoke                              10.63s wall
+Both 63/63. The wrapper adds checks and journaling. No speedup claimed
+for identical selections. Auto selected six routes in this mixed tree
+(5d68a9952d2d4780894868e0a5a93856) 378/378 in 32s runner time.
+
+tools/regression/check.ps1 -Profile Integration -Build build-h1
+bed1c91d5b264563bc2a57bfd635cd82, 223s, exit 1, 1209/1216.
+PASS workflow 79, session 91, files 116, checkpoints 153, ide-session 67,
+model-history 77, settings 173, agent-drive 27, fluid-core 102,
+startup-failure 1, state 37, shell 25.
+FAIL evolution 92/97 FIX-099, optimize off/1, ribiere off, outcome and Stop.
+FAIL selection 89/90 FIX-003, rebuilt field text, caret, focus and no send.
+FAIL display 80/81 FIX-103, exact graphics command after edge toggles.
+No CLI, graphics or numerical claim beyond the assertions these routes ran.
+
+-Routes selection,evolution,display -Baseline bed1c91d5b264563bc2a57bfd635cd82
+4dd3811daa81408ebfb4d43167a157ea, 22s, exit 1. All three KNOWN-FAILURE.
+Same seven failed assertions. No retries or expectation changes.
+This comparison concerns one executable, not cause or introduction date.
+These historical run IDs predate final fingerprint normalization.
+
+Final wrapper, same binaries, run 27fc6de9b3c947c984cbf128262549ce
+-Routes model-history,evolve-history,session,checkpoints,state,startup-failure,selection,display,evolution
+6 PASS, 3 FAIL in 41s. Identical failures. Use this local ID for those nine
+routes on matching inputs only. No automatic promotion.
+-Routes evolution,display,selection -Baseline 27fc6de9b3c947c984cbf128262549ce
+226a21b6ed124e7bbba4b41b5e1c9b65 in 22s, 3 KNOWN-FAILURE, exit 1.
+Static checks passed with 103 ledger entries. No full matrix or release checks.

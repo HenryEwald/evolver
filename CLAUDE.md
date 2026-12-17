@@ -14,6 +14,11 @@ registers the local development build. GUI attachment requires enabled Automatio
 preferences and user consent; the engine remains the numerical authority.
 Record broken tools, controls and features in `planning/gui/fix-ledger.md` (or with `issue_record`); read its open entries first.
 
+For implementation and defect investigations follow [the shared workflow](planning/development/WORKFLOW.md).
+On Windows run `tools/development/session-start.ps1`, preview GUI coverage with
+`tools/regression/check.ps1 -Plan` and use `tools/development/session-close.ps1`
+for the handoff. Keep the existing domain-specific verification gates.
+
 ## Builds must land in `bin/`
 
 Every build you run (GUI `evolver-gui.exe`, `evolver-gui-unit.exe`, engine `evolver-engine.exe`, CLI `evolver.exe`) must also be copied into the repo-root `bin/` folder before you report done, so the user can always test the newest build there. Copy only the changed executables; `bin/` already holds the matching Qt and MinGW runtime DLLs and plugin folders. Verify each copy with `cmp`. Rebuild and recopy after any later source change. Say in the final report which `bin/` files were updated. If a build fails or is skipped, say so; never leave a stale exe in `bin/` unmentioned.

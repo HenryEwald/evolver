@@ -1,5 +1,6 @@
 #include "verify_workspacecommon.h"
 #include "shell.h"
+#include "modelhistory.h"
 #include "ribbon.h"
 #include "engine.h"
 #include "viewport.h"
@@ -85,9 +86,18 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         return predicate();
     };
     auto settle = [&](Engine &e, int limit = 30000) {
-        const bool ready = wait([&] { return e.ready && !e.busy() && e.inputContext().isEmpty(); }, limit);
-        QTest::qWait(150);
-        return ready && e.ready && !e.busy();
+        // A ready notification may schedule a private History save. Require
+        // a quiet interval before sampling the revision or the solve result.
+        QElapsedTimer quiet;
+        return wait([&] {
+            if (!e.ready || e.busy() || !e.inputContext().isEmpty() ||
+                (&e == &engine && shell.modelHistory && shell.modelHistory->settling())) {
+                quiet.invalidate();
+                return false;
+            }
+            if (!quiet.isValid()) quiet.start();
+            return quiet.elapsed() >= 150;
+        }, limit);
     };
     auto number = [](QJsonValue v) { return v.isString() ? v.toString().toDouble() : v.toDouble(NAN); };
     auto compare = [&](double a, double b, double tolerance, const QString &text) {
@@ -117,6 +127,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     initial.study.iterations = 50;
     shell.applyDesignEdit(initial, "Sketch route fixture");
     shell.designUndo.clear();
+    const auto historyStart = shell.historyRecords.size();
     const auto generation = engine.stateGeneration;
     const auto revision = engine.stateRevision;
     const auto originalCamera = engine.stateValues["view_matrix"];
@@ -477,7 +488,9 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         auto open = search ? search->findChild<QPushButton *>("actionSearchOpen") : nullptr;
         check(search && filter && results && open, "production action search opens for alternate constraint execution");
         if (search && filter && results && open) {
+            const auto beforeSearch = shell.historyRecords.size();
             QTest::keyClicks(filter, "Sketch perpendicular");
+            check(shell.historyRecords.size() == beforeSearch, "typing a search dispatches no engine settings");
             digits += int(QString("Sketch perpendicular").size());
             check(results->count() == 1 && results->currentItem()->data(Qt::UserRole).toString() == "design.sketch_constraint_perpendicular", "action search selects registered perpendicular");
             QTest::mouseClick(search->windowHandle(), Qt::LeftButton, Qt::NoModifier, open->mapTo(search, open->rect().center()));
@@ -556,6 +569,8 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         key(Qt::Key_Escape);
         budget("rejected dimension completion", 16, 0, 27, 213);
         if (qEnvironmentVariableIsSet("EVOLVER_SKETCH_USABILITY_CHILD")) {
+            for (const auto &row : shell.historyRecords)
+                log << row.request << ' ' << row.origin << ' ' << row.command << '\n';
             log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
             return passed ? 0 : 1;
         }
@@ -774,6 +789,13 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     check(listed && shell.design.feature(referencedId), "Browser retains broken profile feature");
     shell.designUndo.undo();
     check(shell.design.sketches.first().entities.size() == 4, "Undo restores referenced rectangle");
+    log << "runtime generation " << generation << " -> " << engine.stateGeneration
+        << " revision " << revision << " -> " << engine.stateRevision
+        << " same view " << (engine.stateValues["view_matrix"] == originalCamera) << '\n';
+    for (auto i = historyStart; i < shell.historyRecords.size(); ++i) {
+        const auto &row = shell.historyRecords.at(i);
+        log << row.request << ' ' << row.origin << ' ' << row.command << ' ' << row.outcome << '\n';
+    }
     check(engine.stateGeneration == generation && engine.stateRevision == revision && engine.stateValues["view_matrix"] == originalCamera, "sketch editing and local camera leave runtime unchanged");
     budget("delete referenced geometry", 4, 0, 1);
 

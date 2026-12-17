@@ -3774,7 +3774,7 @@ void more_other_stuff(
          int nn;
          ++stacktop;
          for ( nn = 0 ; nn < pp  ; nn++ ) 
-               ((char **)stacktop)[nn] = warning_messages;
+               ((char **)stacktop)[nn] = warning_messages ? warning_messages : "";
        }
        break;
 
@@ -4464,15 +4464,16 @@ void more_other_stuff(
        { struct global *g = globals(node->op1.name_id);
          char *s,**ss;
 
-         s = *(char**)(stacktop--);         
+         s = *(char**)(stacktop--);
+         ss = (g->flags & GLOB_LOCALVAR) ? (char**)(localstack+g->value.offset)
+                                         : &(g->value.string);
+         /* Self-assignment must not invalidate the source by reallocating. */
+         if ( s && s == *ss ) break;
+         if ( !s ) s = "";
          if ( g->flags & GLOB_LOCALVAR )
-         { ss = (char**)(localstack+g->value.offset); 
-           *ss = temp_realloc(*ss,(s?strlen(s):0)+1);
-         }
-         else 
-         { ss = &(g->value.string);
-           *ss = kb_realloc(*ss,(s?strlen(s):0)+1);
-         }
+           *ss = temp_realloc(*ss,strlen(s)+1);
+         else
+           *ss = kb_realloc(*ss,strlen(s)+1);
          strcpy(*ss,s);
          g->flags |= STRINGVAL;
          if ( node->left && (node[node->left].flags & DEALLOCATE_POINTER) )
@@ -4482,6 +4483,8 @@ void more_other_stuff(
     case SET_PERM_SGLOBAL_NODE:
        { struct global *g = perm_globals(node->op1.name_id);
          char *s;
+         if ( g->value.string && g->value.string == *(char**)stacktop )
+         { --stacktop; break; }
          if ( g->value.string && !(g->flags & INTERNAL_NAME) ) 
              free(g->value.string);
          s = *(char**)(stacktop--);

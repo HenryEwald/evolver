@@ -123,9 +123,29 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
     auto historyCount = [&] {
         return shell.historyList ? shell.historyList->count() : 0;
     };
+    // D-269 keeps hidden state dumps for audit. Bind each visible receipt to
+    // its own record, even when the dump completes during settle().
+    auto shownSince = [&](int start) {
+        QList<QListWidgetItem *> rows;
+        for (int i = start; i < historyCount(); ++i) {
+            auto *item = shell.historyList->item(i);
+            if (!item->isHidden()) rows.append(item);
+        }
+        return rows;
+    };
     auto lastHistory = [&] {
-        return shell.historyList && shell.historyList->count()
-             ? shell.historyList->item(shell.historyList->count() - 1)->text() : QString();
+        const auto rows = shownSince(0);
+        return rows.isEmpty() ? QString() : rows.last()->text();
+    };
+    auto succeeded = [&](int start, const QString &command) {
+        const auto rows = shownSince(start);
+        if (rows.size() != 1) return false;
+        const auto item = rows.first();
+        bool valid = false;
+        const int id = item->data(Shell::historyRecordRole).toInt(&valid);
+        const auto record = shell.historyRecords.value(id);
+        return valid && record.command == command && record.outcome == "ok" &&
+               item->data(Qt::UserRole).toString() == command && item->text().contains("Succeeded");
     };
     // Every setting the engine publishes, so a whole block can be compared
     // before and after an operation that must not move one.
@@ -205,12 +225,14 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         check(solver().value("conjugate_gradient").toBool() &&
               box("solverConjGradBox") && box("solverConjGradBox")->isChecked(),
               "a typed toggle is reconciled into the panel's check box");
-        check(historyCount() == before + 1,
+        check(succeeded(before, "conj_grad on"),
               "reconciling the box sent no command of its own");
+        const int toggleBack = historyCount();
         type("conj_grad off");
         check(ready(), "the typed toggle back completes");
         settle();
-        check(box("solverConjGradBox") && !box("solverConjGradBox")->isChecked(),
+        check(succeeded(toggleBack, "conj_grad off") &&
+              box("solverConjGradBox") && !box("solverConjGradBox")->isChecked(),
               "and the box follows the engine back off");
     }
 
@@ -232,38 +254,44 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
     {
         const auto before = solver();
         field("solverLimitField")->setText("0.35");
+        const int limit = historyCount();
         button("solverLimitApply")->click();
         check(ready(), "the scale-bound control completes at a boundary");
         settle();
-        check(lastHistory().contains("scale_limit := 0.35"),
+        check(succeeded(limit, "scale_limit := 0.35") && lastHistory().contains("scale_limit := 0.35"),
               "History records the exact command the control sent: " + lastHistory());
         check(solverText("scale_limit").toDouble() == 0.35,
               "the engine published the new bound");
         check(solverText("scale_mode") == before.value("scale_mode").toString(),
               "and setting the bound did not change the scale mode");
+        const int fix = historyCount();
         button("solverFixScale")->click();
         check(ready(), "Fix the scale completes");
         settle();
-        check(lastHistory().contains("optimize off"), "it sent `optimize off`");
+        check(succeeded(fix, "optimize off") && lastHistory().contains("optimize off"), "it sent `optimize off`");
         check(solverText("scale_mode") == "fixed", "the engine reports a fixed scale");
         check(solverText("scale_limit").toDouble() == 0.35,
               "fixing the scale did not move the bound");
         field("solverOptimizeField")->setText("1");
+        const int optimize = historyCount();
         button("solverOptimizeApply")->click();
         check(ready(), "Optimize with bound completes");
         settle();
-        check(lastHistory().contains("optimize 1"), "it sent `optimize 1`");
+        check(succeeded(optimize, "optimize 1") && lastHistory().contains("optimize 1"), "it sent `optimize 1`");
         check(solverText("scale_mode") == "optimizing" &&
               solverText("scale_limit") == "1",
               "the scale is optimizing again, with the bound it was given");
+        const int ribiere = historyCount();
         box("solverRibiereBox")->click();
         check(ready(), "the Polak-Ribiere box completes");
         settle();
-        check(lastHistory().contains("ribiere off") &&
+        check(succeeded(ribiere, "ribiere off") && lastHistory().contains("ribiere off") &&
               solver().value("ribiere").toBool() == false,
               "clicking the box sent `ribiere off` and the engine agrees");
+        const int restore = historyCount();
         box("solverRibiereBox")->click();
-        check(ready() && wait([&] { return solver().value("ribiere").toBool(); }),
+        check(ready() && wait([&] { return solver().value("ribiere").toBool(); }) &&
+              succeeded(restore, "ribiere on"),
               "and clicking it back sent `ribiere on`");
         settle();
         check(solverText("scale_mode") == "optimizing" &&
@@ -372,11 +400,12 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
               preview.contains("abs(gui_converge_previous - total_energy) > 1e-8") &&
               preview.contains("breakflag == 0"),
               "the preview is the interpreter's own DO ... WHILE test, shown before it is sent");
+        const int run = historyCount();
         button("solverConvergeRun")->click();
         check(ready(), "the convergence run completes on its own");
         settle();
         check(lastHistory().contains("gui_converge_steps < 200") &&
-              lastHistory().contains("Succeeded") && shell.historyRecords.last().outcome=="ok",
+              succeeded(run, preview),
               "History records the exact command and the engine's own outcome");
         convergedEnergy = value("total_energy");
         log << "converged energy: " << convergedEnergy << '\n';
@@ -412,6 +441,8 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
         // run, and the limit is set far beyond what it could reach.
         field("solverConvergeTolerance")->setText("-1");
         shell.findChild<QSpinBox *>("solverConvergeLimit")->setValue(100000000);
+        const auto preview = label("solverConvergePreview");
+        const int run = historyCount();
         button("solverConvergeRun")->click();
         check(wait([&] { return engine.busy(); }), "the convergence run started");
         QTest::qWait(700);
@@ -422,18 +453,19 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
               "the Stop request reached the engine");
         check(ready(), "the run ended at a safe point");
         settle();
-        // The Stop request itself is the last History row; the outcome belongs
-        // to the convergence command's own row.
-        QString convergeRow;
-        for (int i = 0; shell.historyList && i < shell.historyList->count(); ++i) {
-            const auto text = shell.historyList->item(i)->text();
-            if (text.contains("gui_converge_steps < 100000000")) convergeRow = text;
-        }
+        const auto rows = shownSince(run);
+        const auto item = rows.value(0);
+        const auto convergeRow = item ? item->text() : QString();
+        bool valid = false;
+        const int id = item ? item->data(Shell::historyRecordRole).toInt(&valid) : -1;
+        const auto cancelled = shell.historyRecords.value(id);
         log << "convergence row after Stop: " << convergeRow << '\n';
         log << "Stop row: " << lastHistory() << '\n';
-        check(convergeRow.contains("Cancelled"),
+        check(valid && cancelled.command == preview && cancelled.stopRequested &&
+              cancelled.outcome == "cancelled" && convergeRow.contains("gui_converge_steps < 100000000") &&
+              convergeRow.contains("Cancelled"),
               "the convergence run is recorded as cancelled, not as an ordinary finish");
-        check(lastHistory().contains("[Stop]") && lastHistory().contains("cancel request"),
+        check(rows.size() == 2 && lastHistory().contains("[Stop]") && lastHistory().contains("cancel request"),
               "and the Stop request itself is recorded");
         check(settingsOf(solver()) == before,
               "Stop moved no solver setting: " + settingsOf(solver()));
@@ -444,11 +476,12 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
               "the stopped surface has a finite positive energy: " + value("total_energy"));
         // The session is usable afterwards, and ordinary iteration still runs.
         const auto revisionAfterStop = engine.stateRevision;
+        const int followup = historyCount();
         type("go 1");
         check(ready(), "an ordinary iteration is accepted after the stop");
         settle();
         check(lastHistory().contains("go 1") &&
-              lastHistory().contains("Succeeded") && shell.historyRecords.last().outcome=="ok" &&
+              succeeded(followup, "go 1") &&
               engine.stateRevision > revisionAfterStop,
               "and it completes normally at a boundary: " + lastHistory());
     }

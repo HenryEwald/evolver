@@ -1419,7 +1419,7 @@ void registerAnalysis(QList<ActionSpec> &list)
             "simplex model the IDs are the facet's vertices.",
             {"typed IDs","3 captured edges","4 captured edges","5 captured edges","6 captured edges"});
         ParamSpec ids; ids.kind=ParamSpec::Text; ids.id="ids"; ids.label="Oriented IDs";
-        ids.defaultValue="1 2 3"; ids.dependsOn="loop"; ids.dependsValue="typed IDs";
+        ids.dependsOn="loop"; ids.dependsValue="typed IDs";
         ids.help="Edge IDs around the facet, head to tail, a minus sign reversing "
             "an edge, separated by spaces or commas. Simplex model: the vertex IDs.";
         facet << ids;
@@ -3453,6 +3453,8 @@ static QString creationPreview(const ActionSpec &action,const QMap<QString,QStri
                                QString *error)
 {
     auto fail=[&](const QString &why) { if(error) *error=why; return QString(); };
+    if(action.id=="model.new_facet" && values.value("loop")=="typed IDs" && values.value("ids").trimmed().isEmpty())
+        return fail("Enter edge IDs in a closed loop (minus reverses an edge), or vertex IDs for a simplex facet.");
     for(const auto &parameter : action.parameters) {
         if(!applies(parameter,values)) continue;
         const auto problem=validate(parameter,values.value(parameter.id),values);

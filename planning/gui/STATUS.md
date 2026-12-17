@@ -3,6 +3,28 @@
 Implementation handoff from 2026-12-12. Architecture review added 2026-12-13.
 Settings overhaul merged 2026-12-14.
 
+Independent stabilization on 2026-12-15 verified S01 consent and S02 checkpoint
+ownership on main. S03 through S05 verified MCP capture and restart messaging,
+thin fillet recognition and Evolution receipts. CAD viewport picking still
+fails under FIX-069 (R2). See the [campaign record](../development/STABILIZATION-STATUS.md).
+S06 corrected the Editor folding test geometry. S07 could not reproduce
+FIX-101 in [six Settings runs](validation/stabilization-s06-s07/checks.txt).
+S08 verified viewport contrast. S09 verified the History truncation boundary
+locally. The S04 dome regression is corrected. [Results and open checks](validation/stabilization-s08-s09/checks.txt)
+include FIX-105 through FIX-107. S10 verified explicit facet boundaries.
+S11 verified FIX-109 through FIX-120 locally. The isolated pair rejects text
+assigned to numeric variables with 6003 and keeps the value. [Eight routes
+passed](validation/stabilization-s11/checks.txt) with 439/439 checks.
+S11 also verified FIX-121/122/132/133 locally. The Editor flags discarded
+facet tags and invalid vertex qualifiers and retains color and opacity
+expressions. Six routes passed 192/192. FIX-123 through FIX-127 verified locally with 304/304 checks on ten routes. Variable writes, point flags and wetfoam2 now match 2.70a. FIX-128 through FIX-131 passed 185/185 checks on five routes, including 34 integrand probes and 234 method comparisons. S11 is verified locally for all 25 issues.
+
+S12 verified FIX-103 and FIX-134 through FIX-139 locally. Action search no longer sends settings while typing. Section angles follow the slider and Design faces take priority over origin guides. FIX-105 verified locally with the documented bounds-centre pivot. FIX-107 passed grouped replays with tracing but remains open after S13. R2 owns the remaining Design layout failures under FIX-140. [S12 evidence](validation/stabilization-s12/checks.txt)
+
+[S13 integrated validation](validation/stabilization-s13/checks.txt) exercised 49/49 planned routes with 47 passes. R2 retains CAD conversion (FIX-069), Design layout (FIX-140) and intermittent Apply focus (FIX-106). Keep FIX-101 and FIX-107 open. [R3 handoff and follow-up](../development/NEXT-SESSION.md).
+
+[Event traces](validation/stabilization-events/checks.txt) matched all 54 popup samples and all three History completions by request. Both issues remain open pending a traced recurrence.
+
 - **Settings overhaul (D-275)** — All 34 tasks done on branch `settings-overhaul`,
   merged into main 2026-12-14 (93d20f1e). Final validation in
   `validation/settings-final.md`: no new route failures against the

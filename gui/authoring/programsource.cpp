@@ -1571,7 +1571,7 @@ struct Parser {
 
     // 21x-targets: `owner.attribute op value`.  The owner and attribute are
     // kept as written; the validator refuses a wrong pair with the engine's
-    // error (3372, 3379, 3380).
+    // error (3372, 3379, 3384).
     Statement attributeAssign(Statement &s,ProgramStatementSyntax &syn,bool top) {
         s.kind=Statement::Kind::Assignment;
         s.callee=tok(p).text;

@@ -24,21 +24,21 @@ probe.fe: set edge nodisplay where id == 1 => ERROR 1265: No_display only applie
 probe.fe: set facet nodisplay where id == 1 => ok
 probe.fe: set body nodisplay where id == 1 => ERROR 1265: No_display only applies to facets.
 probe.fe: set facetedge nodisplay where id == 1 => ERROR 1265: No_display only applies to facets.
-probe.fe: set vertex axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set edge axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set facet axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set body axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set facetedge axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set vertex tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set edge tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set facet tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set body tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set facetedge tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set vertex triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set edge triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set facet triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set body triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
-probe.fe: set facetedge triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set vertex axial_point where id == 1 => ok
+probe.fe: set edge axial_point where id == 1 => ok
+probe.fe: set facet axial_point where id == 1 => ok
+probe.fe: set body axial_point where id == 1 => ok
+probe.fe: set facetedge axial_point where id == 1 => ok
+probe.fe: set vertex tetra_point where id == 1 => ok
+probe.fe: set edge tetra_point where id == 1 => ok
+probe.fe: set facet tetra_point where id == 1 => ok
+probe.fe: set body tetra_point where id == 1 => ok
+probe.fe: set facetedge tetra_point where id == 1 => ok
+probe.fe: set vertex triple_point where id == 1 => ok
+probe.fe: set edge triple_point where id == 1 => ok
+probe.fe: set facet triple_point where id == 1 => ok
+probe.fe: set body triple_point where id == 1 => ok
+probe.fe: set facetedge triple_point where id == 1 => ok
 probe.fe: set vertex hit_partner where id == 1 => ok
 probe.fe: set edge hit_partner where id == 1 => ERROR 3001: Hit_partner only applies to vertices.
 probe.fe: set facet hit_partner where id == 1 => ERROR 3001: Hit_partner only applies to vertices.

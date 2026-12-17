@@ -950,7 +950,7 @@ QStringList EditorDocument::elementValueKeywords(const QString &kind)
 {
     if(kind=="vertex") return {"original"};
     if(kind=="edge") return {"color","density","original"};
-    if(kind=="facet") return {"color","frontcolor","backcolor","density","tag","original"};
+    if(kind=="facet") return {"color","frontcolor","backcolor","density","opacity","original"};
     if(kind=="body") return {"pressure","volconst","density","original"};
     return {};
 }
@@ -965,10 +965,10 @@ bool EditorDocument::setElementValue(const QString &keyword,const QString &value
     int changed=0;
     auto slot=[&](ElementProperties &p) -> QString * {
         return key=="color"?&p.color:key=="frontcolor"?&p.frontColor:key=="backcolor"?&p.backColor:
-               key=="density"?&p.density:key=="tag"?&p.tag:key=="original"?&p.original:nullptr;
+               key=="density"?&p.density:key=="opacity"?&p.opacity:key=="original"?&p.original:nullptr;
     };
     auto apply=[&](ElementProperties &p,const QString &kind,const QString &label,const AuthorId &id) {
-        if(!elementValueKeywords(kind).contains(key)) { refused<<kind+" "+label; return; }
+        if(!elementValueKeywords(kind).contains(key)) { refused<<kind+" "+label+(kind=="vertex"?" (datafile error 2105 followed by 1325)":""); return; }
         auto *target=slot(p);
         if(!target || *target==text) return;
         *target=text; ++changed; owners<<id;
@@ -994,7 +994,7 @@ bool EditorDocument::setElementValue(const QString &keyword,const QString &value
     }
     if(!refused.isEmpty()) {
         if(why) *why="The datafile reader does not take "+key+" on "+refused.join(", ")+
-                     " (it ignores it with a warning); select elements that take it";
+                     "; select elements that take it";
         return false;
     }
     if(!changed) { if(why) *why="Nothing selected has a different "+key; return false; }
@@ -1005,7 +1005,7 @@ bool EditorDocument::setElementValue(const QString &keyword,const QString &value
 QStringList EditorDocument::elementFlagKeywords(const QString &kind)
 {
     // Measured on the CLI: the vertex, edge and facet readers of
-    // src/lexinit.c; anything else draws warning 2105, 2110 or 2115, and a
+    // src/lexinit.c; unsupported flags cause vertex error 2105 or warnings 2110/2115, and a
     // body line takes no flag (2119).
     if(kind=="vertex") return {"fixed","bare","hit_partner","axial_point"};
     if(kind=="edge") return {"fixed","efixed","no_refine","bare","noncontent"};
@@ -1022,7 +1022,9 @@ bool EditorDocument::setElementFlag(const QString &flag,bool on,QString *why)
     int changed=0;
     auto apply=[&](ElementProperties &p,const QString &kind,const QString &label,const AuthorId &id) {
         if(!elementFlagKeywords(kind).contains(key)) {
-            refused<<kind+" "+label+" (warning "+(kind=="vertex"?"2105":kind=="edge"?"2110":"2115")+")"; return;
+            refused<<kind+" "+label+(kind=="vertex"?" (datafile error 2105 followed by 1325)":
+                                     kind=="edge"?" (warning 2110)":" (warning 2115)");
+            return;
         }
         const auto before=p;
         if(key=="fixed" || key=="efixed") {
@@ -1046,7 +1048,7 @@ bool EditorDocument::setElementFlag(const QString &flag,bool on,QString *why)
     if(!refused.isEmpty()) {
         if(why) *why=key=="double_axial_point"?doubleAxialGuidance():
             "The datafile reader does not take "+key+" on "+refused.join(", ")+
-            "; it ignores it with that warning. Select elements that take it";
+            ". Select elements that take it";
         return false;
     }
     if(!changed) { if(why) *why=on?"Nothing selected lacks "+key:"Nothing selected has "+key; return false; }

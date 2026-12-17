@@ -1034,7 +1034,7 @@ permidentassign : PERM_IDENT_TOK PERM_ASSIGN_TOK  { $$.i = $1.i; /* qalp */ }
 command : STRINGGLOBAL_TOK ASSIGN_TOK stringexpr {                  /* qalq */ 
          $$.i = makenode(SET_SGLOBAL_NODE,$1.i,$3.i); }
 command : identassign stringexpr {                             /* qalr */
-         if ( globals($1.i)->flags & STRINGVAL )
+         if ( globals($1.i)->flags & (ORDINARY_PARAM|STRINGVAL|ANY_TYPE) )
          { kb_error(6003,"Cannot assign a string to a non-string variable.\n", 
            Q_ERROR);
          }
