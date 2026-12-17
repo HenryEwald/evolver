@@ -1771,3 +1771,27 @@ copied here.
 - Session: architecture review relay session 40, R3 Python MCP conformance
 - Triage: the conformance test now sends a separate `v` before each `moments_get` (11/11). The test previously read the pre-move values. Product gap left open: add a warning (or a refresh option) to `moments_get` and `results_get` moments, and say it in the fluid-statics guide.
 - Status: open
+
+### FIX-134: History anchor dumps enter the output and History counts that second-order, memory-diagnostics, optional-builds and evolve-start compare
+
+- Date: 2026-12-17
+- Build: build-r3 at f60a497b (R3 candidate)
+- Kind: wrong (route comparison) / visible text
+- Tried: full R3 matrix, `-Retry 0 -Parallel 2`.
+- Observed: second-order 318/344, memory-diagnostics 90/109 and optional-builds 53/58. Every failed check compares the GUI control's printed lines with the typed command or a fresh CLI ("identical printed output", "every printed line also printed by fresh CLI"). The GUI side carries one extra line, `Dumping to .../app-data/history/<session>/state-1-1.dmp.`, written by the private History anchor dump (`ModelHistory::startDump`, D-269) inside the captured window. Energies, coordinates and settings match. evolve-start 12/13 fails "the startup load goes through History once" the same way: it counts the hidden SavedState row of the anchor dump.
+- Expected: the private anchor dump does not appear in the user's printed output, or the routes wait for the anchor before capturing.
+- Session: architecture review relay session 41, R3 matrix
+- Triage: `startDump` is unchanged from the branch base `75933a6e`; no earlier result records these three routes in the architecture review, so this is pre-existing, not a regression of the candidate. Main (not merged here) records the same History saved-state line as stabilization S11 and scopes route output checks to new rows with `verify_historyoutput.h` (`../evolver/planning/gui/validation/stabilization-s10-s11/checks.txt`). The same line appears in ui-sweep's failure transcript.
+- Status: open
+
+### FIX-135: ui-sweep `delete edges` on the fluid model ends in engine internal error 2480
+
+- Date: 2026-12-17
+- Build: build-r3 at f60a497b with build-native engine (src unchanged since 75933a6e)
+- Kind: crash-like engine error (recoverable)
+- Tried: full R3 matrix, ui-sweep route, action `mesh.delete_where` on the fluid sample after the sweep's earlier actions.
+- Observed: `delete edges` prints WARNING 1919 "Really strange configuration around deleted edge 61", then ERROR 2480 "Internal error: edge_valence() in infinite loop on edge 61"; the engine recovers at READY_MAIN and a later run reports "Edges deleted: 26". ui-sweep 2269/2272; the other two failures are `model.new_facet` ERROR 2013, fixed on main by stabilization S10 (`src/evalmore.c`).
+- Expected: deleting edges either succeeds or refuses with a user-level error; no internal error.
+- Session: architecture review relay session 41, R3 matrix
+- Triage: not reproduced alone; engine source is the base's, so pre-existing. Depends on the mesh state the sweep leaves; reproduce with the sweep's fluid prefix before changing `src/`.
+- Status: open

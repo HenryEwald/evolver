@@ -51,3 +51,19 @@ Full matrix: started 2026-12-17 ~00:00 detached (build-r3/run-matrix.ps1):
   -Build build-r3 -Engine build-native/bin/evolver-engine.exe -Retry 0
   -Parallel 2 -TimeoutMinutes 360 -Out build-r3/matrix
   -Summary build-r3/matrix-summary.txt. Result pending.
+
+Full matrix result (session 41, 2026-12-17 00:08-03:02)
+TOTAL 176 routes, 143 PASS, 33 FAIL, 0 FLAKY, retry 0, 10389 s, parallel 2
+(build-r3/matrix-summary.txt, untracked). session and startup PASS.
+Classification of each FAIL: planning/gui/release-index.md, Exceptions.
+New ledger entries: FIX-134 (History anchor dump in route output and
+History counts; second-order 318/344, memory-diagnostics 90/109,
+optional-builds 53/58, evolve-start 12/13), FIX-135 (ui-sweep delete
+edges ERROR 2480). fluid-vanes 244/266 unexplained: diagnostic GUI built
+in build-arch (temporary R3DIAG logging, reverted in source, patch in the
+session scratchpad) running fluid-vanes alone into build-arch/r3-vanes-diag.
+Staged evolver-cli.cmd from a foreign directory, Windows-only PATH, no
+EVOLVERPATH: cube.fe by name, g 10, r, g 10, exit 0, energy 4.90465376266204.
+Receipt: release-receipt.ps1 fails in untracked-file hashing on the
+U+03BB evidence path (architecture-b1/pilot/files/files work/save-λ.evw);
+no receipt written.
