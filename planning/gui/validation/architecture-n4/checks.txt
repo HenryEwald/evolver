@@ -37,3 +37,17 @@ Results
 Residual
 - Probe 3 itself (template 13, Apply, full results_get without Solve) not rerun through the
   desktop or MCP in this session; agent-attach and mcpStudyTools exit checks pending.
+
+Probe 3 rerun / 2026-12-16 / session 38 / HEAD 88082365 (bin/ executables match build-arch)
+- MCP headless (bin/evolver-mcp.exe --mode headless, fresh empty project, toolsets
+  core,design,advanced,jobs, --engines 2): session_open, design_new 13-spline-tank,
+  design_apply, results_get precision full, before Solve. Accepted. Spline wall / Fill:
+  contact_length 0.0077848224698443842 m, angle_mean 82.030389605678678, angle_min =
+  angle_max 82.030389605678636 (raw decimals kept). Floor / Fill wetted 3.14159265e-06 m^2.
+  Design sha 79cd1668..., datafile sha d3c7cfe4..., engine build 2ed5c5bb.
+- design_solve returns a running job; an immediate results_get repeats the pre-Solve report
+  (the job had not finished). Not waited on; after-Solve agreement rests on fluid-templates
+  332/332 at N4, which drives the desktop through the same parseReport.
+- Units at HEAD: mcpStudyTools 55/55, fluidReport 46/46, reportresults 11/11.
+- build-arch/n4-probe3-0b2a6cdb: agent-attach PASS 81/81 (-Retry 0, PARTIAL).
+- FIX-088 marked fixed. FIX-048 stays separate.

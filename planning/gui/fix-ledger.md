@@ -1199,8 +1199,8 @@ copied here.
 - Session: [Desktop architecture review](2026-12-13-architecture-review.md)
 - Card: N4
 - Triage: reproduced
-- Progress: N4 2026-12-15: the mean may leave [min, max] only by the derived binary64 bound gamma(12V+2)*max (V contact vertices); conflicting duplicate quantity and guard lines refused; report body IDs checked as a set in Desktop and MCP. Open: rerun probe 3 (template 13, Apply, results_get) in the desktop and agent-attach. Evidence: [N4 checks](validation/architecture-n4/checks.txt)
-- Status: open
+- Progress: N4 2026-12-15: the mean may leave [min, max] only by the derived binary64 bound gamma(12V+2)*max (V contact vertices); conflicting duplicate quantity and guard lines refused; report body IDs checked as a set in Desktop and MCP. Probe 3 rerun 2026-12-16 at 88082365 (MCP headless, template 13, Apply, results_get full before Solve): accepted, Spline wall mean 82.030389605678678, min = max 82.030389605678636 kept raw; agent-attach 81/81, mcpStudyTools 55/55, fluidReport 46/46, reportresults 11/11. Desktop path shares parseReport and fluid-templates 332/332 already passed at N4. Evidence: [N4 checks](validation/architecture-n4/checks.txt)
+- Status: fixed
 
 ### FIX-089: Generate and Results use the same Bond key for different quantities
 
