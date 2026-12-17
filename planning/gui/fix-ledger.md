@@ -374,7 +374,8 @@ copied here.
 - Expected: at Ask, each change runs only as the user approved it (plan section 4.4): the step should pin target, action and value, show them on the card, and be used once
 - Workaround: none; the agent guide (doc/agent/ui-assist.md) tells agents to pass full args
 - Session: agent (D-258 Task 24)
-- Status: open
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; ConsentGate::check (gui/assist/consentgate.cpp) now matches a step only when its tool and full args equal the call (plan_id removed, prepare() normalises), checks the target binding, and consumes the step on use. Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-027: design_edit, action_run, engine_command: the Agent may level is not enforced
 
@@ -388,7 +389,8 @@ copied here.
 - Session: agent (D-258 Task 24)
 - Test-mode coverage: D-263 routes these three tools through the consent gate
   in test profiles. Normal-mode enforcement remains open.
-- Status: open
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; the attached host (gui/automation.cpp) sends every Mcp::protectedCall (effect Document, Engine or Write: design_edit, action_run, engine_command and exporting mixed tools) through ConsentGate::check at admission and again before commit, outside test profiles too. Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-028: Critical fill search: run folders land next to the design file, so `fe/` holds 103 `critical-fill-*` folders
 
@@ -463,7 +465,8 @@ copied here.
 - Expected: Delete only verified, exclusively owned checkpoint pairs. Allow explicit removal of a bad manifest without deleting unverified data.
 - Workaround: Preserve the store before cleanup.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; removePair (gui/checkpoints.cpp) deletes only after ownership() proves the pair and refuses uncertain or changed pairs; H1 (FIX-073, 5c2e40e9) extended this to rotation and foreign owners. Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-033: Autosave can stall after model replacement or engine restart
 
@@ -475,7 +478,8 @@ copied here.
 - Expected: Track the autosave mark by engine session and generation, then compare revisions within that identity.
 - Workaround: Create a manual checkpoint.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; the autosave mark records engine id, stateGeneration and stateRevision (gui/checkpoints.cpp autosave), so a replaced engine or reset generation restarts the comparison. Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-034: Recovery can offer a checkpoint from a different session
 
@@ -487,7 +491,8 @@ copied here.
 - Expected: Distinguish live, clean and interrupted owners. Offer only matching recovery candidates automatically.
 - Workaround: Inspect model and checkpoint details manually before choosing a restore.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; each window owns a locked recovery-<session>.json; scanForRecovery skips live (locked) owners and records of other formats, and nothing is restored without the user's choice. Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-035: Session evidence exhaustion interrupts the live engine
 
@@ -500,7 +505,8 @@ copied here.
 - Workaround: Checkpoint frequently.
 - Session: GUI architecture review 2026-12-11
 - Seen again: 2026-12-11, evolver-gui build-b-cards, fluid-statics MCP test loop. Template "Zero-thickness vane tank", Run generated fluid solve: the console received over 8000 lines, 2229 of them "Zero area for facet" warnings. After about 7 minutes the status read "FAILED: engine exit 62097; unfinished requests abandoned" (62097 = 0xF291, the QProcess::kill code). The CLI ran the same schedule to completion in 511 s.
-- Status: fixed (uncommitted, 2026-12-11). Engine::event keeps the newest 10000 records within 4 MiB, counts evicted records in droppedRecords and no longer calls failure. Validation: the vane-tank solve completes in the test GUI in 7.7 min. Total area 5.6139116789 and 3746 facets match the CLI. gui-unit passes.
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; Engine::event bounds retained records, counts droppedRecords and no longer calls failure. Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-036: History script includes disposable seed commands
 
@@ -512,7 +518,8 @@ copied here.
 - Expected: Keep private runs visible in the audit trail. Never execute them in applied-model replay (D-208).
 - Workaround: Inspect exported scripts before replay.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; historyscript.h excludes disposable (private engine) rows from applied replay and the exported script, keeping them in the audit entries (files.cpp owner private). Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-037: MCP command stderr disappears after raw retention fills
 
@@ -524,7 +531,8 @@ copied here.
 - Expected: Capture bounded per-command output independently with explicit truncation and attribution status.
 - Workaround: Consult the live transcript while available.
 - Session: GUI architecture review 2026-12-11
-- Status: open
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; each command keeps its own bounded stdout and stderr capture with explicit truncation (gui/mcp/workspace.h err.truncated, stderr_truncated in tools_core.cpp). Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-038: Project Go To can accept obsolete worker results
 
@@ -536,7 +544,8 @@ copied here.
 - Expected: Reject superseded project results as for revision-checked document indexing.
 - Workaround: Reopen project Go To after outstanding scans finish.
 - Session: GUI architecture review 2026-12-11
-- Status: implemented in the shared working tree, pending commit ([F checks](validation/architecture-f/checks.txt)).
+- B3 reconciliation (2026-12-16, relay session 37): committed in c3464bdc; refreshProjectIndex drops a queued project result whose scan generation is not the current one and re-reads the sources at the current root. Checked in source at 73a49ddb. [Evidence](validation/architecture-b3/checks.txt).
+- Status: fixed
 
 ### FIX-039: Routes still assume the Evolve panel rail and the Editor's own status row (stale after e3fed1b2)
 
