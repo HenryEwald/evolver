@@ -1,0 +1,53 @@
+2026-12-17   Architecture review R3   release candidate (local only)
+Source frozen at f60a497b (later commit 4ea9f097 changes only test_mcp.py,
+the ledger and coverage-operational.md; no executable source).
+
+Clean caches (configured this session)
+build-r3: Qt 6.8.3, MinGW-w64 GCC 13.1.0, Release, EVOLVER_BUILD_MCP=ON,
+  EVOLVER_WITH_OCCT=ON (OCCT 7.8.1-mingw1310). Targets evolver-gui,
+  evolver-gui-unit, evolver-mcp, evolver-cadimport. Exit 0.
+build-native: TDM-GCC 10.3, Release, EVOLVER_HEADLESS=ON, EVOLVER_BUILD_ENGINE=ON.
+build-r3-protocol: TDM-GCC 10.3, gui/protocol.
+Candidate hashes (sha256)
+evolver-gui.exe        f89a62ae78576403a546565386948cad4a1da99ee88f0ad72105301b91fa1f6a
+evolver-gui-unit.exe   b6d0b2a64cda969f3bd2d9c8af3e12c8bed1662b9480eaf35a6be384e7429108
+evolver-mcp.exe        65169a4a5ae2e1f838bca9fed536dc1b4235d5e6d0b28cf82d6684a23cb39f75
+evolver-cadimport.exe  3042253d44668030260a9c24fa05b521bf44243aeadff7ad96d57baf84bf6778
+evolver-engine.exe     d7e596741ffbf79b3d3d4fd5ab1379ad27a94f9233890ddce6a20ed044a81cf3
+evolver.exe            7c5a3cfe3b054cda631c1aaaf2904796eff943b51afdc4516cbd43b314311414
+Engine and CLI differ from the previous bin/ copies (2ed5c5bb..., f72dd92e...)
+only in 8 and 6 PE header bytes (link timestamp and checksum); src/ unchanged
+since 75933a6e. All six copied into bin/, cmp equal.
+
+Checks on these binaries
+CLI smoke (build-native evolver.exe): passed.
+gui-unit (ctest -R gui-unit): 426 suites, 14469 passed, 0 failed, 309 s.
+Protocol CTest 2/2; test_real_engine.py 58 PASS, 0 FAIL.
+24-numerical.py: 9 fixtures PASS, tolerance 0 at 17 digits.
+Python MCP conformance test_mcp.py: first attempt FAILED at step 9
+  ("Engine centroid required for centering"): after g 10 the state has
+  values_stale true (info-only moments not evaluated by g or recalc) and
+  D-278 refuses them; the test had read pre-move values. Fixed in the test
+  (separate top-level v before each moments_get), then 11/11 PASS. FIX-133
+  opened: moments_get nulls carry no reason.
+test_recover_cli.py PASS; test_replay.py PASS; test_regime_schema.py not
+  run (jsonschema not installed in the Python used).
+Route inventory: 181 declared = 176 matrix + 2 alias + 1 child + 2 harness, 0 errors.
+Coverage (V14-coverage.py): with the default V14 tally 22 FAIL (stale corpus
+  tally); with --tally planning/fluid/validation/R7-final-validation/
+  final-post63c/source-only-tally.csv PASS: authoring 77/77, operational
+  218/218 (was 212; regenerated file committed).
+Package: packaging/windows/stage.ps1 -GuiBuild build-r3 -EngineBuild
+  build-native -Out build-r3/package. 213 staged files, CAD component 28
+  files. Installer SurfaceEvolver-2.70a-win64-setup.exe 50070391 bytes,
+  sha256 4fc2b2331fa55f6dc9716ef7b283998ab1070092a4317886b2a89d80aa69b56a,
+  version 2.70a / 2.70.0.0. build.txt says "working tree modified: yes"
+  (only the three non-executable files above). Staged gui, mcp, engine, cli
+  and cadimport cmp equal to bin/.
+Not run: selftest.ps1 install/upgrade/uninstall (needs a clean account with
+  no per-user install; left for the user).
+
+Full matrix: started 2026-12-17 ~00:00 detached (build-r3/run-matrix.ps1):
+  -Build build-r3 -Engine build-native/bin/evolver-engine.exe -Retry 0
+  -Parallel 2 -TimeoutMinutes 360 -Out build-r3/matrix
+  -Summary build-r3/matrix-summary.txt. Result pending.
