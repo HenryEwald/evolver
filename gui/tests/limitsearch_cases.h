@@ -1,0 +1,267 @@
+#pragma once
+// SE-FIT 1a/1b pure checks shared by evolver-gui-unit (test_limitsearch.cpp)
+// and the Qt-free harness (portable/limitsearch_check.cpp). Fixtures T and R
+// are defined in planning/gui/SE-FIT-PLAN.md "Fixtures for the first milestone".
+#include "fluid/limitsearch.h"
+#include <cmath>
+#include <functional>
+#include <string>
+
+namespace LimitCases {
+using namespace Fluid::Limit;
+using Oracle = std::function<Side(double)>;
+
+inline Spec unitSpec()
+{
+    Spec s; s.domain = {"unit", 0, 1}; s.lo = 0; s.hi = 1; s.width = 0.001; s.specDigest = "spec-T"; return s;
+}
+inline Sample sampleFor(const Search &s, const Request &r, Side side, bool converged = true)
+{
+    Sample x; x.attemptId = r.attemptId; x.runId = "run-" + r.attemptId; x.branch = s.spec.branch; x.specDigest = s.spec.specDigest;
+    x.parameter = r.parameter; x.side = side; x.convergenceKnown = true; x.converged = converged; return x;
+}
+// Deliver each round in reverse order to exercise out-of-order completion.
+inline int drive(Search &s, const Oracle &oracle, int limit = 200)
+{
+    int requests = 0;
+    while (!s.terminal() && limit-- > 0) {
+        const auto batch = reserve(s);
+        if (batch.empty()) break;
+        requests += int(batch.size());
+        for (auto it = batch.rbegin(); it != batch.rend(); ++it) record(s, sampleFor(s, *it, oracle(it->parameter)));
+    }
+    return requests;
+}
+inline Side booleanAbove(double x, double threshold) { return x >= threshold ? Side::Above : Side::Below; }
+
+template <class Check>
+void run(Check check)
+{
+    // ---- Fixture T: Boolean oracle x >= 0.375 on [0,1], width 0.001.
+    {
+        auto s = start(unitSpec());
+        const int n = drive(s, [](double x) { return booleanAbove(x, 0.375); });
+        check(s.state == "done" && n == 12 && s.probes.size() == 12, "T: 2 endpoints plus 10 interior probes");
+        check(s.lo == 0.3740234375 && s.hi == 0.375, "T: exact bracket [0.3740234375, 0.375]");
+        check(s.hi - s.lo == 0.0009765625 && s.hi - s.lo <= s.spec.width, "T: width 0.0009765625 within target");
+        check(s.lo < 0.375 && 0.375 <= s.hi, "T: bracket contains the threshold");
+        check(!s.loRun.empty() && !s.hiRun.empty() && s.loRun != s.hiRun, "T: two distinct run IDs");
+        const Probe *low = nullptr, *high = nullptr;
+        for (const auto &p : s.probes) { if (p.parameter == s.lo) low = &p; if (p.parameter == s.hi) high = &p; }
+        check(low && high && low->sample->side == Side::Below && high->sample->side == Side::Above, "T: opposite truth values at the bounds");
+        check(s.ledger.attempts().size() == 12 && s.ledger.chargedSeconds() == 0, "T: every attempt retained");
+        bool ordered = true;
+        for (std::size_t i = 2; i < s.probes.size(); ++i) ordered = ordered && s.probes[i].round == int(i) - 1;
+        check(ordered, "T: deterministic one-midpoint schedule");
+        auto again = start(unitSpec()); drive(again, [](double x) { return booleanAbove(x, 0.375); });
+        bool same = again.probes.size() == s.probes.size();
+        for (std::size_t i = 0; same && i < s.probes.size(); ++i) same = again.probes[i].parameter == s.probes[i].parameter && again.probes[i].id == s.probes[i].id;
+        check(same, "T: probe order reproducible");
+    }
+    // ---- Signed domain across zero; the fill domain must reject it.
+    {
+        Spec spec; spec.domain = Domain::signedBond(); spec.lo = -2; spec.hi = 1; spec.width = 1e-3; spec.specDigest = "spec-neg";
+        auto s = start(spec);
+        drive(s, [](double x) { return booleanAbove(x, -0.7); });
+        check(s.state == "done" && s.lo < -0.7 && -0.7 <= s.hi && s.hi < 0 && s.width() <= 1e-3, "signed: negative threshold bracketed across zero");
+        Spec fill = spec; fill.domain = Domain::fraction();
+        auto bad = start(fill);
+        check(bad.state == "invalid_spec" && bad.reason.find("fraction") != std::string::npos && reserve(bad).empty(), "signed: fraction domain rejects negative bound before launch");
+        Spec zero = spec; zero.lo = -1; zero.hi = 1;
+        auto z = start(zero); drive(z, [](double x) { return booleanAbove(x, 0); });
+        check(z.state == "done" && z.lo < 0 && z.hi == 0, "signed: threshold exactly at zero reaches the upper probe");
+    }
+    // ---- Polarity.
+    {
+        auto spec = unitSpec(); spec.sense = Sense::Falling;
+        auto s = start(spec); drive(s, [](double x) { return x >= 0.375 ? Side::Below : Side::Above; });
+        check(s.state == "done" && s.lo == 0.3740234375 && s.hi == 0.375, "falling: reversed sense yields the same bracket");
+        auto w = start(unitSpec()); drive(w, [](double x) { return x >= 0.375 ? Side::Below : Side::Above; });
+        check(w.state == "wrong_sense" && !w.bracketed && w.probes.size() == 2, "rising spec with falling event reports wrong_sense");
+        auto e = start(unitSpec()); drive(e, [](double) { return Side::Below; });
+        check(e.state == "not_bracketed" && !e.bracketed && e.lo == 0 && e.hi == 1, "equal endpoints report not_bracketed");
+    }
+    // ---- Contradictory out-of-order batch (perRound 3).
+    {
+        auto spec = unitSpec(); spec.perRound = 3;
+        auto s = start(spec);
+        auto ends = reserve(s);
+        record(s, sampleFor(s, ends[1], Side::Above)); record(s, sampleFor(s, ends[0], Side::Below));
+        auto round = reserve(s);
+        check(round.size() == 3 && round[0].parameter == 0.25 && round[1].parameter == 0.5 && round[2].parameter == 0.75, "batch: three ordered interior probes");
+        record(s, sampleFor(s, round[2], Side::Above));
+        record(s, sampleFor(s, round[0], Side::Above));
+        check(s.state == "running", "batch: consistent partial round waits");
+        record(s, sampleFor(s, round[1], Side::Below));
+        check(s.state == "non_monotone" && s.lo == 0 && s.hi == 1, "batch: late contradictory sample stops without narrowing");
+        int completed = 0; for (const auto &a : s.ledger.attempts()) completed += a.status == AttemptStatus::Completed;
+        check(completed == 5 && reserve(s).empty(), "batch: all evidence retained and no further probes");
+    }
+    // ---- Event classification band.
+    {
+        check(classify(0.5, 1, 0.25).side == Side::Below && classify(1.5, 1, 0.25).side == Side::Above, "classify: strictly outside the band");
+        check(classify(0.75, 1, 0.25).side == Side::Indeterminate && classify(1.25, 1, 0.25).side == Side::Indeterminate, "classify: band edges are indeterminate");
+        check(classify(1, 1, 0).side == Side::Indeterminate, "classify: equality at zero tolerance is indeterminate");
+        check(classify(NAN, 1, 0).side == Side::Unknown && classify(1, 1, -1).side == Side::Unknown && !classify(1, INFINITY, 0).reason.empty(), "classify: non-finite or negative tolerance unknown with reason");
+        check(classify(-3, -2, 0.5).signedDistance == -1, "classify: signed distance retained");
+        check(occurred(Side::Above, Sense::Rising) == true && occurred(Side::Below, Sense::Falling) == true && !occurred(Side::Indeterminate, Sense::Rising), "classify: normalized polarity");
+    }
+    // ---- Indeterminate, unknown and convergence stops keep the last support.
+    {
+        auto s = start(unitSpec()); auto ends = reserve(s);
+        record(s, sampleFor(s, ends[0], Side::Below)); record(s, sampleFor(s, ends[1], Side::Above));
+        auto mid = reserve(s); record(s, sampleFor(s, mid[0], Side::Indeterminate));
+        check(s.state == "indeterminate" && s.bracketed && s.lo == 0 && s.hi == 1 && !s.loRun.empty(), "indeterminate: stop with last supported interval");
+        auto c = start(unitSpec()); ends = reserve(c);
+        auto unconverged = sampleFor(c, ends[0], Side::Below); unconverged.convergenceKnown = false;
+        record(c, unconverged);
+        check(c.state == "convergence_missing" && c.reason.find("no convergence evidence") != std::string::npos, "convergence: missing evidence stops");
+        auto spec = unitSpec(); spec.requireConvergence = false;
+        auto r = start(spec); drive(r, [](double x) { return booleanAbove(x, 0.375); });
+        check(r.state == "done", "convergence: optional when the spec does not require it");
+        auto k = start(unitSpec()); ends = reserve(k);
+        auto unknown = sampleFor(k, ends[0], Side::Unknown); unknown.sideReason = "Body missing";
+        record(k, unknown);
+        check(k.state == "unknown_observation" && k.reason.find("Body missing") != std::string::npos, "unknown: reason preserved");
+    }
+    // ---- Duplicate, late, stale and mismatched callbacks.
+    {
+        auto s = start(unitSpec()); auto ends = reserve(s);
+        const auto x = sampleFor(s, ends[0], Side::Below);
+        check(record(s, x) == Delivery::Accepted && record(s, x) == Delivery::Duplicate && s.state == "running", "callbacks: exact duplicate ignored");
+        Sample ghost = x; ghost.attemptId = "p09.a1";
+        check(record(s, ghost) == Delivery::Stale && s.state == "running", "callbacks: unknown attempt ignored");
+        auto changed = x; changed.side = Side::Above;
+        check(record(s, changed) == Delivery::Conflict && s.state == "conflicting_duplicate", "callbacks: conflicting duplicate stops");
+        auto m = start(unitSpec()); ends = reserve(m);
+        auto wrong = sampleFor(m, ends[0], Side::Below); wrong.branch = "warm-1";
+        check(record(m, wrong) == Delivery::Conflict && m.state == "invalid_sample", "callbacks: mismatched branch rejected");
+        auto p = start(unitSpec()); ends = reserve(p);
+        auto shifted = sampleFor(p, ends[0], Side::Below); shifted.parameter = 1e-9;
+        check(record(p, shifted) == Delivery::Conflict && p.state == "invalid_sample", "callbacks: applied parameter must equal requested");
+    }
+    // ---- Precision and budgets.
+    {
+        Spec spec = unitSpec(); spec.domain = Domain::signedBond(); spec.lo = 1; spec.hi = std::nextafter(1.0, 2.0); spec.width = 1e-300;
+        auto s = start(spec); drive(s, [](double x) { return booleanAbove(x, 1.0000000000000002); });
+        check(s.state == "precision_exhausted" && s.bracketed && s.probes.size() == 2, "precision: unrepresentable midpoint stops explicitly");
+        auto b = unitSpec(); b.maxAttempts = 5;
+        auto t = start(b); drive(t, [](double x) { return booleanAbove(x, 0.375); });
+        check(t.state == "budget_exhausted" && t.ledger.attempts().size() == 5 && t.lo == 0.25 && t.hi == 0.375, "budget: exhausted attempts keep last supported bracket");
+        auto e = start(unitSpec()); reserve(e); exhaust(e, "Total time budget spent");
+        check(e.state == "budget_exhausted" && e.reason == "Total time budget spent" && reserve(e).empty(), "budget: time exhaustion stops launches");
+    }
+    // ---- Failed attempts: 1a never updates a bound, 1b allows one retry.
+    {
+        auto s = start(unitSpec()); auto ends = reserve(s);
+        record(s, sampleFor(s, ends[0], Side::Below)); record(s, sampleFor(s, ends[1], Side::Above));
+        auto mid = reserve(s);
+        recordFailure(s, mid[0].attemptId, "worker_exit", true);
+        check(s.state == "attempt_failed" && s.lo == 0 && s.hi == 1 && reserve(s).empty(), "1a: failed attempt ends search, bounds unchanged");
+        check(record(s, sampleFor(s, mid[0], Side::Above)) == Delivery::Stale && s.hi == 1, "1a: late completion of failed attempt cannot update");
+
+        auto spec = unitSpec(); spec.retriesPerProbe = 1;
+        auto r = start(spec); ends = reserve(r);
+        record(r, sampleFor(r, ends[0], Side::Below)); record(r, sampleFor(r, ends[1], Side::Above));
+        mid = reserve(r); recordFailure(r, mid[0].attemptId, "worker_exit", true);
+        const auto retry = reserve(r);
+        check(r.state == "running" && retry.size() == 1 && retry[0].probeId == mid[0].probeId && retry[0].attemptId == mid[0].probeId + ".a2" && retry[0].attempt == 2 && retry[0].parameter == 0.5, "1b: one replacement attempt under the same probe");
+        record(r, sampleFor(r, retry[0], Side::Above));
+        drive(r, [](double x) { return booleanAbove(x, 0.375); });
+        check(r.state == "done" && r.ledger.attempts().size() == 13 && r.ledger.attemptsFor(mid[0].probeId) == 2, "1b: retry completes the search with 13 attempts");
+
+        auto twice = start(spec); ends = reserve(twice);
+        recordFailure(twice, ends[0].attemptId, "silent_timeout", true);
+        const auto second = reserve(twice);
+        check(second.size() == 1 && second[0].attempt == 2, "1b: endpoint retry issued alone");
+        recordFailure(twice, second[0].attemptId, "silent_timeout", true);
+        check(twice.state == "attempt_failed" && reserve(twice).empty(), "1b: second failure is final");
+
+        auto fatal = start(spec); ends = reserve(fatal);
+        recordFailure(fatal, ends[0].attemptId, "invalid input", false);
+        check(fatal.state == "attempt_failed" && fatal.ledger.attempts().size() == 2, "1b: non-retryable failure never retried");
+
+        auto stop = start(spec); ends = reserve(stop);
+        recordFailure(stop, ends[0].attemptId, "worker_exit", true);
+        cancel(stop);
+        check(stop.state == "cancelled" && reserve(stop).empty() && stop.ledger.attempts().size() == 2, "1b: Stop wins over a pending retry");
+        check(stop.ledger.attempts()[1].status == AttemptStatus::Cancelled && record(stop, sampleFor(stop, ends[1], Side::Above)) == Delivery::Stale, "1b: in-flight attempt cancelled, late result ignored");
+    }
+    // ---- Invalid specifications.
+    {
+        auto bad = [](std::function<void(Spec &)> f) { auto s = unitSpec(); f(s); return start(s).state == "invalid_spec"; };
+        check(bad([](Spec &s) { s.hi = NAN; }) && bad([](Spec &s) { s.lo = s.hi; }) && bad([](Spec &s) { s.lo = 0.9; s.hi = 0.1; }), "spec: nonfinite or unordered bounds");
+        check(bad([](Spec &s) { s.width = 0; }) && bad([](Spec &s) { s.width = -1; }) && bad([](Spec &s) { s.perRound = 0; }), "spec: width and round size");
+        check(bad([](Spec &s) { s.specDigest.clear(); }) && bad([](Spec &s) { s.branch.clear(); }) && bad([](Spec &s) { s.retriesPerProbe = 2; }) && bad([](Spec &s) { s.maxAttempts = 1; }), "spec: identity, retry and budget");
+        check(bad([](Spec &s) { s.domain = Domain::signedBond(); s.lo = -1e308; s.hi = 1e308; }), "spec: unrepresentable span rejected");
+    }
+    // ---- B1 worker watch with a fake clock.
+    {
+        WorkerWatch w(0, 100, {{"prepare", 30}, {"solve", 10}, {"cleanup", 5}});
+        w.enter("solve", 0);
+        check(w.poll(9.5) == Verdict::Live && w.poll(10) == Verdict::SilentTimeout && w.terminalAt() == 10, "B1: silence times out at the stage limit");
+        w.activity(11); w.exited(12, 1);
+        check(w.poll(50) == Verdict::SilentTimeout && w.lastActivity() == 0, "B1: times out once; later events ignored");
+        WorkerWatch slow(0, 100, {{"solve", 10}});
+        slow.enter("solve", 0);
+        for (double t = 5; t <= 95; t += 5) slow.activity(t);
+        check(slow.poll(99) == Verdict::Live, "B1: slow active work remains live within budget");
+        WorkerWatch chatty(0, 100, {{"solve", 10}});
+        chatty.enter("solve", 0);
+        for (double t = 1; t < 100; t += 1) chatty.activity(t);
+        check(chatty.poll(100) == Verdict::HardDeadline && chatty.terminalAt() == 100, "B1: frequent output cannot extend hard deadline");
+        for (const char *stage : {"prepare", "solve", "cleanup"}) {
+            WorkerWatch s(0, 100, {{"prepare", 30}, {"solve", 10}, {"cleanup", 5}});
+            s.enter(stage, 1); s.stop(2);
+            RetryEvidence e; e.verdict = s.verdict();
+            check(s.verdict() == Verdict::Stopped && !retryRefusal(e).empty() && !retryableVerdict(s.verdict()), std::string("B1: Stop during ") + stage + " never retries");
+        }
+        WorkerWatch crash(0, 100, {{"solve", 10}});
+        crash.exited(3, -1073741819);
+        check(crash.verdict() == Verdict::Exited && crash.exitCode() == -1073741819 && retryableVerdict(crash.verdict()), "B1: worker exit recorded and retryable");
+        WorkerWatch late(0, 100, {{"prepare", 30}});
+        late.exited(31, 0);
+        check(late.verdict() == Verdict::SilentTimeout, "B1: exit after silent deadline keeps the first verdict");
+    }
+    // ---- B2 retry verification.
+    {
+        RetryEvidence e; e.verdict = Verdict::Exited; e.retriesAllowed = 1;
+        e.sourceClosure = e.retrySourceClosure = "src"; e.engineBuild = e.retryEngineBuild = "eng"; e.commandsHash = e.retryCommandsHash = "cmd";
+        e.remainingSeconds = 100; e.requiredSeconds = 20;
+        check(retryRefusal(e).empty(), "B2: verified retry allowed");
+        auto with = [&](std::function<void(RetryEvidence &)> f) { auto c = e; f(c); return retryRefusal(c); };
+        check(!with([](RetryEvidence &c) { c.cancelled = true; }).empty() && !with([](RetryEvidence &c) { c.storageLost = true; }).empty() && !with([](RetryEvidence &c) { c.invalidInput = true; }).empty(), "B2: Stop, storage loss and invalid input refuse");
+        check(!with([](RetryEvidence &c) { c.verdict = Verdict::HardDeadline; }).empty() && !with([](RetryEvidence &c) { c.retriesUsed = 1; }).empty(), "B2: expired budget and spent allowance refuse");
+        check(!with([](RetryEvidence &c) { c.retrySourceClosure = "src2"; }).empty() && !with([](RetryEvidence &c) { c.retryEngineBuild = "eng2"; }).empty() && !with([](RetryEvidence &c) { c.retryCommandsHash = ""; }).empty() && !with([](RetryEvidence &c) { c.retryPredecessor = "p"; }).empty(), "B2: changed input blocks reuse");
+        check(!with([](RetryEvidence &c) { c.requiredSeconds = 101; }).empty() && !with([](RetryEvidence &c) { c.remainingSeconds = 0; }).empty(), "B2: insufficient remaining time refuses");
+    }
+    // ---- Fixture R on the attempt owner: five cases, exit at case 3 attempt 1.
+    {
+        AttemptLedger l; l.retriesPerCase = 1;
+        for (int c = 1; c <= 5; ++c) {
+            const std::string key = "case" + std::to_string(c);
+            auto id = l.reserve(key);
+            if (c == 3) { l.fail(*id, verdictName(Verdict::Exited), true, 4); id = l.reserve(key); }
+            l.complete(*id, "digest-" + key, 10);
+        }
+        int accepted = 0; for (int c = 1; c <= 5; ++c) accepted += l.accepted("case" + std::to_string(c)) != nullptr;
+        check(accepted == 5 && l.attempts().size() == 6 && l.attemptsFor("case3") == 2, "R: five rows, six attempts, two for case 3");
+        check(l.chargedSeconds() == 54, "R: failed attempt time charged");
+        check(l.complete("case3.a2", "digest-case3", 10) == Delivery::Duplicate && l.complete("case3.a1", "x", 1) == Delivery::Stale, "R: repeated completion and late failed-attempt output ignored");
+        check(!l.reserve("case3") && !l.reserve("case1"), "R: at most one accepted result per case");
+        AttemptLedger denied; denied.retriesPerCase = 1;
+        auto id = denied.reserve("case3"); denied.fail(*id, "storage: write denied", false, 1);
+        std::string why;
+        check(!denied.reserve("case3", &why) && why.find("write denied") != std::string::npos, "R: storage failure is not retried");
+        AttemptLedger stopped; stopped.retriesPerCase = 1;
+        id = stopped.reserve("case3"); stopped.fail(*id, "worker_exit", true, 1);
+        stopped.cancel();
+        check(!stopped.canRetry("case3") && !stopped.reserve("case3") && stopped.attempts().size() == 1, "R: Stop at the restart boundary prevents the retry");
+        AttemptLedger silence; silence.retriesPerCase = 1;
+        WorkerWatch quiet(0, 100, {{"solve", 10}}); quiet.enter("solve", 0);
+        const auto verdict = quiet.poll(10);
+        id = silence.reserve("case3"); silence.fail(*id, verdictName(verdict), retryableVerdict(verdict), 10);
+        check(silence.canRetry("case3") && silence.reserve("case3").value_or("") == "case3.a2", "R: silent worker earns one replacement");
+    }
+}
+} // namespace LimitCases

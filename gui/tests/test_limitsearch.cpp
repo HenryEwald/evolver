@@ -1,0 +1,155 @@
+#include "unit.h"
+#include "limitsearch_cases.h"
+#include "fluid/bodyextent.h"
+#include "fluid/criticalfill.h"
+#include "fluid/generator.h"
+#include "fluid/limitadapter.h"
+#include <QJsonArray>
+
+// SE-FIT step 1a/1b pure checks (planning/gui/SE-FIT-PLAN.md). Fixtures T and
+// R run through LimitCases, shared with gui/tests/portable/limitsearch_check.cpp.
+UNIT_SUITE(limitSearch)
+{
+    LimitCases::run([&u](bool ok, const std::string &name) { u.check(ok, QString::fromStdString(name)); });
+    // The legacy Critical fill planner keeps its [0,1] clamp and semantics.
+    Fluid::CriticalFillPlan legacy; Fluid::recordProbe(legacy, {-0.25, Fluid::FillProbe::Yes, "negative"});
+    u.check(legacy.state == "failed", "legacy fill: negative fill still rejected by the unchanged planner");
+    Fluid::CriticalFillPlan fresh;
+    u.check(Fluid::nextFills(fresh).size() == 4 && fresh.lo == 0 && fresh.hi == 1 && fresh.tolerance == 0.0025, "legacy fill: defaults unchanged");
+}
+
+namespace {
+using namespace Fluid;
+QJsonObject ref(const QString &id) { return {{"vertex", QJsonObject{{"id", id}, {"type", "vertex"}, {"null", false}}}}; }
+QJsonObject facet(const QString &id, const QString &front, const QString &back, QStringList corners)
+{
+    QJsonArray c; for (const auto &v : corners) c.append(ref(v));
+    return {{"id", id}, {"type", "facet"}, {"valid", true}, {"corners", c},
+            {"front_body", QJsonObject{{"ordinal", front}}}, {"back_body", QJsonObject{{"ordinal", back}}}};
+}
+QJsonObject vertex(const QString &id, const QStringList &xyz)
+{
+    return {{"id", id}, {"type", "vertex"}, {"valid", true}, {"coordinates", QJsonArray{xyz[0], xyz[1], xyz[2]}}};
+}
+QJsonObject page(const QString &type, const QJsonArray &elements) { return {{"type", type}, {"elements", elements}, {"more", false}}; }
+ExtentModel linearModel()
+{
+    ExtentModel m; m.representation = "soapfilm"; m.modelType = "linear"; m.spaceDimension = 3; m.torus = false; m.symmetry = false;
+    m.generation = 4; m.revision = 17; m.lengthUnit = "L0"; return m;
+}
+// Asymmetric tetrahedron (body 1) beside a second body (body 2), all dyadic.
+QJsonArray facets()
+{
+    return {facet("f1", "1", "0", {"a", "b", "c"}), facet("f2", "0", "1", {"a", "b", "d"}), facet("f3", "1", "0", {"a", "c", "d"}),
+            facet("f4", "1", "0", {"b", "c", "d"}), facet("g1", "2", "0", {"p", "q", "r"})};
+}
+QJsonArray vertices(double dx, double dy, double dz)
+{
+    const auto n = [](double x) { return QString::number(x, 'g', 17); };
+    return {vertex("a", {n(0.25 + dx), n(-0.5 + dy), n(1.125 + dz)}), vertex("b", {n(1.5 + dx), n(0.75 + dy), n(1.25 + dz)}),
+            vertex("c", {n(-0.75 + dx), n(2.0 + dy), n(0.5 + dz)}), vertex("d", {n(0.5 + dx), n(0.25 + dy), n(3.0 + dz)}),
+            vertex("p", {"9", "9", "9"}), vertex("q", {"10", "9", "9"}), vertex("r", {"9", "10", "-9"})};
+}
+std::optional<BodyExtent> read(const QString &body, double dx = 0, double dy = 0, double dz = 0, QString *why = nullptr)
+{
+    BodyExtentReader r(body, linearModel());
+    r.facetPage(page("facet", facets()), 17); r.vertexPage(page("vertex", vertices(dx, dy, dz)), 17);
+    auto e = r.finish(); if (why) *why = r.error(); return e;
+}
+}
+
+UNIT_SUITE(bodyExtent)
+{
+    auto e = read("1");
+    u.check(e && e->facets == 4 && e->vertices == 4, "A1: four facets and four vertices of body 1 measured");
+    if (!e) return;
+    u.check(e->min[0].value == -0.75 && e->max[0].value == 1.5 && e->min[1].value == -0.5 && e->max[1].value == 2.0 && e->min[2].value == 0.5 && e->max[2].value == 3.0,
+            "A1: model-frame min/max on all axes");
+    u.check(e->max[2].vertex == "d" && e->min[0].vertex == "c" && e->unit == "L0" && e->revision == 17, "A1: extreme vertex identity, units and revision retained");
+    auto moved = read("1", 0.5, -2, 0.125);
+    bool shifted = moved.has_value();
+    for (int i = 0; shifted && i < 3; ++i) {
+        const double d = i == 0 ? 0.5 : i == 1 ? -2 : 0.125;
+        shifted = moved->min[i].value - e->min[i].value == d && moved->max[i].value - e->max[i].value == d;
+    }
+    u.check(shifted, "A1: translation shifts each axis by exactly its component");
+    auto withCamera = page("vertex", vertices(0, 0, 0)); withCamera["view_matrix"] = QJsonArray{0, 1, 0, 0};
+    BodyExtentReader cam("1", linearModel()); cam.facetPage(page("facet", facets()), 17); cam.vertexPage(withCamera, 17);
+    const auto rotated = cam.finish();
+    u.check(rotated && rotated->toJson() == e->toJson(), "A1: no camera input; display fields cannot change the measurement");
+    auto other = read("2");
+    u.check(other && other->facets == 1 && other->max[0].value == 10 && other->min[2].value == -9, "A1: second body measured independently");
+    QString why;
+    u.check(!read("", 0, 0, 0, &why) && why.contains("Select one body"), "A1: empty selection refused");
+    u.check(!read("3", 0, 0, 0, &why) && why.contains("No facets bound body 3"), "A1: missing body refused");
+    auto unitless = linearModel(); unitless.lengthUnit.clear();
+    BodyExtentReader noUnit("1", unitless); u.check(noUnit.failed() && noUnit.error().contains("unit unknown"), "A1: missing units refused");
+    BodyExtentReader stale("1", linearModel()); stale.facetPage(page("facet", facets()), 17);
+    u.check(!stale.vertexPage(page("vertex", vertices(0, 0, 0)), 18) && !stale.finish() && stale.error().contains("stale"), "A1: revision change during read refused");
+    BodyExtentReader partial("1", linearModel()); partial.facetPage(page("facet", facets()), 17);
+    QJsonArray three = vertices(0, 0, 0); three.removeAt(3); partial.vertexPage(page("vertex", three), 17);
+    u.check(!partial.finish() && partial.error().contains("1 body vertices missing"), "A1: incomplete geometry refused");
+    for (const auto &[field, value] : QVector<QPair<QString, QString>>{{"model_type", "quadratic"}, {"model_type", "lagrange"}, {"representation", "string"}}) {
+        auto m = linearModel(); if (field == "model_type") m.modelType = value; else m.representation = value;
+        BodyExtentReader r("1", m); u.check(r.failed(), "A1: unsupported " + value + " model refused");
+    }
+    auto torus = linearModel(); torus.torus = true; auto unknown = linearModel(); unknown.symmetry.reset();
+    u.check(BodyExtentReader("1", torus).failed() && BodyExtentReader("1", unknown).error().contains("unpublished"), "A1: torus refused and unpublished symmetry unknown");
+    QJsonArray quad = facets(); auto f = quad[0].toObject(); auto corners = f["corners"].toArray(); corners.append(ref("e")); f["corners"] = corners; quad[0] = f;
+    BodyExtentReader curved("1", linearModel()); u.check(!curved.facetPage(page("facet", quad), 17) && curved.error().contains("triangular"), "A1: non-triangular facet refused");
+    BodyExtentReader precise("1", linearModel()); precise.facetPage(page("facet", facets()), 17);
+    auto exact = vertices(0, 0, 0); exact[3] = vertex("d", {"0.5", "0.25", "3.0000000000000004"}); precise.vertexPage(page("vertex", exact), 17);
+    const auto p = precise.finish();
+    u.check(p && p->max[2].text == "3.0000000000000004" && p->toJson().value("max").toObject().value("z").toString() == "3.0000000000000004", "A1: engine decimal preserved unrounded");
+    const auto top = extremeOf(*e, 2, true), bottom = extremeOf(*e, 2, false);
+    u.check(top && bottom && top->value == 3 && bottom->value == 0.5 && !extremeOf(*e, 3, true), "A1: observable selects axis and sense");
+    ExtentModel fromState = ExtentModel::fromState({{"representation", "soapfilm"}, {"model_type", "linear"}, {"space_dimension", "3"}}, {{"torus", false}, {"symmetry_group", false}}, 4, 17, "L0");
+    u.check(!BodyExtentReader("1", fromState).failed(), "A1: state values and capabilities map to a supported model");
+    ExtentModel old = ExtentModel::fromState({{"representation", "soapfilm"}, {"model_type", "linear"}, {"space_dimension", "3"}}, {}, 4, 17, "L0");
+    u.check(BodyExtentReader("1", old).failed(), "A1: an old peer without torus/symmetry keys stays unknown");
+}
+
+namespace {
+FluidDesign bondBubble()
+{
+    auto d = FluidDesign::empty();
+    d.units.system = "dimensionless";
+    d.fluids[0].name = "Ambient"; d.fluids[0].density = "1";
+    d.fluids[1].name = "Gas"; d.fluids[1].density = "0"; d.fluids[1].tension = "1";
+    d.gravity.bond = "0.3"; d.gravity.direction = {"0", "0", "-1"};
+    d.mesh.targetLength = "0.15"; d.study = {0, 10, "1e-7"};
+    Feature tank; tank.id = "tank"; tank.name = "Tank"; tank.kind = FeatureKind::DomedTank; tank.role = Role::Wall;
+    tank.dims = {{"radius", "1"}, {"length", "1.2"}, {"low_aspect", "0.5"}, {"high_aspect", "0.5"}, {"wall", "0.05"}};
+    Feature gas; gas.id = "bubble"; gas.name = "Bubble"; gas.kind = FeatureKind::Sphere; gas.role = Role::Gas; gas.fluid = d.fluids[1].id; gas.dims = {{"radius", "0.3"}};
+    d.features = {tank, gas}; d.angles = {{gas.fluid, tank.id, "0"}};
+    return d;
+}
+}
+
+UNIT_SUITE(signedBond)
+{
+    const auto base = bondBubble();
+    for (double bo : {-0.5, 0.0, 0.5}) {
+        QString why; const auto d = withSignedBond(base, bo, &why);
+        u.check(d && d->gravity.bond == exactDecimal(bo) && d->gravity.direction.z == "-1", "A2: Bo " + exactDecimal(bo) + " sets only the Bond expression");
+        if (!d) continue;
+        const auto study = generate(*d);
+        u.check(study.errors.isEmpty(), "A2: Bo " + exactDecimal(bo) + " generates: " + study.errors.join("; "));
+        const auto bonds = generatedBondParameters(study);
+        u.check(bonds.size() == 1 && bonds.contains("bond_Gas") && bonds.value("bond_Gas").toDouble() == -bo, "A2: gas bond parameter is -Bo for Bo " + exactDecimal(bo));
+        const auto record = signedBondRecord(*d, study, bo);
+        u.check(record.value("bond").toString() == exactDecimal(bo) && record.value("bond_parameters").toObject().value("bond_Gas").toString() == bonds.value("bond_Gas"), "A2: mapping record for Bo " + exactDecimal(bo));
+        QJsonObject state{{"parameters", QJsonArray{QJsonObject{{"name", "bond_Gas"}, {"value", exactDecimal(-bo)}}}}};
+        u.check(verifyAppliedBond(study, state).isEmpty(), "A2: applied engine value verified for Bo " + exactDecimal(bo));
+        state["parameters"] = QJsonArray{QJsonObject{{"name", "bond_Gas"}, {"value", exactDecimal(-bo + 1e-9)}}};
+        u.check(!verifyAppliedBond(study, state).isEmpty(), "A2: mismatched applied value refused for Bo " + exactDecimal(bo));
+        u.check(!verifyAppliedBond(study, {}).isEmpty() && !verifyAppliedBond(GeneratedStudy{}, state).isEmpty(), "A2: missing engine parameter or generated load refused");
+    }
+    QString why;
+    u.check(!withSignedBond(base, NAN, &why) && why.contains("finite"), "A2: non-finite Bo refused");
+    auto si = base; si.units.system = "si";
+    u.check(!withSignedBond(si, 0.1, &why) && why.contains("dimensionless"), "A2: SI design refused");
+    auto off = base; off.gravity.enabled = false;
+    u.check(!withSignedBond(off, 0.1, &why) && why.contains("disabled"), "A2: disabled gravity refused");
+    u.check(exactDecimal(0.1).toDouble() == 0.1 && exactDecimal(-1e-300).toDouble() == -1e-300, "A2: exact decimal round-trips");
+}

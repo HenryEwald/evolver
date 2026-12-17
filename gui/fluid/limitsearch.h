@@ -1,0 +1,150 @@
+#pragma once
+// SE-FIT step 1a/1b pure core (planning/gui/SE-FIT-PLAN.md, "Search rules",
+// "Durability", A2, B1, B2). Standard C++17 only, with no Qt types, so the
+// same logic is checked by evolver-gui-unit and by the isolated harness
+// gui/tests/portable/limitsearch_check.cpp. The legacy Critical fill planner
+// (criticalfill.h) is deliberately untouched: its [0,1] fill domain and the
+// job's endpoint inversion keep their original semantics.
+#include <limits>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace Fluid::Limit {
+
+// ---------------------------------------------------------------- domains
+// The legal parameter domain belongs to the adapter, never to the search.
+struct Domain {
+    std::string name;
+    double lo = -std::numeric_limits<double>::infinity();
+    double hi = std::numeric_limits<double>::infinity();
+    static Domain signedBond() { return {"signed_bond", -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()}; }
+    static Domain fraction() { return {"fraction", 0, 1}; }
+    bool contains(double x) const { return x == x && x >= lo && x <= hi && x > -std::numeric_limits<double>::infinity() && x < std::numeric_limits<double>::infinity(); }
+};
+
+// ------------------------------------------------------- event classification
+// Geometric side of a measured model-frame extreme relative to a plane.
+enum class Side { Unknown, Below, Above, Indeterminate };
+// Rising: the observable increases through the plane as the parameter grows,
+// so the event "occurs" on the Above side. Falling reverses that.
+enum class Sense { Rising, Falling };
+struct Classification { Side side = Side::Unknown; double signedDistance = std::numeric_limits<double>::quiet_NaN(); std::string reason; };
+// Compare extreme - plane with +/- the nonnegative tolerance. Strictly below
+// the band is Below, strictly above is Above; inside the band, equality
+// included, is Indeterminate. Non-finite input is Unknown with a reason.
+Classification classify(double extreme, double plane, double tolerance);
+// Normalized polarity: has the event occurred on this side for this sense?
+std::optional<bool> occurred(Side side, Sense sense);
+const char *sideName(Side);
+
+// ------------------------------------------------------------ attempt owner
+// One owner for attempts of independent cases (probes now, grid cases later).
+// Never overwrites an attempt; at most one accepted result per case.
+enum class AttemptStatus { Reserved, Completed, Failed, Cancelled };
+struct AttemptRecord {
+    std::string caseKey, attemptId; int number = 1;
+    AttemptStatus status = AttemptStatus::Reserved;
+    std::string reason, resultDigest; bool retryable = false; double chargedSeconds = 0;
+};
+enum class Delivery { Accepted, Duplicate, Stale, Conflict };
+class AttemptLedger {
+public:
+    int retriesPerCase = 0;          // 1b: one verified replacement at most
+    int maxAttempts = 1000000;       // total attempt budget, failed attempts included
+    // Reserve a new attempt for a case before launch. Refuses (empty, why) when
+    // cancelled, the case is accepted or still in flight, its last failure was
+    // not retryable, its retries are spent or the attempt budget is exhausted.
+    std::optional<std::string> reserve(const std::string &caseKey, std::string *why = nullptr);
+    Delivery complete(const std::string &attemptId, const std::string &digest, double seconds);
+    Delivery fail(const std::string &attemptId, const std::string &reason, bool retryable, double seconds);
+    // Cancellation wins over a pending retry and prevents further launches.
+    void cancel();
+    bool cancelled() const { return cancelled_; }
+    bool canRetry(const std::string &caseKey) const;
+    bool inFlight(const std::string &caseKey) const;
+    bool anyInFlight() const;
+    const AttemptRecord *find(const std::string &attemptId) const;
+    const AttemptRecord *accepted(const std::string &caseKey) const;
+    int attemptsFor(const std::string &caseKey) const;
+    const std::vector<AttemptRecord> &attempts() const { return attempts_; }
+    double chargedSeconds() const;
+private:
+    AttemptRecord *mutableFind(const std::string &attemptId);
+    std::vector<AttemptRecord> attempts_; bool cancelled_ = false;
+};
+
+// ------------------------------------------------------- B1 worker watch
+// Stage-aware liveness for one private worker attempt. Pure: the caller feeds
+// a monotonic clock and observed activity; nothing here polls the engine.
+enum class Verdict { Live, SilentTimeout, HardDeadline, Exited, Stopped };
+struct StagePolicy { std::string stage; double silenceSeconds = 60; };
+class WorkerWatch {
+public:
+    WorkerWatch(double now, double hardDeadlineSeconds, std::vector<StagePolicy> stages);
+    void enter(const std::string &stage, double now);   // stage change counts as activity
+    void activity(double now);                           // meaningful worker progress
+    void exited(double now, int code);
+    void stop(double now);                               // user Stop
+    Verdict poll(double now);                            // first terminal verdict wins
+    Verdict verdict() const { return verdict_; }
+    const std::string &stage() const { return stage_; }
+    double lastActivity() const { return lastActivity_; }
+    double elapsed(double now) const { return now - started_; }
+    int exitCode() const { return exitCode_; }
+    double terminalAt() const { return terminalAt_; }
+private:
+    double silenceFor(const std::string &stage) const;
+    void settle(Verdict v, double now);
+    double started_, deadline_, lastActivity_, terminalAt_ = -1; std::vector<StagePolicy> stages_;
+    std::string stage_ = "prepare"; Verdict verdict_ = Verdict::Live; int exitCode_ = 0;
+};
+const char *verdictName(Verdict);
+// B2: only an unexplained worker loss may earn one replacement worker.
+bool retryableVerdict(Verdict);
+struct RetryEvidence {
+    Verdict verdict = Verdict::Live; bool cancelled = false, storageLost = false, invalidInput = false;
+    std::string sourceClosure, engineBuild, commandsHash, predecessor;          // frozen at reservation
+    std::string retrySourceClosure, retryEngineBuild, retryCommandsHash, retryPredecessor; // re-verified
+    double remainingSeconds = 0, requiredSeconds = 0; int retriesUsed = 0, retriesAllowed = 1;
+};
+// Empty when one replacement is allowed, otherwise the explicit refusal.
+std::string retryRefusal(const RetryEvidence &);
+
+// -------------------------------------------------------- A2 signed search
+struct Spec {
+    Domain domain; double lo = 0, hi = 1, width = 0.001;
+    Sense sense = Sense::Rising; int perRound = 1;
+    std::string branch = "cold-0", specDigest;
+    bool requireConvergence = true; int maxAttempts = 64, retriesPerProbe = 0;
+};
+// Empty when valid; otherwise the reason the search must not launch.
+std::string validate(const Spec &);
+struct Request { std::string probeId, attemptId; double parameter = 0; int attempt = 1; };
+struct Sample {
+    std::string attemptId, runId, branch, specDigest;
+    double parameter = 0; Side side = Side::Unknown; std::string sideReason;
+    bool convergenceKnown = false, converged = false;
+};
+struct Probe { std::string id; double parameter = 0; int round = 0; bool endpoint = false; std::optional<Sample> sample; };
+struct Search {
+    Spec spec; std::string state = "running", reason;
+    double lo = 0, hi = 0; std::string loRun, hiRun;   // last supported bracket
+    bool bracketed = false;                             // both endpoints usable and opposite
+    std::vector<Probe> probes; AttemptLedger ledger; int round = 0;
+    bool terminal() const { return state != "running"; }
+    double width() const { return hi - lo; }
+};
+Search start(const Spec &);
+// Reserve the next deterministic attempts. Endpoints first (both), then
+// perRound interior points per round, each only after the previous round
+// settled. A failed retryable attempt is re-issued under the same probe ID.
+std::vector<Request> reserve(Search &);
+// Returns the delivery class. Stale (unknown attempt) callbacks are ignored;
+// an exact duplicate is ignored; anything else that conflicts stops the search.
+Delivery record(Search &, const Sample &, double seconds = 0);
+Delivery recordFailure(Search &, const std::string &attemptId, const std::string &reason, bool retryable, double seconds = 0);
+void cancel(Search &);
+void exhaust(Search &, const std::string &reason);   // e.g. total time budget
+
+} // namespace Fluid::Limit
