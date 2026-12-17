@@ -23,6 +23,8 @@ S12 verified FIX-103 and FIX-134 through FIX-139 locally. Action search no longe
 
 [S13 integrated validation](validation/stabilization-s13/checks.txt) exercised 49/49 planned routes with 47 passes. R2 retains CAD conversion (FIX-069), Design layout (FIX-140) and intermittent Apply focus (FIX-106). The [follow-up merge](validation/stabilization-finish/checks.txt) at 2a81d194 verified same-name reattachment, six Settings windows and request-specific History checks. Reopen FIX-101 or FIX-107 on recurrence. [R3 handoff and follow-up](../development/NEXT-SESSION.md).
 
+SE-FIT 1a is in progress on `claude/admiring-dirac-vdqef6`. The cloud work added the signed search core, A1 extent, the signed-Bond A2 adapter, B1/B2, and `limit_search_find`. It measured Bo in [0.375, 0.4375] through the real engine. The Windows build, the panel and real-window checks are open, so the card is not complete. See the [handoff](SE-FIT-1A-IMPLEMENTATION.md) and the [evidence](validation/se-fit-1a/checks.txt).
+
 [Event traces](validation/stabilization-events/checks.txt) matched all 54 popup samples and all three History completions by request. Both issues remain open pending a traced recurrence.
 
 - **Settings overhaul (D-275)** — All 34 tasks done on branch `settings-overhaul`,

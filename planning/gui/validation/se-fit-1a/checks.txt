@@ -1,0 +1,99 @@
+SE-FIT 1a (with 1b B1/B2 core) - cloud-side checks
+==================================================
+
+Branch claude/admiring-dirac-vdqef6, started from plan/se-fit at
+d65a59b39bdff192bbacf4b9b6e353b8ef4be997 (recorded starting SHA).
+Commits: 87c9cf4 pure core, eeb2a76 limit_search_find job, f4efc90 B2 retry
+verification, then this evidence commit.
+Mockup PNG sha256 preflight: all OK. Plan branch untouched.
+
+Environment (cloud, NOT the pinned kit)
+- Ubuntu 24.04, GCC 13, Ubuntu Qt 6.4.2 (qt6-base-dev, qt6-svg-dev).
+- First actual failure: gui configure stops at find_package(Qt6 6.8.3 EXACT)
+  because Qt 6.8.3 is not available. Pinned versions were left unchanged in the
+  repository. A scratch worktree outside the repo lowered the find_package call
+  to 6.4 and added five compile shims (QString::removeFirst, QByteArrayView::mid,
+  a const QString remove, QString != QJsonValue, QStyleHints::colorScheme).
+  None of that is committed.
+- QT_QPA_PLATFORM=offscreen was used only for pure unit suites and the headless
+  MCP server. No real-window, viewport or visual check was run here.
+- The Linux CLI and evolver-engine were built headless (bin/ is git-ignored);
+  `cmake -P scripts/smoke.cmake` passed. The Windows bin/*.exe were NOT rebuilt
+  or copied (no Windows toolchain in the cloud).
+
+Portable harness (Qt-free; g++ -std=c++17 -Wall -Wextra -Wpedantic)
+- gui/tests/portable/limitsearch_check.cpp: 71 passed, 0 failed.
+  Fixture T yields [0.3740234375, 0.375]; signed domain across zero; polarity;
+  non_monotone / conflicting_duplicate / precision_exhausted /
+  convergence_missing / not_bracketed / wrong_sense / indeterminate; budget;
+  1a failures; fixture R; B1 watch verdicts; B2 refusals.
+
+Unit suites (evolver-gui-unit, Qt 6.4 scratch build)
+- limitSearch 73/73, bodyExtent 20/20, signedBond 27/27, mcpLimitSearch 26/26,
+  mcpDrift 921/921, mcpCriticalFill 37/37, criticalFill 20/20.
+- Full run, baseline (d65a59b) vs candidate: 424 suites 13837 passed 36 failed
+  -> 427 suites 13955 passed 36 failed. The 36 failures are identical in both
+  runs and are environment-specific (SI emission byte hashes, generatorGradient
+  template SHA, historyStore, fluidCubeSeed/RingSeed, fluidZeroVaneEquivalence
+  /fe paths and node, chatQueue). No new failure.
+
+G pilot (smooth closed tank; real generator + CLI engine)
+- DomedTank radius 1, sphere ends, gas sphere r 0.4, dimensionless (D-186/
+  D-270), acceleration model "both", omega 2, gravity -z, mesh 0.4, 1
+  refinement, fluid_solve. Extreme = model-frame max z of gas body vertices.
+- Bo -> zmax: -1 0.29666151818065134; -0.5 0.33803497166711943;
+  0 0.37942784032709825; 0.5 0.42098427542711925; 1 0.46237957934093477.
+  Monotone, bubble interior (rmax <= 0.4624 < 1), volume 0.268082573106329
+  (4/3 pi 0.4^3) at every point, |dE| <= 1e-7 in about 300 steps.
+  Repeat at Bo 1 bit-identical.
+- Finding: acceleration model "gradient" clears the uniform load (bond_* = 0
+  for Bo 1). The adapter refuses non-uniform models other than "both".
+- Physics caveat (needs scientific review): the restoring force that keeps the
+  bubble interior is the existing rotation/gravity-gradient field already in the
+  generator. No restoring force was invented.
+
+G-1 (plane 0.40, tol 1e-3, width 0.0625, [-1, 1]) - pilot evidence, retained
+- Stopped indeterminate at Bo 0.25 (zmax 0.40013134957333574 inside the band).
+  last_supported [0, 0.5], runs p02.a1@b62f82411cbe, p03.a1@9a93722078f0.
+
+G-2 frozen acceptance (plane 0.413 chosen from pilot data, tol 1e-3,
+width 0.0625, bracket [-1, 1], one midpoint per round)
+- state done, Bo in [0.375, 0.4375], 7 attempts.
+  lower p05.a1 Bo 0.375 zmax 0.41062852809807454 below (d -0.00237)
+        model.fe sha256 623aeec135a6c26a0996cc5d807667c1aef99203d3ab6b73792616d9f0d619c3
+  upper p06.a1 Bo 0.4375 zmax 0.41580623343378464 above (d +0.00281)
+        model.fe sha256 e13134d31d29d67ba1cbaa59caca0da0b109f9df5257ab958796c17d86f21c12
+- Refined mesh check (one extra refinement, 6528 facets, endpoints only):
+  Bo 0.375 zmax 0.40955678700594506 (below), Bo 0.4375 zmax
+  0.41475193878033373 (above, d +0.00175 > tol). Volume 0.268082573106329.
+  The bracket survives one refinement; the extreme shifts about -1.1e-3, so
+  mesh_resolution stays "not_evaluated" in the result and is not claimed.
+
+Real MCP job end to end (evolver-mcp headless + Linux evolver-engine, 2 engines)
+- limit_search_find, plane 0.413, tol 0.001, bracket [0.25, 0.5], width 0.125:
+  done [0.375, 0.5]; lower_run 20261217-193601-1, upper_run 20261217-193450-2;
+  spec_sha256 59d13578b7860201d76355e1191c544e2b366f9be416a9acfe5e66cbc82347c5.
+  Probe zmax equal to the CLI values to the last digit (0.40013134957333574,
+  0.42098427542711925, 0.41062852809807454); about 71 s per probe.
+  mapping.json records bond_Water -0.375 for Bo 0.375 (signed load verified
+  against the engine value exactly).
+- Fault: attempt_s 20, retries 1 -> both endpoints "hard_deadline during
+  solve", not retryable, state attempt_failed, 0 orphan engines.
+- Fault: kill -9 of the engines at 40 s, retries 1 (with B2 verification,
+  f4efc90) -> p00.a1 "worker_exit: Command error: Engine exited or failed"
+  (retryable); replacement p00.a2 retry_verified true, zmax
+  0.40013134957333574 reproduced; done [0.375, 0.5], 4 attempts; lower_run
+  20261217-194748-1, upper_run 20261217-194545-3; spec_sha256
+  91a3c308eeff9c2e41d79d6e4dec1b6061a1b0c40ea6955e5575fbfecafd2aae;
+  0 orphan engines afterwards.
+
+Tolerances used: event band +-1e-3 L0 (explicit, not reduced); applied Bond
+must equal the generated bond_* value exactly; convergence evidence is the
+generated schedule flag / fluid_solve |dE| criterion, not mesh convergence;
+Hessian not evaluated.
+
+Not done here (see planning/gui/SE-FIT-1A-IMPLEMENTATION.md)
+- Pinned Qt 6.8.3 / MinGW 13.1 build, gui-unit ctest, bin/ copies.
+- Study -> Limit search panel, Results view, --verify-limit-search route.
+- Real-window checks, screens 01-03 dark and light comparison.
+- Volume and general runtime A2 adapters. Card NOT complete.
