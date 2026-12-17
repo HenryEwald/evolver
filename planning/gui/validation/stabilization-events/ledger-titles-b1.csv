@@ -1,0 +1,31 @@
+ID,main 2a81d194,architecture-review 57ed38f2
+FIX-103,display route fails the exact edge visibility command assertion,regression route `workspace-navigation`: rail keyboard check fails on architecture-review builds
+FIX-104,In-session regression wrapper loses the digest function,replay_cli cancels a replay that outlasts its first reply
+FIX-105,Elliptic tube drag and typed rotation differ in translation,regression route `fluid-multiphase`: tank solve fails through the dispatcher
+FIX-106,Workspace visual check misses keyboard focus on Apply and open Evolve,regression route `critical-point`: stability Show mode or Restore leaves the panel saying the engine is busy
+FIX-107,Evolve History completion check intermittently fails after rebuilding the list,regression route `channel-physics`: the solid-free study Solve does not settle
+FIX-108,Create facet submits an arbitrary open boundary,regression route `fluid-walls`: tank-boundary Solve fails its ready-boundary check
+FIX-109,IDE parity checks count private History dumps as script output,"generator (dimensionless, gravity on): sessile drop at tension 1 diverges to infinite energy"
+FIX-110,Array authoring and parity checks retain older CLI restrictions,regression route `display`: the edge-visibility flip check reads a later dispatch
+FIX-111,Author rejects eprint operands accepted by 2.70a,regression route `model`: six History and panel-command checks fail
+FIX-112,Output format checks expect obsolete diagnostic codes,"qa-pairwise PW-design-004 at scale 2: the folded Browser does not expand, so the Design tree context case has no target"
+FIX-113,Assigning an empty warning buffer crashes the engine,Building the Editor workspace leaves 180-195 ms of deferred GUI work that lands in the next live run
+FIX-114,String and reference catalog probes use legacy token names,research-ui Figures Reject intermittently leaves the earlier approval in place
+FIX-115,String formatting rejects valid string expressions,design-interaction face-click sketch and end-on extrusion arrow checks fail
+FIX-116,Extra attribute declarations and initializers disagree with the reader,Agent dismiss during a running plan stops the plan as if the user pressed Esc
+FIX-117,Relaxed fixture assumes a four-coordinate build,Test-mode validation and sweep engines run without --sandbox
+FIX-118,Element attribute catalog disagrees on tag and bare,Disposable validation may run a datafile's read section in the document's folder
+FIX-119,Indexed extra attribute and unknown attribute checks differ,A second CAD import freezes the window until the first import's face recognition ends
+FIX-120,Assigning a string to an existing numeric global crashes the CLI,A stopped MCP sweep reports different end states in its job and in its run folder
+FIX-121,Vertex qualifiers fail to load instead of being ignored,An engine budget refusal in a sweep point is reported as a file confirmation
+FIX-122,The Editor accepts a facet tag the reader discards,Applying a CAD re-import review after the design changed applies stale rows or crashes
+FIX-123,Variable member writes accept an invalid scale alias,visual-overhaul cancelled run energy sample check fails
+FIX-124,Two more script comparisons include private History output,"A folded console card hides the next command's echo, and its lines stay hidden after its head is trimmed"
+FIX-125,Mutation grammar inventory finds zero attribute keywords,"evolve-history ""completion survives clearing and rebuilding History"" misses under parallel load"
+FIX-126,Editor refuses setting triple_point without the expected engine error,"action_run writes a number parameter as 17 significant digits, unlike the form"
+FIX-127,wetfoam2 procedure comparison differs at the hivalence assignment,qa-forms reports that View > Constraint surfaces opens no dialog
+FIX-128,Equivalent constraint listings differ in unary minus spacing,evolution and model-tree routes read History bookkeeping and the old stale-menu reason
+FIX-129,Integrand component and parameter probes differ from 2.70a,critical-fill fails seven checks on builds that passed it earlier the same day
+FIX-130,Manual lookup expects content_rank to be missing,evolution route counts History's asynchronous undo-anchor rows
+FIX-131,Family checks disagree on eight method and model combinations,"model-history ""typed Step reconstructed"" fails intermittently"
+FIX-132,Facet colors accept constant expressions,section route fails eleven plane-dispatch checks

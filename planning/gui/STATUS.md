@@ -21,7 +21,7 @@ expressions. Six routes passed 192/192. FIX-123 through FIX-127 verified locally
 
 S12 verified FIX-103 and FIX-134 through FIX-139 locally. Action search no longer sends settings while typing. Section angles follow the slider and Design faces take priority over origin guides. FIX-105 verified locally with the documented bounds-centre pivot. FIX-107 passed grouped replays with tracing but remains open after S13. R2 owns the remaining Design layout failures under FIX-140. [S12 evidence](validation/stabilization-s12/checks.txt)
 
-[S13 integrated validation](validation/stabilization-s13/checks.txt) exercised 49/49 planned routes with 47 passes. R2 retains CAD conversion (FIX-069), Design layout (FIX-140) and intermittent Apply focus (FIX-106). Keep FIX-101 and FIX-107 open. [R3 handoff and follow-up](../development/NEXT-SESSION.md).
+[S13 integrated validation](validation/stabilization-s13/checks.txt) exercised 49/49 planned routes with 47 passes. R2 retains CAD conversion (FIX-069), Design layout (FIX-140) and intermittent Apply focus (FIX-106). The [follow-up merge](validation/stabilization-finish/checks.txt) at 2a81d194 verified same-name reattachment, six Settings windows and request-specific History checks. Reopen FIX-101 or FIX-107 on recurrence. [R3 handoff and follow-up](../development/NEXT-SESSION.md).
 
 [Event traces](validation/stabilization-events/checks.txt) matched all 54 popup samples and all three History completions by request. Both issues remain open pending a traced recurrence.
 

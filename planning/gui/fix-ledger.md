@@ -839,7 +839,8 @@ copied here.
 - Class: application
 - 2026-12-15: Verified c3464bdc relay exit 2 with replacement cause and attach-again advice on stderr, fresh consent, print 73 and Revoke. Automatic reconnection still requires a session lifetime decision.
 - Evidence: main 75933a6e plus local changes, [S03 through S05](validation/stabilization-s03-s05/checks.txt).
-- Status: Partial
+- 2026-12-16 [Follow-up](validation/stabilization-finish/checks.txt) merged at 2a81d194. The relay explains replacement and exits 2. The same client name must obtain fresh consent before print 73. S03 requires explicit reattachment. Automatic reconnection remains outside this fix.
+- Status: Closed
 
 ### FIX-062: Design Results buttons stay disabled after History's hidden state dump; fluid-results route fails
 
@@ -1364,7 +1365,8 @@ copied here.
 - 2026-12-16 [S13 settings](validation/stabilization-s13/checks.txt) passed 172/172 normal and minimized. All 18 focus samples showed the popover. Cause still unknown.
 - 2026-12-16 [Timing follow-up](validation/stabilization-timing/checks.txt) passed 172/172 in each of six fresh windows. Shell activation changed between Display and Evolution in all three normal runs. All 54 samples retained the expected popup and focus. Keep open.
 - 2026-12-16 [Event traces](validation/stabilization-events/checks.txt) Six windows passed 172/172 with 54 matching popup samples, all with inactive shell. Still open.
-- Status: open
+- 2026-12-16 [Follow-up](validation/stabilization-finish/checks.txt) merged at 2a81d194. Synchronized native window transitions before gear clicks. All six first-attempt windows passed 173/173 with exact instance and page checks at both samples. Historical cause unconfirmed. Reopen on recurrence.
+- Status: Closed
 
 ### FIX-102: History refuses every Undo on models whose snapshot detail is truncated
 
@@ -1454,7 +1456,8 @@ copied here.
 - 2026-12-16 [S13 grouped replay](validation/stabilization-s13/checks.txt) passed 19/19. Request 11 followed reentrant Step 10 without intervening traffic. Row 10 retained execution 11 and READY_MAIN ok on rebuild. Keep tracing.
 - 2026-12-16 [Timing follow-up](validation/stabilization-timing/checks.txt) found the same untraced failure under architecture-review FIX-125 at 156f6261. Both fresh main runs passed 19/19 with no intervening request. The architecture runner also serialized this route. Cause unresolved.
 - 2026-12-16 [Event traces](validation/stabilization-events/checks.txt) Grouped 19/19. Requests 9 through 11 matched their completed rows without an intervening dump or query. Still open.
-- Status: Reported | Intermittent, retain grouped tracing after S13
+- 2026-12-16 [Follow-up](validation/stabilization-finish/checks.txt) merged at 2a81d194. Reproduced a false failure with an intervening execution. Correlate RUNNING, started, finished and rebuilt records by request. Grouped 20/20 with a private dump and a second print. Original untraced cause unconfirmed. Reopen on recurrence.
+- Status: Closed
 
 ### FIX-108: Create facet submits an arbitrary open boundary
 

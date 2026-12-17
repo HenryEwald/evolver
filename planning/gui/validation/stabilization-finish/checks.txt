@@ -1,0 +1,53 @@
+2026-12-16 main cd3a0267, follow-up b43f4b25 merged at 2a81d194.
+Release build-h1 Qt 6.8.3 MinGW 13.1.0, native engine 1C72D7F62EAD94FF.
+Verification and operator documentation only. No change to engine, protocol,
+interpreter, application behavior, consent policy or regression tolerances.
+Raw regressions under build-regression/<ID>/raw. Stable, zero reuse, retry 0.
+Checks run serially to limit console windows. The usual two-worker group
+was run with one worker. Evolve History is serialized in either mode.
+
+Baseline GUI 3623548410319496, build-h1/finish-base-14eb9614c66e4a63b9b3560b037721ea.
+With print 456 inserted before checking the rebuilt row, evolve-history
+failed 19/20. Request 11 and execution 11 completed print 123 at READY_MAIN,
+row 10 stayed correct but the global execution advanced to 12. Settings
+172/172, dialog hidden, inactive and unexposed immediately after close.
+These results cannot identify the exact causes of the old untraced failures.
+
+The initial parallel unit build was stopped to reduce terminal activity.
+Resumed hidden at four workers. build-h1/finish-quiet.log records gui-unit
+424 suites, 14032 passed, 0 failed. Unit C7541CC977B8EC25, MCP 09F172ABFA64A531,
+CAD E88F2FC11CB2E4E9, GUI B50D8695FF1C16EC. SHA256 prefixes.
+
+FIX-061 16998ba4e58b450eb60fbd6644bd0d50
+agent-attach 84/84, mcp-capture 84/84, bridge 50/50. Session consent under
+attach-route, engine replacement, stderr explanation and exit 2, then the
+same client name must prompt again. Verified print 73 and Revoke.
+The disconnect and fresh attachment meet S03. No automatic grant transfer.
+
+FIX-101 7ff76080dd41421abc041cd5deabd239
+Normal Settings 173/173 and usability 70/70. Five further windows in
+build-h1/finish-201d1d7097234f98a4fbbb183081ed1a/{min1,normal2,min2,normal3,min3}.
+Each 173/173. All six windows recorded 11 matching samples, five Show
+and five Hide events apiece. Synchronized native events after closing
+Settings and before opening gears. Required the same visible instance
+and requested page immediately and after 30 ms, including All settings.
+All first clicks passed. This verifies S07 in both window modes.
+
+FIX-107 first group 675f924897db45e6acac50c944913a7c
+evolve-history 19/20. The original assertion passed with request-specific
+matching. A private dump followed Step and preceded print 123. Both prints
+completed. The new print 456 control failed at a fixed visible offset.
+Use its journal index to find the actual visible row after rebuilding.
+cad-convert 46/51, six other routes passed.
+
+Final group 13979c9a971c499d8cb20b7dc5497e4b, GUI 011F447FD616CB80.
+Only verify_evolvehistory.cpp changed since the other groups. Source digest
+3205687A994F1BFB matches the merge. viewport 69/69, model-history 88/88,
+evolve-history 20/20, session 91/91, checkpoints 153/153, cad-import 83/83,
+cad-section 37/37. Error 10, reentrant Step 11, private save 12, print 123
+request 13, RUNNING accepted, start and finish execution 13, READY_MAIN ok.
+Rebuilt row 12 retained request and execution 13 after print 456 execution
+14 at visible index 9. Missing and changed programs and Interrupted passed.
+Group exit 1 for cad-convert 46/51 only. R2 FIX-069 dish pick, list,
+both Ctrl picks and scale 2 result. S13 remains 47/49. R2 retains FIX-140
+and intermittent FIX-106. R3 certification outstanding.
