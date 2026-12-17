@@ -52,7 +52,7 @@ struct MethodAttribute {
 // method refused in a string model (its init checks for 2-D facets, or the
 // soap film representation), refused outside the linear model (`M 2`
 // reports the error), the extra attributes it needs, and the largest space
-// dimension (ackerman's phase space is 2N coordinates of MAXCOORD 4).
+// dimension (ackerman's phase space is 2N coordinates of MAXCOORD 6).
 struct MethodNotes {
     QString family;              // knot, curvature, elastic or empty
     QString facetsError;         // needs 2-D facets: engine error in a string model

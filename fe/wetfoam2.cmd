@@ -578,7 +578,7 @@ wetbodies := { printf "\nbodies \n";
                border_volume := sum(edge where valence==3,length)*
                   ss*ss*0.8;
                foreach body bod do 
-               { printf "%d  ",bod.id,bod.target;
+               { printf "%d  ",bod.id;
                  nn := 0;
                  foreach bod.facet ff do
                  { printf "%d ",ff.oid;

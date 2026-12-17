@@ -175,6 +175,9 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     const double top[] = {0, 0, unit};
     QPointF topPixel;
     check(view.projectPoint(top, &topPixel), "box top projects");
+    QTest::mouseMove(shell.windowHandle(), view.mapTo(&shell, topPixel.toPoint()));
+    QTest::qWait(50);
+    check(view.designPlaneHover < 0, "origin guides do not highlight over the box face");
     const auto beforeSupport = shell.design.serialize();
     auto offset = shell.findChild<QLineEdit *>("sketchPlaneOffset");
     check(offset != nullptr, "support offset field available");
@@ -284,7 +287,9 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     const int endOn = handleIndex("distance");
     check(endOn >= 0, "normal-to-sketch view retains extrusion arrow");
     if (endOn >= 0) {
+        log << "end-on before " << view.commandHandles[endOn].value << '\n';
         drag(endOn, view.commandHandlePixel(endOn) + QPointF(0, -20));
+        if (field("distance")) log << "end-on after " << field("distance")->text() << '\n';
         check(field("distance") && field("distance")->text().toDouble() > 1, "end-on screen arrow changes extrusion length");
         capture("extrude-end-on");
         field("distance")->setText("1");

@@ -361,8 +361,6 @@ const QList<ElementAttributeInfo> &elementAttributes()
     // name.attr := of a flag or a read-only attribute is ERROR 3574.
     static const char *noUnset="3988";
     static const char *noAssign="3574";
-    static const char *pointBug="set is refused: the engine fails with ERROR 1235 (bad expression eval node type) "
-                                "for every element type (measured); the datafile qualifier sets it";
     static const QList<ElementAttributeInfo> list={
         a("x",{"vertex"},true,"1482","Coordinates only for vertices",{},noUnset,{"vertex"},"1482",1),
         a("y",{"vertex"},true,"1482","Coordinates only for vertices",{},noUnset,{"vertex"},"1482"),
@@ -400,9 +398,12 @@ const QList<ElementAttributeInfo> &elementAttributes()
           "everything_quantities mode: ERROR 2484)",all,"",{},noAssign),
         a("nodisplay",{"facet"},false,"1265","No_display only applies to facets",all,"",{},noAssign),
         a("hit_partner",{"vertex"},false,"3001","Hit_partner only applies to vertices",all,"",{},noAssign),
-        a("axial_point",{},false,"1235","",all,"",{},noAssign,0,pointBug),
-        a("tetra_point",{},false,"1235","",all,"",{},noAssign,0,pointBug),
-        a("triple_point",{},false,"1235","",all,"",{},noAssign,0,pointBug),
+        a("no_transform",{"edge","facet"},false,"3033","No_transform only applies to edges or facets",all,"",{},noAssign),
+        a("no_hessian_normal",all,false,"","",all,"",{},noAssign),
+        a("centerofmass",{"body"},false,"","",{"body"},"5881",{},noAssign),
+        a("axial_point",all,false,"","",all,"",{},noAssign),
+        a("tetra_point",all,false,"","",all,"",{},noAssign),
+        a("triple_point",all,false,"","",all,"",{},noAssign),
         a("bodies",{},false,"","",{"facet"},"1294",{},noAssign,0,
           "only unset takes 'bodies' (it removes a facet from both of its bodies)")};
     return list;
@@ -629,8 +630,8 @@ QStringList ProgramDocument::stringVariables() const
         context.strings=names;
         const auto parsed=Expressions::parse(s.expression,context);
         const bool text=parsed.expr && Expressions::typeOf(*parsed.expr)==Expressions::ValueType::String;
-        names.removeIf([&](const QString &n) { return n.compare(v->name,Qt::CaseInsensitive)==0; });
-        if(text) names<<v->name;
+        // ERROR 6002 leaves an existing string unchanged.
+        if(text && !names.contains(v->name,Qt::CaseInsensitive)) names<<v->name;
     });
     return names;
 }
@@ -901,7 +902,7 @@ QString ProgramDocument::attributeTargetProblem(const QString &owner,const QStri
                                                 const QString &attribute,const QString &op)
 {
     // Measured on the Windows CLI (21x-targets): a wrong attribute or ::= is
-    // the grammar's error rule for the owner; `scale` spells pscale.
+    // the grammar's error rule for the owner.
     const auto a=attribute.toLower();
     const bool ordinary=QStringList{":=","+=","-=","*=","/="}.contains(op);
     if(ownerKind=="quantity") {
@@ -915,9 +916,9 @@ QString ProgramDocument::attributeTargetProblem(const QString &owner,const QStri
                    " (engine error 3379)";
         if(!ordinary) return "'"+op+"' cannot assign a method instance modulus; use := += -= *= /= (engine error 3379)";
     } else if(ownerKind=="variable") {
-        if(a!="pdelta" && a!="pscale" && a!="scale")
+        if(a!="pdelta" && a!="pscale")
             return "'"+owner+"' is a variable; an assignment sets only its pdelta or pscale, not "+attribute+
-                   " (engine error 3380)";
+                   " (engine error 3384)";
         if(!ordinary) return "'"+op+"' cannot assign a variable's "+a+"; use := += -= *= /= (engine error 3988)";
     } else {
         return "'"+owner+"' is not a quantity, method instance or variable (engine error 2380)";
@@ -1753,6 +1754,16 @@ struct Checker {
     QHash<AuthorId,const Statement *> current;
     QHash<AuthorId,int> arrays;                // arrays defined so far -> dimensions
     QSet<AuthorId> stringArrays;
+    QHash<AuthorId,QStringList> extents;
+
+    void checkBound(const Statement &s,const AuthorId &id,int axis,const QString &index,const QString &field) {
+        bool fixed=false,literal=false;
+        const int size=extents.value(id).value(axis).toInt(&fixed);
+        const int value=index.toInt(&literal);
+        if(fixed && literal && value>size)
+            issue(out,"array_bound",QString("Index %1 exceeds dimension %2 of size %3")
+                  .arg(value).arg(axis+1).arg(size),s.authorId,field);
+    }
     QStringList opaque;                        // names an opaque block may create (V12)
     // 21h: globals that hold a string at this point (lower case).  `:=` of a
     // string makes a new global a string variable and `:=` of a number
@@ -1996,6 +2007,19 @@ struct Checker {
                   parsed.diagnostics.value(0).message,s.authorId,field);
             return;
         }
+        context.printSlice=s.kind==Statement::Kind::Print && field=="expression";
+        std::function<void(const Expressions::Expr &)> bounds=[&](const Expressions::Expr &e) {
+            if(e.kind==Expressions::Kind::ArrayElement) {
+                if(const auto *array=lookup(e.text))
+                    for(int i=0;i<e.children.size();++i) {
+                        const auto &index=e.children[i];
+                        if(index.kind==Expressions::Kind::Number)
+                            checkBound(s,array->authorId,i,index.text,field);
+                    }
+            }
+            for(const auto &child: e.children) bounds(child);
+        };
+        if(!extents.isEmpty()) bounds(*parsed.expr);
         for(auto d: Expressions::validate(*parsed.expr,context)) {
             // A program callable or array read before its block is reported
             // below with the reason; the generic warning would repeat it.
@@ -2096,8 +2120,7 @@ struct Checker {
     }
     // 21h: `name := text`, measured on the CLI: only := takes a text (s +=
     // "x" is ERROR 3988), and a text into a variable that holds a number
-    // ends the engine with an access violation (exit code 139 under Git
-    // Bash), so that is refused; a string variable may take a number.
+    // gives 6003. The reverse assignment gives 6002.
     void stringAssignment(const Statement &s,const ProgramVariable &v) {
         if(s.assignOperator!=":=" && s.assignOperator!="::=") {
             issue(out,"string_assign_operator","Only := or ::= assigns a text; '"+s.assignOperator+"' with a text is engine "
@@ -2114,7 +2137,7 @@ struct Checker {
                            (engineSymbol(v.name) && engineSymbol(v.name)->kind=="variable");
         if(numeric)
             issue(out,"string_into_number","'"+v.name+"' holds a number here; assigning a text to a numeric "
-                  "variable ends the engine (measured on the CLI: an access violation). Use a new name for the text",
+                  "variable is refused (6003). Use a new name for the text",
                   s.authorId,"expression");
     }
 
@@ -2521,13 +2544,9 @@ struct Checker {
             }
             i=j;
         }
-        if(used>s.values.size())
+        if(used!=s.values.size())
             issue(out,"binary_arity",QString("The format has %1 conversion(s) but binary_printf gives %2 value(s) "
-                  "(engine ERROR 4023)").arg(used).arg(s.values.size()),s.authorId,"format");
-        else if(used<s.values.size())
-            issue(out,"binary_arity",QString("The format has %1 conversion(s) but binary_printf gives %2 value(s); "
-                  "the extra values are not written").arg(used).arg(s.values.size()),s.authorId,"format",
-                  Diagnostic::Warning);
+                  "(engine ERROR 5624)").arg(used).arg(s.values.size()),s.authorId,"format");
     }
 
     void statement(const Statement &s) {
@@ -2650,6 +2669,7 @@ struct Checker {
                           s.authorId,"variable");
                 for(int i=0;i<s.indices.size();++i) {
                     expression(s,s.indices[i],"index:"+QString::number(i),false);
+                    checkBound(s,v->authorId,i,s.indices[i],"index:"+QString::number(i));
                     bool ok=false; const double literal=s.indices[i].trimmed().toDouble(&ok);
                     if(ok && literal<1)
                         issue(out,"array_index_positive","An array index starts at 1; "+s.indices[i].trimmed()+
@@ -2666,10 +2686,18 @@ struct Checker {
             const bool scalarGlobal=v->role=="global" && !array && s.indices.isEmpty() &&
                                     doc.arrayDimensions(v->authorId)==0;
             const bool text=stringValued(s.expression);
+            const bool stringElement=array && !s.indices.isEmpty() && stringArrays.contains(v->authorId);
+            if(stringElement && (!text || s.assignOperator!=":="))
+                issue(out,"string_element","Assign text with := to a string array element",s.authorId,"expression");
+            if(!text && scalarGlobal && s.assignOperator==":=" &&
+               (strings.contains(v->name.toLower()) ||
+                (engineSymbol(v->name) && engineSymbol(v->name)->kind=="string")))
+                issue(out,"number_into_string","Cannot assign a number to a string variable (engine ERROR 6002)",
+                      s.authorId,"expression");
             if(text && scalarGlobal) stringAssignment(s,*v);
             else if(text && (v->role=="parameter" || numericLocals.contains(v->authorId)))
                 issue(out,"string_into_number","'"+v->name+"' already holds a number; assigning a text to it "
-                      "ends the engine (measured on the CLI: an access violation)",s.authorId,"expression");
+                      "is refused (6003)",s.authorId,"expression");
             // A whole array takes a scalar or another whole array (measured).
             if(array && s.indices.isEmpty()) {
                 static const QRegularExpression product(
@@ -2677,16 +2705,32 @@ struct Checker {
                 const auto match=product.match(s.expression);
                 if(match.hasMatch()) {
                     const auto *left=lookup(match.captured(1)),*right=lookup(match.captured(2));
-                    if(left && right && arrays.contains(left->authorId) && arrays.contains(right->authorId))
-                        issue(out,"array_product","The engine refuses array * array here with a syntax error; "
-                              "use matrix_multiply(first, second, result)",s.authorId,"expression");
+                    if(left && right && arrays.contains(left->authorId) && arrays.contains(right->authorId)) {
+                        // Direct multiplication contracts the last and first axes.
+                        // Unlike matrix_multiply, either operand may be the destination.
+                        auto shape=extents.value(left->authorId);
+                        auto rhs=extents.value(right->authorId);
+                        const auto dest=extents.value(v->authorId);
+                        auto mismatch=[](const QString &a,const QString &b) {
+                            bool x=false,y=false;
+                            const int m=a.toInt(&x),n=b.toInt(&y);
+                            return x && y && m!=n;
+                        };
+                        bool bad=mismatch(shape.takeLast(),rhs.takeFirst());
+                        shape+=rhs;
+                        bad|=shape.size()!=dest.size();
+                        for(int i=0;i<shape.size();++i) bad|=mismatch(shape[i],dest.value(i));
+                        if(bad || stringArrays.contains(left->authorId) || stringArrays.contains(right->authorId)
+                           || stringArrays.contains(v->authorId))
+                            issue(out,"array_product","Use numeric arrays with matching inner dimensions and "
+                                  "a destination matching the remaining dimensions",s.authorId,"expression");
+                    }
                 }
             }
-            expression(s,s.expression,"expression",text && (scalarGlobal || v->role=="local"),{},true,
+            expression(s,s.expression,"expression",text && (scalarGlobal || stringElement || (!array && v->role=="local")),{},true,
                        array && s.indices.isEmpty());
             if(scalarGlobal) {
                 if(text && (s.assignOperator==":=" || s.assignOperator=="::=")) strings.insert(v->name.toLower());
-                else if(s.assignOperator==":=" || s.assignOperator=="::=") strings.remove(v->name.toLower());
             }
             if(v->role=="local" && s.indices.isEmpty()) {
                 if(text) strings.insert(v->name.toLower());
@@ -2696,10 +2740,6 @@ struct Checker {
             break;
         }
         case Statement::Kind::Print: {
-            // print arr prints a whole array (measured).
-            if(const auto *v=lookup(s.expression.trimmed()); v && stringArrays.contains(v->authorId))
-                issue(out,"string_array_print","The engine cannot print a string array (ERROR 3667)",
-                      s.authorId,"expression");
             expression(s,s.expression,"expression",true,{},true,true);
             output(s);
             break;
@@ -2721,8 +2761,13 @@ struct Checker {
             }
             const bool escape=s.format.endsWith('\\') && !s.format.endsWith("\\\\");
             if(escape) issue(out,"format_escape","The format ends in an unfinished escape",s.authorId,"format");
+            const auto valueStart=out.size();
             for(int i=0;i<s.values.size();++i)
                 expression(s,s.values[i],"value:"+QString::number(i),true);
+            // The parser diagnoses an inner sprintf before the outer verb.
+            bool nestedArity=false;
+            for(auto i=valueStart;i<out.size();++i) nestedArity|=out[i].code=="sprintf_arity";
+            if(nestedArity) { output(s); break; }
             if(quoted || escape) { output(s); break; }
             if(verb=="binary_printf") binaryFormat(s);
             else {
@@ -2740,6 +2785,7 @@ struct Checker {
                     if(!d.code.startsWith("sprintf_")) continue;
                     d.code.replace("sprintf_","format_");   // the block's own codes (format_arity, ...)
                     d.message.replace("but sprintf gives",QString("but %1 gives").arg(verb));
+                    if(d.code=="format_arity") d.message.replace("ERROR 1926",verb=="printf"?"ERROR 1933":"ERROR 1934");
                     d.field="format"; d.authorId=s.authorId;
                     out.append(d);
                 }
@@ -2895,6 +2941,11 @@ struct Checker {
             const auto *info=findElementAttribute(s.attribute);
             bool needsValue=false;
             if(info) {
+                // SET_CENTEROFMASS_NODE writes get_body_cm() without checking the owner.
+                if(!unset && info->name=="centerofmass" && !element.isEmpty() && element!="body") {
+                    issue(out,"attribute_element","Only bodies have centerofmass storage",s.authorId,"attribute");
+                    break;
+                }
                 if(unset) {
                     if(info->unsetElements.isEmpty()) {
                         issue(out,"unset_attribute","'"+s.attribute+"' cannot be unset; set it to another value "
@@ -3148,6 +3199,7 @@ struct Checker {
                       "number of dimensions (manual)",s.authorId,"type");
             else if(!scalar) {
                 arrays.insert(v->authorId,int(s.values.size()));
+                extents.insert(v->authorId,s.values);
                 if(s.dataType=="string") stringArrays.insert(v->authorId);
                 else stringArrays.remove(v->authorId);
             }

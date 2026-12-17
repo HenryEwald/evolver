@@ -1,4 +1,5 @@
 ﻿#include "shell.h"
+#include "verifyhistory.h"
 #include "engine.h"
 #include <QAction>
 #include <QCryptographicHash>
@@ -52,6 +53,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     double low[3],high[3];v.snapshot().bounds(low,high);
     const double outside[]={(low[0]+high[0])/2,low[1]+.3*(high[1]-low[1]),low[2]+.85*(high[2]-low[2])};QPointF probe;
     check(v.projectPoint(outside,&probe),"outside probe projects into viewport");
+    auto commands=[&](int start){return Verify::commandsSince(shell.historyRecords,start);};
     const int history=shell.historyRecords.size();
     action->trigger();QTest::qWait(100);
     check(v.sectionEnabled&&v.presentation.sectionPlane==1,"enable chooses plane 1");
@@ -80,7 +82,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     const auto snapshot=engine.geometrySnapshot;
     QTest::mouseRelease(&v,Qt::LeftButton,Qt::NoModifier,end);
     check(ready(engine)&&wait([&]{return engine.geometrySnapshot>snapshot&&!v.sectionClipping;}),"release replaced by engine snapshot and clears local clipping");
-    check(shell.historyRecords.size()==history+1&&shell.historyRecords.last().command==expected&&shell.historyRecords.last().origin=="section plane","release dispatches exactly one expected command in History");
+    check(commands(history).size()==1&&commands(history).first().command==expected&&commands(history).first().origin=="section plane","release dispatches exactly one expected command in History");
     Engine independent(nullptr);independent.launch(engine.executablePath(),QDir(engine.workingDirectory()).filePath("fe/cube.fe"),engine.workingDirectory());
     check(ready(independent)&&typed(independent,"autodisplay on")&&typed(independent,expected),"independent engine types same section commands");
     check(independent.submit("show")&&wait([&]{return independent.inputContext()=="graphics";})&&typed(independent,"q"),"independent show snapshot published");
@@ -96,7 +98,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     auto backgroundAt=[&](const QImage &frame){const QColor c=frame.pixelColor(pixel);return std::abs(c.red()-background.red())<=1&&std::abs(c.green()-background.green())<=1&&std::abs(c.blue()-background.blue())<=1;};
     check(!backgroundAt(full)&&backgroundAt(preview)&&backgroundAt(committed),"outside probe shows background in preview and engine frame");
     const int offHistory=shell.historyRecords.size();action->trigger();
-    check(ready(engine)&&!v.sectionEnabled&&shell.historyRecords.size()==offHistory+1&&shell.historyRecords.last().command=="clip_view off","Off dispatches clip_view off once");
+    check(ready(engine)&&!v.sectionEnabled&&commands(offHistory).size()==1&&commands(offHistory).first().command=="clip_view off","Off dispatches clip_view off once");
     check(engine.geometryBytes==fullBytes,"Off restores full cube snapshot");
     // Occupied plane and popup changes use the same production path.
     // A typed edit makes plane 1 foreign, so the tool must not reuse it (an unedited own plane is reused).
@@ -105,7 +107,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     auto flip=hud->findChild<QAction *>("sectionChoice4");
     const int flipHistory=shell.historyRecords.size();const auto flipped=Section::flipped(v.sectionCurrent);
     if(flip)flip->trigger();
-    check(flip&&ready(engine)&&shell.historyRecords.size()==flipHistory+1&&shell.historyRecords.last().command==Section::commitCommands(2,flipped),"popup Flip commits exact plane without touching plane 1");
+    check(flip&&ready(engine)&&commands(flipHistory).size()==1&&commands(flipHistory).first().command==Section::commitCommands(2,flipped),"popup Flip commits exact plane without touching plane 1");
     const QJsonValue firstPlane=engine.stateValues.value("display").toObject().value("clip_coeff").toArray()[0];
     for(int choice=0;choice<4;++choice) {
         auto control=hud->findChild<QAction *>(QString("sectionChoice%1").arg(choice));
@@ -113,7 +115,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
         if(choice<3)target=Section::axisPlane(choice,low,high);
         else {const double direction[]={1,0,0},centre[]={(low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2};target=Section::alignedToView(direction,centre);}
         const int before=shell.historyRecords.size();if(control)control->trigger();
-        check(control && ready(engine) && shell.historyRecords.size()==before+1 && shell.historyRecords.last().command==Section::commitCommands(2,target),QString("popup choice %1 dispatches exact plane once").arg(choice));
+        check(control && ready(engine) && commands(before).size()==1 && commands(before).first().command==Section::commitCommands(2,target),QString("popup choice %1 dispatches exact plane once").arg(choice));
         check(engine.stateValues.value("display").toObject().value("clip_coeff").toArray()[0]==firstPlane,"other occupied plane left unchanged");
     }
     check(shell.dispatch("clip_coeff[2][4] := .125","section verification")&&ready(engine)&&v.sectionCurrent.offset==.125&&!v.sectionClipping,"typed engine coefficient synchronizes gizmo without local clipping");
@@ -130,7 +132,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
             auto yButton=panel->findChild<QPushButton *>("sectionPanelAxis1");
             const int before=shell.historyRecords.size();
             if(yButton)yButton->click();
-            check(yButton&&ready(engine)&&shell.historyRecords.size()==before+1,"panel Y preset commits one command");
+            check(yButton&&ready(engine)&&commands(before).size()==1,"panel Y preset commits one command");
             const auto clip=engine.stateValues.value("display").toObject().value("clip_coeff").toArray();
             bool seeded=true;for(int j=0;j<4;++j)seeded&=clip[0].toArray()[j].toString().toDouble()==0&&clip[0].toArray()[j].toDouble()==0;
             check(seeded,"first section commit zeroes the seeded plane 1");
@@ -138,11 +140,11 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
             auto offsetBox=panel->findChild<QDoubleSpinBox *>("sectionOffset");
             const int before2=shell.historyRecords.size();
             if(offsetBox)offsetBox->setValue(0.125);
-            check(offsetBox&&ready(engine)&&shell.historyRecords.size()==before2+1&&std::abs(v.sectionCurrent.offset-0.125)<1e-9,"exact position entry commits that offset");
+            check(offsetBox&&ready(engine)&&commands(before2).size()==1&&std::abs(v.sectionCurrent.offset-0.125)<1e-9,"exact position entry commits that offset");
             auto azBox=panel->findChild<QDoubleSpinBox *>("sectionAzimuth");
             const int before3=shell.historyRecords.size();
             if(azBox)azBox->setValue(0);
-            check(azBox&&ready(engine)&&shell.historyRecords.size()==before3+1&&std::abs(v.sectionCurrent.normal[0]-1)<1e-9,"azimuth 0 tilts the plane normal to X");
+            check(azBox&&ready(engine)&&commands(before3).size()==1&&std::abs(v.sectionCurrent.normal[0]-1)<1e-9,"azimuth 0 tilts the plane normal to X");
             // Engine geometry must follow every committed orientation, not only the panel numbers.
             auto engineCut=[&](const SectionPlane &want){
                 const auto cut=Snapshot::decode(engine.geometryBytes,engine.geometryManifest);bool ok=cut.valid&&!cut.facets.isEmpty();
@@ -156,10 +158,14 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
             check(wait([&]{return engine.geometrySnapshot>snapBefore&&!v.sectionClipping;})&&engineCut(v.sectionCurrent),"rotate +Z re-cuts the engine geometry on the new plane");
             auto azSlider=panel->findChild<QSlider *>("sectionAzimuthSlider");
             snapBefore=engine.geometrySnapshot;
-            if(azSlider){azSlider->setSliderDown(true);azSlider->setSliderPosition(600);QTest::qWait(50);log<<"during drag down="<<azSlider->isSliderDown()<<" value="<<azSlider->value()<<" clipping="<<v.sectionClipping<<" n0="<<v.sectionCurrent.normal[0]<<'\n';azSlider->setSliderDown(false);}
+            const int dragStart=shell.historyRecords.size();
+            if(azSlider){azSlider->setSliderDown(true);azSlider->setSliderPosition(600);QTest::qWait(50);
+                check(v.sectionClipping && std::abs(v.sectionCurrent.normal[0]-0.5)<1e-6 &&
+                      shell.historyRecords.size()==dragStart,"60 degree preview follows the thumb without dispatch");
+                log<<"during drag down="<<azSlider->isSliderDown()<<" value="<<azSlider->value()<<" clipping="<<v.sectionClipping<<" n0="<<v.sectionCurrent.normal[0]<<'\n';azSlider->setSliderDown(false);}
             const double sixty=3.14159265358979323846/3;
-            check(azSlider&&ready(engine)&&wait([&]{return engine.geometrySnapshot>snapBefore&&!v.sectionClipping;})&&std::abs(v.sectionCurrent.normal[0]-std::cos(sixty))<1e-6&&std::abs(v.sectionCurrent.normal[1]-std::sin(sixty))<1e-6,"azimuth slider drag to 60 degrees commits that normal");
-            log<<"slider normal "<<v.sectionCurrent.normal[0]<<" "<<v.sectionCurrent.normal[1]<<" "<<v.sectionCurrent.normal[2]<<" history "<<shell.historyRecords.last().command<<'\n';
+            check(azSlider&&ready(engine)&&commands(dragStart).size()==1&&wait([&]{return engine.geometrySnapshot>snapBefore&&!v.sectionClipping;})&&std::abs(v.sectionCurrent.normal[0]-std::cos(sixty))<1e-6&&std::abs(v.sectionCurrent.normal[1]-std::sin(sixty))<1e-6,"azimuth slider drag to 60 degrees commits that normal");
+            log<<"slider normal "<<v.sectionCurrent.normal[0]<<" "<<v.sectionCurrent.normal[1]<<" "<<v.sectionCurrent.normal[2]<<" history "<<commands(dragStart).value(0).command<<'\n';
             check(engineCut(v.sectionCurrent),"azimuth slider re-cuts the engine geometry on the new plane");
         }
         action->trigger();check(ready(engine)&&!v.sectionEnabled,"panel section turned off");

@@ -13444,7 +13444,7 @@ yyreduce:
   case 319:
 #line 1036 "command.yac"
     {                             /* qalr */
-         if ( globals((yyvsp[-1]).i)->flags & STRINGVAL )
+         if ( globals((yyvsp[-1]).i)->flags & (ORDINARY_PARAM|STRINGVAL|ANY_TYPE) )
          { kb_error(6003,"Cannot assign a string to a non-string variable.\n", 
            Q_ERROR);
          }

@@ -1,0 +1,125 @@
+2026-12-16 S13 first integrated groups on main 75933a6e plus local edits.
+Release build-h1 Qt 6.8.3 MinGW-w64 13.1.0. NVIDIA RTX 4080 SUPER.
+Built evolver-gui FA067D245ABED3F2, evolver-gui-unit 9DE2A3ACAF132C71,
+evolver-mcp 5165A72F5E923AFB and evolver-cadimport EEABD9C9E904A5A7.
+SHA256 prefixes. Unchanged build-native/bin engine 1C72D7F62EAD94FF
+and CLI D6D68EC725DF53B6. Both report 2.70a at startup and via
+print evolver_version. Smoke versus bin/evolver.exe F72DD92EC23712D3
+byte-identical, cube energy 6 -> 4.90465376266204. See build-h1/s13-
+{build-native,evolver}.log. Local gui/modelhistory.cpp still matches
+a78bd330 blob 84254743b5da91364d8163f4d24ce9b0c996b357. Merge SHA pending.
+
+tools/regression/check.ps1 -Build build-h1 -Parallel 2
+-Engine build-native/bin/evolver-engine.exe -Routes <explicit groups>
+First wrapper stopped before run ID on redirected Git CRLF warning.
+Relaunched without stderr redirection, process-local core.safecrlf=false.
+Raw build-regression/<id>/raw/<route>. No retries or baseline reuse.
+
+c3c3c953d5f946c89f90e4cd5f363523 History group, 7/8 routes passed.
+viewport 69/69, model-history 88/88, evolve-history 19/19, session 91/91,
+checkpoints 153/153, cad-import 83/83, cad-section 37/37.
+cad-convert 46/51. FIX-069 R2. Dish pick, list, add and remove via Ctrl
+fail in parent and scale 2. Fifth parent failure is the child result.
+Matches S09 and S12. No evidence of a new conversion failure.
+FIX-107 original S09 e9b9af05c146434091492614a56f6a3d 18/19 retained.
+S12 final 94f70d7819424cf1962eaec92d4b8017 retained. S13 serial within
+group. Request 9 deliberate error, 10 reentrant go 1, 11 print 123.
+RUNNING row 10 sent request 11 execution 0, engine 11/10. Started 11/11.
+Completion and rebuilt row 10 request/execution 11/11 READY_MAIN ok.
+Sent, accepted, ready and listed all true. No intervening request.
+Missing and changed program refusals and Interrupted passed. No recurrence
+or causal trace. Keep open with strict assertions and logging intact.
+
+8a65aab00abc4b98bdab899a1e9e7937 navigation 141/141, camera-commands 180/180.
+
+5a3f479d78d04a7094e9208be4906a0f S12 group 965/965.
+display 83, display-entry 91, model 102, section 64, sketch 463,
+design-interaction 121, evolve-start 13, evolve-drop 28.
+Requests 49 and 51 show_trans "e", 50 and 52 private state dumps,
+53 unrelated print 123. Renderer followed both changes. Model refusals,
+focus and no-op checks retained. Section preview at 60 degrees sent
+nothing and release committed the normal. D-179 box face took priority
+over origin guides. Action search left runtime generation 1, revision 2
+and view unchanged. Production, independent and CLI energy
+3.8383890541933292, relative difference 0 within 1e-12. Spherical cap
+3.8383165853550265, relative difference 1.8880370258982744e-05 < 0.005.
+
+ctest --test-dir build-h1 -R gui-unit -V, build-h1/s13-units.log.
+424 suites, 14032 passed, 0 failed, 310.50 s. Qt and MinGW first on
+normal PATH including Node. Units overlapped part of GUI validation.
+
+9e41b24003c3439cacd04d0858c9811c normal settings 172/172, usability 70/70.
+regressions.ps1 -Minimized -Parallel 1 -Routes settings -Retry 0
+-Out build-h1/s13-settings-min, same build and engine, 172/172.
+FIX-101 both windows show 9/9 visible popovers with active=0. Focus
+controls matched, Solver link, Enter toggle and reset passed. Still open.
+
+FIX-105 --verify-viewport, build-h1/s13-{1,1.5}-{17-elliptic-tube,cube}
+QT_SCALE_FACTOR 1 and 1.5 gave DPR 1.5 and 2.25. All four 69/69.
+VP2.3 bounds-centre pivot on miss. Elliptic tube raw drag and sync
+differ from typed r by predicted 0.00833447. Both pivot-adjusted
+residuals 4.44089e-16. Cube raw and adjusted 1.11022e-16 with zero
+predicted offset. Limit 1e-9 unchanged. Typed z zero, backing and picks pass.
+
+All four wrapper reports stable, first runs also final. 19/20 distinct
+routes passed. No product, protocol, coverage row or shared bin changes.
+FIX-107 ownership now selects the whole replay. The final groups below cover the remaining 29 routes. Keep S11 numerical limits including
+three conversion-only knot normalizers. R2 retains FIX-003/039/069/106/140
+and sweep rows 23/31. R3 certification pending.
+
+2026-12-16 S13 completion on the same six binaries. SHA256 prefixes
+above matched before and after. Same wrapper, explicit groups, parallel 2,
+retry 0, fresh runs. No rebuild. Earlier S13 units, smoke and FIX-107
+traces still apply. No changes to product, fixtures, thresholds or tracing.
+
+b07e7316107544248e95739640a10443 agent-drive 30/30, automation 49/49,
+agent-attach 84/84, mcp-capture 84/84, bridge 50/50, worker-crash 7/7,
+evolution 97/97. Extra agent 62/62 excluded from the 49. Both late
+markers isolated. Restart explained on stderr, new relay consented,
+replacement worker reached READY_MAIN. Checkpoint owner controls in
+c3c3c953 above. D-269 visible receipts passed. GUI and typed energy and
+residual matched exactly for cube 5.1124931277273991 and 0, mound
+4.0359009098887055 and -2.1373081082742829e-10. FIX-061 remains partial.
+
+ad9a5e705ba54ff1a2b0854d6d2203fe viewport-image 21/21, workspace-visual
+231/231 including native Apply focus and all three scale children. Keep
+S08 FIX-106 open. design-layout FAIL 163/170, same five assertions as S12
+at factors 1, 1.5 and 2 plus two failed child results. Ribbon collapse at
+1366 and 1600, missing restored start card (575x343, Browser unfolded),
+Browser tree bounds on collapse and expansion. XZ highlight and creation
+passed. R2 FIX-140. No new failure signature.
+
+6c39312478cb46179ccce7f516a6e646 element-creation 238/238, ui-sweep
+18/18 only EVOLVER_UI_SWEEP_ONLY=model\.new_(vertex|edge|facet|body)
+removed immediately after this group. ERROR 2013 for open loop, facet
+25 oriented 37,38,-39, consistency and fresh CLI parity passed.
+7cbdc44bad604552abd091f799256507 ide-editor 89/89. Separate minimized
+regressions.ps1 -Parallel 1 -Retry 0 -Out build-h1/s13-editor-min 89/89.
+Both toggled and restored Minimap using folded View at 1024 px.
+
+1e3b338b72134ac3bc68aa2c03107b2b ide-port-file-commands 28/28,
+ide-port-debugger 95/95, ide-port-output 29/29, ide-port-arrays 26/26,
+ide-port-strings 24/24 (6003 preserved 0), output-settings 198/198,
+ide-port-attributes 18/18, ide-port-references 21/21.
+ecbafff1273949dba66dd7caa6b4bad7 ide-port-element-flags 20/20,
+ide-port-element-values 20/20, ide-port-targets 16/16,
+ide-port-element-ops 34/34, ide-port-selectors 29/29.
+91f46a987db14352bbfc88597baa95e5 ide-port-integrands 26/26 with 34/34
+live probes, ide-port-physical-settings 28/28, ide-port-quantity-methods
+21/21 with 234/234 family comparisons. Preserve all diagnostic and value
+limits in ../stabilization-s11/checks.txt. Acceptance agreement includes
+refusals. NaN gives no numerical evidence. Inspected cli/family-*-quadratic.txt
+for uniform_knot_energy_normalizer, uniform_knot_normalizer1 and
+uniform_knot_normalizer2. Each shows Changing to QUADRATIC and 21p converted
+1 before the 20 s qq.value timeout. Conversion only, no verified value.
+py -3 planning/gui/validation/V14-coverage.py --tally
+planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv
+PASS 77/77 authoring and 218/218 operational. No inventory row changes.
+
+R3 handoff. All 11 report.json files stable. First attempts are final.
+Compared route names against S01-S13 in tools/development/ownership.json.
+28/29 additional routes passed. Overall 47/49 PASS, two FAIL (R2 FIX-069
+and FIX-140). No missing routes. Only agent outside the union. Filtered
+sweep and selected groups cannot certify a release. Retain FIX-101 and
+FIX-107 until a causal trace. Preserve R2 scope listed above and obtain
+fresh R3 evidence after integration.

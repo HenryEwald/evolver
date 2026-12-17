@@ -131,9 +131,9 @@ const QList<OperatorInfo> &operators()
         {"!","not",NOT,false,true,ValueType::Boolean,"logical not; binds looser than comparisons"},
         // 21z: src/command.yac rexpr EPRINT_ rexpr, the tightest binding
         // (so eprint 2^3 is (eprint 2)^3).  It prints its operand on standard
-        // output and passes the value on, without a datatype (measured).
+        // output and passes the value on as a numeric operand.
         {"eprint","print value",PRIMARY,false,true,ValueType::Numeric,
-         "prints the value on standard output and passes it on; only as a whole value (misc.htm#eprint)"}};
+         "prints the value on standard output and passes it on; binds tighter than powers (misc.htm#eprint)"}};
     return list;
 }
 
@@ -143,8 +143,7 @@ const QList<AttributeInfo> &attributes()
     // spelling, plus the predefined array extra attributes the lexer names
     // (vertexnormal reads __vertex_normal).  Elements and errors measured
     // on the CLI for each element type (planning/gui/validation/
-    // 21i-references/cli/attributes-by-element.txt).  STAR_ has no spelling,
-    // so no text reads it; sq_mean_curvature is not an attribute (3573).
+    // 21i-references/cli/attributes-by-element.txt).  sq_mean_curvature is not an attribute (3458).
     // The first entry stands for every coordinate (x, y, z, w, xN).
     const QStringList all={"vertex","edge","facet","body","facetedge"};
     auto a=[](const char *name,QStringList elements,const char *summary,const char *token,const char *error,
@@ -181,11 +180,14 @@ const QList<AttributeInfo> &attributes()
         a("id",all,"current element number","ID_","","id"),
         a("oid",all,"oriented element number (negative when reversed)","OID_","","oid"),
         a("original",all,"datafile element number","ORIGINAL_","","original"),
-        a("tag",{"facet"},"user tag","TAG_","1455","attr values",{},0,"",
-          "syntax.htm"),
+        a("centerofmass",all,"center of mass flag","CENTEROFMASS_","","centerofmass",{},0,"","commands.htm"),
+        a("no_transform",all,"excluded from transforms","NO_TRANSFORM_","","no_transform",{},0,"","commands.htm"),
+        a("no_hessian_normal",all,"excluded from Hessian normal projection","NO_HESSIAN_NORMAL_","",
+          "no_hessian_normal",{},0,"","commands.htm"),
+        a("opacity",all,"opacity","OPACITY_","","opacity",{},0,"","misc.htm"),
         a("fixed",all,"1 when the element is fixed","FIXED_","","fixed vertex"),
         a("no_refine",all,"1 when refine skips the element","NO_REFINE_","","no_refine"),
-        a("bare",all,"1 when the element is bare","BARE_","","bare vertex"),
+        a("bare",{"vertex","edge","facetedge"},"1 when the element is bare","BARE_","1460","bare vertex"),
         a("noncontent",all,"1 when the element is noncontent","NONCONTENT_","","noncontent"),
         a("no_display",all,"1 when the element is not displayed; also spelled nodisplay","NODISPLAY_","",
           "no_display",{"no_display","nodisplay"}),
@@ -531,8 +533,8 @@ const SpecialInfo *findCreation(const QString &name)
 const QList<QuantityAttributeInfo> &quantityAttributes()
 {
     // src/command.yac rexpr rules QUANTITY_NAME_ '.' ..., METHOD_NAME_ '.'
-    // VALUE_/MODULUS_, IDENT_ '.' FIXED_ and the lvalues IDENT_ '.' DELTA_/SCALE_
-    // (pdelta; pscale, also spelled scale).  Results and errors measured on
+    // VALUE_/MODULUS_, IDENT_ '.' FIXED_ and the lvalues IDENT_ '.' PDELTA_/PSCALE_
+    // (pdelta, pscale, p_force and p_velocity).  Results and errors measured on
     // the CLI (21i-references).
     static const QList<QuantityAttributeInfo> list={
         {"value",{"quantity","method_instance"},"the current total value (total name is the same for a "
@@ -549,6 +551,8 @@ const QList<QuantityAttributeInfo> &quantityAttributes()
         {"energy",{"quantity"},"1 when the quantity is an energy","quants.htm","energy quantity"},
         {"info_only",{"quantity"},"1 when the quantity is info_only","quants.htm","info_only quantity"},
         {"conserved",{"quantity"},"1 when the quantity is conserved","quants.htm","conserved quantity"},
+        {"p_force",{"parameter"},"optimizing parameter force","commands.htm","p_force"},
+        {"p_velocity",{"parameter"},"optimizing parameter velocity","commands.htm","p_velocity"},
         {"pdelta",{"parameter"},"the finite-difference step of an optimizing parameter (0.0001 unless set; 0 for "
          "an ordinary variable)","datafile.htm","pdelta"},
         {"pscale",{"parameter"},"the scale of an optimizing parameter's motion (1 unless set; 0 for an ordinary "
@@ -559,7 +563,6 @@ const QList<QuantityAttributeInfo> &quantityAttributes()
 const QuantityAttributeInfo *findQuantityAttribute(const QString &name)
 {
     auto key=lower(name);
-    if(key=="scale") key="pscale";   // SCALE_ is spelled scale and pscale
     for(const auto &item: quantityAttributes()) if(item.name==key) return &item;
     return nullptr;
 }
@@ -748,26 +751,23 @@ bool userFunctionContext(int where)
 
 const QList<StringFormInfo> &stringForms()
 {
-    // src/command.yac stringexpr and src/datafile.lex tokens; the %s column
-    // is src/evalmore.c's check, confirmed on the CLI (planning/gui/
-    // validation/21h-strings).  Keywords are case-insensitive.
+    // src/command.yac stringexpr and src/datafile.lex tokens. Keywords are case-insensitive.
     static const QList<StringFormInfo> list={
-        {"concat","QUOTATION_","adjacent texts","successive quoted texts, joined into one text when read (a variable "
-         "or sprintf cannot be joined this way: SYNTAX ERROR 2333)",true,false,"syntax.htm","stringexpr"},
-        {"sprintf","SPRINTF_","sprintf format, values","the text a printf would print: the format's conversions "
-         "take the values in order (%s a text, %d %u %o %x %X %p an integer, %f %g %e %E %G a real); more conversions "
-         "than values is ERROR 2044, a text for %s that is not a literal, string variable, sprintf without values, "
-         "date_and_time or datafilename is ERROR 3111",false,false,"commands.htm","sprintf"},
-        {"date_and_time","DATE_AND_TIME_","date_and_time","the current date and time, such as Fri Sep 25 21:44:51 "
-         "2026",true,true,"syntax.htm","date_and_time"},
-        {"datafilename","DATAFILENAME_","datafilename","the datafile name as given on the command line or to load",
-         true,false,"syntax.htm","datafilename"},
-        {"warning_messages","WARNING_MESSAGES_","warning_messages","the warning messages accumulated so far; not "
-         "accepted by sprintf's %s (ERROR 3111, measured): assign it to a string variable first",false,true,
-         "commands.htm","warning_messages"},
-        {"transform_expr","TRANSFORM_EXPR_","transform_expr","the current view transform generator expression; not "
-         "accepted by sprintf's %s (ERROR 3111, measured): assign it to a string variable first",false,false,
-         "commands.htm","transform_expr"}};
+        {"concat","QUOTATION_TOK","adjacent texts","successive quoted texts, joined into one text when read (a variable "
+         "or sprintf cannot be joined this way: SYNTAX ERROR 2333)",false,"syntax.htm","stringexpr"},
+        {"sprintf","SPRINTF_TOK","sprintf format, values","the text a printf would print: the format's conversions "
+         "take the values in order (%s a text, %d %u %o %x %X %p %c an integer, %f %g %e %E %G a real); a mismatch "
+         "between conversions and arguments is ERROR 1926. A number for %s is ERROR 3111",false,"commands.htm","sprintf"},
+        {"date_and_time","DATE_AND_TIME_TOK","date_and_time","the current date and time, such as Fri Sep 25 21:44:51 "
+         "2026",true,"syntax.htm","date_and_time"},
+        {"datafilename","DATAFILENAME_TOK","datafilename","the datafile name as given on the command line or to load",
+         false,"syntax.htm","datafilename"},
+        {"warning_messages","WARNING_MESSAGES_TOK","warning_messages","the warnings accumulated so far, or empty "
+         "before the first warning",true,"commands.htm","warning_messages"},
+        {"transform_expr","TRANSFORM_EXPR_TOK","transform_expr","the current view transform generator expression",
+         false,"commands.htm","transform_expr"},
+        {"evolver_version","EVOLVER_VERSION_TOK","evolver_version","the running Evolver version",
+         false,"datafile.htm","evolver_version"}};
     return list;
 }
 
@@ -848,7 +848,7 @@ QVector<FormatConversion> formatConversions(const QString &given)
         const QChar letter=format.at(j);
         c.end=j+1; c.text=format.mid(i,j+1-i);
         c.kind=letter=='s'?FormatConversion::String:
-               QString("duoxXp").contains(letter)?FormatConversion::Integer:
+               QString("duoxXpc").contains(letter)?FormatConversion::Integer:
                QString("fgeEG").contains(letter)?FormatConversion::Real:FormatConversion::Unrecognized;
         list.append(c);
         i=j;
@@ -2231,18 +2231,6 @@ struct Validator {
               (operation?QString(" (Evolver has no string operators or comparisons: engine SYNTAX ERROR 2333)"):
                          QString()));
     }
-    // 21h: whether the engine's sprintf/printf accepts `value` for %s
-    // (src/evalmore.c; ERROR 3111 otherwise, measured).
-    static bool formatArgument(const Expr &value) {
-        switch(value.kind) {
-        case Kind::String: case Kind::StringVariable: return true;
-        case Kind::StringExpr:
-            if(value.text=="sprintf") return value.children.size()==1;
-            if(const auto *form=findStringForm(value.text)) return form->formatArgument;
-            return false;
-        default: return false;
-        }
-    }
     void stringExpr(const Expr &e) {
         if(e.text=="concat") {
             for(const auto &part: e.children)
@@ -2284,7 +2272,7 @@ struct Validator {
         if(!fixed) {
             if(format.kind!=Kind::Hole)
                 error(format,"sprintf_dynamic","The format is computed when the command runs, so its conversions are "
-                      "checked by the engine then (ERROR 2044, 3111)",Diagnostic::Warning);
+                      "checked by the engine then (ERROR 1926, 3111)",Diagnostic::Warning);
             return;
         }
         int used=0;
@@ -2296,8 +2284,8 @@ struct Validator {
             }
             if(c.kind==FormatConversion::Unrecognized) {
                 error(format,"sprintf_conversion","The engine does not recognize the conversion '"+c.text+"': it "
-                      "takes no value and prints whatever the C library makes of it (measured: %i gives 0, %c "
-                      "nothing, %ld the letter d). Use %d, %u, %o, %x, %X, %f, %g, %e, %E, %G or %s");
+                      "takes no value and prints whatever the C library makes of it (measured: %i gives 0, "
+                      "%ld the letter d). Use %c, %d, %u, %o, %x, %X, %f, %g, %e, %E, %G or %s");
                 continue;
             }
             ++used;
@@ -2306,13 +2294,8 @@ struct Validator {
             if(value.kind==Kind::Hole) continue;
             const auto type=typeOf(value);
             if(c.kind==FormatConversion::String) {
-                if(formatArgument(value)) continue;
-                if(type==ValueType::String)
-                    error(value,"sprintf_argument",QString("Conversion %1 (%2) is given %3, which the engine does not "
-                          "accept for %s (ERROR 3111, measured); assign it to a string variable first")
-                          .arg(used).arg(c.text).arg(value.kind==Kind::StringExpr && value.text=="sprintf"?
-                          QString("an sprintf with values"):value.text));
-                else if(value.kind==Kind::Symbol)
+                if(type==ValueType::String) continue;
+                if(value.kind==Kind::Symbol)
                     error(value,"sprintf_argument",QString("Conversion %1 (%2) needs a text; '%3' is not known to hold "
                           "one here (engine ERROR 3111 if it holds a number)").arg(used).arg(c.text).arg(value.text),
                           context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
@@ -2326,13 +2309,9 @@ struct Validator {
                       "(measured: %d of \"x\" gives 0). Use %s").arg(used).arg(c.text));
             }
         }
-        if(used>values)
-            error(e,"sprintf_arity",QString("The format has %1 conversion(s) but sprintf gives %2 value(s) (engine "
-                  "ERROR 2044, format string has more formats than arguments)").arg(used).arg(values));
-        else if(used<values)
-            error(e,"sprintf_arity",QString("The format has %1 conversion(s) but sprintf gives %2 value(s); the "
-                  "engine evaluates the extra values and prints nothing for them (measured)").arg(used).arg(values),
-                  Diagnostic::Warning);
+        if(used!=values)
+            error(e,"sprintf_arity",QString("The format has %1 conversion(s) but sprintf gives %2 value(s) "
+                  "(engine ERROR 1926)").arg(used).arg(values));
     }
     // 21i: the element an ElementRef names, checked as the engine parses
     // it; empty when unknown or wrong (the error is reported).
@@ -2444,7 +2423,7 @@ struct Validator {
         const int dimensions=attributeDimensions(e);
         if(!indexed && dimensions>0 && &e!=root && !wholeArrayOk)
             error(e,"array_attribute","'"+e.text+"' is an array attribute: give its index, such as "+e.text+"[1] "
-                  "(a whole array in an operation is engine SYNTAX ERROR 2333)");
+                  "(adding an array to a scalar is engine ERROR 1922)");
         if(element.isEmpty()) return;
         if(boundaryParameterIndex(e.text)>0) {
             if(element!="vertex")
@@ -2483,7 +2462,7 @@ struct Validator {
         if(context.quantities.contains(e.text,Qt::CaseInsensitive) ||
            context.methodInstances.contains(e.text,Qt::CaseInsensitive)) return;
         error(e,"attribute_unknown","'"+e.text+"' is not a built-in attribute, a known extra attribute or a "
-              "quantity; the engine checks the name (an unknown one is engine error 3573)",
+              "quantity; the engine checks the name (an unknown one is engine error 3458)",
               context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
     }
     void indexedAttribute(const Expr &e) {
@@ -2504,10 +2483,12 @@ struct Validator {
         } else if(dimensions==0) {
             error(e,"attribute_index","'"+base.text+"' is not an array attribute; it takes no index (engine error "
                   "1498, illegal subscript)");
-        } else if(dimensions>0 && given!=dimensions) {
-            error(e,"attribute_index",QString("'%1' takes %2 index(es); this has %3 (engine error 3268)")
+        } else if(dimensions>0 && given>dimensions) {
+            error(e,"attribute_index",QString("'%1' takes at most %2 index(es); this has %3 (engine error 1909)")
                   .arg(base.text).arg(dimensions).arg(given));
         }
+        if(given<dimensions && &e!=root && !wholeArrayOk)
+            error(e,"array_attribute","This slice is an array. Adding a scalar is engine ERROR 1922");
         for(int i=1;i<e.children.size();++i) {
             const auto &index=e.children[i];
             visit(index); numeric(e,index,"index");
@@ -2554,7 +2535,7 @@ struct Validator {
                       context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
         } else if(!quantity && !instance) {
             if(parameter)
-                error(e,"quantity_attribute","'"+e.qualifier+"' is a variable; a variable has only pdelta and pscale "
+                error(e,"quantity_attribute","'"+e.qualifier+"' is a variable; use pdelta, pscale, fixed, p_force or p_velocity "
                       "(engine error 3817)");
             else
                 error(e,"unknown_quantity","'"+e.qualifier+"' is not a quantity or method instance known here; the "
@@ -2793,6 +2774,8 @@ struct Validator {
                   "error 3574, missing attribute)");
             return;
         case Kind::Unary:
+            if(e.text=="eprint" && context.where!=Context::Command)
+                error(e,"eprint_context","eprint belongs in commands, not in a datafile value");
             if(e.children.size()!=1) { error(e,"arity","'"+e.text+"' takes one operand"); return; }
             visit(e.children[0]); numeric(e,e.children[0],"operand"); return;
         case Kind::Binary:
@@ -2890,9 +2873,10 @@ struct Validator {
                 error(e,"unknown_array","'"+e.text+"' is not an array defined before this point; the engine "
                       "reads it as an unexpected new identifier (engine error 2381)",
                       context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
-            else if(dimensions>0 && dimensions!=e.children.size())
+            else if(dimensions>0 && dimensions!=e.children.size() &&
+                    !(context.printSlice && &e==root && e.children.size()<dimensions))
                 error(e,"array_indexes","Array '"+e.text+"' needs "+QString::number(dimensions)+" index"+
-                      (dimensions==1?"":"es")+"; this has "+QString::number(e.children.size())+" (engine error 3268)");
+                      (dimensions==1?"":"es")+"; this has "+QString::number(e.children.size()));
             for(const auto &child: e.children) {
                 visit(child); numeric(e,child,"index");
                 // Indexing starts at 1 (engine error 2238 for 0, measured).
@@ -2920,37 +2904,6 @@ QList<Diagnostic> validate(const Expr &expr,const Context &context)
 {
     Validator validator{context,{},context.elements,&expr};
     validator.visit(expr);
-    // 21z: an eprint value has no datatype (src/yexparse.c EPRINT_), so the
-    // engine refuses it as an operand (ERROR 3711, measured for + * - ^ and
-    // sqrt()).  Measured where it is kept: the whole value of a command
-    // field, an aggregate's body, a user function or procedure argument, an
-    // element or array index, a conditional's test and another eprint.
-    std::function<void(const Expr &,const Expr *,int)> eprints=[&](const Expr &e,const Expr *parent,int index) {
-        if(e.kind==Kind::Unary && e.text=="eprint") {
-            if(context.where!=Context::Command)
-                validator.error(e,"eprint_context","eprint prints while a command runs; it belongs in commands, "
-                                "not in a datafile value");
-            else if(parent) {
-                const bool kept=(parent->kind==Kind::Unary && parent->text=="eprint") ||
-                                (parent->kind==Kind::Aggregate && index==0) ||
-                                parent->kind==Kind::FunctionCall || parent->kind==Kind::ArrayElement ||
-                                parent->kind==Kind::ElementRef ||
-                                (parent->kind==Kind::Attribute && !parent->element.isEmpty()) ||
-                                (parent->kind==Kind::Conditional && index==0);
-                static const QStringList comparisons={"==","!=","<",">","<=",">="};
-                if(!kept && parent->kind==Kind::Binary && comparisons.contains(parent->text))
-                    validator.error(e,"eprint_operand","An eprint value has no datatype, so a comparison of it is "
-                                    "unreliable (measured: where eprint id < 2 selected every vertex). Put eprint "
-                                    "around the whole test, for example eprint (id < 2)");
-                else if(!kept)
-                    validator.error(e,"eprint_operand","An eprint value has no datatype, so the engine refuses it as "
-                                    "an operand of '"+parent->text+"' (ERROR 3711, operand datatype is not numeric; "
-                                    "measured). Use eprint on the whole value, for example print eprint x");
-            }
-        }
-        for(int i=0;i<e.children.size();++i) eprints(e.children[i],&e,i);
-    };
-    eprints(expr,nullptr,-1);
     if(context.where!=Context::Command && typeOf(expr)==ValueType::String)
         validator.error(expr,"type_mismatch","A datafile value must be numeric");
     return validator.out;

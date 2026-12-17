@@ -171,7 +171,15 @@ int verifyElementCreation(Shell &shell,Engine &active,const QString &executable,
     // 1. Vertices from coordinates, including an expression.
     check(both("load "+Actions::quoteString(root.filePath("fe/cube.fe"))) && both("autodisplay on"),"cube in both engines");
     compare("cube-before");
-    auto form=shell.openActionForm("model.new_vertex");
+    auto form=shell.openActionForm("model.new_facet");
+    check(form->value("ids").isEmpty() && form->command().isEmpty() && problem(form).contains("closed loop") &&
+          !form->findChild<QPushButton *>("runButton")->isEnabled(),"no guessed facet boundary on a fresh cube");
+    form->setValue("ids","1 2 3");
+    refused(form,"print new_facet(1,2,3)","ERROR 2013","last edge does not return to the first tail");
+    compare("cube-open-loop");
+    check(read(out.filePath("cube-before-gui.txt"))==read(out.filePath("cube-open-loop-gui.txt")),
+          "open loop leaves all oriented lists and energy unchanged");
+    form=shell.openActionForm("model.new_vertex");
     check(form && form->isVisible(),"vertex form opens");
     form->setValue("coordinates","0, 0");
     check(form->command().isEmpty() && problem(form).contains("exactly 3") &&
@@ -236,6 +244,9 @@ int verifyElementCreation(Shell &shell,Engine &active,const QString &executable,
     check(form->value("edge3")=="-39","reversed edge keeps its picked orientation");
     auto geometry=active.geometrySnapshots;
     run(form,"print new_facet(37,38,-39)","25","captured oriented loop facet 25");
+    check(active.stateValues.value("counts").toObject().value("facets").toString()=="25",
+          "triangle adds exactly one facet to the 24 cube facets");
+    compare("cube-triangle");
     check(wait([&] { return active.geometrySnapshots>geometry && shell.viewport->hasSnapshot() &&
         shell.viewport->snapshot().primitiveCount()==Snapshot::decode(active.geometryBytes,active.geometryManifest).primitiveCount(); }),
         "new facet geometry reaches the viewport");
@@ -302,8 +313,8 @@ int verifyElementCreation(Shell &shell,Engine &active,const QString &executable,
     const auto cliOut=cli.readAllStandardOutput(); save("cli-stdout.txt",cliOut);
     const auto errors=cli.readAllStandardError(); save("cli-stderr.txt",errors);
     check(ended && cli.exitCode()==0,"fresh CLI replay successful");
-    check(errors.count("ERROR")==2 && errors.contains("ERROR 2010") && errors.contains("ERROR 2012"),
-          "fresh CLI refuses exactly the two refused commands");
+    check(errors.count("ERROR")==3 && errors.contains("ERROR 2010") && errors.contains("ERROR 2012") &&
+          errors.contains("ERROR 2013"),"fresh CLI refuses exactly the three refused commands");
     check(printedIds(cliOut)==guiIds && typedIds==guiIds,"fresh CLI prints the same new IDs in order: "+guiIds.join(' '));
     for(const auto &name : reports) check(!read(out.filePath(name+"-gui.txt")).isEmpty() &&
         read(out.filePath(name+"-gui.txt"))==read(out.filePath(name+"-cli.txt")),name+": exact fresh CLI parity");

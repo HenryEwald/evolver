@@ -4,7 +4,9 @@
 // type on small neighbourhoods of seed triangles; each candidate claims the
 // connected triangles whose vertices lie within the tolerance of it and
 // whose normals agree (refit as it grows). Each round keeps the
-// non-overlapping candidates with the largest area, a simpler surface
+// non-overlapping candidates, first protecting ruled cylinders whose normals
+// span more than one plane can accept unless a higher-scoring sphere covers
+// their triangles, then by area, a simpler surface
 // winning unless the more complex one claims 10% more per step of
 // complexity; what no candidate claims becomes freeform. Neighbouring faces
 // on the same surface merge. B-rep faces (TriMesh::faceOf) are the regions

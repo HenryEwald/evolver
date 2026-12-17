@@ -619,8 +619,9 @@ does; element types follow the measured 1272-1274 and a facetedge
 for `set` (`elements`, `code`), `unset` (`unsetElements`, `unsetCode`,
 `unsetValue` for constraint N and boundary N) and the assignment
 `name.attr := value` (`assignElements`, `assignCode`), the number of indexes
-(`x[2]`) and `setRefused` for a measured engine failure (set of axial_point,
-tetra_point and triple_point is ERROR 1235 on every type).  Any other name
+(`x[2]`) and `setRefused` for a measured engine failure.
+Point flags support set and unset on all five element types. Direct
+assignment gives 3574. Any other name
 that `extraAttributeName()` accepts is a user extra attribute.
 
 - `Statement::attributeIndices` holds an array attribute's indexes, one
@@ -942,11 +943,11 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   `Expressions::stringForms()`: `concat` (adjacent literals, which the lexer
   joins; its children are the literals), `sprintf` (children: the format,
   then the values), and the keywords date_and_time, datafilename,
-  warning_messages and transform_expr (spelling kept).  `Kind::StringVariable`
+  warning_messages, transform_expr and evolver_version (spelling kept).  `Kind::StringVariable`
   is a variable that holds a text; the parser makes one for a name in
   `Context::strings`.  The program validator and `ProgramDocument::
   stringVariables()` track which globals hold a text in parse order (`:=`
-  of a text makes one, `:=` of a number undoes it) and add the engine's
+  of a text makes one, assigning a number gives 6002 and keeps the text) and add the engine's
   published string symbols.
 - **Grammar as measured.**  sprintf's format is any string expression and is
   never parenthesized (`sprintf("%d", 3)` is ERROR 3894); its value list is
@@ -956,16 +957,16 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   quote not preceded by a backslash, as the lexer does.
 - **Checks.**  `formatConversions()` reads a fixed format as
   `src/evalmore.c` does (`%%` is a percent sign; `%` runs to the first
-  letter; `%0.0s`/`%.0s` are dropped).  More conversions than values is 2044;
-  `%s` of a number, warning_messages, transform_expr or an sprintf with
-  values is 3111 (the engine accepts a literal, a string variable, sprintf
-  without values, date_and_time and datafilename).  A numeric conversion of
-  a text and an unrecognized conversion (`%i`, `%c`, `%ld`) are refused
+  letter; `%0.0s`/`%.0s` are dropped).  For fixed formats with arguments,
+  count mismatches give 1926 for sprintf, 1933 for printf and 1934 for
+  errprintf. All string expressions work with `%s` in text output. A number
+  passed to `%s` gives 3111. Use `%c` for a character code.  A numeric conversion of
+  a text and an unrecognized conversion (`%i`, `%ld`) are refused
   although the engine prints a wrong value without an error.  A computed
   format is a warning: the engine checks it when it runs.  In programs, a
-  text assigned to a variable that holds a number is refused (the CLI
-  crashes), and `+=` of a text is 3988.
-- **UI.**  The picker lists the six string forms and the string variables in
+  text assigned to a numeric variable gives 6003 and preserves the value.
+  The reverse gives 6002 and `+=` with text gives 3988.
+- **UI.**  The picker lists the seven string forms and the string variables in
   scope, each with a Manual link.  "Set as text" quotes the literal field
   (`\q` for a quote, `\\` for a backslash; a text ending in a backslash is
   refused); sprintf takes the selection as its format and adds one empty
@@ -980,7 +981,7 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   a method instance or a variable, or `total name` (`generator` keeps the
   `total` spelling); the attributes are `Expressions::quantityAttributes()`,
   checked against the grammar's `QUANTITY_NAME_ '.'`, `METHOD_NAME_ '.'` and
-  `IDENT_ '.'` rules (pscale is also spelled scale).  `Kind::ElementRef` is
+  `IDENT_ '.'` rules.  `Kind::ElementRef` is
   one element as the grammar's `single` names it: an element name, a
   `type[index]` or a subelement `parent.type[index]`; an attribute of a
   subelement has the ElementRef as its child (`ff.x` and `vertex[1].x` keep
@@ -992,8 +993,8 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   spellings plus the predefined array extras (vertexnormal, the constraint
   lists, __force, __velocity), each with the element types the CLI accepts
   (measured for all five types), the engine error for the others, its index
-  count and a doc/elements.htm anchor.  `sq_mean_curvature` is not an
-  attribute (3573); the lexer word is `sqcurve`.  `subelementIndexProblem()`
+  count and a manual anchor.  `sq_mean_curvature` is not an
+  attribute (3458); the lexer word is `sqcurve`.  `subelementIndexProblem()`
   is `src/yexparse.c` INDEXED_SUBTYPE_ (1418-1423).
 - **Names.**  `Context::quantities`, `methodInstances` and `extraAttributes`
   come from the Author model (its quantities, named instances and `define
@@ -1005,15 +1006,15 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   `total` of an instance 2385, a quantity name alone 1896; `.value` in a
   datafile value ends the CLI and in a constraint formula never finishes, so
   both are refused; `total` is not a datafile word (2381).  Index counts
-  3268, a scalar's index 1498, a coordinate's one index 2568, index 0 2238,
-  a subelement index 0 2229, a facet's third body 1287, a whole array in an
-  operation 2333, a generator such as `vertex[1].edges` as a value 3574, an
+  above the array rank give 1909, a scalar's index 1498, a coordinate's one index 2568, index 0 2238,
+  a subelement index 0 2229, a facet's third body 1287, an array in a scalar
+  addition 1922, a generator such as `vertex[1].edges` as a value 3574, an
   element name out of scope 2381.  An indexed extra attribute with no element
   is refused: the engine silently reads element 1.  `midv` warns that it
   needs the quadratic model (2066).
 - **UI.**  The picker lists every attribute with its elements, each known
   extra attribute, quantity and instance (as an element's share, `name.attr`
-  and `total name`) and each variable's pdelta/pscale/fixed, with Manual
+  and `total name`) and each variable's pdelta/pscale/fixed/p_force/p_velocity, with Manual
   links.  The Element path row gives the selected attribute an element
   without syntax: Of named element (the names in scope), Of element[index],
   Through subelement (adds `.type[ ]`), Add attribute index.  The builder's
@@ -1029,7 +1030,9 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
 
 - **Declarations.**  `ModelDocument::attributes` holds each `define
   <element> attribute NAME TYPE[n]...` as an `ExtraAttribute` (element,
-  name, one of the nine numeric datatypes, integer sizes).  A name the
+  name, one of the nine numeric datatypes, integer sizes). The importer resolves supported constant expressions, including
+  earlier parameters, and truncates toward zero before checking the sign.
+  Canonical output uses resolved sizes. A name the
   datafile reader cannot take is refused with its engine error: the
   datafile keywords come from `datafilekeywords.inc`, generated with
   `keywordcatalog.inc` by `generate_keyword_catalog.py` (`--check` compares
@@ -1293,8 +1296,14 @@ keeps the spelling and the Program dock offers both as kinds. printf and
 errprintf conversions get the sprintf checks of the 21h string expressions
 (one `src/evalmore.c` routine formats all three), reported as the block's
 `format_*` diagnostics; binary_printf conversions are checked as its own loop
-reads them (`%c`, `%d`/`%ld`, `%f`/`%lf`, `%s`; engine errors 3212 and 4023).
+reads them (`%c`, `%d`/`%ld`, `%f`/`%lf`, `%s`; engine errors 3212 and 5624).
 A printf whose sprintf value takes the rest of the list is one typed value.
+
+A print may use leading indexes for a slice. Scalar reads and indexed writes
+require the declared rank. The checker compares literal indexes with fixed
+bounds and checks direct named array products against the destination and
+contracted dimensions. The engine resolves dynamic sizes. Direct products
+can overwrite an operand. The separate matrix_multiply alias checks still apply.
 
 A print or printf block may redirect its output: `redirect` is `>>`, `>>>`
 or `|` and `target` the exact string expression after it. The dock writes a
@@ -1305,8 +1314,8 @@ other command is typed by 21aa; a second redirection stays kept text on
 `program.files`.
 
 `eprint` is a unary Expression node that binds tighter than every operator.
-Its value has no datatype, so the checker refuses it as an operand (3711, or
-an unreliable comparison) and the program check refuses it in a loop test or
+It prints and passes on its numeric operand. The checker keeps it out of
+datafile expressions and refuses it in a loop test or
 repeat count (1298, 5243, 1387) and in a redirected print (the CLI crashes).
 
 `abort` and `quit` (spelled quit, exit or bye) are flow blocks. The dock states

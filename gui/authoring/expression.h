@@ -47,7 +47,7 @@ enum class Kind {
     // quoted literal.  `text` names the form: "concat" (adjacent quoted
     // literals, the grammar's quotation_concat; children the literals),
     // "sprintf" (children [format, values...]), or a string keyword leaf:
-    // "date_and_time", "datafilename", "warning_messages", "transform_expr".
+    // "date_and_time", "datafilename", "warning_messages", "transform_expr", "evolver_version".
     // A keyword's spelling is kept.
     StringExpr,
     // 21h: a user string variable read by name (the lexer's STRINGGLOBAL_).
@@ -170,12 +170,9 @@ struct SpecialInfo {
 // 21g: a src/userfunc.c user function of this build, read as `usrN`.
 struct UserFunctionInfo { int number=0; QString name; QString formula; QString summary; };
 // 21h: a string expression form (Kind::StringExpr).  `token` is the lexer's
-// token; `formatArgument` whether the engine's sprintf/printf accepts it as
-// a %s value (src/evalmore.c accepts a literal, a string variable, sprintf
-// without values, date_and_time and datafilename; measured ERROR 3111 for
-// the others); `volatileValue` a value that changes between reads.
+// token. All string forms are valid text format arguments.
 struct StringFormInfo {
-    QString name; QString token; QString label; QString summary; bool formatArgument=true;
+    QString name; QString token; QString label; QString summary;
     bool volatileValue=false; QString helpFile, helpAnchor;
 };
 // 21h: one conversion of an sprintf format, as src/evalmore.c reads it: a
@@ -220,7 +217,7 @@ Expr special(const QString &name,QVector<Expr> operands,const QString &element={
 Expr arrayName(const QString &name);
 Expr userFunction(const QString &lexeme);
 // 21h: the string expression forms and the string construction helpers.
-const QList<StringFormInfo> &stringForms();     // concat, sprintf and the four keywords
+const QList<StringFormInfo> &stringForms();     // concat, sprintf and the five keywords
 const StringFormInfo *findStringForm(const QString &name);   // any case
 Expr concat(QVector<Expr> literals);            // adjacent quoted literals
 Expr sprintfExpr(Expr format,QVector<Expr> values,const QString &spelling={});
@@ -301,6 +298,7 @@ struct Context {
     // unknown function or array (a warning with allowUnknownSymbols).
     QVector<QPair<QString,int>> functions;
     QVector<QPair<QString,int>> arrays;
+    bool printSlice=false; // allow a leading subset of indexes only at the print root
     // 21h: user variables that hold a string here (the lexer reads their
     // name as STRINGGLOBAL_).  Such a name imports as a StringVariable.
     QStringList strings;

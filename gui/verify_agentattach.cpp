@@ -216,6 +216,40 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
           headlessRow["command"]=="print 42" && headlessRow["outcome"]=="ok" && headlessRow["ok"].toBool() &&
           headlessRow["origin"].toString().startsWith("Agent (") &&
           recent(headless,headlessId,0)==QJsonArray{},"headless keeps its command history and last limit");
+    // D-267: saturate the session prefix through each real Workspace.
+    auto lateEvidence=[&](ScriptClient &client,const QString &session) {
+        auto command=[&](const QString &text) {
+            const auto reply=client.tool("engine_command",{{"session",session},{"command",text}});
+            const auto result=Mcp::callResultData(reply);
+            log<<session<<" "<<text.left(20)<<" "<<result["outcome"].toString()<<" "
+               <<result["error"].toString()<<" "<<QJsonDocument(result["capture"].toObject()).toJson(QJsonDocument::Compact).constData()<<'\n';
+            return reply;
+        };
+        const auto flood=command("for (inx := 1; inx <= 2200; inx += 1) errprintf \"" +
+                                 QString(1024,'x')+"\\n\"");
+        const auto data=Mcp::callResultData(flood);
+        const auto capture=data["capture"].toObject();
+        const auto tail=data["stderr_tail"].toString();
+        check(pipeEvidence(flood) && data["ok"].toBool() &&
+              capture["stderr_bytes"].toString().toULongLong()>2*1024*1024 &&
+              capture["stderr_truncated"].toBool() && !tail.isEmpty() &&
+              tail.size()<=65536 && tail.count('\n')<40,
+              session+" clips a multi-MiB command and reports the loss");
+        QString previous=QString(128,'x');
+        for(const QString &marker:{QString("late-first"),QString("late-second")}) {
+            const auto reply=command("errprintf \""+marker+"\\n\"");
+            const auto result=Mcp::callResultData(reply);
+            const auto text=result["stderr_tail"].toString();
+            check(pipeEvidence(reply) && result["ok"].toBool() && text.contains(marker) &&
+                  !text.contains(previous) && !result["capture"].toObject()["stderr_truncated"].toBool(),
+                  session+" retains "+marker+" without previous stderr");
+            previous=marker;
+        }
+    };
+    lateEvidence(headless,headlessId);
+    lateEvidence(attached,"gui");
+    check(engine.stderrDropped>0 && !engine.stderrBytes.contains("late-second"),
+          "attached markers arrive beyond the retained raw prefix");
     QStringList cases;for(const auto &t:Fluid::templateLibrary())cases<<"template:"+QFileInfo(t.resource).completeBaseName();for(const auto &name:QDir(research+"/designs").entryList({"*.fe"},QDir::Files))cases<<"design:"+name;
     check(Fluid::templateLibrary().size()==17,"equivalence covers all 17 templates");QJsonArray comparisons;int matched=0;
     for(const auto &name:cases){const bool isTemplate=name.startsWith("template:");const auto stem=name.section(':',1);const auto folder=project+"/paired/"+QFileInfo(stem).completeBaseName();QDir().mkpath(folder);
@@ -244,6 +278,31 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     if(stop&&running)stop->click();
     check(wait([&]{const auto status=shell.automation->jobs().status(job);return status&&Mcp::jobTerminal(status->state);})&&shell.automation->jobs().status(job)->state=="cancelled","Agent Stop cancels the actual stdio solve");
     check(workerPid>0&&wait([&]{return !Mcp::agentProcessAlive(workerPid);}),"Stop removes the owned solve worker process");
-    shell.grab().save(directory+"/window.png");if(dock)dock->grab().save(directory+"/agent.png");shell.automation->revoke();check(wait([&]{return attached.process.state()==QProcess::NotRunning;})&&!engine.hasExited()&&Mcp::discoverAgents(local+"/SurfaceEvolver/agents").isEmpty(),"Revoke disconnects actual relay and preserves user engine");
+    shell.grab().save(directory+"/window.png");if(dock)dock->grab().save(directory+"/agent.png");
+    const auto oldSession=shell.engineSession;
+    shell.restartRequested(); // The original Engine reference expires here.
+    const bool ended=wait([&]{return attached.process.state()==QProcess::NotRunning;});
+    const auto message=attached.process.readAllStandardError();
+    check(ended && attached.process.exitStatus()==QProcess::NormalExit && attached.process.exitCode()==2 &&
+          message.contains("engine was replaced") && message.contains("Attach again"),
+          "restart ends relay with cause and recovery on stderr");
+    const bool ready=wait([&]{return shell.engineSession!=oldSession && shell.engine &&
+        shell.engine->ready && shell.automation && shell.automation->listening();});
+    check(ready,"replacement engine and Automation listener ready");
+    if(!ready)return 1;
+    ScriptClient fresh(directory+"/reattached.jsonl");
+    consenting=&fresh.process;
+    consent.start();
+    fresh.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route-new"},env);
+    const bool initialized=fresh.initialize();
+    consent.stop();
+    consenting=nullptr;
+    check(initialized && labelled && dialogs==3,"fresh relay obtains new consent after restart");
+    const auto afterRestart=fresh.tool("engine_command",{{"session","gui"},{"command","print 73"}});
+    check(pipeEvidence(afterRestart) && Mcp::callResultData(afterRestart)["ok"].toBool() &&
+          Mcp::callResultData(afterRestart)["stdout_tail"].toString().contains("73"),
+          "fresh relay completes a command on the replacement engine");
+    shell.automation->revoke();
+    check(wait([&]{return fresh.process.state()==QProcess::NotRunning;})&&!shell.engine->hasExited()&&Mcp::discoverAgents(local+"/SurfaceEvolver/agents").isEmpty(),"Revoke disconnects actual relay and preserves user engine");
     log<<"RESULT "<<(pass?"PASS":"FAIL")<<'\n';return pass?0:1;
 }

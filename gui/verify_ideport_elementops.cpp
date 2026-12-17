@@ -17,6 +17,7 @@
 // before any engine as the engine refuses them; an Editor edit of imported
 // text changes only its bytes; each form has a local manual topic.
 #include "authoring/programdocument.h"
+#include "verify_historyoutput.h"
 #include "authoring/programsource.h"
 #include "authoring/expression.h"
 #include "actions.h"
@@ -158,7 +159,7 @@ int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExe
         process.setProcessEnvironment(env);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.start(root.filePath("bin/evolver.exe"),{"-p1",datafile});
+        process.start(QFileInfo(engineExecutable).dir().filePath("evolver.exe"),{"-p1",datafile});
         process.write(commands+"q\nq\n");
         process.closeWriteChannel();
         if(!process.waitForFinished(120000)) { process.kill(); process.waitForFinished(5000); }
@@ -232,7 +233,7 @@ int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExe
         static const QRegularExpression verbRule("^verb\\s*:\\s*(\\w+)_",QRegularExpression::MultilineOption);
         auto keyword=[](QString token) {
             token=token.toLower();
-            if(token.endsWith('_')) token.chop(1);
+            if(token.endsWith("_tok")) token.chop(4);
             if(token=="coord") return QString("x");
             if(token=="param") return QString("p1");
             return token;
@@ -256,12 +257,12 @@ int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExe
             const bool ok=findElementVerb(name)!=nullptr;
             verbsModeled+=ok; if(!ok) missing<<"verb "+name;
         }
-        const bool forms=yac.contains("vcommand : set element_gen QUANTITY_ QUANTITY_NAME_") &&
-                         yac.contains("vcommand : unset element_gen METHOD_INSTANCE_ METHOD_NAME_") &&
-                         yac.contains("vcommand : set element_gen QUANTITY_NAME_") &&
-                         yac.contains("vcommand : unset element_gen CONSTRAINT_ rexpr") &&
-                         yac.contains("vcommand : FIX_ QUANTITY_NAME_") && yac.contains("vcommand : FIX_ IDENT_") &&
-                         yac.contains("vcommand : SHOW_EXPR_") && yac.contains("rexpr : NEWVERTEX_") &&
+        const bool forms=yac.contains("vcommand : set element_gen QUANTITY_TOK QUANTITY_NAME_TOK") &&
+                         yac.contains("vcommand : unset element_gen METHOD_INSTANCE_TOK METHOD_NAME_TOK") &&
+                         yac.contains("vcommand : set element_gen QUANTITY_NAME_TOK") &&
+                         yac.contains("vcommand : unset element_gen CONSTRAINT_TOK rexpr") &&
+                         yac.contains("vcommand : FIX_TOK QUANTITY_NAME_TOK") && yac.contains("vcommand : FIX_TOK IDENT_TOK") &&
+                         yac.contains("vcommand : SHOW_EXPR_TOK") && yac.contains("rexpr : NEWVERTEX_TOK") &&
                          yac.contains("setattribb : '.' setattrib") && yac.contains("command : single '.' setattrib");
         for(const auto &m: missing) log<<"  production without a block: "<<m<<'\n';
         check(productions>=45 && modeled==productions && verbs>=15 && verbsModeled==verbs && forms,
@@ -549,6 +550,7 @@ int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExe
               "Author JSON keeps every attribute index, quantity name and fix block (the reloaded program emits the "
               "same bytes)");
     }
+    const auto firstHistory=shell.historyRecords.size();
     const auto runStart=active.stdoutBytes.size();
     const int activeDiagnostics=active.diagnostics.size();
     {
@@ -577,7 +579,7 @@ int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExe
     QStringList handCodes;
     for(int i=diagnosticsBefore;i<probe.diagnostics.size();++i)
         if(probe.diagnostics[i].severity=="error") handCodes<<probe.diagnostics[i].code;
-    const auto guiOutput=results(guiBytes,emission.source),handOutput=results(handBytes,handwritten);
+    const auto guiOutput=results(withoutHistoryDumps(shell,guiBytes,firstHistory),emission.source),handOutput=results(handBytes,handwritten);
     {
         QFile table(evidence("output-compare.txt"));
         table.open(QIODevice::WriteOnly|QIODevice::Text);
@@ -625,13 +627,41 @@ int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExe
 
     // ---- 5. invalid forms are explained as the engine refuses them ------------------------------
     {
+        int verified=0;
+        for(const QString flag: {"axial_point","tetra_point","triple_point","no_transform",
+                                 "no_hessian_normal","centerofmass"})
+            for(const QString owner: {"vertex","edge","facet","body","facetedge"}) {
+                const QString set="set "+owner+" "+flag+" where id == 1";
+                QString reason;
+                if(flag=="centerofmass" && owner!="body") {
+                    check(!verdict(set,probeSymbols(),"soapfilm",&reason) && reason.contains("storage") &&
+                          !verdict("un"+set,probeSymbols(),"soapfilm",&reason) && reason.contains("5881"),
+                          "protect body storage for "+owner);
+                    continue;
+                }
+                if(flag=="no_transform" && owner!="edge" && owner!="facet") {
+                    const auto out=native(owner+"-"+flag,root.filePath("fe/cube.fe"),set.toUtf8()+"\n");
+                    check(!verdict(set,probeSymbols(),"soapfilm",&reason) && reason.contains("3033") &&
+                          errors(out)==QStringList({"3033"}),"reject no_transform on "+owner);
+                    continue;
+                }
+                const QString read="\nprintf \"point %d %d %d %d %d %d\\n\", "+owner+"[1]."+flag+
+                    ", vertex_count, edge_count, facet_count, body_count, facetedge_count\n";
+                const auto out=native(owner+"-"+flag,root.filePath("fe/cube.fe"),
+                                      (set+read+"un"+set+read).toUtf8());
+                const auto values=outputLines(out.toUtf8()).filter(QRegularExpression("^point "));
+                verified+=verdict(set,probeSymbols(),"soapfilm",&reason) && errors(out).isEmpty() &&
+                          values==QStringList({"point 1 14 36 24 1 72","point 0 14 36 24 1 72"});
+            }
+        check(verified==23,QString("flags set and clear with unchanged element counts (%1/23)").arg(verified));
+
         struct Case { QString name,text,code; QString model; };
         const QList<Case> cases={
             {"color of a vertex","set vertex color red where id == 1","1487","probe"},
             {"unset of a value","unset facet color","3988","probe"},
             {"a flag assigned","vertex[1].fixed := 1","3574","probe"},
             {"boundary assigned","vertex[1].boundary := 1","2033","probe"},
-            {"set triple_point","set vertex triple_point where id == 1","1235","probe"},
+            {"assign triple_point","vertex[1].triple_point := 1","3574","probe"},
             {"extra attribute of another type","set edge vx 2","1479","probe"},
             {"indexed extra of another type","edge[1].vn[2] := 1","3678","probe"},
             {"t1_edgeswap outside the string model","t1_edgeswap edge where id == 1","3910","probe"},
@@ -651,7 +681,7 @@ int verifyIdePortElementOps(Shell &shell,Engine &active,const QString &engineExe
         check(explained==cases.size(),
               QString("invalid mutations are explained before any engine with the engine's own error, and the engine "
                       "refuses each: color of a vertex 1487, unset of a valued attribute 3988, a flag assigned 3574, "
-                      "boundary assigned 2033, set triple_point 1235, an extra attribute of another type 1479 / 3678, "
+                      "boundary assigned 2033, assign triple_point 3574, an extra attribute of another type 1479 / 3678, "
                       "t1_edgeswap outside the string model 3910, pop_tri_to_edge of an edge 2804, fix of a method "
                       "instance 2398 (%1/%2)").arg(explained).arg(cases.size()));
         // Two forms end the CLI (measured): the author refuses both.

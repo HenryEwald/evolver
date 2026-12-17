@@ -2,7 +2,7 @@
 //
 // D-238 Task 34 (ide-port-element-flags): the Author and Model settings
 // dock gestures became the same words typed in the Editor. Through the
-// Editor, the active engine and the plain CLI (bin/evolver.exe -p1):
+// Editor, the active engine and the plain CLI (engine-adjacent evolver.exe -p1):
 //   1. which flag each datafile element reader takes (vertex, edge, facet,
 //      body lines) and what the header's symmetric_content and area_fixed do
 //      is measured live on the CLI, and the author document accepts exactly
@@ -92,7 +92,6 @@ QMap<QString,QString> marked(const QByteArray &bytes)
 
 int verifyIdePortElementFlags(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
-    Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
     if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
@@ -129,7 +128,7 @@ int verifyIdePortElementFlags(Shell &shell,Engine &active,const QString &engineE
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -193,10 +192,10 @@ int verifyIdePortElementFlags(Shell &shell,Engine &active,const QString &engineE
         {"v_fixed","","fixed","","",v,true,with({{"vfixed","1"}}),{},{},"fixed",""},
         {"v_bare","","bare","","",v,true,with({{"vbare","1"}}),{},{},"bare",""},
         {"v_hit_partner","","hit_partner","","",v,true,with({{"vhit","1"}}),{},{},"hit_partner",""},
-        {"v_efixed","","efixed","","",v,false,none,{"2105"},"warning 2105",{},"edges only"},
-        {"v_no_refine","","no_refine","","",v,false,none,{"2105"},"warning 2105",{},""},
-        {"v_noncontent","","noncontent","","",v,false,none,{"2105"},"warning 2105",{},""},
-        {"v_nodisplay","","nodisplay","","",v,false,none,{"2105"},"warning 2105",{},""},
+        {"v_efixed","","efixed","","",v,false,{},{"DATAFILE ERROR 2105","ERROR 1325"},"error 2105 followed by 1325",{},"edges only"},
+        {"v_no_refine","","no_refine","","",v,false,{},{"DATAFILE ERROR 2105","ERROR 1325"},"error 2105 followed by 1325",{},""},
+        {"v_noncontent","","noncontent","","",v,false,{},{"DATAFILE ERROR 2105","ERROR 1325"},"error 2105 followed by 1325",{},""},
+        {"v_nodisplay","","nodisplay","","",v,false,{},{"DATAFILE ERROR 2105","ERROR 1325"},"error 2105 followed by 1325",{},""},
         {"e_fixed","","","fixed","",v,true,with({{"efixed","1"}}),{},{},"fixed",""},
         {"e_efixed","","","efixed","",v,true,with({{"efixed","1"}}),{},{},"efixed","the edge spelling of fixed"},
         {"e_no_refine","","","no_refine","",v,true,with({{"enorefine","1"}}),{},{},"no_refine",""},

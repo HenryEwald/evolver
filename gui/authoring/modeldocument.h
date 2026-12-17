@@ -158,7 +158,7 @@ struct Quantity {
 // section spelling of them is read the same).  `type` is one of the numeric
 // datatypes of src/skeleton.c datatype_name[] (real, integer, ulong_int,
 // uchar, ushort_int, uint, long_int, char, short_int); `sizes` holds one
-// integer literal per dimension, at most MAXARRAYDIMS = 8, and is empty for a
+// resolved integer per dimension, at most MAXARRAYDIMS = 8, and is empty for a
 // scalar.  Rules are the ones measured on the CLI (validate()).  The
 // `function` form is not offered: every datafile function attribute is
 // refused by this engine (DATAFILE ERROR 2099) or ends it.
@@ -236,10 +236,10 @@ struct ElementProperties {
     // 21k: valued properties an element line states (src/lexinit.c
     // read_edges, read_faces), exact text as written, empty when absent.
     // `color` is an edge's or a facet's color (a facet's sets both sides),
-    // `frontColor` / `backColor` a facet's sides: an integer or a color name
+    // `frontColor` / `backColor` a facet's sides: constant expressions or color names
     // (the lexer reads a name as its number).  `density` is an edge's or a
     // facet's surface tension, a constant expression (also spelled
-    // `tension`).  `tag` is a facet's integer tag.  `original` is the
+    // `tension`).  `tag` retains unsupported legacy input.  `original` is the
     // element's `original` number, a positive integer the engine keeps in
     // place of the datafile label.  validate() refuses a value on an element
     // type whose reader ignores it.
@@ -247,6 +247,7 @@ struct ElementProperties {
     QString frontColor;
     QString backColor;
     QString density;
+    QString opacity;
     QString tag;
     QString original;
     // 21l: element flags, measured on the CLI (src/lexinit.c).  `bare`:

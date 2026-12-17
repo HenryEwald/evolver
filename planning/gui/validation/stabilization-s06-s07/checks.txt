@@ -1,0 +1,43 @@
+2026-12-15 main 75933a6e plus local work, Release build-h1
+Qt 6.8.3 MinGW-w64 13.1.0. No shared bin changes. No retries or baseline.
+cmake --build build-h1 --target evolver-gui evolver-gui-unit evolver-mcp --parallel 10
+SHA256 in build-h1/gui/bin except the separate engine
+3C872EB76022C90B5AC88F1014D118817D044911981A5515612CCED1DB2292C3 evolver-gui.exe
+1B29E5F383FEDB8E100FA649911AACB35305365D52119AC26E1B8FFEFBA07CB3 evolver-gui-unit.exe
+5EF797A4EDC0661BCBDFC20906361F4DF61E52C95184390A0E69F5BA9478352B evolver-mcp.exe
+2ED5C5BBC3FDB2877C1CBA522B28B0CA75AF225F294956CEA443F4BDF6064BDA bin/evolver-engine.exe
+Unit ribbonModel 93/93 and settingsRegistry 95/95.
+
+S06 FIX-098 D-238 QA-004
+Original normal build-regression/5ae508f2584b4c3d900b36a9f68b9089 ide-editor 85/85.
+planning/gui/validation/regressions.ps1 -Build build-h1 -Routes ide-editor -Minimized -Retry 0
+Before build-h1/s06-before 83/85. Both wide assertions failed. The runner
+omits -qwindowgeometry when minimized. Shell 1280/1024/1280, ribbon 1272/1016/1272.
+The route saved the startup size and restored it. No evidence of a changed
+settings contract. Normal exposed geometry already passed on the same base.
+After build-h1/s06-after 89/89. Shell 1600/1024/1600, ribbon 1592/1016/1592.
+File, Edit, Navigate, Insert, Run, View expanded at both ends. At 1024
+Insert, Run and View folded. Per-action placement in raw checks.txt.
+Clicked folded View then Minimap twice, verifying the changed state on
+reopen and the direct button after expansion. FIX-039 excluded (R2).
+
+S07 FIX-101 D-275 Task 23
+regressions.ps1 -Build build-h1 -Routes settings -Retry 0
+Fresh processes alternating normal off desktop and -Minimized in that order.
+build-h1/s07-{1,2,3}-False normal 173/173 each (41,40,40 seconds).
+build-h1/s07-{1,2,3}-True minimized 173/173 each (43,43,43 seconds).
+All 54 samples had pageSettingsPopover visible, shell active=0. For each
+gear both immediate and 30 ms focus matched across all six runs.
+Display 24 rows viewport_style, Evolution 30 engine_solver_conjugate_gradient,
+Console 3 console_autoFold, Inspector 1 display_significantDigits.
+Evolution reopened at the solver checkbox and All settings reached Solver.
+Shell::showPageSettings creates rows and PagePopover::popup shows and
+focuses the first control synchronously. No observed loss of activation
+between samples. Original intermittent failure remains open. No wait change.
+
+Normal off-desktop neighbors, selected by -Files plus ide-math.
+First wrapper stopped before launch when redirected Git line-ending warnings
+became PowerShell errors. Ran without stderr redirection, -Parallel 1 -Retry 0.
+build-regression/5d91b66cf51743d39f00d0df0fb6cfea
+PASS ide-editor 89/89, ide-math 62/62, ide-session 67/67, files 116/116,
+usability 70/70, numeric-settings 218/218. No reused results.

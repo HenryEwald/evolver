@@ -252,4 +252,48 @@ UNIT_SUITE(recogniseThinExtrusion)
             cylinders << QString::number(f.surface.radius * 1e3, 'g', 6);
     u.check(ofType(faces, SurfaceType::Sphere) == 0, "no sphere on a straight extrusion: " + QString::number(ofType(faces, SurfaceType::Sphere)));
     u.check(cylinders.size() >= 2, "the arcs are cylinders, radii " + cylinders.join(", ") + " mm");
+    // make-mesh-fixtures.py samples each arc every five degrees, two triangles per strip.
+    auto wall = [&](double x, double y, double radius, int triangles) {
+        int count = 0;
+        for (const auto &f : faces) {
+            const auto &s = f.surface;
+            if (s.type != SurfaceType::Cylinder || std::fabs(s.radius - radius) > 1e-6)
+                continue;
+            ++count;
+            u.check(std::fabs(s.axis.z - 1) < 1e-9 && std::hypot(s.point.x - x, s.point.y - y) < 1e-6,
+                    "wall centre and +Z axis " + QString::fromUtf8(f.fingerprint));
+            bool onWall = true;
+            for (int t : f.triangles)
+                for (int v : m->t[t]) {
+                    const auto p = m->v[v];
+                    onWall &= std::fabs(std::hypot(p.x - x, p.y - y) - radius) < 1e-7;
+                }
+            u.check(onWall && f.triangles.size() == triangles,
+                    "complete wall " + num(radius) + " triangles " + QString::number(f.triangles.size()));
+        }
+        u.check(count == 1, "one wall R " + num(radius) + ": " + kinds(faces));
+    };
+    wall(.030, .190, .030, 72);
+    wall(.074, .052, .014, 36);
+    wall(.030, .166, .010, 144);
+    int tangentPlanes = 0;
+    for (const auto &f : faces) {
+        if (f.surface.type != SurfaceType::Plane)
+            continue;
+        const auto &s = f.surface;
+        const bool vertical = std::fabs(s.axis.x) > .99 && std::fabs(s.point.x - .060) < 5e-5;
+        const bool horizontal = std::fabs(s.axis.y) > .99 && std::fabs(s.point.y - .038) < 5e-5;
+        if (!vertical && !horizontal)
+            continue;
+        ++tangentPlanes;
+        bool flat = f.triangles.size() == 2;
+        for (int t : f.triangles)
+            for (int v : m->t[t]) {
+                const auto p = m->v[v];
+                flat &= vertical ? std::fabs(p.x - .060) < 1e-9 && p.y >= .052 - 1e-9
+                                 : std::fabs(p.y - .038) < 1e-9 && p.x >= .074 - 1e-9;
+            }
+        u.check(flat, "plane ends at fillet tangent " + QString::fromUtf8(f.fingerprint));
+    }
+    u.check(tangentPlanes == 2, "both tangent planes recognised");
 }

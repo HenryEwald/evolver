@@ -1,0 +1,69 @@
+2026-12-15 main 75933a6e with local edits, build-h1 Release
+Qt 6.8.3 MinGW-w64 13.1.0, separate bin/evolver-engine.exe
+Targets evolver-gui, evolver-gui-unit, evolver-mcp. NVIDIA RTX 4080 SUPER.
+Unchanged viewport.cpp section indentation warning. No CLI or protocol edits.
+
+S08 FIX-050
+c3464bdc removed the routine count. No count restored. Remaining warning
+and Home/roll glyphs had no backing. Native --verify-viewport with --model
+gui/fluid/templates/17-elliptic-tube.fe and QT_SCALE_FACTOR 1 and 1.5 on
+a 150% desktop. Raw build-h1/s08-{before,after}-{1,1.5}/warning-{15,0}*.png.
+478 facets, zero edges. Legacy with cube enabled. Recoloured the published
+snapshot locally, forced the truncated flag and centred the largest projected
+triangle under the warning. No model edits. "snapshot truncated at the
+protocol ceiling" was nearly invisible on white before, dark control passed.
+Both actual DPR 1.5 and 2.25 after, qGray scene 250/0, padding 50/25.
+White glyph samples >220. Same source type and ID at (60,24) with and
+without warning. Sampled Home, left and right interiors in each capture,
+green channel 48 to 232 or 233. Roll targets and empty gap covered by unit.
+
+All four extra elliptic runs exit 1. Before and after, pointer vs typed r
+and synced engine vs typed r differ by 0.00833447 (limit 1e-9). Translation
+differs in view-typed.txt and view-dragged.txt. Zoom difference zero.
+Separate FIX-105. Standard viewport uses cube.fe and passes.
+
+tools/regression/check.ps1 -Build build-h1 -Parallel 1 -Retry 0
+8ce78406c7ea4838bfd63e7194b3aef7
+PASS viewport 69/69, viewport-image 21/21, camera-commands 180/180.
+FAIL workspace-visual 230/231, native Apply focus (FIX-106), three child
+scales passed. No rail failure. Display 80/81 exact graphics command FIX-103.
+Selection 89/90 rebuilt field text/caret/focus (0.12), FIX-003.
+
+S04 FIX-009 follow-up
+First ctest --test-dir build-h1 -R gui-unit --output-on-failure
+build-h1/s08-unit.log 13983 passed, 2 failed, both cadGate1DomedTank.
+Isolated 5/7, 29 faces with six cylinders. Isolated build-h1/gui/bin/s08base.exe
+substituted only HEAD recognise.cpp in a copy of the unit archive after
+correcting the compiler include response path. Dome 7/7, thin extrusion
+12 passed and 5 failed. Restricting promotion to plane overlaps split R30,
+15 passed and 7 failed. Final rule excludes cylinders overlapping stronger
+non-ruled sphere candidates. Dome 7/7 (one cylinder and two spheres),
+thin extrusion 15/15. Dome generation remains outside the recognition gate.
+
+S09 FIX-102
+git hash-object gui/modelhistory.cpp and git rev-parse a78bd330:gui/modelhistory.cpp
+both 84254743b5da91364d8163f4d24ce9b0c996b357. No duplicate fix.
+a78bd330 is not an ancestor of main. No integrated main SHA yet.
+First build stopped on duplicate cube variable, renamed seed (s09-first.log).
+--verify-model-history with planning/gui/validation/history-truncation-2026-12-14/trunc.fe
+build-h1/s09-trunc failed fixture assumption 35 listed versus 34 declared.
+Use actual counts, array length and parameters_listed. s09-trunc2 88/88.
+New cases run in both model-history starts. Both detail_truncated=true.
+35/35 Undo restored energy 6, 24 facets, volume 1 after Step.
+69/201 refused before reload, warning shown, revision/generation unchanged,
+energy 5.1390725291861354, 24 facets, volume 0.99997838791262295 unchanged.
+
+Final build also rebuilt evolver-cadimport. SHA256 prefixes
+5DDF44CCC012E8FF GUI, 2E80FF1F25ED3C06 unit, 304AE5C6ADA874C7 MCP,
+CA154C445AB516DA CAD helper, 2ED5C5BBC3FDB287 unchanged engine.
+check.ps1 -Build build-h1 -Parallel 2 -Retry 0
+e9b9af05c146434091492614a56f6a3d
+PASS viewport 69/69, model-history 88/88 cube, session 91/91,
+checkpoints 153/153, cad-import 83/83, cad-section 37/37.
+FAIL cad-convert 46/51 dish, list, two Ctrl-picks and scale 2 child (FIX-069).
+FAIL evolve-history 18/19 synchronous status and rebuild assertion (FIX-107).
+Standalone -Parallel 1 -Retry 0 PASS 19/19 each
+fd9a452269694c8cb384e24ccd6bdcff and 7d523cd5b8864ca883706105fc647f75.
+All four reports stable, no baseline reuse. Route inventory 0 errors.
+
+Final ctest gui-unit 419 suites, 13985 passed, 0 failed in 240 s.

@@ -67,3 +67,7 @@ tree with the fixes stashed:
 
 The 25 remaining after rows 1-18 are rows 10-14 (23 rows, open) and row 19
 (2 rows, fixed afterwards). The one left after D-257 is row 14 (`model.new_facet`).
+
+2026-12-15 follow-up to row 14. [FIX-108](../stabilization-s10-s11/checks.txt)
+verified the blank boundary in a focused sweep and explicit loops in
+element-creation. The table above preserves the original run.

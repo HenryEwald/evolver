@@ -297,6 +297,31 @@ public:
                     return a.score > b.score;
                 return typeRank(a.surface.type) < typeRank(b.surface.type);
             });
+            // FIX-009: two tangent planes can each take a strip from a
+            // complete fillet. Keep a ruled cylinder intact when its normals
+            // span more than a single plane could accept. A nearly flat
+            // large-radius fit must still compete with planes by area.
+            // Do not promote thin cylindrical strips cut from a dome over
+            // its higher-scoring sphere fit. Ruled sphere fits were
+            // already excluded above, including the two-ring arc walls.
+            QHash<int,double> sphereScores;
+            for (const auto &c : found)
+                if (c.surface.type == SurfaceType::Sphere)
+                    for (int t : c.tris)
+                        if (!sphereScores.contains(t))
+                            sphereScores.insert(t,c.score);
+            std::stable_partition(found.begin(), found.end(), [&](const Candidate &c) {
+                if (c.surface.type != SurfaceType::Cylinder ||
+                    std::any_of(c.tris.cbegin(), c.tris.cend(), [&](int t) { return sphereScores.value(t) > c.score; }) ||
+                    !ruled(c.tris))
+                    return false;
+                const auto first = g.normal[c.tris.first()];
+                const double limit = std::cos(2 * options.angleDegrees * M_PI / 180);
+                for (int t : c.tris)
+                    if (std::fabs(Fluid::dot(first, g.normal[t])) < limit)
+                        return true;
+                return false;
+            });
             QSet<int> taken;
             int kept = 0;
             for (const auto &c : found) {

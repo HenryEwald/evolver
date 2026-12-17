@@ -1,0 +1,45 @@
+2026-12-15 main 75933a6e plus local edits, build-h1 Release
+Qt 6.8.3 MinGW-w64 13.1.0. Separate bin/evolver-engine.exe and 2.70a CLI.
+Final SHA256 prefixes GUI 33EDAD71B8A4BD19, unit 83E11BF94E3527F0,
+MCP 0D35111A2AA6F56D, engine 2ED5C5BBC3FDB287, CLI F72DD92EC23712D3.
+Built GUI/unit/MCP then GUI for verifier changes. Existing unused click
+and missing initializer warnings in verify_ideport_filecommands.cpp.
+check.ps1 -Build build-h1 -Retry 0, explicit routes, no baseline reuse.
+Raw IDs below in build-regression. Other local campaign edits excluded
+from route selection. No engine, protocol, CAD or numerical changes.
+
+S10 FIX-108 D-121
+2b23f2c30d604cf18828099becb947b6 stable, cube only, model.new_facet
+ui-sweep 5 pass 1 fail. Default print new_facet(1,2,3) sent.
+build-h1/s10-cli.txt ERROR 2013 on cube.fe. src/evalmore.c compares
+oriented heads and tails before allocation. No implicit lookup added.
+First candidate wrapper stopped before routes on redirected Git CRLF
+warnings. Repeated without merging stderr into the PowerShell pipeline.
+467ad36a0b4745b282e8a003b2d00f99 238/238 and 18/18 during MCP build.
+Unstable inputs, superseded by final run below.
+
+S11 intake b93fa1b2aed144549cb89141b843e7c7 stable, parallel 2
+ide-port-debugger 95/95, file-commands 27/28, output 25/28, arrays 21/24.
+FIX-109 History saved-state line after file script, output and abort.
+Use verify_historyoutput.h from 5c2e40e9 scoped to new rows. Keep both
+fixture dump lines, stderr, abort Problems 3234@3 and all byte checks.
+FIX-110 build-h1/s11-values.cmd and s11-values.txt with -p1 fe/cube.fe
+slice {1,2}, string hi, product {{19,22},{43,50}} overwriting right operand.
+Array product still rejected at gui/authoring/programdocument.cpp:2681.
+
+Final 1dd0d9c6f9974a37a497af648575e453 stable, parallel 1
+PASS element-creation 238/238. ERROR 2013 leaves complete oriented lists
+and energy 6 byte-identical. ERROR 2010/2012 controls. 24 to 25 facets,
+25 uses 37 38 -39 area 0.75. Stale and forged captures refused. Exact
+independent engine and fresh CLI replay, zero consistency errors.
+PASS ui-sweep 18/18, EVOLVER_UI_SWEEP_ONLY=model\.new_(vertex|edge|facet|body)
+empty, cube and fluid. No full unrelated control sweep.
+PASS ide-port-file-commands 28/28 and ide-port-debugger 95/95.
+FAIL ide-port-output 27/28. All three History comparisons now pass across
+the two routes. Same six NOT REFUSED cases in both output runs.
+Independent -p1 cube.fe probes build-h1/s11-output-1.txt through -6.txt
+FIX-111 eprint in addition, sqrt and unary minus prints 4, 4 then 2,
+3 then -3 respectively without 3711. Verify assigned value next.
+FIX-112 binary_printf arity 5624 vs 4023, nested sprintf 1926 vs 3111,
+errprintf arity 1934 vs 2044. No change to authoring or expectations yet.
+ctest gui-unit 301.84 s PASS 419 suites, 13985 passed, 0 failed. Route inventory 181, 0 errors.

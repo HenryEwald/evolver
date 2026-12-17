@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "assist/consentgate.h"
 #include "mcp/tools_actions.h"
 #include "mcp/sessions.h"
 #include "mcp/schema.h"
@@ -59,6 +60,26 @@ UNIT_SUITE(mcpActions)
         u.check(!result.isError && workspace.command==expected && !expected.isEmpty(),"real number/choice/parameterless action uses exact form preview");
     }
     u.check(workspace.command=="'r'","refine uses quoted built-in letter");
+    // D-226 excludes advanced tools from attachment. Exercise the enabled
+    // registry with the real gate and count Workspace submissions here.
+    QString level="explain";
+    Assist::ConsentGate gate([&] { return level; },Assist::ConsentGate::changesFrom(tools));
+    const QJsonObject action{{"session","test"},{"id","evolve.recalc"},{"params",QJsonObject{}}};
+    gate.approvePlan("once",{{"action_run",action,{}}});
+    const int start=workspace.submitted;
+    auto attempt=[&](const QString &id,const QString &plan) {
+        auto request=action;
+        request["id"]=id;
+        if(!gate.check("action_run",request,plan).allowed) return false;
+        return !run(id,{}).isError;
+    };
+    u.check(!attempt("evolve.recalc","once") && workspace.submitted==start,"Explain refuses even a matching action");
+    level="ask";
+    u.check(!attempt("evolve.recalc",{}) && !attempt("mesh.refine","once") && workspace.submitted==start,
+            "Ask refuses absent or mismatched action approval");
+    u.check(attempt("evolve.recalc","once") && workspace.command=="recalc" && workspace.submitted==start+1,
+            "exact approved action submits once");
+    u.check(!attempt("evolve.recalc","once") && workspace.submitted==start+1,"spent action cannot replay");
     const int before=workspace.submitted;
     const auto *preferences=Actions::find("automation.preferences");
     u.check(preferences && preferences->coverageRow=="automation.connect" && !preferences->needsModel,"Automation is a registered GUI-local action");

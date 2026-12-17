@@ -14,7 +14,7 @@ HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
         if(operation=="command" || operation=="load") {
             const auto revision=engine.stateRevision;
             // stdout is a separate pipe; let queued drains run before replying.
-            QTimer::singleShot(100,this,[this,outcome,revision,token=capture] {
+            engine.afterCommandDrain(this,[this,outcome,revision,token=capture] {
                 if(token!=capture) return;
                 if(engine.failed || engine.hasExited() || engine.stateRevision!=revision)
                     finishCommand("error","Engine exited or changed during output drain");

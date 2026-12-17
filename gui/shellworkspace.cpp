@@ -22,7 +22,7 @@ ShellWorkspace::ShellWorkspace(Shell &s,Mcp::SessionManager &manager,Mcp::McpSer
     s.agentCommandFinished=[this](const QString &outcome) {
         if(running && completedRevision<0) {
             completedRevision=revision(); shell->agentDraining=true;
-            QTimer::singleShot(100,this,[this,outcome,token=commandActive] {
+            shell->engine->afterCommandDrain(this,[this,outcome,token=commandActive] {
                 if(token!=commandActive || !running) return;
                 if(!shell || !shell->engine || shell->engine->failed || shell->engine->hasExited())
                     finished("error");

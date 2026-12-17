@@ -76,7 +76,6 @@ const QRegularExpression targetForm("\\b[A-Za-z_][A-Za-z0-9_]*\\s*\\.\\s*(target
 
 int verifyIdePortTargets(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
-    Q_UNUSED(engineExecutable);
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
     if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
@@ -109,7 +108,7 @@ int verifyIdePortTargets(Shell &shell,Engine &active,const QString &engineExecut
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -146,7 +145,7 @@ int verifyIdePortTargets(Shell &shell,Engine &active,const QString &engineExecut
         "qvol.volconst:=0.25\n"
         "ELEN.modulus  :=  4\n"
         "opt21.pdelta := 0.02\n"
-        "opt21.scale := 5\n"
+        "opt21.pscale := 5\n"
         "side21.pdelta := 0.3\n"
         "side21.PScale += 2\n"
         "printf \"21x-targets %g %g %g %g %g %g %g %g %g\\n\", qvol.target, qarea.modulus, qvol.tolerance, "
@@ -282,8 +281,8 @@ int verifyIdePortTargets(Shell &shell,Engine &active,const QString &engineExecut
     const QList<Refusal> refusals={
         {"qarea.value := 1","3372"},{"qarea.pressure := 1","3372"},{"qarea.fixed := 1","3372"},
         {"qarea.modulus ::= 1","3372"},{"elen.target := 1","3379"},{"elen.volconst := 1","3379"},
-        {"elen.modulus ::= 1","3379"},{"side21.modulus := 1","3380"},{"opt21.delta := 1","3380"},
-        {"side21.pdelta ::= 1","3988"},{"nosuch.modulus := 1","2380"}};
+        {"elen.modulus ::= 1","3379"},{"side21.modulus := 1","3384"},{"opt21.delta := 1","3384"},
+        {"opt21.scale := 5","3384"},{"side21.pdelta ::= 1","3988"},{"nosuch.modulus := 1","2380"}};
     QStringList commands;
     for(int i=0;i<refusals.size();++i) commands<<QString("print \"@@%1\"").arg(i)<<refusals[i].text;
     commands<<"print \"@@end\"";

@@ -2,7 +2,7 @@
 //
 // D-238 Task 34 (ide-port-integrands): the Constraints, Author and Expression
 // docks became text typed in the Editor. Through the Editor, the active
-// engine, a separate real engine and the plain CLI (bin/evolver.exe -p1):
+// engine, a separate real engine and the plain CLI (engine-adjacent evolver.exe -p1):
 //   1. what the engine reads, refuses or silently ignores in an integrand is
 //      measured live on the CLI (component counts, order, spellings,
 //      content_rank, partner_hitting, a boundary parameter, an equation) and
@@ -144,7 +144,7 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -205,7 +205,7 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
         {"e0","drop","constraint 1\nformula: x3 = 0\nenergy:",false,{"3228"},"3228",""},
         {"c4","drop","constraint 1\nformula: x3 = 0\ncontent:\nc1: 0\nc2: 0\nc3: 0\nc4: 0",false,{"1106"},"1106",""},
         {"e7","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: y\ne2: 0\ne3: 0\ne4: 0\ne5: 0\ne6: 0\ne7: 0",false,
-         {"1106"},"1106",""},
+         {"E7: 0","WARNING 1139"},"1139","ignored"},
         {"e1only","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: y",false,{"1139"},"1139","ignored"},
         {"e4","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: y\ne2: 0\ne3: 0\ne4: 0",false,{"1139"},"1139","ignored"},
         {"e3c1","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: y\ne2: 0\ne3: 0\ncontent:\nc1: 0",false,
@@ -215,8 +215,8 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
         {"order","drop","constraint 1\nformula: x3 = 0\nenergy:\ne2: 0\ne1: y\ne3: 0",false,{"1325"},"out of order",""},
         {"twice","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: y\ne2: 0\ne3: 0\nenergy:\ne1: 2*y\ne2: 0\ne3: 0",false,
          {"E1: 2*y"},"second energy","the engine keeps the last block"},
-        {"ep","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: p1\ne2: 0\ne3: 0",false,{"E1: P1"},
-         "boundary parameter","read silently as P1"},
+        {"ep","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: p1\ne2: 0\ne3: 0",false,{"E1: p1"},
+         "boundary parameter","vertex parameter, not x"},
         {"eeq","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: y = 0\ne2: 0\ne3: 0",false,{"E1: y\n"},"equation",
          "read silently as y"},
         {"ex4","drop","constraint 1\nformula: x3 = 0\nenergy:\ne1: x4\ne2: 0\ne3: 0",false,{"1447"},"only 3 coordinates",""},
@@ -227,7 +227,9 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
         {"bflag2","column","BOUNDARY 1  partner_hitting PARAMETERS 1",false,{"1672"},"",
          "flags before PARAMETERS: not read as a boundary"},
         {"bc2","column",columnHead+"__drop c3",false,{"1449"},"1381",""},
-        {"bep","column",columnHead+"__e1 p1",false,{"E1: P1"},"boundary parameter","read silently"},
+        {"bep","column",columnHead+"__e1 p1",false,{"E1: p1"},"boundary parameter","read silently"},
+        {"be6","column",columnHead+"__e6",false,{"E6: 0"},"vector field","six slots, only three coordinates"},
+        {"be7","column",columnHead+"__e7",false,{"ERROR 1106"},"1106","boundary limit"},
         {"bcontent1","column",columnHead+"__content1",false,{"1253"},"1381","null expressions"},
         {"brx","column","BOUNDARY 1  PARAMETERS 1 content_rank p1",false,{"1325"},"content_rank",""},
         {"slide","slide",slideContent,true,{"CONTENT"},{},"fe/slidestr.fe, a string"},
@@ -248,6 +250,8 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
             text.replace(columnHead,head);
             if(edit=="drop c3") text.replace("c3: 0\nENERGY","ENERGY");
             if(edit=="e1 p1") text.replace("e1: 0","e1: p1");
+            if(edit=="e6" || edit=="e7")
+                text.replace("e3: 0","e3: 0\ne4: 0\ne5: 0\ne6: 0"+QString(edit=="e7"?"\ne7: 0":""));
             if(edit=="content1") text.replace("c2: ZH*x\nc3: 0\n","");
         }
         const auto path=evidence("probes/"+p.name+".fe");
@@ -257,7 +261,13 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
         const auto energy=marked(out.toUtf8()).value("probe energy");
         probeEnergy.insert(p.name,energy);
         bool engineOk=true;
-        for(const auto &s: p.engine) engineOk&=out.contains(s);
+        for(const auto &s: p.engine) {
+            // 2.70a pads unary minus. Match the entire component, including both signs and grouping.
+            if(s=="E1: -(-cos(angle*pi/180)*y)")
+                engineOk&=out.contains(QRegularExpression(
+                    R"((?m)^E1: *-\( *-cos\(angle\*pi/180\)\*y\) *$)"));
+            else engineOk&=out.contains(s);
+        }
         const auto imported=SourceDocument::importRoot(text.toUtf8(),path);
         QStringList errors;
         for(const auto &d: imported.diagnostics()) errors<<d.message;
@@ -285,9 +295,13 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
           "the capitalized, colon-less and same-line spellings integrate the same energy as e1: on its own line ("+
           probeEnergy.value("base")+"; without the integrand "+probeEnergy.value("none")+")");
     check(!probeEnergy.value("none").isEmpty() && probeEnergy.value("e1only")==probeEnergy.value("none") &&
-          probeEnergy.value("e4")==probeEnergy.value("none"),
-          "an energy of 1 or 4 components in R^3 is silently ignored by the engine (energy equals the no-integrand "
+          probeEnergy.value("e4")==probeEnergy.value("none") && probeEnergy.value("e7")==probeEnergy.value("none"),
+          "an energy of 1, 4 or 7 components in R^3 is ignored with warning 1139 by the engine (energy equals the no-integrand "
           "energy), which is why the author document refuses it");
+
+    check(probeEnergy.value("ep")=="-3.8241713747844761" && probeEnergy.value("bep")=="12.069554830506631" &&
+          probeEnergy.value("column")=="11.755395565147671" && probeEnergy.value("be6")==probeEnergy.value("column"),
+          "p1 reads a vertex parameter in an edge integrand and changes both energies (column control e1 = 0)");
 
     // ---- 2. fe/mound.fe typed in the Editor ---------------------------------------------------
     // D-238 Task 34: the Constraints dock, the Author tables and the

@@ -10,6 +10,7 @@
 #include "authoring/expression.h"
 #include "authoring/programsource.h"
 #include "engine.h"
+#include "verify_historyoutput.h"
 #include "verify_ideport.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
@@ -132,6 +133,11 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
         "errprintf\"21z no space\\n\"\n"
         "print eprint 5\n"
         "ee_21z := eprint 6\n"
+        "vv_21z := eprint 4 + 1\n"
+        "print vv_21z\n"
+        "print sqrt(eprint 4)\n"
+        "print -eprint 3\n"
+        "print eprint 2^3\n"
         "printf \"21z sum %g\\n\", sum(body, eprint 1)\n"
         "print \"21z appended\" >> \"DIR/append.txt\"\n"
         "print \"21z appended again\" >> \"DIR/append.txt\"\n"
@@ -160,7 +166,7 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
     log<<"typed: errprintf "<<errprintfs<<" binary_printf "<<binaries<<" redirections "<<redirects<<" pipes "<<pipes
        <<" abort "<<aborts<<" eprint "<<eprints<<" opaque "<<imported.opaque.size()<<'\n';
     for(const auto &d: imported.diagnostics) log<<"import diagnostic "<<d.message<<'\n';
-    check(imported.valid && errprintfs==5 && binaries==1 && redirects==8 && pipes==1 && aborts==1 && eprints==3 &&
+    check(imported.valid && errprintfs==5 && binaries==1 && redirects==8 && pipes==1 && aborts==1 && eprints==7 &&
           imported.opaque.isEmpty() && targetOpaque==0,
           "the fixture imports as typed errprintf, binary_printf, redirection, pipe, eprint and abort blocks with "
           "no kept text");
@@ -194,6 +200,17 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
         if(err) *err=e;
         return process.readAllStandardOutput()+e;
     };
+    const QByteArray operands="vv_21z := eprint 4 + 1\nprint vv_21z\nprint sqrt(eprint 4)\n"
+                              "print -eprint 3\nprint eprint 2^3\n";
+    const auto operandPath=dir+"/operands.cmd";
+    QFile operandFile(operandPath);
+    const bool written=operandFile.open(QIODevice::WriteOnly) && operandFile.write(operands)==operands.size();
+    operandFile.close();
+    int operandExit=-1;
+    const auto values=lines(runCli(operandPath,{},&operandExit),operands);
+    check(written && operandExit==0 && !values.join(' ').contains("ERROR") &&
+          values.mid(values.indexOf("4"),8)==QStringList{"4","5","4","2","3","-3","2","8"},
+          "CLI eprint values and results in order, including exponent precedence");
     int corpus=0,corpusOk=0;
     QStringList corpusLog;
     for(const auto &fixture: {"fe/cmccousin.cmd","fe/dirichlet_to_disk.cmd","fe/iges.cmd","fe/iges128.cmd",
@@ -325,11 +342,12 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
     QMap<QString,QByteArray> genFiles;
     if(ws) {
         QString why;
+        const auto firstHistory=shell.historyRecords.size();
         const auto outStart=active.stdoutBytes.size(),errStart=active.stderrBytes.size();
         const bool ran=IdePort::runScript(shell,genPath,120000,nullptr,&why);
         check(ran,"Run script in the Editor runs the generated program in the active engine "+why);
         QTest::qWait(500);
-        genStdout=lines(active.stdoutBytes.mid(outStart)); genStderr=lines(active.stderrBytes.mid(errStart));
+        genStdout=lines(withoutHistoryDumps(shell,active.stdoutBytes.mid(outStart),firstHistory)); genStderr=lines(active.stderrBytes.mid(errStart));
         genFiles=sandboxFiles();
     }
     save("handwritten-stdout.txt",handStdout.join('\n').toUtf8());
@@ -338,7 +356,7 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
     save("generated-stderr.txt",genStderr.join('\n').toUtf8());
     log<<"stdout handwritten "<<handStdout.join(" | ")<<'\n'<<"stdout generated   "<<genStdout.join(" | ")<<'\n';
     log<<"stderr handwritten "<<handStderr.join(" | ")<<'\n'<<"stderr generated   "<<genStderr.join(" | ")<<'\n';
-    const QStringList expectedOut={"21z report 3","21z plain","21z total 7","5","5","6","1","21z sum 1","21z end"};
+    const QStringList expectedOut={"21z report 3","21z plain","21z total 7","5","5","6","4","5","4","2","3","-3","2","8","1","21z sum 1","21z end"};
     const QStringList expectedErr={"21z warning 6","21z error line","21z no space","21z stderr only"};
     check(handStdout==expectedOut && genStdout==expectedOut,
           "generated and handwritten programs print the same standard output in real engines");
@@ -377,11 +395,12 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
         { QFile f(abortPath); f.open(QIODevice::WriteOnly|QIODevice::Truncate); f.write(aborting); }
         QString why;
         const auto generation=active.stateGeneration;
+        const auto firstHistory=shell.historyRecords.size();
         const auto outStart=active.stdoutBytes.size(),errStart=active.stderrBytes.size();
         const bool ran=IdePort::runScript(shell,abortPath,120000,nullptr,&why);
         check(ran,"Run script in the Editor runs the abort program in the active engine "+why);
         QTest::qWait(500);
-        const auto out=lines(active.stdoutBytes.mid(outStart)),err=lines(active.stderrBytes.mid(errStart));
+        const auto out=lines(withoutHistoryDumps(shell,active.stdoutBytes.mid(outStart),firstHistory)),err=lines(active.stderrBytes.mid(errStart));
         save("abort-stdout.txt",out.join('\n').toUtf8()); save("abort-stderr.txt",err.join('\n').toUtf8());
         // The session's error is listed on the abort line of the Editor document.
         const int doc=ws->indexOfPath(abortPath);
@@ -441,16 +460,14 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
     // ---- 7. the author refuses what the engine refuses -----------------------------------------
     struct Refusal { QByteArray text; QString code; QString engine; };
     const QList<Refusal> refusals={
-        {"vv_21z := eprint 4 + 1\n","eprint_operand","3711"},
-        {"print sqrt(eprint 4)\n","eprint_operand","3711"},
-        {"print -eprint 3\n","eprint_operand","3711"},
         {"print 1 >> 3\n","redirect_target","2331"},
         {"print 1 >>> 3\n","redirect_target","2332"},
         {"print 1 | 3\n","redirect_target","2330"},
         {"binary_printf \"%s\", 65\n","binary_argument","3212"},
-        {"binary_printf \"%d%d\", 65\n","binary_arity","4023"},
-        {"printf \"%s %d\\n\", sprintf \"a%d\", 1, 2\n","format_argument","3111"},
-        {"errprintf \"%d %d\\n\", 1\n","format_arity","2044"},
+        {"binary_printf \"%d%d\", 65\n","binary_arity","5624: binary_printf has 2 formats, but there are 1 arguments."},
+        {"printf \"%s %d\\n\", sprintf \"a%d\", 1, 2\n","sprintf_arity","1926: sprintf has 1 formats, but there are 2 arguments."},
+        {"printf \"%d\", 1, 2\n","format_arity","1933: printf has 1 formats, but there are 2 arguments."},
+        {"errprintf \"%d %d\\n\", 1\n","format_arity","1934: errprintf has 2 formats, but there are 1 arguments."},
         {"ii_21z := 0\nwhile eprint (ii_21z < 2) do ii_21z += 1\n","eprint_test","1298"},
         {"{ print 1 } eprint 2\n","eprint_test","1387"},
         {"print eprint 7 >> \"DIR/crash.txt\"\n","redirect_eprint","crash"},
@@ -465,14 +482,18 @@ int verifyIdePortOutput(Shell &shell,Engine &active,const QString &engineExecuta
         int code=0;
         const auto cliOut=runCli(path,"print \"21z alive\"\n",&code);
         const bool engine=r.engine=="crash"?code!=0:cliOut.contains(("ERROR "+r.engine).toUtf8());
-        const bool ok=typed.valid && typed.opaque.isEmpty() && hasCode(diagnostics,r.code) && engine;
+        bool matchesCode=!r.engine.contains(':');
+        for(const auto &d: diagnostics)
+            if(d.severity==Diagnostic::Error && d.code==r.code &&
+               d.message.contains("ERROR "+r.engine.section(':',0,0))) matchesCode=true;
+        const bool ok=typed.valid && typed.opaque.isEmpty() && hasCode(diagnostics,r.code) && matchesCode && engine;
         refused+=ok;
         log<<(ok?"refused ":"NOT REFUSED ")<<QString::fromUtf8(text).simplified()<<" -> author "<<r.code
            <<(hasCode(diagnostics,r.code)?" yes":" no")<<", engine "<<r.engine<<(engine?" yes":" no")
            <<" (exit "<<code<<")\n";
     }
-    check(refused==refusals.size(),QString("the author refuses all %1 measured engine failures (3711, 2331, 2332, "
-                                           "2330, 3212, 4023, 3111, 2044, 1298, 1387 and the access violation of a "
+    check(refused==refusals.size(),QString("the author refuses all %1 measured engine failures (2331, 2332, "
+                                           "2330, 3212, 5624, 1926, 1933, 1934, 1298, 1387 and the access violation of a "
                                            "redirected print eprint) as typed blocks").arg(refusals.size()));
 
     // eprint where the CLI keeps it (engine-rules.txt): the author accepts it.

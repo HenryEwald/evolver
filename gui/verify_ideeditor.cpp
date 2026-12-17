@@ -27,6 +27,8 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QMenuBar>
+#include <QMenu>
+#include <QTimer>
 #include <QStatusBar>
 #include <QToolBar>
 #include <QToolButton>
@@ -78,6 +80,10 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
     for(const char *name:{"ideStatusPosition","ideStatusEncoding","ideStatusNewline"})
         check(shell.statusBar()->findChild<QLabel *>(name)!=nullptr,QString("object %1 exists").arg(name));
     check(!shell.modelDock->isVisible(),"Explore docks are hidden in the Editor");
+    // Minimized runs start at the saved size without -qwindowgeometry.
+    shell.resize(1600,shell.height());
+    QCoreApplication::processEvents();
+    check(shell.width()==1600,"start the folding check at exactly 1600 px");
     check(shell.width()<=1600,QString("the Editor fits the 1600 px route window (%1x%2)").arg(shell.width()).arg(shell.height()));
     // Checkpoint F: every shown ribbon label fits its button and no two
     // shown buttons overlap. Buttons hidden inside a folded group (QA-004)
@@ -93,6 +99,9 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         std::sort(buttons.begin(),buttons.end(),[&](QToolButton *a,QToolButton *b) {
             return a->mapTo(ws->ribbon(),QPoint()).x()<b->mapTo(ws->ribbon(),QPoint()).x(); });
         for(auto *b:buttons) {
+            QStringList items;
+            if(b->menu()) for(auto *a:b->menu()->actions()) items<<a->text();
+            note(QString("%1 %2 %3 [%4]").arg(at,b->parentWidget()->objectName(),b->objectName(),items.join(", ")));
             const int left=b->mapTo(ws->ribbon(),QPoint()).x(),text=b->fontMetrics().horizontalAdvance(b->text());
             if(b->width()<text+4 || left<previous)
                 squeezed<<QString("%1 (width %2, text %3, left %4, previous right %5)")
@@ -113,10 +122,35 @@ int verifyIdeEditor(Shell &shell,Engine &active,const QString &directory)
         QCoreApplication::processEvents();
         note(QString("narrow window %1x%2, ribbon %3").arg(shell.width()).arg(shell.height()).arg(ws->ribbon()->width()));
         check(ribbonFits("1024 px")>0,"some Editor ribbon groups fold into menu buttons at 1024 px");
+        check(shell.width()==1024,"exercise folding at exactly 1024 px");
+        auto *view=ws->ribbon()->findChild<QToolButton *>("ribbonCollapsed_Editor_View");
+        auto *mapButton=ws->ribbon()->findChild<QToolButton *>("ribbon_editor_minimap");
+        auto toggleMap=[&] {
+            if(!view || !view->isVisible() || !view->menu() || !mapButton || mapButton->isVisible()) return false;
+            auto *menu=view->menu();
+            const bool before=mapButton->isChecked();
+            QTimer pick;
+            pick.setSingleShot(true);
+            QObject::connect(&pick,&QTimer::timeout,menu,[&] {
+                for(auto *a:menu->actions()) {
+                    if(a->text()=="Minimap" && a->isEnabled() && a->isChecked()==before && menu->isVisible()) {
+                        QTest::mouseClick(menu,Qt::LeftButton,Qt::NoModifier,menu->actionGeometry(a).center());
+                        break;
+                    }
+                }
+                if(menu->isVisible()) menu->close();
+            });
+            pick.start(0);
+            QTest::mouseClick(view,Qt::LeftButton);
+            return mapButton->isChecked()!=before;
+        };
+        check(toggleMap() && toggleMap(),"folded View toggles Minimap and restores it on reopening");
         shell.resize(wide);
         for(int i=0;i<20 && shell.size()!=wide;++i) QTest::qWait(10);
         QCoreApplication::processEvents();
         check(ribbonFits("1600 px after the narrow window")==0,"the folded groups expand again at 1600 px");
+        check(shell.width()==1600 && mapButton && mapButton->isVisible() && view && !view->isVisible(),
+              "Minimap returns to the expanded View group at exactly 1600 px");
     }
     {   // QA-008: a 1366x768 screen at 150% gives 911 logical px; the Editor must fit it.
         const QSize wide=shell.size();

@@ -181,11 +181,17 @@ sent only when you press <kbd>Enter</kbd>. A screen reader hears the
 selected Design task, the open design's name when it changes, and the outcome
 of Apply and open Evolve.</p>
 <p>In a long session, older diagnostic events expire while the engine keeps
-running. An agent can still see recent output after the raw log fills. Output
+running. An agent can still see recent output after the raw log fills. An
+agent command may wait up to two seconds for queued output. A truncation
+flag means some output was clipped or still pending. Output
 may arrive late. Check the command outcome and the published model state
 before relying on a result.</p>
 
 <h2 id="inspect">Inspect elements and use guided operations</h2>
+<p>In <strong>Model → Create facet</strong>, the ID field starts blank.
+Enter edge IDs in order, using a minus sign to reverse an edge, or capture
+the edges in order. The last edge must end where the first begins.
+For a simplex facet, type positive vertex IDs instead.</p>
 <p>In Evolve the panel rail at the right edge chooses the right-hand panel:
 Inspector, Evolution, Mesh and Selection, then Model, Display, Advanced
 Analysis, Files and Checkpoints in a list that scrolls on its own (on a
@@ -254,6 +260,14 @@ their own button sends it; and the Design Fluid, Mesh, Study and Results fields
 commit only when you finish editing them.</p>
 
 <h2 id="editor">Edit a datafile in Editor</h2>
+<p>To store <code>tag 3</code> on a facet, add <code>define facet attribute tag integer</code>
+before the vertices. Without a declaration, Evolver warns 2115 and discards the value.
+The Editor keeps the line and flags the error. Facet <code>color 1+2</code> sets both
+sides to 3. <code>color 2.5</code> stores 2. Facet opacity defaults to 1 and accepts
+expressions such as <code>opacity 1 / 2</code>.</p>
+<p>Vertex lines reject <code>efixed</code>, <code>no_refine</code>, <code>noncontent</code>,
+<code>no_display</code> and <code>density</code> with errors 2105 and 1325.
+Use <code>fixed</code> to fix a vertex.</p>
 <p>Editor is the workspace for writing <code>.fe</code> datafiles and
 <code>.cmd</code> programs as text. Switch to <strong>Editor</strong> in the
 workspace bar. The text is the model: Editor never keeps a second copy,
@@ -369,6 +383,11 @@ If a file changes on disk during a scan, reopen Ctrl+T to refresh its symbols.
 Find highlights leave diagnostic squiggles visible.</p>
 
 <h2 id="program">Write and run a program</h2>
+<p>Use <code>opt.pscale := 5</code> or <code>opt.pdelta := 0.01</code> for a
+parameter named <code>opt</code>. Writing <code>opt.scale</code> gives error 3384.
+Change point flags with <code>set vertex triple_point where id == 1</code>
+or <code>unset vertex triple_point where id == 1</code>. The same commands
+work for <code>axial_point</code> and <code>tetra_point</code>.</p>
 <ol>
 <li>Apply your model, then open a <code>.cmd</code> file in Editor, or add
 procedures after <code>read</code> in the datafile.</li>
@@ -386,6 +405,24 @@ the text or replacing the session during the load cancels the procedure call.</l
 <li><kbd>F9</kbd> sets an engine breakpoint on a procedure line. At the
 Debug prompt use Continue, Step or Abort.</li>
 </ol>
+<p><code>print eprint 4 + 1</code> prints 4 and then 5. Use
+<code>print eprint (4 + 1)</code> to trace the sum. Avoid redirecting a
+<code>print</code> that contains <code>eprint</code>. It can crash the engine.
+Match each format conversion to one argument. A nested <code>sprintf</code>
+consumes the remaining arguments. For example, <code>print sprintf "[%s]", sprintf "%d", 5</code>
+prints <code>[5]</code>. To save a copy of the current warnings, use
+<code>saved_warnings := warning_messages</code>. Before the first warning,
+the copy is empty. Assigning a number to a string gives error 6002 and
+leaves its text unchanged. Assigning text to a numeric variable gives error
+6003 and leaves the number unchanged. Use a fresh name for the text.</p>
+<p>For an extra attribute, <code>define vertex attribute weights real[1+2]</code>
+allocates three entries per vertex. The reader truncates fractional sizes
+toward zero and rejects negative results. The Editor keeps the original
+expression in the source and writes the resolved size in canonical output.</p>
+<p>For a two-dimensional array, <code>print tabledata[1]</code> prints its first
+row. After <code>define words string[2]</code>, use <code>words[1] := "hi"</code>.
+For two square real matrices of the same size, <code>rightarray := leftarray *
+rightarray</code> stores the product in the second matrix.</p>
 <p>A Design study's Solve runs its generated program without Editor; Detach
 copies the generated source into Editor for hand editing.</p>
 
@@ -806,7 +843,8 @@ profile. Automation rows only summarise; <b>Edit&hellip;</b> opens
 <p>Pages keep their own controls, and both always show the same value. The
 gear in a panel title opens that panel's settings; right-clicking a control
 offers <b>Show in Settings</b> and <b>Reset to default</b>. Action search
-(<kbd>Ctrl+Shift+A</kbd>) also finds settings. Links of the form
+(<kbd>Ctrl+Shift+A</kbd>) also finds settings. Typing filters the results.
+Press Enter on a checkbox setting to toggle it. Links of the form
 <code>evolver-settings:theme</code> in help, tutorials and AI chat open the
 row.</p>
 <h2 id="appearance">Appearance: interface motion</h2>
@@ -917,8 +955,8 @@ snapshot. No closing cap is added.</p>
 <p>The Section menu offers X, Y, Z, Align to view and Flip side. A Section panel
 also opens over the viewport. It has an exact normal, azimuth and elevation
 sliders, Rotate buttons about X, Y and Z with a step angle, and the position as a
-slider, an exact value in model units, nudge buttons and Centre. Sliders preview
-while you drag and apply on release; a typed value or button applies at once.
+slider, an exact value in model units, nudge buttons and Centre. The preview follows the slider thumb
+while you drag. Release applies the change once. A typed value or button applies at once.
 Off sends clip_view off, retaining coefficients. The engine clips against every
 nonzero plane, so the default X plane of a fresh model is zeroed with the first
 section; any other plane that is still active is listed in the panel with a
@@ -1771,6 +1809,9 @@ off the interface thread, shows a preview and a file check (triangles, closed
 or open surface, open and non-manifold edges, reoriented triangles, bodies),
 and asks for the file's units, its up axis and where to place it. Units are
 guessed from the size; check them before importing.</p>
+<p>On thin extruded meshes, recognition keeps cylindrical fillets together
+where they meet flat walls. Check the highlighted face and its boundaries
+before converting it.</p>
 <p>The part arrives as a <em>reference body</em>: it is listed in italics under
 References in the Browser, drawn in metal grey, and is never generated, checked
 or applied. Its check box shows or hides it and its context menu removes it;

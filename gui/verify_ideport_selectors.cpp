@@ -18,6 +18,7 @@
 // bytes; each form has a manual topic.
 #include "authoring/expression.h"
 #include "authoring/programdocument.h"
+#include "verify_historyoutput.h"
 #include "authoring/programsource.h"
 #include "actions.h"
 #include "engine.h"
@@ -142,7 +143,7 @@ int verifyIdePortSelectors(Shell &shell,Engine &active,const QString &engineExec
         process.setProcessEnvironment(env);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.start(root.filePath("bin/evolver.exe"),{"-p1",datafile});
+        process.start(QFileInfo(engineExecutable).dir().filePath("evolver.exe"),{"-p1",datafile});
         process.write(commands+"q\nq\n");
         process.closeWriteChannel();
         if(!process.waitForFinished(120000)) { process.kill(); process.waitForFinished(5000); }
@@ -525,6 +526,7 @@ int verifyIdePortSelectors(Shell &shell,Engine &active,const QString &engineExec
         "list facetedge where id == 2\n"
         "printf \"21v end %.17g\\n\", total_energy\n";
     save("v21v-handwritten.cmd",handwritten);
+    const auto firstHistory=shell.historyRecords.size();
     const auto runStart=active.stdoutBytes.size();
     check(IdePort::runScript(shell,programPath,180000,nullptr,&why),
           "Run script sends the Editor's program to the active simulation and it finishes "+why);
@@ -549,7 +551,7 @@ int verifyIdePortSelectors(Shell &shell,Engine &active,const QString &engineExec
     QStringList handCodes;
     for(int i=diagnosticsBefore;i<probe.diagnostics.size();++i)
         if(probe.diagnostics[i].severity=="error") handCodes<<probe.diagnostics[i].code;
-    const auto guiOutput=results(guiBytes,typedProgram),handOutput=results(handBytes,handwritten);
+    const auto guiOutput=results(withoutHistoryDumps(shell,guiBytes,firstHistory),typedProgram),handOutput=results(handBytes,handwritten);
     {
         QFile table(evidence("output-compare.txt"));
         table.open(QIODevice::WriteOnly|QIODevice::Text);

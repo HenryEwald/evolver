@@ -545,6 +545,9 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
         // Settings window at the row.
         auto *store=shell?shell->settingsStore:nullptr;
         if(store && !terms.isEmpty()) {
+            // Initial flags and check states emit itemChanged too. Only edits
+            // after construction may write settings or dispatch to the engine.
+            const QSignalBlocker quiet(results);
             const auto matches=Settings::search(filter->text(),*store,shell->publishedValues());
             if(!matches.isEmpty()) {
                 auto header=new QListWidgetItem("Settings");

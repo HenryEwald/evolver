@@ -1,0 +1,76 @@
+2026-12-16 main 75933a6e plus local edits. See ../stabilization-timing/checks.txt
+and ../stabilization-s13/checks.txt for prior controls and raw identities.
+Recounted the 11 S13 summaries against tools/development/ownership.json.
+49 distinct planned routes, 47 passed, cad-convert and design-layout failed.
+Only agent extra. Creation-only sweep and S11 numerical limits still apply.
+
+architecture-review 772471a2 remains separate. Main modelhistory.cpp matches
+a78bd330 (84254743), architecture has T3 6dca2a7e (aa1e0ed2). Integration
+owner must preserve both. Compared ledger headings, all 27 titles differ
+from FIX-103 through FIX-129. Main FIX-107 Evolve History maps to architecture
+FIX-125, not architecture FIX-107 channel-physics. S07 and S13 retain main
+101 and 107 respectively. No change to R2 or R3 scope.
+
+Verification only. Release build-h1 Qt 6.8.3 MinGW-w64 13.1.0.
+SHA256 prefixes GUI 0B370F2F944EB850, unit 9DE2A3ACAF132C71,
+MCP 5165A72F5E923AFB, CAD EEABD9C9E904A5A7. Unchanged build-native/bin
+engine 1C72D7F62EAD94FF and CLI D6D68EC725DF53B6. No engine or CLI edits.
+ctest --test-dir build-h1 -R gui-unit -V 424 suites, 14032 passed (build-h1/trace16-unit.log).
+Explicit check.ps1 -Parallel 2 -Retry 0 with process-local core.safecrlf=false,
+-Build build-h1 -Engine build-native/bin/evolver-engine.exe.
+
+FIX-101 settings,usability c909aaf471774e5384f7610ffd2ba55e 172/172 and 70/70.
+Alternated with regressions.ps1 -Parallel 1 -Retry 0 -Routes settings, same
+build and engine, -Out build-h1/trace16-{min1,normal1,min2,normal2,min3}.
+Min runs used -Minimized. All six 172/172. All 54 focus samples showed an inactive
+shell and a visible matching PagePopover, including the three normal runs.
+Earlier normal runs activated after Display. Show preceded activePopupWidget
+registration. All 30 opens recorded Show, Close and Hide. No evidence of
+premature dismissal. Original click and 30 ms sampling unchanged.
+
+FIX-107 99212e39fab94be28dc4f6c18079ae3e, serialized evolve-history.
+controlSent showed only submit_input 9 deliberate error, 10 reentrant Step,
+11 print 123. No intervening dump or query. command_finished matched rows
+8/9/10 by request with READY_MAIN error/ok/ok and executions 9/10/11.
+RUNNING row 10 sent execution 0 engine 11/10, started 11/11. Rebuilt row
+10 retained execution 11 and ok. Sent, accepted, ready and listed true.
+Missing and changed programs refused, Interrupted passed. No recurrence.
+Stable, zero reuse, exit 1. PASS viewport 69/69, model-history 88/88,
+evolve-history 19/19, session 91/91, checkpoints 153/153, cad-import 83/83,
+cad-section 37/37. FAIL cad-convert 46/51, same dish pick, list, two Ctrl
+picks and scale 2 child result as S13. Architecture R2 FIX-069.
+
+2026-12-16 integration review, no rebuild or rerun
+Main source A103D474160A312C matches both event manifests and all six
+binary prefixes above still match. Raw History requests 9/10/11 and
+six Settings logs agree with the summary, nine matching samples and
+five Show/Close/Hide cycles per window. No later main wrapper report.
+Architecture S1 slice2 remains the failing History log. The three
+reruns and T3 step2-history2 exited 0. S3 exit Settings exited 0.
+No failure trace identifies a cause. Keep both intermittent issues open.
+Recounted S13 from the 11 stable reports against ownership.json, 47/49.
+Only extra route was agent. No R2 or R3 ownership changes.
+
+ledger-titles.csv compares 140 main and 129 architecture headings.
+Same-number rows are collisions, not duplicate issues. Link main
+Evolve History FIX-107 to architecture FIX-125 by symptom only.
+Architecture 2ce99366 contains a78bd330 then 6dca2a7e. Main HEAD lacks
+a78bd330 but local modelhistory.cpp matches 84254743. Architecture's
+committed aa1e0ed2 became 91100bbd locally with a commandhistory.h
+include. At inspection the same include was the only uncommitted
+verify_evolvehistory.cpp change there. B1 moves storage to Journal
+and exposes historyRecords by reference in shell.h. Recheck this live
+work before integrating. Preserve request traces across the storage
+change and rerun the History group when integrated. Main SHA pending.
+
+2026-12-16 B1 slice 1 review, main 75933a6e plus local edits
+Architecture ccc7a0ee committed the Journal owner and historyRecords
+reference bound to journal->records. Keep both commandhistory.h includes
+and main traces at integration. Architecture modelhistory.cpp is now
+91100bbd. B1 pilot evolve-history exited 0 (19/19). Separate evolution
+96/97 then 97/97 alone per architecture-b1/checks.txt in that worktree.
+No newer failing settings or evolve-history route logs in either tree.
+Main source A103D474160A312C and six binary prefixes still match.
+Plans inspected only. Recounted 11 stable reports, 47/49 planned passed,
+agent extra. Ledger comparison still matches all 27 rows (140 vs 129).
+No merge, rebuild, route rerun, issue closure or ownership change.

@@ -165,6 +165,27 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     // workflow queue can do. The prior row must already have its own result.
     const int first=shownCount();
     const auto status=engine.status;
+    // Include the ready-triggered Step and any private saved-state commands.
+    // State queries also consume request IDs without starting an execution.
+    const auto previousObserver=engine.controlSent;
+    engine.controlSent=[&](const QJsonObject &frame) {
+        if(previousObserver) previousObserver(frame);
+        log<<"request "<<frame.value("request_id").toString()<<' '
+           <<frame.value("message_type").toString()<<' '
+           <<frame.value("payload").toObject().value("text").toString()<<'\n';
+    };
+    const auto finished=engine.commandFinished;
+    engine.commandFinished=[&](const QString &outcome,const QString &boundary) {
+        const auto request=engine.requestId(),execution=engine.executionId();
+        if(finished) finished(outcome,boundary);
+        log<<"command_finished request "<<request<<" execution "<<execution<<' '<<boundary<<' '<<outcome;
+        for(int i=first;i<shell.historyRecords.size();++i) {
+            const auto &record=shell.historyRecords.at(i);
+            if(record.request==request)
+                log<<" row "<<i<<" execution "<<record.execution<<" boundary "<<record.boundary<<" outcome "<<record.outcome;
+        }
+        log<<'\n';
+    };
     bool queued=true;
     engine.status=[&](const QString &message) {
         status(message);
@@ -181,20 +202,48 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     check(both && completed(first,badCommand,"error","Failed")>=0,
           "dispatch from the ready notification leaves the failed and successful rows with their own results");
 
+    auto traceRow=[&](const QString &phase,int index) {
+        const auto r=shell.historyRecords.value(index);
+        log<<phase<<" row "<<index<<" command "<<r.command<<" request "<<r.request
+           <<" execution "<<r.execution<<" boundary "<<r.boundary<<" outcome "<<r.outcome
+           <<" engine "<<engine.requestId()<<'/'<<engine.executionId()<<Qt::endl;
+    };
+    const auto started=engine.executionStarted;
+    engine.executionStarted=[&] {
+        if(started) started();
+        traceRow("started",shell.lastAppliedRow);
+    };
     bool acceptedBeforeStatus=false;
+    int acceptedId=-1;
     engine.status=[&](const QString &message) {
         if(message.startsWith("RUNNING:") && shell.lastAppliedRow>=0) {
             const auto &r=shell.historyRecords.at(shell.lastAppliedRow);
+            acceptedId=shell.lastAppliedRow;
+            traceRow("RUNNING",acceptedId);
             acceptedBeforeStatus=r.command=="print 123" && r.request==engine.requestId() && r.outcome=="sent";
         }
         status(message);
     };
     const bool sent=shell.dispatch("print 123","Console");
-    engine.status=status;
     const int id=shell.lastAppliedRow;
+    engine.status=[&](const QString &message) {
+        traceRow(message,id);
+        status(message);
+    };
     list->clear();
     shell.rebuildHistory();
-    check(sent && acceptedBeforeStatus && wait([&] { return engine.ready; }) &&
+    const bool ready=wait([&] { return engine.ready; });
+    engine.status=status;
+    engine.executionStarted=started;
+    engine.controlSent=previousObserver;
+    engine.commandFinished=finished;
+    traceRow("rebuilt",id);
+    QListWidgetItem *generated=nullptr;
+    for(int i=0;i<list->count();++i)
+        if(list->item(i)->data(Shell::historyRecordRole)==QVariant(id)) generated=list->item(i);
+    const bool listed=generated!=nullptr;
+    log<<"sent "<<sent<<" accepted "<<acceptedBeforeStatus<<" ready "<<ready<<" listed "<<listed<<'\n';
+    check(sent && acceptedBeforeStatus && acceptedId==id && ready && listed &&
           shell.historyRecords.at(id).execution==engine.executionId() &&
           shell.historyRecords.at(id).boundary=="READY_MAIN" &&
           shell.historyRecords.at(id).outcome=="ok" && list->count()>0,
@@ -204,11 +253,6 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     row.dependency=CommandHistory::Dependency::Program;
     row.dependencyPath=out.filePath("missing-program.cmd");
     row.source="print 123;";
-    QListWidgetItem *generated=nullptr;
-    for(int i=0;i<list->count();++i) {
-        auto item=list->item(i);
-        if(item->data(Shell::historyRecordRole)==QVariant(id)) generated=item;
-    }
     if(generated) list->itemDoubleClicked(generated);
     check(generated && shell.historyRecords.size()==beforeRepeat,"Run again refuses a missing generated program");
     QFile changed(out.filePath("missing-program.cmd"));

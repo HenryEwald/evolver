@@ -138,6 +138,7 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     check(shell.transcript->toPlainText().contains("autodisplay on"),
           "the display request is visible in the transcript");
     const auto &first = shell.viewport->snapshot();
+    const Snapshot overlayScene = first;
     const auto facetsPublished = engine.stateValues.value("counts").toObject()
                                      .value("facets").toString().toULongLong();
     check(quint64(first.facets.size()) == facetsPublished && facetsPublished > 0,
@@ -239,7 +240,7 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
 
     shell.viewport->setFocus();
     // A drag that starts on the model orbits about the picked point, so start
-    // where nothing is picked: then it orbits about the scene centre, as r does.
+    // where nothing is picked: a miss orbits about the bounds centre.
     // The fixed (160,140) used before D-238 can land on the model.
     QPoint from(160, 140);
     log << "pixel 160,140 picks the model: " << shell.viewport->pickAt(from).hit << '\n';
@@ -257,21 +258,35 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     const QPoint to = from + step;
     QTest::mousePress(shell.viewport, Qt::LeftButton, Qt::NoModifier, from);
     QTest::mouseMove(shell.viewport, to, 40);
-    const double dragged = cameraDifference(shell.viewport->camera, typedSpin);
-    log << "pointer drag vs typed graphics r, largest entry difference: "
+    // grapher.c applies R * view. A miss keeps the bounds centre fixed,
+    // so the expected translation correction is q - Rq in view coordinates.
+    double centre[3], q[3], rotated[3];
+    shell.viewport->sceneCentre(centre);
+    origin.viewPoint(centre, q);
+    typedSpin.viewPoint(centre, rotated);
+    Camera expectedDrag = typedSpin;
+    for (int axis = 0; axis < 3; ++axis)
+        expectedDrag.translate(axis, q[axis] - rotated[axis]);
+    log << "pivot " << q[0] << ',' << q[1] << ',' << q[2]
+        << " raw drag vs r " << cameraDifference(shell.viewport->camera, typedSpin)
+        << " expected offset " << cameraDifference(expectedDrag, typedSpin) << '\n';
+    const double dragged = cameraDifference(shell.viewport->camera, expectedDrag);
+    log << "pointer drag vs pivot-adjusted typed graphics r, largest entry difference: "
         << QString::number(dragged, 'g', 6) << " (viewport " << shell.viewport->width() << 'x'
         << shell.viewport->height() << ", moved from the restored camera "
         << QString::number(cameraDifference(shell.viewport->camera, origin), 'g', 6) << ")\n";
-    check(dragged <= 1e-9, "a pointer drag reaches the same camera as the typed r");
+    check(dragged <= 1e-9, "a pointer drag reaches the same camera as the pivot-adjusted typed r");
     check(shell.viewport->previewing, "dragging previews locally without an engine round trip");
     QTest::mouseRelease(shell.viewport, Qt::LeftButton, Qt::NoModifier, to);
     check(wait([&] { return engine.ready && !shell.viewport->previewing; }),
           "releasing settles the drag locally");
-    const double committed = cameraDifference(readView("dragged"), typedSpin);
-    log << "engine view_matrix after the drag vs after the typed r, largest entry difference: "
+    const Camera synced = readView("dragged");
+    log << "raw sync vs r " << cameraDifference(synced, typedSpin) << '\n';
+    const double committed = cameraDifference(synced, expectedDrag);
+    log << "engine view_matrix after the drag vs pivot-adjusted typed r, largest entry difference: "
         << QString::number(committed, 'g', 6) << '\n';
     check(committed <= 1e-9,
-          "the engine's own camera after the drag equals the one the typed r produced");
+          "the engine's own camera after the drag equals the pivot-adjusted typed r");
 
     // Vertical input must move toward the pointer/key direction on screen.
     // With an identity camera, positive model x is the near-facing depth axis.
@@ -418,6 +433,60 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     if (manifest.open(QIODevice::WriteOnly))
         manifest.write(QJsonDocument(engine.geometryManifest).toJson());
 
+    // Exercise the warning path on both sides of the palette, with real
+    // published geometry under the text. Keep this local to the final frame.
+    auto *view = shell.viewport;
+    auto style = ViewPresentation::legacy();
+    style.showCube = true;
+    view->setPresentation(style);
+    for (int colour : {15, 0}) {
+        Snapshot sample = overlayScene;
+        for (auto &face : sample.facets) face.color = face.backColor = colour;
+        sample.truncated = true;
+        view->setSnapshot(sample);
+        const QString warning = view->notice;
+        view->camera.setIdentity(4);
+        view->camera.tip(0.5);
+        view->camera.spin(0.6);
+        double largest = 0, centre[3] = {};
+        for (const auto &face : sample.facets) {
+            double p[3][3];
+            for (int i=0;i<3;++i) view->camera.viewPoint(face.point[i],p[i]);
+            const double area = qAbs((p[1][1]-p[0][1])*(p[2][2]-p[0][2])
+                                   -(p[2][1]-p[0][1])*(p[1][2]-p[0][2]));
+            if (area <= largest) continue;
+            largest = area;
+            for (int i=0;i<3;++i) centre[i]=(p[0][i]+p[1][i]+p[2][i])/3;
+        }
+        const QPoint point(60,24);
+        double target[3];
+        view->camera.viewPointAtPixel(point.x(),point.y(),view->width(),view->height(),target);
+        for (int i=0;i<3;++i) view->camera.translate(i,-centre[i]);
+        if (largest>0) view->camera.zoom(3/qSqrt(largest));
+        for (int i=0;i<3;++i) view->camera.translate(i,target[i]);
+        view->notice.clear();
+        const auto before = view->pickAt(point);
+        const auto bare = view->grabFramebuffer();
+        view->notice = warning;
+        const auto frame = view->grabFramebuffer();
+        const auto after = view->pickAt(point);
+        const QString stem = directory + "/warning-" + QString::number(colour);
+        check(bare.save(stem+"-scene.png") && frame.save(stem+".png"),"warning captures");
+        check(before.hit && after.hit && before.id==after.id && before.type==after.type,
+              "geometry remains pickable through the warning");
+        const auto dpr = view->devicePixelRatioF();
+        const int sceneGrey = qGray(bare.pixel(point*dpr));
+        log << "DPR " << dpr << " scene " << sceneGrey << " backing "
+            << qGray(frame.pixel(QPoint(13,22)*dpr)) << " text " << warning << '\n';
+        check(colour ? sceneGrey>160 : sceneGrey<90,"light and dark geometry controls");
+        int bright=0;
+        for (int y=qRound(16*dpr);y<qRound(36*dpr);++y)
+            for (int x=qRound(16*dpr);x<qRound(160*dpr);++x)
+                if (qGray(frame.pixel(x,y))>220) ++bright;
+        check(warning.contains("snapshot truncated") && bright>20 &&
+              qGray(frame.pixel(QPoint(13,22)*dpr))<80,
+              "bright warning text with dark padding over colour "+QString::number(colour));
+    }
     shell.close();
     check(wait([&] { return engine.finished; }), "clean shutdown and child exit");
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';

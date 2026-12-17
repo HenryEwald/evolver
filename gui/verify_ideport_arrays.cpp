@@ -107,30 +107,51 @@ int verifyIdePortArrays(Shell &shell,Engine &active,const QString &engineExecuta
           constraint.program.statements.size()==1 &&
           constraint.program.statements.first().kind==Statement::Kind::DefineConstraint,
           "read-section constraint declaration has a typed constraint block");
-    save("print-slice.cmd","define slicearray real[2][2]\nprint slicearray[1]\n");
-    const auto slice=run("print-slice.cmd");
-    check(slice.contains("ERROR 3268"),"real CLI refuses a partial 2-D print index with ERROR 3268");
-    save("string-array.cmd","define words string[2]\nwords[1] := \"hi\"\n");
-    const auto words=run("string-array.cmd");
-    check(words.contains("syntax error"),"real CLI refuses assignment to a string array");
-    const auto stringDeclaration=importProgramText("define words string[2]\n");
-    check(stringDeclaration.valid && stringDeclaration.opaque.isEmpty() &&
-          stringDeclaration.program.statements.size()==1 &&
-          stringDeclaration.program.statements.first().kind==Statement::Kind::DefineArray,
-          "string array declaration is typed even though element assignment is refused");
+    const QByteArray values=
+        "define slicearray real[2][2]\n"
+        "slicearray[1][1] := 1\nslicearray[1][2] := 2\n"
+        "slicearray[2][1] := 3\nslicearray[2][2] := 4\n"
+        "print slicearray[1]\n"
+        "define words string[2]\nwords[1] := \"hi\"\nprint words[1]\n"
+        "define leftarray real[2][2]\nleftarray := slicearray\n"
+        "define rightarray real[2][2]\n"
+        "rightarray[1][1] := 5\nrightarray[1][2] := 6\n"
+        "rightarray[2][1] := 7\nrightarray[2][2] := 8\n"
+        "rightarray := leftarray * rightarray\nprint rightarray\n";
+    const auto typed=importProgramText(values);
+    const auto diagnostics=typed.program.validate();
+    for(const auto &d: diagnostics) log<<"values "<<d.code<<" "<<d.message<<'\n';
+    check(typed.valid && typed.opaque.isEmpty() && !ProgramDocument::hasErrors(diagnostics),
+          "slice, string assignment and aliased product validate as typed blocks");
+    const auto canonical=typed.program.emitCommandFile().source;
+    options.hint=&typed.program;
+    const auto roundtrip=importProgramText(canonical,options);
+    check(roundtrip.valid && roundtrip.opaque.isEmpty() && sameProgram(roundtrip.program,typed.program,&difference),
+          "array values round trip with bindings and AuthorIds");
+    auto correct=[](QString output) {
+        output.replace("\r\n","\n");
+        return !output.contains("ERROR") && !output.contains("syntax error") &&
+               output.contains("\n{ 1, 2}\n") && output.contains("\nhi\n") &&
+               output.contains("\n{{19,22},\n {43,50}}\n");
+    };
+    for(const auto &name: {QString("values.cmd"),QString("canonical.cmd")}) {
+        check(save(name,name=="values.cmd"?values:canonical) && correct(QString::fromUtf8(run(name))),
+              "CLI prints exact row, string and aliased product for "+name);
+    }
+    {
+        QString printed,reason;
+        const bool ran=IdePort::runScript(shell,QDir(directory).filePath("canonical.cmd"),60000,&printed,&reason);
+        save("values-editor.txt",printed.toUtf8());
+        check(ran && correct(printed),"Editor prints the same row, string and aliased product "+reason);
+    }
     save("other-type.cmd","define typedvalues edge[2]\n");
     check(run("other-type.cmd").contains("syntax error"),
           "real CLI refuses an edge datatype array at declaration");
-    const auto product=importProgramText("define leftarray real[2][2]\n"
-                                         "define rightarray real[2][2]\n"
-                                         "rightarray := leftarray * rightarray\n");
-    check(product.valid && ProgramDocument::hasErrors(product.program.validate()),
-          "author refuses array * array syntax and directs the user to matrix_multiply");
-    save("product.cmd","define leftarray real[2][2]\n"
-                       "define rightarray real[2][2]\n"
+    save("bounds.cmd","define slicearray real[2][2]\nprint slicearray[3]\n");
+    check(run("bounds.cmd").contains("ERROR 3023"),"CLI checks slice bounds");
+    save("product.cmd","define leftarray real[2][3]\ndefine rightarray real[2][2]\n"
                        "rightarray := leftarray * rightarray\n");
-    check(run("product.cmd").contains("syntax error"),
-          "real CLI refuses direct array * array syntax");
+    check(run("product.cmd").contains("ERROR 1916"),"CLI rejects mismatched inner dimensions");
     QFile cube(root.filePath("fe/cube.fe"));
     QByteArray header;
     if(cube.open(QIODevice::ReadOnly)) header="define headerprobe real[2] = {4,5}\n"+cube.readAll();

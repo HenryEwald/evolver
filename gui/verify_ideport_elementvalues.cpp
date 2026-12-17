@@ -133,7 +133,7 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
         process.setProcessEnvironment(environment);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.setProgram(root.filePath("bin/evolver.exe"));
+        process.setProgram(QFileInfo(engineExecutable).dir().filePath("evolver.exe"));
         process.setArguments({"-p1",datafile});
         process.start();
         process.write((commands.join('\n')+"\nq\nq\n").toUtf8());
@@ -186,6 +186,7 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
 
     // ---- 1. the reader's value rules, measured live, against the author document -------------
     const QStringList probeScript={
+        "printf \"21k opacity %.17g\\n\", facet[1].opacity","printf \"21k other %.17g\\n\", facet[2].opacity",
         "printf \"21k fcolor %d\\n\", facet[1].frontcolor","printf \"21k bcolor %d\\n\", facet[1].backcolor",
         "printf \"21k ecolor %d\\n\", edge[1].color","printf \"21k edensity %.17g\\n\", edge[1].density",
         "printf \"21k fdensity %.17g\\n\", facet[1].density","printf \"21k vorig %d\\n\", vertex[1].original",
@@ -193,10 +194,12 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
         "printf \"21k borig %d\\n\", body[1].original","printf \"21k pressure %.17g\\n\", body[1].pressure",
         "printf \"21k volconst %.17g\\n\", body[1].volconst","printf \"21k bdensity %.17g\\n\", body[1].density",
         "printf \"21k volume %.17g\\n\", body[1].volume","printf \"21k energy %.17g\\n\", total_energy",
-        "g 5","printf \"21k g5 %.17g\\n\", total_energy"};
+        "g 5","printf \"21k g5 %.17g\\n\", total_energy",
+        "r","printf \"21k colored %d\\n\", sum(facet where frontcolor == 3,1)",
+        "printf \"21k translucent %d\\n\", sum(facet where opacity == 0.5,1)"};
     const QString tt="parameter TT = 1.5\n";
     const QVector<Probe> probes={
-        {"base","","","","","volume 1",true,{{"fcolor","15"},{"fdensity","1"},{"energy","6"}},{},{},"the reference"},
+        {"base","","","","","volume 1",true,{{"opacity","1"},{"other","1"},{"fcolor","15"},{"fdensity","1"},{"energy","6"}},{},{},"the reference"},
         {"fcolor","","","","color 3","volume 1",true,{{"fcolor","3"},{"bcolor","3"}},{},{},"color sets both sides"},
         {"fnames","","","","color red backcolor blue","volume 1",true,{{"fcolor","4"},{"bcolor","1"}},{},{},
          "names read as their numbers"},
@@ -205,25 +208,32 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
         {"fsides","","","","backcolor 2 frontcolor 5","volume 1",true,{{"fcolor","5"},{"bcolor","2"}},{},{},""},
         {"fclear","","","","color clear","volume 1",true,{{"fcolor","-1"},{"bcolor","-1"}},{},{},""},
         {"f99","","","","color 99","volume 1",true,{{"fcolor","99"}},{},{},"stored as given; the author warns"},
-        {"fcexpr","","","","color 1+2","volume 1",false,{{"fcolor","1"}},{"2115"},"color",
-         "one integer token; +2 ignored with warnings"},
-        {"fcreal","","","","color 2.5","volume 1",false,{},{"1325"},"color","invalid datafile"},
+        {"fcexpr","","","","color 1+2","volume 1",true,{{"fcolor","3"},{"bcolor","3"},{"colored","16"},{"energy","6"}},{},{},"constant expression"},
+        {"fcreal","","","","color 2.5","volume 1",true,{{"fcolor","2"},{"bcolor","2"},{"energy","6"}},{},{},"short conversion"},
         {"ecolor","","","color green","","volume 1",true,{{"ecolor","2"}},{},{},""},
         {"efront","","","frontcolor 2","","volume 1",false,{{"ecolor","0"}},{"2110"},"does not take frontcolor",
          "ignored on an edge"},
         {"ecolour","","","colour 3","","volume 1",false,{{"ecolor","0"}},{"2110"},"colour","not a datafile keyword"},
-        {"vcolor","","color 2","","","volume 1",false,{},{"2105"},"does not take color","ignored on a vertex"},
-        {"vdensity","","density 2","","","volume 1",false,{{"energy","6"}},{"2105"},"does not take density",
-         "ignored on a vertex"},
+        {"vcolor","","color 2","","","volume 1",false,{},{"DATAFILE ERROR 2105","ERROR 1325"},"does not take color","invalid datafile"},
+        {"vdensity","","density 2","","","volume 1",false,{},{"DATAFILE ERROR 2105","ERROR 1325"},"error 2105 followed by 1325","invalid datafile"},
         {"edensity","","","density 2","","volume 1",true,{{"edensity","2"},{"energy","8"}},{},{},"edge tension adds length"},
         {"etension",tt,"","tension 2*TT","","volume 1",true,{{"edensity","3"},{"energy","9"}},{},{},"alias, an expression"},
         {"fdensity",tt,"","","density TT + 1","volume 1",true,{{"fdensity","2.5"},{"energy","7.5"}},{},{},
          "an expression across words"},
         {"fdensity0","","","","density 0","volume 1",true,{{"fdensity","0"},{"energy","5"}},{},{},""},
-        {"ftag","","","","tag 3","volume 1",true,{},{},{},"facet tag"},
-        {"ftagreal","","","","tag 1.5","volume 1",false,{},{"1325"},"tag",""},
+        {"ftag","","","","tag 3","volume 1",false,{{"energy","6"}},{"WARNING 2115"},"warning 2115","discarded"},
+        {"ftagreal","","","","tag 1.5","volume 1",false,{{"energy","6"}},{"WARNING 2115"},"warning 2115","discarded"},
         {"etag","","","tag 3","","volume 1",false,{},{"2110"},"does not take tag",""},
-        {"fopacity","","","","opacity 0.5","volume 1",false,{},{"2328","2115"},"opacity","a display setting"},
+        {"fdeclared","define facet attribute tag integer\n","","","tag 3","volume 1",true,{{"tag","3"},{"energy","6"}},{},{},"declared attribute"},
+        {"fsplit","","","","frontcolor 1 + 2 backcolor 2.5 opacity 1 / 2","volume 1",true,
+         {{"fcolor","3"},{"bcolor","2"},{"opacity","0.5"},{"energy","6"}},{},{},"expressions across words"},
+        {"fbadcolor","","","","color bogus","volume 1",false,{},{"1169","1325"},"bogus","invalid color"},
+        {"fbadopacity","","","","opacity bogus","volume 1",false,{},{"2502","1325"},"bogus","invalid opacity"},
+        {"eopacity","","","opacity 0.5","","volume 1",false,{{"opacity","1"}},{"WARNING 2110"},"warning 2110","ignored on edge"},
+        {"bopacity","","","","","volume 1 opacity 0.5",false,{{"opacity","1"}},{"WARNING 2119"},"warning 2119","ignored on body"},
+        {"vopacity","","opacity 0.5","","","volume 1",false,{},{"DATAFILE ERROR 2105","ERROR 1325"},"error 2105 followed by 1325","invalid datafile"},
+        {"ecalc","","","color 1 + 2","","volume 1",true,{{"ecolor","3"},{"energy","6"}},{},{},"edge expression"},
+        {"fopacity","","","","opacity 0.5","volume 1",true,{{"opacity","0.5"},{"other","1"},{"energy","6"},{"translucent","16"}},{},{},"facet attribute"},
         {"original","","original 5","original 6","original 7","volume 1 original 8",true,
          {{"vorig","5"},{"eorig","6"},{"forig","7"},{"borig","8"}},{},{},""},
         {"orignegative","","","","original -2","volume 1",false,{},{},"positive","a meaningless id is stored"},
@@ -242,14 +252,17 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
         const auto text=p.header+QString::fromLatin1(cubeBody).arg(word(p.vertex),word(p.edge),word(p.facet),p.body);
         const auto path=evidence("probes/"+p.name+".fe");
         writePath(path,text.toUtf8());
-        const auto out=QString::fromUtf8(cliOn("probe-"+p.name,path,probeScript)).replace("\r\n","\n");
+        auto script=probeScript;
+        if(p.name=="fdeclared") script.prepend("printf \"21k tag %d\\n\", facet[1].tag");
+        const auto out=QString::fromUtf8(cliOn("probe-"+p.name,path,script)).replace("\r\n","\n");
         const auto values=marked(out.toUtf8());
         bool engineOk=true;
         for(auto it=p.engine.cbegin();it!=p.engine.cend();++it) engineOk&=values.value(it.key())==it.value();
         for(const auto &s: p.output) engineOk&=out.contains(s);
-        if(p.name=="ftag") {
-            const auto tag=QString::fromUtf8(cliOn("probe-ftag-tag",path,{"printf \"21k tag %d\\n\", facet[1].tag"}));
-            engineOk&=marked(tag.toUtf8()).value("tag")=="3";
+        if(p.name=="vdensity" || p.name=="vopacity" || p.name=="vcolor" || p.name.startsWith("fbad")) engineOk&=values.isEmpty();
+        if(p.name.startsWith("ftag")) {
+            const auto tag=QString::fromUtf8(cliOn("probe-"+p.name+"-tag",path,{"printf \"21k tag %d\\n\", facet[1].tag"}));
+            engineOk&=tag.contains("ERROR 3458") && !marked(tag.toUtf8()).contains("tag");
         }
         const auto imported=SourceDocument::importRoot(text.toUtf8(),path);
         QStringList errors,warnings;
@@ -272,7 +285,7 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
             const auto canonical=imported.document().emitCanonical().source;
             const auto emittedPath=evidence("probes/"+p.name+"-canonical.fe");
             writePath(emittedPath,canonical);
-            const auto again=marked(cliOn("probe-"+p.name+"-canonical",emittedPath,probeScript));
+            const auto again=marked(cliOn("probe-"+p.name+"-canonical",emittedPath,script));
             const bool same=again==values && !values.isEmpty();
             emittedSame+=same;
             if(!same) emitDiffer<<p.name;
@@ -445,14 +458,14 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
         auto json=SourceDocument::importRoot(readPath("fe/cube.fe"),root.filePath("fe/cube.fe")).document();
         if(!json.facets.isEmpty()) {
             json.facets[0].properties.color="red"; json.facets[0].properties.backColor="3";
-            json.facets[0].properties.density="TT + 1"; json.facets[0].properties.tag="2";
+            json.facets[0].properties.density="TT + 1"; json.facets[0].properties.opacity="0.5";
         }
         if(!json.edges.isEmpty()) json.edges[0].properties.original="9";
         if(!json.bodies.isEmpty()) { json.bodies[0].volconst="0.5"; json.bodies[0].original="3"; }
         QList<Diagnostic> ignored;
         const auto back=ModelDocument::deserialize(json.serialize(),&ignored);
         check(back && back->toJson()==json.toJson() && back->emitCanonical().source==json.emitCanonical().source &&
-              QString::fromUtf8(json.emitCanonical().source).contains("color red  backcolor 3  density TT + 1  tag 2"),
+              QString::fromUtf8(json.emitCanonical().source).contains("color red  backcolor 3  density TT + 1  opacity 0.5"),
               "the author JSON keeps the element values (additive fields) and the emission writes them after the flags");
     }
     {
@@ -465,7 +478,7 @@ int verifyIdePortElementValues(Shell &shell,Engine &active,const QString &engine
             const auto &d=imported.document();
             int fileValues=0,qualifiers=0;
             auto countProperties=[&](const ElementProperties &p) {
-                for(const auto *v: {&p.color,&p.frontColor,&p.backColor,&p.density,&p.tag,&p.original}) fileValues+=!v->isEmpty();
+                for(const auto *v: {&p.color,&p.frontColor,&p.backColor,&p.density,&p.tag,&p.opacity,&p.original}) fileValues+=!v->isEmpty();
             };
             for(const auto &v: d.vertices) countProperties(v.properties);
             for(const auto &e: d.edges) countProperties(e.properties);

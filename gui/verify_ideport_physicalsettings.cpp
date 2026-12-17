@@ -13,6 +13,7 @@
 #include <QCheckBox>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QProcess>
@@ -24,7 +25,7 @@
 
 using namespace Authoring;
 
-int verifyIdePortPhysicalSettings(Shell &shell,Engine &active,const QString &,const QString &directory)
+int verifyIdePortPhysicalSettings(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
 {
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
@@ -53,7 +54,7 @@ int verifyIdePortPhysicalSettings(Shell &shell,Engine &active,const QString &,co
         process.setProcessEnvironment(env);
         process.setProcessChannelMode(QProcess::MergedChannels);
         process.setWorkingDirectory(root.absolutePath());
-        process.start(root.filePath("bin/evolver.exe"),{"-p1",input});
+        process.start(QFileInfo(engineExecutable).dir().filePath("evolver.exe"),{"-p1",input});
         process.write(("printf \"21r energy %.17g\\n\", total_energy\n"+
                        QByteArray("dump \"")+QDir::fromNativeSeparators(dump).toUtf8()+"\"\nq\nq\n"));
         process.closeWriteChannel();
@@ -185,12 +186,11 @@ int verifyIdePortPhysicalSettings(Shell &shell,Engine &active,const QString &,co
                               "actual_volume","lagrange_multiplier","content_rank"})
             if(!ws->manualIndex().find(name)) missing<<name;
         log<<"identity words without a manual topic: "<<missing.join(", ")<<'\n';
-        // The manual never names content_rank; the old link checked only that
-        // datafile.htm exists. Its topic is the constraint declaration
-        // section, which describes content integrands.
-        check(missing==QStringList{"content_rank"} && ws->manualIndex().topic("datafile.htm","constraint decl"),
-              "every identity metadata word but content_rank (absent from the manual) has a topic in the Editor's "
-              "manual index; content_rank has the constraint declaration section");
+        const auto &index=ws->manualIndex();
+        const auto rank=index.find("content_rank");
+        check(missing.isEmpty() && rank && rank==index.topic("commands.htm","content_rank") &&
+              index.topic("datafile.htm","constraint decl"),
+              "all identity words resolve, including commands.htm#content_rank and the constraint declaration link");
     }
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;

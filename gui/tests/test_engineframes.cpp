@@ -3,6 +3,7 @@
 // fed to Engine's frame handlers without a process or a socket.
 #include "unit.h"
 #include "engine.h"
+#include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -74,7 +75,37 @@ struct EngineFrameTest {
     }
     void disconnectTransport() { e.socket->abort(); }
     void ready() { e.ready = true; }
+    void queueStderr(bool pending) { e.drainScheduled[1] = pending; }
 };
+
+UNIT_SUITE(commandDrain)
+{
+    Engine engine(nullptr);
+    EngineFrameTest t(engine);
+    auto capture = std::make_shared<CommandCapture>();
+    engine.capture = capture;
+    t.queueStderr(true);
+    QEventLoop loop;
+    QTimer guard;
+    guard.setSingleShot(true);
+    QObject::connect(&guard, &QTimer::timeout, &loop, &QEventLoop::quit);
+    guard.start(5000);
+    int replies = 0;
+    engine.afterCommandDrain(&loop, [&] { ++replies; loop.quit(); });
+    loop.exec();
+    u.check(replies == 1 && capture->err.truncated && !capture->out.truncated,
+            "a stalled drain replies with only the outstanding stream marked truncated");
+
+    auto next = std::make_shared<CommandCapture>();
+    engine.capture = next;
+    bool released = false;
+    QTimer::singleShot(200, &loop, [&] { t.queueStderr(false); released = true; });
+    guard.start(5000);
+    engine.afterCommandDrain(&loop, [&] { ++replies; loop.quit(); });
+    loop.exec();
+    u.check(released && replies == 2 && !next->err.truncated,
+            "a queued drain can finish after the initial allowance without inheriting truncation");
+}
 
 UNIT_SUITE(engineFrames)
 {

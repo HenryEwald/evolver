@@ -363,15 +363,29 @@ void Viewport::paintGL()
             painter.setPen(tokens.text);painter.drawText(rect().adjusted(16,16,-16,-16),Qt::AlignBottom|Qt::AlignRight,"Perspective - display only");
         }
     }
+    QString text;
+    if (!failure.isEmpty())
+        text = "Viewport unavailable — " + failure +
+               "\nThe console and the engine are unaffected.";
+    else if (cameraMode == CameraMode::Local)
+        text.clear();
+    else if (live)
+        text = (notice + (liveFrame ? "\nLive frame — published while the command runs" : "")).trimmed();
+    else
+        text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
+    // Reserve the same padded area for source labels and the final overlay.
+    const int margin = live && presentation.showCube ? 148 : 16;
+    const QRect area = rect().adjusted(16,16,-margin,-16);
+    const int flags = Qt::AlignTop | Qt::TextWordWrap;
+    const QRect backing = text.isEmpty() || area.isEmpty() ? QRect() :
+        painter.boundingRect(area,flags,text).intersected(area).adjusted(-6,-4,6,4);
     // Labels are drawn through exactly the matrices the scene was drawn with,
     // so a label sits on its own primitive; a point the camera does not show
     // gets no label rather than a clamped one.
     if (live && !sceneRenderer.labels().isEmpty()) {
         painter.setPen(QColor(255, 235, 140));
         QFont small = painter.font();
-        const int cubeMargin=presentation.showCube?128:16;
-        QVector<QRectF> occupied{painter.fontMetrics().boundingRect(
-            rect().adjusted(16,16,-cubeMargin,-16),Qt::AlignTop|Qt::TextWordWrap,notice)};
+        QVector<QRectF> occupied{backing};
         struct ProjectedLabel { QString text; QPointF point; double depth; };
         QVector<ProjectedLabel> sourceLabels;
         small.setPointSizeF(qMax(7.0, small.pointSizeF() - 1));
@@ -406,7 +420,6 @@ void Viewport::paintGL()
         painter.setFont(QFont());
     }
     painter.setPen(Qt::white);
-    QString text;
     if (live) {
         QFont font("Helvetica");
         painter.setPen(Qt::black);
@@ -429,18 +442,13 @@ void Viewport::paintGL()
         }
         painter.setFont(QFont()); painter.setPen(Qt::white);
     }
-    if (!failure.isEmpty())
-        text = "Viewport unavailable — " + failure +
-               "\nThe console and the engine are unaffected.";
-    else if (cameraMode == CameraMode::Local)
-        text.clear();
-    else if (live)
-        text = (notice + (liveFrame ? "\nLive frame — published while the command runs" : "")).trimmed();
-    else
-        text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
-    // Wrap clear of the view cube in the top-right corner.
-    const int cubeMargin = live && presentation.showCube ? 128 : 16;
-    painter.drawText(rect().adjusted(16, 16, -cubeMargin, -16), Qt::AlignTop | Qt::TextWordWrap, text);
+    if (!backing.isEmpty()) {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(24,29,38,230));
+        painter.drawRoundedRect(backing,4,4);
+        painter.setPen(Qt::white);
+        painter.drawText(area,flags,text);
+    }
 }
 
 bool Viewport::fit()
@@ -959,6 +967,13 @@ void Viewport::mousePressEvent(QMouseEvent *event)
     }
     if(activeScene().valid) navigation.press(event);
 }
+// D-179 gives solid faces priority over origin guides. The datafile overlay
+// has pickable triangles but cannot support a Design sketch.
+static bool sketchFaceTakesPriority(const Fluid::DesignPick &pick)
+{
+    return pick.hit && pick.feature!="datafile";
+}
+
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
     const auto pointer=qScopeGuard([this,event]{updatePointer(event->position());});
@@ -966,10 +981,14 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         moveCommandHandle(event->position());
         return;
     }
-    if (designHoverPicked && !sketchController && cameraMode == CameraMode::Local && event->buttons() == Qt::NoButton)
-    {
-        setProperty("designHoverPixel", QString("%1,%2").arg(event->position().x()).arg(event->position().y()));
-        designHoverPicked(Fluid::pickDesign(designGeometry, projectionMatrix() * camera.modelView(), size(), event->position(), true));
+    Fluid::DesignPick hoveredFace;
+    if ((designHoverPicked || designPlanePick) && !sketchController &&
+        cameraMode == CameraMode::Local && event->buttons() == Qt::NoButton) {
+        hoveredFace=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position(),true);
+        if(designHoverPicked) {
+            setProperty("designHoverPixel", QString("%1,%2").arg(event->position().x()).arg(event->position().y()));
+            designHoverPicked(hoveredFace);
+        }
     }
     updateSketchScale();
     if (sketchController && !(event->buttons() & ~Qt::LeftButton) && !property("sketchOrbit").toBool()) {
@@ -1025,7 +1044,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
     }
     const QPoint now=event->position().toPoint();
     if(designPlanePick && cameraMode==CameraMode::Local && !event->buttons()) {
-        const int plane=designPlaneAt(event->position());
+        const int plane=designFacePickOnly || sketchFaceTakesPriority(hoveredFace)?-1:designPlaneAt(event->position());
         if(plane!=designPlaneHover) {
             designPlaneHover=plane;
             update();
@@ -1114,9 +1133,8 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         if(cameraMode==CameraMode::Local) {
             const bool facesOnly = designPlanePick || (designPickFacesOnly && designPickFacesOnly());
             const auto pick=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position(), facesOnly);
-            const int plane=designPlanePick && !designFacePickOnly?designPlaneAt(event->position()):-1;
-            // The hover highlight is not depth tested, so a highlighted origin plane
-            // takes the click even when a tank wall lies in front of it.
+            const int plane=designPlanePick && !designFacePickOnly && !sketchFaceTakesPriority(pick)
+                ?designPlaneAt(event->position()):-1;
             if(plane>=0) {
                 if(designPlanePicked)
                     designPlanePicked(plane);

@@ -49,6 +49,7 @@
 #include <QMenuBar>
 #include <QPainter>
 #include <QTextStream>
+#include <QPointer>
 #include <QTimer>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -234,6 +235,26 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
     // D-275 Task 32: budgets. First open under 150 ms with cube.fe loaded;
     // each search keystroke under 16 ms over the full registry; frames do
     // not read the settings store.
+    struct PopupTrace : QObject {
+        QTextStream &out;
+        QWidget *owner;
+        QPointer<Settings::PagePopover> expected;
+        QString phase="settings close";
+        PopupTrace(QTextStream &stream,QWidget *shell):out(stream),owner(shell) {}
+        bool eventFilter(QObject *object,QEvent *event) override {
+            const auto type=event->type();
+            if(type!=QEvent::Show && type!=QEvent::Hide && type!=QEvent::Close &&
+               type!=QEvent::WindowActivate && type!=QEvent::WindowDeactivate) return false;
+            auto *widget=qobject_cast<QWidget *>(object);
+            if(!widget || !widget->isWindow()) return false;
+            auto *page=dynamic_cast<Settings::PagePopover *>(widget);
+            if(page && type==QEvent::Show && page->parentWidget()==owner) expected=page;
+            out<<"event "<<phase<<' '<<QMetaEnum::fromType<QEvent::Type>().valueToKey(type)
+               <<" window="<<widget->objectName()<<'/'<<static_cast<void *>(widget)
+               <<" activePopup="<<static_cast<void *>(QApplication::activePopupWidget())<<'\n';
+            return false;
+        }
+    } popupTrace(log,&shell);
     if(window) {
         const qint64 openMs=window->property("settingsOpenMs").toLongLong();
         log<<"settingsOpenMs "<<openMs<<"\n";
@@ -604,6 +625,7 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             Motion::setMode(keepMotion);
             check(offRows==previews && offCaptured==offRows,QString("Phase 5 preview captures with Motion Off (%1)").arg(offCaptured));
         }
+        qApp->installEventFilter(&popupTrace);
         window->close();
     }
     // D-275 Task 23: each dock's gear opens a popover with its page's rows; a
@@ -612,10 +634,25 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
         const QList<std::tuple<QString,QString,QString>> gears={{"displayPanel","Evolve › Display","viewport/xray"},
             {"evolution","Evolve › Evolution","engine/solver.conjugate_gradient"},{"console","Console","console/autoFold"},
             {"inspector","Inspector","display/significantDigits"}};
+        auto tracePage=[&](const QString &page) {
+            auto *popup=QApplication::activePopupWidget();
+            auto *expected=popupTrace.expected.data();
+            log<<"instance expected="<<static_cast<void *>(expected)<<" page="<<(expected?expected->page():"none")
+               <<" visible="<<(expected && expected->isVisible())<<" activePopup="<<static_cast<void *>(popup)
+               <<" matches="<<(expected && expected==popup)<<'\n';
+            auto *focus=QApplication::focusWidget();
+            log<<"MEASURED requested="<<page<<" active="<<shell.isActiveWindow()
+               <<" focus="<<(focus?QString(focus->metaObject()->className())+"/"+focus->objectName():"none")
+               <<" popup="<<(popup?popup->objectName():"none")<<" visible="<<(popup && popup->isVisible())<<'\n';
+        };
         for(const auto &[dockName,page,key] : gears) {
+            popupTrace.phase=dockName;
+            popupTrace.expected.clear();
             auto *gear=shell.findChild<QToolButton *>("dockSettings_"+dockName);
             if(gear) gear->click();
+            tracePage(page);
             QTest::qWait(30);
+            tracePage(page);
             auto *popover=dynamic_cast<Settings::PagePopover *>(QApplication::activePopupWidget());
             const bool open=popover && popover->objectName()=="pageSettingsPopover";
             const int expected=Settings::onPage(page).size();
@@ -644,11 +681,15 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
             }
         }
         // All settings › opens the window at the first row's category.
+        popupTrace.phase="All settings";
+        popupTrace.expected.clear();
         if(auto *gear=shell.findChild<QToolButton *>("dockSettings_evolution")) gear->click();
         wait([&] { return QApplication::activePopupWidget()!=nullptr; },2000);
         auto *all=QApplication::activePopupWidget()?QApplication::activePopupWidget()->findChild<QToolButton *>("pageSettingsAll"):nullptr;
+        tracePage("Evolution / All settings / solver");
         if(all) all->click();
         wait([&] { return shell.settingsWindow && shell.settingsWindow->isVisible(); },2000);
+        qApp->removeEventFilter(&popupTrace);
         check(all && shell.settingsWindow && shell.settingsWindow->isVisible() && shell.settingsWindow->currentCategory()=="solver",
               "All settings › opens the Settings window at Solver");
         if(shell.settingsWindow) shell.settingsWindow->close();

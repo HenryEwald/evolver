@@ -57,7 +57,7 @@
 # uses it to run the status rules against a stand-in GUI.
 param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
       [int]$Parallel=4,[string]$Summary,[int]$Retry=0,[string]$Engine='bin/evolver-engine.exe',
-      [double]$TimeoutMinutes=30,[string]$RouteList)
+      [double]$TimeoutMinutes=30,[string]$RouteList,[scriptblock]$OnResult)
 $here=Split-Path -Parent $MyInvocation.MyCommand.Path
 # Qt spells a Windows drive letter in upper case (QFileInfo::absoluteFilePath),
 # and routes compare their own paths with the GUI's. A shell started in
@@ -190,6 +190,17 @@ function Get-Result($job){
     $status=if($why){'FAIL'}elseif($fails.Count){'KNOWN'}else{'PASS'}
     $note=if($why){$why}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}else{''}
     $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s exit=$exit $note".TrimEnd()
+    # Optional observer for development runs. Report each attempt before a
+    # retry can move its directory, even if a later route never completes.
+    if($OnResult){
+        & $OnResult ([pscustomobject]@{
+            Route=$job.Route; Status=$status; Passed=$pass; Failures=[string[]]$fails
+            Seconds=$job.Clock.Elapsed.TotalSeconds; ExitCode=$code; Summary=$text
+            Complete=(!$timedOut -and $null -ne $code -and ($pass+$fails.Count) -gt 0 -and
+                $(if($harness){$terminal -match '^RESULT (PASS|FAIL)\b'}
+                  else{$routeExit.Count -eq 1 -and $terminal -eq "ROUTE-EXIT $code"}))
+        }) | Out-Null
+    }
     [pscustomobject]@{ Status=$status; Lines=@($text)+($unexpected | ForEach-Object { "    $_" }) }
 }
 
