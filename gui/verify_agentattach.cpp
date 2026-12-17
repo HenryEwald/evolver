@@ -293,11 +293,13 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
     ScriptClient fresh(directory+"/reattached.jsonl");
     consenting=&fresh.process;
     consent.start();
-    fresh.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route-new"},env);
+    // Session consent is keyed by name. A new name would also prompt if
+    // the old engine's grant had incorrectly survived replacement.
+    fresh.start({"--mode","attach","--attach",QString::number(QCoreApplication::applicationPid()),"--client","attach-route"},env);
     const bool initialized=fresh.initialize();
     consent.stop();
     consenting=nullptr;
-    check(initialized && labelled && dialogs==3,"fresh relay obtains new consent after restart");
+    check(initialized && labelled && dialogs==3,"same named client needs fresh consent after restart");
     const auto afterRestart=fresh.tool("engine_command",{{"session","gui"},{"command","print 73"}});
     check(pipeEvidence(afterRestart) && Mcp::callResultData(afterRestart)["ok"].toBool() &&
           Mcp::callResultData(afterRestart)["stdout_tail"].toString().contains("73"),

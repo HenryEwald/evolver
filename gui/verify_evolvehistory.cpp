@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "engine.h"
+#include "modelhistory.h"
 #include "feedback.h"
 #include "verifycapture.h"
 
@@ -174,9 +175,15 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
            <<frame.value("message_type").toString()<<' '
            <<frame.value("payload").toObject().value("text").toString()<<'\n';
     };
+    quint64 acceptedRequest=0,startedExecution=0,finishedExecution=0;
+    bool finishedOk=false;
     const auto finished=engine.commandFinished;
     engine.commandFinished=[&](const QString &outcome,const QString &boundary) {
         const auto request=engine.requestId(),execution=engine.executionId();
+        if(acceptedRequest && request==acceptedRequest) {
+            finishedExecution=execution;
+            finishedOk=engine.ready && boundary=="READY_MAIN" && outcome=="ok";
+        }
         if(finished) finished(outcome,boundary);
         log<<"command_finished request "<<request<<" execution "<<execution<<' '<<boundary<<' '<<outcome;
         for(int i=first;i<shell.historyRecords.size();++i) {
@@ -196,7 +203,8 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     };
     type(badCommand);
     const bool both=wait([&] {
-        return !queued && engine.ready && completed(first+1,"go 1","ok","Succeeded")>=0;
+        return !queued && engine.ready && !engine.busy() && !shell.modelHistory->settling() &&
+               completed(first+1,"go 1","ok","Succeeded")>=0;
     });
     engine.status=status;
     check(both && completed(first,badCommand,"error","Failed")>=0,
@@ -210,6 +218,7 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     };
     const auto started=engine.executionStarted;
     engine.executionStarted=[&] {
+        if(acceptedRequest && engine.requestId()==acceptedRequest) startedExecution=engine.executionId();
         if(started) started();
         traceRow("started",shell.lastAppliedRow);
     };
@@ -219,6 +228,7 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
         if(message.startsWith("RUNNING:") && shell.lastAppliedRow>=0) {
             const auto &r=shell.historyRecords.at(shell.lastAppliedRow);
             acceptedId=shell.lastAppliedRow;
+            acceptedRequest=engine.requestId();
             traceRow("RUNNING",acceptedId);
             acceptedBeforeStatus=r.command=="print 123" && r.request==engine.requestId() && r.outcome=="sent";
         }
@@ -232,7 +242,31 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
     };
     list->clear();
     shell.rebuildHistory();
-    const bool ready=wait([&] { return engine.ready; });
+    // A saved state or the next user command can advance the global IDs.
+    // Match both engine callbacks to the request accepted at RUNNING.
+    auto idle=[&] { return engine.ready && !engine.busy() && !shell.modelHistory->settling(); };
+    const bool ready=sent && wait([&] { return finishedExecution && idle(); });
+    const bool matched=ready && finishedOk && startedExecution && startedExecution==finishedExecution;
+    log<<"accepted request "<<acceptedRequest<<" started "<<startedExecution
+       <<" finished "<<finishedExecution<<" ok "<<finishedOk<<Qt::endl;
+    // Exercise a subsequent execution before inspecting the rebuilt list.
+    const bool later=ready && shell.dispatch("print 456","Console");
+    const int laterId=shell.lastAppliedRow;
+    const auto laterRequest=engine.requestId();
+    const bool laterReady=later && wait(idle);
+    // Rebuilding restores earlier rows cleared from the drawer. Resolve
+    // the visible position again from the new command's journal index.
+    int position=0;
+    while(auto *item=shown(position)) {
+        if(item->data(Shell::historyRecordRole)==QVariant(laterId)) break;
+        ++position;
+    }
+    const auto laterRow=shell.historyRecords.value(laterId);
+    log<<"later row "<<laterId<<" visible index "<<position<<" before rebuild "<<first<<Qt::endl;
+    check(laterReady && laterId>id && laterRequest>acceptedRequest && laterRow.request==laterRequest &&
+          laterRow.execution>finishedExecution && laterRow.boundary=="READY_MAIN" &&
+          completed(position,"print 456","ok","Succeeded")>=0,
+          "another command completes before inspecting the rebuilt row");
     engine.status=status;
     engine.executionStarted=started;
     engine.controlSent=previousObserver;
@@ -243,11 +277,13 @@ int verifyEvolveHistory(Shell &shell,Engine &engine,const QString &directory)
         if(list->item(i)->data(Shell::historyRecordRole)==QVariant(id)) generated=list->item(i);
     const bool listed=generated!=nullptr;
     log<<"sent "<<sent<<" accepted "<<acceptedBeforeStatus<<" ready "<<ready<<" listed "<<listed<<'\n';
-    check(sent && acceptedBeforeStatus && acceptedId==id && ready && listed &&
-          shell.historyRecords.at(id).execution==engine.executionId() &&
+    check(sent && acceptedBeforeStatus && acceptedId==id && matched && listed &&
+          shell.historyRecords.at(id).request==acceptedRequest &&
+          shell.historyRecords.at(id).execution==finishedExecution &&
           shell.historyRecords.at(id).boundary=="READY_MAIN" &&
           shell.historyRecords.at(id).outcome=="ok" && list->count()>0,
           "accepted before synchronous status, completion survives clearing and rebuilding History");
+    if(!sent || id<0 || id>=shell.historyRecords.size()) return 1;
     const auto beforeRepeat=shell.historyRecords.size();
     auto &row=shell.historyRecords[id];
     row.dependency=CommandHistory::Dependency::Program;
