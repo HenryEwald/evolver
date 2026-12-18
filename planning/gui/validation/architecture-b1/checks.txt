@@ -64,3 +64,11 @@ Design study state behind owners) and step 4 (narrow verifier queries) each touc
 shell.h and dozens of route files for no measured build or correctness gain
 beyond what slice 1 gave; the plan allows pausing the broader move. Kept as
 candidates for a later card; not started.
+
+## Steps 3 and 4: not warranted (phase 2, relay session 45, 2026-12-17)
+
+The plan's measurement rule (B1 exit; "expand B1 only if a comparable rebuild
+touches fewer objects", effort section) does not call for them before release.
+Slice 1 met the pilot target (record-header dependents 236 to 71, rebuild 226
+to 74 s). No later measurement shows a rebuild or correctness cost that steps
+3-4 would remove. Not started.
