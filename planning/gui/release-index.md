@@ -77,35 +77,35 @@ CAD helper, engine and CLI are `cmp` equal to the table.
 | Staged GUI `--verify-package` (stage folder, Windows-only PATH, no EVOLVERPATH) | RESULT PASS 25 checks |
 | Full matrix, 176 routes, `-Retry 0 -Parallel 2 -Minimized` (run 20261217-200122-45ae4249) | 144 PASS, 32 FAIL, 0 FLAKY, 10663 s |
 | Serial reruns of new failures (`build-r3/matrix-recheck`) | second-order 344/344; ide-editor 102/104, ide-math 59/62, workspace-navigation 180/181, motion 36/46, sketch 457/462, workspace-visual 230/231, usability 63/69, critical-point 68/69 |
-| Same reruns with the candidate 1 executable (`build-r3/c1-recheck*`) | ide-editor, ide-math, workspace-navigation, motion and critical-point fail the same checks (FIX-138) |
-| fluid-vanes serial rerun (`build-r3/vanes-recheck`) | 260/266: two W4 ring ERROR 5883 lifecycle checks and three scale totals (FIX-136, pre-existing), one ZV3 event-loop gap over 100 ms; Results focus check passes |
+| Same reruns with the candidate 1 executable (`build-r3/c1-recheck*`) | ide-editor, ide-math, workspace-navigation, motion and critical-point fail the same checks (FIX-176) |
+| fluid-vanes serial rerun (`build-r3/vanes-recheck`) | 260/266: two W4 ring ERROR 5883 lifecycle checks and three scale totals (FIX-174, pre-existing), one ZV3 event-loop gap over 100 ms; Results focus check passes |
 
 Classification of the 32 matrix FAILs against candidate 1 (each route listed
 once):
 
 - Same as candidate 1 and classified there: the 14 ide-port routes, display,
-  display-entry (S01-S13 on main), channel-physics (FIX-107),
-  fluid-multiphase (FIX-105), fluid-walls (FIX-108), qa-pairwise (FIX-015),
+  display-entry (S01-S13 on main), channel-physics (FIX-145),
+  fluid-multiphase (FIX-143), fluid-walls (FIX-146), qa-pairwise (FIX-015),
   visual-styles (FIX-097, ribbon reference waits for the user), ui-sweep
-  (`model.new_facet` S10, FIX-135 `delete edges`, plus FIX-139: the Editor `Run sel.`
+  (`model.new_facet` S10, FIX-173 `delete edges`, plus FIX-177: the Editor `Run sel.`
   sends the datafile line `constraint 1` in the empty context; candidate 1 never
   fired that button), fluid-vanes (above).
 - Fixed since candidate 1: design-interaction, evolve-start,
   memory-diagnostics, optional-builds, section, visual-overhaul pass;
   second-order passes on serial rerun (one Chebyshev menu completion missed
   under parallel load).
-- New against candidate 1, host-dependent (FIX-138): motion, ide-editor,
+- New against candidate 1, host-dependent (FIX-176): motion, ide-editor,
   ide-math, workspace-navigation, critical-point. The unchanged candidate 1
   executable fails the same checks on 2026-12-18.
 - Keyboard-focus checks while the desktop was in use by other foreground
-  programs (FIX-138): usability, sketch (the parallel run also exited
+  programs (FIX-176): usability, sketch (the parallel run also exited
   -1073741819 after its focus failures; the serial rerun exits normally,
   457/462), workspace-visual (Ctrl+L and Apply focus, the same 230/231 as
   candidate 1 on serial rerun).
 
 No failure is attributed to a source change after candidate 1. The R3 exit
 still needs the installer lifecycle on a clean Windows account (user step)
-and a matrix rerun of the FIX-138 routes on an idle desktop.
+and a matrix rerun of the FIX-176 routes on an idle desktop.
 
 Receipt: [receipt](validation/architecture-r3/receipt.txt) regenerated for
 this candidate from the three summaries; it says "incomplete (53 flags)"
@@ -115,7 +115,7 @@ above.
 ## Interim candidate 2 (source `b8fb9f5a`)
 
 Rebuilt in a fresh `build-r3` (candidate 1 tree kept as `build-r3-c1`) at
-`b8fb9f5a`, which adds the FIX-133, FIX-134, FIX-136, FIX-137 and FIX-121
+`b8fb9f5a`, which adds the FIX-171, FIX-172, FIX-174, FIX-175 and FIX-159
 route and wording fixes. Engine and CLI unchanged (`build-native`, hashes as
 in candidate 1). Phase 2 step 4 rebuilds once more after later fixes, so
 this candidate is interim.
@@ -129,12 +129,12 @@ this candidate is interim.
 | Check | Result |
 |---|---|
 | evolver-gui-unit | 426 suites, 14469 passed, 0 failed |
-| Python MCP test_mcp.py | RESULT PASS, 11 groups (moments group 9 passes with the FIX-133 hint) |
-| second-order, memory-diagnostics, optional-builds, evolve-start | 344/344, 109/109, 58/58, 13/13 (FIX-134 fixed) |
+| Python MCP test_mcp.py | RESULT PASS, 11 groups (moments group 9 passes with the FIX-171 hint) |
+| second-order, memory-diagnostics, optional-builds, evolve-start | 344/344, 109/109, 58/58, 13/13 (FIX-172 fixed) |
 | agent-attach | 81/81 |
-| section | 62/63 (slider residual, fixed after this candidate: FIX-132) |
-| fluid-vanes | 259/266: ZV3 isolation now passes (FIX-136). FAIL: the two W4 ring ERROR 5883 lifecycle checks and three scale totals (same as the base build), one ZV3 event-loop gap of 131 ms while builds ran at idle priority on the same host, and "ZV3 Results keyboard focus visible" (passed in the three earlier runs; recheck in the final matrix) |
-| Staged GUI `--verify-package` (stage folder, Windows-only PATH, no EVOLVERPATH) | RESULT PASS 25 checks (FIX-137 fixed); energy after g 5 5.1124931277273991 |
+| section | 62/63 (slider residual, fixed after this candidate: FIX-170) |
+| fluid-vanes | 259/266: ZV3 isolation now passes (FIX-174). FAIL: the two W4 ring ERROR 5883 lifecycle checks and three scale totals (same as the base build), one ZV3 event-loop gap of 131 ms while builds ran at idle priority on the same host, and "ZV3 Results keyboard focus visible" (passed in the three earlier runs; recheck in the final matrix) |
+| Staged GUI `--verify-package` (stage folder, Windows-only PATH, no EVOLVERPATH) | RESULT PASS 25 checks (FIX-175 fixed); energy after g 5 5.1124931277273991 |
 
 Evidence untracked: `build-r3/routes2/`, `build-r3/pkgtest-s43/`,
 `build-r3/package/build.txt`. Installer lifecycle on a clean account not
@@ -148,7 +148,7 @@ run (user step).
 | evolver-gui-unit | 426 suites, 14469 passed, 0 failed |
 | Protocol CTest; test_real_engine.py | 2/2; 58 pass |
 | 24-numerical.py | 9 fixtures pass, tolerance 0 at 17 digits |
-| Python MCP test_mcp.py | 11/11 after the test fix in 4ea9f097 (FIX-133) |
+| Python MCP test_mcp.py | 11/11 after the test fix in 4ea9f097 (FIX-171) |
 | test_recover_cli.py, test_replay.py | pass |
 | Coverage, final-post63c tally | authoring 77/77, operational 218/218 |
 | Package stage | 213 files, CAD component 28 files, version 2.70a / 2.70.0.0 |
@@ -172,29 +172,29 @@ run (user step).
     -element-ops, -arrays, -targets, -output, -file-commands and
     -physical-settings (2.70a migration items open in
     `validation/engine-270/checks.txt`); display, display-entry, section
-    (FIX-132) and sketch (S12); ui-sweep `model.new_facet` (S10).
-  - FIX-134 History anchor dump in compared output or History counts:
+    (FIX-170) and sketch (S12); ui-sweep `model.new_facet` (S10).
+  - FIX-172 History anchor dump in compared output or History counts:
     second-order, memory-diagnostics, optional-builds, evolve-start.
-  - FIX-135 ui-sweep `delete edges` engine ERROR 2480.
+  - FIX-173 ui-sweep `delete edges` engine ERROR 2480.
   - Ledger entries already open: visual-styles FIX-097, motion FIX-097 and
-    FIX-100, fluid-multiphase FIX-105, design-interaction FIX-115,
-    fluid-walls FIX-108, channel-physics FIX-107, qa-pairwise FIX-015 and
-    FIX-112, visual-overhaul FIX-123; workspace-visual Apply focus check,
+    FIX-100, fluid-multiphase FIX-143, design-interaction FIX-153,
+    fluid-walls FIX-146, channel-physics FIX-145, qa-pairwise FIX-015 and
+    FIX-150, visual-overhaul FIX-161; workspace-visual Apply focus check,
     the same 230/231 as `validation/architecture-f/checks.txt`.
-  - FIX-136 fluid-vanes 244/266: 19 ZV3 isolation checks compared
+  - FIX-174 fluid-vanes 244/266: 19 ZV3 isolation checks compared
     snapshot fields that a same-revision element read changes (route fixed
     after the candidate; PID, revision, energy and model were unchanged);
     two lifecycle checks fail on W4 ring ERROR 5883, the same on the base
     build (pre-existing). The single 143 ms event-loop gap did not recur in
     the diagnosis run (max 84 ms).
 - Staged GUI package self-test (`--verify-package`, the call selftest.ps1
-  makes) fails 25 checks with the candidate: FIX-137, the self-test sends
+  makes) fails 25 checks with the candidate: FIX-175, the self-test sends
   cube.fe as a command at the file-name prompt. The base build fails the same
   way. Fixed in the self-test after the candidate; the staged package with
   the rebuilt GUI passes 25/25. The installer lifecycle therefore needs a
   rebuilt candidate GUI.
 - After the candidate, repo `bin/evolver-gui.exe` holds the build-arch GUI
-  with the FIX-136 and FIX-137 route fixes (sha256 02062fa0...5a4f), not the
+  with the FIX-174 and FIX-175 route fixes (sha256 02062fa0...5a4f), not the
   candidate GUI; the candidate GUI stays in `build-r3/gui/bin` and the
   package.
 - Release receipt: [receipt](validation/architecture-r3/receipt.txt), written

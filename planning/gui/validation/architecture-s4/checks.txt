@@ -16,8 +16,8 @@ Not changed here; a shared cap is a decision for step 4 or later.
 
 - unit 424/14418/0; regime-map 53/53, research-ui 27/27, mcp-capture 81/81
   (evidence step1/, not committed).
-- critical-fill 34/41 and critical-point 68/69 (FIX-106) fail the same checks on the
-  pre-S4 bin/ build (base/) and on ad307c82 and 0dc82507 rebuilt: FIX-129.
+- critical-fill 34/41 and critical-point 68/69 (FIX-144) fail the same checks on the
+  pre-S4 bin/ build (base/) and on ad307c82 and 0dc82507 rebuilt: FIX-167.
 
 Steps 2-3 pilot (regime map): Mcp::startRegimeMap returns RegimeStart {Refused,
 NeedsConfirmation, Queued, Completed; result; job}. runRegimeMap is the JSON adapter
@@ -35,7 +35,7 @@ ctx.cancelled hold QPointer<Search>, not `this` or a stack frame. findCriticalFi
 stays the MCP JSON adapter and passes result unchanged. Unit: two typed-start checks
 in test_mcpcriticalfill (14423/0).
 - step3-cf/: research-ui 27/27, mcp-capture 81/81, critical-fill 34/41 with exactly
-  the FIX-129 failure set of base/ (Study draft focus and clipboard checks); the job,
+  the FIX-167 failure set of base/ (Study draft focus and clipboard checks); the job,
   probe table and Stop checks pass.
 
 Step 4: each critical_fill_probe row records params {fill, parent_run (the
@@ -47,14 +47,14 @@ selects live rows by parent_job instead of start time; the per-search
 critical-fill-<uuid> root and D-228 project registration are unchanged.
 JobHandle::id() added (read-only). New route check "probe rows name one parent run
 and job and record no cache use".
-- step4/: critical-fill 35/42, new check PASS, same FIX-129 failure set as base/.
+- step4/: critical-fill 35/42, new check PASS, same FIX-167 failure set as base/.
 - step4/: regime-map 53/53 (1507 s).
 
 Exit. Both studies now enter through one typed start shared with their MCP tool
 (startCriticalFill/findCriticalFill, startRegimeMap/runRegimeMap): the GUI and MCP
 paths run the same validation, schedule, job body, run store and schema
 ("panel and MCP share one spec schema" unit check; "Copy as JSON preserves exact
-shared job spec" route check, which fails under FIX-129 clipboard use only).
+shared job spec" route check, which fails under FIX-167 clipboard use only).
 Engine build: a StudyHost uses the desktop engine's executable path; an MCP host
 its configured engine. Each probe or existence row records engine_build and
 provenance hashes. No panel calls registerHostTools (only studyhost.cpp:13).

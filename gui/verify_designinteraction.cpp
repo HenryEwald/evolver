@@ -186,7 +186,7 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
               "invalid support offset keeps the picker and document unchanged");
         offset->setText("0");
     }
-    // FIX-115: the top centre lies on the XZ and YZ origin planes, which take
+    // FIX-153: the top centre lies on the XZ and YZ origin planes, which take
     // priority over a face by design; click a top-face pixel off both planes.
     QPoint facePixel = topPixel.toPoint();
     bool faceFound = false;

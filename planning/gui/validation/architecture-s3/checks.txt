@@ -26,7 +26,7 @@ Exit routes (exit/ parallel 4, exit-serial/ parallel 1, build-arch at 2210718e)
 - display 80/81: same check fails on the baseline (T4 checks). motion 35/46 with -Minimized:
   same failure class as R2 (motion needs an off-desktop, not minimized, run).
   workspace-navigation 180/181 (keyboard rail check, seen before in F1).
-- evolution 92/97 attributed (FIX-128): FIX-102 made Model History save an undo anchor
+- evolution 92/97 attributed (FIX-166): FIX-102 made Model History save an undo anchor
   after each state change; the route read the `[History state] dump` row as the last
   command. Route now skips History bookkeeping rows. model-tree 60/61 (T4 stale-menu
   reason, same entry) fixed in the route. Rerun serial: evolution 97/97, model-tree 62/62,

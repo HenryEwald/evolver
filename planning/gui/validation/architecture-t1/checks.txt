@@ -13,11 +13,11 @@ the deadline), own page (Applied), own reply without page (AnsweredWithoutPage),
 Routes (build-arch/t1-routes, -Parallel 2, run 20261216-073739-7de1e5ba): state 37/37, mesh 101/101,
 actions 71/71, ide-binding-latency 1/1, agent-attach 81/81, selection 100/101 (FIX-003 baseline "rebuilt
 field keeps the typed text, caret and focus"), model 96/102. Serial rerun (build-arch/t1-model): same.
-model 96/102 also with the pre-T1 GUI and the main checkout's GUI: pre-existing, FIX-111.
+model 96/102 also with the pre-T1 GUI and the main checkout's GUI: pre-existing, FIX-149.
 
 Open: steps 2-3 (one read slot per wire connection, owner scheduler for desktop/Editor/attached reads,
 settle-once accounting, bounded expired-ID set); deadline exercised only by unit logic, not by a route.
-FIX-111 route model: hidden saved-state rows excluded from History checks; model 102/102 (build-arch/fix111-model, run 20261216-074335-2ff3907d)
+FIX-149 route model: hidden saved-state rows excluded from History checks; model 102/102 (build-arch/fix111-model, run 20261216-074335-2ff3907d)
 
 T1 step 2 (session 20): one read slot per connection in Engine; local refusal of overlapping reads with no
 request ID consumed; settled by own reply, own tagged refusal, consumer retirement, binding deadline or the

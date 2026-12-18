@@ -36,7 +36,7 @@ Routes (regressions.ps1 -Build build-arch -Minimized, -Out build-arch/t4, not co
   keeps the typed text, caret and focus"); the baseline ../evolver/build-h1 fails it the same way,
   minimized and off-desktop.
 - display 80/81: "the control sent exactly the engine's own graphics command" also fails on the baseline
-  build-h1; recorded as FIX-110 (pre-existing).
+  build-h1; recorded as FIX-148 (pre-existing).
 
 Not covered by a route: context-menu retirement while open (the menu runs a nested event loop; covered by
 source review only), delayed wheel settlement and hidden maintenance with display off.

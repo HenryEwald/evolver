@@ -32,7 +32,7 @@ Routes (pilot/, -Parallel 3, not committed): model-history 77/77, files 116/116,
 checkpoints 179/179, session 95/95, model-tree 62/62, evolve-history 19/19,
 evolution 96/97 ("reconciling the box sent no command of its own" under parallel
 load); evolution alone 97/97 (pilot-evolution/). Treated as load timing, same
-family as FIX-125; not a regression of this header-only change.
+family as FIX-163; not a regression of this header-only change.
 
 ## Step 2 rest (session 36)
 
@@ -52,7 +52,7 @@ in evolver-gui-unit beside test_historypolicy/test_historystore.
 Unit 14441/0.
 Routes (step2/, not committed): model-history 77/77, files 116/116,
 checkpoints 179/179, session 95/95, model-tree 62/62, evolve-history 19/19,
-evolution 96/97. Evolution alone failed 2 of 3 runs on the same check: FIX-130,
+evolution 96/97. Evolution alone failed 2 of 3 runs on the same check: FIX-168,
 the route counted History's asynchronous undo-anchor rows. Route fixed;
 evolution 97/97 on three runs in a row (step2-evolution4..6).
 

@@ -33,7 +33,7 @@ Step 2: provisional, accepted and authoritative geometry (verified; one fix)
   on entry. v2 and v3 decoders unchanged.
 - Fixed: the Editor preview drew provisional frames without the "Live frame" label. Shell::renderGeometry
   now sets editorPreview->liveFrame. live-geometry checks it on the stopped run and its clearing.
-- Found: FIX-113 (open, T3): building the Editor workspace leaves 180-195 ms of one-time deferred work (not per frame; diagnosed in session 26).
+- Found: FIX-151 (open, T3): building the Editor workspace leaves 180-195 ms of one-time deferred work (not per frame; diagnosed in session 26).
 
 Evidence
 - regressions.ps1 -Routes live-geometry,geometry,viewport,camera-commands,ide-binding-latency -Retry 0:

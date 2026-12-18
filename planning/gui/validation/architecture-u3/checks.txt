@@ -2,7 +2,7 @@ U3 define job settlement and cancellation at each owner (session 30, 2026-12-16,
 
 Build: build-arch (Qt 6.8.3, MinGW-w64 GCC 13.1.0), engine bin/evolver-engine.exe.
 
-Step 2 (CAD import owner-thread wait), FIX-119
+Step 2 (CAD import owner-thread wait), FIX-157
 - Measured with unit suite importJobOwnerWait (gui/tests/test_refcache.cpp): binary STL grid
   400 x 400 squares (320,000 triangles); import stages Reading 0-30 ms, Healing 30-418 ms,
   Recognising faces 418-12,260 ms (one growth round about 12 s on a flat grid), Hashing, Done
@@ -37,7 +37,7 @@ Step 1 notes (session 30, partial trace; no change yet)
   "ok" (tools_criticalfill.cpp stop(), tools_export.cpp, existence.cpp, tools_study.cpp metaBase).
   Decide against D-272 whether status.json needs "partial" (format change: additive word).
 
-Step 1 truth table (session 31, 2026-12-16), slice 2, FIX-120 and FIX-121
+Step 1 truth table (session 31, 2026-12-16), slice 2, FIX-158 and FIX-159
 
 Owners and words. Job = MCP job state; status = run folder status.json; UI = seed sweep panel.
                               MCP sweep job / status (before)    after               GUI seed sweep
@@ -61,10 +61,10 @@ Owners and words. Job = MCP job state; status = run folder status.json; UI = see
   cancelled, failed 1. After (build-arch): cancelled/cancelled completed 0 stopped 1;
   partial/partial completed 1 stopped 1; two-point success done/ok. Outputs in
   build-arch/u3-s2/probe-before.txt and probe-after.txt (not committed).
-- FIX-121 found on the way: with --engines 2 and an open parent session, every point fails as
+- FIX-159 found on the way: with --engines 2 and an open parent session, every point fails as
   "File operation requires confirmation" (kind over_budget, engine budget). Open.
 
-U3 step 3 (session 32, FIX-122): CAD re-import review bound to its document and design state
+U3 step 3 (session 32, FIX-160): CAD re-import review bound to its document and design state
 - pre-fix build (HEAD cadshell.cpp, new route check): cad-reimport FAIL 31/31, exit 0xC0000005 at stale Apply
 - with fix: cad-reimport PASS 45/45, cad-import 88/88, cad-convert 51/51, cad-body 38/38
 - evolver-gui-unit: 422 suites, 14399 passed, 0 failed (refCacheImportJob included)
@@ -82,10 +82,10 @@ U3 step 4 (session 32): sweep cache audit, no code change
   results.json, extras) intact. recordRun (tools_study.cpp:111) writes cancelled for a stopped
   run and failed for an error, so neither can become a hit; a later failed row supersedes an
   earlier ok row (unit mcpRunStore line 87). Cancelled/partial run folders stay with status.json
-  provenance (FIX-120 for sweeps).
+  provenance (FIX-158 for sweeps).
 - FIX-028: critical fill and regime runs write to application data (criticalfillpanel.cpp:81,
   regimepanel.cpp:108); MCP runs write to the project runs/ folder, not the seed library.
 
 U3 exit (session 32, build 0dc82507): jobState and refCacheImportJob in full unit 422/14399/0;
 cad-reimport 45, cad-import 88, cad-convert 51, cad-body 38, regime-map 53/53 (1311 s) PASS;
-fluid-sweep 50/50 and research-ui 27/27 PASS at f460dff4 (FIX-122 touches CAD only). U3 done.
+fluid-sweep 50/50 and research-ui 27/27 PASS at f460dff4 (FIX-160 touches CAD only). U3 done.

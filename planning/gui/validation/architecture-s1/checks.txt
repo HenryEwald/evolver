@@ -21,14 +21,14 @@ Slice 1 (session 32, 2026-12-16): card identity from journal events, not printed
 - Results (build-arch, uncommitted tree at 2e4ed19b + slice): unit 423 suites 14407 passed
   0 failed; console 64/64, evolve-history 19/19, model-history 77/77, workflow 79/79,
   agent-chat 24/24, output-settings 198/198 PASS. visual-overhaul 68/69: "cancelled run keeps
-  an authoritative energy sample" fails the same on the pre-S1 bin/ build (0dc82507), FIX-123.
+  an authoritative energy sample" fails the same on the pre-S1 bin/ build (0dc82507), FIX-161.
 - Open: step 1 explicit prompt/note/diagnostic/progress events and attribution labels; step 2
   incremental block ranges, rerun through the History row adapter, Stop bound to the active
   execution; step 3 coordination with the console overhaul plan Tasks 7-11.
 
 Slice 2 (session 33, 2026-12-16): retention, and the remaining steps decided
 - Step 2: cards carry no rerun or Stop (fold and summary only), so step 2 is retention.
-  FIX-124 fixed in console/transcriptview.cpp: markHead shows an echo hidden under an
+  FIX-162 fixed in console/transcriptview.cpp: markHead shows an echo hidden under an
   unfinished folded card; a trim at the block limit (contentsChange at 0 with removal; the
   block count does not change, so blockCountChanged is silent) shows the hidden run whose
   head was trimmed. The orphaned lines belong to no card; the trimmed group's later end
@@ -41,7 +41,7 @@ Slice 2 (session 33, 2026-12-16): retention, and the remaining steps decided
   Unit 423 suites 14412 passed 0 failed.
 - Routes (slice2/): console 64/64, model-history 77/77, workflow 79/79, agent-chat 24/24,
   output-settings 198/198 PASS; evolve-history 18/19 once under parallel load, then 19/19
-  three times alone (slice2-rerun1..3), FIX-125 open.
+  three times alone (slice2-rerun1..3), FIX-163 open.
 - Step 1 decision: no further event kinds. The view needs only head and end, both now
   marked from dispatch and command_finished. Prompt, note, diagnostic and progress lines are
   display classes (classifyLine) and authorize nothing; adding typed events for them would

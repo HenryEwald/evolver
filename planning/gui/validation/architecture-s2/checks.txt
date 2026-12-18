@@ -23,7 +23,7 @@ Step 1 inventory (three operations)
   the MCP number text below.
 
 Step 2
-- FIX-126 fixed: MCP action_run wrote a JSON number with 17 significant digits
+- FIX-164 fixed: MCP action_run wrote a JSON number with 17 significant digits
   (0.2 -> 0.20000000000000001) while the form sends the typed text. Mcp::actionArgText now
   writes the shortest round-trip form; the same double reaches the engine, and History and the
   journal show the same text as the form.
@@ -43,5 +43,5 @@ Exit
 - Unit 424 suites 14418 passed 0 failed (mcpActions 563/563, mcpDrift, operationJoins 5/5).
 - Routes (exit/): actions 71/71, selection 101/101, control-help 58/58, tutorial 61/61,
   agent-drive 27/27 PASS. qa-forms 10/11 (display.constraints opens no dialog), same on the
-  pre-S2 bin/ build (base-qa/), FIX-127 open.
+  pre-S2 bin/ build (base-qa/), FIX-165 open.
 - S2 done.

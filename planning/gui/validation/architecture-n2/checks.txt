@@ -56,7 +56,7 @@ Analytic: pi R^2 = 2.33757e-05 m^2, 2 pi R^2 = 4.67513e-05 m^2, 2 pi R = 0.01713
 Unit: tests/test_generator.cpp fluidContainers adds the inverted floor (fixedArea = pi/L0^2,
 positive) and the dry floor (no planar report wall carries a fixed area). 22/22 in the suite.
 Route triage: fluid-walls 38/39 fails the same way on the main 75933a6e build
-(build-arch/n2a-base): pre-existing, recorded as FIX-108.
+(build-arch/n2a-base): pre-existing, recorded as FIX-146.
 Normal force is null in these gravity-free controls (no hydrostatic pressure); not N2a scope.
 
 N2b FIX-059 near-zero sliding modes / 2026-12-16 / relay session 11
@@ -80,7 +80,7 @@ optional neutral_threshold, near_zero, near_zero_gap (catalog 1.55.0). Step 0 (r
 flagged: the qualifier is evidence, not proof, as the plan asks. Regime CSV columns unchanged.
 Not run here: pinned and genuinely unstable controls through the GUI, units variants (model
 units are L0-scaled, so the values above do not depend on the length unit), restoration after
-error and Stop (covered by critical-point, which fails pre-existing FIX-106).
+error and Stop (covered by critical-point, which fails pre-existing FIX-144).
 Unit: tests/test_rigidpins.cpp: plate pair from FIX-059 is 0 neutral, 2 near-zero, gap
 5.36e-6/0.0061; an evenly spread spectrum has none; negative and neutral values stay out.
 Route rerun (build-arch/n2a-tpl, build at d3a543ab plus the N2a unit checks): fluid-templates
@@ -146,7 +146,7 @@ CLI results (E total_energy, V body 1, A total_area, P body 1 pressure):
   dim72g0 E 477.858629462313 V 4 A 10.5121436468369 P 79.6583972071938
   dim1g0 E 6.56850387344921 V 4 A 10.5121264530117 P 1.09496676905938
   dim1: no result; "WARNING 1864: Motion would cause infinite energy" and total_energy
-  -2.74e184 after g 100 (effective Bo 9777). Recorded as FIX-109, not fixed.
+  -2.74e184 after g 100 (effective Bo 9777). Recorded as FIX-147, not fixed.
 Invariant checked: dim72g0 / dim1g0 energy ratio 72.7500 (477.858629 vs 6.568504*72.75 =
 477.858657, 6e-8 relative, area agrees to 2e-6 at 100 steps); pressure ratio 72.75 likewise.
 Not yet done for N2c: GUI path, reported Bo in results_get, active ramp, new-tank convexity,
@@ -173,7 +173,7 @@ and Results (results_get) agree on the signed value to all printed digits. Signe
 requested 2 * (998.21-1.204)/998.21 = 1.99758768 (density-adjusted, D-270); coefficient =
 signed * tension. With a direct Bo the reported Bo is independent of tension, as D-270 intends.
 Without a direct Bo (dim72 / dim1) the coefficient is rho*g and the reported Bo is rho*g/sigma,
-consistent with results_get dividing by tension; this is the configuration of FIX-109.
+consistent with results_get dividing by tension; this is the configuration of FIX-147.
 Apply energy ratio dimbo2t72 / dimbo2t1 = 660.894188 / 9.0844562 = 72.7500 (fixed geometry).
 CLI bin/evolver.exe, identical commands, mesh sensitivity (E, V body 1, A, P body 1):
   dimbo2t72 g100          E 645.97028389558  A 11.0949150 P 133.125159

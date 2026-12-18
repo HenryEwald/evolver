@@ -414,7 +414,7 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
         if (z) { z->setFocus(); z->selectAll(); QTest::keyClicks(z, "0.12"); }
         // FIX-003: count the rows a user sees. A model-changing edit is
         // followed by a hidden saved-state dump row (workflow.cpp
-        // recordHistory, as FIX-111 found for the model route), which may
+        // recordHistory, as FIX-149 found for the model route), which may
         // land after the next command.
         auto visibleRecords = [&] {
             int count = 0;

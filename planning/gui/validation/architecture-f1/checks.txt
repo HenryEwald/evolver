@@ -34,7 +34,7 @@ Results
   recreated, Save As onto another tab refused), ide-session 67/67, files 116/116,
   design-datafile 70/70, design-save-follow 34/34, test-mode 21/21, fluid-results 207/207.
   workspace-navigation 180/181 twice (keyboard rail check); main's exe passes 181/181
-  (build-arch/navbase). Recorded as FIX-103, not attributed to F1.
+  (build-arch/navbase). Recorded as FIX-141, not attributed to F1.
 
 Not covered / open in F1
 - No route case yet for the Design generated-sibling refusal (unknown file at the path).

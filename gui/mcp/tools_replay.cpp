@@ -187,7 +187,7 @@ void registerReplayTools(ToolRegistry &tools,SessionManager &sessions,EnginePool
         });
         // The request context reads as cancelled once the reply is sent (McpServer marks the call
         // finished). Watch it only until then, as design_solve does; a replay that outlasts the
-        // 15 s reply keeps running for job_wait (FIX-104).
+        // 15 s reply keeps running for job_wait (FIX-142).
         auto *watch=new QTimer(&jobs); watch->setInterval(20);
         QObject::connect(watch,&QTimer::timeout,&jobs,[&jobs,id,ctx] { if(ctx.cancelled()) jobs.cancel(id); }); watch->start();
         jobs.wait(id,15000,[reply,watch](JobRecord r) { watch->stop(); watch->deleteLater(); reply(jobTerminal(r.state)?ToolResult{r.result,"Replay "+r.state,{},r.state=="failed"}:ToolResult{jobJson(r,true),"Replay running; use job_wait",{},false}); });

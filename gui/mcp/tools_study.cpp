@@ -69,7 +69,7 @@ bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool ov
 { return storeGroup(s,{{path,bytes}},overwrite,why,budgetRoot); }
 ToolResult fileFailure(const QString &why)
 {
-    // FIX-121: over_budget also comes from the engine pool, so the summary names the budget.
+    // FIX-159: over_budget also comes from the engine pool, so the summary names the budget.
     if(why=="overwrite") return {{{"needs_confirmation",true},{"kind",why}},"File operation requires confirmation (overwrite)",{},true};
     if(why=="over_budget") return {{{"needs_confirmation",true},{"kind",why}},"Project budget reached (engines, disk or job hours); confirm or raise the budget",{},true};
     return failure(why);
@@ -475,7 +475,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         reportHandler(a,ctx,[reply](ToolResult r) {
             if(!r.isError) {
                 QJsonObject result; for(const auto &key:{"moments","body_count","tables_in_file","provenance"}) result[key]=r.structured[key];
-                // FIX-133: a null moment carries its reason. Info-only moment quantities are
+                // FIX-171: a null moment carries its reason. Info-only moment quantities are
                 // evaluated by a top-level v (show_volumes), not by g or recalc (D-278).
                 auto warnings=r.structured["warnings"].toArray();
                 bool stale=false; for(const auto &w:warnings) stale|=w.toString().contains("stale",Qt::CaseInsensitive);

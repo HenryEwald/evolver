@@ -85,8 +85,8 @@ Results
   values_stale rows changed to the shared rule).
 - build-arch/n1-s3b-4d8b4a1c (-Retry 0, parallel 4, PARTIAL, not committed): fluid-results
   215/215, fluid-sweep 50/50, tank-reference 31/31, fluid-templates 332/332, agent-attach
-  81/81 PASS; model-history 51/52 (FIX-131, same check "typed Step reconstructed");
-  critical-fill 35/42 (FIX-129, the same seven checks).
+  81/81 PASS; model-history 51/52 (FIX-169, same check "typed Step reconstructed");
+  critical-fill 35/42 (FIX-167, the same seven checks).
 Still open: step 1 immutable report request (study options, units, wall/body mapping,
 generated source hash, output path) and tools_export's own body/moment tables, which still
 refuse a truncated state as a whole (raw engine units, no physical conversion).

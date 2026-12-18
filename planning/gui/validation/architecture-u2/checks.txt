@@ -19,7 +19,7 @@ Step 1 map (nested waits)
   step change. Early reply: done() once, the rest of the press runs to the window's close.
 
 Findings and changes (slice 1)
-- FIX-116: the agent's own Escape (dismiss, sendKey) passed the application event filter that
+- FIX-154: the agent's own Escape (dismiss, sendKey) passed the application event filter that
   turns the user's Esc into a plan stop. With a Design plan running, dismiss stopped the plan,
   undid its macro and left the window open. sendKey now marks agent keys (agentKeyDepth) and the
   filter ignores them.
@@ -69,9 +69,9 @@ Slice 3 (session 30): step 3 remainder and step 4
 - Step 4: test-mode resources. Preferences (QSettings path), working directory (profile/workspace),
   checkpoints, history states, chat transcripts, agent discovery, crash guard and the write policy
   (TestWritePolicy::writeRefused at every save path) are each set from the profile in main.cpp.
-  Child engines: FIX-117, disposable validation and seed sweep engines lacked --sandbox; fixed with
+  Child engines: FIX-155, disposable validation and seed sweep engines lacked --sandbox; fixed with
   TestWritePolicy::engineOptions at all launch points. MCP pool engines are always sandboxed
-  (automation.cpp policy.sandbox). Open: FIX-118 (validation may run the datafile read section in
+  (automation.cpp policy.sandbox). Open: FIX-156 (validation may run the datafile read section in
   the document folder; --sandbox does not confine engine file writes).
 - Evidence: evolver-gui-unit 421 suites, 14363 passed, 0 failed (new suite testWritePolicy);
   build-arch/u2-s4: test-mode 21/21, ui-real-input 22/22, editor-assist 41/41, fluid-sweep 50/50,

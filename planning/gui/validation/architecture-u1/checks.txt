@@ -24,7 +24,7 @@ Evidence
 - regressions.ps1 -Routes critical-fill,design-interaction,design-workspace,fluid-results -Retry 0
   (build-arch/u1-routes): critical-fill 39/39 (FIX-051 check kept 7, cap 6000), design-workspace
   128/128, fluid-results 215/215 PASS; design-interaction 118/120. The same two checks fail on the
-  5f009fcb baseline (build-arch/u1-base): FIX-115, pre-existing.
+  5f009fcb baseline (build-arch/u1-base): FIX-153, pre-existing.
 
 Open (next slices)
 - Step 1 logging (rebuild reason, focus, draft identity, document hash, Undo index) and a route
@@ -53,7 +53,7 @@ Evidence (build-arch, engine bin/evolver-engine.exe)
 - regressions.ps1 -Routes critical-fill,design-workspace,design-interaction,fluid-results,
   ui-real-input,workspace-navigation -Retry 0 (build-arch/u1b-routes): critical-fill 41/41
   (577 s, same as the 39-check baseline), design-workspace 128/128, fluid-results 215/215,
-  ui-real-input 20/20, workspace-navigation 181/181 PASS; design-interaction 118/120 (FIX-115,
+  ui-real-input 20/20, workspace-navigation 181/181 PASS; design-interaction 118/120 (FIX-153,
   same two checks on the 5f009fcb baseline).
 - New critical-fill checks: "a non-edit Study rebuild keeps the draft, changes no design and adds
   no Undo entry (designStudyDock keep focus=- kept=design_studyConvergenceIterations dropped=

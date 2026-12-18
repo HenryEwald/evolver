@@ -17,6 +17,11 @@ Open rows of the UI sweep stay in
 [validation/ui-sweep/bugs.md](validation/ui-sweep/bugs.md) and are not
 copied here.
 
+The architecture-review branch numbered its entries FIX-103 to FIX-139 while
+main used the same numbers for stabilization entries. Before the merge on
+2026-12-18 the branch entries became FIX-141 to FIX-177 (old number plus
+38). Branch commit messages up to c1820712 still use the old numbers.
+
 ## Entry format
 
 ```
@@ -80,7 +85,7 @@ copied here.
 - Audit: The shared runner now schedules this focus-sensitive route alone.
   The first audit batch passed 90/90. [Evidence](validation/route-audit/checks.txt).
 - R2 disposition (2026-12-12, build-r): selection passed 90/90 on the first attempt in the R2 batch, scheduled alone. No change; keep open until repeated runs stay clean.
-- Cause (2026-12-16, review R2 session 25): the check printed "active 1, focus 1, caret 4, records +2". Focus held; the extra record was the hidden saved-state dump row that follows a model-changing edit (as in FIX-111). The route counted hidden rows. Fix: verify_selection.cpp counts visible rows and names each part of the check; window-local focus is accepted only when the window lost activation. selection 101/101 on three runs. [Evidence](validation/architecture-r2/checks.txt).
+- Cause (2026-12-16, review R2 session 25): the check printed "active 1, focus 1, caret 4, records +2". Focus held; the extra record was the hidden saved-state dump row that follows a model-changing edit (as in FIX-149). The route counted hidden rows. Fix: verify_selection.cpp counts visible rows and names each part of the check; window-local focus is accepted only when the window lost activation. selection 101/101 on three runs. [Evidence](validation/architecture-r2/checks.txt).
 - Status: fixed
 ### FIX-004: regression route `files`: Softimage export fails when the output directory path is long
 
@@ -673,7 +678,7 @@ copied here.
 - Workaround: add the face area inside the corner by hand
 - Session: fluid-statics MCP test loop 2026-12-11
 - Triage: reproduced
-- Status: fixed in d3a543ab on branch architecture-review (N2a slice 1, 2026-12-16): Results adds each contact's fixed-curve region (corner integral of the same wet field, pinned disk or polygon) to the wetted area and normal force. See [N2 checks](validation/architecture-n2/checks.txt). Route fluid-walls 38/39 is pre-existing (FIX-108). Analytic annulus, dry floor and shared-corner controls still open.
+- Status: fixed in d3a543ab on branch architecture-review (N2a slice 1, 2026-12-16): Results adds each contact's fixed-curve region (corner integral of the same wet field, pinned disk or polygon) to the wetted area and normal force. See [N2 checks](validation/architecture-n2/checks.txt). Route fluid-walls 38/39 is pre-existing (FIX-146). Analytic annulus, dry floor and shared-corner controls still open.
 
 ### FIX-049: Save design review warns "centroid not available ... (open boundary)" on every bundled drop template
 
@@ -922,7 +927,7 @@ copied here.
 - Expected: Visible interactive controls have help catalog entries (gui/mcp/AGENTS.md).
 - Session: Claude Code, 2026-12-12 (desktop MCP test pass)
 - Triage: reproduced
-- Architecture review R2 (2026-12-16, session 24): 86 catalog entries added in gui/help/controls.json for the static controls: Fluid setup units, Length scale, Fill tank section, Selected role, Bubble model, Ambient pressure, Materials table and library buttons, the acceleration panel (model radios, uniform gravity, Bond number, gravity and settling direction, orbit, axis, CM, normal, coefficient, tidal, field arrows, generated energy), Mesh dock fields, Study dock buttons, sweep mode and solver settings, the Fill tank dialog fields `commandField_tank`, `commandField_fluid` and `commandField_fraction`, the Results dock (tabs, table, copy actions, Update report, Export CSV, wall choice, Virtual work, Check stability, Dismiss) and the save review buttons. Buttons that run a registered action copy that action's entry. Slice 2: the per-pair fields `design_interface_<a>_<b>` and `design_theta_<wall>_<fluid>` carry a `helpObject` property (`Help::HelpObjectProperty`, gui/help/controlhelp.h) naming the entries `design.design_interface` and `design.design_theta`; the help filter (`entryFor`) and the agent overlay (`findControl`, `exposedEntries`, first exposed field of a family) honour it after the object name. `--verify-control-help` checks a generated contact angle field resolves (58/58); agent-overlay 83/83, agent-drive 27/27 pass. Still uncatalogued: the Evolve chrome listed under FIX-016. Unit 14228/0; control-help 57/57, control-ledger 38/38, fluid-core 102/102, fluid-results 215/215, design-workspace 128/128 pass; fluid-multiphase 19/25 is FIX-105 (pre-existing).
+- Architecture review R2 (2026-12-16, session 24): 86 catalog entries added in gui/help/controls.json for the static controls: Fluid setup units, Length scale, Fill tank section, Selected role, Bubble model, Ambient pressure, Materials table and library buttons, the acceleration panel (model radios, uniform gravity, Bond number, gravity and settling direction, orbit, axis, CM, normal, coefficient, tidal, field arrows, generated energy), Mesh dock fields, Study dock buttons, sweep mode and solver settings, the Fill tank dialog fields `commandField_tank`, `commandField_fluid` and `commandField_fraction`, the Results dock (tabs, table, copy actions, Update report, Export CSV, wall choice, Virtual work, Check stability, Dismiss) and the save review buttons. Buttons that run a registered action copy that action's entry. Slice 2: the per-pair fields `design_interface_<a>_<b>` and `design_theta_<wall>_<fluid>` carry a `helpObject` property (`Help::HelpObjectProperty`, gui/help/controlhelp.h) naming the entries `design.design_interface` and `design.design_theta`; the help filter (`entryFor`) and the agent overlay (`findControl`, `exposedEntries`, first exposed field of a family) honour it after the object name. `--verify-control-help` checks a generated contact angle field resolves (58/58); agent-overlay 83/83, agent-drive 27/27 pass. Still uncatalogued: the Evolve chrome listed under FIX-016. Unit 14228/0; control-help 57/57, control-ledger 38/38, fluid-core 102/102, fluid-results 215/215, design-workspace 128/128 pass; fluid-multiphase 19/25 is FIX-143 (pre-existing).
 - Relay session 44 (2026-12-17): the R3 control-help run listed 16 visible Evolve buttons without an entry (36 of 52 with one). New entries in gui/help/controls.json: `modelUndo` (History Undo), `dockFloat`, `dockClose`, `dockSettings_inspector`, `dockSettings_console`, `panelSwitch_inspector`, `modelTreeCollapse`, `restartPendingChip`, `stateRecalculate` (command `recalc`), and the Inspector section toggles Topology, Parameters, Quantities and Body. Every Body N toggle carries `helpObject` `inspectorBodyToggle` (gui/shell.cpp).
 - Status: fixed (control-help: 52 of 52 visible Evolve buttons resolve; control-ledger 38/38, agent-overlay 83/83, research-ui 27/27, unit 14469/0)
 
@@ -1386,7 +1391,7 @@ copied here.
 - Fix: `gui/modelhistory.cpp` `signature()` marks the signature truncated only when `bodies_listed` or `parameters_listed` differs from `counts`. Verified with `--verify-model-history` on fe/cube.fe and on cube.fe with 34 parameters and 6 quantities (planning/gui/validation/history-truncation-2026-12-14), all checks pass; unit suite 13964 passed
 - Status: fixed
 
-### FIX-103: regression route `workspace-navigation`: rail keyboard check fails on architecture-review builds
+### FIX-141: regression route `workspace-navigation`: rail keyboard check fails on architecture-review builds
 
 - Date: 2026-12-15
 - Build: `evolver-gui.exe` of the F1 working tree on branch architecture-review (build-arch, base 51b06a2e)
@@ -1399,7 +1404,7 @@ copied here.
 - Progress: 2026-12-15 session 5: the F1 slice 2 build passed 181/181 in a parallel-2 batch (build-arch/f1-s5-d), so the failure is intermittent, not a steady branch regression
 - Status: open
 
-### FIX-104: replay_cli cancels a replay that outlasts its first reply
+### FIX-142: replay_cli cancels a replay that outlasts its first reply
 
 - Date: 2026-12-15
 - Build: `evolver-gui.exe` of branch architecture-review at 5afbdbc8 plus the N5 working tree (build-arch), engine and CLI from `bin/`
@@ -1412,7 +1417,7 @@ copied here.
 - Fix: `gui/mcp/tools_replay.cpp` stops the cancellation watch when the first reply is sent, like design_solve. Evidence: [N5 checks](validation/architecture-n5/checks.txt)
 - Status: fixed
 
-### FIX-105: regression route `fluid-multiphase`: tank solve fails through the dispatcher
+### FIX-143: regression route `fluid-multiphase`: tank solve fails through the dispatcher
 
 - Date: 2026-12-16
 - Build: `evolver-gui.exe` c8d539da (branch architecture-review 9d79c398 plus the uncommitted N3 slice 1 generator change), build-arch, engine `bin/evolver-engine.exe`
@@ -1425,7 +1430,7 @@ copied here.
 - Triage: pre-existing on main: the same route on the main build of 75933a6e (main checkout bin/evolver-gui.exe, built 14 December 23:11, same engine) fails the same 6 checks, 19/25 (evidence build-arch/base-fm, not committed). Not caused by this branch.
 - Status: open
 
-### FIX-106: regression route `critical-point`: stability Show mode or Restore leaves the panel saying the engine is busy
+### FIX-144: regression route `critical-point`: stability Show mode or Restore leaves the panel saying the engine is busy
 
 - Date: 2026-12-16
 - Build: `evolver-gui.exe` from build-arch (branch architecture-review 4d82bc6c plus N3 slice 1) and the main build of 75933a6e (main checkout `bin/evolver-gui.exe`), engine `bin/evolver-engine.exe`
@@ -1438,7 +1443,7 @@ copied here.
 - Triage: pre-existing on main (base-cp); the failing step varies between runs, so likely a panel refresh that misses the engine's idle transition. Not bisected further.
 - Status: open
 
-### FIX-107: regression route `channel-physics`: the solid-free study Solve does not settle
+### FIX-145: regression route `channel-physics`: the solid-free study Solve does not settle
 
 - Date: 2026-12-16
 - Build: `evolver-gui.exe` from build-arch (branch architecture-review 3a322005 plus N3 step 3) and the main build of 75933a6e (main checkout `bin/evolver-gui.exe`), engine `bin/evolver-engine.exe`
@@ -1451,7 +1456,7 @@ copied here.
 - Triage: pre-existing on main (base-chp); not caused by N3. Not bisected; the settle limit against the 3000-iteration convergence loop is the first thing to check.
 - Status: open
 
-### FIX-108: regression route `fluid-walls`: tank-boundary Solve fails its ready-boundary check
+### FIX-146: regression route `fluid-walls`: tank-boundary Solve fails its ready-boundary check
 
 - Date: 2026-12-16
 - Build: `evolver-gui.exe` from build-arch (branch architecture-review d3a543ab) and the main build of 75933a6e (main-baseline junction), engine `bin/evolver-engine.exe`
@@ -1464,7 +1469,7 @@ copied here.
 - Triage: pre-existing on main (n2a-base); not caused by FIX-048. Likely the Program runner submits its next step after a short idle gap, so `settle` sees a momentary ready boundary. Check `shell.programRunner` running state in `settle` first.
 - Status: open
 
-### FIX-109: generator (dimensionless, gravity on): sessile drop at tension 1 diverges to infinite energy
+### FIX-147: generator (dimensionless, gravity on): sessile drop at tension 1 diverges to infinite energy
 
 - Date: 2026-12-16
 - Build: `evolver-mcp.exe` from build-arch (branch architecture-review, N2c FIX-008 tree) and `bin/evolver.exe`
@@ -1477,7 +1482,7 @@ copied here.
 - Triage: not traced. Check whether the gravity integrand or the plate constraint lets vertices cross the plate first; the dimensionless bond coefficient itself matches D-186 (sigma0 = 1).
 - Status: open
 
-### FIX-110: regression route `display`: the edge-visibility flip check reads a later dispatch
+### FIX-148: regression route `display`: the edge-visibility flip check reads a later dispatch
 
 - Date: 2026-12-16
 - Build: build-arch at 677161bc plus T4, and the baseline `../evolver/build-h1`; engine `bin/evolver-engine.exe` 2ed5c5bb
@@ -1490,7 +1495,7 @@ copied here.
 - Triage: not traced. Likely a follow-up display request or query overwrites lastDispatched during settle(); check History's last record instead.
 - Status: open
 
-### FIX-111: regression route `model`: six History and panel-command checks fail
+### FIX-149: regression route `model`: six History and panel-command checks fail
 
 - Date: 2026-12-16
 - Build: build-arch at 337d60a0 plus T1, the pre-T1 GUI in this worktree's bin/ (abf50827) and the main checkout's bin/evolver-gui.exe; same six failures on all three
@@ -1504,7 +1509,7 @@ copied here.
 - Fix: verify_model.cpp historyCount and lastHistory count and read only visible rows; the error-outcome check reads the last visible record; history.txt marks hidden rows. `model` 102/102 (build-arch/fix111-model).
 - Status: fixed
 
-### FIX-112: qa-pairwise PW-design-004 at scale 2: the folded Browser does not expand, so the Design tree context case has no target
+### FIX-150: qa-pairwise PW-design-004 at scale 2: the folded Browser does not expand, so the Design tree context case has no target
 
 - Date: 2026-12-16
 - Build: build-arch at 2f40b62a plus T1 step 2 (GUI and route diagnostics)
@@ -1517,7 +1522,7 @@ copied here.
 - Fix (relay session 44, 2026-12-17): product. The collapse button set the Browser unfolded before it recorded the user's choice. `setCollapsed` lays the overlays out at once (`updateMask`, `layoutRequested`), so the QA-024 height rule still saw no choice and folded the Browser again in the same click (room 73 px, one row needs 122 px). The button now records the choice first (gui/fluid/browseroverlay.cpp). The route names the widget under the button and the tooltip after the click when the tree stays hidden. Evidence build-arch/fix112c..g (not committed).
 - Status: fixed (scale-2 PW-design-004 PASS; design-layout 171/171, visual-fixes 511/511, workspace-visual 231/231)
 
-### FIX-113: Building the Editor workspace leaves 180-195 ms of deferred GUI work that lands in the next live run
+### FIX-151: Building the Editor workspace leaves 180-195 ms of deferred GUI work that lands in the next live run
 
 - Date: 2026-12-16
 - Build: build-arch at 79a3445b plus T2 step 2 (Editor preview live label)
@@ -1531,7 +1536,7 @@ copied here.
 - Recheck (relay session 44, 2026-12-17, build-arch at 275caa14): `EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1` with `EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE=1`, four runs: Editor build 81-85 ms, then one gap of 85-90 ms about 190 ms later, 74-77 ms of it in the viewport's Resize event (type 14, framebuffer rebuild when the Editor layout resizes the viewport). The measured live run's longest gap is 25-27 ms (was 106-138 ms). No hold exceeds 100 ms, at once or deferred. Evidence build-arch/fix113, fix113-2..4 (not committed).
 - Status: fixed (live-geometry 35/35 four times with the Editor built first)
 
-### FIX-114: research-ui Figures Reject intermittently leaves the earlier approval in place
+### FIX-152: research-ui Figures Reject intermittently leaves the earlier approval in place
 
 - Date: 2026-12-16
 - Build: build-arch at 63a0de68 plus T5 (MCP storage write groups; no change to `gui/figurespanel.cpp` or `gui/research/`)
@@ -1544,7 +1549,7 @@ copied here.
 - Triage (relay session 44, 2026-12-17): not reproduced; it passed in the R3 matrix. The Reject check now appends the Figures message and any project load error, so the next miss names the failed save. Kept open as intermittent.
 - Status: open (diagnostic added)
 
-### FIX-115: design-interaction face-click sketch and end-on extrusion arrow checks fail
+### FIX-153: design-interaction face-click sketch and end-on extrusion arrow checks fail
 
 - Date: 2026-12-16
 - Build: build-arch at 5f009fcb (baseline) and with U1 slice 1; same result on both
@@ -1558,7 +1563,7 @@ copied here.
 - Fix (relay session 44, 2026-12-17): route only. The face click now scans pixels around the top centre and clicks one where `pickDesign` hits the box top (normal z > 0.9) and hover shows no origin plane. The end-on arrow failure followed from the wrong sketch: an XZ sketch puts the extrusion arrow elsewhere; with the face sketch the 20 px drag gives distance 1.051. Evidence build-arch/fix115 (not committed).
 - Status: fixed (design-interaction 121/121)
 
-### FIX-116: Agent dismiss during a running plan stops the plan as if the user pressed Esc
+### FIX-154: Agent dismiss during a running plan stops the plan as if the user pressed Esc
 
 - Date: 2026-12-16
 - Build: build-arch at ad307c82
@@ -1571,7 +1576,7 @@ copied here.
 - Fix: `sendKey` marks agent keys (`agentKeyDepth`), and the Esc filter ignores them. Two ui-real-input checks cover both cases. Same slice: an early reply for a press that opens a window clears the Settings actor, so later changes in that window are not recorded as the agent's, and a step whose plan the user stopped while the window was open is not counted afterwards.
 - Status: fixed (ui-real-input 22/22, agent-drive, agent-attach, agent-overlay, agent-chat, editor-assist, test-mode, automation, ui-capture pass; [U2 checks](validation/architecture-u2/checks.txt))
 
-### FIX-117: Test-mode validation and sweep engines run without --sandbox
+### FIX-155: Test-mode validation and sweep engines run without --sandbox
 
 - Date: 2026-12-16
 - Build: build-arch at 9fbc88ac
@@ -1584,7 +1589,7 @@ copied here.
 - Fix: `TestWritePolicy::engineOptions` adds `--sandbox` in test mode and is used at all four launch points. Unit suite `testWritePolicy` covers ordinary and test-mode options and write refusal.
 - Status: fixed (unit 421 suites, 0 failed; test-mode, ui-real-input, editor-assist, fluid-sweep, ui-capture, automation pass; [U2 checks](validation/architecture-u2/checks.txt))
 
-### FIX-118: Disposable validation may run a datafile's read section in the document's folder
+### FIX-156: Disposable validation may run a datafile's read section in the document's folder
 
 - Date: 2026-12-16
 - Build: build-arch at 9fbc88ac
@@ -1597,7 +1602,7 @@ copied here.
 - Skipped (relay session 43, 2026-12-17): needs a user decision on whether a check runs the datafile's read section (the timeout message already tells the user it does), or runs it in a private folder with the document folder on EVOLVERPATH.
 - Status: open
 
-### FIX-119: A second CAD import freezes the window until the first import's face recognition ends
+### FIX-157: A second CAD import freezes the window until the first import's face recognition ends
 
 - Date: 2026-12-16
 - Build: build-arch at 79ee5f2d
@@ -1610,7 +1615,7 @@ copied here.
 - Fix: the cancelled worker retires (`ImportJob::retire`): at most two run on while the new start begins at once, each is deleted when it finishes, and the destructor waits for all of them. Recognition polls cancellation per seed (about 240 ms on this grid). After: second start 0 ms, close at most 458 ms, five rapid starts report once and hold the owner thread 27 ms in all.
 - Status: fixed (unit 422 suites, 0 failed; cad-import, cad-convert, cad-body, cad-reimport, cad-section pass; [U3 checks](validation/architecture-u3/checks.txt))
 
-### FIX-120: A stopped MCP sweep reports different end states in its job and in its run folder
+### FIX-158: A stopped MCP sweep reports different end states in its job and in its run folder
 
 - Date: 2026-12-16
 - Build: build-arch at 4ccfe876
@@ -1623,21 +1628,21 @@ copied here.
 - Fix: `Jobs::classifyParts` and `Jobs::persistedWord` (jobstate.h) give the sweep one terminal state for the job, `status.json` and the `partial` flag. A point stopped by the user is recorded as `cancelled` in `sweep.csv` and `sweep.json` and counted in a new `stopped` field, not in `failed`; `completed` counts finished points only.
 - Status: fixed (unit suite `jobState` table; probe before FAIL, after PASS in all three cases; [U3 checks](validation/architecture-u3/checks.txt))
 
-### FIX-121: An engine budget refusal in a sweep point is reported as a file confirmation
+### FIX-159: An engine budget refusal in a sweep point is reported as a file confirmation
 
 - Date: 2026-12-16
 - Build: build-arch at 4ccfe876
 - Kind: broken
-- Tried: the FIX-120 probe with `--engines 2` and one open parent session.
+- Tried: the FIX-158 probe with `--engines 2` and one open parent session.
 - Observed: every sweep point failed with the summary "File operation requires confirmation". The point's `results.json` holds `needs_confirmation` with kind `over_budget`; the sweep worker could not get the engines it needed. With `--engines 4` the same sweep completes.
 - Expected: the summary names the engine budget, as the kind already does.
 - Session: architecture review relay session 31, U3 step 1
 - Triage: reproduced every run with two engines; the wording comes from the shared file-failure mapping in `mcp/tools_study.cpp`.
-- Fix (relay session 42, 2026-12-17): `fileFailure` in `gui/mcp/tools_study.cpp` gives over_budget its own summary ("Project budget reached (engines, disk or job hours); confirm or raise the budget"); structured fields unchanged. Not yet rerun with the FIX-120 probe.
-- Recheck (relay session 45, 2026-12-17): the FIX-120 probe with `--engines 2` against build-arch evolver-mcp at 3a5d447b: the budget-refused point now reports "Project budget reached (engines, disk or job hours); confirm or raise the budget". The full-success case ends partial with two engines, as expected for this budget; the stop cases still match D-272.
+- Fix (relay session 42, 2026-12-17): `fileFailure` in `gui/mcp/tools_study.cpp` gives over_budget its own summary ("Project budget reached (engines, disk or job hours); confirm or raise the budget"); structured fields unchanged. Not yet rerun with the FIX-158 probe.
+- Recheck (relay session 45, 2026-12-17): the FIX-158 probe with `--engines 2` against build-arch evolver-mcp at 3a5d447b: the budget-refused point now reports "Project budget reached (engines, disk or job hours); confirm or raise the budget". The full-success case ends partial with two engines, as expected for this budget; the stop cases still match D-272.
 - Status: fixed (b8fb9f5a, probe rerun in relay session 45)
 
-### FIX-122: Applying a CAD re-import review after the design changed applies stale rows or crashes
+### FIX-160: Applying a CAD re-import review after the design changed applies stale rows or crashes
 
 - Date: 2026-12-16
 - Build: build-arch at f460dff4
@@ -1650,7 +1655,7 @@ copied here.
 - Fix: `openReimportReview` (cad/cadshell.cpp) records the open document and the reviewed design. Apply refuses when the document changed, the reference was removed, or the design differs from the reviewed one; in the last case it rebuilds the review against the current design (a hand-edited value is then unchecked and marked kept) and says nothing was applied. A finished re-import that arrives after another document opened, or after the reference was relinked to another file, is not shown. The import dialog is left as is: it commits to the current document at OK, and its only document identity (the design path) changes on Save As.
 - Status: fixed (cad-reimport 45/45 with the fix, cad-import 88, cad-convert 51, cad-body 38 PASS)
 
-### FIX-123: visual-overhaul cancelled run energy sample check fails
+### FIX-161: visual-overhaul cancelled run energy sample check fails
 
 - Date: 2026-12-16
 - Build: build-arch at 0dc82507 (bin/) and with the S1 slice
@@ -1663,7 +1668,7 @@ copied here.
 - Fix (relay session 43, 2026-12-17): route only. The cancelled `g` changes the state, so Model History adds an undo-anchor dump row (SavedState) after the command row; the check read that row's outcome. It now reads the last row that is not SavedState and prints outcome, trace and energy (gui/verify_visualoverhaul.cpp). The energy sample was already equal.
 - Status: fixed (visual-overhaul 69/69)
 
-### FIX-124: A folded console card hides the next command's echo, and its lines stay hidden after its head is trimmed
+### FIX-162: A folded console card hides the next command's echo, and its lines stay hidden after its head is trimmed
 
 - Date: 2026-12-16
 - Build: build-arch at 6dd82301
@@ -1675,7 +1680,7 @@ copied here.
 - Fix: `TranscriptView::markHead` shows a hidden head block; a removal at the start of the document (trim at the block limit, which keeps the block count) shows the hidden run left without a head (`showOrphans`, console/transcriptview.cpp).
 - Status: fixed (consoleCards 13/13; console 64/64, model-history 77, workflow 79, agent-chat 24, output-settings 198)
 
-### FIX-125: evolve-history "completion survives clearing and rebuilding History" misses under parallel load
+### FIX-163: evolve-history "completion survives clearing and rebuilding History" misses under parallel load
 
 - Date: 2026-12-16
 - Build: build-arch with the S1 retention change
@@ -1688,7 +1693,7 @@ copied here.
 - Phase 2 (relay session 45, 2026-12-17): evolve-history passed in the R3 full matrix (`-Parallel 2`). No narrow reproduction; kept open as intermittent.
 - Status: open (intermittent, not reproduced)
 
-### FIX-126: action_run writes a number parameter as 17 significant digits, unlike the form
+### FIX-164: action_run writes a number parameter as 17 significant digits, unlike the form
 
 - Date: 2026-12-16
 - Build: build-arch at 156f6261
@@ -1700,7 +1705,7 @@ copied here.
 - Fix: `Mcp::actionArgText` (mcp/tools_actions.cpp) writes a JSON number in its shortest round-trip form; a string parameter passes through unchanged. The mcpActions test now uses the same function instead of a copy of the old formula and checks the text.
 - Status: fixed (mcpActions 563/563, operationJoins 5/5)
 
-### FIX-127: qa-forms reports that View > Constraint surfaces opens no dialog
+### FIX-165: qa-forms reports that View > Constraint surfaces opens no dialog
 
 - Date: 2026-12-16
 - Build: bin/ at 156f6261 (before S2) and build-arch with S2
@@ -1713,7 +1718,7 @@ copied here.
 - Fix (relay session 43, 2026-12-17): route only. The form lives in the Display dock; the route took focus moving into a dock as the form opening, but a minimized or inactive route window has no `QApplication::focusWidget()`. It now falls back to the window's own focus child (gui/verify_qaforms.cpp). It passed 11/11 in the R3 matrix and passes 11/11 minimized.
 - Status: fixed (qa-forms 11/11)
 
-### FIX-128: evolution and model-tree routes read History bookkeeping and the old stale-menu reason
+### FIX-166: evolution and model-tree routes read History bookkeeping and the old stale-menu reason
 
 - Date: 2026-12-16
 - Build: build-arch at 3fe2d240
@@ -1725,7 +1730,7 @@ copied here.
 - Fix: `verify_evolution.cpp` `lastHistory()` skips `[History state]` rows and the outcome check skips SavedState records; `verify_modeltree.cpp` checks the T4 menu reason separately from the Mesh panel's refusal. No product change.
 - Status: fixed (evolution 97/97, model-tree 62/62, model-history 77/77)
 
-### FIX-129: critical-fill fails seven checks on builds that passed it earlier the same day
+### FIX-167: critical-fill fails seven checks on builds that passed it earlier the same day
 
 - Date: 2026-12-16
 - Build: build-arch at 93726033 (S4 step 1), bin/ at 8ee776cc, and build-arch rebuilt at 0dc82507 and at ad307c82
@@ -1738,19 +1743,19 @@ copied here.
 - Phase 2 (relay session 45, 2026-12-17): critical-fill passed in the R3 full matrix on a quiet desktop, which supports the desktop-state cause (focus and clipboard). No narrow reproduction; kept open as environment-dependent.
 - Status: open (environment-dependent, not reproduced)
 
-### FIX-130: evolution route counts History's asynchronous undo-anchor rows
+### FIX-168: evolution route counts History's asynchronous undo-anchor rows
 
 - Date: 2026-12-16
 - Build: build-arch at ccc7a0ee plus the B1 journal step
 - Kind: flaky (route)
 - Tried: `regressions.ps1 -Routes evolution`, alone, three times.
-- Observed: 96/97 on two of three runs: "reconciling the box sent no command of its own". The `[History state] dump ...` undo anchor (D-269) lands asynchronously; when it fell between the check's two counts the drawer had two new rows instead of one. FIX-128 made `lastHistory()` skip these rows, but `historyCount()` still counted them. Earlier "parallel load" readings of this failure (sessions 35 and 36) were the same race.
+- Observed: 96/97 on two of three runs: "reconciling the box sent no command of its own". The `[History state] dump ...` undo anchor (D-269) lands asynchronously; when it fell between the check's two counts the drawer had two new rows instead of one. FIX-166 made `lastHistory()` skip these rows, but `historyCount()` still counted them. Earlier "parallel load" readings of this failure (sessions 35 and 36) were the same race.
 - Expected: the count covers only the rows the commands under test produced.
 - Session: architecture review relay session 36, B1 step 2 routes
 - Fix: `verify_evolution.cpp` `historyCount()` skips `[History state]` rows, as `lastHistory()` does. No product change.
 - Status: fixed (evolution 97/97 on three runs in a row)
 
-### FIX-131: model-history "typed Step reconstructed" fails intermittently
+### FIX-169: model-history "typed Step reconstructed" fails intermittently
 
 - Date: 2026-12-16
 - Build: build-arch at 8f6bd0ef plus B2 slice 1
@@ -1759,11 +1764,11 @@ copied here.
 - Observed: 51/52 on two runs: Undo after the typed `g 1` and `r` did not reach the Step state within the wait; the route returns at that check. 77/77 on the two runs alone, and 77/77 on B1 (step2/).
 - Expected: 77/77 every run.
 - Session: architecture review relay session 36, B2 slice 1 routes
-- Triage: not traced. Candidates: the asynchronous History undo anchor (as FIX-130) or toolbar relayout after the engine is replaced. The migrated route resolves the same engine object as before (no "engine replaced" warning in stderr).
+- Triage: not traced. Candidates: the asynchronous History undo anchor (as FIX-168) or toolbar relayout after the engine is replaced. The migrated route resolves the same engine object as before (no "engine replaced" warning in stderr).
 - Phase 2 (relay session 45, 2026-12-17): no narrow reproduction. model-history passed in the R3 full matrix and in session 44 (77/77). Kept open as intermittent; trace only when a run misses again.
 - Status: open (intermittent, not reproduced)
 
-### FIX-132: section route fails eleven plane-dispatch checks
+### FIX-170: section route fails eleven plane-dispatch checks
 
 - Date: 2026-12-16
 - Build: build-arch at 8f6bd0ef, and the same build plus B2 slice 1
@@ -1772,12 +1777,12 @@ copied here.
 - Observed: 52/63 on both builds. The failures all count dispatched commands: "release dispatches exactly one expected command in History", "Off dispatches clip_view off once", popup Flip and choices 0-3, panel Y preset, exact position entry, azimuth 0 and azimuth slider drag.
 - Expected: 63/63.
 - Session: architecture review relay session 36, B2 slice 1 routes
-- Triage: same build fails before and after the B2 migration, so not caused by it. The checks count History rows; likely the History undo-anchor rows (FIX-128, FIX-130 pattern). Check first whether the route's counts skip `[History state]` rows.
+- Triage: same build fails before and after the B2 migration, so not caused by it. The checks count History rows; likely the History undo-anchor rows (FIX-166, FIX-168 pattern). Check first whether the route's counts skip `[History state]` rows.
 - Fix (relay session 42, 2026-12-17): confirmed the History anchor dump row (log: last row `dump ".../state-18-18.dmp"`); the route now counts rows other than SavedState. build-arch: 62/63. Remaining: "azimuth slider drag to 60 degrees commits that normal" — the plane stays at the +Z rotate step (normal 0.966, 0.259); not traced.
 - Fix (relay session 43, 2026-12-17): the remaining slider check was a product defect. `QAbstractSlider::setSliderPosition` emits `sliderMoved` before it updates `value()`, so the Section panel's azimuth/elevation drag previewed the old angle, the panel refresh reset the slider and a mouse drag could not move it. `EngineSectionPanel` now reads `sliderPosition()` while the slider is down (gui/enginesectionpanel.cpp). build-arch: section 63/63.
 - Status: fixed (section 63/63; gui-unit 14469/0)
 
-### FIX-133: moments_get returns null moments after g without saying why
+### FIX-171: moments_get returns null moments after g without saying why
 
 - Date: 2026-12-17
 - Build: build-r3 at f60a497b (R3 candidate)
@@ -1791,7 +1796,7 @@ copied here.
 - Recheck (relay session 45, 2026-12-17): `test_mcp.py` against build-arch evolver-mcp at 3a5d447b, RESULT PASS 11 groups; group 9 checks the stale warning names the top-level v before its refresh.
 - Status: fixed (b8fb9f5a, test_mcp.py 11/11 in relay session 45)
 
-### FIX-134: History anchor dumps enter the output and History counts that second-order, memory-diagnostics, optional-builds and evolve-start compare
+### FIX-172: History anchor dumps enter the output and History counts that second-order, memory-diagnostics, optional-builds and evolve-start compare
 
 - Date: 2026-12-17
 - Build: build-r3 at f60a497b (R3 candidate)
@@ -1804,7 +1809,7 @@ copied here.
 - Fix (relay session 42, 2026-12-17): the three routes compare output through `withoutHistoryDumps` (`gui/verify_historyoutput.h`), which now also matches a dump row still pending at capture and can keep CR LF ends; evolve-start counts rows other than SavedState and Display (the "autodisplay on" restore). build-arch: second-order 344/344, memory-diagnostics 109/109, optional-builds 58/58, evolve-start 13/13 (build-arch/s42-routes2, s42-routes3, not committed).
 - Status: fixed (routes)
 
-### FIX-135: ui-sweep `delete edges` on the fluid model ends in engine internal error 2480
+### FIX-173: ui-sweep `delete edges` on the fluid model ends in engine internal error 2480
 
 - Date: 2026-12-17
 - Build: build-r3 at f60a497b with build-native engine (src unchanged since 75933a6e)
@@ -1817,7 +1822,7 @@ copied here.
 - Phase 2 (relay session 45, 2026-12-17): skipped. Not reproduced alone, and a fix belongs in `src/` (edge deletion), which this branch leaves at the base 75933a6e; main carries the stabilization S01-S13 engine work. Reproduce on main with the ui-sweep fluid prefix.
 - Status: open (skipped on this branch, pre-existing)
 
-### FIX-136: fluid-vanes ZV3 isolation compares read-dependent snapshot fields; W4 ring lifecycle seed hits ERROR 5883
+### FIX-174: fluid-vanes ZV3 isolation compares read-dependent snapshot fields; W4 ring lifecycle seed hits ERROR 5883
 
 - Date: 2026-12-17
 - Build: build-r3 at f60a497b (R3 candidate); diagnosis in build-arch with temporary logging; baseline main `bin/evolver-gui.exe` built at the branch base 75933a6e
@@ -1830,7 +1835,7 @@ copied here.
 - Phase 2 (relay session 45, 2026-12-17): (2) skipped on this branch. The fix is a generator or seed change for the coarse W4 ring lifecycle mesh, and each check costs a 42-minute fluid-vanes run; the base build fails the same two checks.
 - Status: partly fixed (route part fixed; W4 ring seed skipped, pre-existing)
 
-### FIX-137: package self-test sends cube.fe as a command and the file-name prompt refuses it
+### FIX-175: package self-test sends cube.fe as a command and the file-name prompt refuses it
 
 - Date: 2026-12-17
 - Build: build-r3 at f60a497b (R3 candidate) and main `bin/evolver-gui.exe` at the branch base 75933a6e
@@ -1842,7 +1847,7 @@ copied here.
 - Triage: fixed in `gui/verify_package.cpp` (dispatchAnswer with `currentPrompt()`); the staged package with the rebuilt GUI passes 25/25 (energy after g 5 5.1124931277273991, after reload 5.1124931277274044). The release candidate needs a rebuilt GUI before the installer lifecycle.
 - Status: fixed (after the candidate)
 
-### FIX-138: motion, ide-editor, ide-math, workspace-navigation and critical-point fail on the 2026-12-18 host with the candidate 1 executables that passed them on 2026-12-17
+### FIX-176: motion, ide-editor, ide-math, workspace-navigation and critical-point fail on the 2026-12-18 host with the candidate 1 executables that passed them on 2026-12-17
 
 - Date: 2026-12-18
 - Build: build-r3 at 9a148d8f (final candidate, GUI sha256 58b0c7a8...) and build-r3-c1 at f60a497b (candidate 1, GUI sha256 f89a62ae...)
@@ -1854,7 +1859,7 @@ copied here.
 - Triage: not a candidate regression (the unchanged candidate 1 binary reproduces every failure). Cause in the host state not found; rerun these routes on an idle desktop with the 2026-12-17 monitor layout before release.
 - Status: open
 
-### FIX-139: Editor Run sel. sends a datafile line such as `constraint 1` to the command prompt, which refuses it with ERROR 3988
+### FIX-177: Editor Run sel. sends a datafile line such as `constraint 1` to the command prompt, which refuses it with ERROR 3988
 
 - Date: 2026-12-18
 - Build: build-r3 at 9a148d8f (final candidate)

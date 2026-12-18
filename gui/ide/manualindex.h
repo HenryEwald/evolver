@@ -16,7 +16,7 @@ struct Topic { QString file, anchor, title, text; };
 class ManualIndex {
 public:
     static ManualIndex load(const QString &docDir);
-    // FIX-113: the same index built one file per call, so the GUI can spread
+    // FIX-151: the same index built one file per call, so the GUI can spread
     // the work over event-loop turns. begin() lists the files; loadNext()
     // indexes the next one and returns true once every file is done.
     static ManualIndex begin(const QString &docDir);

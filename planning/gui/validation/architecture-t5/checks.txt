@@ -52,6 +52,6 @@ Evidence
 - regressions.ps1 -Build build-arch -Engine bin/evolver-engine.exe -Retry 0 -Routes research-ui,
   critical-fill,regime-map,agent-attach (build-arch/t5-routes): critical-fill 39/39, regime-map
   33/33, agent-attach 81/81 PASS; research-ui 26/27 (FAIL Reject clears prior human approval:
-  GUI Figures save, not an MCP storage path; FIX-114). research-ui alone (t5-routes2) 27/27.
+  GUI Figures save, not an MCP storage path; FIX-152). research-ui alone (t5-routes2) 27/27.
 - Not tested here: cancellation during a group write (the group is synchronous between event-loop
   turns; results_get cancellation is checked before the group and is unchanged).

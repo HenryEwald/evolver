@@ -7,9 +7,9 @@ pair stays 30 and body tension keeps its input for Water 72.75, 1, 100 in both b
 pair update integrand anchored at the emitted coefficient.
 Results: evolver-gui-unit 418 suites, 14031 passed, 0 failed. fluid-physics 67/67,
 fluid-sweep 50/50 PASS (build-arch/n5-b). agent-attach 78/78 PASS (build-arch/n3-a).
-critical-point 68/69 and 65/69: a stability control leaves the panel busy (FIX-106); the main
+critical-point 68/69 and 65/69: a stability control leaves the panel busy (FIX-144); the main
 build of 75933a6e fails the same way, 68/69 (build-arch/base-cp), so pre-existing.
-fluid-multiphase 19/25: the single-liquid tank solve fails (FIX-105). The main build of
+fluid-multiphase 19/25: the single-liquid tank solve fails (FIX-143). The main build of
 75933a6e (main checkout bin/evolver-gui.exe, same engine) fails the same 6 checks
 (build-arch/base-fm), so this is pre-existing and not caused by N3.
 
@@ -80,9 +80,9 @@ ratio*base = requested to 1e-15; targets at base*(1+-1e-9) stay within 1e-9 of r
 generatorPrism: combined.gapConstant == 1.
 Unit: 418 suites, 14064 passed, 0 failed.
 Routes (build-arch/n3-s3): fluid-sweep 51 PASS, fluid-physics 171 PASS, fluid-multiphase 19
-PASS / 6 FAIL (FIX-105, same checks as before), channel-physics 371/372 (FIX-107: solid-free
+PASS / 6 FAIL (FIX-143, same checks as before), channel-physics 371/372 (FIX-145: solid-free
 Solve ready; same on the main build of 75933a6e, build-arch/base-chp). critical-point not rerun:
-FIX-106 pre-existing and 606 s; the gap change only adds a wrapper where the program already
+FIX-144 pre-existing and 606 s; the gap change only adds a wrapper where the program already
 had a gap, covered by test_rigidpins/test_criticalpoint units.
 Generated datafile bytes: unchanged. GeneratedStudy metadata (bodyBondLoads ratios,
 requestedBaseBond, gapConstant) changes for dimensionless unequal-tension multi-body and

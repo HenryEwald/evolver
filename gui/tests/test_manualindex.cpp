@@ -37,7 +37,7 @@ UNIT_SUITE(manualindex)
     u.check(missing.isEmpty(),QString("every contexts.csv anchor resolves (%1 missing) %2").arg(missing.size()).arg(missing.join(", ")));
     u.check(!ix.search(u"refine").isEmpty(),"search finds refine topics");
     u.check(!ix.find("no_such_keyword_here"),"an unknown keyword has no topic");
-    // FIX-113: the stepped build gives the same topics, one file per call;
+    // FIX-151: the stepped build gives the same topics, one file per call;
     // the slowest step bounds what one GUI event-loop turn pays.
     auto stepped=ManualIndex::begin(QStringLiteral(EVOLVER_SOURCE_ROOT "/doc"));
     int steps=0; qint64 slowest=0;

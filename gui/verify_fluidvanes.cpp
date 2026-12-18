@@ -772,7 +772,7 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         if (!shell.generatedStudy || !shell.generatedStudy->errors.isEmpty()) return;
         click("designStudy_apply");
         check(wait([&]{return !shell.studyValidation;},120000) && settle() && shell.canRunSweep(), "ZV3 production Apply enables seed Sweep");
-        // FIX-136: a desktop element read answered at this revision replaces the
+        // FIX-174: a desktop element read answered at this revision replaces the
         // snapshot with one that carries its page and a shorter symbol listing.
         // Capture after reads drain and compare the snapshot without read fields.
         wait([&]{return !shell.elementQueryInFlight && shell.elementQueue.isEmpty() && !engine.bindingPagePending();},10000);

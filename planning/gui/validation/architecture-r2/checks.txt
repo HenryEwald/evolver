@@ -22,7 +22,7 @@ off-desktop minimized, no QA_PAIRWISE_* filters, -TimeoutMinutes 150)
 - 1.5: 109 of 109, 108 pass, 288 s (run 20261216-075110-6d77fbac). PW-editor-035 Ctrl+Shift+R "enabled
   control did nothing visible": reruns 1 pass, 1 fail. Intermittent; kept under FIX-015.
 - 2: 108 of 108, 106 pass, 296 s (build-arch/r2-qa-s2). PW-design-009 passes 2 of 2 reruns (intermittent).
-  PW-design-004 fails 4 of 4: folded Browser does not expand at 594x391 (FIX-112).
+  PW-design-004 fails 4 of 4: folded Browser does not expand at 594x391 (FIX-150).
 - Total 603 cases over four partitions (262/124/109/108), each selected exactly once.
 
 R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, engine bin/evolver-engine.exe
@@ -48,14 +48,14 @@ R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, eng
   (FIX-039 part fixed earlier). motion 36/46 and design-layout 163/170 fail the same checks on base and
   candidate (motion: pill, crossfade, rail edge, drawer line, task underline, energy flash; design-layout:
   ribbon collapse 1366/1600, Browser unfold, tree bounds, scale 1.5 and 2 children). Not regressions;
-  left open under FIX-039/FIX-112 for later diagnosis.
+  left open under FIX-039/FIX-150 for later diagnosis.
 - visual-styles: 202/388 candidate, 201/388 base. 180 of the misses were check (d) on the Evolve
   toolbar's labelled QToolButtons (Step, Run, Stop, Force terminate, Refine at -2.5 to -3 px, Undo +4.5
   px). The D-254 Windows override (padding 9/2) now leaves the group 2.5 px left of centre; theme.cpp
   uses 11/0 (a 2 px move, whole device pixels at 150%). Undo is a MenuButtonPopup whose arrow counted as
   label ink; the audit now skips tool buttons with a menu, as it already skipped push buttons with one.
   "show_expr ... dispatched through production form" compared the last History record, which is a hidden
-  SavedState dump (FIX-111 pattern); it now uses the last non-SavedState record. "98304 facet model
+  SavedState dump (FIX-149 pattern); it now uses the last non-SavedState record. "98304 facet model
   prepared/displayed" failed once and passed on reruns; the route now logs dispatch, ready, busy and the
   transcript tail if the refine does not settle. After: 383/388 (build-arch/r2-vs5).
 - Still open: (e) Design ribbon reference windows/design-ribbon-*@1.png is 1268x135, the ribbon is now
@@ -102,7 +102,7 @@ FIX-068 slice 1 (2026-12-16, session 24, build-arch)
 - Open: design_interface_<a>_<b> and design_theta_<wall>_<fluid> (exact object-name lookup), and the
   Evolve chrome listed under FIX-016.
 - Unit 14228/0. Routes (build-arch/r2-068): control-help 57/57, control-ledger 38/38, fluid-core
-  102/102, fluid-results 215/215, design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-105.
+  102/102, fluid-results 215/215, design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-143.
 
 FIX-068 slice 2 (2026-12-16, session 24, build-arch)
 - Help::HelpObjectProperty ("helpObject") on design_interface_<a>_<b> and design_theta_<wall>_<fluid>;
@@ -110,13 +110,13 @@ FIX-068 slice 2 (2026-12-16, session 24, build-arch)
   object name; AgentOverlay::findControl and exposedEntries too (first exposed field of a family).
 - Unit 14228/0. Routes (build-arch/r2-068b): control-help 58/58 (new check: generated contact angle
   field resolves), control-ledger 38/38, agent-overlay 83/83, agent-drive 27/27, fluid-core 102/102,
-  design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-105.
+  design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-143.
 
 FIX-003/007/024/029 focus and input (2026-12-16, session 25, build-arch)
 - FIX-003 selection "rebuilt field keeps ... focus, and sends nothing": the check now names each part.
   First run (build-arch/r2-focus1) printed "active 1, focus 1, caret 4, records +2": focus was never
   the cause. The second record is the hidden saved-state dump row (Kind::SavedState) that follows a
-  model-changing edit, as FIX-111 found for the model route. The check now counts visible rows;
+  model-changing edit, as FIX-149 found for the model route. The check now counts visible rows;
   rerun prints "visible records +1, hidden +1". Window-local focus (shell.focusWidget()) is accepted
   only when the window has lost activation. selection 101/101 three runs (r2-focus2..4).
 - FIX-024 pattern: verify_tutorialcoach.cpp step 10 pressed Return on QApplication::focusWidget(),

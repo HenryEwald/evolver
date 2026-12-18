@@ -100,7 +100,7 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
                            shell.loadedModelPath==cubePath && !shell.viewport->snapshot().facets.isEmpty(); }),
           "Try the cube loads the sample and renders its surface: "+cubePath);
     // Count the load rows only: Model History's private anchor dump is a hidden
-    // SavedState row (D-269) and the "autodisplay on" restore is a Display row (FIX-134).
+    // SavedState row (D-269) and the "autodisplay on" restore is a Display row (FIX-172).
     QList<CommandHistory::Record> history;
     for(const auto &row : shell.historyRecords) if(row.kind!=CommandHistory::Kind::SavedState && row.kind!=CommandHistory::Kind::Display) history<<row;
     check(history.size()==1 && history.first().command==cubePath &&

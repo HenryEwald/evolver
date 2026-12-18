@@ -7,7 +7,7 @@
 
 // The independent CLI and the Help pane do not run Model History's private
 // dumps. Account for each printed dump once, including its -e echo. A dump
-// row may still be pending when a route captures its output (FIX-134): the
+// row may still be pending when a route captures its output (FIX-172): the
 // "Dumping to" line arrives before the ready publication completes the row.
 // keepEndings keeps CR LF line ends for byte comparisons with another engine.
 inline QByteArray withoutHistoryDumps(const Shell &shell,QByteArray bytes,qsizetype first=0,bool keepEndings=false)

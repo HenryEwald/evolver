@@ -127,7 +127,7 @@ Architecture review T3, build-arch Release, same machine and window geometry as 
 | Input | What was timed | Observations |
 | --- | --- | --- |
 | Small cube, live `r; r; r; r; g 300` (6,144 facets), no Editor | Longest GUI event gap over the measured run, 2 ms precise heartbeat | 67-68 ms; one 56-60 ms gap on the main viewport in every run. |
-| Same, Editor workspace built just before | Same | Before: 181-195 ms. After stepping the manual index: 106-138 ms. Build itself 79-95 ms synchronous; the first window repaint after it 86-109 ms (FIX-113 open). |
+| Same, Editor workspace built just before | Same | Before: 181-195 ms. After stepping the manual index: 106-138 ms. Build itself 79-95 ms synchronous; the first window repaint after it 86-109 ms (FIX-151 open). |
 | Manual index (52 pages, 1,294 topics) | Whole build, then one file per call | 127 ms whole; slowest single file 17-22 ms. |
 | Long History menu | Reachability per state | Was a backward scan per row (quadratic for replay-only histories); now one forward pass. |
 

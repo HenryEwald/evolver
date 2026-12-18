@@ -130,7 +130,7 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     layout->addWidget(items, 1);
     layout->addStretch();
     connect(collapse, &QToolButton::clicked, this, [this] {
-        // FIX-112: record the choice first. setCollapsed lays the overlays out
+        // FIX-150: record the choice first. setCollapsed lays the overlays out
         // at once, and the height rule must already see the user's choice.
         const bool fold=!folded;
         if(collapseChosen)collapseChosen();

@@ -3,7 +3,7 @@ T3 measure the cost of a boundary (session 27, 2026-12-16)
 Build: build-arch (Qt 6.8.3, MinGW-w64 GCC 13.1.0, Release), engine bin/evolver-engine.exe,
 real off-desktop window 1600x960, NVIDIA hardware OpenGL, motion Off.
 
-Step 1a: FIX-113 diagnosis (Editor workspace build before a live run)
+Step 1a: FIX-151 diagnosis (Editor workspace build before a live run)
 - live-geometry route switches: EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1 builds the Editor first,
   EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE=<ms> waits, EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE=1 installs an
   application event filter plus a 2 ms precise heartbeat from the build to the end of the measured
@@ -16,7 +16,7 @@ Step 1a: FIX-113 diagnosis (Editor workspace build before a live run)
   manualIndexStep runs one file per event-loop turn; any synchronous use (hover, completion,
   Go to anything "?") finishes the remainder at once. Slowest step 17-22 ms; trace after the fix
   shows the queued call at 22-27 ms.
-- Remaining (FIX-113 stays open): the first window repaint after the build costs 86-109 ms
+- Remaining (FIX-151 stays open): the first window repaint after the build costs 86-109 ms
   (trace "after QLineEdit(consoleInput) type 12"). Ruled out by experiment: the hidden Editor
   preview QOpenGLWidget (detached: 86 ms), the hidden Editor ribbon toolbar (not added: 109 ms),
   a viewport resize (998x673 before and after). Baseline without the Editor: one 56-60 ms gap
@@ -51,5 +51,5 @@ Step 3: not warranted by measurement
 - Shell::renderGeometry already decodes each snapshot once and installs the same Snapshot in the
   main view and the Editor preview. No measured case shows decode, hash or indexing above budget
   on the GUI thread, so nothing was moved off it. The largest remaining gaps are the first repaint
-  after the Editor build (FIX-113) and one main-viewport frame of 56-60 ms per live run.
+  after the Editor build (FIX-151) and one main-viewport frame of 56-60 ms per live run.
 - Exit route visual-styles not rerun: the changes touch no style or capture code (known 383/388).

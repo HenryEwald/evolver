@@ -28,7 +28,7 @@ Python MCP conformance test_mcp.py: first attempt FAILED at step 9
   ("Engine centroid required for centering"): after g 10 the state has
   values_stale true (info-only moments not evaluated by g or recalc) and
   D-278 refuses them; the test had read pre-move values. Fixed in the test
-  (separate top-level v before each moments_get), then 11/11 PASS. FIX-133
+  (separate top-level v before each moments_get), then 11/11 PASS. FIX-171
   opened: moments_get nulls carry no reason.
 test_recover_cli.py PASS; test_replay.py PASS; test_regime_schema.py not
   run (jsonschema not installed in the Python used).
@@ -56,9 +56,9 @@ Full matrix result (session 41, 2026-12-17 00:08-03:02)
 TOTAL 176 routes, 143 PASS, 33 FAIL, 0 FLAKY, retry 0, 10389 s, parallel 2
 (build-r3/matrix-summary.txt, untracked). session and startup PASS.
 Classification of each FAIL: planning/gui/release-index.md, Exceptions.
-New ledger entries: FIX-134 (History anchor dump in route output and
+New ledger entries: FIX-172 (History anchor dump in route output and
 History counts; second-order 318/344, memory-diagnostics 90/109,
-optional-builds 53/58, evolve-start 12/13), FIX-135 (ui-sweep delete
+optional-builds 53/58, evolve-start 12/13), FIX-173 (ui-sweep delete
 edges ERROR 2480). fluid-vanes 244/266 unexplained: diagnostic GUI built
 in build-arch (temporary R3DIAG logging, reverted in source, patch in the
 session scratchpad) running fluid-vanes alone into build-arch/r3-vanes-diag.
@@ -79,14 +79,14 @@ saved seed, also with round-off put back on zero coordinates.
 Baseline: main bin/evolver-gui.exe built at 75933a6e (sha256 f6911817...),
 build-base/r3-base-vanes: 261 PASS, 5 FAIL (the two W4 ring lifecycle checks
 and the three scale totals); ZV3 isolation passes there.
-Route fix (FIX-136): wait for element reads before capture, compare the state
+Route fix (FIX-174): wait for element reads before capture, compare the state
 without read-dependent fields. build-arch/r3-vanes-fix: 261 PASS, 5 FAIL, the
 same five as the base; 16 isolation checks pass; max ZV3 gap 64 ms.
 Receipt: release-receipt.ps1 now reads untracked paths as UTF-8; receipt.txt
 written, "incomplete (33 flags)", each flag classified in release-index.md.
 Staged GUI package self-test (stage exe, foreign working directory, Windows
 PATH only, no EVOLVERPATH): candidate RESULT FAIL 25 checks; base exe the
-same; FIX-137 (dispatch at the file-name prompt). Fixed self-test in
+same; FIX-175 (dispatch at the file-name prompt). Fixed self-test in
 build-arch, staged copy with the rebuilt GUI: RESULT PASS 25 checks, energy
 after g 5 5.1124931277273991, after reload 5.1124931277274044.
 bin/evolver-gui.exe now = build-arch GUI (sha256 02062fa06cb010655176d2da0ea11ec4fbdc8ee448f332fb04b145bdc95c5a4f), cmp equal.
@@ -101,7 +101,7 @@ release index). Stage: 213 files, installer sha256 c5224ad1...a8 (50076166
 bytes). Staged GUI --verify-package from the stage folder, Windows-only
 PATH, no EVOLVERPATH: RESULT PASS 25 checks. bin/ gui, gui-unit, mcp and
 cadimport were set to these builds (cmp equal), then gui and gui-unit to
-build-arch after the session 43 fixes (FIX-132, FIX-123, FIX-127).
+build-arch after the session 43 fixes (FIX-170, FIX-161, FIX-165).
 
 Final candidate (relay sessions 45-46, 2026-12-17/18)
 build-r3 rebuilt at 9a148d8f (source = 275caa14) 19:54, CTest gui-unit
@@ -116,12 +116,12 @@ ide-editor 102/104, ide-math 59/62, workspace-navigation 180/181, motion
 critical-point 68/69. Candidate 1 GUI (build-r3-c1, passed these on
 2026-12-17) rerun the same day (build-r3/c1-recheck, c1-recheck2):
 ide-editor 102/104, ide-math 59/62, workspace-navigation 180/181, motion
-36/46, critical-point 65/69, the same checks: host-dependent, FIX-138.
+36/46, critical-point 65/69, the same checks: host-dependent, FIX-176.
 fluid-vanes serial (build-r3/vanes-recheck): 260/266, the two W4 ring
 ERROR 5883 lifecycle checks (zv3-between_seeds-W4_ring-stderr.txt), three
 scale totals, one event-loop gap; Results focus passes.
 ui-sweep new FAIL: empty Editor Run sel. sends `constraint 1`, ERROR 3988
-(FIX-139; candidate 1 never fired the button).
+(FIX-177; candidate 1 never fired the button).
 Receipt regenerated from the three summaries: "incomplete (53 flags)",
 classified in release-index.md (version 3). bin/ gui, gui-unit, mcp,
 cadimport = build-r3 (cmp equal); engine, CLI = build-native.

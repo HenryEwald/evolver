@@ -53,7 +53,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     double low[3],high[3];v.snapshot().bounds(low,high);
     const double outside[]={(low[0]+high[0])/2,low[1]+.3*(high[1]-low[1]),low[2]+.85*(high[2]-low[2])};QPointF probe;
     check(v.projectPoint(outside,&probe),"outside probe projects into viewport");
-    // FIX-132: Model History's private anchor dump adds a hidden SavedState row (D-269);
+    // FIX-170: Model History's private anchor dump adds a hidden SavedState row (D-269);
     // count only the rows the user sees.
     auto userRows=[&shell]{QList<CommandHistory::Record> rows;for(const auto &row:shell.historyRecords)if(row.kind!=CommandHistory::Kind::SavedState)rows<<row;return rows;};
     const int history=userRows().size();

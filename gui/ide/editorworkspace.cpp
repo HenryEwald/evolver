@@ -733,7 +733,7 @@ void EditorWorkspace::adopt(Doc doc)
         restoreBookmarks(index,saved);
     }
     // The manual index loads once, after the first open, not on the first keystroke.
-    // FIX-113: one file per event-loop turn, so building the workspace does
+    // FIX-151: one file per event-loop turn, so building the workspace does
     // not hold the GUI for the whole manual (about 100 ms).
     if(!manualStarted) QTimer::singleShot(0,this,[this] { manualIndexStep(); });
     // Task 24: the preview engine checks 1200 ms after the last edit, except

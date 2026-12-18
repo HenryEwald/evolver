@@ -30,7 +30,7 @@
 #include <QtTest/QTest>
 #include <cmath>
 
-// FIX-113: the gap between two filtered events is charged to the earlier
+// FIX-151: the gap between two filtered events is charged to the earlier
 // event's receiver and type (its delivery plus anything it ran inline).
 struct EventTrace:QObject {
     QElapsedTimer clock; qint64 last=-1,beat=-1; QString what; QStringList slow,window;
@@ -83,9 +83,9 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(engine.haveGeometry&&!engine.geometryProvisional&&!shell.viewport->liveFrame,"loaded model shows a final frame");
 
     // A long command through the console: watch the real viewport while the
-    // engine is busy. FIX-113 diagnosis: EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1
+    // engine is busy. FIX-151 diagnosis: EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1
     // builds the Editor workspace before this measured run.
-    // FIX-113 trace (EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE=1): from the build to
+    // FIX-151 trace (EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE=1): from the build to
     // the end of the measured run, log heartbeat gaps of 30 ms or more with
     // the slow event deliveries inside them.
     EventTrace trace;
@@ -172,7 +172,7 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     // last live frame stays labelled, and the next command clears it.
     // T2: the Editor preview (built, not shown) receives every picture the
     // main view draws. Built after the measured run: building it leaves
-    // 180-195 ms of deferred work that would land in that run (FIX-113).
+    // 180-195 ms of deferred work that would land in that run (FIX-151).
     shell.buildEditorWorkspace();
     check(shell.editorPreview!=nullptr,"the Editor preview exists for the live-frame label checks");
     const auto liveStop=engine.provisionalSnapshots;

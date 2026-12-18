@@ -310,7 +310,7 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
     check(wait([&] { return engine.busy() && stop && stop->isEnabled(); }),"long run enables safe Stop");
     if(stop) stop->trigger();
     // A changed state adds a History undo-anchor dump row (SavedState) after the
-    // command row, so the outcome is read from the last row that is not one (FIX-123).
+    // command row, so the outcome is read from the last row that is not one (FIX-161).
     const auto lastCommand=[&] {
         for(auto i=shell.historyRecords.size();i>0;--i)
             if(shell.historyRecords.at(i-1).kind!=CommandHistory::Kind::SavedState) return shell.historyRecords.at(i-1);

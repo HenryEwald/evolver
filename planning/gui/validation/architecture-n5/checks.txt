@@ -1,4 +1,4 @@
-N5 / FIX-090, FIX-104 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 5afbdbc8
+N5 / FIX-090, FIX-142 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 5afbdbc8
 Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine and CLI bin/evolver-engine.exe, bin/evolver.exe (no src/ change).
 
 Changes
@@ -17,7 +17,7 @@ Changes
   demanding the legacy attestation.
 - replayVerdict: the final marker decides; a final nan/inf/-nan(ind)/1.#QNAN marker is an
   error instead of falling back to an earlier finite marker. 1e-12 gate unchanged.
-- FIX-104 found by the new route check: the replay watch kept polling the request context
+- FIX-142 found by the new route check: the replay watch kept polling the request context
   after the first 15 s reply; McpServer reports a finished call as cancelled, so any replay
   longer than 15 s was cancelled. The watch now stops at the first reply (as design_solve).
 
@@ -25,10 +25,10 @@ Results
 - evolver-gui-unit -platform minimal: 418 suites, 14031 passed, 0 failed (includes N3 slice 1
   tests). mcpRunStore adds replay evidence and replay-owner recovery; mcpReplay adds the
   non-finite final marker rows.
-- build-arch/n5-a (before FIX-104): research-ui 27/27, fluid-results 215/215 PASS;
-  agent-attach 76/78: replay "error cancelled" (FIX-104), so the cached-solve verdict check
+- build-arch/n5-a (before FIX-142): research-ui 27/27, fluid-results 215/215 PASS;
+  agent-attach 76/78: replay "error cancelled" (FIX-142), so the cached-solve verdict check
   failed too; the frozen energy/convergence check passed.
-- build-arch/n5-b (after FIX-104): agent-attach 78/78 PASS (solve, replay pass, cache hit
+- build-arch/n5-b (after FIX-142): agent-attach 78/78 PASS (solve, replay pass, cache hit
   returns replay pass with replay_cli_sha256 and unchanged energy/convergence), fluid-physics
   67/67, fluid-sweep 50/50 PASS. fluid-multiphase failed in that batch on the single-liquid
   tank solve (N3 slice, not N5 code; see architecture-n3/checks.txt).
