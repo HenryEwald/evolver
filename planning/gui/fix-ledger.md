@@ -1527,7 +1527,8 @@ copied here.
 - Session: architecture review relay session 26, T2 step 2
 - Triage: reproduced 3 of 3. T3 diagnosis (session 26): refresh probes are identical with and without the Editor (build-arch/t3-lg-base, t3-lg-editor); with a 3 s settle after `buildEditorWorkspace` the run gap is 67 ms (t3-lg-settle). So the cost is one-time deferred Editor initialization, not per live frame. Next: time the deferred work after `Shell::buildEditorWorkspace` (route switch `EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1`, `EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE=ms`). Owner T3.
 - Fix (session 27, partial): the deferred 104 ms was `EditorWorkspace::manualIndex` building the whole manual index (52 files, 1294 topics) in one queued call. `ManualIndex::begin`/`loadNext` and `EditorWorkspace::manualIndexStep` now build it one file per event-loop turn (slowest step 17-22 ms). The live-run gap with the Editor built and no settle fell from 181-195 ms to 106-138 ms. Remaining: the first window repaint after the build costs 86-109 ms; not the hidden preview, the hidden Editor ribbon or a viewport resize. Evidence [T3 checks](validation/architecture-t3/checks.txt).
-- Status: open
+- Recheck (relay session 44, 2026-12-17, build-arch at 275caa14): `EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1` with `EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE=1`, four runs: Editor build 81-85 ms, then one gap of 85-90 ms about 190 ms later, 74-77 ms of it in the viewport's Resize event (type 14, framebuffer rebuild when the Editor layout resizes the viewport). The measured live run's longest gap is 25-27 ms (was 106-138 ms). No hold exceeds 100 ms, at once or deferred. Evidence build-arch/fix113, fix113-2..4 (not committed).
+- Status: fixed (live-geometry 35/35 four times with the Editor built first)
 
 ### FIX-114: research-ui Figures Reject intermittently leaves the earlier approval in place
 
