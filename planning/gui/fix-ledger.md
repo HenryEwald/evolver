@@ -1177,7 +1177,8 @@ copied here.
 - F4 slice 2 (2026-12-16, relay session 37): the mesh import hashes the source before reading and after recognition and refuses a changed source; refCacheImportJob and four CAD routes pass. Residual listed in [F4 checks](validation/architecture-f4/checks.txt).
 - F4 slice 3 (2026-12-16, relay session 39): one cache resolver, Cad::resolveCachePath (cad/refcache.cpp), for the desktop and MCP; MCP reference_faces and design_convert now find a saved design's own <design>.refs cache (Workspace::designPath). mcpCadTools covers it; unit 14465/0; cad-import, cad-reimport, cad-convert, cad-body, design-save-follow, agent-attach pass. Residual unchanged otherwise. [F4 checks](validation/architecture-f4/checks.txt).
 - F4 slice 4 (2026-12-16, relay session 39): the STEP/IGES helper path hashes the source before and after the helper and refuses a change or a cache hash that differs; cadHelperStub covers it; four CAD routes pass. Open: cache byte bound, staged sidecars and retry dialog.
-- Status: open
+- Phase 2 (relay session 45, 2026-12-17): the rest is skipped on this branch. The cache byte bound, staged sidecars and a retry dialog are new features with no failing reproduction; the data-loss part (own-cache resolution, no delete before copy, refused save on a failed cache, source hash checks) is fixed by slices 1-4.
+- Status: open (data-loss part fixed in F4 slices 1-4; features skipped)
 
 ### FIX-087: Dimensionless pair tension depends on the first liquid
 
@@ -1633,7 +1634,8 @@ copied here.
 - Session: architecture review relay session 31, U3 step 1
 - Triage: reproduced every run with two engines; the wording comes from the shared file-failure mapping in `mcp/tools_study.cpp`.
 - Fix (relay session 42, 2026-12-17): `fileFailure` in `gui/mcp/tools_study.cpp` gives over_budget its own summary ("Project budget reached (engines, disk or job hours); confirm or raise the budget"); structured fields unchanged. Not yet rerun with the FIX-120 probe.
-- Status: fixed (pending probe rerun)
+- Recheck (relay session 45, 2026-12-17): the FIX-120 probe with `--engines 2` against build-arch evolver-mcp at 3a5d447b: the budget-refused point now reports "Project budget reached (engines, disk or job hours); confirm or raise the budget". The full-success case ends partial with two engines, as expected for this budget; the stop cases still match D-272.
+- Status: fixed (b8fb9f5a, probe rerun in relay session 45)
 
 ### FIX-122: Applying a CAD re-import review after the design changed applies stale rows or crashes
 
@@ -1683,7 +1685,8 @@ copied here.
 - Expected: 19/19 under parallel load.
 - Session: architecture review relay session 33, S1 exit routes
 - Triage: not traced; likely the route's timing (it may see `engine.ready` before the print reaches the engine).
-- Status: open
+- Phase 2 (relay session 45, 2026-12-17): evolve-history passed in the R3 full matrix (`-Parallel 2`). No narrow reproduction; kept open as intermittent.
+- Status: open (intermittent, not reproduced)
 
 ### FIX-126: action_run writes a number parameter as 17 significant digits, unlike the form
 
@@ -1732,7 +1735,8 @@ copied here.
 - Expected: 41/41 on ad307c82 as before.
 - Session: architecture review relay session 34, S4 step 1 exit routes
 - Triage: not a code change after ad307c82, since that commit now fails the same way. Likely the desktop state during the run: focus leaving the route window (a draft committed on focus-out) and clipboard access (Copy as JSON). The later checks may follow from the changed cap. Rerun on a quiet desktop before tracing further.
-- Status: open
+- Phase 2 (relay session 45, 2026-12-17): critical-fill passed in the R3 full matrix on a quiet desktop, which supports the desktop-state cause (focus and clipboard). No narrow reproduction; kept open as environment-dependent.
+- Status: open (environment-dependent, not reproduced)
 
 ### FIX-130: evolution route counts History's asynchronous undo-anchor rows
 
@@ -1756,7 +1760,8 @@ copied here.
 - Expected: 77/77 every run.
 - Session: architecture review relay session 36, B2 slice 1 routes
 - Triage: not traced. Candidates: the asynchronous History undo anchor (as FIX-130) or toolbar relayout after the engine is replaced. The migrated route resolves the same engine object as before (no "engine replaced" warning in stderr).
-- Status: open
+- Phase 2 (relay session 45, 2026-12-17): no narrow reproduction. model-history passed in the R3 full matrix and in session 44 (77/77). Kept open as intermittent; trace only when a run misses again.
+- Status: open (intermittent, not reproduced)
 
 ### FIX-132: section route fails eleven plane-dispatch checks
 
@@ -1783,7 +1788,8 @@ copied here.
 - Session: architecture review relay session 40, R3 Python MCP conformance
 - Triage: the conformance test now sends a separate `v` before each `moments_get` (11/11). The test previously read the pre-move values. Product gap left open: add a warning (or a refresh option) to `moments_get` and `results_get` moments, and say it in the fluid-statics guide.
 - Fix (relay session 42, 2026-12-17): `moments_get` now returns the report's `warnings` (optional field, catalog 1.57.0) and, when values are stale, says to send a top-level `v` before calling again; fluid-statics guide says the same; `test_mcp.py` checks the warning before its `v`. Python conformance not yet rerun.
-- Status: fixed (pending test_mcp.py rerun)
+- Recheck (relay session 45, 2026-12-17): `test_mcp.py` against build-arch evolver-mcp at 3a5d447b, RESULT PASS 11 groups; group 9 checks the stale warning names the top-level v before its refresh.
+- Status: fixed (b8fb9f5a, test_mcp.py 11/11 in relay session 45)
 
 ### FIX-134: History anchor dumps enter the output and History counts that second-order, memory-diagnostics, optional-builds and evolve-start compare
 
@@ -1808,7 +1814,8 @@ copied here.
 - Expected: deleting edges either succeeds or refuses with a user-level error; no internal error.
 - Session: architecture review relay session 41, R3 matrix
 - Triage: not reproduced alone; engine source is the base's, so pre-existing. Depends on the mesh state the sweep leaves; reproduce with the sweep's fluid prefix before changing `src/`.
-- Status: open
+- Phase 2 (relay session 45, 2026-12-17): skipped. Not reproduced alone, and a fix belongs in `src/` (edge deletion), which this branch leaves at the base 75933a6e; main carries the stabilization S01-S13 engine work. Reproduce on main with the ui-sweep fluid prefix.
+- Status: open (skipped on this branch, pre-existing)
 
 ### FIX-136: fluid-vanes ZV3 isolation compares read-dependent snapshot fields; W4 ring lifecycle seed hits ERROR 5883
 
@@ -1820,7 +1827,8 @@ copied here.
 - Expected: (1) the isolation check compares the applied model and its physical values, not the listing an element read happens to carry. (2) a W4 ring seed on the coarse lifecycle mesh either runs or the route uses a seed that the coarse mesh supports.
 - Session: R3 continuation, 2026-12-17
 - Triage: (1) fixed in the route: wait for pending element reads before the capture and compare the state without `element_page`, `symbols`, `symbols_listed`, `extra_symbol_names` and `detail_truncated`. Product note left open: a same-revision element reply replaces the published symbol listing with a shorter one. (2) open; the zero-vane window, plane and height constraints leave four constraints on a corner vertex of the coarse ring mesh. Check one-sided hits in `fluid_rampbond` before changing the generator.
-- Status: partly fixed
+- Phase 2 (relay session 45, 2026-12-17): (2) skipped on this branch. The fix is a generator or seed change for the coarse W4 ring lifecycle mesh, and each check costs a 42-minute fluid-vanes run; the base build fails the same two checks.
+- Status: partly fixed (route part fixed; W4 ring seed skipped, pre-existing)
 
 ### FIX-137: package self-test sends cube.fe as a command and the file-name prompt refuses it
 

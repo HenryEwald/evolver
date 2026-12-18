@@ -83,3 +83,11 @@ Results (slice 2 build)
 
 Still open in F1: compare/reload/copy choices beyond Yes/No; shared-datafile handoff
 precondition; CAD sidecar reporting (F4); cooperating windows; FIX-071 not reproduced yet.
+
+F1 remainder / phase 2 / 2026-12-17 / relay session 45
+Skipped with reason. The open items (compare and reload choices beyond Yes/No,
+a shared-datafile handoff precondition, cooperating windows) are new UX with no
+failing reproduction. Their wording and layout need a user decision. The
+data-loss paths are covered: Editor Save and Design Save/Apply byte
+preconditions (slices 1-2), the .external copy on explicit replace, and F4 for
+CAD caches. FIX-071 was not reproduced in later files runs (116/116).
