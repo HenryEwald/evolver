@@ -10491,6 +10491,244 @@
       "since": "D-258"
     },
     {
+      "id": "evolve.inspectorBodyToggle",
+      "object": "inspectorBodyToggle",
+      "workspace": "evolve",
+      "title": "Body section",
+      "short": "Show or hide this body's volume and pressure.",
+      "what": "Shows or hides one body's section in the Inspector: its volume, target volume and pressure as the engine last reported them.",
+      "sources": [
+        "gui/shell.cpp:inspectorBody"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.inspectorTopologyToggle",
+      "object": "inspectorTopologyToggle",
+      "workspace": "evolve",
+      "title": "Model and topology",
+      "short": "Show or hide the model and topology summary.",
+      "what": "Shows or hides the Inspector's model and topology section: representation, model type and element counts from the last published state.",
+      "sources": [
+        "gui/shell.cpp:inspectorTopology"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.inspectorParametersToggle",
+      "object": "inspectorParametersToggle",
+      "workspace": "evolve",
+      "title": "Parameters",
+      "short": "Show or hide the model's parameters.",
+      "what": "Shows or hides the Inspector's Parameters section, which lists the datafile parameters and their current values.",
+      "sources": [
+        "gui/shell.cpp:inspectorParameters"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.inspectorQuantitiesToggle",
+      "object": "inspectorQuantitiesToggle",
+      "workspace": "evolve",
+      "title": "Quantities",
+      "short": "Show or hide the named quantities.",
+      "what": "Shows or hides the Inspector's Quantities section, which lists the named quantities and their values.",
+      "sources": [
+        "gui/shell.cpp:inspectorQuantities"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.panelSwitch",
+      "object": "panelSwitch_inspector",
+      "workspace": "evolve",
+      "title": "Panel switcher",
+      "short": "Choose which Evolve panel this dock shows.",
+      "what": "Opens a menu of the Evolve panels. Choosing one shows that panel in this dock in place of the current one.",
+      "sources": [
+        "gui/workspacechrome.cpp:panelSwitch_"
+      ],
+      "act": "trigger",
+      "how": "Opens the panel menu. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockSettings_inspector",
+      "object": "dockSettings_inspector",
+      "workspace": "evolve",
+      "title": "Inspector settings",
+      "short": "Open the Settings page for the Inspector.",
+      "what": "Opens the Settings window at the page that holds the Inspector's options.",
+      "sources": [
+        "gui/docktitle.cpp:dockSettings_"
+      ],
+      "act": "trigger",
+      "how": "Opens Settings. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockSettings_console",
+      "object": "dockSettings_console",
+      "workspace": "evolve",
+      "title": "Console settings",
+      "short": "Open the Settings page for the Console.",
+      "what": "Opens the Settings window at the page that holds the Console's options.",
+      "sources": [
+        "gui/docktitle.cpp:dockSettings_"
+      ],
+      "act": "trigger",
+      "how": "Opens Settings. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockFloat",
+      "object": "dockFloat",
+      "workspace": "evolve",
+      "title": "Float panel",
+      "short": "Detach this panel into its own window, or dock it back.",
+      "what": "Detaches the panel from the main window into a floating window. On a floating panel the same button reads Dock back and returns it to its place.",
+      "sources": [
+        "gui/docktitle.cpp:dockFloat"
+      ],
+      "act": "trigger",
+      "how": "Changes the window layout only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockClose",
+      "object": "dockClose",
+      "workspace": "evolve",
+      "title": "Close panel",
+      "short": "Hide this panel.",
+      "what": "Hides the panel. Reopen it from the View menu or the panel switcher; its contents are kept.",
+      "sources": [
+        "gui/docktitle.cpp:dockClose"
+      ],
+      "act": "trigger",
+      "how": "Changes the window layout only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.modelTreeCollapse",
+      "object": "modelTreeCollapse",
+      "workspace": "evolve",
+      "title": "Collapse Model tree",
+      "short": "Fold the Model tree to its title bar, or unfold it.",
+      "what": "Folds the Model tree dock to its title bar to give the viewport more room, or unfolds it again.",
+      "sources": [
+        "gui/workspacechrome.cpp:modelTreeCollapse"
+      ],
+      "act": "trigger",
+      "how": "Changes the window layout only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.restartPendingChip",
+      "object": "restartPendingChip",
+      "workspace": "evolve",
+      "title": "Restart pending",
+      "short": "Engine startup changes wait for an engine restart.",
+      "what": "Shown in the status bar when Engine startup settings were changed and take effect only after the engine restarts. Click to open the Engine startup page of Settings.",
+      "sources": [
+        "gui/shell.cpp:restartPendingChip"
+      ],
+      "act": "trigger",
+      "how": "Opens Settings at Engine startup. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.modelUndo",
+      "object": "modelUndo",
+      "workspace": "evolve",
+      "title": "Undo model step",
+      "short": "Return the model to the state before the last step (Ctrl+Alt+Z).",
+      "what": "Restores the model to the saved state before the last History step. The arrow beside it opens the History menu with Redo, Undo all and the list of saved states.",
+      "sources": [
+        "gui/modelhistory.cpp:modelUndo"
+      ],
+      "shortcut": "Ctrl+Alt+Z",
+      "act": "trigger",
+      "how": "Reloads the engine from the saved History state before the current one. Ctrl+Z stays with text fields, the Editor and Design.",
+      "when": "Use to step back after an evolution or edit that went the wrong way.",
+      "effects": [
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.stateRecalculate",
+      "object": "stateRecalculate",
+      "workspace": "evolve",
+      "title": "Recalculate",
+      "short": "Recalculate energy and constraints (recalc).",
+      "what": "Shown in the Inspector when the values may be out of date. Recalculates energy, volumes and constraint values so the panel shows current values.",
+      "sources": [
+        "gui/shell.cpp:stateRecalculate"
+      ],
+      "command": "recalc",
+      "manual": "commands.htm#recalc",
+      "act": "trigger",
+      "how": "Sends `recalc` through the evolve.recalc action.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
       "id": "evolve.jiggle",
       "object": "evolve.jiggle",
       "workspace": "evolve",

@@ -861,6 +861,8 @@ void Shell::renderState()
             layout->setSpacing(3);
             auto toggle=new QToolButton(section);
             toggle->setObjectName(id+"Toggle");
+            // FIX-068: every Body N toggle shares one help entry.
+            if(id.startsWith("inspectorBody"))toggle->setProperty(Help::HelpObjectProperty,"inspectorBodyToggle");
             toggle->setProperty("inspectorSection",true);
             toggle->setText(title);
             toggle->setAccessibleName(title);

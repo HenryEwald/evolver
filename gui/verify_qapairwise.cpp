@@ -576,11 +576,16 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             else if(in=="keyboard") action("Design > Add design parameter",in);
             else if(in=="context") {
                 op.control="design browser context menu";
-                QTreeView *tree=nullptr;
+                QTreeView *tree=nullptr; QString unfoldNote;
                 for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty() && t->objectName().contains("esign",Qt::CaseInsensitive)) { tree=t; break; }
                 // A narrow viewport folds the Browser; a person unfolds it first.
                 if(!tree) if(auto unfold=shell.findChild<QToolButton *>("browserCollapse"); unfold && unfold->isVisible()) {
+                    const QPoint centre=unfold->mapTo(unfold->window(),unfold->rect().center());
+                    auto under=unfold->window()->childAt(centre);
+                    unfoldNote+=QString(" [unfold enabled %1 under %2 %3]").arg(unfold->isEnabled())
+                        .arg(under?QString(under->metaObject()->className()):QString("none")).arg(under?under->objectName():QString());
                     QTest::mouseClick(unfold,Qt::LeftButton); QTest::qWait(200);
+                    unfoldNote+=QString(" [after %1]").arg(unfold->toolTip());
                     for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty() && t->objectName().contains("esign",Qt::CaseInsensitive)) { tree=t; break; }
                 }
                 if(!tree) for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty()) { tree=t; break; }
@@ -595,7 +600,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                         .arg(design?"found":"missing").arg(design && design->isVisible())
                         .arg(design?design->visibleRegion().boundingRect().width():0)
                         .arg(design?design->visibleRegion().boundingRect().height():0)
-                        .arg(shell.width()).arg(shell.height());
+                        .arg(shell.width()).arg(shell.height())+unfoldNote;
                 }
             }
         } else if(f=="docks") {

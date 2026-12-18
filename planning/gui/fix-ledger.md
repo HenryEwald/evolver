@@ -923,7 +923,8 @@ copied here.
 - Session: Claude Code, 2026-12-12 (desktop MCP test pass)
 - Triage: reproduced
 - Architecture review R2 (2026-12-16, session 24): 86 catalog entries added in gui/help/controls.json for the static controls: Fluid setup units, Length scale, Fill tank section, Selected role, Bubble model, Ambient pressure, Materials table and library buttons, the acceleration panel (model radios, uniform gravity, Bond number, gravity and settling direction, orbit, axis, CM, normal, coefficient, tidal, field arrows, generated energy), Mesh dock fields, Study dock buttons, sweep mode and solver settings, the Fill tank dialog fields `commandField_tank`, `commandField_fluid` and `commandField_fraction`, the Results dock (tabs, table, copy actions, Update report, Export CSV, wall choice, Virtual work, Check stability, Dismiss) and the save review buttons. Buttons that run a registered action copy that action's entry. Slice 2: the per-pair fields `design_interface_<a>_<b>` and `design_theta_<wall>_<fluid>` carry a `helpObject` property (`Help::HelpObjectProperty`, gui/help/controlhelp.h) naming the entries `design.design_interface` and `design.design_theta`; the help filter (`entryFor`) and the agent overlay (`findControl`, `exposedEntries`, first exposed field of a family) honour it after the object name. `--verify-control-help` checks a generated contact angle field resolves (58/58); agent-overlay 83/83, agent-drive 27/27 pass. Still uncatalogued: the Evolve chrome listed under FIX-016. Unit 14228/0; control-help 57/57, control-ledger 38/38, fluid-core 102/102, fluid-results 215/215, design-workspace 128/128 pass; fluid-multiphase 19/25 is FIX-105 (pre-existing).
-- Status: partly fixed (Fluid, Results and save review controls catalogued; Evolve chrome listed under FIX-016 open)
+- Relay session 44 (2026-12-17): the R3 control-help run listed 16 visible Evolve buttons without an entry (36 of 52 with one). New entries in gui/help/controls.json: `modelUndo` (History Undo), `dockFloat`, `dockClose`, `dockSettings_inspector`, `dockSettings_console`, `panelSwitch_inspector`, `modelTreeCollapse`, `restartPendingChip`, `stateRecalculate` (command `recalc`), and the Inspector section toggles Topology, Parameters, Quantities and Body. Every Body N toggle carries `helpObject` `inspectorBodyToggle` (gui/shell.cpp).
+- Status: fixed (control-help: 52 of 52 visible Evolve buttons resolve; control-ledger 38/38, agent-overlay 83/83, research-ui 27/27, unit 14469/0)
 
 ### FIX-069: CAD convert viewport picks select nothing
 
@@ -1512,7 +1513,8 @@ copied here.
 - Expected: Expand Browser unfolds the tree at this window size, or the overlay states why it cannot and the case records it as a below-minimum note
 - Session: architecture review relay session 20, R1 step 4
 - Triage: reproduced 4 of 4; owner undetermined (product refold at small height or route click on a minimized window)
-- Status: open
+- Fix (relay session 44, 2026-12-17): product. The collapse button set the Browser unfolded before it recorded the user's choice. `setCollapsed` lays the overlays out at once (`updateMask`, `layoutRequested`), so the QA-024 height rule still saw no choice and folded the Browser again in the same click (room 73 px, one row needs 122 px). The button now records the choice first (gui/fluid/browseroverlay.cpp). The route names the widget under the button and the tooltip after the click when the tree stays hidden. Evidence build-arch/fix112c..g (not committed).
+- Status: fixed (scale-2 PW-design-004 PASS; design-layout 171/171, visual-fixes 511/511, workspace-visual 231/231)
 
 ### FIX-113: Building the Editor workspace leaves 180-195 ms of deferred GUI work that lands in the next live run
 
@@ -1537,7 +1539,8 @@ copied here.
 - Expected: Reject always clears `approved_by`, or the route reports why the save failed
 - Session: architecture review relay session 28, T5 exit routes
 - Triage: reproduced 1 of 2. Suspect a transient project save failure under parallel load, like the fixture saves retried in ea791622. Next: log `figureMessage` text on that check and rerun under `-Parallel 4`.
-- Status: open
+- Triage (relay session 44, 2026-12-17): not reproduced; it passed in the R3 matrix. The Reject check now appends the Figures message and any project load error, so the next miss names the failed save. Kept open as intermittent.
+- Status: open (diagnostic added)
 
 ### FIX-115: design-interaction face-click sketch and end-on extrusion arrow checks fail
 
