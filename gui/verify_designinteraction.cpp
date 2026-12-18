@@ -186,7 +186,32 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
               "invalid support offset keeps the picker and document unchanged");
         offset->setText("0");
     }
-    click(&view, topPixel.toPoint());
+    // FIX-115: the top centre lies on the XZ and YZ origin planes, which take
+    // priority over a face by design; click a top-face pixel off both planes.
+    QPoint facePixel = topPixel.toPoint();
+    bool faceFound = false;
+    {
+        const auto clip = view.projectionMatrix() * view.camera.modelView();
+        for (int radius = 6; radius <= 90 && !faceFound; radius += 6)
+            for (int k = 0; k < 16 && !faceFound; ++k) {
+                const double angle = 2 * M_PI * k / 16;
+                const QPoint p = topPixel.toPoint() + QPoint(int(radius * std::cos(angle)), int(radius * std::sin(angle)));
+                if (!view.rect().contains(p) || shell.childAt(view.mapTo(&shell, p)) != &view)
+                    continue;
+                const auto pick = pickDesign(view.designScene(), clip, view.size(), QPointF(p), true);
+                if (!pick.hit || pick.feature != box || pick.normal.z < 0.9)
+                    continue;
+                QTest::mouseMove(shell.windowHandle(), view.mapTo(&shell, p));
+                QTest::qWait(30);
+                if (view.designPlaneHover < 0) {
+                    facePixel = p;
+                    faceFound = true;
+                }
+            }
+    }
+    log << "face pixel " << facePixel.x() << ',' << facePixel.y() << " found " << faceFound << '\n';
+    check(faceFound, "a box top-face pixel lies off the origin planes");
+    click(&view, facePixel);
     settle();
     log << "face click: sketches " << shell.design.sketches.size();
     for (const auto &sk : shell.design.sketches)

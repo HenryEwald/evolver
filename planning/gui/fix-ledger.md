@@ -1550,7 +1550,8 @@ copied here.
 - Session: architecture review relay session 28, U1 exit routes
 - Triage: reproduced 3 of 3 on the baseline, so not caused by U1. Not yet bisected; check viewport picking changes since the last recorded design-interaction pass (T4 picture-stale refusal is a candidate).
 - Triage (relay session 43, 2026-12-17): route diagnostics added. The face click at the box top centre picks origin plane XZ (sketch plane 1, no face feature): the click point lies on the XZ and YZ origin planes, and `Viewport::mouseReleaseEvent` gives a highlighted origin plane priority over a face by design (comment at gui/viewport.cpp:1121). Route fix planned: choose a top-face pixel where `view.designPlaneHover` is -1 and `pickDesign` hits the box top. End-on arrow: handle at 602,398, a 20 px drag leaves distance 1; not traced yet.
-- Status: open
+- Fix (relay session 44, 2026-12-17): route only. The face click now scans pixels around the top centre and clicks one where `pickDesign` hits the box top (normal z > 0.9) and hover shows no origin plane. The end-on arrow failure followed from the wrong sketch: an XZ sketch puts the extrusion arrow elsewhere; with the face sketch the 20 px drag gives distance 1.051. Evidence build-arch/fix115 (not committed).
+- Status: fixed (design-interaction 121/121)
 
 ### FIX-116: Agent dismiss during a running plan stops the plan as if the user pressed Esc
 
