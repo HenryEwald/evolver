@@ -1841,3 +1841,27 @@ copied here.
 - Session: R3 continuation, 2026-12-17
 - Triage: fixed in `gui/verify_package.cpp` (dispatchAnswer with `currentPrompt()`); the staged package with the rebuilt GUI passes 25/25 (energy after g 5 5.1124931277273991, after reload 5.1124931277274044). The release candidate needs a rebuilt GUI before the installer lifecycle.
 - Status: fixed (after the candidate)
+
+### FIX-138: motion, ide-editor, ide-math, workspace-navigation and critical-point fail on the 2026-12-18 host with the candidate 1 executables that passed them on 2026-12-17
+
+- Date: 2026-12-18
+- Build: build-r3 at 9a148d8f (final candidate, GUI sha256 58b0c7a8...) and build-r3-c1 at f60a497b (candidate 1, GUI sha256 f89a62ae...)
+- Kind: unclear (host-dependent route results)
+- Tried: the final matrix (`-Retry 0 -Parallel 2 -Minimized`, run 20261217-200122-45ae4249) and serial reruns (`-Parallel 1`) of each new failure on the final candidate (build-r3/matrix-recheck) and on candidate 1 (build-r3/c1-recheck, c1-recheck2).
+- Observed: candidate 1 passed motion 46/47, ide-editor 104/104, ide-math 62/62, workspace-navigation 181/181 and critical-point 69/69 in its 2026-12-17 matrix. On 2026-12-18 the same candidate 1 executable fails the same checks as the final candidate: motion 36/46 (workspace pill and crossfade 0 ms, rail edge and drawer line do not travel), ide-editor 102/104 (no Editor ribbon group folds at 1600 px), ide-math 59/62 (Preview pixel checks), workspace-navigation 180/181 (Down/Enter in the rail), critical-point 65/69 (Show mode, Restore). The final candidate's critical-point rerun failed one different check (Classify the stretched catenoid). The keyboard-focus checks in usability, sketch and workspace-visual ("main window active", "window active with focus") also fail while the desktop is in use by other foreground programs; minimized route windows cannot take the foreground then. Screens: 2560x1440 primary plus 1920x1080 at x=3840; client-area animation on.
+- Expected: route results that depend only on the executable, or a recorded host precondition (idle desktop, monitor layout) in the runner.
+- Session: relay 46, 2026-12-18
+- Triage: not a candidate regression (the unchanged candidate 1 binary reproduces every failure). Cause in the host state not found; rerun these routes on an idle desktop with the 2026-12-17 monitor layout before release.
+- Status: open
+
+### FIX-139: Editor Run sel. sends a datafile line such as `constraint 1` to the command prompt, which refuses it with ERROR 3988
+
+- Date: 2026-12-18
+- Build: build-r3 at 9a148d8f (final candidate)
+- Kind: unclear (Editor run availability)
+- Tried: ui-sweep in the final matrix (run 20261217-200122-45ae4249), empty context, Editor ribbon `Run sel.` with no selection.
+- Observed: the caret line of the open document, `constraint 1`, is sent as a command; the engine prints "syntax error" and ERROR 3988 "Illegal command syntax" at READY_MAIN. In candidate 1 the sweep never fired this button ("control vanished before firing"), so the case was not exercised before; `EditorWorkspace::runSelection` (gui/ide/editorworkspace.cpp) runs the selection or caret line without checking that it is command text. `Run proc` is disabled with a reason off a procedure line.
+- Expected: either Run sel. refuses a datafile-section line before the engine with a reason, or the sweep treats the engine's refusal of a user-chosen line as the expected answer. This is a product choice for the user.
+- Session: relay 46, 2026-12-18
+- Triage: not a regression of engine or dispatch; the engine refusal is correct. Left open for the choice above.
+- Status: open

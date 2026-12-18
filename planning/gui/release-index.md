@@ -1,8 +1,8 @@
 # Current release index
 
-Version 2, 2026-12-17. Architecture review card R3, branch `architecture-review`.
-Version 2 adds the interim candidate 2 (below); the tables after it are
-candidate 1 and stay as recorded.
+Version 3, 2026-12-18. Architecture review card R3, branch `architecture-review`.
+Version 3 adds the final candidate; interim candidate 2 and the tables after it are
+earlier candidates and stay as recorded.
 
 This file is the one current record of what the release candidate is, what
 was run on it, and what is still open. Older counts in
@@ -15,7 +15,7 @@ their dates:
 | 94 routes | 2026-10-04 | Phase 24 distribution matrix, accepted under D-140 |
 | 107 routes | 2026-10-06 | FM7 package refresh after the viewport and fluid plans |
 | 175 routes | 2026-12-12 | D-273 inventory used by R1 and R2 |
-| 176 routes | 2026-12-17 | This candidate (181 declared = 176 matrix + 2 alias + 1 child + 2 harness) |
+| 176 routes | 2026-12-17 | Candidate 1 and the final candidate (181 declared = 176 matrix + 2 alias + 1 child + 2 harness) |
 
 ## Authority
 
@@ -27,7 +27,7 @@ Raw logs stay untracked under `build-r3/logs/` and `build-r3/matrix/`.
 Release decision and external publishing are separate from this record.
 Nothing was published, tagged, uploaded or installed.
 
-## Candidate
+## Candidate 1
 
 Source frozen at `f60a497b`. Commit `4ea9f097` changes only `test_mcp.py`,
 the ledger and `coverage-operational.md`. `src/` is unchanged since
@@ -48,6 +48,69 @@ CAD helper on); TDM-GCC 10.3 for engine and CLI (`build-native`). Host:
 Windows 11 Home x64, NVIDIA RTX 4080 SUPER, desktop OpenGL, scale 1.5.
 Staged files and repo `bin/` copies are `cmp` equal to the tested
 executables.
+
+## Final candidate (source `275caa14`, tree `9a148d8f`)
+
+Phase 2 step 4. `build-r3` rebuilt at `9a148d8f` (commits after `275caa14`
+change only the ledger and checks files), unit run and package restaged
+2026-12-17 19:54-20:01. Engine and CLI unchanged (`build-native`, hashes as in
+candidate 1). This is the current candidate; candidate 1 and interim
+candidate 2 below are historical.
+
+| File | sha256 |
+|---|---|
+| evolver-gui.exe | 58b0c7a8fd11b1d56fa0958c9ad429f02e74b4b1c297ada9fc7da3a9b2a0d818 |
+| evolver-gui-unit.exe | f126a0f71c4e4634ddb94de7446eb8a36d22de725796d906536ef7ccfeaa4c03 |
+| evolver-mcp.exe | e1ceeef77091427a9e6a2f83134fe53fcac3a8795369cbdb3b35064efe500101 |
+| evolver-cadimport.exe | 0bd210cffa4a2bc3320af13b87cc7f7a1a75f7115d0f028276850335099e9d6c |
+| evolver-engine.exe | d7e596741ffbf79b3d3d4fd5ab1379ad27a94f9233890ddce6a20ed044a81cf3 |
+| evolver.exe | 7c5a3cfe3b054cda631c1aaaf2904796eff943b51afdc4516cbd43b314311414 |
+| SurfaceEvolver-2.70a-win64-setup.exe | 38075f17d6593b050c5d8e183eb592e6f905263af7ed295fe1f0405f720b7b0b (50079999 bytes, 213 staged files) |
+
+Staged GUI and MCP are `cmp` equal to the build; repo `bin/` GUI, unit, MCP,
+CAD helper, engine and CLI are `cmp` equal to the table.
+
+| Check | Result |
+|---|---|
+| evolver-gui-unit | CTest gui-unit passed (297.85 s) |
+| Python MCP test_mcp.py | RESULT PASS, 11 groups |
+| Staged GUI `--verify-package` (stage folder, Windows-only PATH, no EVOLVERPATH) | RESULT PASS 25 checks |
+| Full matrix, 176 routes, `-Retry 0 -Parallel 2 -Minimized` (run 20261217-200122-45ae4249) | 144 PASS, 32 FAIL, 0 FLAKY, 10663 s |
+| Serial reruns of new failures (`build-r3/matrix-recheck`) | second-order 344/344; ide-editor 102/104, ide-math 59/62, workspace-navigation 180/181, motion 36/46, sketch 457/462, workspace-visual 230/231, usability 63/69, critical-point 68/69 |
+| Same reruns with the candidate 1 executable (`build-r3/c1-recheck*`) | ide-editor, ide-math, workspace-navigation, motion and critical-point fail the same checks (FIX-138) |
+| fluid-vanes serial rerun (`build-r3/vanes-recheck`) | 260/266: two W4 ring ERROR 5883 lifecycle checks and three scale totals (FIX-136, pre-existing), one ZV3 event-loop gap over 100 ms; Results focus check passes |
+
+Classification of the 32 matrix FAILs against candidate 1 (each route listed
+once):
+
+- Same as candidate 1 and classified there: the 14 ide-port routes, display,
+  display-entry (S01-S13 on main), channel-physics (FIX-107),
+  fluid-multiphase (FIX-105), fluid-walls (FIX-108), qa-pairwise (FIX-015),
+  visual-styles (FIX-097, ribbon reference waits for the user), ui-sweep
+  (`model.new_facet` S10, FIX-135 `delete edges`, plus FIX-139: the Editor `Run sel.`
+  sends the datafile line `constraint 1` in the empty context; candidate 1 never
+  fired that button), fluid-vanes (above).
+- Fixed since candidate 1: design-interaction, evolve-start,
+  memory-diagnostics, optional-builds, section, visual-overhaul pass;
+  second-order passes on serial rerun (one Chebyshev menu completion missed
+  under parallel load).
+- New against candidate 1, host-dependent (FIX-138): motion, ide-editor,
+  ide-math, workspace-navigation, critical-point. The unchanged candidate 1
+  executable fails the same checks on 2026-12-18.
+- Keyboard-focus checks while the desktop was in use by other foreground
+  programs (FIX-138): usability, sketch (the parallel run also exited
+  -1073741819 after its focus failures; the serial rerun exits normally,
+  457/462), workspace-visual (Ctrl+L and Apply focus, the same 230/231 as
+  candidate 1 on serial rerun).
+
+No failure is attributed to a source change after candidate 1. The R3 exit
+still needs the installer lifecycle on a clean Windows account (user step)
+and a matrix rerun of the FIX-138 routes on an idle desktop.
+
+Receipt: [receipt](validation/architecture-r3/receipt.txt) regenerated for
+this candidate from the three summaries; it says "incomplete (53 flags)"
+(32 matrix FAILs, rerun FAILs and the routes reported twice), each classified
+above.
 
 ## Interim candidate 2 (source `b8fb9f5a`)
 
@@ -145,3 +208,9 @@ FIX-007 (not reproduced), 009 (partly), 015, 028, 050, 059 (qualified),
 061 (partly), 068 (partly), 071, 077, 078, 081, 086, 097-101, 103, 105-110,
 112-115, 118, 121, 123, 125, 127, 129, 131-135, 136 (partly). FIX-001 and 017-021 are
 implemented in shared work and await their own verification.
+
+Open at the final candidate (2026-12-18): FIX-007 (not reproduced), 009
+(partly), 015, 028, 050, 059 (qualified), 061 (partly), 071, 077, 078, 081,
+086 (data-loss part fixed), 097-101, 103, 105-110, 114, 118, 125, 129, 131,
+135, 136 (partly), 138, 139. Fixed since candidate 1: 068, 112, 113, 115,
+121, 123, 127, 132, 133, 134, 137. FIX-001 and 017-021 unchanged.
