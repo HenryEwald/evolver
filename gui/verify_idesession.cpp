@@ -6,6 +6,7 @@
 // bytes.
 // Checkpoint E captures are written beside checks.txt.
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 #include "ide/editorworkspace.h"

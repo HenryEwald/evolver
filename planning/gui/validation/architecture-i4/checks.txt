@@ -1,0 +1,51 @@
+I4 / FIX-080 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 9823abf0
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 7baded8cab07a956...; bin/evolver-gui-unit.exe 6fcbaa248839d829... (unchanged).
+
+Change
+- gui/shell.h: typed Shell::CheckpointRequest and Shell::RestoreRequest replace the
+  string-keyed QJsonObject pendingCheckpoint / pendingRestore. Checkpoint gains
+  manifestSha256 (hash of the manifest bytes readCheckpoint parsed). Manifest format unchanged.
+- gui/checkpoints.cpp beginCheckpoint: the dump is dispatched with a Receipt; the request
+  keeps its history row and engine session.
+- observeCheckpointDiagnostic (called from engine->diagnostic in shell.cpp): counts error
+  diagnostics whose execution equals the dump row's execution, as they arrive. The bounded
+  Engine::diagnostics list (512) and a trailing warning no longer matter.
+- pumpCheckpoint: publishes only after the dump row is terminal with outcome "ok", in the
+  same engine session, with no own-execution error. Abandon names an incomplete .dmp without
+  a manifest and leaves it in place (no cleanup ownership claimed). No manifest, autosave
+  acknowledgement or rotation happens on any abandon path (unchanged ordering).
+- beginRestore pins manifest hash, dump path/hash/bytes, counts, energy, label, origin and the
+  recorded engine block. Stage Load re-reads the pair immediately before the load (also after
+  AwaitEngine) and requires it valid and equal to the pins; capability check against the live
+  engine when it has published state. The load's history row and session are recorded.
+  Stage Settle requires that row terminal with "ok" in the same session, a fresh generation,
+  compatible capabilities of the NEW engine's state, and compares counts/energy with the
+  pinned values. A pair changed during settlement is named in the note and recovery is not
+  resolved. Recovery is resolved only for withinFidelity and an unchanged pair.
+- gui/ide/programrunner.cpp: reads pendingCheckpoint.manifestPath.
+
+Owner cases (gui/verify_checkpoints.cpp section 4b, real window, route checkpoints)
+- saturated diagnostics: error injected through the engine's diagnostic path at the dump's
+  execution start, then 600 warnings (list 512, last = warning). Old predicate
+  (size grew && last is error) would publish by source reading (not run on the old build); now no manifest, note names the error,
+  partial dump named and left in place.
+- replaced manifest while the restore waits for a busy engine: refused before load,
+  generation unchanged.
+- dump removed while waiting: refused before load ("no longer validates").
+- manifest counts disagreeing with its dump: loaded, report NOT within fidelity.
+- Existing cases kept: crash recovery restore through AwaitEngine (D-265 two windows,
+  legacy store), damaged pairs, side-effect file, autosave rotation.
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13929 passed, 0 failed.
+- regressions.ps1 -Routes checkpoints: PASS 179/179 (build-arch/i4-cp1).
+- regressions.ps1 -Routes files,session,workflow,worker-crash,model-history:
+  files 116/116, session 91/91, workflow 79/79, worker-crash 17/17, model-history 77/77
+  (build-arch/i4-r1).
+
+Not covered / remaining uncertainty
+- Cancellation with a partial dump, launch failure and an unrelated load are covered by the
+  code path (row outcome != ok, session mismatch, own-row settle) but have no injected route case.
+- Hash cost was not measured separately (plan step 3); readCheckpoint hashes the dump as before
+  plus one hash of the small manifest bytes.

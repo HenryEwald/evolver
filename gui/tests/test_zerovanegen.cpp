@@ -565,8 +565,10 @@ QByteArray withoutAuthorIds(const QByteArray &bytes,const Fluid::FluidDesign &in
     return text.toUtf8();
 }
 // SHA-256 of the finite fixture's emitted datafile, AuthorIds removed, at the
-// implementation baseline 082632cf (before any zero-vane code), same pinned kit.
-const QString finiteBaselineSha="8cbea660b4a20b8a39918b8cc8b15848ac80fd815a2d659bb79a9a8dee1904ef";
+// implementation baseline 082632cf (before any zero-vane code), same pinned kit,
+// updated for FIX-008: the rim frame of a quarter-turn rotation is exact, so the
+// 6.1e-17 cross terms in rimu and rimnormal are gone (no other byte changes).
+const QString finiteBaselineSha="dc2399e607cffd845147b78a2a3545b59f58c662d281b08a6f2b284962631a20";
 QString fillOf(const GeneratedStudy &s)
 {
     for(const auto &p:s.model.parameters)if(p.name=="fluid_fill")return p.value;

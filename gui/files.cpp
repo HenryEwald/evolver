@@ -15,6 +15,7 @@
 // (D-031), from the shared action registry (D-038); the workspace, the
 // screenshot and the history script are client documents.
 #include "theme.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "historyscript.h"
 #include "modelhistory.h"
@@ -621,20 +622,24 @@ QJsonObject Shell::workspaceDocument() const
 
 bool Shell::saveWorkspace(const QString &path)
 {
-    if(path.isEmpty()) return false;
+    lastWorkspaceFailure.clear();
+    if(path.isEmpty()) { lastWorkspaceFailure="refused: no path"; return false; }
     if(modelHistory && modelHistory->privateInput(loadedModelPath)) {
         notify("This History state is temporary. Save a snapshot and open it before saving the workspace.",10000);
+        lastWorkspaceFailure="refused: the loaded model is a temporary History input";
         return false;
     }
     const auto absolute=QFileInfo(path).absoluteFilePath();
     QString why;
     if(overwriteRefused(this,absolute,FileKind::Workspace,&why)) {
         transcript->appendPlainText("[Workspace refused: "+why+"]");
+        lastWorkspaceFailure="refused by the overwrite policy: "+why;
         return false;
     }
     const auto bytes=QJsonDocument(workspaceDocument()).toJson(QJsonDocument::Indented);
     if(!AtomicWrite::replace(absolute,bytes,&why)) {
         transcript->appendPlainText("[Workspace save failed: "+why+"]");
+        lastWorkspaceFailure="write failed: "+why;
         return false;
     }
     lastWorkspacePath=absolute;

@@ -1,5 +1,6 @@
 #include "validation.h"
 #include "../engine.h"
+#include "../testwritepolicy.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -64,7 +65,7 @@ void DisposableValidation::launch(const QString &engineExecutable,
     }
 
     engine=std::make_unique<Engine>(this);
-    engine->options={"-p1","-x"};
+    engine->options=TestWritePolicy::engineOptions({"-p1","-x"});
     engine->diagnostic=[this](const Engine::Diagnostic &diagnostic) {
         outcome.engineDiagnostics.append({diagnostic.severity,diagnostic.code,diagnostic.text,
             diagnostic.sourceFile,diagnostic.line,authorAtLine(diagnostic.line)});

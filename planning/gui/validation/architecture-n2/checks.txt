@@ -1,0 +1,232 @@
+N2a / FIX-048 wetted area of fixed-curve regions / 2026-12-16 / base c194668d
+Reproduction before the fix (bin/evolver-mcp.exe 52313e30 headless, template 09-tank-ring,
+design_generate, design_apply, design_solve fluid_solve, results_get full):
+  Tank (face 1, flat) / Ring liquid  wetted_area -1.1668478298255134e-05 m^2  contact_length
+  0.012114127473521086 m  normal_force -0.00076067903587581046 N
+  Tank (face 2, curved) / Ring liquid  wetted_area 2.3375676258615162e-05  contact_length
+  0.017131963369370031
+  The floor value is minus the disk inside the inner contact circle: r = 0.012114/(2 pi) =
+  1.928e-3 m, pi r^2 = 1.1678e-5. The wall contact length gives R = 2.7266e-3 m, pi R^2 =
+  2.3356e-5, so the floor under the liquid is about 1.169e-5 m^2.
+Trace: fluid/generator.cpp already integrates every contact's fields along fixed corner curves
+(the face loop edges shared with another contact face) for the energy constant
+(energyConstant += -tau cos(theta) * integral(wet)), and pinned rings/polygons subtract
+area*cos(theta). The wetted_area_<contact> quantity is the same wet field integrated over the
+mesh contact edges only, so the report dropped exactly the fixed-curve term the energy keeps.
+Change: Contact carries fixedArea (the same fixed-curve integral of wet, or the pinned disk or
+polygon area) and, on planes, fixedMoment (first moment of that region, same antiderivative
+in u along ev as the wetting field). GeneratedStudy::Wall carries both (model units).
+fluid/results.cpp adds fixedArea to the wetted area, uses that area for the pressure term of
+the normal force and adds g.fixedMoment (runtime gx, gy, gz) to the height moment. A wall with
+a variable offset moves its corners, so it gets no constant and a visible warning instead.
+No absolute value or clamp. Energy, variational terms and generated datafile bytes unchanged.
+Tests: tests/test_generator.cpp fully wetted tank floor (radius 1, z = 0): fixedArea = pi/L0^2,
+fixedMoment.z = 0; translated to z = 2: area unchanged, fixedMoment.z = 2 pi/L0^3, x = 0.
+Unit: 418 suites, 14070 passed, 0 failed (build-arch/n2a-unit.txt).
+After the fix (bin/evolver-mcp.exe 52f3a368, same probe):
+  09-tank-ring  Tank (face 1, flat) wetted_area 1.1707210834706112e-05 m^2 (was -1.1668e-05);
+    corner disk pi R^2 = 2.3376e-05 with the tank's exact R, minus the mesh inner disk.
+    normal_force -7.6067903622545905e-04 N (was -7.6067903587581046e-04): the gauge pressure on
+    the floor is near zero here, so the line pull -tension*sin(theta)*length dominates; the
+    sign is physical, not the missing area. Wall row unchanged.
+  13-spline-tank  Floor / Fill wetted_area 3.1415926505431314e-06 m^2 (was 0): the covered
+    1 mm floor disk, pi*1e-6 to 9e-12 relative (patch quadrature).
+Routes (build-arch/n2a, runner stopped by the tool's 20 min limit before its summary):
+  fluid-results 215/215 PASS, tank-reference 31/31 PASS, fluid-templates 255 PASS 0 FAIL when
+  stopped (incomplete; full route had 332 checks), fluid-walls 38/39: "tank-boundary Solve
+  returns to a ready boundary" (a Solve settle, not a report value). Baseline on the main build
+  not yet run for fluid-walls.
+Open in N2a: fluid-walls baseline, rerun fluid-templates in full; annulus/dry-floor/shared-corner
+analytic controls with both orientations (plan N2a) beyond the floor-disk unit checks.
+
+N2a analytic controls / 2026-12-16 / relay session 11 / base d3a543ab
+Probe: n2a-controls.ps1 (bin/evolver-mcp.exe 52f3a368 headless, bin/evolver-engine.exe):
+template 09-tank-ring, Ring liquid deleted, gravity off, cylinder fill of the tank radius
+R = 1000*sqrt(0.07275/(997.006*9.80665)) mm = 2.72777 mm, theta 45, tank and fill rotation set
+explicitly, design_apply, results_get at the initial (unevolved) geometry.
+Analytic: pi R^2 = 2.33757e-05 m^2, 2 pi R^2 = 4.67513e-05 m^2, 2 pi R = 0.0171391 m.
+  base (axis +z, fill height R, floor and side share the corner):
+    floor 2.3375689122242464e-05 (fixed corner disk only, contact length 0), side
+    4.6751269980267045e-05 (mesh + fixed corner term), contact length 0.0171245 (polygon).
+  inverted (tank and fill rotated 180 deg about x): identical rows (face orientation sign ok).
+  raised (tank and fill at z = R): identical rows (first moment origin independent).
+  dry floor (fill z from R/2 to R): no floor row; side "Tank / Fill" 2.3375634990133522e-05
+    = 2 pi R (R/2) to 2.3e-6 relative (two free polygon contact lines, length 0.034249).
+  Annulus: ring template, session 10 probe above (floor = corner disk minus mesh inner disk).
+Unit: tests/test_generator.cpp fluidContainers adds the inverted floor (fixedArea = pi/L0^2,
+positive) and the dry floor (no planar report wall carries a fixed area). 22/22 in the suite.
+Route triage: fluid-walls 38/39 fails the same way on the main 75933a6e build
+(build-arch/n2a-base): pre-existing, recorded as FIX-146.
+Normal force is null in these gravity-free controls (no hydrostatic pressure); not N2a scope.
+
+N2b FIX-059 near-zero sliding modes / 2026-12-16 / relay session 11
+Probe: n2b-plates.ps1 (bin/evolver-mcp.exe 52f3a368 headless): template 05-plate-bridge,
+design_solve, then engine_command "g 1; eigenprobe(-1e-6); ritz(-1e-3,6)"; each further step
+"r; g 100; hessian_normal; g 20" before the same probe. Raw Ritz values (model units):
+  step 0, 1408 facets:  0.0020408893552725004 0.0020408893552725511 | 0.025628 0.041927 0.041927 0.053399
+  step 1, 5632 facets:  1.03499463686037e-05 1.0349946368630805e-05 | 0.0062467 0.010515 0.010515 0.013108
+  step 2, 22528 facets: 9.1020378956813662e-07 9.1020378958244809e-07 | 0.0015984 0.0026903 0.0026903 0.0033099
+  Eigencounts 0 <, 0 == every step (probe -1e-6).
+Reading: the rest of the spectrum falls by about 4 per refinement (Hessian per vertex, h^2);
+the equal pair falls by 200 and then 11, faster than the mesh, as the relaxation converges: the
+bridge sliding along the unbounded plates, a rigid mode limited by convergence, not physics.
+The absolute |lambda| <= 1e-6 rule calls the pair positive at steps 0-1 and neutral at step 2,
+so it depends on mesh and convergence. Ratio of the pair to the next value: 0.080, 1.7e-3, 5.7e-4.
+Decision (conservative, no physics ruling): keep the absolute neutral count and the negative
+count unchanged, name the threshold and its unit in every summary, and add a qualifier for the
+separated bottom positive cluster (each value <= 1e-2 of the next): GUI summary "N near-zero
+above the threshold (gap of the next value; possible rigid modes)"; MCP stability_check adds
+optional neutral_threshold, near_zero, near_zero_gap (catalog 1.55.0). Step 0 (ratio 0.08) is not
+flagged: the qualifier is evidence, not proof, as the plan asks. Regime CSV columns unchanged.
+Not run here: pinned and genuinely unstable controls through the GUI, units variants (model
+units are L0-scaled, so the values above do not depend on the length unit), restoration after
+error and Stop (covered by critical-point, which fails pre-existing FIX-144).
+Unit: tests/test_rigidpins.cpp: plate pair from FIX-059 is 0 neutral, 2 near-zero, gap
+5.36e-6/0.0061; an evenly spread spectrum has none; negative and neutral values stay out.
+Route rerun (build-arch/n2a-tpl, build at d3a543ab plus the N2a unit checks): fluid-templates
+333 PASS 0 FAIL, ROUTE-EXIT 0 (the full route; the earlier 255/0 run was stopped by the tool).
+Unit after N2a+N2b: 418 suites 14074 passed before the FIX-059 tests; rigidpins 43, mcpDrift 895,
+mcpVersion 2, fluidContainers 22 pass on fd343ddb. GUI routes for the stability text (channel-ui,
+critical-point) not rerun.
+
+== N2c slice 1: FIX-008 exact quarter-turn rotations (2026-12-16, session 12) ==
+Change: fluid/vecmath.h cosSin/rotateAxisAngle snap an angle within 8e-16*max(1,|a|) of k*pi/2
+to exact 0/+-1; geometry.cpp, filmgen.cpp, seedmesh.cpp, obstacle.cpp and featuremods.cpp use it
+(commandhandles.cpp is display only and keeps cos/sin). Other angles unchanged bit for bit.
+Exposed defect: 12-double-bubble then failed "overlap ... neither nested nor an exactly coincident
+interface". generator.cpp extent() widened a circle loop by radius*sqrt(1-dot(n,axis)^2); a 1-ulp
+error in the unit normal gave 8.2e-12 m against tolerance 1e-12 m. Replaced by radius*|n x axis|,
+which has no cancellation. Before, both bubbles carried round-off and the test passed by chance.
+Generation (n2c-generate.ps1, all 17 templates, evolver-mcp before = c835601f era bin, after =
+this build; compared without @author and design "id" lines, n2c-numdiff.js):
+  identical: 01 03 04 06 07 08 10 11 13 14 15 16 17
+  02-pendant-drop: lines 468 structural 6 max abs numeric change 1.6653345369377348e-16
+  05-plate-bridge: lines 2 structural 0 max abs numeric change 1.2246063538223773e-16
+  09-tank-ring: lines 2 structural 0 max abs numeric change 6.123031769111886e-17
+  12-double-bubble: lines 529 structural 0 max abs numeric change 1.6653345369377348e-16
+  02 structural lines: gravity integrands lose terms with coefficients 1e-33..1e-80
+  (cos(pi) round-off), e.g. q3 becomes (bond_Water)*(0). No other change.
+  09: constraint 1 and 2 "0*x+1*y+6.1230317691118863e-17*z" become "0*x+1*y+0*z". The right
+  side -1.5362510483732215e-17 stays: it is the plane offset from a sampled loop, not rotation.
+CLI g 200 (bin/evolver.exe, identical commands, total_energy and body[1].volume):
+  02-pendant-drop before E 1.2671408048491 V 0.197078008978201
+  02-pendant-drop after E 1.26714031334465 V 0.197078008978201
+  05-plate-bridge before E 1.80107119729228 V 0.309569412594945
+  05-plate-bridge after E 1.80107119729226 V 0.309569412594945
+  09-tank-ring before E 1.623045635943 V 0.6
+  09-tank-ring after E 1.61826278828168 V 0.6
+  12-double-bubble before E 5.73862386284939 V 0.624999999999962
+  12-double-bubble after E 5.73862386284952 V 0.624999999999962
+  05 and 12 agree to 1e-13 relative; 02 to 4e-7 (not converged at 200 steps); 09 differs by
+  0.29 percent, as FIX-008 recorded: the symmetric ring start is unstable and the outcome
+  depends on the 6e-17 tilt. The new bytes no longer depend on that round-off.
+Golden hashes updated after the comparison above: generatorGradient 02 05 09 12;
+fluidSiEmissionCompatibility 02 05 09 12 (sizes 247454 444333 317822 255085);
+fluidZeroVaneEquivalence finite fixture (only rimu/rimnormal 6.1e-17 cross terms removed).
+cadGate1CylinderTank: the recognised outer shell lists its rims in the other order once the wall
+is exact; the test now matches every template rim centre to a recognised rim (order free).
+New unit suite rotationQuarterTurns (39 checks). Unit: 419 suites, all pass.
+
+== N2c slice 2: D-270 tension and gravity fixtures, MCP path (2026-12-16, session 12, partial) ==
+Template 01-sessile-drop through evolver-mcp (this build), n2c-variant.ps1 with d270-ops/*.json,
+then bin/evolver.exe "g 100" (identical commands). Emitted parameters:
+  si72 / si1 (SI, Water 72.75 or 1 mN/m): tension_Water = 1, bond_Water = 1 (1.0000000000000002
+    for 1 mN/m): SI picks L0 as the capillary length, so the tension sets the model length.
+  si72g0 / si1g0: bond_Water = 0, identical bytes in the parameters; identical energies.
+  dim72 / dim1 (dimensionless, sigma0 = 1 per D-186): tension_Water = 72.75 or 1 as typed,
+    bond_Water = 9777.2888899 = (998.21-1.204)*9.80665 in both: the coefficient is rho*g and
+    does not divide by the tension, so the effective Bond number is 9777/sigma.
+CLI results (E total_energy, V body 1, A total_area, P body 1 pressure):
+  si72 E 0.905732441372578 V 0.197078008978198 A 1.41739450555391 P 3.13714678350351
+  si1 E 146.4318763106 V 122.289075699111 A 140.202447827899 P 1.19359266857935
+  si72g0 E 2.60671244370758 V 1 A 4.17174252041078 P 1.73814881973141
+  si1g0 E 2.60671244370758 V 1 A 4.17174252041078 P 1.73814881973141
+  dim72 E 3716.63548212175 V 4.00000285116796 A 47.163628557028 P 1010.81357626852
+  dim1 
+  dim72g0 E 477.858629462313 V 4 A 10.5121436468369 P 79.6583972071938
+  dim1g0 E 6.56850387344921 V 4 A 10.5121264530117 P 1.09496676905938
+  dim1: no result; "WARNING 1864: Motion would cause infinite energy" and total_energy
+  -2.74e184 after g 100 (effective Bo 9777). Recorded as FIX-147, not fixed.
+Invariant checked: dim72g0 / dim1g0 energy ratio 72.7500 (477.858629 vs 6.568504*72.75 =
+477.858657, 6e-8 relative, area agrees to 2e-6 at 100 steps); pressure ratio 72.75 likewise.
+Not yet done for N2c: GUI path, reported Bo in results_get, active ramp, new-tank convexity,
+saved-design compatibility, mesh sensitivity, elliptic-tube hash bytes.
+Routes (build-arch/n2c-routes, this build): tank-reference 31/0, fluid-vanes 134/0 PASS;
+constraint-surfaces 51/3, the same three zero-thickness vane checks fail on the main build
+(build-arch/n2c-base), so pre-existing (N2d, FIX-049/052/072 area). fluid-templates was stopped
+by the tool's background time limit before it reported; rerun it in the foreground of a fresh run.
+
+== N2c slice 3: reported Bo, convexity default, saved designs, mesh sensitivity (2026-12-16, session 13) ==
+n2c-bond.ps1 (n2c-variant.ps1 plus design_apply and results_get precision full), template 01,
+bin/evolver-mcp.exe at 227e7da0. New ops d270-ops/dimbo2t72.json, dimbo2t1.json: dimensionless,
+gravity on with a direct Bond number 2, Water tension 72.75 or 1.
+  variant    generate coefficient / signed / tension   results_get bond (signed)   apply energy
+  si72       1 / 1 / 1                                  1                           4.887e-07
+  si1        1 / 1 / 1                                  1.0000000000000002          1.897e-08
+  dim72      9777.28889 / 134.3957236 / 72.75           134.39572357250862          12894.096
+  dim1       9777.28889 / 9777.28889 / 1                9777.2888899000009          12424.321
+  dim72g0    0 / 0 / 72.75                              0                           476.323
+  dimbo2t72  145.3245039 / 1.997587682 / 72.75          1.9975876819506919          660.894
+  dimbo2t1   1.997587682 / 1.997587682 / 1              1.9975876819506919          9.0845
+bond_requested is 2 for the dimbo2 variants and null otherwise. Generate (MCP design_generate)
+and Results (results_get) agree on the signed value to all printed digits. Signed Bo =
+requested 2 * (998.21-1.204)/998.21 = 1.99758768 (density-adjusted, D-270); coefficient =
+signed * tension. With a direct Bo the reported Bo is independent of tension, as D-270 intends.
+Without a direct Bo (dim72 / dim1) the coefficient is rho*g and the reported Bo is rho*g/sigma,
+consistent with results_get dividing by tension; this is the configuration of FIX-147.
+Apply energy ratio dimbo2t72 / dimbo2t1 = 660.894188 / 9.0844562 = 72.7500 (fixed geometry).
+CLI bin/evolver.exe, identical commands, mesh sensitivity (E, V body 1, A, P body 1):
+  dimbo2t72 g100          E 645.97028389558  A 11.0949150 P 133.125159
+  dimbo2t72 r; g100       E 657.563236321455 A 10.6610736 P 135.271954
+  dimbo2t72 r; r; g150    E 660.825625592498 A 10.5706320 P 135.505422
+  dimbo2t1  g100          E 8.87853467748906 A 11.0976403 P 1.82966218
+  dimbo2t1  r; g100       E 9.03867161731392 A 10.6610700 P 1.85940899
+  dimbo2t1  r; r; g150    E 9.08351496952951 A 10.5706295 P 1.86261804
+  V = 4 to 1e-11 in every run. Refined energy ratio 72.75 to 1.3e-7, pressure ratio to 3e-7,
+  area to 2.3e-7 (not converged at 150 steps). Energy changes 1.8 percent then 0.5 percent per
+  refinement: the 01 seed mesh is coarse; mesh study belongs to tank-reference, not to D-270.
+Active ramp: the one-base ramp with unequal tensions and both body orders is covered by the
+N3 step 3 unit checks in test_sweep.cpp:474-485 (session 10); not repeated here.
+New-tank convexity: Design commands (designcommandmodel.cpp:557-560) and MCP add_feature
+(mcp/designops.cpp:238-239) set CONVEX on new Cylindrical and Domed tanks only. New unit checks:
+designCommandModel (every primitive: CONVEX iff curved tank; an edit keeps a saved
+non-CONVEX wall) and mcpDesignOps (DomedTank add_feature CONVEX, Sphere not).
+Saved designs: fluiddesign.cpp:358 reads a missing "convex" key as false, so a saved design keeps
+its non-CONVEX wall; designchecks.cpp:52-53 warns convex_off. Nothing is rewritten on open.
+GUI path for a variant: not run in this slice (the MCP and Desktop share generate() and
+Fluid::bondDetails); recorded as a gap.
+
+== N2d slice 1: FIX-049 centroid advisory (2026-12-16, session 13) ==
+Predicate correct (open wetted / pinned bodies have no enclosed centroid). Advisory was the fault:
+bodymoments.cpp added "centroid not available ... (open boundary)" to generation warnings, which
+the save review shows for every drop template. Now only "incomplete boundary" warns at
+generation; bodyMomentUnavailable and the Results warning (centroidresults.cpp) are unchanged.
+Unit (build-arch): fluidBodyMoments 37/0 (every template: no centroid warning), fluidCentroidResults
+32/0, generatorGradient 140/0, fluidSiEmissionCompatibility 64/0, fluidZeroVaneEquivalence 120/0
+(hashes unchanged), designCommandModel 115/0, mcpDesignOps 104/0.
+Note: template 15-zero-vane-tank still warns convex_off (saved non-CONVEX tank, by design).
+
+== N2c slice 4: unoptimized elliptic-tube hash (2026-12-16, session 14) ==
+build-arch-o0 (same source, CMAKE_BUILD_TYPE Debug -O0, same kit) unit generatorGradient: 139/1,
+only "exact template SHA256 17-elliptic-tube.fe" fails (3de47a1a... vs Release 1ace405d...).
+New hook: EVOLVER_UNIT_TEMPLATE_DUMP=<dir> writes every emitted template (test_generatorgradient.cpp).
+Byte comparison Release vs -O0, all 17 templates: 16 identical, 17 differs.
+  First differing bytes: line 58, pin_Water_axis fixed = 6.8821426964411903e-21 (Release)
+  vs -1.3764285392882381e-20 (-O0); both are zero to round-off. Then vertex coordinates from
+  line 66 (vertex 2).
+  Structure identical: 1653 lines each, identical after masking numbers (same elements, IDs,
+  order, constraints, commands). 261 lines, 466 numbers differ; largest absolute difference
+  4.15e-14 (line 95, 0.25705961320612558 vs 0.25705961320616705).
+  Iteration order is unchanged; the difference is floating-point evaluation (optimizer
+  constant folding and libm/inline math in the elliptic wall mesher, last-ulp only).
+CLI bin/evolver.exe -p1, identical commands on both files (print energy, g 20):
+  energy 24.1244620215947 (Release) vs 24.1244620215940 (-O0), area 0.928659441928784 vs ...783.
+Decision: the Release hash stays the golden value and no rounding rule changes; the -O0
+difference is a build-mode round-off, not a template revision. A Debug unit run reports this
+one check as expected-different (recorded here; the check itself is unchanged).
+fluid-templates rerun (build-arch/n2c-tpl2, GUI built at 227e7da0 plus N2c slice 3 sources except
+bodymoments.cpp, engine bin/evolver-engine.exe): PASS 332/332, 1418 s, exit 0.
+
+N2d FIX-052 (2026-12-16, session 15): constraint-surfaces route reads xzero/yzero numbers from the
+preview catalog. build-arch at 21aa4a9c plus the fix, engine bin/evolver-engine.exe:
+constraint-surfaces PASS 55/55, 49 s, exit 0 (evidence build-arch/n2d-cs, not committed).

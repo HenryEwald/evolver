@@ -1,6 +1,7 @@
 #include "unit.h"
 #include "assist/fixledger.h"
 #include <QApplication>
+#include <QFile>
 #include <QThread>
 
 std::vector<std::pair<QString, UnitSuite>> &unitSuites()
@@ -15,6 +16,20 @@ int main(int argc, char **argv)
     // stderr from the environment) for the ImportJob helper tests.
     if (argc > 1 && QByteArray(argv[1]) == "--stub-cadimport") {
         QThread::msleep(qEnvironmentVariableIntValue("EVOLVER_STUB_SLEEP"));
+        // F4 (FIX-086): optionally append to --in (a source changed during the
+        // read) and copy a prepared cache to --out.
+        QString in, out;
+        for (int i = 2; i + 1 < argc; ++i) {
+            if (QByteArray(argv[i]) == "--in") in = QString::fromLocal8Bit(argv[i + 1]);
+            if (QByteArray(argv[i]) == "--out") out = QString::fromLocal8Bit(argv[i + 1]);
+        }
+        const QByteArray append = qgetenv("EVOLVER_STUB_APPEND");
+        if (!append.isEmpty() && !in.isEmpty()) {
+            QFile f(in);
+            if (f.open(QIODevice::Append)) f.write(append);
+        }
+        const QString cache = qEnvironmentVariable("EVOLVER_STUB_CACHE");
+        if (!cache.isEmpty() && !out.isEmpty()) QFile::copy(cache, out);
         QTextStream(stderr) << qEnvironmentVariable("EVOLVER_STUB_MESSAGE") << '\n';
         return qEnvironmentVariableIntValue("EVOLVER_STUB_EXIT");
     }

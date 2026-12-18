@@ -37,6 +37,26 @@ ShapeMesh clippedPrimitive(const PrismProfile &host,SurfaceMesh primitive,double
         if(!host.infinite)for(const auto &v:result.mesh.vertices){const double w=dot(v.p-host.c,host.a);if(w<host.w0||w>host.w1){result.errors<<"starting shape extends beyond the finite host wall";break;}}
     }return result;
 }
+// FIX-072: a sphere clipped by the wall leaves a sliver where an icosphere
+// vertex lies just outside the snap band, so the 5 degree quality gate
+// refused about one wall-side blob click in five. The sphere is the same in
+// any orientation: when the first (unrotated) clip fails only on quality,
+// retry with a fixed sequence of rotations about the centre. A shape that
+// already meshes is unchanged, and the threshold stays 5 degrees.
+ShapeMesh clippedSphere(const PrismProfile &host,Vec3 centre,double radius,double h){
+    auto result=clippedPrimitive(host,icosphere(centre,radius,h),h);
+    const auto quality=[](const ShapeMesh &r){return !r.errors.isEmpty()&&r.errors.first().startsWith("mesh quality:");};
+    const Vec3 axis=unit(Vec3{1,1.6180339887498949,0.7071067811865476});
+    for(int k=1;k<=12&&quality(result);++k){
+        const double angle=k*0.6180339887498949,c=std::cos(angle),s=std::sin(angle);
+        auto sphere=icosphere(centre,radius,h);
+        for(auto &v:sphere.vertices){const Vec3 p=v.p-centre;
+            v.p=centre+p*c+cross(axis,p)*s+axis*(dot(axis,p)*(1-c));}
+        auto retry=clippedPrimitive(host,std::move(sphere),h);
+        if(retry.errors.isEmpty()){result=retry;break;}
+    }
+    return result;
+}
 std::optional<Vec3> blobCentre(const QString &text,const Evaluator &e,QString *why){
     QStringList parts;int begin=0,depth=0;for(int k=0;k<text.size();++k){if(text[k]=='(')++depth;else if(text[k]==')')--depth;else if(text[k]==','&&!depth){parts<<text.mid(begin,k-begin);begin=k+1;}}
     parts<<text.mid(begin);if(depth||parts.size()!=3){if(why)*why="centre must contain three length expressions: x,y,z";return {};}
@@ -197,7 +217,7 @@ ShapeMesh dropMesh(const PrismProfile &host,Vec3 centre,double volume,double h){
     for(int step=0;step<=12;++step){
         if(!(radius>0)||!std::isfinite(radius)){result.errors<<"drop radius correction failed";return result;}
         if(radius>host.inradius){if(capped){result.errors<<"too big for a drop here: use Plug or Blob";return result;}capped=true;radius=host.inradius;}
-        result=clippedPrimitive(host,icosphere(centre,radius,h),h);
+        result=clippedSphere(host,centre,radius,h);
         if(!result.errors.isEmpty()){
             result.errors.prepend(QString("drop volume trial %1, radius %2, requested volume %3 (SI)")
                 .arg(step+1).arg(radius,0,'g',12).arg(volume,0,'g',12));
@@ -479,7 +499,7 @@ ShapeMesh fluidShapeMesh(const FluidDesign &d,const Feature &f,const Evaluator &
         if(prismValue(*host,*centre)<0)return fail("Starting shape is outside the wall");
         const auto radius=e.length(f.dims.value("radius"),&why);if(!radius)return fail(why);
         if(!(*radius>0)||!std::isfinite(*radius))return fail("radius must be positive and finite");
-        return clippedPrimitive(*host,icosphere(*centre,*radius,h),h);
+        return clippedSphere(*host,*centre,*radius,h);
     }
     const auto volume=requestedVolume(d,f,e,&why);if(!volume)return fail(why);
     const auto anchor=e.length(f.dims.value("anchor_w","0"),&why);if(!anchor)return fail(why);

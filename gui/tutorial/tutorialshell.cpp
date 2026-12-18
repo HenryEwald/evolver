@@ -90,7 +90,7 @@ void Shell::buildTutorials(QMenu *help)
         d->show();
         d->raise();
         if (d == designFluidDock || d == designMeshDock || d == designStudyDock || d == designResultsDock || d == designResearchDock)
-            renderDesignPanels();
+            refreshDesignPanels();
     };
     host.featureRect = [this](const QString &name) { return tutorialFeatureRect(name); };
     // Milestone 5: published state (read, never requested), the Editor's own

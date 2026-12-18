@@ -197,6 +197,7 @@ UNIT_SUITE(mcpDesignOps2)
     const auto tankId = d.features[0].id, gasId = d.features[1].id;
     u.check(d.features[0].kind == FeatureKind::DomedTank && d.features[0].role == Role::Wall && d.features[1].role == Role::Gas
             && d.features[1].fluid == d.fluids[0].id && d.features[1].rotationDegrees == "alpha","feature enums and fluid names resolve with expression rotation");
+    u.check(d.features[0].convex && !d.features[1].convex,"D-270: add_feature makes a new curved tank wall CONVEX only");
     const auto beforeSeed = d;
     run({{"op","move_seed"},{"name","Bubble"},{"origin",origin}});
     auto expected = beforeSeed; expected.features[1].origin = {"L/2","0","1"};

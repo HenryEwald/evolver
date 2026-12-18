@@ -1,6 +1,7 @@
 // D-179: finished sketches, direct solid-face support and dimension handles.
 // Real window input; authoring previews must never dispatch an engine command.
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -175,9 +176,6 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     const double top[] = {0, 0, unit};
     QPointF topPixel;
     check(view.projectPoint(top, &topPixel), "box top projects");
-    QTest::mouseMove(shell.windowHandle(), view.mapTo(&shell, topPixel.toPoint()));
-    QTest::qWait(50);
-    check(view.designPlaneHover < 0, "origin guides do not highlight over the box face");
     const auto beforeSupport = shell.design.serialize();
     auto offset = shell.findChild<QLineEdit *>("sketchPlaneOffset");
     check(offset != nullptr, "support offset field available");
@@ -188,8 +186,37 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
               "invalid support offset keeps the picker and document unchanged");
         offset->setText("0");
     }
-    click(&view, topPixel.toPoint());
+    // FIX-153: the top centre lies on the XZ and YZ origin planes, which take
+    // priority over a face by design; click a top-face pixel off both planes.
+    QPoint facePixel = topPixel.toPoint();
+    bool faceFound = false;
+    {
+        const auto clip = view.projectionMatrix() * view.camera.modelView();
+        for (int radius = 6; radius <= 90 && !faceFound; radius += 6)
+            for (int k = 0; k < 16 && !faceFound; ++k) {
+                const double angle = 2 * M_PI * k / 16;
+                const QPoint p = topPixel.toPoint() + QPoint(int(radius * std::cos(angle)), int(radius * std::sin(angle)));
+                if (!view.rect().contains(p) || shell.childAt(view.mapTo(&shell, p)) != &view)
+                    continue;
+                const auto pick = pickDesign(view.designScene(), clip, view.size(), QPointF(p), true);
+                if (!pick.hit || pick.feature != box || pick.normal.z < 0.9)
+                    continue;
+                QTest::mouseMove(shell.windowHandle(), view.mapTo(&shell, p));
+                QTest::qWait(30);
+                if (view.designPlaneHover < 0) {
+                    facePixel = p;
+                    faceFound = true;
+                }
+            }
+    }
+    log << "face pixel " << facePixel.x() << ',' << facePixel.y() << " found " << faceFound << '\n';
+    check(faceFound, "a box top-face pixel lies off the origin planes");
+    click(&view, facePixel);
     settle();
+    log << "face click: sketches " << shell.design.sketches.size();
+    for (const auto &sk : shell.design.sketches)
+        log << " plane " << int(sk.plane) << " face feature " << sk.faceFeature << " box " << box;
+    log << " controller " << (shell.sketchController != nullptr) << '\n';
     check(shell.sketchController && shell.design.sketches.size() == 1 && shell.design.sketches[0].plane == SketchPlane::Face && shell.design.sketches[0].faceFeature == box,
           "clicking box face starts a supported planar sketch directly");
     if (!shell.sketchController)
@@ -287,9 +314,10 @@ int verifyDesignInteraction(Shell &shell, Engine &engine, const QString &directo
     const int endOn = handleIndex("distance");
     check(endOn >= 0, "normal-to-sketch view retains extrusion arrow");
     if (endOn >= 0) {
-        log << "end-on before " << view.commandHandles[endOn].value << '\n';
-        drag(endOn, view.commandHandlePixel(endOn) + QPointF(0, -20));
-        if (field("distance")) log << "end-on after " << field("distance")->text() << '\n';
+        const QPointF endOnPixel = view.commandHandlePixel(endOn);
+        log << "end-on handle " << endOnPixel.x() << ',' << endOnPixel.y() << " distance before " << (field("distance") ? field("distance")->text() : QString("none")) << '\n';
+        drag(endOn, endOnPixel + QPointF(0, -20));
+        log << "end-on distance after " << (field("distance") ? field("distance")->text() : QString("none")) << '\n';
         check(field("distance") && field("distance")->text().toDouble() > 1, "end-on screen arrow changes extrusion length");
         capture("extrude-end-on");
         field("distance")->setText("1");

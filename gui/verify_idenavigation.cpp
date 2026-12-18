@@ -31,11 +31,20 @@
 #include <QTabWidget>
 #include <QPainter>
 #include <QPushButton>
+#include <QLabel>
+#include <QSaveFile>
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QtTest/QTest>
+
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <sys/stat.h>
+#endif
 
 using namespace Ide;
 namespace {
@@ -331,6 +340,114 @@ int verifyIdeNavigation(Shell &shell,Engine &active,const QString &directory)
     }
     Theme::setOverride(std::nullopt); Theme::apply(*qApp); ws->applyTheme(Theme::current());
     if(mode) mode->setCurrentIndex(0);
+    // F2 (FIX-082, FIX-095): a project edit commits the preview it showed or nothing.
+    {
+        ws->setCurrent(ws->indexOfPath(copy)); ed=ws->currentEditor();
+        const QString extra=QDir(temp.path()).filePath("extra.cmd"), extra2=QDir(temp.path()).filePath("extra2.cmd");
+        const QByteArray extraBytes="print angle\r\nangle := 30\n";                       // mixed line endings
+        const QByteArray extra2Bytes="// caf\xC3\xA9 \xE2\x80\x94 multibyte\nprint angle\n";
+        check(writeAll(extra,extraBytes) && writeAll(extra2,extra2Bytes),"F2: two closed scripts beside the two open documents");
+        QString shown; const auto status=ws->statusMessage;
+        ws->statusMessage=[&](const QString &m) { shown=m; if(status) status(m); };
+        search->queryEdit()->setText("angle"); search->replaceEdit()->setText("theta");
+        search->findChild<QAbstractButton *>("ideSearchComments")->setChecked(false);
+        search->runSearch();
+        int total=0; for(const auto &fm:search->matches()) total+=int(fm.matches.size());
+        check(search->matches().size()==4 && total==11 && search->manifest().complete,
+              QString("F2: angle in 4 files, 11 matches, complete search (%1, %2)").arg(search->matches().size()).arg(total));
+        const QString edBefore=ed->text(), sweepBefore=sweepEditor->text();
+        auto *replaceAllButton=search->findChild<QToolButton *>("ideSearchReplaceAll");
+        const int angleColumn=int(ed->lineText(4).indexOf("angle"));
+        // 1. The open document changes to an equal-length token between preview and commit.
+        ws->askYesNo=[&](const QString &) {
+            ed->setSelection(4,angleColumn,4,angleColumn+5); ed->replaceSelectedText("ANGLE"); return true;
+        };
+        replaceAllButton->click();
+        log<<"F2 open stale: "<<shown<<'\n';
+        check(shown.startsWith("Nothing changed") && shown.contains("mound.fe: changed since the preview") &&
+              ed->lineText(4).contains("ANGLE") && !ed->text().contains("theta") && sweepEditor->text()==sweepBefore &&
+              readAll(extra)==extraBytes && readAll(extra2)==extra2Bytes,
+              "F2: an open document edited after the preview refuses the whole Replace all: "+shown);
+        ed->undo();
+        check(ed->text()==edBefore,"F2: Undo removes the concurrent edit");
+        // 2. A closed file changes on disk between preview and commit.
+        search->runSearch();
+        const QByteArray extraChanged="print ANGLE\r\nangle := 30\n";
+        ws->askYesNo=[&](const QString &) { return writeAll(extra,extraChanged); };
+        replaceAllButton->click();
+        log<<"F2 closed stale: "<<shown<<'\n';
+        check(shown.contains("extra.cmd: changed since the preview") && readAll(extra)==extraChanged && readAll(extra2)==extra2Bytes &&
+              ed->text()==edBefore && sweepEditor->text()==sweepBefore,
+              "F2: a closed file changed on disk is not overwritten, and nothing else changes: "+shown);
+        check(writeAll(extra,extraBytes),"F2: restore extra.cmd");
+        // 3. The last closed write fails: the report counts what really changed.
+        search->runSearch();
+        ws->askYesNo=[](const QString &) { return true; };
+        ws->projectWriter=[](QSaveFile &file,const QByteArray &bytes) -> qint64 {
+            return file.fileName().endsWith("extra2.cmd")?0:file.write(bytes);
+        };
+        replaceAllButton->click();
+        ws->projectWriter=nullptr;
+        log<<"F2 failed commit: "<<shown<<'\n';
+        check(shown.startsWith("Replaced 10 matches in 3 files; not changed: ") && shown.contains("extra2.cmd: incomplete write") &&
+              shown.contains("; changed: ") && readAll(extra)=="print theta\r\ntheta := 30\n" && readAll(extra2)==extra2Bytes &&
+              ed->lineText(4).contains("theta") && sweepEditor->text().contains("print theta"),
+              "F2: a failed second write is reported with the exact counts and the files that did change: "+shown);
+        ed->undo(); sweepEditor->undo();
+        check(ed->text()==edBefore && sweepEditor->text()==sweepBefore,"F2: one Undo per open document restores both");
+        check(writeAll(extra,extraBytes),"F2: restore extra.cmd again");
+        // 4. A file opened after the preview, unchanged, takes the edit as an undoable change.
+        search->runSearch();
+        ws->askYesNo=[&](const QString &) { return ws->openFile(extra2,&why); };
+        replaceAllButton->click();
+        const int opened2=ws->indexOfPath(extra2);
+        FeEditor *extra2Editor=opened2>=0?ws->editorAt(opened2):nullptr;
+        log<<"F2 open after preview: "<<shown<<'\n';
+        check(extra2Editor && extra2Editor->text().contains("print theta") && extra2Editor->text().contains(QString::fromUtf8("caf\xC3\xA9")) &&
+              readAll(extra2)==extra2Bytes && shown.startsWith("Replaced 11 matches in 4 files") && !shown.contains("not changed"),
+              "F2: a document opened after the preview gets the edit in the editor, not on disk: "+shown);
+        if(extra2Editor) extra2Editor->undo();
+        ed->undo(); sweepEditor->undo();
+        check(extra2Editor && extra2Editor->text()==QString::fromUtf8(extra2Bytes) && ed->text()==edBefore && sweepEditor->text()==sweepBefore,
+              "F2: Undo restores every open document");
+        check(writeAll(extra,extraBytes),"F2: restore extra.cmd a third time");
+        if(opened2>=0) ws->closeDocument(opened2);
+        // 5. Rename: a document edited between the preview and Apply refuses the rename.
+        ws->setCurrent(ws->indexOfPath(copy)); ed=ws->currentEditor(); waitIndex();
+        ed->setFocus(); ed->setCursorPosition(4,angleColumn+1);
+        QTest::keyClick(ed,Qt::Key_F2);
+        rename->nameEdit()->setText("theta");
+        const int printAt=int(sweepEditor->lineText(2).indexOf("angle"));
+        sweepEditor->setSelection(2,printAt,2,printAt+5); sweepEditor->replaceSelectedText("ANGLE");
+        const bool canApply=rename->applyButton()->isEnabled();
+        rename->applyButton()->click();
+        log<<"F2 rename stale: "<<shown<<'\n';
+        check(canApply && shown.startsWith("Nothing changed") && shown.contains("mound_sweep.cmd: changed since the preview") &&
+              ed->text()==edBefore && readAll(extra)==extraBytes,
+              "F2: a rename whose preview is stale changes nothing: "+shown);
+        sweepEditor->undo();
+        if(rename->isVisible()) rename->hide();
+        check(sweepEditor->text()==sweepBefore,"F2: Undo removes the edit made during the rename preview");
+#ifdef Q_OS_WIN
+        // 6. FIX-095: an unreadable file makes the search partial and Replace all refuses it.
+        int fd=-1;
+        _wsopen_s(&fd,reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(extra).utf16()),_O_RDONLY|_O_BINARY,_SH_DENYRW,_S_IREAD);
+        search->runSearch();
+        const QString summaryText=search->findChild<QLabel *>("ideSearchSummary")->text();
+        QString asked2;
+        ws->askYesNo=[&](const QString &q) { asked2=q; return true; };
+        replaceAllButton->click();
+        if(fd>=0) _close(fd);
+        log<<"F2 partial: "<<summaryText<<" | "<<shown<<'\n';
+        check(fd>=0 && summaryText.contains("partial search") && summaryText.contains("extra.cmd: cannot read") && asked2.isEmpty() &&
+              shown.contains("needs a search of every file") && ed->text()==edBefore && readAll(extra2)==extra2Bytes,
+              "FIX-095: an unreadable file is named, and Replace all refuses the partial search: "+summaryText);
+#endif
+        ws->askYesNo=[](const QString &) { return true; };
+        ws->statusMessage=status;
+        QFile::remove(extra); QFile::remove(extra2);
+        search->runSearch();
+    }
     {
         auto *closing=new EditorWorkspace(&shell);
         check(closing->openFile(copy,&why),"open a second workspace for close during indexing");

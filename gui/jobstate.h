@@ -20,6 +20,17 @@ inline Terminal classify(bool cancelled, bool error, bool partial)
     return cancelled ? Terminal::Cancelled : Terminal::Done;
 }
 
+// A run of independent parts, such as sweep points (U3). A failed part is
+// Partial. A Stop or an error after at least one part ran is Partial,
+// because that part's evidence remains; a Stop before any part ran is
+// Cancelled (D-272). An error with no Stop is Partial even before any part,
+// so a budget refusal keeps the word its callers already read.
+inline Terminal classifyParts(bool cancelled, bool error, int failed, int completed)
+{
+    const bool partial = failed > 0 || (completed > 0 && (cancelled || error)) || (error && !cancelled);
+    return classify(cancelled, false, partial);
+}
+
 // The words the MCP job states already use.
 inline QString terminalWord(Terminal t)
 {
@@ -31,6 +42,13 @@ inline QString terminalWord(Terminal t)
     case Terminal::None: break;
     }
     return {};
+}
+
+// The word a persisted run status.json uses: "ok" for Done, otherwise the
+// job word, so a run folder and its job never disagree.
+inline QString persistedWord(Terminal t)
+{
+    return t == Terminal::Done ? QStringLiteral("ok") : terminalWord(t);
 }
 
 // Identity of one start. A callback carries the token it was issued with and

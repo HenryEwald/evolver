@@ -26,7 +26,12 @@ std::optional<QJsonObject> read(SessionManager &s,const QString &root,const QStr
     if(error.error!=QJsonParseError::NoError || !doc.isObject()) { *why="Invalid JSON object: "+error.errorString(); return {}; } return doc.object();
 }
 QJsonObject targetJson(const Research::Target &t) { auto result=t.original; result["id"]=t.id; result["status"]=t.status; return result; }
-QJsonObject runJson(const RunRecord &r) { return {{"run_id",r.id},{"time",r.time},{"target",r.target},{"kind",r.kind},{"design_sha256",r.designSha256},{"params",r.paramsJson},{"engine_build",r.engineBuild},{"schedule",r.schedule},{"coefficient",r.coefficient},{"energy",r.energy},{"status",r.status},{"replay",r.replay},{"converged",r.converged}}; }
+QJsonObject runJson(const RunStore &store,const RunRecord &r)
+{
+    QJsonObject row{{"run_id",r.id},{"time",r.time},{"target",r.target},{"kind",r.kind},{"design_sha256",r.designSha256},{"params",r.paramsJson},{"engine_build",r.engineBuild},{"schedule",r.schedule},{"coefficient",r.coefficient},{"energy",r.energy},{"status",r.status},{"replay",r.replay},{"converged",r.converged}};
+    const auto evidence=store.replayEvidence(r); for(auto e=evidence.begin();e!=evidence.end();++e) row[e.key()]=e.value();
+    return row;
+}
 QString json(const QJsonObject &o) { return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Indented)); }
 QString cell(QString text) { return text.replace('|',"\\|").replace('\n',' '); }
 }
@@ -97,7 +102,7 @@ void registerResearchTools(ToolRegistry &tools,ResourceRegistry &resources,Sessi
             if(name=="ledger_query") {
                 const int last=a["last"].toInt(10); const auto ledger=QDir(directory).filePath("runs/ledger.csv");
                 if(last<1 || last>200 || !inside(sessions,directory,ledger,false,&why)) { reply(failure("Invalid ledger range/path: "+why)); return; }
-                RunStore store(directory); QJsonArray rows; for(const auto &r:store.query(a["target"].toString(),a["kind"].toString(),last)) rows.append(runJson(r));
+                RunStore store(directory); QJsonArray rows; for(const auto &r:store.query(a["target"].toString(),a["kind"].toString(),last)) rows.append(runJson(store,r));
                 if(!store.error().isEmpty()) { reply(failure(store.error())); return; }
                 const int count=rows.size(); const bool large=QJsonDocument(rows).toJson(QJsonDocument::Compact).size()>65536; if(large) rows={};
                 reply({{{"runs",rows},{"count",count},{"rows_in_file",large},{"units",QJsonObject{{"energy","engine_energy"}}}},"Run ledger",QJsonArray{link(ledger,"text/csv")},false}); return;
@@ -126,12 +131,14 @@ void registerResearchTools(ToolRegistry &tools,ResourceRegistry &resources,Sessi
                 }
                 text+="\n## Assumptions\n```json\n"+QString::fromUtf8(QJsonDocument(p->assumptions).toJson())+"```\n\n## Discrepancies\n```json\n"+QString::fromUtf8(QJsonDocument(p->discrepancies).toJson())+"```\n\n## Run provenance (latest 200; full ledger linked)\n";
                 const auto ledger=QDir(directory).filePath("runs/ledger.csv"); if(!inside(sessions,directory,ledger,false,&why)) { reply(failure(why)); return; }
-                RunStore store(directory); QJsonArray runs; for(const auto &r:store.query({},{},200)) runs.append(runJson(r)); if(!store.error().isEmpty()) { reply(failure(store.error())); return; }
+                RunStore store(directory); QJsonArray runs; for(const auto &r:store.query({},{},200)) runs.append(runJson(store,r)); if(!store.error().isEmpty()) { reply(failure(store.error())); return; }
                 text+="```json\n"+QString::fromUtf8(QJsonDocument(runs).toJson())+"```\n";
                 QMap<QString,QByteArray> outputs{{QDir(directory).filePath("reports/replication.md"),text.toUtf8()}};
                 if(a["format"]=="html") outputs[QDir(directory).filePath("reports/replication.html")]=("<!doctype html><meta charset=\"utf-8\"><title>"+p->title.toHtmlEscaped()+"</title><pre>"+text.toHtmlEscaped()+"</pre>").toUtf8();
                 for(auto out=outputs.begin();out!=outputs.end();++out) { if(!inside(sessions,directory,out.key(),true,&why)) { reply(failure(why)); return; } if(QFileInfo::exists(out.key()) && !a["overwrite"].toBool()) { reply(confirm("overwrite")); return; } }
-                QJsonArray files{link(ledger,"text/csv")}; for(auto out=outputs.begin();out!=outputs.end();++out) { if(!writeStudyFile(sessions,out.key(),out.value(),a["overwrite"].toBool(),&why,directory)) { reply(why=="over_budget"?confirm(why):failure(why)); return; } files.append(link(out.key(),out.key().endsWith(".html")?"text/html":"text/markdown")); }
+                QList<StudyWrite> group; for(auto out=outputs.begin();out!=outputs.end();++out) group.append({out.key(),out.value()});
+                if(!writeStudyFiles(sessions,group,a["overwrite"].toBool(),&why,directory)) { reply(why=="over_budget"?confirm(why):failure(why)); return; }
+                QJsonArray files{link(ledger,"text/csv")}; for(auto out=outputs.begin();out!=outputs.end();++out) { files.append(link(out.key(),out.key().endsWith(".html")?"text/html":"text/markdown")); }
                 reply({{{"target_count",p->targets.size()},{"files",files}},"Replication report built",files,false}); return;
             }
             if(!inside(sessions,directory,manifest,true,&why)) { reply(failure(why)); return; }

@@ -30,6 +30,7 @@
 #include "engine.h"
 #include <QApplication>
 #include "selection.h"
+#include "elementread.h"
 #include "viewport.h"
 #include <QComboBox>
 #include <QDockWidget>
@@ -178,7 +179,26 @@ void Shell::pumpElementQueries()
     elementQueue.removeFirst();
     elementQueryInFlight = true;
     elementQueryRequest = engine->requestId();
+    elementReadGeneration = engine->stateGeneration;
     refreshFeedback();   // D-252 S14: skeleton rows if the read is slow
+    // T1 (FIX-084): a refused or lost read must not hold the queue forever.
+    // A legacy refusal carries no request ID, so a deadline retires it; a
+    // late answer is then dropped by Engine as expired.
+    const auto read = elementQueryRequest;
+    QTimer::singleShot(ElementRead::deadlineMs, this, [this, read] {
+        if (!elementQueryInFlight || elementQueryRequest != read) return;
+        ++expiredElementReads;
+        retireElementRead();
+        pumpElementQueries();
+    });
+}
+
+void Shell::retireElementRead()
+{
+    if (engine && elementQueryRequest) engine->expireElementRequest(elementQueryRequest);
+    elementQueryInFlight = false;
+    elementQueryRequest = 0;
+    refreshFeedback();
 }
 
 void Shell::receiveBindingPage(const QJsonObject &page)
@@ -211,6 +231,9 @@ bool Shell::requestElementPage(int type, quint64 offset)
     if (type < ElementKey::Vertex || type > ElementKey::Facetedge) return false;
     browseType = type;
     browseOffset = offset;
+    // T1: a newer browser page replaces one still queued; only the latest
+    // page the user asked for is read.
+    elementQueue.removeIf([](const QJsonObject &q) { return q.contains("offset"); });
     elementQueue.append(QJsonObject{{"type", elementTypeWord(type)},
                                     {"offset", QString::number(offset)},
                                     {"limit", QString::number(browsePageSize)}});
@@ -221,6 +244,8 @@ bool Shell::requestElementPage(int type, quint64 offset)
 bool Shell::revalidateSelection()
 {
     if (!selection.isSet()) return false;
+    // T1: one queued check of the current selection is enough.
+    elementQueue.removeIf([](const QJsonObject &q) { return q.contains("ids"); });
     elementQueue.append(QJsonObject{
         {"type", selection.typeWord()},
         {"ids", QJsonArray{QString::number(selection.packedId)}}});
@@ -284,8 +309,29 @@ void Shell::selectElement(int type, quint64 packedId, int transformIndex,
                                  QString::number(packedId));
 }
 
+// T4 (FIX-091): the shown picture against the current state (engine rule).
+QString Shell::pictureStaleReason() const
+{
+    return engine ? engine->pictureStaleReason(shownPicture) : QString();
+}
+
+void Shell::reviewPicture()
+{
+    // While a command runs the revision has not moved, so this is stable.
+    const auto why = pictureStaleReason();
+    viewport->setHistorical(why);
+    if (editorPreview) editorPreview->setHistorical(why);
+}
+
 void Shell::selectFromPick(const Viewport::Pick &pick)
 {
+    // T4 (FIX-091): an ID on a superseded picture is refused, never resolved
+    // against the current model, even when it still validates there.
+    if (const auto stale = pictureStaleReason(); pick.hit && !stale.isEmpty()) {
+        clearSelection("pick refused: " + stale);
+        notify("Pick refused: " + stale, 6000);
+        return;
+    }
     if (!pick.hit) {
         clearSelection("nothing under the pointer");
         return;
@@ -328,25 +374,46 @@ QString Shell::selectionSummary() const
 void Shell::applyElementPage()
 {
     if (!engine) return;
+    // T1 (FIX-084): a new generation invalidates the browser page and every
+    // queued or pending read, with or without a selection.
+    const bool generationMoved = engine->haveState &&
+        elementReadGeneration && elementReadGeneration != engine->stateGeneration;
     if (engine->haveState && selection.isSet() &&
         selection.generation != engine->stateGeneration) {
         clearSelection("the model was replaced, so an element ID from "
                        "generation " + QString::number(selection.generation) +
                        " no longer names anything");
         elementQueue.clear();
-        elementQueryInFlight = false;
-        elementQueryRequest = 0;
+        retireElementRead();
         browsePage = QJsonObject();
+        elementPagesApplied = engine->elementPages;
+        if (engine->haveState) elementReadGeneration = engine->stateGeneration;
         renderBrowser();
         return;
     }
-    if (engine->elementPages != elementPagesApplied &&
-        (!elementQueryRequest || engine->elementPageRequest != elementQueryRequest)) {
+    ElementRead::Publication publication;
+    publication.ready = engine->ready;
+    publication.newPage = engine->elementPages != elementPagesApplied;
+    publication.pageRequest = engine->elementPageRequest;
+    publication.stateRequest = engine->stateRequest;
+    publication.engineGone = engine->failed || engine->finished;
+    publication.generationMoved = generationMoved;
+    const auto outcome = ElementRead::settle(elementQueryRequest, publication);
+    if (generationMoved) {
+        elementQueue.clear();
+        browsePage = QJsonObject();
+        renderBrowser();
+    }
+    if (engine->haveState) elementReadGeneration = engine->stateGeneration;
+    if (outcome == ElementRead::Outcome::Retired || generationMoved) {
+        retireElementRead();
+        elementPagesApplied = engine->elementPages;
+    } else if (outcome == ElementRead::Outcome::Foreign) {
         // E2: a page this window did not ask for (an attached agent's read)
         // or a late answer to one it no longer waits on changes nothing here.
         elementPagesApplied = engine->elementPages;
         ++foreignElementPages;
-    } else if (engine->elementPages != elementPagesApplied) {
+    } else if (outcome == ElementRead::Outcome::Applied) {
         elementPagesApplied = engine->elementPages;
         elementQueryInFlight = false;
         elementQueryRequest = 0;
@@ -393,10 +460,10 @@ void Shell::applyElementPage()
             browseOffset = page.value("offset").toString().toULongLong();
             renderBrowser();
         }
-    } else if (engine->ready) {
-        // No page arrived with this snapshot, so nothing is in flight.
-        elementQueryInFlight = false;
-        elementQueryRequest = 0;
+    } else if (outcome == ElementRead::Outcome::AnsweredWithoutPage) {
+        // This read's own reply carried no page. An unrelated ready snapshot
+        // (Pending) leaves the read in flight.
+        retireElementRead();
     }
     // A revision move has to be reconfirmed before anything is edited.
     if (selection.isSet() && engine->haveState && !selectionStale &&

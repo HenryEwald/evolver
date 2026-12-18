@@ -1,0 +1,84 @@
+U2 finish the attached interaction work left open by B2 (session 29, 2026-12-16, slice 1)
+
+Build: build-arch (Qt 6.8.3, MinGW-w64 GCC 13.1.0), engine bin/evolver-engine.exe.
+
+Step 1 map (nested waits)
+- The six QApplication::processEvents calls in gui/assist/agentdrive.cpp and the two in
+  gui/assist/assisthostimpl.cpp are all inside the verify fixtures (verifyRealInput,
+  verifyUiInventory, verifyUiCapture), not in request handling.
+- Production nested loops reached by an attached request: a press (realOperate) that opens a
+  QMenu or modal QDialog through exec(). Unattended real input already replies early from a 25 ms
+  watch inside that loop (effect.opened); the press returns when the window closes. Other exec()
+  owners: consentdialog.cpp (consent, user-driven), assist/reportdialog.cpp.
+- Lifetime of one ui_act: assisthostimpl act -> Assist::uiAct -> validation (stopped plan,
+  waiting step, overlay, catalog/object path, agent-writable Setting, visibility, enabled,
+  realInputBlock) -> run lambda scheduled by a step number (d.scheduledStep; a stop or newer step
+  retires it) or after the ghost pointer travel -> re-checks current(), target, menu and modal
+  block -> beginMacro (Design) -> realOperate or operate -> stepDone and one done().
+  File picker set: a 300 ms timer re-resolves the dialog, field and folder each tick and retires on
+  step change. Early reply: done() once, the rest of the press runs to the window's close.
+
+Findings and changes (slice 1)
+- FIX-154: the agent's own Escape (dismiss, sendKey) passed the application event filter that
+  turns the user's Esc into a plan stop. With a Design plan running, dismiss stopped the plan,
+  undid its macro and left the window open. sendKey now marks agent keys (agentKeyDepth) and the
+  filter ignores them.
+- Early reply: the Settings actor "agent" stayed set while the opened window ran, so a change made
+  in it (by the user) was recorded as the agent's. The actor is cleared when the early reply goes;
+  the agent's next request sets its own actor.
+- After the opened window closes, the step is counted (stepDone) only if the user has not stopped
+  its plan in the meantime.
+
+Evidence
+- With the filter change disabled (build-arch/u2-prefix): ui-real-input 19/22, FAIL "an agent
+  dismiss during a plan closes the window and does not stop the plan", FAIL "the user's Esc during
+  a plan still stops it" (the dismissed dialog stayed open) and a dependent list check.
+- With the fix (build-arch/u2-routes): ui-real-input 22/22, agent-drive 27/27, agent-attach 81/81,
+  agent-overlay 83/83, agent-chat 24/24, editor-assist 41/41, test-mode 21/21, automation 41/41,
+  ui-capture 8/8. Rerun build-arch/u2-final: ui-real-input 22/22; agent-drive 26/27 once with
+  "OS cursor did not move except by hardware" (hardware mouse moved during the run), 27/27 on rerun
+  (u2-final2). evolver-gui-unit 420 suites, 14274 passed, 0 failed.
+
+Open (next slices)
+- Step 2: queued continuations per interaction family (the press still runs inside the opened
+  window's exec(); re-resolve the target after the wait).
+- Step 3: one table test over ToolSpec::readOnly, Mcp::effect, catalog, policy and handlers.
+- Step 4: trace test-mode settings, ledger, exports, previews and child launch options.
+
+Slice 2 (session 29): step 3 effect table test
+- tests/test_mcpdrift.cpp: for every tool in gui/mcp/tools.csv, a readOnly hint needs an Inspect or
+  Navigate effect (also with to_file), a protected effect (Document and above) is never hinted
+  read-only, a destructive hint has a changing effect; unknown tools, ui_act and design_edit stay
+  protected; elements_query is protected only with to_file.
+- Drift found: oracle_solve was hinted readOnly but classed Engine. Its handler is a pure analytic
+  evaluation (no engine, no file), so Mcp::effect now classes it Inspect, as scales_compute.
+- Evidence: evolver-gui-unit 420 suites, 14357 passed, 0 failed (2 failed before the
+  reclassification); agent-attach 81/81, automation 41/41 (build-arch/u2-s3).
+- Not covered yet: attached-only GUI tools (ui_*, editor_*) are not in registerHostTools; tool_run
+  is Inspect and its inner call's consent was not traced; parameter-dependent writes other than
+  elements_query not listed.
+
+Slice 3 (session 30): step 3 remainder and step 4
+- Step 3: tool_run is unwrapped in McpServer before admission (mcpserver.cpp tools/call), so
+  consent, policy and logs see the inner tool; test_mcpserver covers admission and logging of the
+  inner tool. The assist tools (ui_*, editor_*) are registered by registerHostTools through
+  registerAssistTools even without a GUI (they then return an error), so the slice 2 table already
+  covers them (the slice 2 note "not covered" was wrong). Only elements_query takes an
+  argument-dependent file write (to_file). ui_capture writes a PNG only in test mode, inside the
+  profile; tutorial_note changes lesson progress, not a document. Step 3 done.
+- Step 4: test-mode resources. Preferences (QSettings path), working directory (profile/workspace),
+  checkpoints, history states, chat transcripts, agent discovery, crash guard and the write policy
+  (TestWritePolicy::writeRefused at every save path) are each set from the profile in main.cpp.
+  Child engines: FIX-155, disposable validation and seed sweep engines lacked --sandbox; fixed with
+  TestWritePolicy::engineOptions at all launch points. MCP pool engines are always sandboxed
+  (automation.cpp policy.sandbox). Open: FIX-156 (validation may run the datafile read section in
+  the document folder; --sandbox does not confine engine file writes).
+- Evidence: evolver-gui-unit 421 suites, 14363 passed, 0 failed (new suite testWritePolicy);
+  build-arch/u2-s4: test-mode 21/21, ui-real-input 22/22, editor-assist 41/41, fluid-sweep 50/50,
+  ui-capture 8/8, automation 41/41.
+- Step 2 (queued continuations) remains: no failure reproduced so far.
+- Step 2 decision (session 30): not warranted now. The only production nested loop on an attached
+  request is a press that opens a window; it already replies early, clears its actor, retires a
+  stopped plan's step after the window closes (slice 1) and the file picker re-resolves each tick.
+  No failure reproduced across ui-real-input, agent-drive, agent-attach and test-mode. Revisit if
+  a route shows a press acting on a replaced control. U2 done.

@@ -4,6 +4,7 @@
 #include "engine.h"
 #include "selection.h"
 #include "shell.h"
+#include "verify_historyoutput.h"
 #include "viewport.h"
 #include <QDir>
 #include <QDockWidget>
@@ -96,7 +97,7 @@ int verifyMemoryDiagnostics(Shell &shell,Engine &active,const QString &executabl
         QTest::mouseClick(form->findChild<QPushButton *>("runButton"),Qt::LeftButton);
         script<<command;
         check(settle(active) && typed(second,command),name+": control and typed complete");
-        const auto ga=active.stdoutBytes.mid(a),gb=second.stdoutBytes.mid(b2);
+        const auto ga=withoutHistoryDumps(shell,active.stdoutBytes.mid(a),0,true),gb=second.stdoutBytes.mid(b2);
         save(name+"-gui-out.txt",ga); save(name+"-typed-out.txt",gb);
         check(!active.stderrBytes.mid(ea).contains("ERROR") && !second.stderrBytes.mid(eb).contains("ERROR"),name+": no engine error");
         if(compareOut) {

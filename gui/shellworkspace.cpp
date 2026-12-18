@@ -1,4 +1,5 @@
 #include "shellworkspace.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "mcp/sessions.h"
@@ -67,7 +68,8 @@ ShellWorkspace::ShellWorkspace(Shell &s,Mcp::SessionManager &manager,Mcp::McpSer
         }
         if(cancelPending && commandActive && *commandActive) shell->engine->cancel();
         if(querying && (!shell->engine->lastProtocolError.isEmpty() || queryClock.elapsed()>10000))
-            finishQuery({},shell->engine->lastProtocolError.isEmpty()?"State query timed out":shell->engine->lastProtocolError);
+            finishQuery({},shell->engine->lastProtocolError.isEmpty()?
+                QString(numericalQuery?"Numerical state query":"Element query")+" timed out after 10 s":shell->engine->lastProtocolError);
     });
     watch.start();
 }
@@ -102,7 +104,7 @@ bool ShellWorkspace::engineBusy() const
         running || querying || shell->engine->busy() ||
         (!shell->engine->ready && shell->engine->inputContext()!="file_name") ||
         (!shell->engine->inputContext().isEmpty() && shell->engine->inputContext()!="file_name") ||
-        shell->engine->bindingPagePending() || shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
+        shell->engine->bindingPagePending() || shell->engine->readPending() || shell->elementQueryInFlight || !shell->elementQueue.isEmpty();
 }
 QString ShellWorkspace::busyReason() const
 {
@@ -256,12 +258,14 @@ void ShellWorkspace::queryNumericalDetails(std::function<void(QJsonObject,QStrin
     querying=true;numericalQuery=true;shell->agentQueryInFlight=true;queryDone=std::move(done);queryClock.start();
     shell->engine->lastProtocolError.clear();
     if(!shell->engine->queryNumericalState()) finishQuery({},"Engine refused numerical state query");
+    else queryRequest=shell->engine->requestId();
 }
 void ShellWorkspace::finishQuery(QJsonObject page,const QString &why)
 {
     if(!querying) return;
-    // A read abandoned before its reply retires its request (E2).
-    if(!why.isEmpty() && !numericalQuery && shell && shell->engine) shell->engine->expireElementRequest(queryRequest);
+    // A read abandoned before its reply retires its request (E2) and, T1
+    // step 3, frees the Engine's read slot for the next read.
+    if(!why.isEmpty() && shell && shell->engine) shell->engine->retireRead(queryRequest);
     queryRequest=0;
     querying=false; numericalQuery=false; if(shell) shell->agentQueryInFlight=false;
     if(shell) QTimer::singleShot(0,shell.data(),[s=shell] { if(s) s->pumpElementQueries(); });
@@ -283,6 +287,7 @@ bool ShellWorkspace::loadModel(const QString &file,QString *error)
     return running;
 }
 std::optional<Fluid::FluidDesign> ShellWorkspace::design() const { return shell?std::optional<Fluid::FluidDesign>(shell->design):std::nullopt; }
+QString ShellWorkspace::designPath() const { return shell?shell->designPath:QString(); }
 bool ShellWorkspace::replaceDesign(const Fluid::FluidDesign &after,const QString &what,QString *error)
 {
     error->clear(); if(busy()) { *error="busy"; return false; }

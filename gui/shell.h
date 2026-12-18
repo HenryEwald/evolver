@@ -1,6 +1,6 @@
 #pragma once
 
-#include "commandhistory.h"
+#include "commandhistorykind.h"   // B1: the record layout is in commandhistory.h
 #include "selection.h"
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
@@ -241,6 +241,9 @@ public:
     Fluid::Id designSelection;
     QSet<Fluid::Id> designHidden;
     QString designPath;
+    // F1 (FIX-081): the file Design last read or wrote and the SHA-256 hex of
+    // those bytes; empty when unknown. Save onto that file compares the disk.
+    QString designDiskPath,designDiskSha256;
     void buildDesignWorkspace();
     void startUntitledDesign(WorkspaceReason reason=WorkspaceReason::Programmatic);
     QString designDisplayName() const;
@@ -282,6 +285,12 @@ public:
     void pickDesignFace(const Fluid::DesignPick &);
     QDockWidget *designPanelDock(const QString &title, const QString &objectName);
     void renderDesignPanels();
+    // U1: rebuild the panels for a reason other than a design edit (engine
+    // state, results, sweep output, validation status, dock exposure). A value
+    // the user is still typing survives when its accepted value and the
+    // document are unchanged. renderDesignPanels() alone shows the design.
+    void refreshDesignPanels();
+    bool designPanelsKeepDrafts = false;
     void buildFluidSetupForm(QFormLayout *form);
     void buildMeshForm(QFormLayout *form);
     void buildStudyForm(QFormLayout *form);
@@ -357,7 +366,14 @@ public:
     bool submitFluidResults(const QString &command,const QString &operation);
     bool exportFluidResults(const QString &);
     void finishFluidResults(const QString &);
+    void chainInterfaceRead(const QString &body,const QString &session,quint64 generation,const QString &hash,int triesLeft);
     void retireFluidResults();
+    // FIX-083: decide, once the command that moved the revision has settled,
+    // whether an explicit report still describes the model.
+    void settleFluidResults(const QList<int> &rows);
+    // Empty when the operation ("report", "stability", "virtual_work") can be
+    // sent now; otherwise the reason it cannot (N1 step 4).
+    QString fluidResultsUnavailable(const QString &operation) const;
     bool fluidReportReady() const;   // Update report, stability and virtual work can be sent now
     void refreshFluidResultsButtons();
     std::optional<Fluid::PhysicalResults> fluidResults;
@@ -370,8 +386,20 @@ public:
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
-    QJsonObject fluidResultsSignature;   // modelStateSignature when the report was read
+    QJsonObject fluidResultsSignature;   // resultsSignature (resultspanel.cpp) when the report was read
     QString fluidResultsSession;
+    // N1 step 1 (FIX-083): what a pending Results request was sent against.
+    // finishFluidResults reads the reply only while engine and design still
+    // match it, and converts with the study and units captured here.
+    struct FluidResultsRequest {
+        QString path, operation, session, designHash, generatedHash, designId, designName;
+        quint64 generation = 0, revision = 0;
+        Fluid::Units units;
+        Fluid::GeneratedStudy study;
+    };
+    std::optional<FluidResultsRequest> fluidResultsRequest;
+    // Empty when the pending request still describes the engine and design.
+    QString fluidResultsRequestMismatch() const;
     bool applyValidatedSource(const QString &path,const QByteArray &source,QString *why=nullptr);
     // D-238 Task 30: whole-program Runs without the Program dock (Design Solve).
     std::unique_ptr<ProgramRunner> programRunner;
@@ -379,6 +407,10 @@ public:
     // Asked before a document with unsaved changes would be replaced; true
     // discards them.  Unset, a dialog asks.  Nothing is replaced silently.
     std::function<bool(const QString &what)> confirmDiscard;
+    // F1 (FIX-081): asked before Apply replaces a file it did not write, and
+    // before Design Save replaces its file after another program changed it.
+    // Unset, a dialog asks; true replaces.
+    std::function<bool(const QString &question)> confirmReplaceFile;
     bool askDiscard(const QString &what);
     // 21e: where the engine (its working directory and EVOLVERPATH, or this
     // process's without an engine) would open a load_library or
@@ -484,7 +516,7 @@ public:
     AiHelp *aiHelp=nullptr;
     QString consolePendingNote;     // local help text printed when the command finishes
     void setupConsoleAssist();
-    void showConsoleRunResult(const QString &command,const QString &outcome,const QString &boundary);
+    void showConsoleRunResult(const QString &command,int group,const QString &outcome,const QString &boundary);
     void submitConsoleLine();
     void consoleCommandFinished();
     void refreshConsoleVocabulary();
@@ -677,6 +709,10 @@ public:
     bool elementQueryInFlight=false;
     // E2: the request ID of the read in flight; only its reply is applied.
     quint64 elementQueryRequest=0,foreignElementPages=0;
+    // T1 (FIX-084): the generation the Inspector's reads and browser page
+    // belong to, and reads retired by their deadline (ElementRead).
+    quint64 elementReadGeneration=0,expiredElementReads=0;
+    void retireElementRead();
     QJsonObject browsePage;
 
     // ---- phase 13: first-order evolution controls ------------------------
@@ -857,7 +893,11 @@ public:
     static constexpr int historyRecordRole=Qt::UserRole+1;
     // Append-only for the window lifetime. Row IDs are immutable offsets,
     // independent of the drawer, private jobs and engine replacements.
-    QList<HistoryRecord> historyRecords;
+    // B1 pilot: the journal owns the storage; historyRecords is the
+    // compatibility view consumers use until they move to the journal.
+    // A reader of the records includes commandhistory.h itself.
+    std::unique_ptr<CommandHistory::Journal> journal;
+    QList<HistoryRecord> &historyRecords;
     int lastAppliedRow=-1;
     void renderHistoryRow(int id,bool append);
     void rebuildHistory();
@@ -865,6 +905,8 @@ public:
     bool dispatchInput(const QString &,const QString &,CommandHistory::Kind,
                        const PromptTarget *target=nullptr,Receipt *receipt=nullptr,Terminal terminal={});
     QString lastExportPath,lastWorkspacePath,lastScriptPath,lastImagePath;
+    // FIX-071: why the last saveWorkspace returned false, by stage; empty after a success.
+    QString lastWorkspaceFailure;
     QString lastSourceSavePath,lastExportFormat;
     QString workspaceNote;
     // Restart the isolated engine with a recorded launch profile and model.
@@ -889,6 +931,16 @@ public:
     void requestExit();
     void pumpExit();
     bool exitConfirmed=false,exitPending=false,exitDispatched=false;
+    // I5 / FIX-092: consent covers the unsaved documents at their revisions
+    // when it was given; a later edit is asked about again before the close,
+    // and refusing cancels Exit and keeps the window usable.
+    QStringList exitConsent;
+    bool exitAsking=false;
+    QList<QPointer<QWidget>> exitSuspended;
+    QPointer<QTimer> exitTimer;
+    QStringList unsavedRevisions() const;
+    bool exitConsentHolds();
+    void cancelExit(const QString &why);
     qint64 exitStartedMs=0;
     // Called when the exit route has ended the engine, just before the
     // window closes: its exit code and process id (the gate checks both).
@@ -920,7 +972,7 @@ public:
     struct Checkpoint
     {
         QString manifestPath,dumpPath,label,createdUtc,modelPath,originModel;
-        QString energy,dumpSha256,problem;
+        QString energy,dumpSha256,manifestSha256,problem;
         QMap<QString,QString> counts;
         quint64 generation=0,revision=0;
         qint64 dumpBytes=0;
@@ -958,14 +1010,42 @@ public:
     // checkpoint exists only for validated state.
     bool beginCheckpoint(const QString &label,bool automatic,QString *problem);
     bool checkpointPending=false;
-    QJsonObject pendingCheckpoint;
+    // FIX-080: one typed request per checkpoint write. It names the exact
+    // history row of the engine's `dump`, so publication waits for that
+    // execution's own terminal outcome and its own error diagnostics,
+    // independent of the bounded diagnostic list.
+    struct CheckpointRequest {
+        QString engineId,label,createdUtc,dumpPath,manifestPath;
+        bool automatic=false;
+        quint64 generation=0,session=0,execution=0;
+        qint64 deadline=0;
+        int row=-1,errors=0;
+        QString firstError;
+    };
+    CheckpointRequest pendingCheckpoint;
+    void observeCheckpointDiagnostic(const QString &severity,const QString &text,quint64 execution);
     void pumpCheckpoint();
     // Restore one checkpoint: the manifest is validated first, then the dump
     // is loaded through the ordinary engine model route, then the restored
     // state is compared with what the manifest recorded.
     bool beginRestore(const QString &manifestPath,QString *problem);
     bool restorePending=false;
-    QJsonObject pendingRestore;
+    // FIX-080: what was validated at begin is pinned, so a pair replaced or
+    // removed while the request waits is noticed, and the comparison uses
+    // the validated values rather than an unchecked reread.
+    struct RestoreRequest {
+        enum class Stage { AwaitEngine, Load, Settle } stage=Stage::Load;
+        QString manifestPath,dumpPath,manifestSha256,dumpSha256,label,energy,originModel;
+        qint64 dumpBytes=0,deadline=0;
+        QMap<QString,QString> counts;
+        QJsonObject recordedEngine;
+        quint64 generationBefore=0,loadSession=0;
+        int loadRow=-1;
+        bool recovering=false;
+    };
+    RestoreRequest pendingRestore;
+    static QString checkpointPinProblem(const RestoreRequest &,const Checkpoint &);
+    static QString capabilityProblem(const QJsonObject &recorded,const QJsonObject &capabilities);
     void pumpRestore();
     bool deleteCheckpoint(const QString &manifestPath,QString *problem);
     struct RestoreReport
@@ -1115,6 +1195,14 @@ private:
     QMap<QString,QString> publishedParameters,pendingEdits;
     // Viewport wiring (phase 09).
     quint64 geometryShown=0,geometryGenerationShown=0;
+    // T4 (FIX-091): the state the shown picture belongs to (both views show it).
+    PictureIdentity shownPicture;
+public:
+    // Empty when the shown picture is the current model's picture, else why not.
+    QString pictureStaleReason() const;
+    // Label both views historical when the model moved past their picture.
+    void reviewPicture();
+private:
     bool displayRequested=false,contextReported=false;
     void requestDisplay();
 };

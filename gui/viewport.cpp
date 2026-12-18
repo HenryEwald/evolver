@@ -128,6 +128,7 @@ void Viewport::initializeGL()
 void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 {
     const bool newModel=generation!=modelGeneration;
+    historical.clear();
     if(cameraMode==CameraMode::Local) {
         scene=next; modelGeneration=generation; sceneDirty=true;
         if(next.viewDimension>0) {
@@ -189,6 +190,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 void Viewport::clearSnapshot(const QString &why)
 {
     liveFrame=false;
+    historical.clear();
     if(cameraMode==CameraMode::Local) {scene=Snapshot();engineCamera=Camera();notice=why;return;}
     cancelSection();
     clearHover();
@@ -370,7 +372,8 @@ void Viewport::paintGL()
     else if (cameraMode == CameraMode::Local)
         text.clear();
     else if (live)
-        text = (notice + (liveFrame ? "\nLive frame — published while the command runs" : "")).trimmed();
+        text = (notice + (liveFrame ? "\nLive frame — published while the command runs" : "") +
+                (historical.isEmpty() ? QString() : "\nEarlier picture — " + historical)).trimmed();
     else
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
     // Reserve the same padded area for source labels and the final overlay.

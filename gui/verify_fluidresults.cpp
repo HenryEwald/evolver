@@ -1,4 +1,5 @@
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "ide/programrunner.h"
 #include "ribbon.h"
@@ -83,6 +84,28 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
             log<<"inclined fixture: a circular rim constraint supplies tangential support (D-163), with no normal component; wall measures remain attached\n";
             check(shell.designFileBytes(nullptr).contains("constraint inclined_rim formula:"),"inclined rim constraint is in the design's datafile text");
         }
+        if(name=="sessile") {
+            // F1 (FIX-081): an unknown file at the generated sibling is kept
+            // unless the user explicitly chooses to replace it.
+            const QByteArray foreign="// a plain datafile someone else wrote\nvertices\n1 0 0 0\n";
+            check(save(name+".generated.fe",foreign),"F1 unknown generated sibling placed");
+            int asked=0;QString question;
+            shell.confirmReplaceFile=[&](const QString &q){++asked;question=q;return false;};
+            click("designStudy_apply");
+            const bool refusedDone=wait([&]{return !shell.studyValidation;});
+            const bool kept=read(name+".generated.fe")==foreign;
+            const bool refused=refusedDone&&asked==1&&shell.studyStatus.startsWith("Not applied")&&kept&&shell.loadedDesignHash!=d.sha256Hex();
+            log<<"F1 refusal question: "<<question<<"\nF1 refusal status: "<<shell.studyStatus<<'\n';
+            check(refused,"F1 declined replace keeps the unknown generated sibling byte for byte and loads nothing");
+            shell.confirmReplaceFile=[&](const QString &q){++asked;question=q;return true;};
+            check(settle(),"F1 engine ready after refusal");
+            click("designStudy_apply");
+            const bool replacedDone=wait([&]{return !shell.studyValidation;})&&settle();
+            const bool replaced=replacedDone&&asked==2&&read(name+".generated.fe")!=foreign&&shell.loadedDesignHash==d.sha256Hex();
+            check(replaced,"F1 explicit replace writes and loads the design's datafile");
+            shell.confirmReplaceFile=[&check](const QString &){check(false,"F1 a generated output Apply wrote is replaced without a question");return false;};
+            // The output Apply wrote is now known: the next Apply needs no question.
+        }
         const auto stdoutBefore=engine->stdoutBytes.size();
         click("designStudy_apply");check(wait([&]{return !shell.studyValidation;})&&settle(),name+" Apply real engine");check(shell.loadedDesignHash==d.sha256Hex(),name+" provenance matches");
         if(name=="inclined") {
@@ -113,6 +136,12 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     const auto sessileResult=report("sessile");
     const auto angle=sessileResult.walls.value(0).angleMean;log<<"contact angle mean "<<QString::number(angle,'g',17)<<" target 60 tolerance 2 degrees\n";check(std::isfinite(angle)&&std::fabs(angle-60)<=2,"sessile contact angle within 2 degrees");
     relative(sessileResult.walls.value(0).wettedArea,M_PI*cap.footprint*cap.footprint,0.01,"sessile wetted area within 1 percent");
+    // N1 step 1 (FIX-083): a design edited while its report is pending
+    // refuses the reply instead of converting it with the edited study.
+    {const auto kept=shell.design.name;click("fluidResultsUpdate");const bool sent=!shell.fluidResultsPending.isEmpty();shell.design.name+=" edited";
+     check(sent&&settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();}),"N1 edited-design report boundary");
+     check(!shell.fluidResults&&shell.fluidResultsStatus.contains("design edited"),"N1 report refused after a design edit: "+shell.fluidResultsStatus);
+     shell.design.name=kept;click("fluidResultsUpdate");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value(),"N1 report current again once the edit is undone");}
     // Independent typed engine and a fresh CLI use the emitted source and the
     // identical visible solve command. Redirected files close at the boundary.
     const auto generated=out.filePath("sessile.generated.fe");
@@ -135,6 +164,13 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     // default -p1, the button is offered. Nothing is sent here.
     if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(button->isEnabled()&&!button->toolTip().contains("D-170"),"Check stability offered under -p1 (D-170 lifted)");
     const auto revision=engine->stateRevision;QTest::qWait(250);check(engine->stateRevision==revision,"Results refresh sends no command");
+    // FIX-083 (N1): a complete literal report is a compatible transition and
+    // keeps the explicit report current at the new revision. An unclassified
+    // command retires it even when the published state does not change.
+    check(shell.fluidResults&&shell.dispatch("print 123","FIX-083 literal report")&&settle()&&
+          shell.fluidResults&&shell.fluidResultsRevision==engine->stateRevision,"FIX-083 literal report keeps the report current");
+    check(shell.dispatch("recalc","FIX-083 unclassified command")&&settle()&&!shell.fluidResults&&
+          shell.fluidResultsStatus.startsWith("Results cleared"),"FIX-083 unclassified command retires the report");
     check(shell.dispatch("go 10000","FM6 busy refusal")&&wait([&]{return engine->busy();}),"explicit running engine for refusal check");
     check(!shell.runFluidResultsAction("fluid.stability"),"stability refused while engine running");
     if(auto button=shell.findChild<QPushButton *>("fluidResultsStability")) {

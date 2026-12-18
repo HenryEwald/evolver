@@ -23,6 +23,7 @@
 // detached panel placed off the screen; and announcements of the selected
 // task, the active document and an Apply outcome.
 #include "announce.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "responsive.h"
 #include "ribbon.h"

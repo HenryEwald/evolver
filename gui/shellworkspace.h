@@ -27,6 +27,7 @@ public:
     QJsonObject capabilities() const override;
     bool loadModel(const QString &,QString *) override;
     std::optional<Fluid::FluidDesign> design() const override;
+    QString designPath() const override;
     bool replaceDesign(const Fluid::FluidDesign &,const QString &,QString *) override;
     QString transcriptPath() const override { return {}; }
     Mcp::ViewCapture captureView(const QString &,bool) override;

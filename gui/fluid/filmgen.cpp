@@ -176,8 +176,7 @@ QVector<Curve> curves(const FluidDesign &design, GeneratedStudy &out)
         if (norm(axis) == 0)
             out.errors.append(feature.name + ": rotation axis must be nonzero");
         auto rotate = [=](Vec3 point) {
-            return point * std::cos(angle) + cross(axis, point) * std::sin(angle)
-                + axis * (dot(axis, point) * (1 - std::cos(angle)));
+            return rotateAxisAngle(point, axis, angle);
         };
         QMap<int, Vec3> points;
         for (const auto &point : sketch.points) {

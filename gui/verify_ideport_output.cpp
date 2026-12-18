@@ -8,6 +8,7 @@
 // effect lands in a temporary directory.  The author refuses what the CLI
 // refuses, with the CLI's error.
 #include "authoring/expression.h"
+#include "commandhistory.h"
 #include "authoring/programsource.h"
 #include "engine.h"
 #include "verify_historyoutput.h"

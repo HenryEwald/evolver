@@ -60,7 +60,8 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     for(auto a:view->actions())if(a->objectName()=="fitViewAction")button(a,"maximize");
     button(viewport->navigationActions[9],"focus");
     group();   // view: Home, Fit, Focus | camera: standard views, perspective
-    for(auto a:view->actions())if(a->menu() && a->text()=="Standard views")button(a,"view-cube");
+    for(auto a:view->actions())if(a->menu() && a->text()=="Standard views")
+        button(a,"view-cube")->setObjectName("hud_viewport.standard_views");   // FIX-016: the menu action has no name
     button(viewport->navigationActions[8],"camera");
     group();   // appearance: style, lighting, layers
     // D-275 Task 10: style, lighting and the flags are bound to the Window
@@ -75,7 +76,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
         connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered("style:"+styleName(ViewPresentation::Style(i)));});
     }
     Settings::bind(styleGroup,"viewport/style",store);
-    button(styles->menuAction(),"eye");
+    button(styles->menuAction(),"eye")->setObjectName("hud_viewport.visual_style");
     auto lights=view->addMenu("Lighting");
     auto lightGroup=new QActionGroup(lights);
     for(int i=0;i<2;++i) {
@@ -84,7 +85,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
         connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered(i?"lighting:Legacy":"lighting:Studio");});
     }
     Settings::bind(lightGroup,"viewport/lighting",store);
-    button(lights->menuAction(),"sun");
+    button(lights->menuAction(),"sun")->setObjectName("hud_viewport.lighting");
     for(auto a:view->actions())if(a->objectName()=="action_display.constraints")
         button(a,"layers");
     group();   // section and overlays: section, X-ray, grid, display options
@@ -116,7 +117,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     auto shrink=action("viewport.shrink","Element shrink (0.15)","box");shrink->setCheckable(true);view->removeAction(shrink);options->addAction(shrink);
     connect(shrink,&QAction::triggered,this,[s=&store](bool on){s->setValue("viewport/shrink",on?.15:0.0,"page");});
     connect(shrink,&QAction::triggered,this,[this]{if(triggered)triggered("shrink");});
-    button(options->menuAction(),"settings-2");
+    button(options->menuAction(),"settings-2")->setObjectName("hud_viewport.display_options");
     group();   // collapse
     view->addSeparator();
     auto copy=action("viewport.copy_image","Copy viewport image","copy");

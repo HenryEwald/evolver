@@ -331,6 +331,19 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
     if(pick.hit && !pick.synthetic && viewport->picked) {
         // Exactly the left-click path: select, then the engine confirms.
         viewport->picked(pick);
+        // T4 (FIX-091): bind the menu to the oriented target and the picture
+        // it was opened over. A changed target, or a picture the model moved
+        // past, retires every item; nothing falls back to other elements.
+        const int targetType=pick.type;
+        const quint64 targetId=pick.id, targetGeneration=engine?engine->geometryGeneration:0;
+        auto targetChanged=[this,targetType,targetId,targetGeneration]() -> QString {
+            if(const auto stale=pictureStaleReason(); !stale.isEmpty()) return stale;
+            if(!engine || engine->geometryGeneration!=targetGeneration)
+                return QStringLiteral("another model was loaded after the menu opened");
+            if(!selection.isSet() || selection.type!=targetType || selection.packedId!=targetId)
+                return QStringLiteral("the selection changed after the menu opened");
+            return QString();
+        };
         const auto word=elementTypeWord(pick.type);
         menu.setProperty("elementType",word);
         menu.addSection(viewport->hoverText(pick));
@@ -341,15 +354,25 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
             a->setObjectName("context_"+entry.first);
             a->setProperty("contextId",entry.first);
             const auto id=entry.first;
-            connect(a,&QAction::triggered,this,[this,id]{runElementContextAction(id);});
+            connect(a,&QAction::triggered,this,[this,id,targetChanged]{
+                // T4 (FIX-091): act only on the element under the pointer when
+                // the menu opened, in the picture it opened over.
+                if(const auto why=targetChanged(); !why.isEmpty()) {
+                    transcript->appendPlainText("[Context action not sent: "+why+"]");
+                    notify("Context action not sent: "+why,6000);
+                    return;
+                }
+                runElementContextAction(id);
+            });
             actions << a;
         }
         // Confirmation is asynchronous: each item enables only once the
         // engine has confirmed the selection and the capability is available.
-        auto update=[this,actions] {
+        auto update=[this,actions,targetChanged] {
             for(auto a:actions) {
                 const auto id=a->property("contextId").toString();
-                const auto why=elementContextRefusal(id);
+                auto why=targetChanged();
+                if(why.isEmpty()) why=elementContextRefusal(id);
                 const auto spec=Actions::find(id);
                 a->setEnabled(why.isEmpty());
                 a->setToolTip(why.isEmpty()?(spec?spec->summary:a->text()):why);

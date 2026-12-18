@@ -9,6 +9,7 @@
 // what the CLI refuses.
 // Every side effect lands in a temporary directory.
 #include "authoring/expression.h"
+#include "commandhistory.h"
 #include "authoring/programsource.h"
 #include "engine.h"
 #include "verify_historyoutput.h"

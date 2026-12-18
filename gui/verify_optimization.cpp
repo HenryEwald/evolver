@@ -1,5 +1,6 @@
 // 21aj2: production optimization forms versus an independent engine and CLI.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 #include "viewport.h"

@@ -99,6 +99,7 @@ void HeadlessWorkspace::queryNumericalDetails(std::function<void(QJsonObject,QSt
     if(busy()) { done({},"busy"); return; }
     engine.releaseEventRecords();operation="numerical";queryDone=std::move(done);elapsed.start();engine.lastProtocolError.clear();
     if(!engine.queryNumericalState()) { auto cb=std::move(queryDone);queryDone=nullptr;operation.clear();cb({},"Engine refused numerical state query"); }
+    else queryRequest=engine.requestId();
 }
 void HeadlessWorkspace::cancel() { cancelPending=true; engine.cancel(); }
 bool HeadlessWorkspace::loadModel(const QString &file,QString *error)
@@ -145,9 +146,12 @@ void HeadlessWorkspace::tick()
         if(!engine.submit(command)) finishCommand("error","Engine refused model load");
     }
     if(queryDone && (!engine.lastProtocolError.isEmpty() || elapsed.elapsed()>10000)) {
-        if(operation=="elements") engine.expireElementRequest(queryRequest);
+        // T1 step 3: any abandoned read frees the Engine's read slot, and the
+        // timeout names the read it ended.
+        engine.retireRead(queryRequest);
+        const QString what=operation=="numerical"?"Numerical state query":operation=="elements"?"Element query":"State query";
         auto done=std::move(queryDone); queryDone=nullptr; operation.clear();
-        done({},engine.lastProtocolError.isEmpty()?"State query timed out":engine.lastProtocolError);
+        done({},engine.lastProtocolError.isEmpty()?what+" timed out after 10 s":engine.lastProtocolError);
     }
 }
 }

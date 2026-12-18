@@ -1,0 +1,68 @@
+U1 give draft values a lifetime independent of a widget (session 28, 2026-12-16, slice 1)
+
+Build: build-arch (Qt 6.8.3, MinGW-w64 GCC 13.1.0), engine bin/evolver-engine.exe.
+
+Map of design-panel rebuilds (Shell::renderDesignPanels, gui/fluid/designpanels.cpp)
+- Keep drafts (designPanelsKeepTyped): engine state change (shell.cpp stateChanged), private sweep
+  refresh timer (sweeppanel.cpp).
+- Without the flag before this slice: results cleared after a revision (resultspanel.cpp), sweep
+  output and stop (sweeppanel.cpp singleShot renders), dock exposure (designpanels.cpp
+  visibilityChanged), Apply cancelled (workspaces.cpp), validation status changes and refusals
+  (designpanel.cpp previewDesignStudy, generate), regime refusal, design edits and refused edits.
+  On those paths takeWidget() moved focus out of a modified field and its editingFinished accepted
+  the half-typed value (the FIX-051 mechanism) whenever the field had focus.
+
+Slice 1 change
+- Every rebuild disconnects the old form from Shell before takeWidget(), so no rebuild accepts a
+  draft; only the user's Enter or focus change does.
+- A draft carries the field's accepted value when built (property designDraftBase) and the document
+  id (designDraftDocument on the form page). A kept draft is restored only when the rebuilt field
+  shows the same accepted value and the document is the same; otherwise the design is shown.
+- Paths without the flag still show the design (draft discarded, never accepted).
+
+Evidence
+- regressions.ps1 -Routes critical-fill,design-interaction,design-workspace,fluid-results -Retry 0
+  (build-arch/u1-routes): critical-fill 39/39 (FIX-051 check kept 7, cap 6000), design-workspace
+  128/128, fluid-results 215/215 PASS; design-interaction 118/120. The same two checks fail on the
+  5f009fcb baseline (build-arch/u1-base): FIX-153, pre-existing.
+
+Open (next slices)
+- Step 1 logging (rebuild reason, focus, draft identity, document hash, Undo index) and a route
+  check that a non-engine rebuild while typing leaves design and Undo unchanged.
+- Decide which unflagged non-edit paths should keep drafts (results cleared, sweep output, dock
+  exposure, validation status) and route them through one helper.
+- Step 2 persistent Study form and value object; step 3 next two forms.
+
+Slice 2 (session 29, 2026-12-16): one keep-drafts path and step 1 logging
+- Shell::refreshDesignPanels() (gui/fluid/designpanels.cpp) rebuilds with drafts kept; the
+  string property designPanelsKeepTyped is replaced by the typed member designPanelsKeepDrafts.
+  renderDesignPanels() alone shows the design (drafts dropped, never accepted).
+- Keep drafts (none is a design edit): engine state change (shell.cpp), private sweep refresh,
+  sweep start/output/stop/completion (sweeppanel.cpp), results cleared, report finished and
+  historical report dismissed (resultspanel.cpp), dock exposure and showDesignPanel
+  (designpanels.cpp), tutorial dock reveal, Apply cancelled (workspaces.cpp), Save refused,
+  Generate, preview/Apply refusal and validation status, Solve and Detach status (designpanel.cpp).
+- Show the design: renderDesign() after a design edit or selection change, refused field edits
+  (designpanels.cpp Study setter, regimepanel.cpp), route-driven rebuilds.
+- Step 1 log: property designPanelDraftLog, one entry per rebuilt dock:
+  "<dock> keep|show focus=<field> kept=<fields> dropped=<fields> undo=<index>". Undo index is used
+  instead of a document hash: every accepted edit moves it, and hashing on each rebuild costs time.
+
+Evidence (build-arch, engine bin/evolver-engine.exe)
+- evolver-gui-unit: 420 suites, 14274 passed, 0 failed.
+- regressions.ps1 -Routes critical-fill,design-workspace,design-interaction,fluid-results,
+  ui-real-input,workspace-navigation -Retry 0 (build-arch/u1b-routes): critical-fill 41/41
+  (577 s, same as the 39-check baseline), design-workspace 128/128, fluid-results 215/215,
+  ui-real-input 20/20, workspace-navigation 181/181 PASS; design-interaction 118/120 (FIX-153,
+  same two checks on the 5f009fcb baseline).
+- New critical-fill checks: "a non-edit Study rebuild keeps the draft, changes no design and adds
+  no Undo entry (designStudyDock keep focus=- kept=design_studyConvergenceIterations dropped=
+  undo=2)"; "a design-showing rebuild drops the draft without accepting it (... show ...
+  dropped=design_studyConvergenceIterations undo=2)". Draft 7 stays, the document keeps 6000,
+  Undo is unchanged; acceptance stays the user's Enter or focus change through applyDesignEdit.
+
+Steps 2-3 (persistent Study form, reuse in two more forms): not done; not warranted now.
+The draft already lives outside the widget (text, accepted base, document id), no rebuild accepts
+it, a changed accepted value or document drops it, and the exit checks pass. A persistent form
+would rework buildStudyForm and its object names, help keys and accessibility for no measured
+failure. Revisit if a route shows a lost selection or cursor during a keep rebuild.

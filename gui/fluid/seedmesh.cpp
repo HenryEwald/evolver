@@ -97,8 +97,7 @@ SurfaceMesh cubeSeedMesh(const Solid &solid, const Feature &feature, const Fluid
                             Vec3{radius,radius,z}, Vec3{-radius,radius,z}})
                 corners.append(xy);
     for (const auto &corner : corners) {
-        const auto rotated = corner * std::cos(angle) + cross(axis, corner) * std::sin(angle)
-            + axis * (dot(axis, corner) * (1 - std::cos(angle)));
+        const auto rotated = rotateAxisAngle(corner, axis, angle);
         const auto point = centre + rotated;
         if (!std::isfinite(std::hypot(point.x, point.y, point.z))) {
             refuse("exceeds finite coordinates");

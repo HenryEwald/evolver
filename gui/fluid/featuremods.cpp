@@ -56,7 +56,7 @@ void transformSolid(Solid &s, const std::function<Vec3(const Vec3 &)> &point, co
 
 Vec3 rotateAbout(const Vec3 &v, const Vec3 &axis, double angle)
 {
-    return v * std::cos(angle) + cross(axis, v) * std::sin(angle) + axis * (dot(axis, v) * (1 - std::cos(angle)));
+    return rotateAxisAngle(v, axis, angle);
 }
 
 // Sutherland-Hodgman of one closed loop against the half-space keep >= 0;

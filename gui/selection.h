@@ -18,6 +18,17 @@
 #include <QJsonObject>
 #include <QString>
 
+// T4 (FIX-091): what a shown picture belongs to. A pick, a caret jump or a
+// context action names what the picture showed; once the model moved without
+// a new picture, the same packed ID may name something else. Engine judges
+// whether a picture is still current (Engine::pictureStaleReason).
+struct PictureIdentity
+{
+    quint64 generation = 0, stateRevision = 0;
+    QString fingerprint;   // counts and energy of the state it showed; empty if unknown
+    bool isSet() const { return generation != 0; }
+};
+
 struct ElementKey
 {
     enum Type { None = -1, Vertex = 0, Edge = 1, Facet = 2, Body = 3, Facetedge = 4 };

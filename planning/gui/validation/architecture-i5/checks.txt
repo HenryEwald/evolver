@@ -1,0 +1,34 @@
+I5 / FIX-092 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base d950bfa8
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 b224c94e926dd45d...
+
+Change
+- gui/session.cpp: Shell::unsavedRevisions() keys each unsaved document by identity and
+  revision (Design: undo index/count/top command; Editor: editor identity + SHA-256 of text;
+  an empty untitled tab is excluded as in unsavedNames). Consent stores these keys.
+  exitConsentHolds() asks again for any unsaved key not covered by consent (new document,
+  clean tab made dirty, dirty-to-dirty change); refusing calls cancelExit().
+- cancelExit(): clears exitConfirmed/exitPending/closingEngine, stops the exit pump,
+  re-enables the suspended areas, keeps the engine pid only if the engine ended, reports in
+  the transcript (an ended engine leaves the existing recovery choices and Restart).
+- requestExit(): while the engine drains, the central widget and docks are disabled
+  (suspend new edits); the exit pump timer is armed only during Exit (was always 100 ms).
+  pumpExit() rechecks consent every tick.
+- gui/shell.cpp closeEvent: rechecks consent before the final close; a refused close returns
+  before writeRecoveryRecord(true), so the recovery marker is not retired. exitObserved fires
+  on the accepted close also after a cancelled Exit whose engine had ended.
+- gui/verify_session.cpp: consent, then an Editor edit scheduled during the drain; the second
+  question names it; declining keeps the window usable, the edit, and no armed pump; then a
+  deliberate Exit closes with the engine's own two quits and exit code 0.
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13929 passed, 0 failed.
+- regressions.ps1 -Routes session,ide-session,design-save-follow,worker-crash,checkpoints:
+  session 95/95, ide-session 67/67, design-save-follow 34/34, worker-crash 17/17,
+  checkpoints 179/179 (build-arch/i5-r1).
+
+Not covered
+- No state-transition unit test (Shell is not unit-constructible); covered by the route.
+- Cases without route coverage: initially clean tab, new document, pending dialog, failed child,
+  Design-document late edit. The keys cover them by construction, not by a test.
+- Not reproduced on the old build first (source reading: old exitConfirmed boolean never rechecked).

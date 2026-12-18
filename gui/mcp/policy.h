@@ -18,4 +18,10 @@ private:
     QVector<Root> roots;
     bool allowed(const QString &path,bool write,QString *why) const;
 };
+// T5: one enumeration of the bytes the disk budget counts under root. Every
+// call is counted so callers and tests can prove one scan per write group.
+struct StorageScanStats { int scans=0; qint64 files=0,bytes=0; double ms=0; QString lastRoot; };
+qint64 projectUsage(const QString &root);
+StorageScanStats storageScanStats();
+void resetStorageScanStats();
 }

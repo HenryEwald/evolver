@@ -1,0 +1,91 @@
+U3 define job settlement and cancellation at each owner (session 30, 2026-12-16, slice 1)
+
+Build: build-arch (Qt 6.8.3, MinGW-w64 GCC 13.1.0), engine bin/evolver-engine.exe.
+
+Step 2 (CAD import owner-thread wait), FIX-157
+- Measured with unit suite importJobOwnerWait (gui/tests/test_refcache.cpp): binary STL grid
+  400 x 400 squares (320,000 triangles); import stages Reading 0-30 ms, Healing 30-418 ms,
+  Recognising faces 418-12,260 ms (one growth round about 12 s on a flat grid), Hashing, Done
+  12.4 s.
+- Before: second start held the owner thread offset:ms 0:1 30:363 100:294 300:95 600:11990
+  1000:11522 1500:10917; destroying the job 0 to 11,902 ms.
+- Change: ImportJob::retire keeps a cancelled worker running (at most MaxRetiring = 2, the oldest
+  waited for beyond that), deletes it on finished, and the destructor waits for all. The ticket
+  still drops every late result of a retired start. recognise() polls cancellation per seed.
+- After: second start 0 ms at every offset; close at most 458 ms (healing is the longest unpolled
+  stage); five starts 700 ms apart report exactly once and hold the owner thread 27 ms in all.
+- Helper (STEP/IGES) imports poll every 100 ms and kill the helper; not changed.
+- Evidence: evolver-gui-unit 422 suites, 14367 passed, 0 failed; build-arch/u3-s1 (not committed):
+  cad-import 88/88, cad-convert 51/51, cad-body 38/38, cad-reimport 42/42, cad-section 37/37.
+
+Open
+- Step 1 truth table (queued cancel, Stop before results, partial plus cancel, failure after
+  partial, success, supersession, teardown) across UI, run status and MCP words.
+- Step 3 validate design/source identity before applying import or conversion results.
+- Step 4 sweep cache hits against exact bytes, build, parameters, schedule and completeness.
+
+Step 1 notes (session 30, partial trace; no change yet)
+- Shared rule Jobs::classify (jobstate.h) and test_jobstate cover the core table.
+- MCP JobManager (mcp/jobs.cpp): queued cancel completes "cancelled" directly; running cancel
+  calls the hook and settles through classify; over-budget sets needs_confirmation then cancels;
+  ~JobManager (host teardown) cancels hooks and drops waiters without a terminal state.
+- Seed sweep UI words: finished / stopped / "partial (finished with failed seeds)" from classify;
+  a seed the user stopped is not a failed part.
+- Persisted status.json words differ: ok / failed / cancelled / interrupted / queued; no
+  "partial". Critical fill passes "Cancelled" as the error on cancel, so status.json and the job
+  agree there. To check next: a job that finishes partial (MCP "partial") writes status.json
+  "ok" (tools_criticalfill.cpp stop(), tools_export.cpp, existence.cpp, tools_study.cpp metaBase).
+  Decide against D-272 whether status.json needs "partial" (format change: additive word).
+
+Step 1 truth table (session 31, 2026-12-16), slice 2, FIX-158 and FIX-159
+
+Owners and words. Job = MCP job state; status = run folder status.json; UI = seed sweep panel.
+                              MCP sweep job / status (before)    after               GUI seed sweep
+  queued cancel               cancelled / (no folder)            same                n/a
+  Stop before any result      partial / cancelled  DISAGREE      cancelled/cancelled stopped
+  Stop after some results     partial / cancelled  DISAGREE      partial / partial   partial
+  failure after partial data  partial / partial                  same                partial
+  full success                done / ok                          same                finished
+  supersession                ticket drops late result           same                same (Ticket)
+  host teardown               ~JobManager cancels hooks, no word same                n/a
+- Single-run tools (design_solve, critical fill, export) already agree: cancelled / failed / ok
+  in status.json match the job's classify (no partial parts).
+- Change: Jobs::classifyParts and Jobs::persistedWord (jobstate.h); mcp/tools_sweep.cpp stop()
+  uses them for status.json, the job and the partial flag. A point the user stopped is
+  "cancelled" in sweep.csv/sweep.json and counted in a new additive "stopped" field, not failed.
+  "completed" counts finished points only. No new status word: "partial" already existed for
+  sweeps in status.json. D-272 unchanged; this applies it.
+- Real engine: sweep_cancel_probe.py (this folder) through evolver-mcp headless, sessile drop,
+  theta values, --engines 4. Before (bin/evolver-mcp.exe from main): Stop at once -> job
+  partial, status cancelled, completed 1 failed 1; Stop after first point -> partial /
+  cancelled, failed 1. After (build-arch): cancelled/cancelled completed 0 stopped 1;
+  partial/partial completed 1 stopped 1; two-point success done/ok. Outputs in
+  build-arch/u3-s2/probe-before.txt and probe-after.txt (not committed).
+- FIX-159 found on the way: with --engines 2 and an open parent session, every point fails as
+  "File operation requires confirmation" (kind over_budget, engine budget). Open.
+
+U3 step 3 (session 32, FIX-160): CAD re-import review bound to its document and design state
+- pre-fix build (HEAD cadshell.cpp, new route check): cad-reimport FAIL 31/31, exit 0xC0000005 at stale Apply
+- with fix: cad-reimport PASS 45/45, cad-import 88/88, cad-convert 51/51, cad-body 38/38
+- evolver-gui-unit: 422 suites, 14399 passed, 0 failed (refCacheImportJob included)
+- import dialog not guarded: commits to the current document at OK; design path changes on Save As
+
+U3 step 4 (session 32): sweep cache audit, no code change
+- Only one result cache exists: MCP design_solve (mcp/tools_study.cpp:275-285, RunStore::findCached
+  mcp/runstore.cpp:312). MCP sweeps (mcp/tools_sweep.cpp), GUI seed sweeps, regime maps and
+  critical fill never read a cache; every point runs.
+- Key (runstore.cpp:271): sha256 of the exact applied datafile bytes (checked against the
+  applied source hash first), run parameters, engine build, schedule command, catalog version.
+  Designs with user text are never cacheable.
+- Completeness: a hit needs ledger status ok AND status.json status ok with the same key, the key
+  recomputed from the stored model.fe, and every artifact hash (model.fe, run.cmd, transcript,
+  results.json, extras) intact. recordRun (tools_study.cpp:111) writes cancelled for a stopped
+  run and failed for an error, so neither can become a hit; a later failed row supersedes an
+  earlier ok row (unit mcpRunStore line 87). Cancelled/partial run folders stay with status.json
+  provenance (FIX-158 for sweeps).
+- FIX-028: critical fill and regime runs write to application data (criticalfillpanel.cpp:81,
+  regimepanel.cpp:108); MCP runs write to the project runs/ folder, not the seed library.
+
+U3 exit (session 32, build 0dc82507): jobState and refCacheImportJob in full unit 422/14399/0;
+cad-reimport 45, cad-import 88, cad-convert 51, cad-body 38, regime-map 53/53 (1311 s) PASS;
+fluid-sweep 50/50 and research-ui 27/27 PASS at f460dff4 (FIX-160 touches CAD only). U3 done.

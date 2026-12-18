@@ -1,0 +1,43 @@
+B3 session handoff reliability (relay session 37, 16 December 2026)
+
+Step 1, source and output ownership: in practice for this review. The relay
+works in its own worktree (evolver-arch, branch architecture-review from main
+75933a6e) with its own build cache (build-arch); the main checkout and other
+worktrees are never written. One session at a time owns this worktree's bin/
+copy; every copy is checked with cmp and named in the hand-off with its
+source commit. No change needed.
+
+Step 2, bisectable changes: in practice. Each card or slice is one commit
+titled by subsystem, card and FIX number, with its checks.txt in the same
+commit; mechanical extraction (B1 slice 1, B2 slice 1) committed apart from
+behavioural fixes. No change needed.
+
+Step 3, ledger reconciliation against c3464bdc (checked in source at 73a49ddb):
+- FIX-024, FIX-029: already marked fixed with c3464bdc and session 25
+  evidence. Unchanged.
+- FIX-026 fixed: ConsentGate::check matches full args, checks the target
+  binding, consumes the step.
+- FIX-027 fixed: automation.cpp gates every Mcp::protectedCall at admission
+  and before commit outside test profiles.
+- FIX-032 fixed: removePair proves ownership first; H1 (FIX-073) extended it.
+- FIX-033 fixed: autosave mark keyed by engine id and stateGeneration.
+- FIX-034 fixed: per-session locked recovery records; live owners skipped;
+  nothing restored without a choice.
+- FIX-035 fixed: Engine::event bounds records, counts droppedRecords, no failure.
+- FIX-036 fixed: historyscript.h keeps disposable rows out of replay and script.
+- FIX-037 fixed: per-command bounded stdout/stderr with truncation flags.
+- FIX-038 fixed: project index result dropped unless its scan generation is current.
+Each was found in c3464bdc by `git log -S` on the guarding expression. Older
+report text kept; a reconciliation line added above each Status line. Routes
+that exercise these paths passed after c3464bdc in their cards (checkpoints and
+session in H1; agent-attach 81/81 and agent-overlay 83/83 in R1/R2; files and
+model-history in B2). Duplicate decision IDs: STATUS already indexes the
+D-259 and D-262 entries by date and topic (the only duplicate headings in DECISIONS.md).
+
+Step 4, measurement loop: architecture-g/cards.csv row B2-step2 (1
+registration file, 417 s from first edit to model-history pass, first attempt
+pass). Times from file timestamps, not estimates. metrics.ps1: 1/10 cards.
+Later cards append their own row.
+
+Step 5: context-map.md in this folder (operation, owner, evidence,
+decisions, closest routes).

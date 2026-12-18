@@ -1,0 +1,6 @@
+FIX-102 re-verification / 2026-12-15 / worktree evolver-arch, base 75933a6e plus uncommitted fix
+Qt 6.8.3 MinGW 13.1.0, fresh build tree build-arch, engine bin/evolver-engine.exe
+cmake --build build-arch --target evolver-gui evolver-gui-unit
+evolver-gui-unit: 418 suites, 13929 passed, 0 failed
+regressions.ps1 -Build build-arch -Routes model-history -Retry 0: model-history PASS 77/77
+GUI SHA256 55ed45fd00bf7dfef72113fdbacee7362bbf50a57b43cd3583cf7d009f439335

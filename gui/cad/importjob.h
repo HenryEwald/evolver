@@ -6,6 +6,7 @@
 // nothing after cancel.
 #include "refcache.h"
 #include "../jobstate.h"
+#include <QList>
 #include <QObject>
 #include <atomic>
 #include <memory>
@@ -35,7 +36,13 @@ signals:
 private:
     using Body = std::function<std::optional<RefData>(const std::function<bool()> &, const std::function<void(int, const QString &)> &, QString *)>;
     void run(const Body &);
+    void retire();
     QThread *worker = nullptr;
+    // U3 step 2: cancelled workers still finishing. A new start does not wait
+    // for them on the owner thread; at most MaxRetiring run at once, and the
+    // destructor waits for all of them (each holds a pointer to this job).
+    QList<QThread *> retiring;
+    static constexpr int MaxRetiring = 2;
     std::shared_ptr<std::atomic_bool> stop;
     Jobs::Ticket ticket;   // E4: identity of the current start
 };

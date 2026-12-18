@@ -1,0 +1,13 @@
+PASS 1 initialize: 2025-11-25, evolver, capabilities and catalog
+PASS 2 tools/list: 30 described tools with object input schemas
+PASS 3 real cube + fresh CLI: engine=4.9046537626620408, CLI=4.9046537626620408, exact at 17 significant digits
+PASS numerical profile: complete exact values, inert history and oversized-state refusal
+PASS 4 cancellation: g 100000 cancelled; subsequent command works
+PASS 5 errors: unknown tool, bad arguments, outside root and invalid UTF-8 refused
+PASS 6 registry: 521 rows; parameterless quoted refine works
+PASS 7 sandbox: engine refuses system; recovery and session close work
+PASS 8 topology: zero-acceleration sphere tank, centred gas at liquid fill 0.45; one region, not severed
+PASS 9 moments: centred gas sphere |M|/(V R)=5.55364872814285e-17 < fixed 1e-10; results table agrees
+PASS 10 interaction: fallback ticket, official-SDK form acceptance and decline
+PASS 11 user text: session_open and design_open agree
+RESULT PASS (11 groups; official mcp SDK 1.27.1)

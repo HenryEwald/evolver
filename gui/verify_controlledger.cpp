@@ -19,6 +19,7 @@
 // workspace in the loaded state are taken at 1600x960 in the light and dark
 // schemes.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "ribbon.h"
 #include "shell.h"

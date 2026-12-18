@@ -8,8 +8,9 @@
 //     item). The Editor's text keeps its own F1 (manual at the caret).
 //   - "Help on this control" in a control's context menu, and in the menus
 //     Shell builds itself (addHelpItem).
-// A widget resolves to an entry by its object name first, then by the id of
-// its QAction (ribbon buttons, menu items), then, for F1 and the context
+// A widget resolves to an entry by its object name first, then by its
+// "helpObject" property (FIX-068), then by the id of its QAction (ribbon
+// buttons, menu items), then, for F1 and the context
 // menu only, by its parents. When two workspaces describe the same object
 // name, the current workspace's entry wins.
 #include <QObject>

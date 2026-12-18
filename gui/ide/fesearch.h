@@ -19,14 +19,26 @@ struct SearchOptions {
     bool declarations=true, elements=true, read=true, comments=true;   // card G scopes
 };
 enum class SearchScope { Declarations, Elements, Read, Comments };
-struct SearchFile { QString path, text; bool script=false; };
+struct SearchFile { QString path, text; bool script=false; bool open=false; };
 struct SearchMatch {
     int line=0, column=0, length=0;   // UTF-16 columns in the line
     qsizetype begin=0;                 // UTF-16 offset in the file text
     SearchScope scope=SearchScope::Declarations;
     QString lineText, matched, replacement;
 };
-struct FileMatches { QString path; QVector<SearchMatch> matches; };
+// F2 (FIX-082): `digest` is textDigest of the text the matches were found in;
+// a replacement commits only while the file's current text has that digest.
+struct FileMatches { QString path; QVector<SearchMatch> matches; QByteArray digest; bool open=false; };
+// FIX-095: which files a project search covered. `skipped` names each file or
+// limit that kept the search from being complete, with the reason.
+struct SearchManifest { bool complete=true; QStringList skipped; int files=0; };
+constexpr int kProjectSearchFileLimit=5000;
+
+QByteArray textDigest(const QString &text);
+// Every file under `root` that a filter such as "*.fe fe/*.cmd" names, each
+// once, sorted. "dir/pattern" is that folder only; "pattern" searches every
+// folder. More than `limit` files marks the manifest incomplete.
+QStringList searchPaths(const QString &root,const QString &filter,int limit,SearchManifest *);
 
 // `error` gets the regex error when the pattern is invalid.
 QVector<SearchMatch> searchText(const QString &text,bool script,const QString &query,const SearchOptions &,
@@ -37,6 +49,18 @@ QVector<FileMatches> search(const QVector<SearchFile> &files,const QString &quer
 QString expandReplacement(const QString &templ,const QStringList &groups);
 QVector<TextEdit> replaceEdits(const QVector<SearchMatch> &);
 // The file's bytes with the matches replaced; newlines and encoding as before.
-QByteArray replaceInBytes(const QByteArray &bytes,const QString &path,const QVector<SearchMatch> &,bool *ok=nullptr);
+// F3: *ok is false and *failure names the character when the encoding cannot store the result.
+QByteArray replaceInBytes(const QByteArray &bytes,const QString &path,const QVector<SearchMatch> &,bool *ok=nullptr,
+                          QString *failure=nullptr);
 
+}
+
+namespace Ide {
+// F2 (FIX-082): one file's share of a project edit (Replace all, Rename,
+// Renumber): the edits and the digest of the text they were planned on.
+// `path` is the title of an untitled document.
+struct ProjectEdit { QString path; QByteArray digest; QVector<TextEdit> edits; };
+// What a project edit did. `refused` means nothing changed; the counts are
+// of changes actually made; each entry of the lists is "path: reason".
+struct ProjectEditReport { bool refused=false; int files=0, edits=0; QStringList changed, conflicts, failed; };
 }

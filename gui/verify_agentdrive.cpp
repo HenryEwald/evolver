@@ -20,6 +20,7 @@
 //      the plan's later steps are refused.
 //   The OS cursor never moves.
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "assist/agentdrive.h"
 #include "assist/agentoverlay.h"

@@ -6544,3 +6544,21 @@ access; it runs with `-Minimized` (FIX-101).
 preview, page gear popovers, Show in Settings, settings in action search,
 engine settings as a command script, a restart queue and
 `evolver-settings:<key>` deep links, which never leave the application.
+
+## D-278 - One field-level reading of published fluid values (2026-12-16)
+
+N1 step 3 (FIX-083). Fluid::stateFields is the only reading of published
+parameters, quantities and body volumes for the desktop report (toPhysical),
+the centroid and complement table, CSV export and MCP results_get and
+moments_get. A quantity is available when it is listed, finite, not marked
+stale and values_stale is false: any mutation after the last recalculation
+advances the timestamp every stored value is compared with, so the aggregate
+flag refuses published quantities. A body volume is available when it is
+listed, finite and volumes_current is not false. detail_truncated removes
+entries; the entries still listed keep their own validity, so MCP no longer
+nulls every moment of a truncated state. Explicit report values are
+authoritative and replace published ones, case-insensitively. Refused values
+are null or "unavailable" with a named warning (stale quantity names, outdated
+body volumes). Previously the desktop wall area, contact length and body
+volume ignored the stale flags. MCP catalog 1.56.0. Body pressure and target
+volume are read as before.

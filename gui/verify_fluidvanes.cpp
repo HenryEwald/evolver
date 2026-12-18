@@ -11,6 +11,7 @@
 // one identical schedule; children at QT_SCALE_FACTOR 1.5 and 2 repeat the
 // Design and capture steps only (Task 9 owns the reference numerics).
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -771,6 +772,14 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         if (!shell.generatedStudy || !shell.generatedStudy->errors.isEmpty()) return;
         click("designStudy_apply");
         check(wait([&]{return !shell.studyValidation;},120000) && settle() && shell.canRunSweep(), "ZV3 production Apply enables seed Sweep");
+        // FIX-174: a desktop element read answered at this revision replaces the
+        // snapshot with one that carries its page and a shorter symbol listing.
+        // Capture after reads drain and compare the snapshot without read fields.
+        wait([&]{return !shell.elementQueryInFlight && shell.elementQueue.isEmpty() && !engine.bindingPagePending();},10000);
+        auto boundary=[](QJsonObject values) {
+            for (const auto &key : {"element_page","symbols","symbols_listed","extra_symbol_names","detail_truncated"}) values.remove(key);
+            return values;
+        };
         const auto appliedPid=engine.childProcessId(); const auto session=engine.session;
         const auto generation=engine.stateGeneration, revision=engine.stateRevision;
         const auto state=engine.stateValues; const auto model=shell.modelLoadBytes;
@@ -778,7 +787,7 @@ int verifyFluidVanes(Shell &shell, Engine &engine, const QString &directory)
         save("zv3-applied-state.json",QJsonDocument(state).toJson());save("zv3-applied-model.fe",model);
         auto isolated = [&](const QString &where) {
             check(engine.childProcessId()==appliedPid && engine.session==session && engine.stateGeneration==generation && engine.stateRevision==revision
-                  && engine.stateValues==state && shell.modelLoadBytes==model, "ZV3 applied PID/session/generation/revision/energy/volume/model unchanged " + where);
+                  && boundary(engine.stateValues)==boundary(state) && shell.modelLoadBytes==model, "ZV3 applied PID/session/generation/revision/energy/volume/model unchanged " + where);
             log << "isolation " << where << " PID " << appliedPid << " session " << session << " generation " << generation << " revision " << revision
                 << " E " << state.value("total_energy").toVariant().toString() << " model SHA256 " << hash(model) << '\n';
             log << "bodies " << QJsonDocument(engine.stateValues.value("bodies").toArray()).toJson(QJsonDocument::Compact) << '\n';

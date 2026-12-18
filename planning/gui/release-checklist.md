@@ -1,6 +1,9 @@
 # Desktop release audit
 
-Current redesign checkpoint: **R7 approval pending; final branch review pending.**
+The current candidate, its checks and its open exceptions are in the
+[release index](release-index.md). Everything below is historical and keeps its date.
+
+Redesign checkpoint (historical): **R7 approval pending; final branch review pending.**
 The phase-24 distribution below is historical; it does not accept the current R7 candidate.
 
 Phase 24, 2026-10-04. **Final local distribution complete for the selected

@@ -1,6 +1,7 @@
 // VP6 / D-142: the live Model tree, viewport context menus and hover, on the
 // real engine and real desktop OpenGL. Launched with --model fe/mound.fe.
 #include "shell.h"
+#include "commandhistory.h"
 #include "modelhistory.h"
 #include "engine.h"
 #include "viewport.h"
@@ -191,7 +192,11 @@ int verifyModelTree(Shell &shell,Engine &engine,const QString &directory)
     QString why;shell.meshSelectionSelector(&why);
     log<<"stale tooltip "<<disabledWhy<<"\nstale refusal "<<refusal<<"\nmesh panel "<<panelLabel<<'\n';
     check(enabledBefore&&reloaded,"context action enabled before a load");
-    check(!refusedRun&&history()==beforeStale&&!why.isEmpty()&&disabledWhy==why&&
+    // T4 (FIX-091): the open menu retires its items with its own reason; the
+    // action itself, run anyway, is refused with the Mesh panel's reason.
+    check(disabledWhy=="another model was loaded after the menu opened",
+          "after load the open menu retires the action because another model was loaded");
+    check(!refusedRun&&history()==beforeStale&&!why.isEmpty()&&
           refusal.contains("[Selection-scoped mesh operation not sent: "+why+"]")&&panelLabel.endsWith(why),
           "after load the old selection's action is refused with the Mesh panel's reason");
     check(item("model")&&item("model")->text(0).contains("mound.fe")&&value("parameters/angle")=="90","tree follows the reloaded model");

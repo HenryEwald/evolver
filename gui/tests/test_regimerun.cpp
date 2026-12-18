@@ -95,4 +95,11 @@ UNIT_SUITE(regimerun){
     Feature plug;plug.id="plug";plug.kind=FeatureKind::FluidShape;Feature drop=plug;drop.id="drop";tooBig.features={plug,drop};
     runRegimeMap(tools,sessions,pool,jobs,{{"design",tooBig.toJson()}},{},[&](ToolResult r){result=r;});
     u.check(result.isError&&result.structured.value("needs_confirmation")==QJsonValue(true)&&result.structured.value("kind")==QJsonValue("over_budget"),"budget asks for confirmation");
+    // S4: the typed first answer names its kind and matches the tool reply.
+    const auto over=startRegimeMap(tools,sessions,pool,jobs,{{"design",tooBig.toJson()}},{});
+    u.check(over.kind==RegimeStart::NeedsConfirmation&&over.job.isEmpty()&&over.result.structured==result.structured,"typed start: over budget needs confirmation, starts no job");
+    const auto refusedStart=startRegimeMap(tools,sessions,pool,jobs,{{"design",QJsonObject{{"features","x"}}}},{});
+    u.check(refusedStart.kind==RegimeStart::Refused&&refusedStart.result.isError&&refusedStart.job.isEmpty(),"typed start: invalid design is refused");
+    const auto done=startRegimeMap(tools,sessions,pool,jobs,{{"design",design.toJson()},{"settings",energy.toJson()},{"existence",folder}},{});
+    u.check(done.kind==RegimeStart::Completed&&!done.result.isError&&done.result.structured==summary&&done.job.isEmpty(),"typed start: energy stage completes without a job");
 }

@@ -1,0 +1,41 @@
+N5 / FIX-090, FIX-142 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 5afbdbc8
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine and CLI bin/evolver-engine.exe, bin/evolver.exe (no src/ change).
+
+Changes
+- RunStore::replayEvidence(record): joins status.json with the run's latest ledger row.
+  Agreeing values, "running" and "interrupted" project as-is with replay_cli_sha256.
+  status ahead of the ledger (ledger not_run/running) -> replay "conflict",
+  reason ledger_incomplete; different verdicts -> conflict status_ledger_differ;
+  unreadable status -> "unknown". A ledger row with no run folder keeps its own value
+  (replay_source "ledger"). The store diagnostic is never changed by the read.
+- design_solve cache hit projects that evidence over the frozen results.json; the solve
+  result, target, energy, convergence and artifact hashes are unchanged.
+- Research readers (ledger_query rows, replication report run table) project it too.
+- replay_cli records replay_work and replay_owner while running and clears them on the
+  matching completion; markLiveRunsInterrupted and recoverInterrupted retire them.
+  recoverInterrupted checks replay_owner for a replay of a finished run instead of
+  demanding the legacy attestation.
+- replayVerdict: the final marker decides; a final nan/inf/-nan(ind)/1.#QNAN marker is an
+  error instead of falling back to an earlier finite marker. 1e-12 gate unchanged.
+- FIX-142 found by the new route check: the replay watch kept polling the request context
+  after the first 15 s reply; McpServer reports a finished call as cancelled, so any replay
+  longer than 15 s was cancelled. The watch now stops at the first reply (as design_solve).
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 14031 passed, 0 failed (includes N3 slice 1
+  tests). mcpRunStore adds replay evidence and replay-owner recovery; mcpReplay adds the
+  non-finite final marker rows.
+- build-arch/n5-a (before FIX-142): research-ui 27/27, fluid-results 215/215 PASS;
+  agent-attach 76/78: replay "error cancelled" (FIX-142), so the cached-solve verdict check
+  failed too; the frozen energy/convergence check passed.
+- build-arch/n5-b (after FIX-142): agent-attach 78/78 PASS (solve, replay pass, cache hit
+  returns replay pass with replay_cli_sha256 and unchanged energy/convergence), fluid-physics
+  67/67, fluid-sweep 50/50 PASS. fluid-multiphase failed in that batch on the single-liquid
+  tank solve (N3 slice, not N5 code; see architecture-n3/checks.txt).
+
+Residual
+- Python conformance (test_mcp.py, test_replay.py) not run: no Python interpreter on this
+  machine (WindowsApps stubs only).
+- Step 2 interruption injection between status and ledger writes is reported as an explicit
+  conflict; no automatic idempotent reconciliation was added (needs a user decision on which
+  side is authoritative).

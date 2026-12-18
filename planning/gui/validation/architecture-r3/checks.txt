@@ -1,0 +1,127 @@
+2026-12-17   Architecture review R3   release candidate (local only)
+Source frozen at f60a497b (later commit 4ea9f097 changes only test_mcp.py,
+the ledger and coverage-operational.md; no executable source).
+
+Clean caches (configured this session)
+build-r3: Qt 6.8.3, MinGW-w64 GCC 13.1.0, Release, EVOLVER_BUILD_MCP=ON,
+  EVOLVER_WITH_OCCT=ON (OCCT 7.8.1-mingw1310). Targets evolver-gui,
+  evolver-gui-unit, evolver-mcp, evolver-cadimport. Exit 0.
+build-native: TDM-GCC 10.3, Release, EVOLVER_HEADLESS=ON, EVOLVER_BUILD_ENGINE=ON.
+build-r3-protocol: TDM-GCC 10.3, gui/protocol.
+Candidate hashes (sha256)
+evolver-gui.exe        f89a62ae78576403a546565386948cad4a1da99ee88f0ad72105301b91fa1f6a
+evolver-gui-unit.exe   b6d0b2a64cda969f3bd2d9c8af3e12c8bed1662b9480eaf35a6be384e7429108
+evolver-mcp.exe        65169a4a5ae2e1f838bca9fed536dc1b4235d5e6d0b28cf82d6684a23cb39f75
+evolver-cadimport.exe  3042253d44668030260a9c24fa05b521bf44243aeadff7ad96d57baf84bf6778
+evolver-engine.exe     d7e596741ffbf79b3d3d4fd5ab1379ad27a94f9233890ddce6a20ed044a81cf3
+evolver.exe            7c5a3cfe3b054cda631c1aaaf2904796eff943b51afdc4516cbd43b314311414
+Engine and CLI differ from the previous bin/ copies (2ed5c5bb..., f72dd92e...)
+only in 8 and 6 PE header bytes (link timestamp and checksum); src/ unchanged
+since 75933a6e. All six copied into bin/, cmp equal.
+
+Checks on these binaries
+CLI smoke (build-native evolver.exe): passed.
+gui-unit (ctest -R gui-unit): 426 suites, 14469 passed, 0 failed, 309 s.
+Protocol CTest 2/2; test_real_engine.py 58 PASS, 0 FAIL.
+24-numerical.py: 9 fixtures PASS, tolerance 0 at 17 digits.
+Python MCP conformance test_mcp.py: first attempt FAILED at step 9
+  ("Engine centroid required for centering"): after g 10 the state has
+  values_stale true (info-only moments not evaluated by g or recalc) and
+  D-278 refuses them; the test had read pre-move values. Fixed in the test
+  (separate top-level v before each moments_get), then 11/11 PASS. FIX-171
+  opened: moments_get nulls carry no reason.
+test_recover_cli.py PASS; test_replay.py PASS; test_regime_schema.py not
+  run (jsonschema not installed in the Python used).
+Route inventory: 181 declared = 176 matrix + 2 alias + 1 child + 2 harness, 0 errors.
+Coverage (V14-coverage.py): with the default V14 tally 22 FAIL (stale corpus
+  tally); with --tally planning/fluid/validation/R7-final-validation/
+  final-post63c/source-only-tally.csv PASS: authoring 77/77, operational
+  218/218 (was 212; regenerated file committed).
+Package: packaging/windows/stage.ps1 -GuiBuild build-r3 -EngineBuild
+  build-native -Out build-r3/package. 213 staged files, CAD component 28
+  files. Installer SurfaceEvolver-2.70a-win64-setup.exe 50070391 bytes,
+  sha256 4fc2b2331fa55f6dc9716ef7b283998ab1070092a4317886b2a89d80aa69b56a,
+  version 2.70a / 2.70.0.0. build.txt says "working tree modified: yes"
+  (only the three non-executable files above). Staged gui, mcp, engine, cli
+  and cadimport cmp equal to bin/.
+Not run: selftest.ps1 install/upgrade/uninstall (needs a clean account with
+  no per-user install; left for the user).
+
+Full matrix: started 2026-12-17 ~00:00 detached (build-r3/run-matrix.ps1):
+  -Build build-r3 -Engine build-native/bin/evolver-engine.exe -Retry 0
+  -Parallel 2 -TimeoutMinutes 360 -Out build-r3/matrix
+  -Summary build-r3/matrix-summary.txt. Result pending.
+
+Full matrix result (session 41, 2026-12-17 00:08-03:02)
+TOTAL 176 routes, 143 PASS, 33 FAIL, 0 FLAKY, retry 0, 10389 s, parallel 2
+(build-r3/matrix-summary.txt, untracked). session and startup PASS.
+Classification of each FAIL: planning/gui/release-index.md, Exceptions.
+New ledger entries: FIX-172 (History anchor dump in route output and
+History counts; second-order 318/344, memory-diagnostics 90/109,
+optional-builds 53/58, evolve-start 12/13), FIX-173 (ui-sweep delete
+edges ERROR 2480). fluid-vanes 244/266 unexplained: diagnostic GUI built
+in build-arch (temporary R3DIAG logging, reverted in source, patch in the
+session scratchpad) running fluid-vanes alone into build-arch/r3-vanes-diag.
+Staged evolver-cli.cmd from a foreign directory, Windows-only PATH, no
+EVOLVERPATH: cube.fe by name, g 10, r, g 10, exit 0, energy 4.90465376266204.
+Receipt: release-receipt.ps1 fails in untracked-file hashing on the
+U+03BB evidence path (architecture-b1/pilot/files/files work/save-λ.evw);
+no receipt written.
+
+R3 continuation (2026-12-17, after relay session 41)
+fluid-vanes diagnosis (build-arch/r3-vanes-diag, temporary R3DIAG logging):
+19 ZV3 isolation FAILs differ only in element_page, symbols, symbols_listed
+(42 -> 41) and extra_symbol_names; PID, session, generation 3, revision 1,
+energy 7.2840751233979635 and model bytes unchanged. Two lifecycle FAILs:
+W4 ring child ERROR 5883 "Vertex 3 hits more constraints than dimension of
+space" in fluid_rampbond (refinements 0); reproduced in the CLI from the
+saved seed, also with round-off put back on zero coordinates.
+Baseline: main bin/evolver-gui.exe built at 75933a6e (sha256 f6911817...),
+build-base/r3-base-vanes: 261 PASS, 5 FAIL (the two W4 ring lifecycle checks
+and the three scale totals); ZV3 isolation passes there.
+Route fix (FIX-174): wait for element reads before capture, compare the state
+without read-dependent fields. build-arch/r3-vanes-fix: 261 PASS, 5 FAIL, the
+same five as the base; 16 isolation checks pass; max ZV3 gap 64 ms.
+Receipt: release-receipt.ps1 now reads untracked paths as UTF-8; receipt.txt
+written, "incomplete (33 flags)", each flag classified in release-index.md.
+Staged GUI package self-test (stage exe, foreign working directory, Windows
+PATH only, no EVOLVERPATH): candidate RESULT FAIL 25 checks; base exe the
+same; FIX-175 (dispatch at the file-name prompt). Fixed self-test in
+build-arch, staged copy with the rebuilt GUI: RESULT PASS 25 checks, energy
+after g 5 5.1124931277273991, after reload 5.1124931277274044.
+bin/evolver-gui.exe now = build-arch GUI (sha256 02062fa06cb010655176d2da0ea11ec4fbdc8ee448f332fb04b145bdc95c5a4f), cmp equal.
+
+Interim candidate 2 (relay session 43, 2026-12-17)
+Fresh build-r3 at b8fb9f5a (old tree build-r3-c1). gui-unit 426 suites
+14469/0. test_mcp.py RESULT PASS 11 groups. Routes (build-r3/routes2,
+-Engine build-native, -Minimized, -TimeoutMinutes 90): second-order 344/344,
+memory-diagnostics 109/109, optional-builds 58/58, evolve-start 13/13,
+agent-attach 81/81, section 62/63, fluid-vanes 259/266 (classified in the
+release index). Stage: 213 files, installer sha256 c5224ad1...a8 (50076166
+bytes). Staged GUI --verify-package from the stage folder, Windows-only
+PATH, no EVOLVERPATH: RESULT PASS 25 checks. bin/ gui, gui-unit, mcp and
+cadimport were set to these builds (cmp equal), then gui and gui-unit to
+build-arch after the session 43 fixes (FIX-170, FIX-161, FIX-165).
+
+Final candidate (relay sessions 45-46, 2026-12-17/18)
+build-r3 rebuilt at 9a148d8f (source = 275caa14) 19:54, CTest gui-unit
+passed (297.85 s), test_mcp.py RESULT PASS 11 groups, stage 213 files,
+installer sha256 38075f17...7b0b (50079999 bytes), staged --verify-package
+RESULT PASS 25 checks (build-r3/final-pkgtest). Staged GUI and MCP cmp equal.
+Full matrix (build-r3/matrix-final, run 20261217-200122-45ae4249, -Retry 0
+-Parallel 2 -Minimized): 144 PASS, 32 FAIL, 10663 s.
+Serial reruns (build-r3/matrix-recheck, -Parallel 1): second-order 344/344;
+ide-editor 102/104, ide-math 59/62, workspace-navigation 180/181, motion
+36/46, sketch 457/462, workspace-visual 230/231, usability 63/69,
+critical-point 68/69. Candidate 1 GUI (build-r3-c1, passed these on
+2026-12-17) rerun the same day (build-r3/c1-recheck, c1-recheck2):
+ide-editor 102/104, ide-math 59/62, workspace-navigation 180/181, motion
+36/46, critical-point 65/69, the same checks: host-dependent, FIX-176.
+fluid-vanes serial (build-r3/vanes-recheck): 260/266, the two W4 ring
+ERROR 5883 lifecycle checks (zv3-between_seeds-W4_ring-stderr.txt), three
+scale totals, one event-loop gap; Results focus passes.
+ui-sweep new FAIL: empty Editor Run sel. sends `constraint 1`, ERROR 3988
+(FIX-177; candidate 1 never fired the button).
+Receipt regenerated from the three summaries: "incomplete (53 flags)",
+classified in release-index.md (version 3). bin/ gui, gui-unit, mcp,
+cadimport = build-r3 (cmp equal); engine, CLI = build-native.

@@ -14,6 +14,8 @@ UNIT_SUITE(mcpReplay)
     u.check(replayVerdict("EVOLVER_REPLAY_ENERGY 1\nEVOLVER_REPLAY_ENERGY 2\n","2")=="pass","warm replay compares final marker");
     for(const auto &s:{"no marker","EVOLVER_REPLAY_ENERGY nan\n","printf \"EVOLVER_REPLAY_ENERGY %g\\n\",x\n"}) u.check(replayVerdict(s,"1").startsWith("error "),"missing or nonnumeric marker refused");
     u.check(replayVerdict("EVOLVER_REPLAY_ENERGY 0\n","0")=="pass","zero energy comparison");
+    for(const auto *last:{"nan","-nan(ind)","inf","-INF","1.#QNAN0","1.#INF00"}) u.check(replayVerdict(QByteArray("EVOLVER_REPLAY_ENERGY 1\nEVOLVER_REPLAY_ENERGY ")+last+"\n","1").startsWith("error "),"non-finite final marker cannot fall back to an earlier finite marker");
+    u.check(replayVerdict("EVOLVER_REPLAY_ENERGY nan\nEVOLVER_REPLAY_ENERGY 1\n","1")=="pass","warm replay with an earlier non-finite marker still compares the final one");
     Mcp::Policy policy; policy.budget.engines=1; Mcp::EnginePool pool(policy,[] { return new Mcp::HeadlessWorkspace; }); QString why;
     u.check(pool.reserveProcess(&why) && !pool.acquire(&why),"CLI reservation counts against shared engine budget");
     pool.releaseProcess(); auto *worker=pool.acquire(&why);

@@ -7,6 +7,7 @@
 // which tools are shown. An explicit Open can share its accepted datafile
 // with the other workspaces, including pages built on first entry.
 #include "shell.h"
+#include "commandhistory.h"
 #include "tutorial/player.h"
 #include "engine.h"
 #include "workspacebar.h"
@@ -225,7 +226,7 @@ bool Shell::cancelHandoff(const QString &reason)
         studyValidation->deleteLater();
         studyValidation=nullptr;
         studyStatus=QStringLiteral("Apply cancelled; nothing was loaded.");
-        renderDesignPanels();
+        refreshDesignPanels();
     }
     resolveHandoff(handoff.cancel(reason));
     return true;

@@ -7,7 +7,9 @@
 // Nothing here computes a model value: energy, counts and the volume residual
 // come from the engine's published snapshot (D-008).
 #include "shell.h"
+#include "commandhistory.h"
 #include "modelhistory.h"
+#include "console/transcriptview.h"
 #include "appsettings.h"
 #include "testwritepolicy.h"
 #include "refreshprobe.h"
@@ -638,13 +640,20 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
         return false;
     }
     if(!sync.isEmpty()) viewport->committed=viewport->camera;
+    // S1: the echo is the card head of this journal group; the view never
+    // takes a printed "> " line for one.
+    const int echoGroup=historyPending.isEmpty()?-1:historyRecords.at(historyPending.last()).group;
+    auto *cards=dynamic_cast<Console::TranscriptView *>(transcript);
     if(system) {
         transcript->appendPlainText("> "+command);
+        if(cards) cards->markHead(transcript->document()->lastBlock(),echoGroup);
         return true;
     }
     // D-269: private state dumps stay in the journal without console echo.
-    if(kind!=Kind::SavedState)
+    if(kind!=Kind::SavedState) {
         transcript->appendPlainText("> "+command+"\n");
+        if(cards) cards->markHead(transcript->document()->lastBlock().previous(),echoGroup);
+    }
     // The exact text that went out, so a history sample can name the command it
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
@@ -1468,7 +1477,9 @@ void Shell::scheduleWorkflowWake()
     const bool live=engine && !engine->failed && !engine->finished;
     qint64 delay=-1;
     const auto soon=[&](qint64 ms) { if(delay<0 || ms<delay) delay=ms; };
-    if(stopRequest || !promptPlan.isEmpty() || !pendingWorkspace.isEmpty() ||
+    // FIX-079: pumpWorkspace waits for a live engine (a relaunch keeps the
+    // request), so a dead one has nothing to wake for.
+    if(stopRequest || !promptPlan.isEmpty() || (live && !pendingWorkspace.isEmpty()) ||
        checkpointPending || restorePending || (programRunner && programRunner->running()) ||
        (live && !engine->haveState) || (engine && !recoveryScanned)) soon(100);
     const auto due=autosaveDelay();
@@ -1486,8 +1497,6 @@ void Shell::recordHistory(const QString &command,const QString &origin,CommandHi
     r.command=command;
     r.origin=origin;
     r.outcome="sent";
-    r.id=historyRecords.size();
-    r.group=historyPending.isEmpty()?r.id:historyPending.first();
     r.session=engine->session;
     r.generation=engine->stateGeneration;
     r.request=engine->requestId();
@@ -1506,7 +1515,8 @@ void Shell::recordHistory(const QString &command,const QString &origin,CommandHi
             r.replay=Replay::StartingModel;
         }
     } else if(kind!=Kind::Display && kind!=Kind::SavedState) r.replay=Replay::Command;
-    historyRecords.append(r);
+    r.id=journal->append(r,historyPending);
+    r.group=journal->at(r.id).group;
     historyPending.append(r.id);
     if(receipt) *receipt={engineSession,r.request,r.id,r.group};
     if(terminal) historyTerminals.insert(r.id,std::move(terminal));
@@ -1526,15 +1536,12 @@ void Shell::rebuildHistory()
 {
     if(!historyControls.list) return;
     historyControls.list->clear();
-    int first=historyRecords.size(),count=0;
-    while(first && count<drawerLimit)
-        if(historyRecords.at(--first).kind!=CommandHistory::Kind::Display) ++count;
-    for(int i=first;i<historyRecords.size();++i) renderHistoryRow(i,true);
+    for(int i=journal->windowStart(drawerLimit);i<journal->size();++i) renderHistoryRow(i,true);
 }
 
 void Shell::renderHistoryRow(int id,bool append)
 {
-    const auto r=historyRecords.at(id);
+    const auto r=journal->at(id);
     if(!historyControls.list || r.kind==CommandHistory::Kind::Display) return;
     QListWidgetItem *item=nullptr;
     if(append) item=new QListWidgetItem;
@@ -1552,9 +1559,7 @@ void Shell::renderHistoryRow(int id,bool append)
         item->setToolTip("Recorded private seed command; replay on the applied model is disabled.");
     } else {
         const bool running=r.outcome=="sent";
-        const QString label=r.outcome=="ok"?"Succeeded":r.outcome=="error"?"Failed":
-            r.outcome=="cancelled"?"Cancelled":"Interrupted";
-        const QString result=running?QString("Running"):label+" · "+QString::number(r.elapsed/1000.0,'f',3)+" s";
+        const QString result=CommandHistory::resultLabel(r);
         item->setText(r.stamp+"  "+result+"  ["+r.origin+"]  "+r.command);
         item->setData(Qt::UserRole,r.command);
         item->setData(historyKindRole,"run");
@@ -1581,32 +1586,31 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     QList<int> rows;
     rows.swap(historyPending);
     const auto time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
-    for(int id:rows) {
-        auto &r=historyRecords[id];
-        r.outcome=outcome;
-        r.boundary=boundary;
-        r.revision=QString::number(engine->stateRevision);
-        r.endGeneration=engine->stateGeneration;
-        r.time=time;
-        r.elapsed=elapsed;
-        if(outcome=="error") r.error=lastErrorDiagnostic;
-    }
+    CommandHistory::Settlement settled;
+    settled.outcome=outcome;
+    settled.boundary=boundary;
+    settled.revision=QString::number(engine->stateRevision);
+    settled.endGeneration=engine->stateGeneration;
+    settled.time=time;
+    settled.elapsed=elapsed;
+    settled.error=lastErrorDiagnostic;
+    journal->settle(rows,settled);
     // Retire subscriptions before any observer can dispatch again. Snapshot
     // the settled row and its original session across engine replacement.
     for(int id:rows) {
         auto terminal=historyTerminals.take(id);
         if(!terminal) continue;
-        const auto row=historyRecords.at(id);
+        const auto row=journal->at(id);
         const Receipt receipt{engineSession,row.request,id,row.group};
         QTimer::singleShot(0,this,[terminal=std::move(terminal),receipt,row] {
             terminal(receipt,row);
         });
     }
-    const auto first=historyRecords.at(rows.first());
+    const auto first=journal->at(rows.first());
     for(int id:rows) renderHistoryRow(id,false);
     if(first.kind==CommandHistory::Kind::Display) return;
     if(first.origin=="Run" && first.command.startsWith("go "))
-        showConsoleRunResult(first.command,outcome,boundary);
+        showConsoleRunResult(first.command,first.group,outcome,boundary);
     if(modelHistory) modelHistory->completed(first.id,rows.size()==1);
 }
 

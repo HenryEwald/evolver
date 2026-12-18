@@ -134,6 +134,19 @@ UNIT_SUITE(designCommandModel) {
         if (ok && p.role == Role::Liquid) {
             u.check(after->features[0].fluid == base.fluids[1].id, QString("kind %1 takes the first liquid").arg(int(p.kind)));
         }
+        // D-270: only new curved tank walls start CONVEX; an edit keeps the saved choice.
+        if (ok) {
+            const bool curved = p.kind == CommandKind::CylinderTank || p.kind == CommandKind::DomedTank;
+            u.check(after->features[0].convex == curved, QString("kind %1 new CONVEX default").arg(int(p.kind)));
+            if (curved) {
+                auto saved = *after;
+                saved.features[0].convex = false;
+                CommandContext edit;
+                edit.edited = saved.features[0].id;
+                const auto changed = applyCommand(saved, p.kind, {{"radius", "2"}}, edit, &why);
+                u.check(changed && !changed->features[0].convex, QString("kind %1 edit keeps a saved non-CONVEX wall").arg(int(p.kind)));
+            }
+        }
     }
     {
         u.check(commandLabel(CommandKind::DomedTank) == "Domed tank", "domed tank command label");

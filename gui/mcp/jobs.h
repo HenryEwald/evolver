@@ -16,6 +16,7 @@ class JobHandle {
 public:
     std::function<double()> engineSeconds;
     void setProgress(double p,double total,const QString &message);
+    const QString &id() const { return record.id; }
     bool cancelled() const { return cancelRequested; }
     void setCancelHandler(std::function<void()> handler);
     void finish(const QJsonObject &result);

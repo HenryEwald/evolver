@@ -33,6 +33,36 @@ UNIT_SUITE(mcpRunStore)
     u.check(reopened.query(target,{},1).size()==1 && reopened.query({},"sweep",1)[0].id==second && reopened.query("missing",{},10).isEmpty() && reopened.query({},{},0).isEmpty(),"target/kind/last filters");
     const auto cached=reopened.findCached(key); u.check(cached && cached->id==first,"cache selects only intact successful run");
     for(const auto &miss:{RunStore::cacheKey("different",params,"build","fluid_solve"),RunStore::cacheKey(model,{{"v","2"}},"build","fluid_solve"),RunStore::cacheKey(model,params,"other","fluid_solve"),RunStore::cacheKey(model,params,"build","other")}) u.check(!reopened.findCached(miss),"cache validity axis miss");
+    {
+        // N5: a cache hit reports the run's current replay verdict, the frozen result stays unchanged.
+        QTemporaryDir evidenceTmp; RunStore evidence(evidenceTmp.path()); QString evidenceFolder;
+        const auto id=evidence.create("design_solve",&evidenceFolder);
+        RunRecord row; row.id=id; row.time="2026-12-15T00:00:00Z"; row.kind="design_solve"; row.paramsJson="{}"; row.energy="1"; row.status="ok"; row.replay="not_run";
+        const QByteArray frozen="{\"replay\":\"not_run\",\"energy\":\"1\"}\n";
+        auto status=*evidence.readJson(id,"status.json"); status["status"]="ok"; status["replay"]="not_run";
+        auto setStatus=[&](const QString &replay,const QString &cli) { status["replay"]=replay; if(cli.isEmpty()) status.remove("replay_cli_sha256"); else status["replay_cli_sha256"]=cli; return evidence.writeArtifact(id,"status.json",QJsonDocument(status).toJson(),true); };
+        u.check(evidence.writeArtifact(id,"results.json",frozen) && setStatus("not_run",{}) && evidence.append(row,&error),"replay evidence fixture");
+        auto latest=[&] { return evidence.query({},{},1).value(0); };
+        auto e=evidence.replayEvidence(latest());
+        u.check(e.value("replay")=="not_run" && !e.contains("replay_conflict"),"unverified run reports not_run");
+        u.check(setStatus("pass","cli-hash"),"status records a later pass");
+        e=evidence.replayEvidence(latest());
+        u.check(e.value("replay")=="conflict" && e.value("replay_conflict").toObject().value("reason")=="ledger_incomplete" && e.value("replay_status")=="pass","status ahead of the ledger is an explicit incomplete write, not a pass");
+        row.replay="pass"; u.check(evidence.append(row,&error),"ledger records the pass");
+        e=evidence.replayEvidence(latest());
+        u.check(e.value("replay")=="pass" && e.value("replay_cli_sha256")=="cli-hash" && !e.contains("replay_conflict"),"agreeing status and ledger project the latest verdict and CLI identity");
+        u.check(*evidence.readJson(id,"results.json")==QJsonDocument::fromJson(frozen).object(),"historical result bytes unchanged");
+        u.check(setStatus("running",{}) && evidence.replayEvidence(latest()).value("replay")=="running","a replay in progress is reported as running");
+        u.check(setStatus("fail 0.001",{}),"status records a later failure");
+        e=evidence.replayEvidence(latest());
+        u.check(e.value("replay")=="conflict" && e.value("replay_conflict").toObject().value("reason")=="status_ledger_differ" && e.value("replay_conflict").toObject().value("ledger")=="pass","status and ledger verdicts that differ block the claim");
+        RunRecord orphan=row; orphan.id="20261215-000000-99"; orphan.replay="pass";
+        e=evidence.replayEvidence(orphan);
+        u.check(e.value("replay")=="pass" && e.value("replay_source")=="ledger","a ledger row without a run folder keeps its own verdict");
+        u.check(evidence.writeArtifact(id,"status.json","not json",true),"corrupt status");
+        e=evidence.replayEvidence(latest());
+        u.check(e.value("replay")=="unknown" && e.value("replay_conflict").toObject().value("reason")=="status_unreadable" && evidence.error().isEmpty(),"unreadable status is unknown and leaves the store diagnostic alone");
+    }
     u.near(reopened.recordedSeconds(),2.5,0,"durable elapsed time includes successful and failed runs");
     {
         QTemporaryDir usageTmp; RunStore usage(usageTmp.path());
@@ -163,5 +193,17 @@ UNIT_SUITE(mcpRunStore)
     const auto latest=repair.query("old target",{},1);
     u.check(latest.size()==1 && latest[0].time==oldRow.time && latest[0].paramsJson==oldRow.paramsJson && latest[0].replay=="interrupted","recovery uses latest ledger provenance");
     u.check(latest.size()==1 && latest[0].status=="ok" && latest[0].energy==oldRow.energy && latest[0].converged,"replay-only recovery keeps the solve result for a later replay");
+    {
+        // N5 step 2: a replay names its own owner; recovery checks it, not the legacy attestation.
+        prepare("replayOwned",false,"ok","running");
+        auto owned=*repair.readJson("replayOwned","status.json"); owned["replay_owner"]=QJsonObject{{"pid",456}}; owned["replay_work"]="work-1";
+        QFile ownedFile(repair.artifactPath("replayOwned","status.json"));
+        u.check(repair.writeArtifact("replayOwned","status.json",QJsonDocument(owned).toJson(),true) && ownedFile.open(QIODevice::ReadWrite) && ownedFile.setFileTime(start.addSecs(5),QFileDevice::FileModificationTime),"prepare owned replay"); ownedFile.close();
+        alive=true; request.alive=[&](qint64 pid) { u.check(pid==456,"recovery checks the replay owner"); return alive; };
+        u.check(!repair.recoverInterrupted("replayOwned",request,&error) && error=="Owning host 456 is still running","live replay owner refused even with legacy attestation");
+        alive=false;
+        const auto ownedRecovered=repair.recoverInterrupted("replayOwned",request,&error);
+        u.check(ownedRecovered && ownedRecovered->value("replay")=="interrupted" && ownedRecovered->value("recovery").toObject().value("owner_check")=="recorded_owner_exited" && !ownedRecovered->contains("replay_owner") && !ownedRecovered->contains("replay_work"),"exited replay owner recovers and its live registration is retired");
+    }
     u.check(processAlive(QCoreApplication::applicationPid()),"real process check recognizes current host");
 }

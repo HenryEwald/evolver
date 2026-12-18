@@ -27,4 +27,14 @@ QJsonObject regimeMapSchema();
 // existence (finished existence folder, for the energy stage)
 void runRegimeMap(ToolRegistry &, SessionManager &, EnginePool &, JobManager &,
                   const QJsonObject &args, ToolContext, std::function<void(ToolResult)>);
+// S4 (D-239): the first answer to a regime-map request, returned before the
+// call ends. Refused and NeedsConfirmation start nothing; Queued names the
+// started existence job; Completed is a finished energy stage (no engine runs).
+// runRegimeMap passes `result` to its reply unchanged.
+struct RegimeStart {
+    enum Kind { Refused, NeedsConfirmation, Queued, Completed };
+    Kind kind = Refused; ToolResult result; QString job;
+};
+RegimeStart startRegimeMap(ToolRegistry &, SessionManager &, EnginePool &, JobManager &,
+                           const QJsonObject &args, ToolContext);
 }

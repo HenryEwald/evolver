@@ -1,8 +1,11 @@
 // VP3: production display controls, real engine snapshots and framebuffer probes.
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "actions.h"
 #include "renderrules.h"
+#include <QPlainTextEdit>
+#include <QToolButton>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QDoubleSpinBox>
@@ -228,7 +231,7 @@ inline void audit(Shell &shell, const QString &where, const std::function<void(b
             ++tally.roles;
             if (r == "primary") primaries[surface(b)] << describe(b);
             const bool iconOnly = b->property("iconOnly").toBool() || b->text().isEmpty();
-            if (iconOnly || b->icon().isNull() || (push && push->menu()) || b->property("compact").toBool()) continue;
+            if (iconOnly || b->icon().isNull() || ((push && push->menu()) || (qobject_cast<QToolButton *>(b) && static_cast<QToolButton *>(b)->menu())) || b->property("compact").toBool()) continue;
             const Measure m = measure(b);
             if (!m.measured) { adjacent = false; check(false, where + ": (d) measurable icon and label on " + describe(b) + ": " + m.why); continue; }
             ++tally.measured;
@@ -440,7 +443,8 @@ int verifyVisualStyles(Shell &shell, Engine &engine, const QString &directory)
     check(load("fe/cube.fe"),"undeformed cube for show predicate");flatCamera();
     shell.openActionForm("display.show_expr");ActionForm *form=nullptr;for(auto *child:shell.children())if(auto *candidate=dynamic_cast<ActionForm *>(child))form=candidate;
     check(form&&form->isVisible(),"existing Display show_expr form opens");
-    if(form){form->setValue("element","facets");form->setValue("predicate","id <= 6");const auto cmd=form->command();auto *button=form->findChild<QPushButton *>("runButton");if(button)button->click();check(ready()&&!shell.historyRecords.isEmpty()&&shell.historyRecords.last().command==cmd,"show_expr facet where id <= 6 dispatched through production form");}
+    if(form){form->setValue("element","facets");form->setValue("predicate","id <= 6");const auto cmd=form->command();auto *button=form->findChild<QPushButton *>("runButton");if(button)button->click();const bool settled=ready();QString lastCommand;for(auto i=shell.historyRecords.size();i-->0;)if(shell.historyRecords.at(i).kind!=CommandHistory::Kind::SavedState){lastCommand=shell.historyRecords.at(i).command;break;}
+        check(settled&&lastCommand==cmd,"show_expr facet where id <= 6 dispatched through production form"+(lastCommand==cmd?QString():" (last command row: "+lastCommand+")"));}
     // Isolate an excluded engine facet to avoid confusing another face seen through it.
     Snapshot::Facet excluded{};bool haveExcluded=false;for(auto &f:v.snapshot().facets)if(f.color==EvolverDisplay::unshown){excluded=f;haveExcluded=true;break;}
     check(haveExcluded,"show predicate publishes UNSHOWN facet");
@@ -561,6 +565,8 @@ int verifyVisualStyles(Shell &shell, Engine &engine, const QString &directory)
     auto benchmark=[&](int count,double floor){check(run("showq"),QString::number(count)+" displayed");p=ViewPresentation::studio();p.style=S::ShadedEdges;p.animate=false;v.setPresentation(p);QTest::qWait(300);int frames=v.frames;QElapsedTimer t;t.start();while(t.elapsed()<3000){v.orbit(4,1);QTest::qWait(1);}double fps=(v.frames-frames)/(t.nsecsElapsed()/1e9);
         log<<"Studio ShadedEdges model facets "<<engine.stateValues["counts"].toObject()["facets"].toString()<<" published facets "<<v.snapshot().facets.size()<<" truncated "<<v.snapshot().truncated<<" fps "<<fps<<" floor "<<floor<<'\n';
         check(engine.stateValues["counts"].toObject()["facets"].toString().toInt()==count&&fps>=floor,QString::number(count)+" orbit frame-rate floor");v.commitCamera();ready();};
-    benchmark(6144,60);check(run("'r'; 'r'"),"98304 facet model prepared");benchmark(98304,30);
+    benchmark(6144,60);{const bool sent=shell.dispatch("'r'; 'r'","Visual styles verification");const bool settled=sent&&ready();const auto tail=shell.transcript->toPlainText().split('\n').mid(qMax(0,int(shell.transcript->toPlainText().count('\n'))-3));
+        if(!settled)log<<"98304 refine: sent "<<sent<<" ready "<<engine.ready<<" busy "<<engine.busy()<<" failed "<<engine.failed<<" prompt "<<engine.inputContext()<<" transcript tail "<<tail.join(" | ")<<'\n';
+        check(settled,"98304 facet model prepared");}benchmark(98304,30);
     check(v.failure.isEmpty(),"no OpenGL errors after all styles and passes");return passed?0:1;
 }

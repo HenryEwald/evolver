@@ -4,6 +4,7 @@
 // the real engine. Before D-244 the switch made the engine follow the saved
 // Design file and Design follow the engine's datafile.
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "verifycapture.h"
@@ -261,6 +262,40 @@ int verifyDesignSaveFollow(Shell &shell, Engine &engine, const QString &director
     check(QFileInfo(shell.designPath) == QFileInfo(restingPath) && shell.design.name == "Edited" && !shell.designUndo.isClean() &&
           int(shell.historyRecords.size()) == recordsDirty,
           "a dirty Design document stays open and the round trip sends no command");
+    // 9. F1 (FIX-081): another program changes the design's file. Save asks;
+    // declining keeps that version and the dirty document; replacing keeps
+    // the other version beside the file as a .external copy.
+    {
+        const QByteArray other = bytesOf(restingPath) + "\n// edited by another program\n";
+        {
+            QFile f(restingPath);
+            check(f.open(QIODevice::WriteOnly) && f.write(other) == other.size(), "F1 another program rewrites the design file");
+        }
+        int asked = 0;
+        QString question;
+        shell.confirmReplaceFile = [&](const QString &q) { ++asked; question = q; return false; };
+        Seen declinedReview;
+        answer("review-f1-declined", true, &declinedReview);
+        const bool declinedSaved = shell.runDesignAction("design.save");
+        log << "F1 save question: " << question << '\n';
+        const bool declined = !declinedSaved && asked == 1 && bytesOf(restingPath) == other && !shell.designUndo.isClean() &&
+                              shell.design.name == "Edited";
+        check(declined, "F1 declined Save keeps the other program's bytes and the dirty design");
+        shell.confirmReplaceFile = [&](const QString &q) { ++asked; question = q; return true; };
+        Seen replacedReview;
+        answer("review-f1-replaced", true, &replacedReview);
+        const bool replacedSaved = shell.runDesignAction("design.save");
+        const auto copies = QDir(out.path()).entryList({"resting-drop.fe.external-*"}, QDir::Files);
+        const bool kept = copies.size() == 1 && bytesOf(out.filePath(copies.value(0))) == other;
+        const bool replaced = replacedSaved && asked == 2 && bytesOf(restingPath) != other &&
+                              bytesOf(restingPath).contains("Edited") && shell.designUndo.isClean() && kept;
+        check(replaced, "F1 explicit replace saves the design and keeps the other version beside it");
+        Seen againReview;
+        answer("review-f1-again", true, &againReview);
+        const bool againSaved = shell.runDesignAction("design.save");
+        check(againSaved && asked == 2, "F1 a file Design wrote is saved again without a question");
+        shell.confirmReplaceFile = nullptr;
+    }
     mode->setCurrentIndex(0);
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
     return passed ? 0 : 1;

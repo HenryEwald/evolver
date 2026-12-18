@@ -26,10 +26,12 @@ QString cacheFolder(const Fluid::FluidDesign &d)
 {
     return QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/evolver-refs/" + d.id;
 }
-std::optional<Cad::RefData> loadCache(const Fluid::FluidDesign &d, const Fluid::ReferenceBody &r, QString *why)
+// F4 (FIX-086): the same lookup as the desktop (Cad::resolveCachePath), so a
+// saved design's <design>.refs cache is found and wins over the temp store.
+std::optional<Cad::RefData> loadCache(const Fluid::FluidDesign &d, const QString &designPath, const Fluid::ReferenceBody &r, QString *why)
 {
-    const QString path = cacheFolder(d) + "/" + QFileInfo(r.cache).fileName();
-    if (!QFileInfo(path).isFile()) {
+    const QString path = Cad::resolveCachePath(designPath, d.id, r.cache);
+    if (path.isEmpty()) {
         *why = "The reference cache is not available to this server; import the file with design_import";
         return std::nullopt;
     }
@@ -136,7 +138,7 @@ void registerCadTools(ToolRegistry &tools, SessionManager &sessions)
             }
             const auto *r = findReference(*d, a.value("reference").toString());
             if (!r) { reply(failure("Unknown reference: " + a.value("reference").toString())); return; }
-            const auto data = loadCache(*d, *r, &why);
+            const auto data = loadCache(*d, w->designPath(), *r, &why);
             if (!data) { reply(failure(why)); return; }
             const auto place = Cad::placement(*d, *r, &why);
             if (!place) { reply(failure(why)); return; }

@@ -3,6 +3,7 @@
 #include "bodymoments.h"
 #include <QJsonArray>
 #include <QRegularExpression>
+#include <algorithm>
 #include "../actions.h"
 #include "../criticalpoint.h"
 namespace Fluid {
@@ -25,6 +26,30 @@ bool inside(Vec3 p,const Face &face) {
     }return contained;
 }
 }
+QMap<QString,BondDetail> bondDetails(const QMap<QString,double> &parameters) {
+    QMap<QString,BondDetail> out;
+    for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_")){
+        BondDetail b;b.coefficient=i.value();const QString tension="tension_"+i.key().mid(5);
+        if(parameters.contains(tension))b.tension=parameters.value(tension);
+        if(std::isfinite(b.coefficient)&&std::isfinite(b.tension)&&b.tension>0)b.signedBond=b.coefficient/b.tension;
+        out[i.key().mid(5)]=b;}
+    return out;
+}
+StateFields stateFields(const QJsonObject &state,const ReportResult &report) {
+    StateFields f;
+    f.valuesStale=state["values_stale"].toBool();
+    f.volumesCurrent=!state.contains("volumes_current")||state["volumes_current"].toBool();
+    for(const auto &v:state["parameters"].toArray()){const auto o=v.toObject();f.parameters[o["name"].toString()]=number(o["value"]);}
+    for(const auto &v:state["quantities"].toArray()){const auto o=v.toObject();const QString name=o["name"].toString();
+        const bool stale=o["stale"].toBool()||f.valuesStale;if(stale)f.staleQuantities.append(name);
+        f.quantities[name.toCaseFolded()]=stale?NAN:number(o["value"]);}
+    for(auto i=report.quantities.cbegin();i!=report.quantities.cend();++i){
+        f.quantities[i.key().toCaseFolded()]=std::isfinite(i.value())?i.value():NAN;
+        f.staleQuantities.removeIf([&](const QString &n){return n.compare(i.key(),Qt::CaseInsensitive)==0;});}
+    for(const auto &v:state["bodies"].toArray()){const auto o=v.toObject();f.volumes[o["ordinal"].toString()]=f.volumesCurrent?number(o["volume"]):NAN;}
+    for(auto i=report.bodyVolumes.cbegin();i!=report.bodyVolumes.cend();++i)f.volumes[i.key()]=std::isfinite(i.value())?i.value():NAN;
+    return f;
+}
 PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,const ReportResult &report) {
     PhysicalResults out;const double L=s.scales.L0,S=s.scales.sigma0;out.sigma0=S;out.L0=L;out.reportLength=s.reportLength;out.reportLabel=s.reportLabel;
     out.energy=number(state["total_energy"])*S*L*L;out.energyConstant=s.energyConstant*S*L*L;out.warnings=report.errors;
@@ -32,17 +57,23 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     out.obstacleDeepest = report.obstacleDeepest * L;
     if (out.obstacleCrossings > 0)
         out.warnings.append(crossingError(out.obstacleCrossings));
-    QMap<QString,double> parameters,quantities,pressures;
-    for(auto p:state["parameters"].toArray()){auto o=p.toObject();parameters[o["name"].toString()]=number(o["value"]);}
-    for(auto p:state["quantities"].toArray()){auto o=p.toObject();quantities[o["name"].toString()]=number(o["value"]);}
-    for(auto i=report.quantities.cbegin();i!=report.quantities.cend();++i)quantities[i.key()]=i.value();
+    const StateFields fields=stateFields(state,report);
+    const QMap<QString,double> &parameters=fields.parameters;QMap<QString,double> pressures;
+    auto quantity=[&](const QString &name){return name.isEmpty()?NAN:fields.quantity(name);};
     // D-270: a dimensionless bond parameter carries the liquid's tension; report Bo.
     for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_")){
-        const double tension=parameters.value("tension_"+i.key().mid(5),1);out.bond[i.key().mid(5)]=tension>0?i.value()/tension:i.value();}
+        // N1 step 3: the generator writes tension_<fluid> with every bond_<fluid>,
+        // so a missing one means incomplete state. The legacy value keeps its
+        // unit-tension default (N3, FIX-089); the warning names the gap.
+        const QString fluid=i.key().mid(5);
+        if(!parameters.contains("tension_"+fluid))
+            out.warnings.append("Bond number for "+fluid+" assumes unit tension: tension_"+fluid+" is missing from the engine state");
+        const double tension=parameters.value("tension_"+fluid,1);out.bond[fluid]=tension>0?i.value()/tension:i.value();}
+    out.bondDetail=bondDetails(parameters);
     if(s.scales.capillary)out.capillaryLength=L;
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i){PhysicalResults::Body b;b.name=i.value();
-        for(auto p:state["bodies"].toArray()){auto o=p.toObject();if(o["ordinal"].toString()!=i.key())continue;b.volume=number(o["volume"])*L*L*L;b.target=number(o["target_volume"])*L*L*L;b.pressure=number(o["pressure"])*S/L;pressures[i.key()]=number(o["pressure"]);}
-        if(report.bodyVolumes.contains(i.key()))b.volume=report.bodyVolumes.value(i.key())*L*L*L;
+        for(auto p:state["bodies"].toArray()){auto o=p.toObject();if(o["ordinal"].toString()!=i.key())continue;b.target=number(o["target_volume"])*L*L*L;b.pressure=number(o["pressure"])*S/L;pressures[i.key()]=number(o["pressure"]);}
+        b.volume=fields.volume(i.key())*L*L*L;
         for(const auto &r:report.bodies)if(r.body==i.key())b.height=r.heightUp*L;
         if(report.freeAreas.contains(i.key()))b.freeArea=report.freeAreas.value(i.key())*L*L;
         out.bodies.append(b);
@@ -52,10 +83,13 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     for(const auto &w:s.reportWalls){PhysicalResults::Wall p;const QString key=w.name+"\n"+w.body;
         const QString face=faceCount.value(key)>1?QString(" (face %1, %2)").arg(++faceIndex[key]).arg(w.planar?"flat":"curved"):QString();
         p.name=w.name+face+" / "+s.bodyNames.value(w.body,w.body);p.planar=w.planar;
-        p.wettedArea=quantities.value(w.area,NAN)*L*L;p.contactLength=quantities.value(w.length,NAN)*L;p.inputAngle=parameters.value(w.theta,NAN);
+        // FIX-048: the mesh contact line integral plus the fixed-curve region (corners, pinned rings).
+        const double area=quantity(w.area)+w.fixedArea;
+        const double fixedHeight=parameters.value("gx",0)*w.fixedMoment.x+parameters.value("gy",0)*w.fixedMoment.y+parameters.value("gz",0)*w.fixedMoment.z;
+        p.wettedArea=area*L*L;p.contactLength=quantity(w.length)*L;p.inputAngle=parameters.value(w.theta,NAN);
         for(const auto &r:report.walls)if(r.wall==w.label&&r.body==w.body){p.angleMean=r.angleMean;p.angleMin=r.angleMin;p.angleMax=r.angleMax;
-            const double bond=parameters.value(w.bond,0),heightWork=bond==0?0:bond*quantities.value(w.heightMoment,NAN);
-            if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*quantities.value(w.area,NAN)+heightWork-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
+            const double bond=w.bond.isEmpty()?0:parameters.value(w.bond,NAN),heightWork=bond==0?0:bond*(quantity(w.heightMoment)+fixedHeight);
+            if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*area+heightWork-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
         }
         for(const auto &v:report.vertices)if(v.wall==w.label&&v.body==w.body){
             auto point=v.point*L;const double delta=parameters.value(w.offset,0)*L;point=point-w.offsetDirection*delta;
@@ -71,6 +105,11 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
         out.walls.append(p);
     }
     addPhysicalCentroids(out,s,state,report);
+    if(!fields.staleQuantities.isEmpty()){const int n=fields.staleQuantities.size();
+        out.warnings.append("Stale published quantities are shown as unavailable: "+fields.staleQuantities.mid(0,8).join(", ")+(n>8?QString(" and %1 more").arg(n-8):QString()));}
+    if(!fields.volumesCurrent){bool replaced=true;for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i)replaced&=report.bodyVolumes.contains(i.key());
+        if(!replaced)out.warnings.append("Published body volumes are not current and are shown as unavailable.");}
+    if(state["detail_truncated"].toBool())out.warnings.append("The engine state detail is truncated; values missing from it are shown as unavailable.");
     if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
     return out;
 }
@@ -156,8 +195,18 @@ StabilityResult parseStability(const QString &text) {
     StabilityResult r;const auto counts=QRegularExpression("Eigencounts:\\s*(\\d+)\\s*<,\\s*(\\d+)\\s*==,\\s*(\\d+)\\s*>").match(text);
     if(counts.hasMatch()){r.valid=true;r.negative=counts.captured(1).toInt();}
     auto values=QRegularExpression("(?:^|\\n)fluid_ritz \\d+ ([-+0-9.eE]+)").globalMatch(text);
-    while(values.hasNext()){bool ok=false;const auto v=values.next().captured(1).toDouble(&ok);if(ok&&std::isfinite(v)){r.values.append(v);if(std::fabs(v)<=1e-6)++r.neutral;if(!(v>=r.lambdaMin))r.lambdaMin=v;}else r.valid=false;}
+    while(values.hasNext()){bool ok=false;const auto v=values.next().captured(1).toDouble(&ok);if(ok&&std::isfinite(v)){r.values.append(v);if(std::fabs(v)<=neutralThreshold)++r.neutral;if(!(v>=r.lambdaMin))r.lambdaMin=v;}else r.valid=false;}
+    // FIX-059: the bottom positive cluster, separated from the next value by nearZeroRatio.
+    QVector<double> positive;for(double v:r.values)if(v>neutralThreshold)positive.append(v);
+    std::sort(positive.begin(),positive.end());
+    for(int k=0;k+1<positive.size();++k)if(positive[k]<=nearZeroRatio*positive[k+1]){r.nearZero=k+1;r.nearZeroGap=positive[k]/positive[k+1];}
     return r;
+}
+QString stabilitySummary(const StabilityResult &s) {
+    QString text=(s.negative?QString("Unstable: %1 negative eigenvalue(s)").arg(s.negative):QString("Stable: no negative eigenvalues"))
+        +QString("; %1 neutral (|lambda| <= %2, model units); lambda_min %3").arg(s.neutral).arg(neutralThreshold,0,'g',3).arg(s.lambdaMin,0,'g',6);
+    if(s.nearZero)text+=QString("; %1 near-zero above the threshold (%2 of the next value; possible rigid modes)").arg(s.nearZero).arg(s.nearZeroGap,0,'g',3);
+    return text;
 }
 QByteArray toCsv(const PhysicalResults &r,const Units &u) {
     QByteArray csv="quantity,value,unit\n";

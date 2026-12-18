@@ -3567,6 +3567,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Consistency check. Sends `check`.",
+      "command": "check",
       "effects": [
         "history"
       ],
@@ -3592,6 +3593,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian step. Sends `hessian`.",
+      "command": "hessian",
       "effects": [
         "mesh",
         "history"
@@ -3830,6 +3832,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Use METIS Hessian ordering. Sends `metis_factor`.",
+      "command": "metis_factor",
       "effects": [
         "history"
       ],
@@ -5447,6 +5450,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as boundary_curvature. Sends `boundary_curvature on` or `boundary_curvature off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "boundary_curvature {state}",
       "effects": [
         "history"
       ],
@@ -5472,6 +5476,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as conf_edge. Sends `conf_edge on` or `conf_edge off`.",
+      "command": "conf_edge {state}",
       "effects": [
         "history"
       ],
@@ -5497,6 +5502,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as div_normal_curvature. Sends `div_normal_curvature on` or `div_normal_curvature off`.",
+      "command": "div_normal_curvature {state}",
       "effects": [
         "history"
       ],
@@ -5522,6 +5528,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as effective_area. Sends `effective_area on` or `effective_area off`.",
+      "command": "effective_area {state}",
       "effects": [
         "history"
       ],
@@ -5547,6 +5554,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as kusner. Sends `kusner on` or `kusner off`.",
+      "command": "kusner {state}",
       "effects": [
         "history"
       ],
@@ -5572,6 +5580,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as mean_curvature_integral. Sends `mean_curvature_integral on` or `mean_curvature_integral off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "mean_curvature_integral {state}",
       "effects": [
         "history"
       ],
@@ -5597,6 +5606,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as normal_curvature. Sends `normal_curvature on` or `normal_curvature off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "normal_curvature {state}",
       "effects": [
         "history"
       ],
@@ -5622,6 +5632,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as sqgauss. Sends `sqgauss on` or `sqgauss off`. Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+      "command": "sqgauss {state}",
       "effects": [
         "history"
       ],
@@ -5647,6 +5658,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print evaluation profiling. Sends `print profiling`.",
+      "command": "print profiling",
       "effects": [
         "history"
       ],
@@ -5672,6 +5684,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Profiling times (T). Sends `'T'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'T'",
       "effects": [
         "history"
       ],
@@ -5697,6 +5710,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Reset profiling. Sends `reset_profiling`.",
+      "command": "reset_profiling",
       "effects": [
         "history"
       ],
@@ -5722,6 +5736,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as List memory blocks. Sends `dump_memlist`.",
+      "command": "dump_memlist",
       "effects": [
         "history"
       ],
@@ -5747,6 +5762,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print internal counters. Sends `flush_counts`.",
+      "command": "flush_counts",
       "effects": [
         "history"
       ],
@@ -5772,6 +5788,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Free deleted elements. Sends `free_discards`.",
+      "command": "free_discards",
       "effects": [
         "mesh",
         "history"
@@ -5798,6 +5815,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Renumber all elements. Sends `renumber_all`.",
+      "command": "renumber_all",
       "effects": [
         "mesh",
         "history"
@@ -5824,6 +5842,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Reorder element storage. Sends `reorder_storage`.",
+      "command": "reorder_storage",
       "effects": [
         "mesh",
         "history"
@@ -5850,6 +5869,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Reset internal counters. Sends `reset_counts`.",
+      "command": "reset_counts",
       "effects": [
         "history"
       ],
@@ -5925,6 +5945,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Centre the view on the surface. Sends `show_trans \"m\"`.",
+      "command": "show_trans \"m\"",
       "effects": [
         "history"
       ],
@@ -6210,6 +6231,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Close native display (close_show). Sends `close_show`.",
+      "command": "close_show",
       "effects": [
         "history"
       ],
@@ -6235,6 +6257,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Backend colorfile. Sends `colorfile := {path}`. The parts in braces come from the form.",
+      "command": "colorfile := {path}",
       "effects": [
         "history"
       ],
@@ -6266,6 +6289,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Camera zoom, fit or pan. Sends `show_trans {key}`. The parts in braces come from the form. These change the camera, leaving surface geometry intact.",
+      "command": "show_trans {key}",
       "effects": [
         "history"
       ],
@@ -6297,6 +6321,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Open engine graphics prompt. Sends `show`.",
+      "command": "show",
       "effects": [
         "history"
       ],
@@ -6322,6 +6347,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Roll counterclockwise (graphics C). Sends `show_trans \"C\"`. One graphics C step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"C\"",
       "effects": [
         "history"
       ],
@@ -6347,6 +6373,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Roll clockwise (graphics c). Sends `show_trans \"c\"`. One graphics c step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"c\"",
       "effects": [
         "history"
       ],
@@ -6372,6 +6399,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Tip down (graphics d). Sends `show_trans \"d\"`. One graphics d step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"d\"",
       "effects": [
         "history"
       ],
@@ -6397,6 +6425,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Rotate left (graphics l). Sends `show_trans \"l\"`. One graphics l step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"l\"",
       "effects": [
         "history"
       ],
@@ -6422,6 +6451,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Rotate right (graphics r). Sends `show_trans \"r\"`. One graphics r step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"r\"",
       "effects": [
         "history"
       ],
@@ -6447,6 +6477,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Tip up (graphics u). Sends `show_trans \"u\"`. One graphics u step: 6 degrees. Updates the shared viewport camera.",
+      "command": "show_trans \"u\"",
       "effects": [
         "history"
       ],
@@ -6472,6 +6503,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Set show predicate. Sends `show {element} where {predicate}`. The parts in braces come from the form.",
+      "command": "show {element} where {predicate}",
       "effects": [
         "history"
       ],
@@ -6508,6 +6540,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Restore show defaults. Sends `show {element}`. The parts in braces come from the form.",
+      "command": "show {element}",
       "effects": [
         "history"
       ],
@@ -6540,6 +6573,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Set show_expr predicate. Sends `show_expr {element} where {predicate}`. The parts in braces come from the form.",
+      "command": "show_expr {element} where {predicate}",
       "effects": [
         "history"
       ],
@@ -6576,6 +6610,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Restore show_expr defaults. Sends `show_expr {element}`. The parts in braces come from the form. Otherwise use Open engine graphics prompt.",
+      "command": "show_expr {element}",
       "effects": [
         "history"
       ],
@@ -6608,6 +6643,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Close native display (show_off). Sends `show_off`.",
+      "command": "show_off",
       "effects": [
         "history"
       ],
@@ -6633,6 +6669,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Isolate surface around vertex (zoom / Z). Sends `zoom {vertex} {radius}`. The parts in braces come from the form. Save a snapshot first if you need the complete surface. Sends noninteractive zoom, equivalent to built-in Z with those prompt answers.",
+      "command": "zoom {vertex} {radius}",
       "effects": [
         "mesh",
         "history"
@@ -6671,6 +6708,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Add positioned text. Sends `{name} := display_text({x},{y},{size},{text})`. The parts in braces come from the form. Save the returned ID in the named variable; reload clears these annotations. Height is in window units; 0.04 suits most views. No font or color setting.",
+      "command": "{name} := display_text({x},{y},{size},{text})",
       "effects": [
         "history"
       ],
@@ -6696,6 +6734,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Delete positioned text. Sends `delete_text({id})`. The parts in braces come from the form.",
+      "command": "delete_text({id})",
       "effects": [
         "history"
       ],
@@ -6727,6 +6766,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Set transform color swap. Sends `{ view_transform_swap_colors[{index}] := {value}; show_trans \"\"; }`. The parts in braces come from the form. The command requests a display after writing; swaps take effect when the engine's transform color flag is active.",
+      "command": "{ view_transform_swap_colors[{index}] := {value}; show_trans \"\"; }",
       "effects": [
         "history"
       ],
@@ -6824,6 +6864,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle showing facets on a boundary. Sends `show_trans \"B\"`.",
+      "command": "show_trans \"B\"",
       "effects": [
         "history"
       ],
@@ -6849,6 +6890,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle the outline box. Sends `show_trans \"b\"`.",
+      "command": "show_trans \"b\"",
       "effects": [
         "history"
       ],
@@ -6874,6 +6916,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle showing all edges. Sends `show_trans \"e\"`.",
+      "command": "show_trans \"e\"",
       "effects": [
         "history"
       ],
@@ -6899,6 +6942,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle suppressing wall facets. Sends `show_trans \"w\"`.",
+      "command": "show_trans \"w\"",
       "effects": [
         "history"
       ],
@@ -6924,6 +6968,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle ridge colouring. Sends `show_trans \"v\"`.",
+      "command": "show_trans \"v\"",
       "effects": [
         "history"
       ],
@@ -6949,6 +6994,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Display panel runs the same action as Toggle showing triple edges. Sends `show_trans \"E\"`.",
+      "command": "show_trans \"E\"",
       "effects": [
         "history"
       ],
@@ -8223,6 +8269,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Geomview binary transport. Sends `gv_binary on` or `gv_binary off`.",
+      "command": "gv_binary {state}",
       "effects": [
         "history"
       ],
@@ -8248,6 +8295,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Start Geomview (P 8). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8274,6 +8322,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop Geomview (P 9). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8300,6 +8349,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Geomview named pipe (P A). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8326,6 +8376,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop Geomview pipe (P B). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8352,6 +8403,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Geomview command pipe (P C). Sends `'P'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'P'",
       "effects": [
         "file",
         "history"
@@ -8378,6 +8430,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Interactive system shell. Sends `shell`.",
+      "command": "shell",
       "effects": [
         "history"
       ],
@@ -8403,6 +8456,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Run external command. Sends `system {command}`. The parts in braces come from the form. External side effects cannot be restored by a checkpoint.",
+      "command": "system {command}",
       "effects": [
         "history"
       ],
@@ -8687,6 +8741,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Start a keystroke log. Sends `keylogfile {path}`. The parts in braces come from the form.",
+      "command": "keylogfile {path}",
       "effects": [
         "file",
         "history"
@@ -8719,6 +8774,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Start a transcript log. Sends `logfile {path}`. The parts in braces come from the form.",
+      "command": "logfile {path}",
       "effects": [
         "file",
         "history"
@@ -8751,6 +8807,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop the keystroke log. Sends `keylogfile off`.",
+      "command": "keylogfile off",
       "effects": [
         "history"
       ],
@@ -8776,6 +8833,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Files panel runs the same action as Stop the transcript log. Sends `logfile off`.",
+      "command": "logfile off",
       "effects": [
         "history"
       ],
@@ -9096,6 +9154,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element axial_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].axial_point",
       "effects": [
         "history"
       ],
@@ -9127,6 +9186,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element dihedral. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.dihedral",
       "effects": [
         "history"
       ],
@@ -9158,6 +9218,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element mid_edge. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_edge",
       "effects": [
         "history"
       ],
@@ -9189,6 +9250,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element mid_facet. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_facet",
       "effects": [
         "history"
       ],
@@ -9220,6 +9282,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element midv. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print edge[{operand}].midv",
       "effects": [
         "history"
       ],
@@ -9251,6 +9314,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element sqcurve. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].sqcurve",
       "effects": [
         "history"
       ],
@@ -9282,6 +9346,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element tetra_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].tetra_point",
       "effects": [
         "history"
       ],
@@ -9313,6 +9378,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element triple_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].triple_point",
       "effects": [
         "history"
       ],
@@ -9449,14 +9515,14 @@
       "since": "D-258"
     },
     {
-      "id": "evolve.hud_",
-      "object": "hud_",
+      "id": "evolve.hud_viewport.standard_views",
+      "object": "hud_viewport.standard_views",
       "workspace": "evolve",
       "title": "Standard views",
       "short": "Turn the camera to a standard view.",
       "what": "Opens the list of standard views: Top, Front, Right, the isometric views and the others.",
       "sources": [
-        "gui/viewporthud.cpp:hud_"
+        "gui/viewporthud.cpp:ViewportHud"
       ],
       "act": "trigger",
       "how": "Choosing a view animates the camera there and commits it once as view_matrix assignments.",
@@ -9464,6 +9530,70 @@
         "viewport.top",
         "viewport.isometric"
       ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-258"
+    },
+    {
+      "id": "evolve.hud_viewport.visual_style",
+      "object": "hud_viewport.visual_style",
+      "workspace": "evolve",
+      "title": "Visual style",
+      "short": "Engine, shaded, shaded with edges, wireframe or hidden line.",
+      "what": "Opens the visual styles of this window: Engine, Shaded, Shaded with edges, Wireframe and Hidden line.",
+      "sources": [
+        "gui/viewporthud.cpp:ViewportHud",
+        "doc/graphics.htm#graphics commands"
+      ],
+      "act": "trigger",
+      "how": "Choosing a style changes only this window's viewport. Nothing is sent to the engine.",
+      "related": [
+        "evolve.presentationStyle"
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "graphics.htm#graphics commands",
+      "since": "D-258"
+    },
+    {
+      "id": "evolve.hud_viewport.lighting",
+      "object": "hud_viewport.lighting",
+      "workspace": "evolve",
+      "title": "Lighting",
+      "short": "Studio or Legacy lighting for this window.",
+      "what": "Opens the lighting choices of this window: Studio or Legacy.",
+      "sources": [
+        "gui/viewporthud.cpp:ViewportHud",
+        "doc/graphics.htm#graphics commands"
+      ],
+      "act": "trigger",
+      "how": "Choosing a lighting changes only this window's viewport. Nothing is sent to the engine.",
+      "related": [
+        "evolve.presentationLighting"
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "graphics.htm#graphics commands",
+      "since": "D-258"
+    },
+    {
+      "id": "evolve.hud_viewport.display_options",
+      "object": "hud_viewport.display_options",
+      "workspace": "evolve",
+      "title": "Display options (local)",
+      "short": "Edge classes, vertex markers, tint and shrink for this window.",
+      "what": "Opens the local display options of this window: Edge classes, Vertex markers, Orientation tint and Element shrink.",
+      "sources": [
+        "gui/viewporthud.cpp:ViewportHud"
+      ],
+      "act": "trigger",
+      "how": "Each option is a check item that changes only this window's viewport. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -9484,6 +9614,7 @@
       ],
       "act": "trigger",
       "how": "This control in the viewport controls runs the same action as Constraint surfaces. Sends a short script that fills the engine arrays gui_constraint_view and gui_constraint_numbers (on or off, resolution, sampling box, clip constraint and the constraint numbers) and then `showq`. The engine samples each level-set constraint and publishes the sampled surfaces with the snapshot.",
+      "command": "{\ndefine gui_constraint_view real[10];\ndefine gui_constraint_numbers integer[16];\ngui_constraint_view[1]:={enabled};\ngui_constraint_view[2]:={resolution};\ngui_constraint_view[3]:={b0};\ngui_constraint_view[4]:={b1};\ngui_constraint_view[5]:={b2};\ngui_constraint_view[6]:={b3};\ngui_constraint_view[7]:={b4};\ngui_constraint_view[8]:={b5};\ngui_constraint_view[9]:={clip};\ngui_constraint_view[10]:={refresh};\ngui_constraint_numbers[1]:={n0};\ngui_constraint_numbers[2]:={n1};\ngui_constraint_numbers[3]:={n2};\ngui_constraint_numbers[4]:={n3};\ngui_constraint_numbers[5]:={n4};\ngui_constraint_numbers[6]:={n5};\ngui_constraint_numbers[7]:={n6};\ngui_constraint_numbers[8]:={n7};\ngui_constraint_numbers[9]:={n8};\ngui_constraint_numbers[10]:={n9};\ngui_constraint_numbers[11]:={n10};\ngui_constraint_numbers[12]:={n11};\ngui_constraint_numbers[13]:={n12};\ngui_constraint_numbers[14]:={n13};\ngui_constraint_numbers[15]:={n14};\ngui_constraint_numbers[16]:={n15};\nshowq;\n}",
       "effects": [
         "history"
       ],
@@ -9701,6 +9832,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element area. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print facet[{operand}].area",
       "effects": [
         "history"
       ],
@@ -9732,6 +9864,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Definitions and toggle states. Sends `list bottominfo`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "list bottominfo",
       "effects": [
         "history"
       ],
@@ -9757,6 +9890,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Current datafile name. Sends `print datafilename`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "print datafilename",
       "effects": [
         "history"
       ],
@@ -9782,6 +9916,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Current engine date and time. Sends `print date_and_time`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "print date_and_time",
       "effects": [
         "history"
       ],
@@ -9807,6 +9942,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Command history. Sends `history`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "history",
       "effects": [
         "history"
       ],
@@ -9832,6 +9968,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element length. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print edge[{operand}].length",
       "effects": [
         "history"
       ],
@@ -9863,6 +10000,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as List procedures. Sends `list procedures`.",
+      "command": "list procedures",
       "effects": [
         "history"
       ],
@@ -9888,6 +10026,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element oid. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.oid",
       "effects": [
         "history"
       ],
@@ -9919,6 +10058,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Datafile header. Sends `list topinfo`. Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+      "command": "list topinfo",
       "effects": [
         "history"
       ],
@@ -9944,6 +10084,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print named quantity total. Sends `print total {name}`. The parts in braces come from the form.",
+      "command": "print total {name}",
       "effects": [
         "history"
       ],
@@ -9975,6 +10116,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Inspect element valence. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.valence",
       "effects": [
         "history"
       ],
@@ -10006,6 +10148,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element axial_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].axial_point",
       "effects": [
         "history"
       ],
@@ -10037,6 +10180,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect vertex mean_curvature. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mean_curvature",
       "effects": [
         "history"
       ],
@@ -10068,6 +10212,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element mid_edge. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_edge",
       "effects": [
         "history"
       ],
@@ -10099,6 +10244,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element mid_facet. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].mid_facet",
       "effects": [
         "history"
       ],
@@ -10130,6 +10276,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element oid. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.oid",
       "effects": [
         "history"
       ],
@@ -10161,6 +10308,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element sqcurve. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].sqcurve",
       "effects": [
         "history"
       ],
@@ -10192,6 +10340,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element tetra_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].tetra_point",
       "effects": [
         "history"
       ],
@@ -10223,6 +10372,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element triple_point. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].triple_point",
       "effects": [
         "history"
       ],
@@ -10254,6 +10404,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect element valence. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print {operand}.valence",
       "effects": [
         "history"
       ],
@@ -10285,6 +10436,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Selection panel runs the same action as Inspect vertex vertexnormal. Sends a `print` of the attribute for the element captured from the selection. The value is read once, when you press the button, and shown in the Selection panel. Nothing is evaluated automatically.",
+      "command": "print vertex[{operand}].vertexnormal",
       "effects": [
         "history"
       ],
@@ -10337,6 +10489,244 @@
       ],
       "undo": "none",
       "since": "D-258"
+    },
+    {
+      "id": "evolve.inspectorBodyToggle",
+      "object": "inspectorBodyToggle",
+      "workspace": "evolve",
+      "title": "Body section",
+      "short": "Show or hide this body's volume and pressure.",
+      "what": "Shows or hides one body's section in the Inspector: its volume, target volume and pressure as the engine last reported them.",
+      "sources": [
+        "gui/shell.cpp:inspectorBody"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.inspectorTopologyToggle",
+      "object": "inspectorTopologyToggle",
+      "workspace": "evolve",
+      "title": "Model and topology",
+      "short": "Show or hide the model and topology summary.",
+      "what": "Shows or hides the Inspector's model and topology section: representation, model type and element counts from the last published state.",
+      "sources": [
+        "gui/shell.cpp:inspectorTopology"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.inspectorParametersToggle",
+      "object": "inspectorParametersToggle",
+      "workspace": "evolve",
+      "title": "Parameters",
+      "short": "Show or hide the model's parameters.",
+      "what": "Shows or hides the Inspector's Parameters section, which lists the datafile parameters and their current values.",
+      "sources": [
+        "gui/shell.cpp:inspectorParameters"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.inspectorQuantitiesToggle",
+      "object": "inspectorQuantitiesToggle",
+      "workspace": "evolve",
+      "title": "Quantities",
+      "short": "Show or hide the named quantities.",
+      "what": "Shows or hides the Inspector's Quantities section, which lists the named quantities and their values.",
+      "sources": [
+        "gui/shell.cpp:inspectorQuantities"
+      ],
+      "act": "trigger",
+      "how": "Expands or collapses the section. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.panelSwitch",
+      "object": "panelSwitch_inspector",
+      "workspace": "evolve",
+      "title": "Panel switcher",
+      "short": "Choose which Evolve panel this dock shows.",
+      "what": "Opens a menu of the Evolve panels. Choosing one shows that panel in this dock in place of the current one.",
+      "sources": [
+        "gui/workspacechrome.cpp:panelSwitch_"
+      ],
+      "act": "trigger",
+      "how": "Opens the panel menu. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockSettings_inspector",
+      "object": "dockSettings_inspector",
+      "workspace": "evolve",
+      "title": "Inspector settings",
+      "short": "Open the Settings page for the Inspector.",
+      "what": "Opens the Settings window at the page that holds the Inspector's options.",
+      "sources": [
+        "gui/docktitle.cpp:dockSettings_"
+      ],
+      "act": "trigger",
+      "how": "Opens Settings. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockSettings_console",
+      "object": "dockSettings_console",
+      "workspace": "evolve",
+      "title": "Console settings",
+      "short": "Open the Settings page for the Console.",
+      "what": "Opens the Settings window at the page that holds the Console's options.",
+      "sources": [
+        "gui/docktitle.cpp:dockSettings_"
+      ],
+      "act": "trigger",
+      "how": "Opens Settings. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockFloat",
+      "object": "dockFloat",
+      "workspace": "evolve",
+      "title": "Float panel",
+      "short": "Detach this panel into its own window, or dock it back.",
+      "what": "Detaches the panel from the main window into a floating window. On a floating panel the same button reads Dock back and returns it to its place.",
+      "sources": [
+        "gui/docktitle.cpp:dockFloat"
+      ],
+      "act": "trigger",
+      "how": "Changes the window layout only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.dockClose",
+      "object": "dockClose",
+      "workspace": "evolve",
+      "title": "Close panel",
+      "short": "Hide this panel.",
+      "what": "Hides the panel. Reopen it from the View menu or the panel switcher; its contents are kept.",
+      "sources": [
+        "gui/docktitle.cpp:dockClose"
+      ],
+      "act": "trigger",
+      "how": "Changes the window layout only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.modelTreeCollapse",
+      "object": "modelTreeCollapse",
+      "workspace": "evolve",
+      "title": "Collapse Model tree",
+      "short": "Fold the Model tree to its title bar, or unfold it.",
+      "what": "Folds the Model tree dock to its title bar to give the viewport more room, or unfolds it again.",
+      "sources": [
+        "gui/workspacechrome.cpp:modelTreeCollapse"
+      ],
+      "act": "trigger",
+      "how": "Changes the window layout only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.restartPendingChip",
+      "object": "restartPendingChip",
+      "workspace": "evolve",
+      "title": "Restart pending",
+      "short": "Engine startup changes wait for an engine restart.",
+      "what": "Shown in the status bar when Engine startup settings were changed and take effect only after the engine restarts. Click to open the Engine startup page of Settings.",
+      "sources": [
+        "gui/shell.cpp:restartPendingChip"
+      ],
+      "act": "trigger",
+      "how": "Opens Settings at Engine startup. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.modelUndo",
+      "object": "modelUndo",
+      "workspace": "evolve",
+      "title": "Undo model step",
+      "short": "Return the model to the state before the last step (Ctrl+Alt+Z).",
+      "what": "Restores the model to the saved state before the last History step. The arrow beside it opens the History menu with Redo, Undo all and the list of saved states.",
+      "sources": [
+        "gui/modelhistory.cpp:modelUndo"
+      ],
+      "shortcut": "Ctrl+Alt+Z",
+      "act": "trigger",
+      "how": "Reloads the engine from the saved History state before the current one. Ctrl+Z stays with text fields, the Editor and Design.",
+      "when": "Use to step back after an evolution or edit that went the wrong way.",
+      "effects": [
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "since": "FIX-068"
+    },
+    {
+      "id": "evolve.stateRecalculate",
+      "object": "stateRecalculate",
+      "workspace": "evolve",
+      "title": "Recalculate",
+      "short": "Recalculate energy and constraints (recalc).",
+      "what": "Shown in the Inspector when the values may be out of date. Recalculates energy, volumes and constraint values so the panel shows current values.",
+      "sources": [
+        "gui/shell.cpp:stateRecalculate"
+      ],
+      "command": "recalc",
+      "manual": "commands.htm#recalc",
+      "act": "trigger",
+      "how": "Sends `recalc` through the evolve.recalc action.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "FIX-068"
     },
     {
       "id": "evolve.jiggle",
@@ -10620,6 +11010,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Average selected vertices. Sends `{mode} {selector}`. The parts in braces come from the form.",
+      "command": "{mode} {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10656,6 +11047,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Average all vertices. Sends `'V'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'V'",
       "effects": [
         "mesh",
         "history"
@@ -10682,6 +11074,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Delete selected elements. Sends `delete {selector}`. The parts in braces come from the form. The engine refuses other element types and skips edges whose fixed endpoints or constraints forbid it.",
+      "command": "delete {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10714,6 +11107,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Delete elements matching. Sends `delete {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}`. The parts in braces come from the form. A condition that matches nothing changes nothing.",
+      "command": "delete {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}",
       "effects": [
         "mesh",
         "history"
@@ -10740,6 +11134,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Dissolve selected elements. Sends `dissolve {selector}`. The parts in braces come from the form.",
+      "command": "dissolve {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10772,6 +11167,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Dissolve elements matching. Sends `dissolve {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}`. The parts in braces come from the form. A condition that matches nothing changes nothing.",
+      "command": "dissolve {scope}{element}{operand} where {test}{attribute}{comparison}{value}{constraint}{boundary}",
       "effects": [
         "mesh",
         "history"
@@ -10865,6 +11261,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Equiangulate selected edges. Sends `equiangulate {selector}`. The parts in braces come from the form.",
+      "command": "equiangulate {selector}",
       "effects": [
         "mesh",
         "history"
@@ -10897,6 +11294,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Equiangulate whole mesh. Sends `'u'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'u'",
       "effects": [
         "mesh",
         "history"
@@ -10923,6 +11321,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop non-minimal edges. Sends `'O'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'O'",
       "effects": [
         "mesh",
         "history"
@@ -10974,6 +11373,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop selected edges a given way. Sends `{mode} {selector}`. The parts in braces come from the form.",
+      "command": "{mode} {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11010,6 +11410,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop selected elements. Sends `pop {selector}`. The parts in braces come from the form.",
+      "command": "pop {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11042,6 +11443,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Pop non-minimal vertices. Sends `'o'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'o'",
       "effects": [
         "mesh",
         "history"
@@ -11086,6 +11488,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Refine selected elements. Sends `refine {selector}`. The parts in braces come from the form. Neighbouring facets follow, so the surface stays a valid complex.",
+      "command": "refine {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11119,6 +11522,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Refine whole mesh. Sends the quoted single letter 'r', which always means the built-in refine even when the datafile redefines r. The engine runs refine() in src/trirevis.c and reports the number of element structures and the memory they use. Edges and facets with the no_refine attribute are left as they are.",
+      "command": "'r'",
       "effects": [
         "mesh",
         "history"
@@ -11145,6 +11549,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Consistency check. Sends `check`.",
+      "command": "check",
       "effects": [
         "history"
       ],
@@ -11195,6 +11600,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Mesh panel runs the same action as Swap selected edges. Sends `{mode} {selector}`. The parts in braces come from the form.",
+      "command": "{mode} {selector}",
       "effects": [
         "mesh",
         "history"
@@ -11369,6 +11775,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Release target volume. Sends `unset {body} target`. The parts in braces come from the form.",
+      "command": "unset {body} target",
       "effects": [
         "mesh",
         "history"
@@ -11543,6 +11950,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Put elements on a boundary. Sends `set {selector} boundary {boundary}`. The parts in braces come from the form.",
+      "command": "set {selector} boundary {boundary}",
       "effects": [
         "mesh",
         "history"
@@ -11579,6 +11987,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Take elements off a boundary. Sends `unset {selector} boundary {boundary}`. The parts in braces come from the form.",
+      "command": "unset {selector} boundary {boundary}",
       "effects": [
         "mesh",
         "history"
@@ -11615,6 +12024,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Make a constraint global. Sends `set constraint {constraint} global`. The parts in braces come from the form.",
+      "command": "set constraint {constraint} global",
       "effects": [
         "mesh",
         "history"
@@ -11647,6 +12057,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Put elements on a constraint. Sends `set {selector} constraint {constraint}`. The parts in braces come from the form.",
+      "command": "set {selector} constraint {constraint}",
       "effects": [
         "mesh",
         "history"
@@ -11683,6 +12094,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Make a constraint local. Sends `unset constraint {constraint} global`. The parts in braces come from the form.",
+      "command": "unset constraint {constraint} global",
       "effects": [
         "mesh",
         "history"
@@ -11715,6 +12127,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Take elements off a constraint. Sends `unset {selector} constraint {constraint}`. The parts in braces come from the form.",
+      "command": "unset {selector} constraint {constraint}",
       "effects": [
         "mesh",
         "history"
@@ -11751,6 +12164,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Fix elements. Sends `set {selector} fixed`. The parts in braces come from the form.",
+      "command": "set {selector} fixed",
       "effects": [
         "mesh",
         "history"
@@ -11891,6 +12305,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Model panel runs the same action as Unfix elements. Sends `unset {selector} fixed`. The parts in braces come from the form.",
+      "command": "unset {selector} fixed",
       "effects": [
         "mesh",
         "history"
@@ -12134,6 +12549,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Partition bodies (METIS). Sends `body_metis {parts}`. The parts in braces come from the form.",
+      "command": "body_metis {parts}",
       "effects": [
         "history"
       ],
@@ -12166,6 +12582,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as KMETIS partition. Sends `kmetis {parts}`. The parts in braces come from the form.",
+      "command": "kmetis {parts}",
       "effects": [
         "history"
       ],
@@ -12198,6 +12615,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as METIS partition. Sends `metis {parts}`. The parts in braces come from the form.",
+      "command": "metis {parts}",
       "effects": [
         "history"
       ],
@@ -12230,6 +12648,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Readjust partition (METIS). Sends `metis_readjust {parts}`. The parts in braces come from the form.",
+      "command": "metis_readjust {parts}",
       "effects": [
         "history"
       ],
@@ -12262,6 +12681,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian ordering (OMETIS). Sends `ometis {size}`. The parts in braces come from the form.",
+      "command": "ometis {size}",
       "effects": [
         "history"
       ],
@@ -12294,6 +12714,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Use METIS Hessian ordering. Sends `metis_factor`.",
+      "command": "metis_factor",
       "effects": [
         "history"
       ],
@@ -12319,6 +12740,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute on all tasks. Sends `parallel_exec {command}`. The parts in braces come from the form.",
+      "command": "parallel_exec {command}",
       "effects": [
         "history"
       ],
@@ -12350,6 +12772,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Repartition MPI tasks. Sends `repartition`.",
+      "command": "repartition",
       "effects": [
         "history"
       ],
@@ -12375,6 +12798,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute on task 0. Sends `task_exec 0,{command}`. The parts in braces come from the form.",
+      "command": "task_exec 0,{command}",
       "effects": [
         "history"
       ],
@@ -12406,6 +12830,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as break_after_warning. Sends `break_after_warning on` or `break_after_warning off`.",
+      "command": "break_after_warning {state}",
       "effects": [
         "history"
       ],
@@ -12431,6 +12856,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as quiet. Sends `quiet on` or `quiet off`.",
+      "command": "quiet {state}",
       "effects": [
         "history"
       ],
@@ -12456,6 +12882,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as quietgo. Sends `quietgo on` or `quietgo off`.",
+      "command": "quietgo {state}",
       "effects": [
         "history"
       ],
@@ -12481,6 +12908,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as quietload. Sends `quietload on` or `quietload off`.",
+      "command": "quietload {state}",
       "effects": [
         "history"
       ],
@@ -12506,6 +12934,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as show_all_quantities. Sends `show_all_quantities on` or `show_all_quantities off`.",
+      "command": "show_all_quantities {state}",
       "effects": [
         "history"
       ],
@@ -12531,6 +12960,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as verbose. Sends `verbose on` or `verbose off`.",
+      "command": "verbose {state}",
       "effects": [
         "history"
       ],
@@ -12556,6 +12986,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Print warning messages. Sends `print warning_messages`.",
+      "command": "print warning_messages",
       "effects": [
         "history"
       ],
@@ -12581,6 +13012,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute command string. Sends `exec {command}`. The parts in braces come from the form.",
+      "command": "exec {command}",
       "effects": [
         "history"
       ],
@@ -12612,6 +13044,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Execute built command string. Sends `exec sprintf {format},{arguments}`. The parts in braces come from the form.",
+      "command": "exec sprintf {format},{arguments}",
       "effects": [
         "history"
       ],
@@ -12637,6 +13070,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Start subcommand interpreter. Sends `subcommand`.",
+      "command": "subcommand",
       "effects": [
         "history"
       ],
@@ -12943,6 +13377,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Assume oriented surface. Sends `assume_oriented on` or `assume_oriented off`.",
+      "command": "assume_oriented {state}",
       "effects": [
         "history"
       ],
@@ -12968,6 +13403,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Automatic recalculation. Sends `autorecalc on` or `autorecalc off`.",
+      "command": "autorecalc {state}",
       "effects": [
         "history"
       ],
@@ -12993,6 +13429,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Big-endian binary output. Sends `big_endian on` or `big_endian off`.",
+      "command": "big_endian {state}",
       "effects": [
         "history"
       ],
@@ -13018,6 +13455,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Parser trace (debug). Sends `debug on` or `debug off`.",
+      "command": "debug {state}",
       "effects": [
         "history"
       ],
@@ -13043,6 +13481,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Iteration debugging. Sends `itdebug on` or `itdebug off`.",
+      "command": "itdebug {state}",
       "effects": [
         "history"
       ],
@@ -13068,6 +13507,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Little-endian binary output. Sends `little_endian on` or `little_endian off`.",
+      "command": "little_endian {state}",
       "effects": [
         "history"
       ],
@@ -13093,6 +13533,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Memory debugging. Sends `memdebug on` or `memdebug off`.",
+      "command": "memdebug {state}",
       "effects": [
         "history"
       ],
@@ -13118,6 +13559,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as MPI debugging. Sends `mpi_debug on` or `mpi_debug off`.",
+      "command": "mpi_debug {state}",
       "effects": [
         "history"
       ],
@@ -13493,6 +13935,8 @@
       "shortcut": "Ctrl+R",
       "act": "trigger",
       "how": "Runs the registry action Refine whole mesh, which sends the quoted letter 'r'. The engine runs refine() and reports the new element counts.",
+      "command": "'r'",
+      "manual": "single.htm#r",
       "when": "Use after the surface has converged at the current resolution, to get a finer mesh and a more accurate energy.",
       "effects": [
         "mesh",
@@ -13641,6 +14085,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolve ribbon runs the same action as Run iterations. Sends go followed by the count. The engine calls iterate() in src/iterate.c once per step and prints the iterations left, the area, the energy and the scale factor after each one.",
+      "command": "go {count}",
       "effects": [
         "mesh",
         "history"
@@ -13720,6 +14165,8 @@
       "shortcut": "F5",
       "act": "trigger",
       "how": "Runs the registry action Run iterations, which sends `go N` with the count. The engine runs iterate() N times and publishes the surface when it finishes. Stop ends the run at a safe point.",
+      "command": "go {count}",
+      "manual": "single.htm#g",
       "when": "Use to evolve the surface. Run a few iterations, look at the energy, then refine and run again.",
       "effects": [
         "mesh",
@@ -13969,6 +14416,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as dirichlet. Sends `dirichlet`.",
+      "command": "dirichlet",
       "effects": [
         "mesh",
         "history"
@@ -13995,6 +14443,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as dirichlet_seek. Sends `dirichlet_seek`. Area with a fixed boundary only: no volume or other constraints.",
+      "command": "dirichlet_seek",
       "effects": [
         "mesh",
         "history"
@@ -14021,6 +14470,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Lanczos eigenvalues. Sends `lanczos {probe}`. The parts in braces come from the form.",
+      "command": "lanczos {probe}",
       "effects": [
         "history"
       ],
@@ -14052,6 +14502,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Lanczos eigenvalues with count. Sends `lanczos({probe},{count})`. The parts in braces come from the form.",
+      "command": "lanczos({probe},{count})",
       "effects": [
         "history"
       ],
@@ -14089,6 +14540,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Saddle step. Sends `saddle`.",
+      "command": "saddle",
       "effects": [
         "mesh",
         "history"
@@ -14115,6 +14567,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Saddle step with limit. Sends `saddle {maxscale}`. The parts in braces come from the form.",
+      "command": "saddle {maxscale}",
       "effects": [
         "mesh",
         "history"
@@ -14148,6 +14601,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as sobolev. Sends `sobolev`. Area with a fixed boundary only: no volume or other constraints.",
+      "command": "sobolev",
       "effects": [
         "mesh",
         "history"
@@ -14174,6 +14628,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as sobolev_seek. Sends `sobolev_seek`. The step is used as a direction for an energy line search. Area with a fixed boundary only: no volume or other constraints.",
+      "command": "sobolev_seek",
       "effects": [
         "mesh",
         "history"
@@ -14200,6 +14655,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Set blas_flag. Sends `blas_flag on` or `blas_flag off`.",
+      "command": "blas_flag {state}",
       "effects": [
         "history"
       ],
@@ -14225,6 +14681,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Switch metric conversion off. Sends `metric_conversion off`.",
+      "command": "metric_conversion off",
       "effects": [
         "history"
       ],
@@ -14250,6 +14707,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Chebyshev eigenvector. Sends `hessian_menu`. Runs hessian_menu, answers its prompts and exits with 0.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14275,6 +14733,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Chebyshev solution. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14300,6 +14759,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Dump Hessian. Sends `hessian_menu`. Runs hessian_menu, answers its prompts and exits with 0.",
+      "command": "hessian_menu",
       "effects": [
         "file",
         "history"
@@ -14326,6 +14786,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Eigenvalue probe. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14351,6 +14812,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Probe with eigenvector. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14376,6 +14838,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Lanczos. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14401,6 +14864,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Lowest eigenvalue. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14426,6 +14890,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Newton solve. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "mesh",
         "history"
@@ -14452,6 +14917,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Toggle constraint projection. Sends `hessian_menu`. Runs hessian_menu, answers its prompts and exits with 0.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14477,6 +14943,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Ritz vector. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "mesh",
         "history"
@@ -14503,6 +14970,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Analysis panel runs the same action as Hessian menu: Selective Lanczos. Sends `hessian_menu`.",
+      "command": "hessian_menu",
       "effects": [
         "history"
       ],
@@ -14528,6 +14996,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Section X. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14553,6 +15022,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Section Y. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14578,6 +15048,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Section Z. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14603,6 +15074,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Align section to view. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14628,6 +15100,7 @@
       ],
       "act": "trigger",
       "how": "This control in the View menu runs the same action as Flip section side. Sends the plane as `clip_coeff[plane][1..4]` assignments followed by `clip_view on`, through History. The engine clips its display and exports too; the kept side is normal . x <= offset.",
+      "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "effects": [
         "history"
       ],
@@ -14858,6 +15331,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Extrapolate energy. Sends `extrapolate`.",
+      "command": "extrapolate",
       "effects": [
         "history"
       ],
@@ -14883,6 +15357,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Ritz eigenvalues. Sends `ritz({shift},{count})`. The parts in braces come from the form.",
+      "command": "ritz({shift},{count})",
       "effects": [
         "history"
       ],
@@ -14920,6 +15395,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Stability test. Sends `stability_test`.",
+      "command": "stability_test",
       "effects": [
         "history"
       ],
@@ -14945,6 +15421,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Delaunay test (utest). Sends `utest`.",
+      "command": "utest",
       "effects": [
         "history"
       ],
@@ -14970,6 +15447,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Automatic edge chopping. Sends `autochop on` or `autochop off`.",
+      "command": "autochop {state}",
       "effects": [
         "history"
       ],
@@ -14995,6 +15473,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Set automatic chop length. Sends `autochop := {value}`. The parts in braces come from the form.",
+      "command": "autochop := {value}",
       "effects": [
         "history"
       ],
@@ -15026,6 +15505,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Automatic popping. Sends `autopop on` or `autopop off`. Use a fixed scale; this control does not change scale mode.",
+      "command": "autopop {state}",
       "effects": [
         "history"
       ],
@@ -15051,6 +15531,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Quartic autopop threshold. Sends `autopop_quartic on` or `autopop_quartic off`.",
+      "command": "autopop_quartic {state}",
       "effects": [
         "history"
       ],
@@ -15076,6 +15557,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Burchard scale ramp. Sends `burchard {steps}`. The parts in braces come from the form. Stop does not end this legacy loop early; recovery errors can leave the ramp scale in place.",
+      "command": "burchard {steps}",
       "effects": [
         "mesh",
         "history"
@@ -15109,6 +15591,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Force topology deletion. Sends `force_deletion on` or `force_deletion off`.",
+      "command": "force_deletion {state}",
       "effects": [
         "history"
       ],
@@ -15134,6 +15617,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Set gravity constant. Sends `{ gravity_constant := {value}; recalc }`. The parts in braces come from the form.",
+      "command": "{ gravity_constant := {value}; recalc }",
       "effects": [
         "history"
       ],
@@ -15165,6 +15649,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Assign gravity_constant. Sends `gravity_constant := {value}`. The parts in braces come from the form.",
+      "command": "gravity_constant := {value}",
       "effects": [
         "history"
       ],
@@ -15196,6 +15681,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Set gravity through G. Sends `'G'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter. Recalculates energy.",
+      "command": "'G'",
       "effects": [
         "history"
       ],
@@ -15221,6 +15707,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Turn gravity on or off. Sends `gravity on` or `gravity off`.",
+      "command": "gravity {state}",
       "effects": [
         "history"
       ],
@@ -15246,6 +15733,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Immediate autopop deletion. Sends `immediate_autopop on` or `immediate_autopop off`.",
+      "command": "immediate_autopop {state}",
       "effects": [
         "history"
       ],
@@ -15271,6 +15759,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Jiggle once. Sends `'j'`. The quoted letter always runs the built-in command, even when the datafile redefines that letter.",
+      "command": "'j'",
       "effects": [
         "mesh",
         "history"
@@ -15297,6 +15786,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Kraynik edge popping. Sends `kraynikpopedge on` or `kraynikpopedge off`.",
+      "command": "kraynikpopedge {state}",
       "effects": [
         "history"
       ],
@@ -15322,6 +15812,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Kraynik vertex popping. Sends `kraynikpopvertex on` or `kraynikpopvertex off`.",
+      "command": "kraynikpopvertex {state}",
       "effects": [
         "history"
       ],
@@ -15347,6 +15838,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Long wavelength jiggle. Sends `longj`. Energy is refreshed by the next evolution or Recalculate operation.",
+      "command": "longj",
       "effects": [
         "mesh",
         "history"
@@ -15373,6 +15865,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Move along previous direction. Sends `move {step}`. The parts in braces come from the form.",
+      "command": "move {step}",
       "effects": [
         "mesh",
         "history"
@@ -15405,6 +15898,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Notch high-curvature edges. Sends `notch {angle}`. The parts in braces come from the form.",
+      "command": "notch {angle}",
       "effects": [
         "mesh",
         "history"
@@ -15439,6 +15933,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Optimize scale with bound. Sends `optimize {bound}`. The parts in braces come from the form.",
+      "command": "optimize {bound}",
       "effects": [
         "history"
       ],
@@ -15471,6 +15966,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Pause engine execution. Sends `pause`.",
+      "command": "pause",
       "effects": [
         "history"
       ],
@@ -15496,6 +15992,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Disjoin popped films. Sends `pop_disjoin on` or `pop_disjoin off`.",
+      "command": "pop_disjoin {state}",
       "effects": [
         "history"
       ],
@@ -15521,6 +16018,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Enjoin popped cones. Sends `pop_enjoin on` or `pop_enjoin off`.",
+      "command": "pop_enjoin {state}",
       "effects": [
         "history"
       ],
@@ -15546,6 +16044,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Pop prism cone to edge. Sends `pop_to_edge on` or `pop_to_edge off`.",
+      "command": "pop_to_edge {state}",
       "effects": [
         "history"
       ],
@@ -15571,6 +16070,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Pop prism cone to face. Sends `pop_to_face on` or `pop_to_face off`.",
+      "command": "pop_to_face {state}",
       "effects": [
         "history"
       ],
@@ -15596,6 +16096,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Recalculate energy and constraints. Sends `recalc`.",
+      "command": "recalc",
       "effects": [
         "history"
       ],
@@ -15621,6 +16122,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Star finagling. Sends `star_finagling on` or `star_finagling off`.",
+      "command": "star_finagling {state}",
       "effects": [
         "history"
       ],
@@ -15646,6 +16148,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Ambient pressure. Sends `ambient_pressure on` or `ambient_pressure off`.",
+      "command": "ambient_pressure {state}",
       "effects": [
         "history"
       ],
@@ -15671,6 +16174,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as DeTurck unit normal motion. Sends `deturck on` or `deturck off`.",
+      "command": "deturck {state}",
       "effects": [
         "history"
       ],
@@ -15696,6 +16200,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Dirichlet area mode. Sends `dirichlet_mode on` or `dirichlet_mode off`.",
+      "command": "dirichlet_mode {state}",
       "effects": [
         "history"
       ],
@@ -15721,6 +16226,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Homothety. Sends `homothety on` or `homothety off`.",
+      "command": "homothety {state}",
       "effects": [
         "history"
       ],
@@ -15746,6 +16252,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Constraint pinning. Sends `pinning on` or `pinning off`.",
+      "command": "pinning {state}",
       "effects": [
         "history"
       ],
@@ -15771,6 +16278,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Self-similar motion. Sends `self_similar on` or `self_similar off`.",
+      "command": "self_similar {state}",
       "effects": [
         "history"
       ],
@@ -15796,6 +16304,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Sobolev area mode. Sends `sobolev_mode on` or `sobolev_mode off`.",
+      "command": "sobolev_mode {state}",
       "effects": [
         "history"
       ],
@@ -15821,6 +16330,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Volume gradients every projection. Sends `volgrads_every on` or `volgrads_every off`.",
+      "command": "volgrads_every {state}",
       "effects": [
         "history"
       ],
@@ -15846,6 +16356,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Zener drag. Sends `zener_drag on` or `zener_drag off`.",
+      "command": "zener_drag {state}",
       "effects": [
         "history"
       ],
@@ -15871,6 +16382,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Switch approx_curv off. Sends `approx_curv off`.",
+      "command": "approx_curv off",
       "effects": [
         "history"
       ],
@@ -15896,6 +16408,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as estimate. Sends `estimate on` or `estimate off`.",
+      "command": "estimate {state}",
       "effects": [
         "history"
       ],
@@ -15921,6 +16434,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as normal_motion. Sends `normal_motion on` or `normal_motion off`.",
+      "command": "normal_motion {state}",
       "effects": [
         "history"
       ],
@@ -15946,6 +16460,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as old_area. Sends `old_area on` or `old_area off`.",
+      "command": "old_area {state}",
       "effects": [
         "history"
       ],
@@ -15971,6 +16486,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as post_project. Sends `post_project on` or `post_project off`.",
+      "command": "post_project {state}",
       "effects": [
         "history"
       ],
@@ -16201,6 +16717,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Fix the scale. Sends `optimize off`.",
+      "command": "optimize off",
       "effects": [
         "history"
       ],
@@ -16696,6 +17213,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Evolution panel runs the same action as Run iterations. Sends go followed by the count. The engine calls iterate() in src/iterate.c once per step and prints the iterations left, the area, the energy and the scale factor after each one.",
+      "command": "go {count}",
       "effects": [
         "mesh",
         "history"
@@ -16816,6 +17334,8 @@
       "shortcut": "F10",
       "act": "trigger",
       "how": "Runs the registry action Run iterations with a count of 1, which sends `go 1`.",
+      "command": "go 1",
+      "manual": "single.htm#g",
       "when": "Use to watch the surface move one step at a time, for example after changing the scale.",
       "effects": [
         "mesh",
@@ -16890,6 +17410,7 @@
       ],
       "act": "trigger",
       "how": "This control in the Help menu runs the same action as Change working directory. Sends `chdir {path}`. The parts in braces come from the form.",
+      "command": "chdir {path}",
       "effects": [
         "history"
       ],
@@ -29333,26 +29854,6 @@
       "since": "D-258"
     },
     {
-      "id": "design.sketch_constraint",
-      "object": "design.sketch_constraint",
-      "workspace": "design",
-      "title": "Sketch constraint",
-      "short": "Apply a sketch constraint to the selection.",
-      "what": "Generic registry entry for sketch constraints. The individual constraint buttons (Horizontal, Coincident and so on) apply a specific constraint.",
-      "sources": [
-        "gui/user-guide.html#fluid-sketching",
-        "gui/fluid/designworkspace.cpp:runSketchAction"
-      ],
-      "manual": "../gui/user-guide.html#fluid-sketching",
-      "act": "trigger",
-      "how": "This entry matches no constraint kind, so running it on its own does nothing; use a specific constraint.",
-      "effects": [
-        "none"
-      ],
-      "undo": "none",
-      "since": "D-258"
-    },
-    {
       "id": "design.sketch_constraint_coincident",
       "object": "design.sketch_constraint_coincident",
       "workspace": "design",
@@ -30640,6 +31141,1885 @@
       ],
       "undo": "none",
       "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnitSystem",
+      "object": "designUnitSystem",
+      "workspace": "design",
+      "title": "Units / System",
+      "short": "SI or dimensionless units for this design.",
+      "what": "Chooses SI or Dimensionless units for the design. Dimensionless disables the five unit selectors and shows Length scale and Bond number.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnitSystem",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted; review material values and dimensions. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_length",
+      "object": "designUnit_length",
+      "workspace": "design",
+      "title": "Length unit",
+      "short": "Display unit for length values in this design.",
+      "what": "Chooses the display unit for length values (mm, cm or m). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_length",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_tension",
+      "object": "designUnit_tension",
+      "workspace": "design",
+      "title": "Tension unit",
+      "short": "Display unit for tension values in this design.",
+      "what": "Chooses the display unit for tension values (mN/m, dyn/cm or N/m). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_tension",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_density",
+      "object": "designUnit_density",
+      "workspace": "design",
+      "title": "Density unit",
+      "short": "Display unit for density values in this design.",
+      "what": "Chooses the display unit for density values (kg/m^3 or g/cm^3). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_density",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_pressure",
+      "object": "designUnit_pressure",
+      "workspace": "design",
+      "title": "Pressure unit",
+      "short": "Display unit for pressure values in this design.",
+      "what": "Chooses the display unit for pressure values (the pressure unit). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_pressure",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designUnit_force",
+      "object": "designUnit_force",
+      "workspace": "design",
+      "title": "Force unit",
+      "short": "Display unit for force values in this design.",
+      "what": "Chooses the display unit for force values (the force unit). Disabled in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designUnit_force",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Entered numbers are kept, not converted. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designLengthScale",
+      "object": "designLengthScale",
+      "workspace": "design",
+      "title": "Length scale",
+      "short": "Positive length scale L0 of a dimensionless design.",
+      "what": "Sets the length scale L0 of a dimensionless design (default 1). Shown only in the Dimensionless system.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designLengthScale",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillTank",
+      "object": "designFillTank",
+      "workspace": "design",
+      "title": "Fill tank: tank",
+      "short": "Tank wall that Fill tank fills.",
+      "what": "Chooses the cylindrical tank, box tank or Revolve wall that the Fill tank button fills.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillTank",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Only a choice for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillFluid",
+      "object": "designFillFluid",
+      "workspace": "design",
+      "title": "Fill tank: fluid",
+      "short": "Liquid that Fill tank creates.",
+      "what": "Chooses the non-ambient fluid of the liquid that the Fill tank button creates.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillFluid",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Only a choice for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillHeight",
+      "object": "designFillHeight",
+      "workspace": "design",
+      "title": "Fill tank: height / fraction",
+      "short": "Fill height in design length, or a fraction of the tank.",
+      "what": "The fill height for the Fill tank button: a design length, or a fraction of the tank height when Fill fraction is checked.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillHeight",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Only a value for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillFraction",
+      "object": "designFillFraction",
+      "workspace": "design",
+      "title": "Fill fraction",
+      "short": "Read the fill height as a fraction of the tank height.",
+      "what": "When checked, the fill height is a fraction of the tank height; otherwise it is a design length.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillFraction",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "toggle",
+      "how": "Only a setting for the Fill tank button; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designFillTankButton"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFillTankButton",
+      "object": "designFillTankButton",
+      "workspace": "design",
+      "title": "Fill tank",
+      "short": "Add a liquid filling the chosen tank to the given height.",
+      "what": "Adds a liquid that matches the chosen tank interior below the fill height, using the tank, fluid and height fields above it.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFillTankButton",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "trigger",
+      "how": "One Design Undo step; the new liquid is selected. A refused fill shows the reason. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFluid_role",
+      "object": "designFluid_role",
+      "workspace": "design",
+      "title": "Selected role",
+      "short": "Role of the selected feature: Liquid, Gas, Wall and others.",
+      "what": "Sets the role of the selected feature: Liquid, Gas, Wall, Pinned edge, Ghost, Film, Boundary curve, Constraint or Obstacle.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFluid_role",
+        "gui/user-guide.html#fluid-roles"
+      ],
+      "act": "select",
+      "how": "One Design Undo step. Obstacle runs the Obstacle role command. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.role_obstacle"
+      ],
+      "manual": "../gui/user-guide.html#fluid-roles",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designGasModel",
+      "object": "designGasModel",
+      "workspace": "design",
+      "title": "Bubble model",
+      "short": "Fixed volume or ideal gas for the selected Gas feature.",
+      "what": "Chooses Fixed volume or Ideal gas for the selected Gas feature. Ideal gas adds an ambient pressure field.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designGasModel",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_ambientPressure",
+      "object": "design_ambientPressure",
+      "workspace": "design",
+      "title": "Ambient pressure",
+      "short": "Ambient pressure of an ideal-gas bubble, in display units.",
+      "what": "Ambient pressure of the selected ideal-gas feature in the displayed pressure unit (1 in the Dimensionless system). The generated source writes it as the PRESSURE header.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:design_ambientPressure",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFluids",
+      "object": "designFluids",
+      "workspace": "design",
+      "title": "Materials",
+      "short": "Name, tension and density of each fluid.",
+      "what": "Lists the fluids of the design with name, tension and density in display units and their source. Name, tension and density cells are editable.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFluids",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each cell edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designFluidLibrary",
+      "object": "designFluidLibrary",
+      "workspace": "design",
+      "title": "Fluid library",
+      "short": "Library fluid that Add from library adds.",
+      "what": "Chooses a reference fluid for Add from library. Library values are reference values; verify them for your material.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designFluidLibrary",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Only a choice for Add from library; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.designAddLibraryFluid"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designAddLibraryFluid",
+      "object": "designAddLibraryFluid",
+      "workspace": "design",
+      "title": "Add from library",
+      "short": "Add the chosen library fluid to Materials.",
+      "what": "Adds the fluid chosen in the library list to Materials, converted to the display units.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designAddLibraryFluid",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "trigger",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designAddCustomFluid",
+      "object": "designAddCustomFluid",
+      "workspace": "design",
+      "title": "Add custom fluid",
+      "short": "Add a fluid with water-like values to edit.",
+      "what": "Adds a fluid named Custom with water-like tension and density to Materials, for you to edit.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designAddCustomFluid",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "trigger",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designRemoveFluid",
+      "object": "designRemoveFluid",
+      "workspace": "design",
+      "title": "Remove fluid",
+      "short": "Remove the selected fluid if no feature uses it.",
+      "what": "Removes the selected fluid with its contact angles and pair tensions. The ambient fluid, and a fluid used by a liquid or gas feature, cannot be removed.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designRemoveFluid",
+        "gui/user-guide.html#fluid-design",
+        "gui/fluid/designpanel.cpp:runDesignAction"
+      ],
+      "act": "trigger",
+      "how": "The change is made in the Design document in the GUI and is one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.remove_fluid"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_off",
+      "object": "accelerationModel_off",
+      "workspace": "design",
+      "title": "Acceleration field: Off",
+      "short": "Acceleration model: no acceleration field.",
+      "what": "Selects the acceleration model of the design: no acceleration field. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_off",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_uniform",
+      "object": "accelerationModel_uniform",
+      "workspace": "design",
+      "title": "Acceleration field: Uniform",
+      "short": "Acceleration model: uniform gravity only.",
+      "what": "Selects the acceleration model of the design: uniform gravity only. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_uniform",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_gradient",
+      "object": "accelerationModel_gradient",
+      "workspace": "design",
+      "title": "Acceleration field: Orbital gravity gradient",
+      "short": "Acceleration model: the orbital gravity-gradient field only.",
+      "what": "Selects the acceleration model of the design: the orbital gravity-gradient field only. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_gradient",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationModel_both",
+      "object": "accelerationModel_both",
+      "workspace": "design",
+      "title": "Acceleration field: Uniform + gradient",
+      "short": "Acceleration model: uniform gravity plus the orbital gravity gradient.",
+      "what": "Selects the acceleration model of the design: uniform gravity plus the orbital gravity gradient. It also switches uniform gravity on or off to match.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationModel_both",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designGravity",
+      "object": "designGravity",
+      "workspace": "design",
+      "title": "Uniform gravity enabled",
+      "short": "Turn uniform gravity on or off.",
+      "what": "Turns uniform gravity on or off. The acceleration model follows: Off and Uniform, or Gradient and Uniform + gradient.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:designGravity",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designBondNumber",
+      "object": "designBondNumber",
+      "workspace": "design",
+      "title": "Bond number",
+      "short": "Direct Bond number of a dimensionless design.",
+      "what": "The direct Bond number of a dimensionless design. It scales each body by its density relative to the largest fluid density. Empty uses the saved gravity magnitude.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:designBondNumber",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gravityMagnitude",
+      "object": "design_gravityMagnitude",
+      "workspace": "design",
+      "title": "Gravity",
+      "short": "Uniform gravity magnitude in m/s^2.",
+      "what": "Magnitude of uniform gravity in m/s^2 (SI designs).",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gravityMagnitude",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designGravityPreset",
+      "object": "designGravityPreset",
+      "workspace": "design",
+      "title": "Settling direction",
+      "short": "Direction liquid settles: -Z, +Z, -Y or custom.",
+      "what": "Chooses the settling direction -Z, +Z or -Y; Custom keeps the gx, gy, gz fields. Acceleration toward +y means settling toward -y.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:designGravityPreset",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gx",
+      "object": "design_gx",
+      "workspace": "design",
+      "title": "Settling direction X",
+      "short": "X component of the settling direction.",
+      "what": "The X component of the settling (gravity) direction, as an expression.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gx",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gy",
+      "object": "design_gy",
+      "workspace": "design",
+      "title": "Settling direction Y",
+      "short": "Y component of the settling direction.",
+      "what": "The Y component of the settling (gravity) direction, as an expression.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gy",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_gz",
+      "object": "design_gz",
+      "workspace": "design",
+      "title": "Settling direction Z",
+      "short": "Z component of the settling direction.",
+      "what": "The Z component of the settling (gravity) direction, as an expression.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:design_gz",
+        "gui/user-guide.html#fluid-reference"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-reference",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationBody",
+      "object": "accelerationBody",
+      "workspace": "design",
+      "title": "Orbit body",
+      "short": "Body orbited: Earth, Moon, Mars or custom.",
+      "what": "Chooses the orbited body for the gravity-gradient field. Custom keeps the Mu and Body radius fields.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationBody",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAltitude",
+      "object": "accelerationAltitude",
+      "workspace": "design",
+      "title": "Altitude",
+      "short": "Orbit altitude in m.",
+      "what": "Orbit altitude above the body surface, in m.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAltitude",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationBodyRadius",
+      "object": "accelerationBodyRadius",
+      "workspace": "design",
+      "title": "Body radius",
+      "short": "Radius of the orbited body in m.",
+      "what": "Radius of the orbited body in m. Editing it makes the body custom.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationBodyRadius",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationMu",
+      "object": "accelerationMu",
+      "workspace": "design",
+      "title": "Mu",
+      "short": "Gravitational parameter of the body in m^3/s^2.",
+      "what": "Gravitational parameter of the orbited body in m^3/s^2. Editing it makes the body custom.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationMu",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationOmega",
+      "object": "accelerationOmega",
+      "workspace": "design",
+      "title": "Omega override",
+      "short": "Orbit rate in rad/s; empty uses the orbit.",
+      "what": "Overrides the orbit rate in rad/s. Empty computes it from the orbit.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationOmega",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxis",
+      "object": "accelerationAxis",
+      "workspace": "design",
+      "title": "Radial axis",
+      "short": "Radial (toward body) axis: z, y or custom.",
+      "what": "Chooses the radial axis of the tank frame as z or y; custom keeps the Radial X, Y, Z fields.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxis",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxisX",
+      "object": "accelerationAxisX",
+      "workspace": "design",
+      "title": "Radial X",
+      "short": "X component of the radial axis.",
+      "what": "The X component of the radial axis, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxisX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxisY",
+      "object": "accelerationAxisY",
+      "workspace": "design",
+      "title": "Radial Y",
+      "short": "Y component of the radial axis.",
+      "what": "The Y component of the radial axis, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxisY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationAxisZ",
+      "object": "accelerationAxisZ",
+      "workspace": "design",
+      "title": "Radial Z",
+      "short": "Z component of the radial axis.",
+      "what": "The Z component of the radial axis, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationAxisZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCmX",
+      "object": "accelerationCmX",
+      "workspace": "design",
+      "title": "CM X",
+      "short": "X component of the vehicle centre of mass in design lengths.",
+      "what": "The X component of the vehicle centre of mass in design lengths, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCmX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCmY",
+      "object": "accelerationCmY",
+      "workspace": "design",
+      "title": "CM Y",
+      "short": "Y component of the vehicle centre of mass in design lengths.",
+      "what": "The Y component of the vehicle centre of mass in design lengths, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCmY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCmZ",
+      "object": "accelerationCmZ",
+      "workspace": "design",
+      "title": "CM Z",
+      "short": "Z component of the vehicle centre of mass in design lengths.",
+      "what": "The Z component of the vehicle centre of mass in design lengths, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCmZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationNormalX",
+      "object": "accelerationNormalX",
+      "workspace": "design",
+      "title": "Orbit normal X",
+      "short": "X component of the orbit normal.",
+      "what": "The X component of the orbit normal, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationNormalX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationNormalY",
+      "object": "accelerationNormalY",
+      "workspace": "design",
+      "title": "Orbit normal Y",
+      "short": "Y component of the orbit normal.",
+      "what": "The Y component of the orbit normal, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationNormalY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationNormalZ",
+      "object": "accelerationNormalZ",
+      "workspace": "design",
+      "title": "Orbit normal Z",
+      "short": "Z component of the orbit normal.",
+      "what": "The Z component of the orbit normal, in the tank frame.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationNormalZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationCoefficient",
+      "object": "accelerationCoefficient",
+      "workspace": "design",
+      "title": "Energy coefficient",
+      "short": "Hydrostatic (1/2) or published (1) radial energy coefficient.",
+      "what": "Chooses the radial energy coefficient: hydrostatic uses 1/2, published uses 1. Record both in replication studies.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationCoefficient",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationTidal",
+      "object": "accelerationTidal",
+      "workspace": "design",
+      "title": "Tidal model",
+      "short": "Radial or full (with orbit-normal) tidal term.",
+      "what": "Chooses the radial tidal term alone, or the full term with the orbit-normal part.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationTidal",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationArrows",
+      "object": "accelerationArrows",
+      "workspace": "design",
+      "title": "Show field arrows",
+      "short": "Draw acceleration field arrows in the Design view only.",
+      "what": "Draws arrows of the acceleration field over the Design view.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationArrows",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.accelerationEnergy",
+      "object": "accelerationEnergy",
+      "workspace": "design",
+      "title": "Generated energy",
+      "short": "Read-only field-energy lines of the generated datafile.",
+      "what": "Shows the gravity and gravity-gradient energy declarations of the current generated datafile. Generate first to fill it.",
+      "sources": [
+        "gui/fluid/accelerationpanel.cpp:accelerationEnergy",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "trigger",
+      "how": "Read-only; it refreshes from the last generated datafile.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_meshLength",
+      "object": "design_meshLength",
+      "workspace": "design",
+      "title": "Target edge length",
+      "short": "Target mesh edge length in design length units.",
+      "what": "Target edge length of the generated mesh, as an expression in design length units.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:design_meshLength",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_meshOverride",
+      "object": "design_meshOverride",
+      "workspace": "design",
+      "title": "Feature override",
+      "short": "Mesh edge length for the selected feature only.",
+      "what": "Mesh edge length for the selected feature only. Empty uses the target edge length.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:design_meshOverride",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designMeshOrder",
+      "object": "designMeshOrder",
+      "workspace": "design",
+      "title": "Element order",
+      "short": "Linear, quadratic or Lagrange elements.",
+      "what": "Chooses the element order of the generated model: linear, quadratic or lagrange.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designMeshOrder",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "select",
+      "how": "Each edit is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designPreviewMesh",
+      "object": "designPreviewMesh",
+      "workspace": "design",
+      "title": "Preview design mesh",
+      "short": "Preview the generated mesh in the Design view.",
+      "what": "Draws the mesh that generation produces, with contact lines coloured.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designPreviewMesh",
+        "gui/user-guide.html#fluid-design",
+        "gui/fluid/designpanel.cpp:runDesignAction"
+      ],
+      "act": "trigger",
+      "how": "Display only. Showing it sends nothing to the engine and does not change the document. Geometry is advisory; the engine remains the solver.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.preview_mesh"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_generate",
+      "object": "designStudy_generate",
+      "workspace": "design",
+      "title": "Generate",
+      "short": "Generate the datafile and report geometry and mesh errors.",
+      "what": "Generates the datafile from the design and reports named geometry and mesh errors.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:generateDesignStudy",
+        "gui/fluid/generator.h"
+      ],
+      "act": "trigger",
+      "how": "Generation runs in the GUI; nothing is sent to the engine. It refuses while a design check reports an error. On success the mesh preview turns on.",
+      "when": "Use before Preview or Apply, and after each change that should reach the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_generate"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_preview",
+      "object": "designStudy_preview",
+      "workspace": "design",
+      "title": "Preview",
+      "short": "Validate the generated datafile in a disposable engine.",
+      "what": "Checks that the generated datafile loads, using a disposable engine.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:previewDesignStudy"
+      ],
+      "act": "trigger",
+      "how": "Starts a separate engine on the composed source and reports its diagnostics with line numbers. The live engine and its model are unchanged.",
+      "when": "Use to catch datafile errors before Apply. If it fails, Detach shows the generated lines.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_preview"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_apply",
+      "object": "designStudy_apply",
+      "workspace": "design",
+      "title": "Apply",
+      "short": "Validate the saved design and load it into the engine.",
+      "what": "Validates the saved design in a disposable engine and then loads it into the live engine, staying in Design.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:previewDesignStudy",
+        "gui/workflow.cpp:applyValidatedSource"
+      ],
+      "act": "trigger",
+      "how": "An .evfd design writes a sibling .generated.fe, so its folder must be writable. The load goes through the same path as opening a model. Editing or saving alone never reloads the engine.",
+      "when": "Save first. If the engine is busy or at a prompt, finish that first.",
+      "effects": [
+        "file",
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "related": [
+        "design.study_apply",
+        "design.applyOpenEvolve"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_solve",
+      "object": "designStudy_solve",
+      "workspace": "design",
+      "title": "Solve",
+      "short": "Run the generated fluid_solve schedule in the engine.",
+      "what": "Runs the generated solve schedule (fluid_solve) on the applied design.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:solveDesignStudy",
+        "gui/actions.cpp:fluid.solve"
+      ],
+      "act": "trigger",
+      "how": "Runs the generated program through the Program runner, which sends fluid_solve to the engine; the commands appear in History. It refuses unless this exact design is applied. Stop requests safe cancellation.",
+      "when": "Reaching the iteration limit does not establish convergence.",
+      "command": "fluid_solve",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "related": [
+        "design.study_solve",
+        "fluid.solve"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudy_stop",
+      "object": "designStudy_stop",
+      "workspace": "design",
+      "title": "Stop",
+      "short": "Stop the running solve or sweep safely.",
+      "what": "Requests safe cancellation of the running engine command.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:buildStudyForm",
+        "gui/user-guide.html#fluid-study",
+        "gui/fluid/designpanel.cpp:runDesignAction"
+      ],
+      "act": "trigger",
+      "how": "Uses the same stop request as Stop in Evolve. The engine finishes at a safe point and keeps its surface.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_stop"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudySweep",
+      "object": "designStudySweep",
+      "workspace": "design",
+      "title": "Sweep",
+      "short": "Configure a fill or parameter sweep.",
+      "what": "Opens the sweep dialog: a Liquid or Gas body, Fill fraction or a declared runtime parameter, From, To, a positive Step, starting pushes, Push Bond, iteration limit and tolerance.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designStudySweep",
+        "gui/user-guide.html#fluid-sweep",
+        "gui/fluid/sweeppanel.cpp"
+      ],
+      "act": "trigger",
+      "how": "OK stores one Design Undo step; Cancel keeps the document. Nothing is sent to the engine until Run sweep.",
+      "when": "Fill sets the body's target to (1-fill) times the container volume, ignoring obstacle volume.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudyRunSweep",
+      "object": "designStudyRunSweep",
+      "workspace": "design",
+      "title": "Run sweep",
+      "short": "Run the configured fluid sweep in the engine.",
+      "what": "Runs the configured sweep: the generated fluid_sweep changes the fill or a runtime parameter gradually and reports phase centroids.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designStudyRunSweep",
+        "gui/user-guide.html#fluid-sweep",
+        "gui/fluid/sweeppanel.cpp:runFluidSweep",
+        "gui/actions.cpp:fluid.sweep"
+      ],
+      "act": "trigger",
+      "how": "Sends fluid_sweep() through History; the applied design must match. Results > Sweep streams the rows. Stop requests safe cancellation and keeps partial rows.",
+      "when": "Generate and Apply first. Iteration counts and completion do not certify convergence.",
+      "command": "fluid_sweep()",
+      "effects": [
+        "mesh",
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "related": [
+        "design.study_run_sweep",
+        "fluid.sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designStudyNext",
+      "object": "designStudyNext",
+      "workspace": "design",
+      "title": "Next step",
+      "short": "Run the next step of the study: Generate, Apply, Solve and so on.",
+      "what": "Runs the next step the study card names, such as Generate, Preview, Apply, Solve, Stop or Update report. Its tooltip gives the reason.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designStudyNext",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "trigger",
+      "how": "Runs the same action as the matching Study button; see that button for what reaches the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.study_generate",
+        "design.study_apply",
+        "design.study_solve"
+      ],
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.designSweepMode",
+      "object": "designSweepMode",
+      "workspace": "design",
+      "title": "Sweep mode",
+      "short": "Fill sweep, critical fill, parameter grid or regime map.",
+      "what": "Chooses which sweep the Study dock shows: Fill sweep, Critical fill, Parameter grid or Regime map.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:designSweepMode",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "act": "select",
+      "how": "Changes only which controls are shown. The design and the engine do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyConvergenceIterations",
+      "object": "design_studyConvergenceIterations",
+      "workspace": "design",
+      "title": "Maximum convergence iterations",
+      "short": "Iteration limit of the final convergence loop.",
+      "what": "Iteration limit of the final convergence loop, from 1 to 1000000.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyConvergenceIterations",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyIterations",
+      "object": "design_studyIterations",
+      "workspace": "design",
+      "title": "Iterations per stage",
+      "short": "Iterations run at each refinement stage.",
+      "what": "Number of iterations the study solve runs at each stage; a positive integer.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyIterations",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyRefinements",
+      "object": "design_studyRefinements",
+      "workspace": "design",
+      "title": "Refinements",
+      "short": "Refinements in the study, 0 to 8.",
+      "what": "Number of refinement stages the study solve runs, from 0 to 8.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyRefinements",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_studyTolerance",
+      "object": "design_studyTolerance",
+      "workspace": "design",
+      "title": "Convergence tolerance",
+      "short": "Energy change accepted as converged.",
+      "what": "Positive energy-change tolerance of the final convergence loop.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyTolerance",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "set",
+      "how": "One Design Undo step; an invalid value is refused. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.studyConjugateGradient",
+      "object": "studyConjugateGradient",
+      "workspace": "design",
+      "title": "Conjugate-gradient approach",
+      "short": "Approach with conjugate gradients before plain final steps.",
+      "what": "Approaches with conjugate gradients, then uses plain gradient for the final 40 steps and the convergence loop. Default off; not proof of equilibrium.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyConjugateGradient",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "toggle",
+      "how": "One Design Undo step. Refused together with Hessian interleaving or Fixed-scale window. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.studyHessianInterleave",
+      "object": "studyHessianInterleave",
+      "workspace": "design",
+      "title": "Hessian interleaving (experimental)",
+      "short": "Experimental Hessian seeks between gradient steps for one gas sphere.",
+      "what": "Experimental: adds ten cycles of four plain-gradient steps and one Hessian seek, for one fixed-volume spherical gas in a spherical DomedTank only. Not scientifically qualified.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyHessianInterleave",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "toggle",
+      "how": "One Design Undo step. Refused together with conjugate gradients or Fixed-scale window. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.studyFixedScaleWindow",
+      "object": "studyFixedScaleWindow",
+      "workspace": "design",
+      "title": "Fixed-scale window (experimental)",
+      "short": "Experimental fixed scale before the final steps for one gas sphere.",
+      "what": "Experimental: fixes scale 0.001 before the final 40 plain-gradient steps, for one fixed-volume spherical gas in a spherical DomedTank only. Not scientifically qualified.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:studyFixedScaleWindow",
+        "gui/user-guide.html#fluid-study"
+      ],
+      "act": "toggle",
+      "how": "One Design Undo step. Refused together with conjugate gradients or Hessian interleaving. Used by the next Solve.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-study",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_tank",
+      "object": "commandField_tank",
+      "workspace": "design",
+      "title": "Tank",
+      "short": "Tank the Fill tank dialog fills; pick it in the view.",
+      "what": "The tank feature of the open Fill tank command dialog. Pick a tank in the view to change it.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_tank",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "select",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_fluid",
+      "object": "commandField_fluid",
+      "workspace": "design",
+      "title": "Fluid",
+      "short": "Fluid of the new body or of the filled liquid; previews until OK.",
+      "what": "The fluid of the body that the open Design command dialog creates, or of the liquid that Fill tank creates.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_fluid",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "select",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.commandField_fraction",
+      "object": "commandField_fraction",
+      "workspace": "design",
+      "title": "Height is a fraction of the tank",
+      "short": "Read the fill height as a fraction of the tank height.",
+      "what": "When checked, the fill height of the open Fill tank dialog is a fraction of the tank height; otherwise a design length.",
+      "sources": [
+        "gui/fluid/commanddialog.cpp:commandField_fraction",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "toggle",
+      "how": "Changes only the preview; OK commits it as one Design Undo step. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fill_tank"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.saveReviewSave",
+      "object": "saveReviewSave",
+      "workspace": "design",
+      "title": "Save (save review)",
+      "short": "Save the design despite the listed problems.",
+      "what": "Saves the design file although the review lists problems. With errors it reads Save design only: the design is saved but cannot generate a model yet.",
+      "sources": [
+        "gui/fluid/savereview.cpp:saveReviewSave",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "trigger",
+      "how": "Writes the design file only; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.saveReviewCancel",
+      "object": "saveReviewCancel",
+      "workspace": "design",
+      "title": "Cancel (save review)",
+      "short": "Close the review without saving.",
+      "what": "Closes the save review without saving, so you can fix the listed problems first.",
+      "sources": [
+        "gui/fluid/savereview.cpp:saveReviewCancel",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "trigger",
+      "how": "Nothing is written and nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.saveReviewSkipWarnings",
+      "object": "saveReviewSkipWarnings",
+      "workspace": "design",
+      "title": "Don't show for warnings only",
+      "short": "Skip the save review when it has only warnings.",
+      "what": "When checked, later saves skip the review when it lists only warnings. Errors always show it.",
+      "sources": [
+        "gui/fluid/savereview.cpp:saveReviewSkipWarnings",
+        "gui/user-guide.html#fluid-design"
+      ],
+      "act": "toggle",
+      "how": "A window preference; the design and the engine do not change.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-design",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsUpdate",
+      "object": "fluidResultsUpdate",
+      "workspace": "design",
+      "title": "Update fluid report",
+      "short": "Explicit generated contact angle and height report.",
+      "what": "Explicit generated contact angle and height report.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsUpdate",
+        "doc/commands.htm#procedure definition",
+        "gui/actions.cpp:fluid.report"
+      ],
+      "act": "trigger",
+      "how": "Sends `fluid_report()`.",
+      "when": "Use with a model generated from the Design workspace.",
+      "command": "fluid_report()",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "fluid.report"
+      ],
+      "manual": "commands.htm#procedure definition",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsVirtualWork",
+      "object": "fluidResultsVirtualWork",
+      "workspace": "design",
+      "title": "Fluid virtual work",
+      "short": "Wall force by virtual work: move the wall by +/-h and recalculate.",
+      "what": "Estimates the force on a wall by virtual work: the energy change when the wall offset moves by a small step h.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsVirtualWork",
+        "doc/commands.htm#recalc",
+        "gui/actions.cpp:fluid.virtual_work"
+      ],
+      "act": "trigger",
+      "how": "Sends a script that moves the offset parameter by +h and -h (h = 0.0001), recalculates the energy each time with the volume constraint terms removed, restores the offset and prints the negative central difference as fluid_virtual_work. Vertices are re-projected onto the moved wall.",
+      "when": "Use with a model generated from the Design workspace.",
+      "command": "{ local fluid_vw_plus, fluid_vw_minus; {offset} := {offset} + 0.0001; recalc; fluid_vw_plus := total_energy - sum(body where volfixed,pressure*(volume-target)); {offset} := {offset} - 2*0.0001; recalc; fluid_vw_minus := total_energy - sum(body where volfixed,pressure*(volume-target)); {offset} := {offset} + 0.0001; recalc; printf \"fluid_virtual_work {offset} %.17g\\n\",-(fluid_vw_plus-fluid_vw_minus)/(2*0.0001); }",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "fluid.virtual_work"
+      ],
+      "manual": "commands.htm#recalc",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsStability",
+      "object": "fluidResultsStability",
+      "workspace": "design",
+      "title": "Check fluid stability",
+      "short": "Hessian inertia and five Ritz eigenvalues of the converged model.",
+      "what": "Reports the Hessian inertia and the five lowest Ritz eigenvalues of the converged model.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsStability",
+        "doc/commands.htm#eigenprobe",
+        "gui/actions.cpp:fluid.stability"
+      ],
+      "act": "trigger",
+      "how": "Sends `eigenprobe -1e-6` and `ritz(-1e-3,5)`, then prints each eigenvalue as a fluid_ritz line. A negative eigenvalue means the equilibrium is unstable.",
+      "when": "Use with a model generated from the Design workspace.",
+      "command": "{ local fluid_ritz_index; eigenprobe -1e-6; ritz(-1e-3,5); for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "related": [
+        "fluid.stability"
+      ],
+      "manual": "commands.htm#eigenprobe",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsTabs",
+      "object": "fluidResultsTabs",
+      "workspace": "design",
+      "title": "Results tabs",
+      "short": "Report or Sweep page of the Results dock.",
+      "what": "Switches the Results dock between the Report page and the Sweep page.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsTabs",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "select",
+      "how": "Changes only the page shown. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsTable",
+      "object": "fluidResultsTable",
+      "workspace": "design",
+      "title": "Results table",
+      "short": "Quantity, value and unit of the last fluid report.",
+      "what": "Lists the last fluid report converted to physical units: quantity, value and unit. A value tooltip shows the exact value; the context menu copies values or rows.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsTable",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "select",
+      "how": "Read-only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fluidResultsCopyValue",
+        "design.fluidResultsCopyRow"
+      ],
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsCopyValue",
+      "object": "fluidResultsCopyValue",
+      "workspace": "design",
+      "title": "Copy value",
+      "short": "Copy the exact value of the current row.",
+      "what": "Copies the exact (unrounded) value of the current Results row to the clipboard.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsCopyValue",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Clipboard only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsCopyRow",
+      "object": "fluidResultsCopyRow",
+      "workspace": "design",
+      "title": "Copy row",
+      "short": "Copy the selected Results rows.",
+      "what": "Copies the selected Results rows (quantity, exact value and unit) to the clipboard. Shortcut: the platform Copy key.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsCopyRow",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Clipboard only. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsCsv",
+      "object": "fluidResultsCsv",
+      "workspace": "design",
+      "title": "Export CSV",
+      "short": "Save the shown report as a CSV file.",
+      "what": "Saves the shown report, current or historical, with its provenance as a CSV file you choose.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsCsv",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Writes the chosen file only. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsWall",
+      "object": "fluidResultsWall",
+      "workspace": "design",
+      "title": "Virtual work wall",
+      "short": "Wall whose force Virtual work measures.",
+      "what": "Chooses the wall with an offset parameter whose force Virtual work measures. Hidden when no wall has one.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsWall",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "select",
+      "how": "Only a choice for Virtual work; nothing changes until you press it.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "design.fluidResultsVirtualWork"
+      ],
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.fluidResultsDismiss",
+      "object": "fluidResultsDismiss",
+      "workspace": "design",
+      "title": "Dismiss historical report",
+      "short": "Close the historical report shown in Results.",
+      "what": "Closes the historical report that Results shows for a saved result, returning to the open design.",
+      "sources": [
+        "gui/fluid/resultspanel.cpp:fluidResultsDismiss",
+        "gui/user-guide.html#fluid-results"
+      ],
+      "act": "trigger",
+      "how": "Changes only the Results dock. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#fluid-results",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_interface",
+      "object": "design_interface",
+      "workspace": "design",
+      "title": "Interface tension",
+      "short": "Tension of the interface between two fluids, in display units.",
+      "what": "Tension of the interface between the two named non-ambient fluids, in the displayed tension unit. One field per pair; empty when no tension is set.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:interface_",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Touching fluids need a positive tension. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#fluid-multiphase",
+      "since": "D-258"
+    },
+    {
+      "id": "design.design_theta",
+      "object": "design_theta",
+      "workspace": "design",
+      "title": "Contact angle",
+      "short": "Contact angle of a liquid on a wall, in degrees.",
+      "what": "Contact angle of the named liquid on the named wall, in degrees (default 90). One field per wall and liquid. 0 means film-separated: no contact line; the wall holds the body by containment.",
+      "sources": [
+        "gui/fluid/designpanels.cpp:theta_",
+        "gui/user-guide.html#fluid-multiphase"
+      ],
+      "act": "set",
+      "how": "Each edit is one Design Undo step. Angles near 0 or 180 degrees can make the solve unstable. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "related": [
+        "design.contact_angles"
+      ],
+      "manual": "../gui/user-guide.html#fluid-multiphase",
       "since": "D-258"
     },
     {
@@ -32222,8 +34602,8 @@
       "object": "ribbon_editor_element",
       "workspace": "editor",
       "title": "Element",
-      "short": "Go to anything (Ctrl+P); button not enabled yet.",
-      "what": "Meant to open Go to anything: files, symbols, elements such as face 7, lines, commands and manual topics.",
+      "short": "Go to anything (Ctrl+P).",
+      "what": "Opens Go to anything: files, symbols, elements such as face 7, lines, commands and manual topics.",
       "sources": [
         "gui/ide/editorworkspace.cpp:ribbonGroups",
         "gui/ide/editorworkspace.cpp:ribbonAction",
@@ -32231,7 +34611,7 @@
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "The ribbon button is still disabled with the tooltip \"Element arrives in Task 19\". Ctrl+P opens the same box. Nothing is sent to the engine.",
+      "how": "Click Element, or press Ctrl+P, to open the Go to anything box over the Editor; type to filter and press Enter to go. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -32325,27 +34705,6 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#editor",
       "shortcut": "Alt+Right",
-      "since": "D-258"
-    },
-    {
-      "id": "editor.ribbon_editor_hints",
-      "object": "ribbon_editor_hints",
-      "workspace": "editor",
-      "title": "Hints",
-      "short": "Session hints; the button is not enabled yet.",
-      "what": "A placeholder for Editor hints.",
-      "sources": [
-        "gui/ide/editorworkspace.cpp:ribbonGroups",
-        "gui/ide/editorworkspace.cpp:ribbonAction",
-        "gui/user-guide.html#editor"
-      ],
-      "act": "trigger",
-      "how": "The ribbon button is disabled with the tooltip \"Hints arrives in Task 12\" and has no handler. Nothing is sent to the engine.",
-      "effects": [
-        "none"
-      ],
-      "undo": "none",
-      "manual": "../gui/user-guide.html#editor",
       "since": "D-258"
     },
     {
@@ -32612,15 +34971,15 @@
       "object": "ribbon_editor_settings",
       "workspace": "editor",
       "title": "Settings",
-      "short": "Editor settings; use the Settings button of the activity bar.",
-      "what": "A placeholder for the Editor settings menu.",
+      "short": "Editor settings menu.",
+      "what": "Opens the Editor settings menu beside the button.",
       "sources": [
         "gui/ide/editorworkspace.cpp:ribbonGroups",
         "gui/ide/editorworkspace.cpp:activate",
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "The ribbon button is disabled with the tooltip \"Settings arrives in Task 32\". The Settings button in the activity bar opens the menu (Minimap, Split view, Math view, Appearance). Nothing is sent to the engine.",
+      "how": "Click Settings to open the menu beside the ribbon button; the Settings button in the activity bar opens the same menu (Minimap, Split view, Math view, Appearance). Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -32700,8 +35059,8 @@
       "object": "ribbon_editor_symbol",
       "workspace": "editor",
       "title": "Symbol",
-      "short": "Go to a symbol in this file (Ctrl+Shift+O); button not enabled yet.",
-      "what": "Meant to open Go to anything listing the named symbols of the current file.",
+      "short": "Go to a symbol in this file (Ctrl+Shift+O).",
+      "what": "Opens Go to anything listing the named symbols of the current file.",
       "sources": [
         "gui/ide/editorworkspace.cpp:ribbonGroups",
         "gui/ide/editorworkspace.cpp:ribbonAction",
@@ -32709,7 +35068,7 @@
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "The ribbon button is still disabled with the tooltip \"Symbol arrives in Task 19\". Ctrl+Shift+O opens the same list. Nothing is sent to the engine.",
+      "how": "Click Symbol, or press Ctrl+Shift+O, to open Go to anything with the @ prefix, which lists the named symbols of the current file. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

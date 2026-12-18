@@ -7,6 +7,7 @@
 #include "trimesh.h"
 #include "../fluid/geometry.h"
 #include <QByteArray>
+#include <QStringList>
 #include <optional>
 namespace Cad {
 struct RefFace {
@@ -30,6 +31,13 @@ QByteArray encodeCache(const RefData &);
 std::optional<RefData> decodeCache(const QByteArray &, QString *error);
 bool writeCache(const QString &path, const RefData &, QString *error);
 std::optional<RefData> readCache(const QString &path, QString *error);
+// F4 (FIX-086): the one place a reference cache is looked up, for the
+// desktop and MCP. In order: the design's own <design>.refs folder, the
+// stored path relative to the design file, then the unsaved-design store
+// <temp>/evolver-refs/<design id>. designPath is empty for an unsaved design.
+QStringList cacheCandidates(const QString &designPath, const QString &designId, const QString &cache);
+// The first candidate that exists, absolute; empty when none does.
+QString resolveCachePath(const QString &designPath, const QString &designId, const QString &cache);
 // Metres per unit for m, cm, mm, um, in and ft; 0 when unknown.
 double metresPerUnit(const QString &units);
 }

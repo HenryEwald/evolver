@@ -112,7 +112,7 @@ void Shell::setupConsoleAssist()
     new TranscriptHighlighter(transcript->document());
 }
 
-void Shell::showConsoleRunResult(const QString &command,const QString &outcome,const QString &boundary)
+void Shell::showConsoleRunResult(const QString &command,int group,const QString &outcome,const QString &boundary)
 {
     // The boundary snapshot precedes command_finished. The run's card takes
     // the published values on its header and folds its iteration lines; the
@@ -123,7 +123,8 @@ void Shell::showConsoleRunResult(const QString &command,const QString &outcome,c
        !engine->haveState || !engine->stateValues.value("model_present").toBool())
         return;
     const auto card=view->lastCard();
-    if(!card.isValid() || card.head.text()!="> "+command) return;
+    // S1: the card is this run's own (its journal group), finished by it.
+    if(!card.isValid() || card.group!=group || !card.finished) return;
     const auto &state=engine->stateValues;
     const QString area=state.value("total_area").toString();
     const QString energy=state.value("total_energy").toString();

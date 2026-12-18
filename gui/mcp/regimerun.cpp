@@ -18,7 +18,7 @@ double number(const QString &text,QString *why) { bool ok=false; const double x=
 QJsonObject link(const QString &path) { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name",QFileInfo(path).fileName()},{"mimeType","text/csv"}}; }
 bool writeTable(SessionManager &s,const QString &folder,const QString &name,const QByteArray &bytes,QJsonObject sidecar,bool complete,bool overwrite,QString *why) {
     sidecar["complete"]=complete;
-    return writeStudyFile(s,folder+"/"+name,bytes,overwrite,why) && writeStudyFile(s,folder+"/"+name+".json",QJsonDocument(sidecar).toJson(),overwrite,why);
+    return writeStudyFiles(s,{{folder+"/"+name,bytes},{folder+"/"+name+".json",QJsonDocument(sidecar).toJson()}},overwrite,why);
 }
 std::optional<QByteArray> readFile(SessionManager &s,const QString &path,QString *why) {
     QFile f(path); if(!s.policy.canRead(path,why)) return {}; if(!f.open(QIODevice::ReadOnly)) { *why="Cannot read "+path; return {}; } return f.readAll();
@@ -144,28 +144,30 @@ QJsonObject regimeMapSchema()
     return objectSchema({{"design",prop("object","Full design document")},{"settings",prop("object","Regime settings, default the design's regime block")},{"engines",prop("integer","Concurrent engines, default the budget's")},
         {"output",prop("string","Project-relative output folder, default runs/regime-<time>")},{"existence",prop("string","Finished existence folder, for the energy stage")}},{"design"});
 }
-void runRegimeMap(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QJsonObject &a,ToolContext ctx,std::function<void(ToolResult)> reply)
+static RegimeStart refused(const QString &why) { return {RegimeStart::Refused,failure(why),{}}; }
+
+RegimeStart startRegimeMap(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QJsonObject &a,ToolContext ctx)
 {
-    QString why; if(!validateArgs(regimeMapSchema(),a,&why)) { reply(failure(why)); return; }
-    const auto design=FluidDesign::fromJson(a.value("design").toObject(),&why); if(!design) { reply(failure(why)); return; }
-    auto settings=design->regime; if(a.contains("settings")) { const auto parsed=RegimeSettings::fromJson(a.value("settings").toObject(),&why); if(!parsed) { reply(failure(why)); return; } settings=*parsed; }
+    QString why; if(!validateArgs(regimeMapSchema(),a,&why)) { return refused(why); }
+    const auto design=FluidDesign::fromJson(a.value("design").toObject(),&why); if(!design) { return refused(why); }
+    auto settings=design->regime; if(a.contains("settings")) { const auto parsed=RegimeSettings::fromJson(a.value("settings").toObject(),&why); if(!parsed) { return refused(why); } settings=*parsed; }
     const auto resolve=[&](const QString &path) { return QDir::fromNativeSeparators(sessions.policy.resolve(path,sessions.project)); };
     if(settings.stage=="energy") {
-        if(!a.contains("existence")) { reply(failure("The energy stage needs a finished existence folder")); return; }
-        QJsonObject summary; if(!regimeEnergyStage(sessions,resolve(a.value("existence").toString()),*design,settings,&summary,&why)) { reply(failure(why)); return; }
-        reply({summary,"Regime winners written",{},false}); return;
+        if(!a.contains("existence")) { return refused("The energy stage needs a finished existence folder"); }
+        QJsonObject summary; if(!regimeEnergyStage(sessions,resolve(a.value("existence").toString()),*design,settings,&summary,&why)) { return refused(why); }
+        return {RegimeStart::Completed,{summary,"Regime winners written",{},false},{}};
     }
-    const auto items=regimeJobs(settings,&why); if(!why.isEmpty()) { reply(failure(why)); return; }
-    if(items.isEmpty()) { reply(failure("No regime jobs: name at least one family")); return; }
-    for(const auto &family:settings.families) { const auto *f=design->feature(family); if(!f || f->kind!=FeatureKind::FluidShape) { reply(failure("Family must be a FluidShape id: "+family)); return; } }
-    const double estimate=regimeEstimate(settings,items.size(),&why); if(!why.isEmpty()) { reply(failure(why)); return; }
-    if(estimate>sessions.policy.budget.sweepPoints) { reply({{{"needs_confirmation",true},{"kind","over_budget"},{"estimate",estimate}},"Regime map exceeds the sweep-point budget",{},true}); return; }
-    if(jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Project job-hour budget exhausted",{},true}); return; }
+    const auto items=regimeJobs(settings,&why); if(!why.isEmpty()) { return refused(why); }
+    if(items.isEmpty()) { return refused("No regime jobs: name at least one family"); }
+    for(const auto &family:settings.families) { const auto *f=design->feature(family); if(!f || f->kind!=FeatureKind::FluidShape) { return refused("Family must be a FluidShape id: "+family); } }
+    const double estimate=regimeEstimate(settings,items.size(),&why); if(!why.isEmpty()) { return refused(why); }
+    if(estimate>sessions.policy.budget.sweepPoints) { return {RegimeStart::NeedsConfirmation,{{{"needs_confirmation",true},{"kind","over_budget"},{"estimate",estimate}},"Regime map exceeds the sweep-point budget",{},true},{}}; }
+    if(jobs.runtimeSeconds()>=sessions.policy.budget.jobHours*3600) { return {RegimeStart::NeedsConfirmation,{{{"needs_confirmation",true},{"kind","over_budget"}},"Project job-hour budget exhausted",{},true},{}}; }
     const int engines=std::min(a.value("engines").toInt(sessions.policy.budget.engines),sessions.policy.budget.engines);
-    if(engines<1) { reply(failure("At least one engine required")); return; }
+    if(engines<1) { return refused("At least one engine required"); }
     const auto folder=resolve(a.value("output").toString("runs/regime-"+QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss")));
-    if(!sessions.policy.canWrite(folder+"/points.csv",&why)) { reply(failure(why)); return; }
-    if(QFileInfo::exists(folder+"/points.csv")) { reply({{{"needs_confirmation",true},{"kind","overwrite"}},"Existing regime output requires confirmation",{},true}); return; }
+    if(!sessions.policy.canWrite(folder+"/points.csv",&why)) { return refused(why); }
+    if(QFileInfo::exists(folder+"/points.csv")) { return {RegimeStart::NeedsConfirmation,{{{"needs_confirmation",true},{"kind","overwrite"}},"Existing regime output requires confirmation",{},true},{}}; }
     QString numeric; const double from=number(settings.vFrom,&numeric),to=number(settings.vTo,&numeric),step=number(settings.vStep,&numeric),minimum=number(settings.vMinStep,&numeric);
     QStringList disabled; for(auto i=settings.events.cbegin();i!=settings.events.cend();++i) if(!i.value()) disabled.append(i.key());
     const FluidDesign source=*design;
@@ -191,6 +193,11 @@ void runRegimeMap(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,
             QString why; writeStudyFile(sessions,folder+"/live-points.csv",regimePointsCsv(outcome.points),true,&why);
         });
     });
-    reply({jobJson(*jobs.status(id),true),"Regime map queued",{},false});
+    return {RegimeStart::Queued,{jobJson(*jobs.status(id),true),"Regime map queued",{},false},id};
+}
+
+void runRegimeMap(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,const QJsonObject &a,ToolContext ctx,std::function<void(ToolResult)> reply)
+{
+    reply(startRegimeMap(tools,sessions,pool,jobs,a,ctx).result);
 }
 }

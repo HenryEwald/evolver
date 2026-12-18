@@ -1,0 +1,54 @@
+S1 Console and History as projections of accepted work
+
+Slice 1 (session 32, 2026-12-16): card identity from journal events, not printed text
+- Before: console/transcriptview.cpp took any line starting "> " as a card head and any
+  "[execution N completed: X" line as a card end; showConsoleRunResult matched the head by
+  text "> "+command. A model printing either shape split or closed a card.
+- Now: Shell::dispatch (workflow.cpp) marks the echo block as the head of its journal group
+  (TranscriptView::markHead). The engine commandFinished handler (shell.cpp) marks the
+  completion line Engine just wrote as the end of the pending group with the protocol
+  outcome (markEnd). A card runs from its head to the next head or to the end of its own
+  group; an end of another group (hidden SavedState dump, D-269) is an ordinary line.
+  showConsoleRunResult matches the finished card by group. Text is never parsed for the
+  outcome. Highlighting (classifyLine) is display only and unchanged.
+- Plain text path, clipboard, search and AI help tail unchanged (document text identical).
+- Unit consoleCards (new, 8 checks): printed echo opens no card; marker-like output stays in
+  the open card; another group's end does not close it; own end closes with protocol outcome;
+  end marked once; text after the end has no card; clear retires cards.
+- console route new check: printf of "> fake head" and "[execution 99 completed: error ...]"
+  gives exactly one new card, group = the printf's journal group, finished, outcome ok,
+  3 output lines. With the old text rule this output opened a second card.
+- Results (build-arch, uncommitted tree at 2e4ed19b + slice): unit 423 suites 14407 passed
+  0 failed; console 64/64, evolve-history 19/19, model-history 77/77, workflow 79/79,
+  agent-chat 24/24, output-settings 198/198 PASS. visual-overhaul 68/69: "cancelled run keeps
+  an authoritative energy sample" fails the same on the pre-S1 bin/ build (0dc82507), FIX-161.
+- Open: step 1 explicit prompt/note/diagnostic/progress events and attribution labels; step 2
+  incremental block ranges, rerun through the History row adapter, Stop bound to the active
+  execution; step 3 coordination with the console overhaul plan Tasks 7-11.
+
+Slice 2 (session 33, 2026-12-16): retention, and the remaining steps decided
+- Step 2: cards carry no rerun or Stop (fold and summary only), so step 2 is retention.
+  FIX-162 fixed in console/transcriptview.cpp: markHead shows an echo hidden under an
+  unfinished folded card; a trim at the block limit (contentsChange at 0 with removal; the
+  block count does not change, so blockCountChanged is silent) shows the hidden run whose
+  head was trimmed. The orphaned lines belong to no card; the trimmed group's later end
+  closes nothing else. Clear and the setPlainText replace path drop all block data, so no
+  card survives them. Scroll, selection and follow-tail are kept by the existing insertion
+  code in shell.cpp (unchanged). Card ranges are not cached: cardAt walks from the block,
+  which the T3 measurements did not show as a cost, so no incremental cache was added.
+- Unit consoleCards 13/13 (new: echo under unfinished folded card shown; evicted head leaves
+  its lines in no card and visible; evicted group's end does not close the open card).
+  Unit 423 suites 14412 passed 0 failed.
+- Routes (slice2/): console 64/64, model-history 77/77, workflow 79/79, agent-chat 24/24,
+  output-settings 198/198 PASS; evolve-history 18/19 once under parallel load, then 19/19
+  three times alone (slice2-rerun1..3), FIX-163 open.
+- Step 1 decision: no further event kinds. The view needs only head and end, both now
+  marked from dispatch and command_finished. Prompt, note, diagnostic and progress lines are
+  display classes (classifyLine) and authorize nothing; adding typed events for them would
+  change no behaviour this card is about. Attribution: a line is attributed to a card only
+  between that group's marked head and end; text outside is in no card, which is the
+  uncertainty label. Revisit if the console overhaul Tasks 7-11 need typed prompts.
+- Step 3 coordination (record only): planning/gui/2026-12-12-console-overhaul-plan.md Tasks
+  7-11 should take card identity from TranscriptView::markHead/markEnd and the journal group,
+  not from line text, and must not add a second card index or history.
+- S1 done.

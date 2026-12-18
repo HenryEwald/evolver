@@ -199,6 +199,26 @@ UNIT_SUITE(fluidMultiphase) {
     int shared=0;bool reversed=true,tension=true;
     if(s.model.bodies.size()==2)for(auto x:s.model.bodies[0].boundary)for(auto y:s.model.bodies[1].boundary)if(x.target==y.target){++shared;reversed&=x.reversed!=y.reversed;for(const auto &f:s.model.facets)if(f.authorId==x.target)tension&=f.properties.density=="tension_Water_Oil";}
     u.check(shared>0&&reversed&&tension,"one shared interface with opposite body orientation and pair tension");
+    {
+        // FIX-087 (N3): the pair coefficient uses the study reference sigma0 like every body tension.
+        // SI: sigma0 is the first liquid, so the pair is 30/sigma_Water. Dimensionless: sigma0 = 1,
+        // so the pair stays 30 whatever the first liquid's tension, and in either body order.
+        auto named=[](const GeneratedStudy &g,auto match){for(const auto &p:g.model.parameters)if(match(p.name))return p.value.toDouble();return double(NAN);};
+        auto pairOf=[&](const GeneratedStudy &g){return named(g,[](const QString &n){return n.startsWith("tension_")&&n.contains("Water")&&n.contains("Oil");});};
+        auto si=[&](const FluidDesign &x,double v){return toSI(Quantity::Tension,x.units.tension,v);};
+        u.near(pairOf(s),si(d,30)/si(d,d.fluids[1].tension.toDouble()),1e-15,"SI pair tension divides by the study reference (first liquid)");
+        auto dimensionless=d;dimensionless.units.system="dimensionless";
+        for(const char *first:{"72.75","1","100"}) for(bool reverse:{false,true}) {
+            auto x=dimensionless;x.fluids[1].tension=first;if(reverse)std::swap(x.features[0],x.features[1]);
+            const auto g=generate(x);const QString label=QString(" (Water ")+first+(reverse?", reversed)":")");
+            u.check(g.errors.isEmpty(),"dimensionless two-liquid fixture generates"+label+": "+g.errors.join("; "));
+            u.near(pairOf(g),30,0,"dimensionless pair tension keeps its input"+label);
+            u.near(named(g,[](const QString &n){return n.startsWith("tension_Water")&&!n.contains("Oil");}),QString(first).toDouble(),0,"dimensionless body tension keeps its input"+label);
+            QString integrand,emitted;for(const auto &i:g.model.methodInstances)if(i.name.startsWith("update_tension_")&&i.name.contains("Oil"))integrand=i.scalarIntegrand;
+            for(const auto &p:g.model.parameters)if(p.name.startsWith("tension_")&&p.name.contains("Oil"))emitted=p.value;
+            u.check(!emitted.isEmpty()&&integrand.endsWith("-("+emitted+")"),"pair update integrand is anchored at the emitted coefficient"+label+": "+integrand);
+        }
+    }
     bool twin=false;for(const auto &i:s.model.methodInstances)twin|=i.name.contains("negated")&&i.method=="facet_vector_integral";
     u.check(twin,"opposite body gravity uses a negated twin");
     a.kind=b.kind=FeatureKind::Sphere;a.dims={{"radius","1"}};b.dims={{"radius","0.3"}};b.origin={};d.features={a,b};d.mesh.targetLength="0.1";s=generate(d);
@@ -253,6 +273,21 @@ UNIT_SUITE(fluidContainers) {
     u.check(shifted.errors.isEmpty(),"translated tank generates");
     if(shifted.errors.isEmpty())u.near(shifted.model.bodies[0].volconst.toDouble(),0,1e-12,"translated corner: floor -2pi/3 plus side +2pi/3 cancel");
     if(shifted.errors.isEmpty()){const double gravity=-2*M_PI/std::pow(shifted.scales.L0,4);u.near(shifted.gravityConstants.value("bond_Water"),gravity,1e-12*std::fabs(gravity),"translated floor gravity corner independently -area*z^2/2");}
+    {const double L=s.scales.L0;const GeneratedStudy::Wall *fw=nullptr;for(const auto &w:s.reportWalls)if(w.planar)fw=&w;
+        u.check(fw!=nullptr,"floor report wall exists (FIX-048)");
+        if(fw){u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"fully wetted floor reports its corner disk area (FIX-048)");u.near(fw->fixedMoment.z,0,1e-12,"floor disk at z=0 has zero height moment");}}
+    if(shifted.errors.isEmpty()){const double L=shifted.scales.L0;const GeneratedStudy::Wall *fw=nullptr;for(const auto &w:shifted.reportWalls)if(w.planar)fw=&w;
+        if(fw){u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"translated floor keeps its disk area");u.near(fw->fixedMoment.z,2*M_PI/std::pow(L,3),1e-10/std::pow(L,3),"translated floor moment is area times height (FIX-048)");u.near(fw->fixedMoment.x,0,1e-10/std::pow(L,3),"floor moment centred on the axis");}}
+    {   // N2a controls: the inverted tank keeps a positive floor disk; a dry floor gets no constant.
+        auto inverted=d;for(int i=0;i<2;++i){inverted.features[i].origin.z="0";inverted.features[i].rotationAxis={"1","0","0"};inverted.features[i].rotationDegrees="180";}
+        const auto si=generate(inverted);u.check(si.errors.isEmpty(),"inverted tank generates: "+si.errors.join("; "));
+        const GeneratedStudy::Wall *fw=nullptr;for(const auto &w:si.reportWalls)if(w.planar)fw=&w;
+        if(fw){const double L=si.scales.L0;u.near(fw->fixedArea,M_PI/(L*L),1e-12/(L*L),"inverted floor reports a positive corner disk area (N2a)");}
+        else u.check(false,"inverted floor report wall exists (N2a)");
+        auto dry=d;dry.features[0].origin.z="0";dry.features[1].origin.z="0.5";dry.features[1].dims["height"]="0.5";
+        const auto sd=generate(dry);u.check(sd.errors.isEmpty(),"dry-floor tank generates: "+sd.errors.join("; "));
+        bool floorConstant=false;for(const auto &w:sd.reportWalls)floorConstant|=w.planar&&w.fixedArea!=0;
+        u.check(!floorConstant,"dry floor carries no fixed wetted area (N2a)");}
     auto corner=sessileDesign(60,false);auto wall=corner.features[0];wall.id=Authoring::newAuthorId();wall.name="Side";wall.rotationAxis={"0","1","0"};wall.rotationDegrees="90";wall.origin.x="-0.5";corner.features.append(wall);
     u.check(generate(corner).errors.join(" ").contains("corner"),"free contact line meeting perpendicular walls refused");
 }
@@ -376,6 +411,7 @@ UNIT_SUITE(generatorPrism) {
     u.check(generate(multiple).errors.join(" ").contains("share gap_evolve"),"different global evolution settings refused");
     multiple.features[0].dims["gap_constant"]="0";const auto combined=generate(multiple);
     u.check(combined.errors.isEmpty()&&combined.model.bodies.size()==2&&combined.model.settings.physicalSettings.value("gap_constant")=="3","later prism body supplies merged gap setting: "+combined.errors.join("; "));
+    u.near(combined.gapConstant,1,0,"merged study keeps the reporting gap constant for the stability probe (N3 step 3)");
     if(combined.errors.isEmpty()) {
         const auto &ops=combined.program.statements[0].body;
         u.check(ops.first().internal=="gap_constant"&&ops.first().expression=="3"&&ops[ops.size()-2].expression=="1"&&ops.last().arguments.value("count")=="5","merged solve restores both gap values");

@@ -180,6 +180,11 @@ struct Contact {
     FieldText wet, content, gravity, runtimeGravity;
     bool curved = false;
     bool user = false;   // Constraint role: user integrands, no wetting or guard
+    // FIX-048 (N2a): the wetted region bounded by fixed curves (wall corners, pinned rings)
+    // has no mesh edges. Its area and first moment, in model units, complete the report.
+    double fixedArea = 0;
+    Vec3 fixedMoment{};
+    bool fixedRegion = false;
 };
 QVector<QString> gravityField(const PlaneFrame &f) {
     // D-144: direction parameters belong in the integrand, not in numeric
@@ -709,7 +714,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         return revolutionField(Density::GravityGradient,c.revolution,g,runtime,c.offset,c.offsetDirection,ggField);
     };
     double volconst=0;
-    if(!options.closeWettedFaces)for(const auto &c:contacts) {
+    if(!options.closeWettedFaces)for(auto &c:contacts) {
         if(c.prism)continue; // CC-4 fields need no reference-face constants.
         const auto &face=liquid->faces[c.face];
         const auto content = c.content;
@@ -782,6 +787,17 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;
                 }
                 out.energyConstant+=-(sigma/out.scales.sigma0)*std::cos(theta*M_PI/180)*integral(wet);
+                // FIX-048: the same fixed-curve integral of the wetted-area field completes the
+                // wetted area, as it completes the wetting energy above. On a plane the first
+                // moment uses the same antiderivative in u along ev as the wetting field.
+                c.fixedRegion=true;c.fixedArea+=integral(wet);
+                if(!c.curved) {
+                    const auto &fr=c.frame;
+                    auto moment=[&](int i){FieldText f;f.evaluate=[fr,i](const Vec3 &p){const Vec3 r=p-fr.origin;const double u=dot(r,fr.eu),v=dot(r,fr.ev);
+                        const double o[]={fr.origin.x,fr.origin.y,fr.origin.z},eu[]={fr.eu.x,fr.eu.y,fr.eu.z},ev[]={fr.ev.x,fr.ev.y,fr.ev.z};
+                        return fr.ev*(u*(o[i]+v*ev[i])+u*u/2*eu[i]);};return integral(f);};
+                    c.fixedMoment=c.fixedMoment+Vec3{moment(0),moment(1),moment(2)};
+                }
                 out.energyConstant+=integral(grav)*initialBond;
             }
         }
@@ -813,7 +829,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     gravityIntegral-=area*dot(g,pin.frame.n)/12*(ha*ha+hb*hb+hc*hc+ha*hb+hb*hc+hc*ha);
                 }
                 for(int j=0;j<pin.points.size();++j){Authoring::Boundary boundary;boundary.authorId=Authoring::newAuthorId();boundary.sourceLabel=QString::number(out.model.boundaries.size()+1);const auto a=pin.points[j],v=pin.points[(j+1)%pin.points.size()]-a;boundary.components={num(a.x)+"+p1*("+num(v.x)+")",num(a.y)+"+p1*("+num(v.y)+")",num(a.z)+"+p1*("+num(v.z)+")"};pin.segments.append(boundary.authorId);out.model.boundaries.append(boundary);}
-                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);}
+                pins.append(pin);if(!options.closeWettedFaces){volconst+=content;out.gravityConstants[bondName]+=gravityIntegral;out.energyConstant+=gravityIntegral*initialBond;for(auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=totalArea*std::cos(theta*M_PI/180);
+                    // FIX-048: the pinned polygon is wetted but has no mesh contact line.
+                    contact.fixedRegion=true;contact.fixedArea+=totalArea;for(int j=1;j+1<pin.points.size();++j){const auto a=pin.points[0],b=pin.points[j],q=pin.points[j+1];contact.fixedMoment=contact.fixedMoment+(a+b+q)*(norm(cross(b-a,q-a))/6);}}
                     if(gradient){const auto w=planeField(Density::GravityGradient,pin.frame,g,ggField);double fixed=0;for(int j=0;j<pin.points.size();++j)fixed+=lineIntegral(w,pin.points[j],pin.points[(j+1)%pin.points.size()]);out.gradientConstants[ggBondName]+=fixed;out.energyConstant+=fixed*ggBond;}}
                 continue;
             }
@@ -823,7 +841,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             out.model.boundaries.append(boundary);pins.append(pin);
             if(!options.closeWettedFaces){const double area=M_PI*pin.radius*pin.radius;
                 volconst+=area*dot(pin.frame.origin,pin.frame.n)/3;
-                for(const auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=area*std::cos(theta*M_PI/180);}
+                for(auto &contact:contacts)if(contact.face==fi){double theta=90;for(const auto &p:out.model.parameters)if(p.name==contact.theta)theta=p.value.toDouble();out.energyConstant-=area*std::cos(theta*M_PI/180);
+                    contact.fixedRegion=true;contact.fixedArea+=area;contact.fixedMoment=contact.fixedMoment+pin.frame.origin*area;}   // FIX-048: pinned disk
                 const double gn=dot(g,pin.frame.n),gc=dot(g,pin.frame.origin);
                 const double integral=-area*gn/2*(gc*gc+pin.radius*pin.radius/4*(1-gn*gn));
                 out.gravityConstants[bondName]+=integral;
@@ -998,6 +1017,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         w.offset=c.offset;w.offsetDirection=c.offsetDirection;
         w.bond=bondName;if(!c.curved)w.heightMoment="pressure_height_"+suffix;
         w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
+        // FIX-048: a moving wall moves its fixed corners, so the constants hold only for a fixed wall.
+        if(c.fixedRegion&&c.offset.isEmpty()){w.fixedArea=c.fixedArea;w.fixedMoment=c.fixedMoment;}
+        else if(c.fixedRegion)out.warnings.append("the wetted area reported on "+c.wall->name+" omits the region enclosed by its fixed corners while the wall offset varies");
         if(!c.curved)w.normal={num(-c.frame.n.x),num(-c.frame.n.y),num(-c.frame.n.z)};
         else if(c.prism) {
             // prismNormalText is the liquid outward normal; reports use inward.
@@ -1280,7 +1302,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
                 auto support=[&](double t){return surface.radius*t>=cut?surface.radius:cut*t+std::sqrt(qMax(0.0,surface.radius*surface.radius-cut*cut))*std::sqrt(qMax(0.0,1-t*t));};
                 hi=qMax(hi,dot(surface.point,axis)+support(cosine));lo=qMin(lo,dot(surface.point,axis)-support(-cosine));}
             for(const auto &l:f.loops){bool circle=!l.curveKind.isEmpty()&&std::all_of(l.curveKind.cbegin(),l.curveKind.cend(),[](int k){return k==1;});
-            if(circle){Vec3 c{};for(auto p:l.points)c=c+p;c=c*(1.0/l.points.size());auto n=unit(cross(l.points[1]-l.points[0],l.points[2]-l.points[0]));double radius=norm(l.points[0]-c)*std::sqrt(qMax(0.0,1-dot(n,axis)*dot(n,axis)));lo=qMin(lo,dot(c,axis)-radius);hi=qMax(hi,dot(c,axis)+radius);}
+            if(circle){Vec3 c{};for(auto p:l.points)c=c+p;c=c*(1.0/l.points.size());auto n=unit(cross(l.points[1]-l.points[0],l.points[2]-l.points[0]));double radius=norm(l.points[0]-c)*norm(cross(n,axis));lo=qMin(lo,dot(c,axis)-radius);hi=qMax(hi,dot(c,axis)+radius);}
             else for(auto p:l.points){lo=qMin(lo,dot(p,axis));hi=qMax(hi,dot(p,axis));}}}
         return qMakePair(lo,hi);};
     // Conservative projected ball bounds also respect cylindrical holes.
@@ -1348,11 +1370,13 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         auto copy=original;copy.authorId=Authoring::newAuthorId();copy.name=methodName(original.name,"_negated");for(auto &component:copy.vectorIntegrand)component="-("+component+")";out.model.methodInstances.append(copy);
         for(auto &q:out.model.quantities)for(const auto &m:q.methods)if(m.reference==id){auto method=m;method.reference=copy.authorId;q.methods.append(method);break;}
         negated[id]=copy.authorId;return copy.authorId;};
+    // FIX-087 (N3): a pair tension uses the same reference as body tensions, the study sigma0
+    // (the first liquid in SI, 1 in dimensionless units, D-186), never the first liquid itself.
     auto interfaceTension=[&](int a,int b)->QString{const auto fa=d.feature(fluids[a].feature)->fluid,fb=d.feature(fluids[b].feature)->fluid;double tension=NAN;
         for(const auto &t:d.tensions)if((t.a==fa&&t.b==fb)||(t.a==fb&&t.b==fa))tension=toSI(Quantity::Tension,d.units.tension,value(t.tension));
         const QString n=identifier("tension_"+name(d.fluid(fa)->name)+"_"+name(d.fluid(fb)->name));
         if(!(tension>0)){const auto error="positive interface tension required between "+d.feature(fluids[a].feature)->name+" and "+d.feature(fluids[b].feature)->name;if(!out.errors.contains(error))out.errors.append(error);return n;}
-        bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==n;if(!exists){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=num(tension/sigma);out.model.parameters.append(p);}return n;};
+        bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==n;if(!exists){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=num(tension/out.scales.sigma0);out.model.parameters.append(p);}return n;};
     auto setInterface=[&](Authoring::Facet &f,int a,int b){const auto tension=interfaceTension(a,b);f.properties.density=tension;
         f.properties.quantities.removeIf([&](const Id &id){for(const auto &i:out.model.methodInstances)if(i.authorId==id)return i.name.startsWith("tension_update_");return false;});
         const QString instanceName=methodName("update_"+tension,"_instance");Id id;for(const auto &i:out.model.methodInstances)if(i.name==instanceName)id=i.authorId;
@@ -1367,7 +1391,26 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     for(int bi=0;bi<fluids.size();++bi){auto one=d;one.features.removeIf([&](const Feature &f){return (f.role==Role::Liquid||f.role==Role::Gas)&&f.id!=fluids[bi].feature&&!fluids[bi].joined.contains(f.id);});
         for(auto &f:one.features)if(f.id==fluids[bi].feature)f.meshLength=num(fromSI(Quantity::Length,d.units.length,meshLength));
         auto s=generateOne(one,options,&out.scales,&cache,"_"+QString::number(bi+1),true,&d,&evaluated);out.errors+=s.errors;out.warnings+=s.warnings;if(!s.errors.isEmpty())return out;
-        if(s.bodyBondLoads.contains("1")){out.bodyBondLoads[QString::number(bi+1)]=s.bodyBondLoads.value("1");out.requestedBaseBond=s.requestedBaseBond;}
+        // N3 step 3: a direct dimensionless Bond gives each body its own base, Bo times its own
+        // tension (bodyBond). The ramp has one fluid_bond, so refer every body to the first
+        // liquid's base and fold the tension ratio into the body's load ratio. Then ratio*base
+        // equals the requested load for every body, not only the last, and the ramp target is
+        // continuous at the base. SI bases do not depend on tension and stay unchanged.
+        if(s.bodyBondLoads.contains("1")) {
+            auto load=s.bodyBondLoads.value("1");double base=s.requestedBaseBond;
+            if(d.units.system=="dimensionless"&&!d.gravity.bond.isEmpty()) {
+                const auto bodyFluid=d.fluid(d.feature(fluids[bi].feature)->fluid);
+                const double ratio=toSI(Quantity::Tension,d.units.tension,value(bodyFluid->tension))/sigma;
+                if(!(ratio>0)||!std::isfinite(ratio)){out.errors.append("load ramp tension ratios must be finite and positive");return out;}
+                load.ratio*=ratio;base/=ratio;
+            }
+            if(!out.bodyBondLoads.isEmpty()&&std::fabs(base-out.requestedBaseBond)>1e-12*std::max(1.0,std::fabs(base))){out.errors.append("bodies disagree on the load ramp base Bond");return out;}
+            if(out.bodyBondLoads.isEmpty())out.requestedBaseBond=base;
+            out.bodyBondLoads[QString::number(bi+1)]=load;
+        }
+        // The combined study keeps the reporting gap constant, which the stability and critical
+        // point probes read; the per-body program tails below already must agree on it.
+        if(s.gapConstant!=0)out.gapConstant=s.gapConstant;
         out.runtimeParameters.unite(s.runtimeParameters);
         supported[bi]=!s.wallConstraintName.isEmpty()||!s.model.boundaries.isEmpty()||!s.containers.isEmpty();
         if(bi==0)out.model.settings=s.model.settings;

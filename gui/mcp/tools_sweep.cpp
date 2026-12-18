@@ -4,6 +4,7 @@
 #include "tools_core.h"
 #include "sessions.h"
 #include "jobs.h"
+#include "../jobstate.h"
 #include "runstore.h"
 #include "schema.h"
 #include "../actions.h"
@@ -72,7 +73,7 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
     QPointer<SessionManager> owner; QPointer<JobManager> manager; QPointer<Workspace> worker;
     Fluid::FluidDesign original,current; SweepPlan plan; QJsonObject spec; ToolContext context;
     RunStore store; QString sweepId,workerId,commands; RunRecord record; QByteArray model,csv;
-    QJsonArray rows; int point=0,failed=0; double began=0; bool closing=false;
+    QJsonArray rows; int point=0,failed=0,stopped=0; double began=0; bool closing=false;
     SweepExecution(ToolRegistry &t,SessionManager &s,EnginePool &p,JobManager &j,JobHandle &h):tools(t),sessions(s),pool(p),jobs(j),job(h),owner(&s),manager(&j),store(s.project) {}
     bool live() const { return owner && manager; }
     bool cancelled() const { return !live() || job.cancelled(); }
@@ -93,17 +94,20 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
     void stop(const QString &error={}) {
         auto self=shared_from_this(); close([self,error] {
             if(!self->live()) return;
+            const int finished=int(self->rows.size())-self->stopped;
             QJsonObject meta{{"spec",self->spec},{"design_sha256",self->original.sha256Hex()},{"engine_build",self->record.engineBuild},{"columns",self->columns()},
-                {"parallel_actual",1},{"points",self->plan.points.size()},{"completed",self->rows.size()},{"failed",self->failed},{"cancelled",self->job.cancelled()},{"error",error},{"rows",self->rows}};
+                {"parallel_actual",1},{"points",self->plan.points.size()},{"completed",finished},{"failed",self->failed},{"stopped",self->stopped},{"cancelled",self->job.cancelled()},{"error",error},{"rows",self->rows}};
             const bool ok=self->store.writeArtifact(self->sweepId,"sweep.json",QJsonDocument(meta).toJson(),true) && self->store.writeArtifact(self->sweepId,"sweep.csv",self->csv,true);
             if(!ok) { self->failJob(self->store.error()); return; }
             auto status=self->store.readJson(self->sweepId,"status.json");
             if(!status) { self->failJob(self->store.error()); return; }
-            (*status)["status"]=self->job.cancelled()?"cancelled":error.isEmpty() && self->failed==0?"ok":"partial";
+            // U3: one rule for the run folder and the job (D-272).
+            const auto terminal=Jobs::classifyParts(self->job.cancelled(),!error.isEmpty(),self->failed,finished);
+            (*status)["status"]=Jobs::persistedWord(terminal);
             // Point records account for execution; this container adds no duplicate charge.
             (*status)["elapsed_s"]=0;
             if(!self->store.writeArtifact(self->sweepId,"status.json",QJsonDocument(*status).toJson(),true)) { self->failJob(self->store.error()); return; }
-            QJsonObject result{{"sweep_id",self->sweepId},{"points",self->plan.points.size()},{"completed",self->rows.size()},{"failed",self->failed},{"partial",!error.isEmpty() || self->failed>0 || self->job.cancelled()},
+            QJsonObject result{{"sweep_id",self->sweepId},{"points",self->plan.points.size()},{"completed",finished},{"failed",self->failed},{"stopped",self->stopped},{"partial",terminal==Jobs::Terminal::Partial},
                 {"error",error},{"artifacts",QJsonArray{fileLink(self->store.artifactPath(self->sweepId,"sweep.csv"),"text/csv"),fileLink(self->store.artifactPath(self->sweepId,"sweep.json"),"application/json")}}};
             if(error=="over_budget" || error.startsWith("budget:")) { result["needs_confirmation"]=true; result["kind"]="over_budget"; }
             self->job.finish(result);
@@ -185,8 +189,11 @@ struct SweepExecution:std::enable_shared_from_this<SweepExecution> {
             QStringList row; for(const auto v:self->plan.points[self->point]) row.append(QString::number(v,'g',17));
             QJsonObject volumes,pressures;
             for(const auto &v:r.structured.value("bodies").toObject().value("rows").toArray()) { const auto b=v.toArray(); if(b.size()<4) continue; volumes[b[0].toString()]=b[1]; pressures[b[0].toString()]=b[3]; }
-            row.append({error?"failed":"ok",state.value("total_energy").toString(),QString::fromUtf8(QJsonDocument(volumes).toJson(QJsonDocument::Compact)),QString::fromUtf8(QJsonDocument(pressures).toJson(QJsonDocument::Compact)),"false","false",self->record.id}); self->csv+=csvRow(row);
-            self->rows.append(QJsonObject{{"point",self->point},{"run_id",self->record.id},{"status",error?"failed":"ok"}}); if(error) ++self->failed;
+            // U3: a point the user stopped is recorded as cancelled, not as a failed part.
+            const bool stopped=error && r.structured.value("cancelled").toBool();
+            const QString word=stopped?"cancelled":error?"failed":"ok";
+            row.append({word,state.value("total_energy").toString(),QString::fromUtf8(QJsonDocument(volumes).toJson(QJsonDocument::Compact)),QString::fromUtf8(QJsonDocument(pressures).toJson(QJsonDocument::Compact)),"false","false",self->record.id}); self->csv+=csvRow(row);
+            self->rows.append(QJsonObject{{"point",self->point},{"run_id",self->record.id},{"status",word}}); if(stopped) ++self->stopped; else if(error) ++self->failed;
             ++self->point; self->job.setProgress(self->point,self->plan.points.size(),"Sweep points completed");
             if(!self->store.writeArtifact(self->sweepId,"sweep.csv",self->csv,true)) { self->stop(self->store.error()); return; }
             if(error) self->stop(r.summary); else QTimer::singleShot(0,self->owner.data(),[self] { self->next(); });

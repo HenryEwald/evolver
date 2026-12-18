@@ -1,0 +1,57 @@
+T5 account for project storage once per bounded write group (session 28, 2026-12-16)
+
+Build: build-arch (Qt 6.8.3, MinGW-w64 GCC 13.1.0, Release), engine bin/evolver-engine.exe
+(sha256 2ed5c5bb...), CLI bin/evolver.exe. Python 3.14.4 (py launcher), mcp SDK 1.27.1.
+Baseline evolver-mcp at 63a0de68: sha256 c352cc7a...; after: c18ecf94...
+
+Step 1: instrument and pilot one write group
+- policy.h/.cpp projectUsage(root): the one enumeration the disk budget counts. It keeps a
+  process counter (scans, files, bytes, ms, last root: storageScanStats) and, with
+  EVOLVER_MCP_STORAGE_TRACE=1, writes "storage-scan root= files= bytes= ms=" to stderr.
+  RunStore::room, design_save (tools_design.cpp), view capture (tools_actions.cpp) and the study
+  store now call it; their accounting rules are unchanged.
+- tools_study.cpp storeGroup / writeStudyFiles: every path passes canWrite and the overwrite
+  check before any byte is written (duplicate paths refused); one enumeration; the group's net
+  growth (new bytes minus replaced sizes) is reserved as a whole; each replaced size is read again
+  just before its write and a change is charged at commit (no second enumeration, no cached total);
+  exclusive creation (NewOnly) and QSaveFile overwrite unchanged; a later failure removes the files
+  this group created. A replaced file keeps its new bytes, as a single overwrite always did.
+- Groups used: results_get CSV + sidecar, export table CSV + provenance (tools_export.cpp),
+  regime tables (regimerun.cpp writeTable), replication report md/html (tools_research.cpp).
+  The single-file store() is a one-element group, so D-215/D-228/D-229 paths keep their checks.
+- results_get still enumerates three times: empty report.txt reservation (before the engine
+  writes it), the RunStore usage record, and the CSV + sidecar group (was four: CSV and sidecar
+  separately). The report reservation and the usage record are kept: each is a separate stable
+  batch at a different owner, and an over-budget project still refuses before the engine runs.
+
+Probe 5 rerun (planning/gui/validation/architecture-t5/probe5.py, same workload as
+architecture-2026-12-13/second-pass.txt probe 5; --engines 4 because two sessions plus the
+disposable design_apply validation need three engines). Medians of five, ms, results_get/state_get:
+extra files   before forward   before reverse   after forward   after reverse
+    0          126.20/20.82     144.05/20.14     124.09/20.18    143.42/21.03
+  500          183.83/20.81     181.72/20.39     164.70/20.59    164.97/20.22
+ 2500          350.91/20.77     344.71/20.48     301.51/20.73    286.97/20.69
+File-count penalty at 2,500 (results_get minus 0 files): forward 225 -> 177 ms, reverse
+201 -> 144 ms. Trace: 54 scans for 18 results_get (3 each), 52-70 ms per scan at ~2,550 files,
+12-20 ms at ~530, under 2.5 ms at ~20. Raw output build-arch/t5-base, build-arch/t5-after.
+
+Step 2: profile jobs.cpp budget timer
+- Scratch unit suite (removed after measuring): N settled jobs with engineSeconds, 100 calls of
+  JobManager::runtimeSeconds. Per 20 ms tick: 10 jobs 0.0001 ms, 100 0.0014 ms, 1,000 0.0155 ms,
+  10,000 0.236 ms (about 1.2% of one core at the 20 ms interval). Freezing settled charges is not
+  warranted by measurement; no change to jobs.cpp.
+
+Evidence
+- evolver-gui-unit mcpStudyWriteGroup 11/0 (one scan per two-file group; second-file overwrite,
+  outside-root and duplicate refusals write nothing; aggregate growth over budget refused although
+  the first file fits alone; replacement credits replaced bytes; external growth since the last
+  group counted; failed later write removes the created file). mcpStudyTools 55/0, mcpRunStore
+  184/0, mcpJobs 42/0, mcpResearch 51/0, mcpExport 19/0, mcpActions 562/0, mcpDesignTools 106/0,
+  mcpDrift 895/0. Full evolver-gui-unit: 420 suites, 14274 passed, 0 failed.
+- gui/mcp/python/test_mcp.py: RESULT PASS (11 groups).
+- regressions.ps1 -Build build-arch -Engine bin/evolver-engine.exe -Retry 0 -Routes research-ui,
+  critical-fill,regime-map,agent-attach (build-arch/t5-routes): critical-fill 39/39, regime-map
+  33/33, agent-attach 81/81 PASS; research-ui 26/27 (FAIL Reject clears prior human approval:
+  GUI Figures save, not an MCP storage path; FIX-152). research-ui alone (t5-routes2) 27/27.
+- Not tested here: cancellation during a group write (the group is synchronous between event-loop
+  turns; results_get cancellation is checked before the group and is unchanged).
