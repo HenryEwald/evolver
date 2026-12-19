@@ -2317,6 +2317,44 @@ parameters and retain one owned engine in point order; cold sweeps regenerate
 per point and close each worker. The executor currently uses one active point
 (`parallel` is a concurrency ceiling). Each point has run evidence, and the
 container links `sweep.csv` and `sweep.json`, including units, spec and provenance.
+Before worker acquisition, `spec.json` freezes the resolved design, user text
+and sweep options. Each point's `reservation.json` records its sweep and
+attempt IDs, exact parameter strings, design and command hashes, spec hash
+and any warm predecessor. Dispatch and acceptance check the stored spec,
+reservation, model and replay commands. A mismatch stops the grid.
+Catalog 1.56 adds the optional `datafile_sha256` result to `design_apply`.
+Apply checks the generated file again after loading. Before solve,
+`dispatch.json` binds that digest to the reservation, engine build, schedule,
+current step and full command history. Warm points also check the previous
+accepted point's dispatch, reservation, model, commands, results and status.
+`sweep.json` records the expected dispatch hash even if its write fails.
+`inputs_verified` reports the publication check on these files. External
+dependencies remain unverified. Retry is off by default.
+Point progress names prepare, apply, solve, report, query and cleanup.
+Stage transitions and transcript growth count as activity. The watch reads
+file size every 40 ms without sending engine commands. Silence limits
+are 300 seconds for prepare and apply, 120 for report, query and cleanup,
+and 600 for solve (override with positive sweep option `silence_s`).
+Project time includes previous runs and concurrent jobs. Each attempt
+charges preparation through cleanup once. Each running sweep holds 0.5 s
+for shutdown, including during restart. A launch requires more than 0.5 s
+beyond those reserves. A worker still closing at the reserve boundary can
+be terminated. These margins do not cap actual recorded elapsed time. The sweep container adds zero.
+Activity cannot extend the remaining budget. A project deadline reports
+`hard_deadline` and requests budget confirmation. An earlier user Stop
+retains `stopped` even if cleanup exhausts the budget.
+Inspect each `sweep.json` row for `stage_log`,
+`last_activity_s` before cleanup, `elapsed_s` including cleanup and
+`watch_error`. Times are relative to point start.
+Set `retry_once` only for cold sweeps. An exit or silence can trigger
+one replacement after a one-second cancellable pause. Only verified
+bundled sessile-drop inputs with supported numeric axes qualify. Check
+`replaces` on the replacement row or `pending_failure` if restart was
+refused. Both link to the first attempt and its charge.
+Duplicate worker replies cannot publish another
+row. Stop received before publication marks the active point cancelled and
+prevents the next launch. A failed evidence write stops the sweep without
+accepting the point.
 DesignParameter has no units field, so parameter units are explicitly unspecified;
 body maps carry full precision. Point limits require a user-approved budget change.
 
@@ -2380,10 +2418,72 @@ Lists over 200 regions go to a new, budget-checked full-precision JSON file;
 the inline result retains the count and a resource link.
 
 Study > Limit search runs the same signed Bond job as `limit_search_find`.
+Each settled probe records its own elapsed time, including failures and Stop.
+The parent adds zero engine hours. D-228 recovery still applies after a host crash.
+Retries per probe defaults to zero. Select one to allow a verified replacement.
+During a search the central table shows active and completed attempts.
+The interval uses accepted measurements from the job. Select a recorded
+attempt to check its worker log against the row's SHA-256. Successful
+rows carry `transcript_sha256` for `transcript.txt`. The viewer displays
+at most the final 64 KiB after checking all bytes.
+Live status lists each active attempt, its stage, elapsed time, deadline and
+time since activity. Adaptive jobs use an unknown total. Each probe row in
+`limit-search.json` records stage transitions in seconds from attempt start.
+When a failed worker has a transcript, its run keeps a snapshot in
+`attempt-log.txt` and the probe row records its SHA-256. Failure to save
+that snapshot or `failure.json` prevents retry. A replacement earns
+`retry_verified` only after loading and checking its engine build, model
+and command bytes against the first attempt.
+In Results, Worker log verifies the selected row's entire transcript or
+failed-attempt log on each click, including after a history reload. The
+read-only preview shows the last 64 KiB. Rows without a recorded log hash
+leave the action disabled.
+
+Each newly published probe includes the private worker's post-measurement
+`solved.dmp`. Its SHA-256 is recorded in probe provenance and checked on
+reload. Earlier searches without this field remain readable with View dump
+disabled. View input and View dump hash the entire selected artifact and
+show the first 256 KiB of that same snapshot as read-only text.
+The Results interval shows both signed Bo endpoints and marks the selected bound.
+Endpoints filters the table by the two linked run IDs. All attempts counts distinct probes separately. A replacement adds a row
+with its own run and log under the same probe ID. Verified reload retains the selected run and tab.
+The compact endpoint view compares the recorded interval width with the
+saved target. Selecting a row updates energy and solver convergence below
+the table. Mesh resolution and Hessian stability remain untested.
+With Results docked, Tab from Return to viewport reaches the probe filter,
+then the grid, evidence buttons, Run folder and reload. Use Left/Right on
+the filter and Up/Down in the grid.
+The Results dock shows the selected run ID, Bo, event side, extreme, signed
+distance, solver convergence and energy from the recorded probe.
+While the centre report is open, the dock hides the ordinary Results table
+and controls. Return to viewport restores them.
+Search history lists recorded searches in this window, newest first. Switching
+reports verifies the saved JSON and linked model and command hashes. A changed
+design marks the report historical.
 See the [Limit search guide](user-guide.html#limit-search) for event tolerances,
 worker limits and linked evidence. The native `--verify-limit-search` route
 uses a private dimensionless tank fixture. Its existing combined acceleration
 field needs scientific review before any physical interpretation.
+For the Screen 02 fault check, set `EVOLVER_VERIFY_LIMIT_RETRY=1` in the
+test process only and run the same route with fresh output. This variant
+terminates the single private worker during p03.a1, inspects both rows
+during p04.a1 and presses Stop. Leave the variable unset for the complete
+crossing, history and orbit checks.
+
+Use fresh output directories and process-local variables for these variants.
+
+- `EVOLVER_VERIFY_LIMIT_SETUP=1` checks axis changes, invalid ranges,
+  worker limits, suppressed gas and Undo without launching a search.
+- `EVOLVER_VERIFY_LIMIT_RETRY=finish` injects the same p03 exit and lets
+  the replacement search finish. Run `audit-limit.py --finished-retry ROUTE`
+  and `replay-g2.py PRIVATE_WORK_DIR ROUTE` from
+  `planning/gui/validation/se-fit-1a` with absolute paths. Use only trusted
+  local output. Replay executes the saved model and commands.
+- Keep `EVOLVER_VERIFY_LIMIT_RETRY=finish` and set
+  `EVOLVER_VERIFY_LIMIT_RECORD` to the absolute path of that search's
+  `limit-search.json` and `EVOLVER_VERIFY_LIMIT_SHA256` to its lowercase
+  SHA-256. Run the route again to verify Results, both p03 logs and
+  endpoint filtering after reload. Clear the variables after the check.
 
 MCP catalog 1.13 adds `critical_fill_find` in the `jobs` toolset. Supply a
 full design document, gas feature ID/name, event and a bracket strictly inside

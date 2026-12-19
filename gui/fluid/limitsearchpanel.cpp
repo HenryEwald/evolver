@@ -14,6 +14,9 @@
 #include "../mcp/runstore.h"
 #include "../mcp/tools_limitsearch.h"
 #include <QComboBox>
+#include <QCryptographicHash>
+#include <QFile>
+#include <QSet>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -24,15 +27,71 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QPlainTextEdit>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTableWidget>
+#include <QTabBar>
+#include <QSignalBlocker>
 #include <QTimer>
 #include <QUrl>
 #include <QUuid>
 #include <cmath>
 
 namespace {
+class BondInterval final : public QWidget {
+    QTableView *grid;
+    int endpoints[2]={-1,-1};
+public:
+    explicit BondInterval(QTableView *view):grid(view) {
+        setObjectName("limitInterval");
+        setFixedHeight(5*fontMetrics().height()+36);
+        connect(grid->selectionModel(),&QItemSelectionModel::currentRowChanged,this,
+                [this]{update();});
+    }
+    void load(const QJsonObject &result,const QMap<QString,int> &indexes) {
+        const auto b=result["bracket"].toObject();
+        endpoints[0]=indexes.value(b["lower_run"].toString(),-1);
+        endpoints[1]=indexes.value(b["upper_run"].toString(),-1);
+        setAccessibleName(tr("Final interval / signed Bond number"));
+        setAccessibleDescription(b["lower"].toString()+" to "+b["upper"].toString());
+        setVisible(result["qualified"].toBool()&&endpoints[0]>=0&&endpoints[1]>=0);
+        update();
+    }
+protected:
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        const auto &t=Theme::tokens(Theme::current());
+        const int h=fontMetrics().height(),y=2*h+16,a=width()/4,b=width()-a;
+        p.setPen(t.text);
+        p.drawText(rect(),Qt::AlignTop|Qt::AlignHCenter,accessibleName());
+        p.setPen(palette().mid().color());
+        p.drawLine(a/3,y,width()-a/3,y);
+        p.setPen(QPen(t.accent,4));
+        p.drawLine(a,y,b,y);
+        for(int i=0;i<2;++i) {
+            const int x=i?b:a,row=endpoints[i];
+            auto cell=[&](int col){return grid->model()->index(row,col).data().toString();};
+            auto label=[&](int top,const QString &text){
+                const int w=qMax(0,2*a-10);
+                p.drawText(QRect(x-w/2,top,w,h),Qt::AlignCenter,
+                           fontMetrics().elidedText(text,Qt::ElideMiddle,w));
+            };
+            p.setPen(QPen(t.accent,3));
+            p.drawLine(x,y-9,x,y+9);
+            if(grid->currentIndex().row()==row) {
+                p.setRenderHint(QPainter::Antialiasing);
+                p.drawEllipse(QPoint(x,y),7,7);
+                p.setRenderHint(QPainter::Antialiasing,false);
+            }
+            p.setPen(t.text);
+            label(h+2,cell(3)+" / "+cell(2)+" L0");
+            label(y+12,cell(1));
+            label(y+12+h,cell(0));
+        }
+    }
+};
+
 // Owned by the shell so rebuilding either dock cannot lose or restart a job.
 class Search final : public QObject {
 public:
@@ -42,7 +101,8 @@ public:
     Mcp::SessionManager sessions;
     Mcp::JobManager jobs;
     QString id, message;
-    QJsonObject result;
+    QJsonObject result, interval;
+    QJsonArray attempts;
     QMap<QString,QString> fields;
     int revision = 0;
     Search(Shell &s, const QString &root) : QObject(&s),
@@ -56,22 +116,30 @@ public:
         sessions.setProperty("mcpInteractiveHost",true);
     }
     ~Search() override { jobs.cancelAll(); }
-    QString savedDigest;
-    bool reload() {
+    struct Record { QString search, digest, spec; };
+    QList<Record> history;
+    int current=-1;
+    bool reload(int index) {
+        if(!id.isEmpty()||index<0||index>=history.size())return false;
+        const auto &record=history.at(index);
         Mcp::RunStore store(sessions.project);
-        auto search=result.value("search_id").toString();
-        if(savedDigest.isEmpty()||store.artifactHash(search,"limit-search.json")!=savedDigest)return false;
-        auto disk=store.readJson(search,"limit-search.json");
-        if(!disk||disk->value("spec_sha256")!=result.value("spec_sha256"))return false;
-        for(auto value:disk->value("probes").toArray()){
+        QFile file(store.artifactPath(record.search,"limit-search.json"));
+        if(!file.open(QIODevice::ReadOnly))return false;
+        const auto bytes=file.readAll();
+        if(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()!=record.digest.toLatin1())return false;
+        const auto disk=QJsonDocument::fromJson(bytes).object();
+        if(disk["search_id"]!=record.search||disk["spec_sha256"]!=record.spec)return false;
+        for(auto value:disk["probes"].toArray()){
             auto p=value.toObject();
             if(!p.contains("provenance"))continue;
             auto provenance=p["provenance"].toObject();
             auto id=p["run_id"].toString();
-            if(store.artifactHash(id,"model.fe")!=provenance["datafile_sha256"].toString()||
-               store.artifactHash(id,"run.cmd")!=provenance["commands_sha256"].toString())return false;
+            if(id.isEmpty()||!verifyLimitArtifacts(provenance,[&](const QString &file){
+                return store.artifactHash(id,file);
+            }))return false;
         }
-        result=*disk;
+        current=index;
+        result=disk;
         ++revision;
         return true;
     }
@@ -82,17 +150,22 @@ public:
         message=QString("%1  %2 attempts recorded. %3").arg(job->state).arg(int(job->progress)).arg(job->message);
         if(!Mcp::jobTerminal(job->state))return;
         result=job->result;
+        id.clear();
         auto search=result.value("search_id").toString();
         if(!search.isEmpty()){
             Mcp::RunStore store(sessions.project);
-            savedDigest=store.artifactHash(search,"limit-search.json");
-            if(result.value("probes_in_file").toBool()&&!reload())
+            auto digest=store.artifactHash(search,"limit-search.json");
+            auto spec=result.value("spec_sha256").toString();
+            if(!digest.isEmpty()&&!spec.isEmpty()){
+                history.prepend({search,digest,spec});
+                current=0;
+            }
+            if(result.value("probes_in_file").toBool()&&!reload(current))
                 result={{"reason","Cannot verify the recorded probe list"}};
         }
         if(job->state!="done")result["qualified"]=false;
         if(result["reason"].toString().isEmpty()&&!result["qualified"].toBool())
             result["reason"]=result["error"].toString(message);
-        id.clear();
         ++revision;
     }
 };
@@ -104,6 +177,9 @@ Search *controller(Shell &s) {
     auto root=QDir(parent).filePath("limit-search-"+QUuid::createUuid().toString(QUuid::Id128));
     return new Search(s,root);
 }
+QString probeConvergence(const QJsonObject &p) {
+    return !p["convergence_known"].toBool()?"Unknown":p["converged"].toBool()?"Met":"Unmet";
+}
 QLabel *note() {
     auto l=new QLabel;
     l->setWordWrap(true);
@@ -111,6 +187,29 @@ QLabel *note() {
     l->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return l;
 }
+QString workerLog(Search *c,const QJsonObject &row,bool *verified=nullptr) {
+    if(verified)*verified=false;
+    const bool measured=row.contains("transcript_sha256");
+    const auto digest=row[measured?"transcript_sha256":"attempt_log_sha256"].toString();
+    if(digest.isEmpty())return row.contains("delivery")?"No recorded worker log.":"Waiting for recorded worker log.";
+    Mcp::RunStore store(c->sessions.project);
+    QFile file(store.artifactPath(row["run_id"].toString(),measured?"transcript.txt":"attempt-log.txt"));
+    if(!file.open(QIODevice::ReadOnly))return "Worker log unavailable.";
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    QByteArray tail;
+    constexpr int limit=65536;
+    while(!file.atEnd()){
+        const auto chunk=file.read(limit);
+        if(chunk.isEmpty())return "Worker log read failed.";
+        hash.addData(chunk);
+        tail=(tail+chunk).right(limit);
+    }
+    if(file.error()!=QFileDevice::NoError||hash.result().toHex()!=digest.toLatin1())
+        return "Worker log verification failed.";
+    if(verified)*verified=true;
+    return QString("SHA-256 verified%1\n").arg(file.pos()>limit?" (last 64 KiB)":"")+QString::fromUtf8(tail);
+}
+
 QString summary(const QJsonObject &r) {
     bool ok=r["qualified"].toBool();
     auto b=r[ok?"bracket":"last_supported"].toObject();
@@ -128,7 +227,9 @@ bool Shell::dispatch(const LimitSearchJob &request) {
     auto args=request.arguments;
     args["design"]=design.toJson();
     c->result={};
-    c->savedDigest.clear();
+    c->attempts={};
+    c->interval={};
+    c->current=-1;
     ++c->revision;
     if(!QDir().mkpath(c->sessions.project)) {
         c->result={{"reason","Cannot create the private run directory"}};
@@ -138,14 +239,41 @@ bool Shell::dispatch(const LimitSearchJob &request) {
         c->id=r.structured["id"].toString();
         c->message=r.summary;
         if(r.isError)c->result={{"reason",r.structured["error"].toString(r.summary)}};
+    },[c](QJsonArray rows,QJsonObject bounds){
+        c->attempts=rows;
+        c->interval=bounds;
     });
     return !c->id.isEmpty();
+}
+
+bool loadLimitSearchVerificationRecord(Shell &s,const QString &file,const QString &digest) {
+    QFile source(file);
+    if(digest.isEmpty()||!source.open(QIODevice::ReadOnly)
+       ||s.findChild<QObject *>("limitSearchController",Qt::FindDirectChildrenOnly))return false;
+    const auto bytes=source.readAll();
+    if(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()!=digest.toLatin1())return false;
+    const auto record=QJsonDocument::fromJson(bytes).object();
+    auto dir=QFileInfo(file).absoluteDir();
+    if(dir.dirName()!=record["search_id"].toString()||!dir.cdUp()||dir.dirName()!="runs"||!dir.cdUp())return false;
+    auto c=new Search(s,dir.absolutePath());
+    c->history.append(Search::Record{record["search_id"].toString(),digest,record["spec_sha256"].toString()});
+    return c->reload(0);
 }
 
 QJsonObject limitSearchEvidence(Shell &s) {
     auto c=controller(s);
     c->refresh();
     return c->result;
+}
+
+Engine *limitSearchVerificationWorker(Shell &s) {
+    auto c=controller(s);
+    const auto lanes=c->sessions.listJson();
+    if(lanes.size()!=1)return nullptr;
+    auto w=c->sessions.find(lanes.first().toObject()["session"].toString());
+    if(!w||!w->busy())return nullptr;
+    for(auto child:w->children())if(auto engine=dynamic_cast<Engine *>(child))return engine;
+    return nullptr;
 }
 
 QWidget *limitSearchPanel(Shell &s) {
@@ -205,12 +333,20 @@ QWidget *limitSearchPanel(Shell &s) {
     number("max_attempts","Attempts","16");
     number("silence_s","Silence (s)","600");
     number("attempt_s","Deadline (s)","3600");
+    auto retries=choice("retries","Retries per probe",{"0","1"});
     auto run=new QPushButton("Run limit search");
     run->setObjectName("limitRun");
     auto stop=new QPushButton("Stop");
     stop->setObjectName("limitStop");
     Theme::setRole(run,"command","play");
     run->setEnabled(false);stop->setEnabled(false);
+    auto activity=note(),selection=note();
+    activity->setObjectName("limitActivity");
+    selection->setObjectName("limitSelectedAttempt");
+    form->addRow(activity);
+    form->addRow(selection);
+    activity->hide();
+    selection->hide();
     form->addRow(run,stop);
     auto status=note();
     form->addRow(status);
@@ -226,9 +362,102 @@ QWidget *limitSearchPanel(Shell &s) {
             if(!ok||!std::isfinite(v))return QJsonObject{};
             a[it.key()]=v;
         }
+        a["retries"]=retries->currentData().toInt();
         auto lower=a.take("lower"), upper=a.take("upper");
         a["bracket"]=QJsonArray{lower,upper};
         return a;
+    };
+    auto monitor=new QWidget(s.viewportCentre);
+    monitor->setObjectName("limitMonitor");
+    monitor->setAutoFillBackground(true);
+    monitor->hide();
+    QObject::connect(panel,&QObject::destroyed,monitor,&QWidget::deleteLater);
+    auto stack=new QVBoxLayout(monitor);
+    stack->setContentsMargins(20,16,20,16);
+    auto interval=note(), details=note();
+    interval->setObjectName("limitLiveInterval");
+    details->setObjectName("limitLiveDetails");
+    auto title=interval->font();
+    title.setBold(true);
+    title.setPointSizeF(title.pointSizeF()+2);
+    interval->setFont(title);
+    stack->addWidget(interval);
+    auto attempts=new QTableWidget(0,5);
+    attempts->setObjectName("limitAttempts");
+    attempts->setAccessibleName("Cold search attempts");
+    attempts->setHorizontalHeaderLabels({"Attempt","Bo","Stage","Outcome","Seconds"});
+    attempts->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    attempts->horizontalHeader()->setMinimumSectionSize(attempts->fontMetrics().horizontalAdvance("worker_exit")+24);
+    attempts->verticalHeader()->hide();
+    attempts->setSelectionMode(QAbstractItemView::SingleSelection);
+    attempts->setSelectionBehavior(QAbstractItemView::SelectRows);
+    attempts->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    attempts->setAlternatingRowColors(true);
+    stack->addWidget(attempts,1);
+    stack->addWidget(details);
+    auto transcript=new QPlainTextEdit;
+    transcript->setReadOnly(true);
+    transcript->setObjectName("limitWorkerLog");
+    transcript->setAccessibleName("Selected worker log");
+    stack->addWidget(transcript,1);
+    auto inspect=[=]{
+        auto item=attempts->item(attempts->currentRow(),0);
+        if(!item){
+            selection->clear();
+            details->clear();
+            transcript->clear();
+            transcript->setProperty("source",QVariant());
+            return;
+        }
+        const auto row=item->data(Qt::UserRole).toJsonObject();
+        const auto id=row["run_id"].toString();
+        QString text=row["attempt_id"].toString()+"   Run "+id;
+        if(row["retry_verified"].toBool())text+="   Verified replacement";
+        if(row.contains("failure"))text+="\n"+row["failure"].toString();
+        if(row.contains("idle_s"))text+=QString("   Last activity %1 s ago").arg(row["idle_s"].toDouble(),0,'f',1);
+        QString selected="Selected attempt   /   "+row["attempt_id"].toString()+"\nSigned Bo "+row["bond"].toString();
+        if(row["retry_verified"].toBool())selected+="\nEngine, model and commands verified";
+        if(row.contains("extreme"))selected+="\nExtreme "+row["extreme"].toString()+" L0";
+        if(row.contains("side"))selected+="\nEvent "+row["side"].toString()+"\nConvergence "+probeConvergence(row);
+        if(row.contains("verdict"))selected+="\n"+row["verdict"].toString();
+        selection->setText(selected+"\nCold start   /   No predecessor");
+        details->setText("Worker log   /   "+text);
+        const auto key=id+"/"+row["delivery"].toString();
+        if(transcript->property("source").toString()!=key){
+            transcript->setProperty("source",key);
+            transcript->setPlainText(workerLog(c,row));
+        }
+    };
+    QObject::connect(attempts,&QTableWidget::currentCellChanged,monitor,inspect);
+    auto display=[=,&s](bool busy){
+        monitor->setVisible(busy);
+        if(!busy)return;
+        monitor->setGeometry(s.viewportCentre->rect());
+        monitor->raise();
+        const auto b=c->interval;
+        interval->setText(b.isEmpty()?"Cold search   /   Waiting for opposite sides":
+            QString("Last supported Bo [%1, %2]    Width %3    Target %4")
+            .arg(b["lower"].toString(),b["upper"].toString(),b["width"].toString(),numbers["width"]->text()));
+        QSignalBlocker block(attempts);
+        const auto current=attempts->item(attempts->currentRow(),0);
+        const auto selected=current?current->text():QString();
+        int index=0;
+        attempts->setRowCount(c->attempts.size());
+        for(int i=0;i<c->attempts.size();++i){
+            const auto row=c->attempts.at(i).toObject();
+            const auto id=row["attempt_id"].toString();
+            if(id==selected)index=i;
+            const QStringList cells{id,row["bond"].toString(),row["stage"].toString("publish"),
+                row["verdict"].toString(row["side"].toString("Running")),QString::number(row["seconds"].toDouble(),'f',1)};
+            for(int j=0;j<cells.size();++j){
+                if(!attempts->item(i,j))attempts->setItem(i,j,new QTableWidgetItem);
+                attempts->item(i,j)->setText(cells[j]);
+                attempts->item(i,j)->setToolTip(cells[j]);
+            }
+            attempts->item(i,0)->setData(Qt::UserRole,row);
+        }
+        if(attempts->rowCount()&&attempts->currentRow()!=index)attempts->selectRow(index);
+        inspect();
     };
     QString scaleError;
     const auto scale=Fluid::Evaluator(s.design).value(s.design.units.lengthScale,&scaleError);
@@ -245,10 +474,17 @@ QWidget *limitSearchPanel(Shell &s) {
             s.viewport->setProperty("limitPreview",data);
             s.viewport->update();
         }
-        if(!panel->isVisible())return;
+        if(!panel->isVisible()||panel->objectName().isEmpty()){monitor->hide();return;}
         c->refresh();
         bool busy=!c->id.isEmpty();
+        display(busy&&s.designMode&&s.designStudyDock&&s.designStudyDock->property("designPanelExposed").toBool());
+        inputs->setVisible(!busy);
         inputs->setEnabled(!busy);
+        run->setVisible(!busy);
+        activity->setVisible(busy);
+        selection->setVisible(busy);
+        if(busy)activity->setText("Search in progress\n"+c->message+"\nAttempt cap "+numbers["max_attempts"]->text()
+            +"   /   Silence "+numbers["silence_s"]->text()+" s");
         const auto a=args();
         const auto b=a.value("bracket").toArray();
         QString why;
@@ -266,8 +502,8 @@ QWidget *limitSearchPanel(Shell &s) {
         run->setEnabled(!busy&&why.isEmpty());
         stop->setEnabled(busy);
         view->setVisible(!c->result.isEmpty());
-        QString text=busy?c->message:why;
-        if(!busy&&!c->result.isEmpty())text+="\nLast submission\n"+summary(c->result);
+        QString text=busy?QString():why;
+        if(!busy&&!c->result.isEmpty())text+="\nSelected result\n"+summary(c->result);
         status->setText(text.trimmed());
     };
     QObject::connect(run,&QPushButton::clicked,panel,[=,&s]{s.dispatch(LimitSearchJob{args()});update();});
@@ -281,13 +517,18 @@ QWidget *limitSearchPanel(Shell &s) {
     return panel;
 }
 
-QWidget *limitSearchResults(Shell &s) {
+QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     auto c=controller(s);
     auto panel=new QWidget(s.designResultsDock);
     panel->setObjectName("limitResults");
     auto layout=new QVBoxLayout(panel);
     layout->setContentsMargins(0,0,0,0);
     auto title=note(), event=note(), details=note();
+    auto history=new QComboBox;
+    history->setObjectName("limitHistory");
+    history->setAccessibleName("Search history");
+    history->setPlaceholderText("Search history");
+    layout->addWidget(history);
     layout->addWidget(title);
     layout->addWidget(event);
     auto table=new QTableWidget(0,6);
@@ -298,8 +539,10 @@ QWidget *limitSearchResults(Shell &s) {
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->verticalHeader()->hide();
     table->setMinimumHeight(160);
+    QMap<QString,QPushButton *> boundButtons;
     for(auto key:{"lower","upper"}) {
         auto button=new QPushButton;
+        boundButtons.insert(key,button);
         button->setObjectName(QString("limit_")+key+"_run");
         layout->addWidget(button);
         QObject::connect(button,&QPushButton::clicked,panel,[button,table]{
@@ -317,11 +560,14 @@ QWidget *limitSearchResults(Shell &s) {
     auto reportLayout=new QVBoxLayout(report);
     reportLayout->setContentsMargins(24,20,24,20);
     auto heading=note();
+    heading->setObjectName("limitHeading");
     auto font=heading->font();font.setPointSizeF(font.pointSizeF()+3);font.setBold(true);heading->setFont(font);
     reportLayout->addWidget(heading);
     auto definition=note();
     reportLayout->addWidget(definition);
     auto grid=new QTableView;
+    grid->setAccessibleName("Limit search probes");
+    grid->setTabKeyNavigation(false);
     grid->setModel(table->model());
     grid->setSelectionModel(table->selectionModel());
     grid->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -330,16 +576,115 @@ QWidget *limitSearchResults(Shell &s) {
     grid->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     grid->horizontalHeader()->setStretchLastSection(true);
     grid->setAlternatingRowColors(true);
-    reportLayout->addWidget(grid);
+    auto interval=new BondInterval(grid);
+    reportLayout->addWidget(interval);
+    auto precision=note();
+    precision->setObjectName("limitPrecision");
+    precision->setAlignment(Qt::AlignCenter);
+    reportLayout->addWidget(precision);
+    auto tabs=new QTabBar;
+    tabs->setObjectName("limitProbeTabs");
+    tabs->setAccessibleName("Probe filter");
+    tabs->setFocusPolicy(Qt::StrongFocus);
+    tabs->setExpanding(false);
+    tabs->addTab("Endpoints");
+    tabs->addTab("All attempts");
+    reportLayout->addWidget(tabs);
+    reportLayout->addWidget(grid,1);
     auto interpretation=note();
-    interpretation->setText("The event uses model coordinates. Solver convergence applies to each measured probe. Mesh resolution and Hessian stability need separate tests.");
+    interpretation->setObjectName("limitInterpretation");
     reportLayout->addWidget(interpretation);
+    reportLayout->addStretch();
+    auto filter=[=]{
+        const auto bracket=c->result.value("bracket").toObject();
+        const auto lower=bracket["lower_run"].toString();
+        const auto upper=bracket["upper_run"].toString();
+        int fallback=-1;
+        for(int i=0;i<table->rowCount();++i){
+            const auto id=table->item(i,0)->data(Qt::UserRole).toString();
+            grid->setRowHidden(i,tabs->currentIndex()==0&&id!=lower&&id!=upper);
+            if(id==lower)fallback=i;
+        }
+        if(table->currentRow()>=0&&grid->isRowHidden(table->currentRow()))
+            table->selectRow(fallback);
+        const bool endpoints=tabs->currentIndex()==0;
+        grid->setSizeAdjustPolicy(endpoints?QAbstractScrollArea::AdjustToContents:
+                                            QAbstractScrollArea::AdjustIgnored);
+        reportLayout->setStretchFactor(grid,endpoints?0:1);
+        reportLayout->setStretch(reportLayout->count()-1,endpoints?1:0);
+        grid->scrollTo(grid->currentIndex());
+    };
+    QObject::connect(tabs,&QTabBar::currentChanged,panel,filter);
+    // The dock always lists every attempt, including interior probes.
+    QObject::connect(table,&QTableWidget::currentCellChanged,panel,[=](int row,int){
+        if(row>=0&&grid->isRowHidden(row))tabs->setCurrentIndex(1);
+    });
     auto toggle=new QPushButton("Show probe table in centre");
+    toggle->setObjectName("limitToggleReport");
     layout->addWidget(toggle);
     QObject::connect(toggle,&QPushButton::clicked,panel,[&s]{s.setProperty("limitReportOpen",!s.property("limitReportOpen").toBool());});
+    details->setObjectName("limitRunDetails");
     layout->addWidget(details);
-    auto open=new QPushButton("Open selected run folder");
-    layout->addWidget(open);
+    auto actions=new QHBoxLayout;
+    layout->addLayout(actions);
+    auto input=new QPushButton("View input");
+    auto dump=new QPushButton("View dump");
+    auto logButton=new QPushButton("Worker log");
+    logButton->setObjectName("limitLog");
+    auto open=new QPushButton("Run folder");
+    open->setObjectName("limitRunFolder");
+    input->setObjectName("limitInput");
+    dump->setObjectName("limitDump");
+    for(auto button:{input,dump,logButton,open})actions->addWidget(button);
+    auto verification=note();
+    auto showPreview=[=](const QString &id,const QString &name,const QString &text){
+        auto view=new QPlainTextEdit(panel);
+        view->setWindowFlag(Qt::Window);
+        view->setAttribute(Qt::WA_DeleteOnClose);
+        view->setObjectName("limitPreview");
+        view->setReadOnly(true);
+        view->setWindowTitle(id+" / "+name+" (read only)");
+        view->setPlainText(text);
+        view->resize(760,540);
+        view->show();
+        verification->setText(name+" verified for "+id);
+    };
+    QObject::connect(logButton,&QPushButton::clicked,panel,[=]{
+        const auto row=c->result["probes"].toArray().at(table->currentRow()).toObject();
+        const auto id=row["run_id"].toString();
+        bool verified=false;
+        const auto text=workerLog(c,row,&verified);
+        if(verified)showPreview(id,row.contains("transcript_sha256")?"transcript.txt":"attempt-log.txt",text);
+        else verification->setText(text+" Run "+id);
+    });
+    for(auto button:{input,dump})QObject::connect(button,&QPushButton::clicked,panel,[=]{
+        const auto p=c->result["probes"].toArray().at(table->currentRow()).toObject();
+        const auto id=p["run_id"].toString();
+        const QString name=button==input?"model.fe":"solved.dmp";
+        const auto digest=p["provenance"].toObject()[button==input?"datafile_sha256":"dump_sha256"].toString();
+        Mcp::RunStore store(c->sessions.project);
+        QFile file(store.artifactPath(id,name));
+        if(digest.isEmpty()||file.fileName().isEmpty()||!file.open(QIODevice::ReadOnly)){
+            verification->setText(name+" unavailable for "+id);
+            return;
+        }
+        // Verify the same snapshot we display. Never dispatch a load to the engine.
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        QByteArray preview;
+        constexpr int limit=256*1024;
+        while(!file.atEnd()){
+            const auto chunk=file.read(65536);
+            if(chunk.isEmpty())break;
+            hash.addData(chunk);
+            if(preview.size()<limit)preview+=chunk;
+        }
+        if(file.error()!=QFile::NoError||!file.atEnd()||hash.result().toHex()!=digest.toLatin1()){
+            verification->setText(name+" verification failed for "+id);
+            return;
+        }
+        showPreview(id,name,QString::fromUtf8(preview.left(limit))+
+            (file.pos()>limit?"\n[Preview limited to 256 KiB]":""));
+    });
     QObject::connect(open,&QPushButton::clicked,panel,[=]{
         auto path=open->property("folder").toString();
         QString why;
@@ -347,10 +692,28 @@ QWidget *limitSearchResults(Shell &s) {
     });
     QObject::connect(table,&QTableWidget::currentCellChanged,panel,[=](int row,int){
         auto rows=c->result.value("probes").toArray();
+        interpretation->clear();
         if(row<0||row>=rows.size())return;
         auto p=rows.at(row).toObject();
         auto id=p["run_id"].toString();
-        details->setText(QString("Run %1\nSigned distance %2 L0\n%3").arg(id,p["signed_distance"].toString("unknown"),p["failure"].toString()));
+        interpretation->setText(QString("Selected run %1   /   Solver convergence %2   /   Energy %3\n"
+            "Mesh resolution untested   /   Hessian stability untested\n"
+            "The event uses model coordinates. A geometric crossing does not establish loss of stability.")
+            .arg(id,probeConvergence(p),p["energy"].toString("unknown")));
+        QString text=QString("Run %1\nBo %2   /   %3\nExtreme %4 L0\nSigned distance %5 L0\nConvergence %6\nEnergy %7")
+            .arg(id,p["bond"].toString("unknown"),p["side"].toString("Unresolved"),
+                 p["extreme"].toString("unknown"),p["signed_distance"].toString("unknown"),
+                 probeConvergence(p),p["energy"].toString("unknown"));
+        if(!p["failure"].toString().isEmpty())text+="\n"+p["failure"].toString();
+        details->setText("Attempt "+p["attempt_id"].toString()+"\n"+text);
+        const auto provenance=p["provenance"].toObject();
+        verification->clear();
+        const bool hasLog=!p[p.contains("transcript_sha256")?"transcript_sha256":"attempt_log_sha256"].toString().isEmpty();
+        logButton->setEnabled(hasLog);
+        logButton->setToolTip(hasLog?"Verify and view the last 64 KiB":"Worker log unavailable without a recorded hash");
+        input->setEnabled(!provenance["datafile_sha256"].toString().isEmpty());
+        dump->setEnabled(!provenance["dump_sha256"].toString().isEmpty());
+        dump->setToolTip(dump->isEnabled()?"View verified solved.dmp":"No dump recorded for this run");
         Mcp::RunStore store(c->sessions.project);
         auto path=store.artifactPath(id,"model.fe");
         open->setEnabled(!path.isEmpty()&&QFileInfo::exists(path));
@@ -359,7 +722,6 @@ QWidget *limitSearchResults(Shell &s) {
     auto reload=new QPushButton("Verify and reload evidence");
     reload->setObjectName("limitReload");
     layout->addWidget(reload);
-    auto verification=note();
     verification->setObjectName("limitVerification");
     layout->addWidget(verification);
     auto refresh=[=,&s]{
@@ -370,7 +732,12 @@ QWidget *limitSearchResults(Shell &s) {
 
         panel->setVisible(!r.isEmpty());
         if(r.isEmpty())return;
-        reload->setEnabled(!c->savedDigest.isEmpty());
+        QSignalBlocker historyBlock(history);
+        history->clear();
+        for(const auto &record:c->history)
+            history->addItem("Search history   /   "+record.search,record.search);
+        history->setCurrentIndex(c->current);
+        reload->setEnabled(c->current>=0);
         verification->clear();
         bool historical=r["spec"].toObject()["design_sha256"].toString()!=s.design.sha256Hex();
         title->setText(QString(historical?"Limit search   /   Historical design\n":"Limit search\n")+summary(r));
@@ -378,19 +745,30 @@ QWidget *limitSearchResults(Shell &s) {
         heading->setText(title->text());
         definition->setText(r["event_definition"].toString());
         auto rows=r["probes"].toArray();
-        table->clearContents();
+        auto previous=table->item(table->currentRow(),0);
+        const auto selected=previous?previous->data(Qt::UserRole).toString():QString();
+        table->setRowCount(0);
         table->setRowCount(rows.size());
         QMap<QString,int> indexes;
+        QSet<QString> probes;
         for(int i=0;i<rows.size();++i) {
             auto p=rows[i].toObject();
             indexes[p["run_id"].toString()]=i;
-            QString convergence=!p["convergence_known"].toBool()?"Unknown":p["converged"].toBool()?"Met":"Unmet";
+            probes.insert(p["probe"].toString());
+            QString convergence=probeConvergence(p);
             QStringList cells{p["attempt_id"].toString(),p["bond"].toString(),p["extreme"].toString(),p["side"].toString("Unresolved"),convergence,p["energy"].toString()};
             for(int j=0;j<cells.size();++j)table->setItem(i,j,new QTableWidgetItem(cells[j]));
+            table->item(i,0)->setData(Qt::UserRole,p["run_id"].toString());
         }
+        tabs->setTabText(1,QString("All attempts (%1)   /   Probes (%2)").arg(rows.size()).arg(probes.size()));
         table->resizeColumnsToContents();
+        interval->load(r,indexes);
+        const auto target=r["spec"].toObject()["parameter"].toObject()["width"].toString();
+        precision->setText(QString("Interval width %1   /   Target width %2")
+            .arg(r["bracket"].toObject()["width"].toString(),target));
+        precision->setVisible(!interval->isHidden()&&!target.isEmpty());
         for(auto key:{"lower","upper"}) {
-            auto button=panel->findChild<QPushButton *>(QString("limit_")+key+"_run");
+            auto button=boundButtons.value(key);
             auto b=r["bracket"].toObject();
             auto id=b[QString(key)+"_run"].toString();
             button->setVisible(r["qualified"].toBool()&&!id.isEmpty());
@@ -399,25 +777,58 @@ QWidget *limitSearchResults(Shell &s) {
             button->setText(QString("%1 Bo %2   /   %3").arg(key,b[key].toString(),id));
         }
         details->clear();
+        input->setEnabled(false);
+        dump->setEnabled(false);
+        logButton->setEnabled(false);
         open->setEnabled(false);
-        if(!rows.isEmpty())table->selectRow(0);
+        const bool restore=!selected.isEmpty()&&indexes.contains(selected);
+        const bool bounds=!interval->isHidden();
+        QSignalBlocker block(tabs);
+        tabs->setTabEnabled(0,bounds);
+        if(!bounds||!restore)tabs->setCurrentIndex(bounds?0:1);
+        filter();
+        if(!rows.isEmpty())table->selectRow(restore?indexes[selected]:
+            bounds?indexes.value(r["bracket"].toObject()["lower_run"].toString()):0);
     };
     auto timer=new QTimer(panel);
-    QObject::connect(reload,&QPushButton::clicked,panel,[=]{
-        if(c->reload()){
+    QObject::connect(&s.designUndo,&QUndoStack::indexChanged,panel,[=]{
+        panel->setProperty("generation",QVariant());
+    });
+    auto verify=[=](int index){
+        if(c->reload(index)){
             refresh();
             verification->setText("Recorded evidence, inputs and commands verified.");
-        } else verification->setText("Evidence missing or changed. Retained the previous view.");
-    });
+        } else {
+            QSignalBlocker block(history);
+            history->setCurrentIndex(c->current);
+            verification->setText("Evidence missing or changed. Retained the previous view.");
+        }
+    };
+    QObject::connect(history,&QComboBox::currentIndexChanged,panel,verify);
+    QObject::connect(reload,&QPushButton::clicked,panel,[=]{verify(c->current);});
     QObject::connect(timer,&QTimer::timeout,panel,[=,&s]{
+        // renderDesignPanels clears names before deferred deletion of the old form.
+        if(panel->objectName().isEmpty()){report->hide();return;}
         refresh();
         bool show=panel->isVisible()&&s.designMode&&s.designResultsDock&&
                   s.designResultsDock->property("designPanelExposed").toBool()&&s.property("limitReportOpen").toBool();
+        // The Results page is reparented into the dock after construction.
+        // Connect the two focus chains only once they share a window.
+        if(show&&report->isHidden()&&toggle->window()==report->window()){
+            QWidget::setTabOrder(toggle,tabs);
+            QWidget::setTabOrder(tabs,grid);
+            QWidget::setTabOrder(grid,input);
+            QWidget::setTabOrder(input,dump);
+            QWidget::setTabOrder(dump,logButton);
+            QWidget::setTabOrder(logButton,open);
+            QWidget::setTabOrder(open,reload);
+        }
         report->setVisible(show);
         if(show){
             report->setGeometry(s.viewportCentre->rect());
             report->raise();
         }
+        ordinaryReport->setVisible(!show);
         table->setVisible(!show);
         toggle->setText(show?"Return to viewport":"Show probe table in centre");
     });
@@ -449,7 +860,7 @@ void paintLimitPreview(const Viewport &view,QPainter &painter)
     }
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
-    const auto &tokens=Theme::tokens(Theme::Scheme::Dark);
+    const auto &tokens=Theme::tokens(Theme::current());
     auto gasColour=tokens.accent;
     gasColour.setAlpha(110);
     painter.setPen(QPen(gasColour,0.8));
@@ -468,6 +879,7 @@ void paintLimitPreview(const Viewport &view,QPainter &painter)
     painter.setBrush(fill);
     painter.setPen(QPen(tokens.selection,1.5,Qt::DashLine));
     painter.drawPolygon(plane);
+    if(Theme::current()==Theme::Scheme::Light)painter.setPen(tokens.text);
     painter.drawText(plane.boundingRect().topRight()+QPointF(5,0),
                      axis+" = "+data.value("label").toString()+" L0");
     painter.restore();

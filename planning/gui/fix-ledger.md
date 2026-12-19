@@ -81,6 +81,7 @@ copied here.
   The first audit batch passed 90/90. [Evidence](validation/route-audit/checks.txt).
 - R2 disposition (2026-12-12, build-r): selection passed 90/90 on the first attempt in the R2 batch, scheduled alone. No change; keep open until repeated runs stay clean.
 - Seen again: 2026-12-15, build-h1, [workflow integration](validation/development-workflow/checks.txt), 89/90 with the same 0.12 assertion.
+- Seen again 2026-12-18 on 4531e6d6 plus local SE-FIT changes. The [session 22 integration run](validation/se-fit-1a/checks.txt) scored 89/90 on the same 0.12 assertion. No retry or baseline change.
 - Status: open
 ### FIX-004: regression route `files`: Softimage export fails when the output directory path is long
 
@@ -1923,3 +1924,69 @@ copied here.
 - Evidence: [S12 attempts](validation/stabilization-s12/checks.txt)
 - 2026-12-16 [S13 replay](validation/stabilization-s13/checks.txt) 163/170 again. The same five ribbon, card and tree assertions failed in all three windows. XZ sketch creation passed.
 - Status: Reproduced
+
+### FIX-141: Limit search charges settled attempts again at host shutdown
+
+- Date: 2026-12-18
+- Build: claude/admiring-dirac-vdqef6 4531e6d6 plus local SE-FIT changes
+- Kind: broken
+- Class: data-integrity
+- Origin: feature
+- Session: SE-FIT 14
+- Card: SE-FIT 1b
+- Tried: Set EVOLVER_VERIFY_LIMIT_RETRY=1 for the native limit-search regression. Inspect the private runs after ROUTE-EXIT 0.
+- Observed: limit-search.json records cancelled with six attempts charged 371.423 s. The seven status.json records total 723.003 s. The search parent, p03.a1 and p04.a1 remain queued until normal shutdown marks them interrupted. The failed worker accrues 81.429 s against 0.511 s measured.
+- Expected: Under D-228 and D-229, publish terminal statuses for settled runs before shutdown. Charge actual engine time once across failure, replacement and Stop. Preserve genuinely interrupted runs for explicit recovery.
+- Workaround: None. Preserve the original records.
+- Evidence: [Sessions 14 and 15](validation/se-fit-1a/checks.txt), fit14-native/retry and fit15/native. Local candidate at 4531e6d6 plus edits. Six probes and seven statuses both total 350.602 s after shutdown. Native retry 43/43 and agent-attach 84/84.
+- Status: Verified
+
+### FIX-142: Package verification rejects the startup filename answer
+
+- Date: 2026-12-18
+- Build: claude/admiring-dirac-vdqef6 4531e6d6 plus local SE-FIT changes
+- Kind: broken
+- Class: harness
+- Origin: unknown
+- Session: SE-FIT 20
+- Card: SE-FIT packaging
+- Tried: Staged evolver-gui.exe off desktop with --verify-package, no EVOLVERPATH and Windows-only PATH.
+- Observed: NO_MODEL file_name prompt passes. Bare cube.fe dispatch returns false. verify_package.cpp calls Shell::dispatch while workflow.cpp requires a matching prompt target.
+- Expected: Answer the exact startup prompt through the shared dispatcher, load cube.fe at energy 6 and finish verification. Preserve stale answer refusal.
+- Workaround: None. Use a writable scratch working directory separate from stage to avoid Documents.
+- Evidence: [Session 20](validation/se-fit-1a/checks.txt), fit20/staged-test/checks.txt. No baseline comparison.
+- Session 21: In progress then Implemented with prompt-targeted reply, mismatched id rejection and private temporary files. [Verification](validation/se-fit-1a/checks.txt) staged 25/25, startup 170/170 after fixture correction, files 116/116 and workflow 79/79. Installed verification pending.
+- Status: Verified
+
+### FIX-143: Undo after typed refine leaves 96 facets in model-history verification
+
+- Date: 2026-12-19
+- Build: claude/admiring-dirac-vdqef6 4531e6d6 plus local SE-FIT changes
+- Kind: broken
+- Class: intermittent
+- Origin: unknown
+- Session: SE-FIT 25
+- Card: Model History
+- Tried: Run model-history off desktop in the scoped integration matrix. After fresh load submit g 1 and r from Console, then trigger Undo.
+- Observed: Typed go and refine pass. Typed Step reconstructed fails at 96 facets with Undo enabled and Redo disabled. Only System autodisplay on appears after the trigger.
+- Expected: Return to Step at 24 facets with Redo enabled.
+- Workaround: None verified.
+- Evidence: [Session 25](validation/se-fit-1a/checks.txt). Candidate routes/model-history/checks.txt line 85. Prior fit24 GUI at the same HEAD with earlier local edits passes 88/88 in isolation with templates. Concurrency differs. Cause unknown.
+- Status: Reproduced
+
+### FIX-144: Cold sweep replacement exceeds remaining worker time
+
+- Date: 2026-12-19
+- Build: claude/admiring-dirac-vdqef6 4531e6d6 plus local SE-FIT changes
+- Kind: broken
+- Class: risk
+- Origin: unknown
+- Session: SE-FIT 25
+- Card: B2
+- Tried: Run check-grid-budget.py with --retry in the disposable grid directory. Allow five seconds, kill first solve and let the replacement reach deadline.
+- Observed: 0.831 + 4.386 = 5.217 seconds. Strict fixture 0.788 + 4.461 = 5.249. Replacement enters cleanup at 4.271 seconds with only 4.212 seconds available at launch. Further allocation is denied before and after host restart.
+- Expected: Stop with room for teardown. Combined actual charges stay within five seconds. Never truncate reported charges.
+- Workaround: Leave unattended execution gated.
+- Evidence: [Session 25](validation/se-fit-1a/checks.txt), budget-strict.log and balance.log. Prior build has no replacement option. Single-attempt hard lane also charged 4.150 against 4 seconds.
+- Verification: [Session 26](validation/se-fit-1a/checks.txt) local 4531e6d6 plus edits. Strict retry 4.677/5 s, pair 3.284/4, single 1.566/2 and suspended Stop 2.581/3. Cleanup Stop timing remains a separate open test.
+- Status: Verified

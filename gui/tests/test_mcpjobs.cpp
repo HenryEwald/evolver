@@ -14,6 +14,27 @@ UNIT_SUITE(mcpJobs)
         u.check(parallel.status(id)->state=="done","engine charge fixture finishes");
         u.near(parallel.runtimeSeconds(),100,0,"engine seconds replace wall time after completion");
     }
+    {
+        JobManager shared;
+        shared.hourBudget=10./3600;
+        shared.previousSeconds=1;
+        JobHandle *first=nullptr,*second=nullptr;
+        const auto one=shared.start("sweep_run",{},[&](JobHandle &h) { first=&h; h.engineSeconds=[] { return 2.; }; });
+        shared.start("sweep_run",{},[&](JobHandle &h) { second=&h; h.engineSeconds=[] { return 0.; }; });
+        u.near(shared.sweepBalance(),9,1e-12,"queued sweeps hold no shutdown margin");
+        QCoreApplication::processEvents();
+        u.check(first && second,"both sweep jobs started");
+        if(first && second) {
+            u.near(shared.sweepBalance(),6,1e-12,"two reserves include an idle restart");
+            shared.cancel(one);
+            u.near(shared.sweepBalance(),6,1e-12,"Stop holds margin through cleanup");
+            first->finish({});
+            u.near(shared.sweepBalance(),6.5,1e-12,"terminal sweep releases only its margin");
+            second->finish({});
+            u.near(shared.sweepBalance(),7,1e-12,"settled charges survive both jobs");
+            u.near(shared.runtimeSeconds(),3,1e-12,"shutdown reserves never become charges");
+        }
+    }
     auto pump=[](auto predicate,int limit=1000) { QElapsedTimer clock; clock.start(); while(!predicate() && clock.elapsed()<limit) QCoreApplication::processEvents(QEventLoop::AllEvents,5); return predicate(); };
     const auto id=jobs.start("sync","s1",[](JobHandle &h) { h.setProgress(1,3,"boundary"); h.setProgress(4,3,"invalid"); h.finish({{"answer",42}}); h.fail("late"); });
     u.check(jobs.status(id)->state=="queued" && !jobs.status(id)->started.isValid(),"body queued without blocking start");

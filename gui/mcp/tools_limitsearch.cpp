@@ -7,6 +7,8 @@
 #include "jobs.h"
 #include "runstore.h"
 #include "schema.h"
+#include "../actions.h"
+#include <QTemporaryDir>
 #include "../fluid/bodyextent.h"
 #include "../fluid/datafiledoc.h"
 #include "../fluid/generator.h"
@@ -45,6 +47,7 @@ QJsonObject link(const QString &path, const QString &name) { return {{"type", "r
 struct Driver : std::enable_shared_from_this<Driver> {
     QPointer<JobManager> manager; JobHandle &job; L::Search search; LimitProbeRunner runner;
     std::function<void(L::Search, QJsonArray, QString)> done; QJsonArray rows; int pending = 0; bool finished = false;
+    LimitProgress recorded;
     explicit Driver(JobHandle &h) : job(h) {}
     void finish()
     {
@@ -66,6 +69,13 @@ struct Driver : std::enable_shared_from_this<Driver> {
                 auto row = o.row;
                 row["probe"] = QString::fromStdString(request.probeId); row["attempt_id"] = QString::fromStdString(request.attemptId);
                 row["attempt"] = request.attempt; row["bond"] = exactDecimal(request.parameter); row["seconds"] = o.seconds;
+                // Stop may arrive after publication while the private worker closes.
+                // Invalidate reservations before delivery, including the last midpoint.
+                if (self->job.cancelled() && !self->search.terminal()) L::cancel(self->search);
+                if (self->search.ledger.cancelled()) {
+                    self->search.ledger.chargeCancelled(request.attemptId, o.seconds);
+                    o.retryable = false;
+                }
                 L::Delivery d;
                 if (o.completed) {
                     auto s = o.sample; s.attemptId = request.attemptId; s.branch = self->search.spec.branch; s.specDigest = s.specDigest.empty() ? self->search.spec.specDigest : s.specDigest;
@@ -77,7 +87,13 @@ struct Driver : std::enable_shared_from_this<Driver> {
                 }
                 row["delivery"] = deliveryName(d); row["search_state"] = QString::fromStdString(self->search.state);
                 self->rows.append(row);
-                self->job.setProgress(self->rows.size(), self->search.spec.maxAttempts, "Limit-search attempts recorded");
+                if (self->recorded) {
+                    const auto &s = self->search;
+                    QJsonObject bounds;
+                    if (s.bracketed) bounds = {{"lower", exactDecimal(s.lo)}, {"upper", exactDecimal(s.hi)}, {"width", exactDecimal(s.hi - s.lo)}};
+                    self->recorded(self->rows, bounds);
+                }
+                if (!self->job.cancelled()) self->job.setProgress(self->rows.size(), 0, "Limit-search attempts recorded");
                 QTimer::singleShot(0, self->manager.data(), [self] { self->next(); });
             });
         }
@@ -88,6 +104,7 @@ struct Driver : std::enable_shared_from_this<Driver> {
 struct Attempt {
     L::Request request; RunRecord record; double began = 0; QString lane, stage = "prepare"; QPointer<Workspace> w;
     std::unique_ptr<L::WorkerWatch> watch; QTimer *timer = nullptr; qint64 transcriptBytes = -1;
+    double lastActivity = 0;
     std::shared_ptr<const GeneratedStudy> study; FluidDesign design; QByteArray model; QJsonObject state, row;
     std::function<void(LimitProbeOutcome)> done; bool finished = false;
 };
@@ -106,7 +123,38 @@ struct Execution : std::enable_shared_from_this<Execution> {
         return {{"prepare", std::min(req.silenceSeconds, 300.0)}, {"load", std::min(req.silenceSeconds, 300.0)}, {"solve", req.silenceSeconds},
                 {"measure", std::min(req.silenceSeconds, 120.0)}, {"publish", std::min(req.silenceSeconds, 120.0)}};
     }
-    void enter(const std::shared_ptr<Attempt> &a, const QString &stage) { a->stage = stage; if (a->watch) a->watch->enter(stage.toStdString(), job.elapsedSeconds()); }
+    LimitProgress progress;
+    QJsonArray recorded;
+    QJsonObject interval;
+    int completed = 0;
+    void report(double now)
+    {
+        if (job.cancelled()) return;
+        QStringList lines;
+        for (const auto &a : live)
+            lines << QString("%1  %2  %3/%4 s  last activity %5 s ago")
+                .arg(QString::fromStdString(a->request.attemptId), a->stage)
+                .arg(now - a->began, 0, 'f', 1).arg(req.hardSeconds).arg(now - a->lastActivity, 0, 'f', 1);
+        job.setProgress(completed, 0, lines.join("\n"));
+        if (progress) {
+            auto rows = recorded;
+            for (const auto &a : live)
+                rows.append(QJsonObject{{"attempt_id", QString::fromStdString(a->request.attemptId)},
+                    {"run_id", a->record.id}, {"bond", exactDecimal(a->request.parameter)},
+                    {"stage", a->stage}, {"seconds", now - a->began}, {"idle_s", now - a->lastActivity}});
+            progress(rows, interval);
+        }
+    }
+    void enter(const std::shared_ptr<Attempt> &a, const QString &stage)
+    {
+        a->stage = stage;
+        a->lastActivity = job.elapsedSeconds();
+        a->watch->enter(stage.toStdString(), a->lastActivity);
+        auto log = a->row.value("stage_log").toArray();
+        log.append(QJsonObject{{"stage", stage}, {"elapsed_s", a->lastActivity - a->began}});
+        a->row["stage_log"] = log;
+        report(a->lastActivity);
+    }
     void start()
     {
         std::weak_ptr<Execution> weak = shared_from_this();
@@ -117,16 +165,23 @@ struct Execution : std::enable_shared_from_this<Execution> {
         store.diskGb = sessions.policy.budget.diskGb; QString folder; root = store.create("limit_search", &folder);
         if (root.isEmpty()) { job.fail(store.error(), failure(store.error()).structured); return; }
         // Durability: persist the frozen spec before any attempt is reserved.
-        if (!store.writeArtifact(root, "spec.json", QJsonDocument(req.frozen).toJson())) { job.fail(store.error(), failure(store.error()).structured); return; }
+        if (!store.writeArtifact(root, "spec.json", QJsonDocument(req.frozen).toJson())) { failPublication(store.error()); return; }
         auto self = shared_from_this();
         driveLimitSearch(jobs, job, L::start(req.spec), [self](const L::Request &r, auto done) { self->probe(r, done); },
-                         [self](L::Search s, QJsonArray rows, QString why) { self->stop(s, rows, why); });
+                         [self](L::Search s, QJsonArray rows, QString why) { self->stop(s, rows, why); },
+                         [self](QJsonArray rows, QJsonObject bounds) {
+                             if (!self->progress) return;
+                             self->recorded = rows;
+                             self->interval = bounds;
+                             self->report(self->job.elapsedSeconds());
+                         });
     }
     void probe(const L::Request &r, std::function<void(LimitProbeOutcome)> done)
     {
         auto a = std::make_shared<Attempt>(); a->request = r; a->began = job.elapsedSeconds(); a->done = done;
         a->watch = std::make_unique<L::WorkerWatch>(a->began, req.hardSeconds, stages());
         live.append(a);
+        enter(a, "prepare");
         QString why; const auto copy = withSignedBond(req.design, r.parameter, &why);
         if (!copy) { finish(a, why, false); return; }
         a->design = *copy; a->study = std::make_shared<GeneratedStudy>(toolStudy(*copy, ctx));
@@ -144,7 +199,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
         const QString probeId = QString::fromStdString(r.probeId);
         const Frozen frozen{store.artifactHash(a->record.id, "model.fe"), store.artifactHash(a->record.id, "run.cmd"), {}};
         if (r.attempt == 1) first.insert(probeId, frozen);
-        else if (!verifyRetry(a, frozen, {})) return;
+        else if (!verifyRetry(a, frozen, false)) return;
         auto *w = pool.acquire(&why);
         if (!w) { finish(a, why.startsWith("budget") ? "over_budget" : why, false); return; }
         a->w = w; a->lane = sessions.addWorkspace(w); a->transcriptBytes = QFileInfo(w->transcriptPath()).size();
@@ -160,11 +215,19 @@ struct Execution : std::enable_shared_from_this<Execution> {
                 a->w->appliedStudy = a->study; a->w->appliedDesign = a->design; a->w->appliedGeneration = a->w->generation();
                 a->record.engineBuild = a->w->engineBuild();
                 const QString probeId = QString::fromStdString(a->request.probeId);
-                if (a->request.attempt == 1) self->first[probeId].engine = a->record.engineBuild;
-                else if (!self->verifyRetry(a, {self->first.value(probeId).model, self->first.value(probeId).commands, a->record.engineBuild}, a->record.engineBuild)) return;
+                QFile cmd(self->store.artifactPath(a->record.id, "run.cmd"));
+                if (!cmd.open(QIODevice::ReadOnly)) { self->finish(a, "storage: " + cmd.errorString(), false); return; }
+                const auto commands = cmd.readAll();
+                const Frozen loaded{self->store.artifactHash(a->record.id, "model.fe"), sha256(commands), a->record.engineBuild};
+                if (a->request.attempt == 1) {
+                    auto &original = self->first[probeId];
+                    if (loaded.model.isEmpty() || loaded.model != original.model || loaded.commands != original.commands) {
+                        self->finish(a, "Recorded probe source or commands changed during load", false); return;
+                    }
+                    original.engine = loaded.engine;
+                } else if (!self->verifyRetry(a, loaded, true)) return;
                 self->enter(a, "solve");
-                QFile cmd(self->store.artifactPath(a->record.id, "run.cmd")); cmd.open(QIODevice::ReadOnly);
-                runWorkspaceCommand(self->sessions, a->lane, QString::fromUtf8(cmd.readAll()), self->ctx, [self, a](ToolResult r) {
+                runWorkspaceCommand(self->sessions, a->lane, QString::fromUtf8(commands), self->ctx, [self, a](ToolResult r) {
                     if (!self->alive() || a->finished) return;
                     if (r.isError || !a->w) { const bool lost = !a->w || !a->w->error().isEmpty(); self->finish(a, lost ? "worker_exit: " + r.summary : r.summary, lost); return; }
                     self->measure(a);
@@ -174,16 +237,20 @@ struct Execution : std::enable_shared_from_this<Execution> {
     }
     // B2: a replacement must load the same source closure and commands on the
     // same engine build, with time left; otherwise it fails without retry.
-    bool verifyRetry(const std::shared_ptr<Attempt> &a, const Frozen &now, const QString &engine)
+    bool verifyRetry(const std::shared_ptr<Attempt> &a, const Frozen &now, bool loaded)
     {
         const auto was = first.value(QString::fromStdString(a->request.probeId));
         L::RetryEvidence e; e.verdict = L::Verdict::Exited; e.cancelled = job.cancelled(); e.retriesUsed = 0; e.retriesAllowed = req.spec.retriesPerProbe;
         e.sourceClosure = was.model.toStdString(); e.retrySourceClosure = now.model.toStdString();
         e.commandsHash = was.commands.toStdString(); e.retryCommandsHash = now.commands.toStdString();
-        e.engineBuild = engine.isEmpty() ? "pending" : was.engine.toStdString(); e.retryEngineBuild = engine.isEmpty() ? "pending" : engine.toStdString();
+        e.engineBuild = loaded ? was.engine.toStdString() : "pending";
+        e.retryEngineBuild = loaded ? now.engine.toStdString() : "pending";
         e.remainingSeconds = sessions.policy.budget.jobHours * 3600 - jobs.runtimeSeconds(); e.requiredSeconds = std::min(req.hardSeconds, e.remainingSeconds > 0 ? e.remainingSeconds : req.hardSeconds);
         const auto refusal = L::retryRefusal(e);
-        if (refusal.empty()) { a->row["retry_verified"] = true; return true; }
+        if (refusal.empty()) {
+            if (loaded) a->row["retry_verified"] = true;
+            return true;
+        }
         finish(a, "retry refused: " + QString::fromStdString(refusal), false); return false;
     }
     // B1: read-only liveness. Transcript growth is engine output; nothing is
@@ -195,7 +262,8 @@ struct Execution : std::enable_shared_from_this<Execution> {
         QObject::connect(a->timer, &QTimer::timeout, a->timer, [weak, a] {
             const auto self = weak.lock(); if (!self || a->finished) return;
             const double now = self->job.elapsedSeconds();
-            if (a->w) { const qint64 bytes = QFileInfo(a->w->transcriptPath()).size(); if (bytes != a->transcriptBytes) { a->transcriptBytes = bytes; a->watch->activity(now); } }
+            if (a->w) { const qint64 bytes = QFileInfo(a->w->transcriptPath()).size(); if (bytes != a->transcriptBytes) { a->transcriptBytes = bytes; a->lastActivity = now; a->watch->activity(now); } }
+            self->report(now);
             if (self->job.cancelled()) a->watch->stop(now);
             else if (!a->w && a->stage != "prepare") a->watch->exited(now, -1);
             const auto v = a->watch->poll(now);
@@ -231,7 +299,8 @@ struct Execution : std::enable_shared_from_this<Execution> {
         a->w->queryElements({{"type", type}, {"offset", QString::number(offset)}, {"limit", "200"}}, [self, a, reader, type, offset](QJsonObject page, QString why) {
             if (!self->alive() || a->finished) return;
             if (!why.isEmpty() || !a->w) { self->finish(a, why.isEmpty() ? "Worker closed during measurement" : why, false); return; }
-            a->watch->activity(self->job.elapsedSeconds());
+            a->lastActivity = self->job.elapsedSeconds();
+            a->watch->activity(a->lastActivity);
             const qint64 revision = a->w->revision();
             if (!(type == "facet" ? reader->facetPage(page, revision) : reader->vertexPage(page, revision))) { self->finish(a, reader->error(), false); return; }
             if (page.value("more").toBool()) {
@@ -248,29 +317,113 @@ struct Execution : std::enable_shared_from_this<Execution> {
             a->row["signed_distance"] = std::isfinite(c.signedDistance) ? QJsonValue(exactDecimal(c.signedDistance)) : QJsonValue(QJsonValue::Null);
             L::Sample s; s.runId = a->record.id.toStdString(); s.parameter = a->request.parameter; s.side = c.side; s.sideReason = c.reason.empty() ? std::string() : c.reason;
             s.convergenceKnown = a->row["convergence_known"].toBool(); s.converged = a->row["converged"].toBool(); s.specDigest = self->req.spec.specDigest;
-            self->publish(a, s);
+            self->saveDump(a, s);
         });
+    }
+    void saveDump(const std::shared_ptr<Attempt> &a, L::Sample s)
+    {
+        enter(a, "dump");
+        // Keep partial engine output separate from the budget-checked artifact.
+        const auto target = store.artifactPath(a->record.id, "solved.dmp");
+        QString why;
+        if (target.isEmpty() || !sessions.policy.canWrite(target, &why)) {
+            finish(a, "storage: " + (target.isEmpty() ? store.error() : why), false); return;
+        }
+        auto temp = std::make_shared<QTemporaryDir>(target + "-XXXXXX");
+        if (!temp->isValid()) { finish(a, "storage: " + temp->errorString(), false); return; }
+        const auto path = temp->filePath("state.dmp");
+        if (!sessions.policy.canWrite(path, &why)) { finish(a, "storage: " + why, false); return; }
+        auto self = shared_from_this();
+        runWorkspaceCommand(sessions, a->lane, "dump " + Actions::quoteString(path) + "\n", ctx,
+            [self, a, s, temp, path](ToolResult r) {
+                if (!self->alive() || a->finished) return;
+                if (r.isError || !a->w) {
+                    const bool lost = !a->w || !a->w->error().isEmpty();
+                    self->finish(a, (lost ? "worker_exit: " : "dump: ") + r.summary, lost); return;
+                }
+                if (QFileInfo(path).size() <= 0) { self->finish(a, "storage: missing or empty dump", false); return; }
+                if (!self->store.copyArtifact(a->record.id, "solved.dmp", path)) {
+                    self->finish(a, "storage: " + self->store.error(), false); return;
+                }
+                temp->remove();
+                self->publish(a, s);
+            }, req.hardSeconds);
     }
     void publish(const std::shared_ptr<Attempt> &a, const L::Sample &s)
     {
         enter(a, "publish");
         a->row["run_id"] = a->record.id; a->row["side"] = L::sideName(s.side);
-        a->row["provenance"] = QJsonObject{{"datafile_sha256", store.artifactHash(a->record.id, "model.fe")}, {"commands_sha256", store.artifactHash(a->record.id, "run.cmd")},
+        const auto dumpHash = store.artifactHash(a->record.id, "solved.dmp");
+        if (dumpHash.isEmpty()) { finish(a, "storage: " + store.error(), false); return; }
+        a->row["provenance"] = QJsonObject{{"dump_sha256", dumpHash}, {"datafile_sha256", store.artifactHash(a->record.id, "model.fe")}, {"commands_sha256", store.artifactHash(a->record.id, "run.cmd")},
                                            {"design_sha256", a->design.sha256Hex()}, {"engine_build", a->record.engineBuild}, {"spec_sha256", QString::fromStdString(req.spec.specDigest)}};
         if (store.artifactHash(a->record.id, "model.fe") != sha256(a->model)) { finish(a, "Recorded probe source changed", false); return; }
         const double seconds = job.elapsedSeconds() - a->began;
         ToolResult output{a->row, {}, {}, false};
         const auto recorded = recordStudyRun(sessions, store, a->record, {}, a->w ? a->w->transcriptPath() : QString(), a->state, output, seconds);
         if (recorded.structured.value("run_id") != a->record.id) { finish(a, "storage: " + recorded.summary, false); return; }
+        const auto transcriptHash = store.artifactHash(a->record.id, "transcript.txt");
+        if (transcriptHash.isEmpty()) { finish(a, "storage: " + store.error(), false); return; }
+        a->row["transcript_sha256"] = transcriptHash;
         LimitProbeOutcome o; o.completed = true; o.sample = s; o.seconds = seconds; o.row = a->row;
         complete(a, o);
     }
+    QString settle(const QString &id, const QString &state, double seconds)
+    {
+        auto status = store.readJson(id, "status.json");
+        if (!status) return store.error();
+        if (status->value("id") != id || status->value("kind") != "evolver-mcp-run"
+            || status->value("status") != "queued")
+            return "Unexpected limit search status for " + id;
+        (*status)["status"] = state;
+        (*status)["elapsed_s"] = seconds;
+        if (!store.writeArtifact(id, "status.json", QJsonDocument(*status).toJson(), true)) return store.error();
+        return {};
+    }
+    void failPublication(QString why)
+    {
+        const auto error = settle(root, "failed", 0);
+        if (!error.isEmpty()) why += "; " + error;
+        job.fail(why, failure(why).structured);
+    }
     void finish(const std::shared_ptr<Attempt> &a, const QString &why, bool retryable)
     {
-        LimitProbeOutcome o; o.failure = why; o.retryable = retryable && !job.cancelled(); o.seconds = job.elapsedSeconds() - a->began;
-        o.row = a->row; o.row["run_id"] = a->record.id; o.row["stage"] = a->stage; o.row["verdict"] = L::verdictName(a->watch ? a->watch->verdict() : L::Verdict::Live);
+        if (a->finished) return;
+        // Command callbacks can arrive before the next watchdog tick.
+        const double now = job.elapsedSeconds();
+        if (job.cancelled()) a->watch->stop(now);
+        else if (retryable) a->watch->exited(now, -1);
+        const auto verdict = a->watch->poll(now);
+        LimitProbeOutcome o; o.failure = why; o.seconds = now - a->began;
+        o.retryable = retryable && !job.cancelled() && L::retryableVerdict(verdict);
+        o.row = a->row; o.row["run_id"] = a->record.id; o.row["stage"] = a->stage;
+        o.row["verdict"] = verdict == L::Verdict::Live ? "failed" : L::verdictName(verdict);
         // Preserve failed attempts as evidence without pretending they replay.
-        if (!a->record.id.isEmpty()) store.writeArtifact(a->record.id, "failure.json", QJsonDocument(QJsonObject{{"error", why}, {"stage", a->stage}, {"retryable", o.retryable}}).toJson());
+        if (!a->record.id.isEmpty()) {
+            const auto id = a->record.id;
+            const auto transcript = a->w ? a->w->transcriptPath() : QString();
+            auto storageFailure = [&] {
+                o.retryable = false;
+                o.failure += "; storage: " + store.error();
+            };
+            if (!transcript.isEmpty() && QFileInfo::exists(transcript)) {
+                if (!store.copyArtifact(id, "attempt-log.txt", transcript)) storageFailure();
+                else {
+                    const auto hash = store.artifactHash(id, "attempt-log.txt");
+                    if (hash.isEmpty()) storageFailure();
+                    else o.row["attempt_log_sha256"] = hash;
+                }
+            }
+            auto failureRecord = o.row;
+            failureRecord["error"] = o.failure;
+            failureRecord["retryable"] = o.retryable;
+            if (!store.writeArtifact(id, "failure.json", QJsonDocument(failureRecord).toJson())) storageFailure();
+            const auto error = settle(id, job.cancelled() ? "cancelled" : "failed", o.seconds);
+            if (!error.isEmpty()) {
+                o.retryable = false;
+                o.failure += "; storage: " + error;
+            }
+        }
         complete(a, o);
     }
     void complete(const std::shared_ptr<Attempt> &a, LimitProbeOutcome o)
@@ -278,7 +431,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
         if (a->finished) return;
         a->finished = true; if (a->timer) { a->timer->stop(); a->timer->deleteLater(); a->timer = nullptr; }
         savedSeconds += o.seconds; live.removeOne(a);
-        auto deliver = [a, o] { a->done(o); };
+        auto deliver = [self = shared_from_this(), a, o] { ++self->completed; a->done(o); };
         // Cold attempts never keep their worker; a quarantined worker is closed too.
         if (!a->lane.isEmpty() && a->w) {
             auto w = a->w; const auto connection = QObject::connect(w.data(), &QObject::destroyed, owner.data(), deliver);
@@ -290,7 +443,10 @@ struct Execution : std::enable_shared_from_this<Execution> {
     {
         if (!alive()) return;
         auto result = limitSearchResult(s, rows, req); result["search_id"] = root;
-        if (!store.writeArtifact(root, "limit-search.json", QJsonDocument(result).toJson())) { job.fail(store.error(), failure(store.error()).structured); return; }
+        if (!store.writeArtifact(root, "limit-search.json", QJsonDocument(result).toJson())) { failPublication(store.error()); return; }
+        // Probe records carry the full charge, including failed replacements.
+        const auto error = settle(root, s.state == "done" ? "ok" : s.state == "cancelled" ? "cancelled" : "failed", 0);
+        if (!error.isEmpty()) { job.fail(error, failure(error).structured); return; }
         result["artifacts"] = QJsonArray{link(store.artifactPath(root, "limit-search.json"), "Limit search"), link(store.artifactPath(root, "spec.json"), "Frozen limit-search spec")};
         if (rows.size() > 20) { result["probes"] = QJsonArray{}; result["probes_in_file"] = true; }
         job.engineSeconds();
@@ -300,9 +456,9 @@ struct Execution : std::enable_shared_from_this<Execution> {
 };
 } // namespace
 
-void driveLimitSearch(JobManager &manager, JobHandle &job, L::Search search, LimitProbeRunner runner, std::function<void(L::Search, QJsonArray, QString)> done)
+void driveLimitSearch(JobManager &manager, JobHandle &job, L::Search search, LimitProbeRunner runner, std::function<void(L::Search, QJsonArray, QString)> done, LimitProgress recorded)
 {
-    auto d = std::make_shared<Driver>(job); d->manager = &manager; d->search = std::move(search); d->runner = std::move(runner); d->done = std::move(done); d->next();
+    auto d = std::make_shared<Driver>(job); d->recorded = std::move(recorded); d->manager = &manager; d->search = std::move(search); d->runner = std::move(runner); d->done = std::move(done); d->next();
 }
 
 QJsonObject limitSearchResult(const L::Search &s, const QJsonArray &rows, const LimitSearchRequest &req)
@@ -388,14 +544,14 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
     return r;
 }
 
-void findLimitSearch(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply)
+void findLimitSearch(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply, LimitProgress progress)
 {
     QString why; auto request = parseLimitSearch(a, &why);
     if (!request) { reply(failure(why)); return; }
     const auto &b = sessions.policy.budget;
     if (b.engines < 1 || request->spec.maxAttempts > b.sweepPoints || request->hardSeconds > b.jobHours * 3600 || jobs.runtimeSeconds() >= b.jobHours * 3600) { reply(failure("over_budget")); return; }
-    const auto id = jobs.start("limit_search_find", {}, [&sessions, &pool, &jobs, request, ctx](JobHandle &h) {
-        auto e = std::make_shared<Execution>(sessions, pool, jobs, h); e->req = *request; e->ctx = ctx;
+    const auto id = jobs.start("limit_search_find", {}, [&sessions, &pool, &jobs, request, ctx, progress](JobHandle &h) {
+        auto e = std::make_shared<Execution>(sessions, pool, jobs, h); e->progress = progress; e->req = *request; e->ctx = ctx;
         std::weak_ptr<Execution> weak = e; e->ctx.cancelled = [weak] { const auto e = weak.lock(); return !e || !e->alive() || e->job.cancelled(); };
         h.setCancelHandler([weak] { if (const auto e = weak.lock()) for (const auto &attempt : e->live) if (attempt->w) attempt->w->cancel(); });
         e->start();

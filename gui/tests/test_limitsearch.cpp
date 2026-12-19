@@ -4,12 +4,24 @@
 #include "fluid/criticalfill.h"
 #include "fluid/generator.h"
 #include "fluid/limitadapter.h"
+#include "fluid/limitsearchpanel.h"
 #include <QJsonArray>
 
 // SE-FIT step 1a/1b pure checks (planning/gui/SE-FIT-PLAN.md). Fixtures T and
 // R run through LimitCases, shared with gui/tests/portable/limitsearch_check.cpp.
 UNIT_SUITE(limitSearch)
 {
+    QJsonObject provenance{{"datafile_sha256","input"},{"commands_sha256","commands"}};
+    QMap<QString,QString> files{{"model.fe","input"},{"run.cmd","commands"}};
+    QStringList reads;
+    auto hash=[&](const QString &file){reads<<file;return files.value(file);};
+    u.check(verifyLimitArtifacts(provenance,hash)&&!reads.contains("solved.dmp"),"legacy: no unrecorded dump read");
+    provenance["dump_sha256"]="";
+    u.check(!verifyLimitArtifacts(provenance,hash),"legacy: empty dump hash does not bypass verification");
+    provenance["dump_sha256"]="dump";
+    u.check(!verifyLimitArtifacts(provenance,hash),"reload: missing required dump refused");
+    files["solved.dmp"]="dump";
+    u.check(verifyLimitArtifacts(provenance,hash),"reload: restored dump accepted");
     LimitCases::run([&u](bool ok, const std::string &name) { u.check(ok, QString::fromStdString(name)); });
     // The legacy Critical fill planner keeps its [0,1] clamp and semantics.
     Fluid::CriticalFillPlan legacy; Fluid::recordProbe(legacy, {-0.25, Fluid::FillProbe::Yes, "negative"});

@@ -14,6 +14,7 @@
 #include <QSettings>
 #include <QStyleHints>
 #include <QDir>
+#include <QUuid>
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QApplication>
@@ -757,6 +758,19 @@ int main(int argc, char **argv)
         } else if(!directoryGiven) {
             const auto chosen=Install::defaultWorkingDirectory(directory);
             if(chosen!=directory && QDir::setCurrent(chosen)) directory=QDir::currentPath();
+        }
+        if(!verifyUiSweepDir.isEmpty()) {
+            // Try the cube looks under the engine working directory. Keep
+            // that shortcut and every restart on the sweep's private copy.
+            if(!model.isEmpty() || !Install::samplesDirectory().isEmpty()) {
+                qCritical("UI sweep requires a source build and no startup model");
+                return 2;
+            }
+            directory=QDir(verifyUiSweepDir).absoluteFilePath("input-"+QUuid::createUuid().toString(QUuid::Id128));
+            if(!QDir().mkpath(directory+"/fe") || !QFile::copy("fe/cube.fe",directory+"/fe/cube.fe")) {
+                qCritical("Cannot stage UI sweep cube");
+                return 2;
+            }
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
         if (!testProfile.isEmpty()) engine->options.append("--sandbox");

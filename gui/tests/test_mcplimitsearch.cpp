@@ -1,8 +1,10 @@
 #include "unit.h"
 #include "mcp/tools_limitsearch.h"
 #include "mcp/jobs.h"
+#include "mcp/runstore.h"
 #include "mcp/sessions.h"
 #include "fluid/limitadapter.h"
+#include <QDir>
 #include <QEventLoop>
 #include <QRegularExpression>
 #include <QTemporaryDir>
@@ -13,17 +15,22 @@
 namespace {
 using namespace Mcp;
 namespace L = Fluid::Limit;
-struct Run { QString state; L::Search search; QJsonArray rows; int calls = 0; bool terminal = false; };
+struct Run { QString state; L::Search search; QJsonArray rows, intervals; int calls = 0; bool terminal = false; double total = -1; };
 using Script = std::function<void(const L::Request &, int call, std::function<void(LimitProbeOutcome)>, JobManager &, const QString &job)>;
 Run drive(L::Spec spec, Script script)
 {
     JobManager jobs; QEventLoop loop; Run run; QString id;
     id = jobs.start("test", {}, [&](JobHandle &job) {
         driveLimitSearch(jobs, job, L::start(spec), [&](const L::Request &r, auto done) { script(r, run.calls++, done, jobs, id); },
-                         [&](L::Search s, QJsonArray rows, QString) { run.search = s; run.rows = rows; run.state = QString::fromStdString(s.state); job.finish({}); loop.quit(); });
+                         [&](L::Search s, QJsonArray rows, QString) { run.search = s; run.rows = rows; run.state = QString::fromStdString(s.state); job.finish({}); loop.quit(); },
+                         [&](QJsonArray rows, QJsonObject bounds) {
+                             bounds["count"] = rows.size();
+                             run.intervals.append(bounds);
+                         });
     });
     QTimer::singleShot(5000, &loop, &QEventLoop::quit); loop.exec();
     const auto status = jobs.status(id); run.terminal = status && jobTerminal(status->state);
+    if (status) run.total = status->total;
     return run;
 }
 LimitProbeOutcome observed(const L::Request &r, double threshold)
@@ -51,12 +58,15 @@ UNIT_SUITE(mcpLimitSearch)
         QTimer::singleShot(1, &jobs, [r, done] { done(observed(r, 0.375)); });
     });
     u.check(t.terminal && t.state == "done" && t.search.lo == 0.3740234375 && t.search.hi == 0.375 && t.rows.size() == 12 && t.calls == 12, "job T: exact bracket from 12 asynchronous cold probes");
+    u.check(t.total == 0, "job T: adaptive attempt cap is never the progress denominator");
     u.check(t.rows.first().toObject().value("delivery") == "accepted" && t.rows.first().toObject().value("bond").toString().size() > 0, "job T: every attempt row retained with exact Bo");
     // A repeated completion callback is ignored.
     auto twice = drive(tSpec(), [](const L::Request &r, int, auto done, JobManager &jobs, const QString &) {
         QTimer::singleShot(1, &jobs, [r, done] { done(observed(r, 0.375)); done(observed(r, 0.375)); });
     });
     u.check(twice.state == "done" && twice.rows.size() == 12, "job: repeated completion callback ignored");
+    u.check(twice.intervals.size() == 12 && !twice.intervals.first().toObject().contains("lower")
+            && twice.intervals.last().toObject()["upper"] == "0.375", "live bounds wait for both sides and ignore repeated delivery");
     // 1a: a failed attempt ends the search and cannot move a bound.
     auto failed = drive(tSpec(), [](const L::Request &r, int call, auto done, JobManager &jobs, const QString &) {
         QTimer::singleShot(1, &jobs, [r, call, done] { if (call == 2) { LimitProbeOutcome o; o.failure = "worker_exit"; o.retryable = true; done(o); } else done(observed(r, 0.375)); });
@@ -70,6 +80,11 @@ UNIT_SUITE(mcpLimitSearch)
     u.check(retried.state == "done" && retried.rows.size() == 13 && retried.calls == 13 && retried.search.ledger.attemptsFor(retried.rows[3].toObject().value("probe").toString().toStdString()) == 2,
             "job 1b: exactly one replacement attempt, then the same bracket");
     u.check(retried.search.lo == 0.3740234375 && retried.search.hi == 0.375, "job 1b: retry does not change the bracket");
+    const auto beforeExit = retried.intervals.at(2).toObject(), exit = retried.intervals.at(3).toObject();
+    const auto replacement = retried.intervals.at(4).toObject();
+    u.check(exit["count"] == 4 && beforeExit["lower"] == exit["lower"] && beforeExit["upper"] == exit["upper"]
+            && exit["width"] == "0.5" && replacement["count"] == 5 && replacement["width"] == "0.25",
+            "live retry shows failure without narrowing until replacement accepted");
     // Stop wins over a pending retry; the launched attempt is still awaited.
     auto stopped = drive(spec, [](const L::Request &r, int call, auto done, JobManager &jobs, const QString &job) {
         QTimer::singleShot(1, &jobs, [r, call, done, &jobs, job] {
@@ -77,6 +92,35 @@ UNIT_SUITE(mcpLimitSearch)
         });
     });
     u.check(stopped.state == "cancelled" && stopped.calls == 3 && stopped.rows.size() == 3, "job: Stop prevents the pending retry and further launches");
+    auto late = drive(spec, [](const L::Request &r, int call, auto done, JobManager &jobs, const QString &job) {
+        QTimer::singleShot(1, &jobs, [r, call, done, &jobs, job] {
+            if (call == 2) {
+                LimitProbeOutcome lost; lost.failure = "worker_exit"; lost.retryable = true;
+                done(lost);
+                return;
+            }
+            auto result = observed(r, 0.375);
+            if (r.attempt == 2) {
+                jobs.cancel(job);
+                result.seconds = 4.25;
+                done(result);
+            }
+            done(result);
+        });
+    });
+    u.check(late.state == "cancelled" && late.calls == 4 && late.rows.size() == 4
+            && late.search.lo == 0 && late.search.hi == 1 && late.rows.last().toObject()["delivery"] == "stale"
+            && late.search.ledger.chargedSeconds() == 4.25, "job 1b: Stop rejects late replacement twice, charges once and preserves bounds");
+    auto denied = drive(spec, [](const L::Request &r, int call, auto done, JobManager &jobs, const QString &) {
+        QTimer::singleShot(1, &jobs, [r, call, done] {
+            if (call == 2) {
+                LimitProbeOutcome lost; lost.failure = "storage: write denied"; done(lost);
+            }
+            done(observed(r, 0.375));
+        });
+    });
+    u.check(denied.state == "attempt_failed" && denied.calls == 3 && denied.rows.size() == 3
+            && denied.search.lo == 0 && denied.search.hi == 1, "job 1b: no retry or late success after storage failure");
 
     // Shared frozen spec for panel and MCP.
     const auto design = bubble();
@@ -132,4 +176,59 @@ UNIT_SUITE(mcpLimitSearch)
     u.check(r.isError && r.structured.value("needs_confirmation").toBool(), "attempt budget above project points asks before launching");
     tool->handler(QJsonObject{{"design", QJsonObject{}}, {"gas", "Gas"}, {"axis", "z"}, {"plane", 0}, {"bracket", QJsonArray{-1, 1}}, {"width", 0.1}}, {}, [&](ToolResult v) { r = v; });
     u.check(r.isError && !r.structured.contains("id"), "invalid document fails before scheduling engines");
+    // Exercise the real RunStore refusal before a worker can be reserved.
+    policy.budget.diskGb = 0;
+    args["retries"] = 1;
+    tool->handler(args, {}, [&](ToolResult v) { r = v; });
+    const auto id = r.structured["id"].toString();
+    QEventLoop loop;
+    JobRecord blocked;
+    jobs.wait(id, 5000, [&](JobRecord record) { blocked = record; loop.quit(); });
+    if (blocked.id.isEmpty() && !id.isEmpty()) loop.exec();
+    u.check(!id.isEmpty() && blocked.state == "failed" && blocked.result["error"] == "over_budget"
+            && blocked.progress == 0 && !blocked.result.contains("bracket"),
+            "job 1b: disk quota denies initial status write before any attempt despite retry allowance");
+
+    // Allow the parent status but deny the larger frozen spec.
+    policy.budget.diskGb = 512.0 / (1024 * 1024 * 1024);
+    tool->handler(args, {}, [&](ToolResult v) { r = v; });
+    const auto quotaId = r.structured["id"].toString();
+    JobRecord quota;
+    jobs.wait(quotaId, 5000, [&](JobRecord record) { quota = record; loop.quit(); });
+    if (quota.id.isEmpty() && !quotaId.isEmpty()) loop.exec();
+    const QDir runs(tmp.filePath("runs"));
+    int settled = 0;
+    for (const auto &dir : runs.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (!runs.exists(dir + "/status.json")) continue;
+        const auto status = RunStore(tmp.path()).readJson(dir, "status.json");
+        if (status && status->value("status") == "failed" && status->value("run_kind") == "limit_search"
+            && status->value("elapsed_s").toDouble(-1) == 0 && !runs.exists(dir + "/spec.json")) ++settled;
+    }
+    u.check(quota.state == "failed" && quota.result["error"] == "over_budget" && settled == 1,
+            "FIX-141: denied frozen spec leaves one settled parent and no retry");
+
+    // FIX-141. The null launcher fails after creating real probe records.
+    policy.budget.diskGb = 1;
+    tool->handler(args, {}, [&](ToolResult v) { r = v; });
+    const auto launchId = r.structured["id"].toString();
+    JobRecord failedLaunch;
+    jobs.wait(launchId, 5000, [&](JobRecord record) { failedLaunch = record; loop.quit(); });
+    if (failedLaunch.id.isEmpty() && !launchId.isEmpty()) loop.exec();
+    const auto result = failedLaunch.result;
+    const auto probes = result["probes"].toArray();
+    RunStore reopened(tmp.path());
+    const auto parent = reopened.readJson(result["search_id"].toString(), "status.json");
+    u.check(failedLaunch.state == "failed" && !probes.isEmpty() && parent
+            && parent->value("status") == "failed" && parent->value("elapsed_s").toDouble(-1) == 0,
+            "FIX-141: failed search parent settles before shutdown with no duplicate charge");
+    double total = 0;
+    for (const auto &value : probes) {
+        const auto row = value.toObject();
+        const auto status = reopened.readJson(row["run_id"].toString(), "status.json");
+        u.check(status && status->value("status") == "failed" && status->value("elapsed_s") == row["seconds"]
+                && row["failure"].toString().contains("Engine launch failed") && !row["retryable"].toBool(),
+                "FIX-141: failed launch records measured duration and cannot retry");
+        total += row["seconds"].toDouble();
+    }
+    u.near(reopened.recordedSeconds(), total, 1e-12, "FIX-141: reopened project charges only attempts");
 }

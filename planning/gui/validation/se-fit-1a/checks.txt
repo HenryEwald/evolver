@@ -211,3 +211,1274 @@ ui-sweep remains failed on the baseline, not rerun on the final binary
 because of its observed writes to fe/cube.fe. Isolate editor test inputs
 before repeating that sweep. Card OPEN pending this route, visual gates
 and scientific review. git diff --check and staged whitespace checks clean.
+
+Windows continuation 2026-12-18, session 1 of 10, local changes over 4531e6d6
+----------------------------------------------------------------------------
+The prior 2271/2274 failure involved two paths to fe/cube.fe. Try the cube
+uses the engine working directory even in the empty state. Explicit loads
+used the checkout path. Both now use one unique input-*/fe/cube.fe under
+the route output, including restarts. The sweep refuses installed sample
+roots and startup models. Each Editor control restores changed text and
+the modified flag on the same active editor before the next control.
+The final check requires a distinct cube with identical bytes.
+
+Pinned build-gui GUI and unit targets built. GUI SHA256
+be6cc5d14960070ed215bc193d01af5dbd05c0e59e23667a2befbbda5fa15000
+ctest -R gui-unit PASS 428 suites, 14169 checks. Inventory 182 declared,
+177 matrix, 0 errors. Inspected check.ps1 -Plan for both edited sources.
+Only the verification branch of main.cpp changed. Selected ui-sweep and
+ide-session for the affected behavior. No product or protocol changes.
+Raw evidence under build-gui/fit1-* from regressions.ps1 -Build build-gui:
+- focus/ui-sweep preliminary editor filter PASS 72/72 before final check.
+- full/ui-sweep PASS 2278/2278, 27 skips, 696 s, ROUTE-EXIT 0, no retry.
+  Try the cube, cube Apply and fluid Open recent used private input.
+  Both Run selection rows reported control vanished before firing.
+- selection/ui-sweep PASS 11/11, empty,cube filter on evolveStartCube,
+  ribbon_editor_constraint and ribbon_editor_run_selection. Empty Run
+  selection still unavailable. Cube click fired without a recorded command.
+- neighbor/ide-session PASS 67/67, including g 5 in History with origin
+  editor and Run selection disabled for unsaved text outside read.
+All 88 tracked fe/ files matched their pre-run SHA256 values after testing.
+Cube SHA256 e4314a297570add133493817650caee03b1f19ea13ccc0b945bab7c7966b7fad.
+
+Next 1a gate: screen 01. Show the selected gas and signed event plane in
+the Study preview using frozen G-2 inputs. Check orbit invariance and light
+viewport colors. Run limit-search, compare fresh dark/light 1440 x 900
+captures in compare.html and check 150% layout. Screen 03 and scientific
+review remain open. Held retry on screen 02 belongs to 1b.
+
+Windows session 2 of 10, 2026-12-18, local over 4531e6d6
+--------------------------------------------------------
+Scoped check.ps1 -Plan to gui/verify_limitsearch.cpp (limit-search only).
+Session 1 edits preserved. Verification only. The route now checks 1440x900
+logical client size and physical PNG size at the current window DPR per grab.
+Initial diagnostic build needed the QDockWidget include. fit2-probe was a
+temporary screen 01 diagnostic only. Restored full route for final checks.
+Pinned build-gui GUI SHA256
+62c73f34628e705bc06761cf40609fc28dfe6ae5b7e0bf069fe778991524dfec
+GUI unit ctest PASS 428 suites, 14169 checks. Inventory 182 declared,
+177 matrix, zero errors. All 88 tracked fe files matched pre-run SHA256.
+
+regressions.ps1 -Build build-gui -Routes limit-search -Out build-gui/fit2-native
+PASS 36/36, 639 s, ROUTE-EXIT 0, no retry. Qt 6.8.3, RTX 4080 SUPER.
+01 and 02 dark/light 2160x1350 at 150%. 03 dark/light 1440x900 at 100%
+by capture time. Scale changed during run. 03 at 150% remains unchecked.
+01 Gas, Axis, Plane, Run and Stop each had visible area and a direct center
+hit in both themes. This does not check every label or enabled state.
+Nonfinite input cleared preview data. Negative -0.413 retained its sign.
+Study exposed gas ID gas, axis z and +0.413. Orbit preserved these inputs
+and fresh endpoint extrema at Bo 0.375 and 0.4375. Original bracket runs
+20261218-070508-1 and 20261218-070628-1. Reload, links and revision passed.
+
+01 remains NEEDS WORK. Light capture still has dark viewport. Neither the
+Study capture nor a separate PrintWindow sample during the job (live.png
+in fit2-native) showed the plane or gas wireframe. No visual or scientific
+approval. Next, compare viewport->grabFramebuffer() with native window
+and QWidget grabs (validation.md near line 1990). Trace paintLimitPreview
+in gui/fluid/limitsearchpanel.cpp, all four projectPoint depth returns,
+gas triangle IDs and painter state. Check actual overlay after orbit.
+Repeat limit-search and compare fresh 1440x900 DPR 1 pairs in compare.html.
+
+Windows session 3 of 10, 2026-12-18, local over 4531e6d6
+--------------------------------------------------------
+Verification only. check.ps1 -Plan for gui/verify_limitsearch.cpp selected
+limit-search. fit3-probe deliberately exited 1 after Screen 01 diagnostics.
+Same light window, QWidget grab omitted gas, plane and view cube, GPU
+framebuffer showed all three. Local camera, 3968 gas triangles, all four
+z=.413 unit-box corners projected, clip depth -0.027682 to +0.018206.
+Removed temporary exit and diagnostics. Now grab the native client by
+window ID and save separate Design GPU frames for both 01 themes and orbit.
+Assertions cover capture dimensions and active view. Overlay inspection
+is manual. No Studio pixel assertions or renderer changes.
+
+Pinned build-gui Qt 6.8.3 MinGW 13.1, NVIDIA RTX 4080 SUPER, DPR 1.
+GUI SHA256 e660181ea3cabf7fc55bd27daef18cd317a5e9c553c4868602983044c44a0bf2
+engine SHA256 b902069f685a8b48aa5544c6c731e914d1cf1ad315942912d3ee9493af4bb78a
+First spec.json file SHA256
+33149790c503a0f40ab13cec3916e595fc8e8d97a2dccc171220dadcedd2adb9
+G-2 job 20261218-071203-1, generation 1 revision 2 in probe evidence.
+regressions.ps1 -Build build-gui -Routes limit-search -Out build-gui/fit3-native
+PASS 39/39 in 659 s, ROUTE-EXIT 0, no retry. Fresh extrema matched after
+orbit at Bo .375 and .4375. Links, reload and unchanged live revision passed.
+GUI unit ctest PASS 428 suites, 14169 checks. Inventory 182 declared,
+177 matrix, zero errors. All 88 tracked fe SHA256 values unchanged.
+
+Local compare.html pair, 1:1 and wipe outputs in build-gui/fit3-review.
+Six 1440x900 client PNGs. 01 dark/light NEEDS WORK. Blue internal gas
+and dashed labeled plane visible in both and orbit-gpu.png. Range, event,
+worker limits and Run in order. Smaller gas, denser grid, vertical G-2
+load. Light viewport remains dark. 02 both NOT VERIFIED, active search
+only, held retry belongs to 1b. 03 both NEEDS WORK, upper selected after
+reload, two endpoint rows, missing interval graphic, history and tabs.
+No visual or scientific approval.
+
+Next, run limit-search at effective DPR 1.5, require 2160x1350 for 03,
+check both endpoint buttons, reload and selected row visibility. For 01
+light inspect Viewport::paintGL, designGuideColours and paintLimitPreview
+together. Preserve unrelated Design views and check design-layout and
+sketch-tools dependencies on designClear before changing shared colors.
+
+Windows session 4 of 10, 2026-12-18, local over 4531e6d6
+--------------------------------------------------------
+Verification only. Scoped check.ps1 -Plan to gui/verify_limitsearch.cpp
+(limit-search). Prior main and UI sweep work unchanged. Test now checks
+full button visibility, enabled state and centre hit target in each theme.
+Clear prior verification text, mouse-click reload and require fresh success.
+Click upper, lower, upper to exercise transitions from the default first row.
+Check selected row and full Bo cell bounds in the visible centre table.
+
+Qt 6.8.3 MinGW 13.1, RTX 4080 SUPER, QT_ENABLE_HIGHDPI_SCALING=0
+and QT_SCALE_FACTOR=1.5 in test processes only. From build-gui/fit4-work
+with private fe/cube.fe, regressions.ps1 -Routes limit-search using
+absolute build and bin/evolver-engine.exe paths, no retries.
+native (original resize) FAIL 44/50 in 507 s, exit 1. All six native
+captures capped at 1924x1061. Fixed the verification client at 1440x900
+logical. Linked the same CMake target objects into build-gui/fit4-fixed
+while the first executable was in use. Rebuilt normal target afterward.
+PE section hashes matched except .edata. Tested fixed GUI SHA256
+e56cdb656f34b50a2e9ad289811f69a4baadd846272f543f2a701da0b2979040
+Engine SHA256 b902069f685a8b48aa5544c6c731e914d1cf1ad315942912d3ee9493af4bb78a
+First spec.json SHA256 for 20261218-072557-1
+4a6ee5c313ad40ce148362ef9183fbbb330dfa4d3445019e379e8eab3530ac91
+fixed PASS 50/50 in 585 s, ROUTE-EXIT 0. Six 2160x1350 clients.
+G-2 Bo [.375, .4375], post-orbit extrema matched, live revision unchanged.
+GUI unit ctest PASS 428 suites, 14169 checks. Inventory 182 declared,
+177 matrix, zero errors. All 88 tracked fe file hashes unchanged.
+
+Screen 03 dark and light NEEDS WORK. Compared downsampled 1440x900
+copies in compare.html (build-gui/fit4-review). Originals under
+build-gui/fit4-work/fixed/limit-search. Both show upper selected and
+two endpoint rows. Interval graphic, history and tabs still missing.
+No visual or scientific approval. Next, address the light Study viewport
+using the session 3 scope above. Recheck 01 dark, light and orbit.
+
+Windows session 5 of 10, 2026-12-18, local over 4531e6d6
+--------------------------------------------------------
+Screen 01. Only a nonempty local Limit search preview uses light viewport,
+grid, axis and origin tokens in Light. Gas and plane follow theme, light
+label uses text colour. Default Design clear and palette unchanged.
+No physics, camera, engine or protocol edits. GPU captures at DPR 1
+(RTX 4080 SUPER, Qt 6.8.3 MinGW 13.1) show gas, plane and grid in dark,
+light and light orbit. Light tank surface still dark. NEEDS WORK against
+mockups. No visual or scientific approval.
+
+check.ps1 -Plan for viewport.cpp, fluid/limitsearchpanel.cpp and
+verify_limitsearch.cpp plus design-layout and sketch-tools. Native
+regressions.ps1, private fe copies, retry 0. Raw under build-gui:
+fit5-work/native 8/13 passed. workspace-navigation 181, workspace-visual
+231, usability 70, design-workspace 128, fluid-results 207, viewport 69,
+display 83, camera-commands 180. First failures and follow-up below.
+* limit-search 52/53, dark GL #141924 vs QColor #141a24. Allow one
+  level per RGB channel on >10% of samples spaced 16 physical pixels.
+  fit5-recheck/fixed PASS 53/53 in 741 s, exit 0. G-2 [.375,.4375],
+  both extrema unchanged after orbit, live revision unchanged.
+  Linked fixed test object separately while first GUI running.
+  fit5-fixed GUI 06d8bf7171c348029b50637144bed7b3d49da505ad5df8962ebcdc1c8bfab1f3
+  Normal CMake rebuild matched .text, .data, .rdata SHA256.
+  Engine b902069f685a8b48aa5544c6c731e914d1cf1ad315942912d3ee9493af4bb78a
+* fit5-base/base with session 4 fit4-fixed reproduced design-layout
+  163/170 (ribbon and Browser at native, 150%, 200%), sketch-tools
+  179/180 (200% curvature guidance), selection 89/90 (0.12 caret/focus).
+  All remain failures.
+* fluid-core 93/102 missing private bin/evolver.exe. Copied repo CLI
+  into fit5-work/bin for fresh replay under fit5-work/cli.
+  PASS 102/102 in 147 s including four fresh CLI replays.
+GUI unit ctest PASS 428 suites, 14169 checks. Inventory 182 declared,
+177 matrix, 0 errors. All 88 tracked fe hashes unchanged.
+
+Next, add Screen 03 interval graphic in gui/fluid/limitsearchpanel.cpp
+from the loaded bracket. Keep signed values and endpoint links. Verify
+reload and upper/lower selection at DPR 1 and 1.5 in both themes with
+limit-search. History and tabs remain separate work.
+
+Windows session 6 of 10, 2026-12-18, local over 4531e6d6
+Screen 03 draws the qualified interval from linked run rows. Signed Bo,
+side, extreme and attempt ID use saved strings. Ring follows selection.
+No engine, physics or protocol change. Qt 6.8.3 MinGW 13.1, RTX 4080 SUPER.
+GUI 3719b7f9981971904755bc9d88cc054fe9b324e0bded9d06fc0636621c656519
+Engine b902069f685a8b48aa5544c6c731e914d1cf1ad315942912d3ee9493af4bb78a
+Built GUI and unit targets. ctest gui-unit 428 suites, 14169 passed.
+Inventory 182 declared, 177 matrix, 0 errors. All 88 tracked fe hashes unchanged.
+check.ps1 -Plan for limitsearchpanel.cpp and verify_limitsearch.cpp.
+regressions.ps1 private fe copies, retry 0, raw under build-gui:
+fit6-near/native PASS workspace-navigation 181, workspace-visual 231,
+usability 70, fluid-core 102, design-workspace 128, fluid-results 207.
+fit6-1/native and fit6-1.5/native limit-search PASS 59/59 each, 607/610 s.
+Both themes verified reload, upper/lower/upper row and graphic changes,
+unchanged live revision and unchanged orbit extrema at Bo 0.375 and 0.4375.
+Negative endpoints and unresolved graphics not exercised by this fixture.
+compare.html pairs under fit6-review-1 and fit6-review-1.5, 1440x900
+and 2160x1350 scaled to logical size. Screen 03 dark/light NEEDS WORK.
+Interval visible, tabs and history absent. No visual or scientific approval.
+
+Next, add Endpoints and All probes tabs to the centre report. Exercise
+Review before the orbit replay replaces the seven-probe G-2 job with
+two probes. Verify two linked bounds vs seven rows, selection by run ID
+across tabs and reload, then repeat the orbit check. Keep history separate.
+
+Windows session 7 of 10, 2026-12-18, local over 4531e6d6
+Screen 03 filters the shared view by linked run ID. Verified reload keeps
+the tab and selected run. Returning from a non-endpoint selects lower.
+No engine, physics or protocol change. Qt 6.8.3 MinGW 13.1 RTX 4080 SUPER.
+GUI 4773b8d84b0447554ad752277d2f34bff93cc86ade8759fa0522af92b9446229
+Engine b902069f685a8b48aa5544c6c731e914d1cf1ad315942912d3ee9493af4bb78a
+G-2 design SHA256 by scale
+1   0d71eb5ba4bdc33335f3d5caeec105a2b2aa281ed94432a73b734f1b5bc6a7fc
+1.5 516c4f8ae73ecd91fd56f96ef6b9c8c35f988eb5d4731ac1c10b75db6eb97a04
+Built GUI and unit targets. ctest gui-unit 428 suites 14169 passed.
+Inventory 182 declared 177 matrix 0 errors. All 109 tracked *.fe hashes unchanged.
+check.ps1 -Plan scoped to limitsearchpanel.cpp and verify_limitsearch.cpp.
+regressions.ps1 private fe copies, retry 0, raw under build-gui.
+fit7-1 and fit7-1.5 first attempts FAIL 73/75 each. Review covered Study,
+clearing preview and background before orbit. Route now reopens Study.
+fit7-near fluid-core FAIL 93/102 missing private bin/evolver.exe. Copied
+the repository CLI into the final scratch roots for the replay checks.
+fit7-final-near/native PASS workspace-navigation 181, workspace-visual 231,
+usability 70, fluid-core 102, design-workspace 128, fluid-results 207.
+fit7-final-1/native and fit7-final-1.5/native limit-search PASS 76/76 each,
+759/760 s. Both themes verified two linked bounds vs seven probes, selection,
+reload, Study preview, orbit replay at Bo 0.375 and 0.4375, live revision.
+compare.html pairs, native and wipe captures under fit7-review-1 and
+fit7-review-1.5. Clients 1440x900 and 2160x1350, latter compared at
+logical size. Screen 03 dark/light NEEDS WORK. Interval and tabs visible,
+two endpoint rows, lower selected. Right dock lacks full run details,
+history absent. Negative bounds and unqualified results untested here.
+No visual or scientific approval.
+
+Next, retain completed search IDs and evidence hashes in the session.
+After the two-probe replay reopen the first seven-probe report from history,
+verify hashes before replacing the view, preserve the current view on failure,
+check historical labeling after design edit and unchanged engine revision.
+
+Windows session 8 of 10, 2026-12-18, local over 4531e6d6
+Screen 03 Search history retains session IDs, report hashes and spec digests.
+The selected report changes only after checking the same JSON bytes parsed
+and the recorded model.fe and run.cmd hashes for probes with provenance.
+No engine, protocol or physics edits. Qt 6.8.3 MinGW 13.1 RTX 4080 SUPER.
+GUI f57a34bb0d3b05f821a2ca8130462cb0e57ba35a9efb1720a8b8640184eba65e
+Engine b902069f685a8b48aa5544c6c731e914d1cf1ad315942912d3ee9493af4bb78a
+G-2 design SHA256 by scale
+1   9f3b7f489a078512f0a247a05674d789477dec4c373f3af030ca4234e1fafb39
+1.5 41222530eced420642f6618f92cd0c7c485112e8bb98e6e52bbe0ce9b1e6a73b
+Built GUI and unit targets. ctest gui-unit 428 suites 14169 passed.
+Inventory 182 declared 177 matrix 0 errors. All 109 tracked *.fe hashes unchanged.
+check.ps1 -Plan scoped to limitsearchpanel.cpp and verify_limitsearch.cpp.
+regressions.ps1 with private fe and CLI copies, retry 0. Raw under build-gui.
+fit8-1 and fit8-1.5 FAIL 87/90, exit -1073741819. Reading absent error
+inserted null into the expected replay. Const logging fixed three comparisons.
+fit8-final-1 and fit8-final-1.5 separate link FAIL despite 91 passing checks,
+same crash before terminal line. Scratch GDB replay located a null button
+lookup after renderDesignPanels cleared old control names before deletion.
+Retain button pointers and skip retired timer refresh. Scratch replay then
+passed edit but failed Undo label with another design's archived evidence.
+Fresh matched design runs below passed both edit and Undo.
+fit8-checked-near/native PASS workspace-navigation 181, workspace-visual 231,
+usability 70, fluid-core 102, design-workspace 128, fluid-results 207.
+fit8-checked-1/native and fit8-checked-1.5/native limit-search PASS 94/94
+each in 766/765 s. After orbit replay each changed private artifact (report,
+lower model, lower commands) independently retained the two-probe result.
+Restored files reopened all seven original probes. Gas rename marked the
+report historical, Undo cleared the label, live engine revision unchanged.
+No visual or scientific approval. Negative bounds and unresolved reports
+remain untested here.
+
+Next, expand Screen 03 selected-run details in limitsearchpanel.cpp using
+recorded probe values. In verify_limitsearch.cpp check lower, upper and an
+interior probe against their run IDs, convergence, energy and signed distance
+before and after history reopen. Check both themes and scales for clipping.
+
+Windows session 9 of 10, 2026-12-18, local over 4531e6d6
+Screen 03 displays run ID, Bo, side, extreme, signed distance, convergence,
+energy and any failure from the recorded probe. No solver changes.
+Pinned build-gui Qt 6.8.3 MinGW 13.1 GUI and unit targets rebuilt.
+Scoped check.ps1 -Plan, regressions.ps1 retry 0, private fe and CLI copies.
+Raw evidence under build-gui. fit9-near/native PASS workspace-navigation 181,
+workspace-visual 231, usability 70, fluid-core 102, design-workspace 128,
+fluid-results 207. fit9-1 and fit9-1.5 limit-search PASS 164/164 each.
+Row zero was Bo 1. Added explicit interior Bo 0.25 selection to verifier.
+Separate link of CMake objects while first runs active, fit9-link GUI SHA256
+ee652d2fabf6e093d86c8cbe68dccf02ad1c035bbb846899efb69636b5704884
+fit9-final-1/native and fit9-final-1.5/native limit-search PASS 180/180 each
+816/817 s. Lower 0.375, upper 0.4375, initial 1 and interior 0.25 matched
+recorded values by ID before and after history reopen. Dark and light dock
+visibility and height checks passed at 1440x900 and 2160x1350.
+Standard CMake relink after first runs, same objects, different file hash.
+ctest gui-unit 428 suites 14169 passed. Inventory 182 declared 177 matrix
+0 errors. All 109 tracked .fe hashes unchanged. No visual or scientific approval.
+Next, 03-light at 100% shows an empty Quantity/Value table below the report.
+Inspect gui/fluid/resultspanel.cpp. Hide ordinary report content while the
+central limit report is active, restore it on viewport return. Verify both
+directions with limit-search and fluid-results, both themes and scales.
+
+Windows session 10 of 10, 2026-12-18, local over 4531e6d6
+Screen 03 uses the central report visibility switch to hide the ordinary
+Report page contents together. Return to viewport restores the same widgets.
+No numerical, engine or protocol changes. Updated both GUI guides.
+Scoped check.ps1 -Plan, pinned Qt 6.8.3 MinGW 13.1 build-gui GUI and unit
+targets built. Existing misleading indentation warning viewport.cpp:1822.
+GUI SHA256 128B211506DCB874AE1B1E00BD7A7C4DE2D1B07CD0BDE7D60D790211783CC132
+ctest gui-unit PASS 428 suites 14169 checks. Inventory initially invoked
+from wrong path, planning/gui/validation/route-inventory.ps1 182 declared,
+177 matrix, 0 errors. regressions.ps1 retry 0, private fe and CLI copies.
+build-gui/fit10-1/native and fit10-1.5/native each PASS limit-search 185/185
+(760/762 s) and fluid-results 207/207 (83/82 s). Dark and light central
+report hides ordinary table on initial and reopened searches. Viewport return
+checked once per scale. fit10-near/native PASS workspace-navigation 181,
+workspace-visual 231, usability 70, fluid-core 102, design-workspace 128.
+All 109 tracked .fe hashes unchanged. No visual or scientific approval.
+Next, inspect selected probe artifacts in fit10-1/native/limit-search and
+gui/mcp/tools_limitsearch.cpp. Screen 03 currently opens a run folder via
+model.fe. Determine whether a solved dump exists before offering a direct
+link. Never present the input model as a solved dump. Verify missing and
+available artifacts by run ID after history reopen at both scales.
+
+Session 11, 2026-12-18, HEAD 4531e6d6 plus local changes. Partial 1a.
+fit10-1 contained nine model.fe inputs and no dumps. Private workers now
+dump after measurement into isolated temporary storage, copy solved.dmp
+through RunStore and record dump_sha256 before accepting the probe.
+History checks recorded hashes and allows older records lacking the field.
+Scoped check.ps1 -Plan, pinned Qt 6.8.3 MinGW 13.1 GUI and unit builds.
+GUI A06292B61D6AA5E2D94EBBFE9CC83561E6D8BD895888D6F7C024722AD284A1AA
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+gui-unit PASS 428 suites 14169 checks. Inventory 182 declared 177 matrix
+0 errors. Private fe and CLI copies, retry 0. All 109 tracked fe hashes
+unchanged. Raw build-gui/fit11-*/native, RTX 4080 SUPER.
+fit11-1 native Windows 150% QT_SCALE_FACTOR=1 PASS limit-search 189/189
+703s. fit11-canonical QT_ENABLE_HIGHDPI_SCALING=0 and factor 1 FAIL 61/69
+696s. Both themes Run/Stop visibility and Reload accessibility on initial
+and reopened reports failed. Keep this configuration open for layout review.
+fit11-dpr1 normal DPI handling, factor 2/3 on 150% desktop, DPR 1 PASS
+189/189 687s including tampered dump refusal and restoration. Unintended
+extra fit11-1.5 DPR 2.25 PASS 189/189 703s. fit11-near PASS agent-drive
+30, agent-attach 84, test-mode 21, fluid-results 207.
+build-gui/fit11-dump.ps1 verified all 36 run IDs and dump hashes against
+results.json and reopened each dump in a fresh private CLI. Max relative
+energy error 2.155e-16, body[1] volume 2.071e-16, tolerance 1e-12.
+No scientific or visual approval. Packaging pending.
+Next in limitsearchpanel.cpp add read-only selected input and dump access,
+recheck digest on use, cover absent legacy and missing files, both endpoints
+after history reopen without live mutation. Keep 1b fault matrix pending.
+
+Session 12, 2026-12-18. Screen 03 and independent 1b Stop coverage.
+Scoped check.ps1 -Plan, route inventory 182 declared / 177 matrix / 0 errors.
+Qt 6.8.3 MinGW 13.1. Native runs started with GUI SHA-256
+5DF2AD114811B09FD54A4ECA042AAE4D1AEE10CEFB3B6CAA9C4FC07BD150891F
+before extracting legacy hash checks and fixing the Stop race.
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A.
+Initial gui-unit failed only late replacement after Stop (14170/14171).
+Cancel reservations before recording the callback. Charge each worker once.
+After fix ctest gui-unit 428 suites 14175 passed. limitSearch 77 including
+legacy (no dump read), empty digest, missing and restored dump. Added real
+RunStore diskGb=0 refusal afterward, rebuilt and ran mcpLimitSearch 29/29.
+Initial build-gui MCP target absent, python alias unavailable. Recovered via
+build-mcp and py -I. Official SDK 1.27.1 11/11 on copied fixtures.
+Raw build-gui/gui/fit12.cpp linked against unit objects, native private
+engines with bubble() and retries=1. fit12-stop at 3s cancelled two solve
+attempts, both stale and nonretryable, charged 3.041/3.050s. fit12-deadline
+at 4s attempt_failed, two hard_deadline during solve, no retries, charged
+4.046/4.052s. fit12-silence inconclusive, harness wait expired at 30s with
+both transcripts growing. This did not inject a stalled worker.
+Private fe and CLI copies, regressions.ps1 retry 0, RTX 4080 SUPER.
+fit12-native DPR 1.5 limit-search PASS 227/227 734s.
+fit12-dpr1 factor 2/3 DPR 1 limit-search PASS 227/227 727s,
+fluid-results PASS 207/207 62s. Both themes verified both endpoints before
+and after history reopen. Missing model.fe and solved.dmp refused on use.
+Independent Get-FileHash matched all four restored endpoint pairs against
+g2.json. No live revision change. No scientific or visual approval.
+Final GUI 5B0B8981B9ED37B67D61252F07C2338C39872CBDEEC81FE2919F315C6043D16B
+built with existing viewport.cpp:1822 misleading indentation warning.
+fit12-near 8/8 PASS agent-drive 30, agent-attach 84, test-mode 21,
+fluid-core 102, design-workspace 128, workspace-navigation 181,
+workspace-visual 231, usability 70. All 109 tracked .fe hashes unchanged.
+Next: Screen 02 live attempt stage and log instrumentation. Inject an actual
+silent solve and single probe 03 exit, verify one replacement and Stop during
+restart. Still open: publication write loss, grid reuse, D-228 restart,
+forced DPI clipping, visual and scientific review, packaging.
+
+Session 13 (2026-12-18) B1/B2 and B5, build-gui/fit13* raw evidence.
+Session start recovered with automatic selection after unknown limitsearch
+subsystem. Plan inspected. No branch or persistent config changes.
+Live job status lists active attempt IDs, stage, elapsed/deadline and age
+of activity. Adaptive total 0. Monotonic stage_log on every probe row.
+fit13-native/native limit-search PASS 255/255 603s, no retries, RTX 4080
+SUPER DPR 1.5, copied fe and bin. Includes 28 ordered histories across
+both themes and reopen. This GUI preceded the later retry and log fixes.
+SDK 1.27.1 PASS 11 groups on copied fixtures before final failure-log
+changes. Final GUI, MCP and unit rebuilt. fit13e-unit PASS 428 suites,
+14177 checks, focused mcpLimitSearch 30/30. Final GUI SHA-256
+D52A053DF93037F9684F4D3295F197BE2527BFF3DC5B0BF313FD06F090E0FAE7.
+
+Private QtCore harness build-gui/gui/fit13b.cpp linked to unit objects.a
+(initial explicit object list lacked unitSuites). Native 270 engines only.
+Initial fit13-stall and fit13-exit wait expired (JobManager caps at 20s).
+Switched to status timer. Early Stop exposed premature retry_verified
+during load and live verdict on terminal callbacks. Fixed both and
+rechecked loaded model and actual submitted command bytes.
+fit13c-silence Stop during replacement load left p01.a2 stale, unverified.
+fit13e-fault.py suspended only harness children in solve, silence_s 2.
+fit13e-silence two silent_timeout, one replacement each. Stop in solve
+gave two stale stopped rows, neither retryable. fit13e-exit killed only
+p03.a1 during solve. worker_exit, then p03.a2 verified and accepted above
+at Bo 0.5. Separate run IDs 20261218-173915-1 and -2. Both model and cmd
+hashes independently matched. Stop at p04.a1 solve stale. No third try.
+fit13e-storage.py occupied failure.json in both private attempt dirs.
+Two silent_timeout, storage overwrite, attempt_failed, zero retries.
+Get-FileHash verified eight failed attempt-log.txt snapshots across runs.
+fit13pub initially rejected inverted limits. Corrected to silence 4 and
+deadline 4, occupied final limit-search.json during solve. Both hard_deadline
+nonretryable, job failed overwrite without a published result.
+No scientific or visual approval. Next, Screen 02 selectable live attempt
+rows, interval and verified per-run log viewer. Hold p04 during inspection.
+Grid reuse, D-228 restart, forced DPI clipping and packaging still open.
+Final adjacent agent-drive 30/30 and agent-attach 84/84 PASS retry 0. All 109 tracked .fe hashes unchanged.
+
+Session 14 (2026-12-18) Screen 02, B1/B2/B5 partial
+claude/admiring-dirac-vdqef6 HEAD 4531e6d6, d65a59b ancestor, local changes.
+Session 13 GUI exposed only active stage text and no retry setting.
+Added opt-in one retry, live attempt selection, supported interval and
+hash-checked transcript tail. Driver reports bounds after delivery only.
+No new engine commands or numerical changes. Raw build-gui/fit14*.
+Qt 6.8.3 MinGW 13.1 release GUI before embedded help update
+6EADA3331B59E4097D8D8F55C0D2C9F43A5D87EBC2B73516167A50E32C770D07
+Native engine build-native-270 copied to private fixture roots
+B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+ctest --test-dir build-gui -R gui-unit PASS 428 suites 14177 checks
+before adding observer assertions. Rebuilt unit with those and help.
+mcpLimitSearch 32/32, mcpDrift 921/921, controlHelp 32/32,
+controlHelpLint 12/12. Rebuilt build-mcp. Official SDK 1.27.1
+py -I test_mcp.py PASS 11 groups from fit14-sdk with copied fe/doc.
+Scoped check.ps1 -Plan. regressions.ps1 retry 0, private fe, CLI and engine.
+First model-history FAIL load sessile drop because fixture root omitted
+gui/fluid/templates. With copied templates fit14-near/with-template PASS 88/88.
+EVOLVER_VERIFY_LIMIT_RETRY=1 QT_SCALE_FACTOR=0.6666666667 limit-search
+fit14-native/retry/limit-search, RTX 4080 SUPER, DPR 1. G-2 spec.json
+A545733090E80B8A100C40EF0434F1EDDC8EFF3E81AD979250F69BED8DB46C0F
+Initial PASS 37/37 277 s. p03.a1 20261218-175029-1 worker_exit,
+p03.a2 20261218-175030-1 verified above. Bo [0, 0.5] supported.
+p04.a1 observed in solve before and after both captures, stopped stale.
+First captures 02-dark.png and 02-light.png, respectively
+D86914FF40CD99115869E4B89AA33140D2735585E91CA39402C98D354D4ADC61
+59713D4E1D6DC79BEC246CF94B9336B8EE50F1C2BA0527490A5C606A7FDEB129
+Columns cramped, Seconds took most of the table, inactive form dominated
+Study. Changed to balanced columns and live dock with selected evidence.
+Separate link of updated GUI objects and embedded help while neighbors
+used the original binary. build-gui/fit14b/gui/bin/evolver-gui.exe
+763C4A34EE6C813C43B40201A81DAF09657BC70CB4A12B2D3934ABB7E7A36AFF
+
+Post-shutdown audit FAILED. Reproduce with check-retry.ps1 from this
+folder, passing the route folder after exit. Six distinct logs verified.
+FIX-141: attempt sum 371.423 s, status sum 723.003 s. Parent interrupted
+270.576 instead of cancelled zero. p03.a1 interrupted 81.429 vs 0.511,
+p04.a1 interrupted 2.859 vs 2.773. Native GUI checks exclude this audit.
+Recorded under gui/mcp/AGENTS.md upkeep 9. No historical bytes repaired.
+Next session fix terminal publication in Execution::finish and stop.
+Use tools_sweep.cpp SweepExecution::stop as zero-charge parent precedent.
+Check loss of storage before retry, Stop, normal finish and explicit
+D-228 recovery of genuinely interrupted records. Check recordedSeconds()
+after reopening and compare to charged attempts. Inventory 182/177,
+0 errors. FIX-141 selector returns limit-search and agent-attach.
+Grid audit: SweepExecution::next currently creates a sweep_point per
+point. savePoint closes cold worker then publishes CSV and increments
+point even for failures. Gate both on final delivery before adding retry.
+Preserve cumulative warm commands and never substitute a cold restart.
+
+Final Screen 02 retry captures, same route, RTX 4080 SUPER, Qt 6.8.3.
+build-gui/fit14b/native/limit-search DPR 1.5 2160x1350 PASS 43/43 311s
+G-2 spec FE3BF42028FD6DAF39B6433E47CB7DC4EA0B9D2C120C5C8F1D5C17413023B905
+02-dark.png 9575F2EEB776FBE1E93D70059319F0E35B94FAAC37B1624F11F69180A034C6E3
+02-light.png 220C67E6B5F44C43DCA53E1353A5A1DD9F58884B0249715F243F96A531760142
+Selected p03.a2 20261218-175629-1. Audit FAILED 408.776 vs 813.572 s.
+build-gui/fit14c/native/limit-search DPR 1 1440x900 PASS 43/43 314s
+G-2 spec 4B04F6F0EC89ABA3FE111411E00EF678FF523929F98F29432EA2E03A6ADDD268
+02-dark.png 7209855DCB2BC97FF5929864D01B3FA6F9FCF078E4A335E6838D80DD833251E9
+02-light.png 12291654B6DBD416177AA6EB603F30D75333680B7EF1F1ABC5BEC637829F1217
+Selected p03.a2 20261218-175642-2. Audit FAILED 411.613 vs 821.330 s.
+Both runs verified p03.a1 worker_exit and p03.a2 above. Observed p04.a1
+in solve across capture and file tests via stage checks, no forced pause.
+Withheld private failure log, missing and altered bytes refused. Restored
+original. Post-exit verified all six logs in each run. Stop stale on p04.
+Reference approved/02-dark.png and 02-light.png
+864DC06D7F7DCABECC62AE07F6D3C3BEEEDDBDEF7CCE90580AB10E71ECEE0422
+9DD44D781F7535134A5D520CC8B89C49E39235F3195CA080EE814BF40E6E313F
+Canonical dark and light inspection: native top y165, Study x1110,
+status y872. Existing 330 px dock puts boundary 64 px right of target.
+Both show six rows, selected replacement, log, Bo, width and target,
+live stage and Stop. Text interval still lacks the reference plot.
+Ordinary Study controls compete with Stop. Log tail starts mid-line.
+No visual approval. Compare tool, smaller clients, keyboard and forced
+DPI clipping still open. Scientific review, grid integration, restart,
+Results log access, ordinary full crossing rerun and packaging outstanding.
+fit14-near/native on initial GUI 20/22 PASS. agent-drive 30, agent-attach 84,
+test-mode 21, workspace-navigation 181, workspace-visual 231, usability 70,
+fluid-core 102, design-workspace 128, fluid-results 207, workflow 79,
+session 91, files 116, checkpoints 153, ide-session 67, evolution 97,
+display 83, settings 173, startup-failure 1, state 37, shell 25.
+model-history 69/70 corrected fixture above. selection FAIL 89/90 typed
+0.12 caret and focus, same assertion as fit5-base/base. No rebaseline.
+After routes exited, normal build-gui target relinked from final objects
+B0D180579F333ADB3AA7A42BB6B449026E391F67C8C76A2DE30278D65B502D92
+Route hashes above refer to the binaries actually run. All 109 tracked
+.fe SHA-256 unchanged. git diff --check clean.
+
+Session 15 (2026-12-18) SE-FIT 1b, FIX-141 verified locally
+claude/admiring-dirac-vdqef6 HEAD 4531e6d6, ancestor d65a59b, local edits.
+Previous failure and output preserved above. Execution settles failed and
+stopped probes before delivery and the parent after report publication.
+A denied status write disables retry. Terminal records are never rewritten
+by settle(). No historical data repaired. No solver or protocol edits.
+Pinned Qt 6.8.3 / GCC 13.1.0. build-gui has MCP OFF, initial evolver-mcp
+target unavailable there. Rebuilt it in build-mcp. Raw build-gui/fit15*.
+GUI 19C41F5E8CF033915843CD4817C9864C8BAEC6D750FC19C555CA91D99F3A47A7
+MCP 180E70B3F362C355D9B8621BB8D0F972FC3DDFB91031A9F6E2FE40108237A19F
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+Spec A588E6616F350B5B888BE8A044D961AEE1656F407F357BA98018966832FEBE06
+Private fe and bin copies, regressions.ps1 -Build <absolute build-gui>
+-Engine <absolute private engine> -Routes limit-search,agent-attach
+EVOLVER_VERIFY_LIMIT_RETRY=1 QT_SCALE_FACTOR=1. native PASS 43/43 259s
+and 84/84 87s. After exit check-retry.ps1 -Route <native/limit-search>
+verified six log digests and status values ok x4, failed p03.a1 0.481 s,
+cancelled p04.a1 and parent cancelled 0 s. Both sums 350.602 s.
+near PASS agent-drive 30, test-mode 21, agent 62, checkpoints 153,
+session 91, files 116. SDK 1.27.1 py -I test_mcp.py PASS 11 groups
+with private fe/doc. ctest --test-dir build-gui -R gui-unit PASS
+428 suites 14183 checks. Added 512-byte quota spec denial afterward,
+rebuilt unit and ran evolver-gui-unit.exe mcpLimitSearch PASS 37/37.
+Includes reopened recordedSeconds vs failed probes within 1e-12 s.
+
+From build-gui/fit15 with Qt PATH and private EVOLVERPATH run py -I
+<absolute check-interruption.py> ../gui/bin/evolver-gui.exe
+bin/evolver-engine.exe ../../build-mcp/gui/bin/evolver-mcp.exe
+Initial single mapping barrier allowed one or two active probes. Final
+interruption-2m941mok waits for both. Live recovery refused. Killed only
+disposable GUI. Fresh host blocked new search before explicit recovery.
+Original bytes preserved for all three records. Recovery upper bounds
+0.308 + 0.334 + 0.331 s. Repeat recovery refused. Fresh hosts refused
+99% budget and admitted new work with 60 s spare. Both 10 ms hard
+deadlines settled failed with no replacement despite retry allowance.
+109 tracked .fe hashes unchanged. git diff --check clean.
+
+Next 1b grid: capture the attempt ID in every SweepExecution callback
+from awaitStudyReady through savePoint and close. Reject stale callbacks
+before touching current worker, record or CSV. Reserve one cold case per
+point with AttemptLedger, default retries zero. Exercise duplicate delivery,
+Stop during close and publication denial before allowing replacement.
+Keep cumulative warm commands. Run fluid-sweep, ui-sweep and selector
+neighbors. Ordinary G-2 full crossing, Results logs, selection baseline
+failure, scientific and visual gates and package refresh remain open.
+
+Session 16, 2026-12-18, local 4531e6d6 on d65a59b, SE-FIT 1b
+Resumed interrupted build-gui/fit16. No local test processes remained.
+Pinned build logs fit16-final.log and fit16-mcp.log show tools_sweep.cpp
+and unit test compiled and GUI, unit and headless MCP targets linked.
+GUI 5E8098F0013040E917C80DCD7A980CC1A6EA7786F48263D17AB8E2BEE959D050
+MCP 2883D33565D971E081A3B3FDFE553010AB11FBB91B34309437ACED444CE1AFB8
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+Unrelated viewport.cpp edit observed after linking, outside this evidence.
+
+SweepAttempts wraps AttemptLedger for one serial reservation per point.
+Each callback consumes its sequence before accessing mutable point state.
+Publication takes one claim after close. Stop wins there. Zero retries.
+ctest --test-dir build-gui -R gui-unit PASS 429 suites, 14200 checks,
+265.45 s after interrupted first run. mcpSweepAttempts exercises duplicate
+and stale callbacks, second publication, cancellation at close, denial
+and charging. SDK 1.27.1 py -I test_mcp.py PASS 11 groups in fit16/sdk
+with private copies of fe and doc. Cube CLI parity 4.9046537626620408.
+
+From build-gui/fit16 with private fe and bin, Qt PATH and EVOLVERPATH,
+py -I <absolute check-grid.py> ../../build-mcp/gui/bin/evolver-mcp.exe
+bin/evolver-engine.exe ../../gui/fluid/templates/01-sessile-drop.fe five interrupt
+Five-axis runtime grid five-uw_j2fu2 PASS 32 unique ordered Cartesian
+points using fluid_report. This checks routing and replay only.
+interrupt-woneqifl PASS killed only disposable headless child after
+run.cmd, before point settlement. D-228 explicit recovery preserved both
+status.original.json files and command bytes, refused repeat recovery.
+Parent and point recovery charges 0.611 and 0.661 s. No sweep.json.
+No reuse or restart of this project. Earlier incomplete warm-emkeifig,
+deny-2im0rs3e and five-3tm9spf_ retained without a pass claim.
+
+py -I <absolute audit-grid.py> bin/evolver-engine.exe cold-9rimt5pu
+warm-frzgm9_j deny-43piddpf stop-lkoex044 five-uw_j2fu2
+PASS 37 unique rows checked against ledger, metadata, engine, hashes
+and ordered commands. Warm second command contains both steps. Stop
+has one cancelled point, empty energy and no successor. Forced results.json
+directory denial leaves zero rows, partial parent and interrupted point
+after shutdown. Audit iterator shadowing corrected before final run.
+
+Plan selector scoped to tools_sweep.cpp, sweepattempts.h and
+test_mcpsweepplan.cpp. Selected sweep and worker neighbors. No changes
+to generic workspace, protocol, engine or rendering in this increment.
+regressions.ps1 from fit16 with absolute build-gui and private engine.
+routes/ PASS fluid-sweep 50, agent-attach 84, test-mode 21, ROUTE-EXIT 0.
+Initial ui-sweep and near/critical-fill interrupted without terminal
+lines. Fresh resume/ ui-sweep PASS 2280, 27 skips, 685 s, ROUTE-EXIT 0.
+Runner wall times ui-sweep 689 s, critical-fill PASS 39/39 564 s,
+agent-drive PASS 30/30 10 s, retry 0, all exit 0. All 109 hashes in
+fit16-before.csv unchanged. No tracked model changes.
+
+Next in tools_sweep.cpp: persist resolved spec including session design
+before next(), then link sweep ID, attempt ID, exact values and spec
+digest to the point before pool.acquire. Extend interrupt lane to check
+links. Deny spec/reservation writes and alter a disposable command file
+after launch. Require zero acceptance on mismatch. Add B1 worker watch
+and verified B2 replacement only after durable inputs and charges pass.
+No automatic retry, visual sign-off, science approval or package refresh.
+Ordinary G-2, Results logs, selection baseline and DPI clipping remain open.
+
+Session 17 | 2026-12-18 | 4531e6d6 plus local work | 1b grid durability
+Pinned kit builds build-mcp/fit17.log and build-gui/fit17.log compiled
+tools_sweep.cpp for MCP, GUI and unit. Unrelated viewport work preserved.
+GUI 78EED3F57E2FBCDF2A145B37F6F22A49AF4D3F25F3B37CD63A8907E18F3A4A9E
+MCP BBA1B6E617A0F361C970618F46AE1EE71A17D916D2332DAAB2655D961B678F3C
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+ctest --test-dir build-gui -R gui-unit PASS 429 suites 14200 checks 272.79s.
+SDK test_mcp.py -I private sdk/ copies PASS 11 groups SDK 1.27.1.
+Plan -Files gui/mcp/tools_sweep.cpp. Selected regressions.ps1 -Build
+build-gui -Routes agent-drive,agent-attach,test-mode -Parallel 1, private
+engine, off desktop. PASS 30/30 10s, 84/84 84s, 21/21 3s. All exit 0.
+No interactive surface, generic dispatch, engine or protocol changes.
+
+Under build-gui/fit17, private fe, sdk/doc and bin, Qt PATH, EVOLVERPATH.
+py -I <absolute check-grid.py> ../../build-mcp/gui/bin/evolver-mcp.exe
+bin/evolver-engine.exe ../../gui/fluid/templates/01-sessile-drop.fe <lanes>
+py -I <absolute audit-grid.py> bin/evolver-engine.exe <project names>
+Live checks plus separate read-only audits of retained output:
+cold-hyz6pl78 two solves, session-r8ab6zpx two reports with resolved
+design and preserved user marker. mixed-0opyugnt two zipped points,
+17-digit static expressions in generated models, distinct design hashes,
+only runtime assignments dispatched. five-66ulnj_p 32 Cartesian points.
+stop-ubnisxsu cancelled once, deny-nkmubd97 no published row after
+results.json directory denial. specquota-g1jst1_g 1024 bytes and
+pointquota-zxnjsb89 6400 bytes refused spec and reservation respectively.
+No worker directory, model, command or ledger. Shutdown marked queued
+records interrupted. Quotas sized for this template and host.
+changed-7h2exd6s, modelchange-is0xq4s1, specchange-_ye83fkq and
+linkchange-54wje5gw changed run.cmd, model.fe, spec.json or reservation
+after command creation. preparechange-cnui8zna changed reservation
+before dispatch, no run.cmd in transcript. Each retained altered bytes,
+one failed charge, no energy, no accepted row or successor.
+interrupt-65gz86kt D-228 recovered both original hashes, reservation
+and command link, no replay. Initial auditor expected no ledger. Corrected
+to require both interrupted entries, no energy. Charges 0.642 and 0.693s.
+PowerShell *> reported NativeCommandError for normal MCP stderr banners
+in quota and changed/interrupt batches. Both emitted all PASS lines.
+Post-exit audits verified those projects independently.
+Warm first run warm-t7al1rk5 exceeded 160s client wait during active
+second solve. No pass. Raised warm harness wait only to 400s with
+420s outer guard. No product timeout or tolerance changes.
+warm-5k2bieee PASS 8.463 and 157.929s, predecessor 20261218-233142-2,
+two-step replay and ledger hashes verified after exit. Across completed
+lanes 40 ok rows, one cancelled, five failed on altered evidence.
+109 tracked .fe hashes unchanged against fit17-before.csv. git diff --check clean.
+
+Next: grid B1 in tools_sweep.cpp. Adapt WorkerWatch from tools_limitsearch.cpp
+to prepare, apply, solve, report, query and cleanup. Consume callback
+tickets on timeout before close. Use monotonic remaining job budget,
+read-only activity and real stall, slow output, exit and Stop injection.
+Before B2 verify source closure, executable, accepted predecessor bytes,
+reservation integrity on reopen and charges after interrupted writes.
+No grid retry yet. No scientific or visual approval or packaging refresh.
+Ordinary G-2, Results logs, selection baseline and DPI clipping remain open.
+
+Session 18 | 2026-12-18 | 4531e6d6 plus worktree | 1b grid B1
+Pinned Qt 6.8.3 MinGW 13.1 MCP, GUI and unit builds in build-{mcp,gui}/fit18.log.
+GUI 3164551D37F02B09B9C18D13C913A6225CDD1E1ED63CFA51C877424C5AA69A86
+MCP B784A078AA4157E2E4987E4F7EA438520DD13FF88046E2C37B01582E6DD28FFC
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+Catalog 1.55.0 adds positive sweep_run silence_s. No protocol or solver change.
+Plan inspected. Shared MCP changes only. Off-desktop regressions.ps1
+-Build build-gui -Engine build-gui/fit18/bin/evolver-engine.exe -Parallel 1
+-Routes agent-drive,agent-attach,test-mode PASS 30/30, 84/84, 21/21.
+Private sdk/gui/mcp/python/test_mcp.py -I PASS 11 groups SDK 1.27.1.
+All raw projects under build-gui/fit18 with private fe, sdk/doc and bin.
+Same check-grid.py and audit-grid.py commands as session 17, add psutil
+for owned worker injection. Normal stderr banners appear as NativeCommandError.
+badwatch-lwectyhz rejected zero, negative, string and boolean before allocation.
+Live checks and separate post-exit CSV, ledger, status, charge and hash audits:
+silent-4ib2ld8_ suspended own child, 2s solve silence, 8.009s charged
+including shutdown grace, child gone. exit-_9kmmmw2 killed own worker,
+worker_exit 0.570s. No accepted rows, no successors.
+active-hphs7jp4 both solves exceeded 2s with activity, both accepted.
+hard-u5sg70_w 4s total limit, activity at 4s, cleanup included in 4.087s.
+Project budget cancellation can win the terminal status race. Watch reason
+hard_deadline during solve retained, no energy, one charge.
+preparestop-op2xeqcw 0.089s empty predispatch placeholders,
+stop-jytbkm2y 0.688s solve, cleanupstop-obzvi653 0.828s teardown.
+Each cancelled once without energy. Initial cleanup polling missed the
+window or arrived after acceptance. Switched to waiting on owned engine
+exit before workspace destruction. Harness remains timing sensitive.
+Initial harness assumed elapsed_s in ledger instead of status, failed
+instead of budget-cancelled, and dispatched bytes on preparation Stop.
+Corrected assertions. warmreport-9u7k0cwn two accepted report points,
+second skipped apply and retained full replay. Ten rows audited overall.
+ctest --test-dir build-gui -R gui-unit PASS 429 suites, 14200 checks,
+240.20s. 109 tracked model hashes unchanged vs fit18-before.csv.
+git diff --check clean. Existing viewport changes preserved.
+Next: reconcile JobManager::runtimeSeconds including previousSeconds and
+concurrent jobs with the grid watch. Test reopened partial budget, Stop
+versus budget and cleanup charges. Verify frozen source closure, executable,
+reservation and predecessor bytes before enabling any B2 retry. Keep D-228
+explicit. No scientific or visual approval, packaging or screen sign-off.
+
+Session 19 | 2026-12-18 | 4531e6d6 plus worktree | 1b grid project time
+MCP, GUI and unit targets built with pinned Qt 6.8.3 / MinGW 13.1.
+build-{mcp,gui}/fit19.log. PowerShell build wrapper returned 1 with
+NativeCommandError for compiler warnings (deprecated Qt, fixture initializers).
+All targets linked and logged 100% Built target. Tested those binaries.
+GUI A35E791C468F58A3C7F300BAD5DAF46B66B0A88B0D29B816339D256F3B3829E5
+MCP F18B41623A76EC85DAB93B7CB3CFACE4A0878CFEBCB622096FFF2FE0B26F4755
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+Plan inspected. Shared MCP job accounting only. No protocol or solver edits.
+From build-gui/fit19 with private bin, fe, sdk/doc and Qt PATH, EVOLVERPATH.
+regressions.ps1 absolute -Build build-gui -Engine private bin/evolver-engine.exe
+-Parallel 1 -Routes agent-drive,agent-attach,test-mode. Default Out refused
+outside disposable cwd. Explicit absolute -Out fit19/routes PASS 30/30,
+84/84, 21/21 off desktop. Private sdk py -I test_mcp.py PASS 11 groups
+SDK 1.27.1. No catalog changes.
+
+py <absolute check-grid-budget.py> ../../build-mcp/gui/bin/evolver-mcp.exe
+bin/evolver-engine.exe ../../gui/fluid/templates/01-sessile-drop.fe
+Requires psutil. First harness expected cancelled job, E4 returns partial
+with cancelled point. Two engine slots hit disposable Apply validation
+capacity. Used four slots for two concurrent cold sweeps.
+balance-xy08uqpj PASS Stop 0.708s, reopen with four seconds remaining,
+pair charged 2.011 + 2.209s including shutdown. Reopen with two seconds
+remaining charged 2.033s. Stop on suspended owned worker charged 5.776s
+including shutdown with 3s left. Stop retained, child gone. Budget cases
+reported hard_deadline during solve and over_budget. Same-host and reopened
+exhaustion refused further allocation. Five point charges, zero container
+charges, no energy. Earlier artifacts unchanged across six host launches.
+Hash checks cover executable, point artifacts, commands and spec links.
+
+Same args check-grid.py warmreport mixed exit plus audit-grid.py with
+private engine and projects warmreport-_afdjcov mixed-fhjt60fc exit-9tdesuga
+PASS five rows. Worker exit charged 0.649s. Extended read-only audit of
+accepted provenance, schedule, warm predecessor and command history.
+Six separate copied warm projects under fit19/negative rejected self-link,
+appended result or model byte, CLI substituted for engine, changed schedule
+and changed reservation value. Offline evidence only. No checkpoint reuse.
+ctest --test-dir build-gui -R gui-unit PASS 429 suites, 14200 checks,
+243.38s. All 109 tracked .fe paths and hashes match fit19-before.csv.
+Next B2: bind the applied datafile hash from tools_study.cpp to immutable
+dispatch evidence before solve. Include reservation and command digests,
+schedule and executable build. Resolve transitive inputs within policy or
+deny replacement when closure unknown. Verify against actual files after
+worker exit and before replacement, including original charge. Require a
+verified accepted checkpoint for warm reuse. Keep retries disabled until
+these checks and fault injection pass. Preserve D-228 manual recovery.
+No visual or scientific approval. Packaging and screen gates remain open.
+
+Session 20 | 2026-12-18 | 4531e6d6 plus worktree | 1b grid dispatch
+Qt 6.8.3 MinGW 13.1.0. build-mcp and build-gui fit20.log PASS
+evolver-mcp, evolver-gui, evolver-gui-unit. Catalog 1.56.0 adds optional
+design_apply datafile_sha256 checked after load. No protocol change.
+GUI 0E7025012035C21DF4F19C480D73FC1E116310E0E2956D38FDACA02C54D30C55
+MCP BE69AC01ED0EEB8D0E1D6179BB8805E25B9A6A50BA8F0BE583CEBCF307B67A82
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+-Plan scoped to tools_sweep.cpp, tools_study.cpp and version.cpp.
+Excluded prior work and viewport. Same private setup as session 19 under
+build-gui/fit20. agent-drive 30/30, agent-attach 84/84, test-mode 21/21.
+Official SDK 1.27.1 PASS 11 groups. ctest -R gui-unit PASS 429 suites,
+14200 checks including mcpDrift in 247.43s. All 109 tracked .fe paths
+and SHA256 unchanged against fit20-before.csv.
+
+check-grid.py same args as session 19 with lanes warmreport mixed exit
+session applychange priorchange dispatchchange dispatchdeny priorcharge.
+audit-grid.py private engine plus retained projects warmreport-pakdyi66
+mixed-hcsk2hm4 exit-a8ls74gh session-rhwfv7ev applychange-wo76t9os
+priorchange-9e5_r45h dispatchchange-0lercpuw dispatchdeny-jyayv7el
+priorcharge-zxdru1tm PASS after host exit. 14 rows, exit charged 0.634s.
+Changed point model during Apply differed from actual applied bytes.
+Altered previous results or zeroed charge rejected before second warm solve.
+Changed dispatch prevented acceptance. Denied dispatch write stopped before
+solve. Initial dispatchdeny-dojmkgpx test expected empty hash. persist
+retains expected digest on denied write. Corrected test checks overwrite,
+inputs_verified false, no solve, failed charge and untouched directory.
+
+Local stage.ps1 private GUI/MCP copies under fit20/package-input,
+-EngineBuild build-native-270. First merged stderr stopped on windeployqt
+warning about dxcompiler.dll and dxil.dll. Separate stderr and fresh
+fit20/package2 PASS Inno Setup 6.7.3 without optional CAD. 213 staged
+files independently verified. Installer SHA256
+aa2bc98ef39dfda5ffa489da32f1369dedf5b32c01892502e534dafcdaa2037d
+FIX-142 staged --verify-package failed at bare cube.fe prompt, stopped
+before snapshot. Starting in stage redirected working directory to
+Documents/Surface Evolver. Harness wrote and removed package-write-probe.txt
+there. Always launch from a separate writable worktree scratch directory.
+Use dispatchAnswer with currentPrompt after checking file_name. Test stale
+refusal, startup, files and staged package. No install/uninstall selftest
+because it modifies per-user Windows settings.
+
+Next B2: dispatch.json records source_closure unverified. Restrict first
+replacement to provably self-contained generated cold inputs. Verify policy,
+engine build, reservation, step and schedule, original failure status and
+exact charge against retained bytes and remaining time after teardown.
+Inject exit plus changed inputs and cancellation before relaunch. Warm
+evidence checks immediate predecessor only, no reusable checkpoint.
+Keep retries off until verified. Preserve manual D-228.
+No scientific or visual approval.
+
+Session 21 | 2026-12-18 | 4531e6d6 plus local changes | build-gui/fit21
+FIX-142 verified on staged build. Qt 6.8.3 MinGW 13.1.0 evolver-gui
+rebuilt. Private bin, fe and doc. No CLI or engine changes. First stage
+stopped on windeployqt dxcompiler/dxil warning with PowerShell redirection.
+Separate powershell.exe -NoProfile -File packaging/windows/stage.ps1
+-GuiBuild build-gui/fit21/package-input -EngineBuild build-native-270
+-Out build-gui/fit21/package2 -NoCad passed. Staged test 25/25.
+regressions.ps1 -Parallel 1 off desktop routes files 116/116 and
+workflow 79/79. startup 167/170. case05 and case06 CLI reported ERROR
+6003 for string assignment instead of WARNING 3455. CLI replay with
+torus_filled on against private cube.fe gave WARNING 2042 and exit 2042
+under -w, continued under -x to AFTER 5.1124931277273991. Updated warning
+fixture and expected code, retained energy check. Rebuilt, routes2 startup
+170/170. Final package3 Inno 6.7.3, 213/213 manifest hashes verified.
+Installer SHA256 0af1a86fdfeeb8246370abad79a46ee8ccf6ca351a3977433a73c9d7bcd0e1fc
+GUI SHA256 0e0e837f2850a320bbc320726b76b056ab6893cf97167dcdd06cfd399135978b
+test3 --verify-package off desktop from work3, Windows-only PATH and
+EVOLVERPATH unset. 25/25 exit 0 including wrong prompt id refusal,
+cube energy 6, g 5 5.1124931277273991, reload 5.1124931277274044
+within 1e-12 relative. All 109 tracked .fe hashes unchanged. No installed
+selftest because it writes outside worktree. No scientific or visual approval.
+
+B2 audit-grid.py via py -3 (python alias unavailable) with private engine
+and fit20/exit-a8ls74gh PASS. Three isolated copies rejected as expected.
+exit-charge increased failed status elapsed_s by 0.001. exit-reason and
+exit-identity changed results.json error or run_id and refreshed the
+status result hash. Checks compare independent summary and row fields.
+No protection against coordinated edits. No runtime retry enabled.
+Next bind failed status and results hashes, reason, attempt and exact charge
+in live SweepExecution after recordStudyRun and compare after teardown.
+Prove closed generated cold input and remaining budget before relaunch,
+test changed inputs and Stop during restart. Preserve D-228 manual recovery.
+
+Session 22 | 2026-12-18 | 4531e6d6 plus local edits | build-gui/fit22
+Grid B2 preparation. Cold teardown precedes publication. recordStudyRun
+now returns optional hashes of intended result and status bytes. Refuse
+result drift during recording. SweepExecution checks failed or cancelled
+files against those hashes after recording and again after CSV publication.
+The row carries the attempt and run IDs, reason, exact settled seconds
+and both hashes. No automatic replacement or public tool schema change.
+
+Qt 6.8.3 MinGW 13.1.0. Built evolver-mcp in build-mcp and evolver-gui
+and evolver-gui-unit in build-gui. Extra evolver-mcp target unavailable
+in GUI cache. Used separate MCP build. SHA256
+MCP 0607B5EE6423842FEE1138BC964A8FAD725C57DBDA1D32AEE493FAFAAB3706C5
+GUI F1280A441B5D730389E80AF9C8F29BAB7427AE50860BB8AEC7D79F8A93A32962
+Focused units mcpSweepPlan 22, mcpSweepAttempts 16, mcpStudyTools 46,
+mcpRunStore 156, mcpJobs 42, mcpDrift 921 passed. SDK 1.27.1 passed
+11 groups with private sdk, fe, doc and bin. First SDK launch missed
+the cwd prefix and failed executable lookup. Moved its diagnostic from
+the parent directory to fit22/sdk-start-error.log.
+
+check-grid.py same arguments as session 19. Post-exit audit-grid.py
+passed exit-ka7dy1b0 (0.636s), stop-e_kuha1y (0.775s), applychange-55zstyzu,
+deny-ad51omun and cold-jmy156yk. Five separate exit copies under negative
+rejected after replacing one failure_record field with "altered" per copy
+(attempt_id, status_sha256, results_sha256, reason, elapsed_s). Offline
+audit supports old rows without receipts. No coordinated tamper protection.
+
+Plan scoped to tools_sweep.cpp and tools_study.cpp/.h. Private fixture,
+off desktop, retry zero. routes agent-drive 30, test-mode 21, agent-attach
+84 passed with older sibling relay. paired-routes agent-attach passed
+84/84 with both fresh binaries. Integration model-history failed 69/70
+missing gui/fluid/templates in scratch. Copied templates and passed 88/88
+in templates-present. Selection failed 89/90 FIX-003 on the 0.12 check
+also seen on fit5-base. No retry or baseline change.
+Integration passed workflow 79, session 91, files 116, checkpoints 153,
+ide-session 67, evolution 97, display 83, settings 173, fluid-core 102,
+startup-failure 1, state 37, shell 25. All 109 tracked .fe paths and
+SHA256 match fit22-before.csv. No visual or scientific approval.
+
+Next B2 prove closed cold generation from trusted generator inputs and
+schedule. Reject unverified user text, imports and external commands.
+The generated FE has a bare read section, so a substring search cannot
+establish dependency closure. Before replacement recheck failureIntact,
+intact, executable identity, project policy, remaining deadline and Stop.
+Test mutation after publication, cancellation during restart and double
+delivery. Keep D-228 manual, warm replacement and grid retries disabled.
+
+Session 23 | 2026-12-18 | 4531e6d6 plus local edits | build-gui/fit23
+B2 cold grid source verification. dispatch.json source_closure now
+generated_plate_v1 only for a matching bundled sessile drop. Rebuild
+from embedded template with token IDs, canonical finite numeric parameter
+expressions, fixed fields unchanged and no references or user bytes.
+Recreate runtime assignments and fixed point values, allow only fluid_solve
+and fluid_report(), compare entire commands and freshly emitted FE bytes.
+All other sources remain unverified. No public schema or solver changes.
+Extra generation cost included in current attempt. No retry enabled.
+
+Pinned Qt 6.8.3 / MinGW 13.1.0 built MCP, GUI and unit. SHA256
+GUI 9B0ECA07D406152F4721ABDDC23367F8F05B3214FE996634A642912948AC3966
+MCP 5E85C93EB1CE2BA4A388218572927C6F9DB493D1877176C04E590EC2DF44F1B9
+Units mcpSweepClosure 11, mcpSweepPlan 22, mcpSweepAttempts 16,
+mcpStudyTools 46, mcpDrift 921 passed. Private sdk and project,
+py -I test_mcp.py SDK 1.27.1 passed all 11 groups.
+
+Session 19 grid arguments, private fe, bin and doc. First exit-4hvp6_9z
+failed worker_exit assertion with Command error Engine refused command.
+run.cmd publication precedes execution. Moved regeneration before command
+publication and synchronized exit and silence injection on actual worker
+transcript read. Retained first failure. Fresh check-grid and audit-grid
+passed exit-fftkh5pp (0.715s), cold-c5gqsehl, mixed-scs2cpli,
+session-xbq870n4, warmreport-wv0d8r6c, silent-3n9abiy2 (8.013s),
+changed-qqynewnu and modelchange-hd506daz. Both mutated inputs preserved,
+no successor. Audit compares positive fixture metadata against the original
+template, frozen design and resolved parameters. Under negative, copies
+of session and warmreport with false positive closure and recomputed
+dispatch SHA256 in sweep.json both rejected by audit_plate. No assurance
+against coordinated rewriting of all records.
+
+Scoped Plan for tools_sweep.cpp, sweepplan.h and test_mcpsweepplan.cpp.
+Private paired binaries and copied templates, off desktop, retry 0.
+routes agent-drive 30, agent-attach 84, test-mode 21 passed. integration
+workflow 79, session 91, files 116, checkpoints 153, ide-session 67,
+model-history 88, evolution 97, display 83, settings 173, fluid-core 102,
+startup-failure 1, state 37, shell 25 passed. Selection 89/90 FIX-003
+typed 0.12 caret and focus. No baseline change. 109 tracked FE paths
+and hashes match fit23-before.csv. No visual or scientific approval.
+
+Next B2 use generated_plate_v1 plus exact appliedHash, never the marker
+alone. EnginePool currently captures path only inside launcher. Verify
+fresh executable hash before acquire and HeadlessWorkspace buildHash
+after launch. Recheck sessions.policy separately from RunStore paths,
+failureIntact, intact, cancellation and remaining time after teardown
+and again before dispatch. Preserve failed attempt before advancing
+point or appending final CSV row. Test post-publication drift, duplicate
+callbacks and Stop in restart gap. No warm retries or automatic D-228.
+
+Session 24 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit24
+Resumed partial B2. EnginePool pins nonempty executable SHA256 before
+acquire and compares workspace build on launch. Sweep evidence reads
+check sessions.policy separately from RunStore. Recheck spec, reservation
+and warm predecessor before launch, then monitor Stop and remaining time.
+Check intended status and results bytes on both terminal paths before
+ledger acceptance. Recheck successful inputs and carry intended hashes
+to warm successor. Failed rows expose run and attempt IDs, charge, reason
+and both receipts. No replacement enabled. No science or visual approval.
+
+Initial build-gui MCP target absent (OFF). Rebuilt build-mcp, copied
+latest.exe as bin/evolver-mcp.exe before grid tests, identical SHA256.
+Private Qt unit binary 431 suites, 14099 passed, 1 missing Node fixture.
+Copied planning/fluid/validation/PT2-ring-seeds.cjs into disposable tree,
+fluidZeroVaneEquivalence 120/120. Includes separate engine drift tests
+in unit.log (mcpSweepEngine 5/5). SDK first needed project directory.
+Private py -3 -I gui/mcp/python/test_mcp.py passed 11 groups (sdk2.log).
+Grid first failures retained in latest.log and extra.log. Dispatch drift
+can precede initial readback. Require exact refusal and no command read.
+Parse reservation before injected suffix, require original mutation on
+disk. Both prelaunch (empty command) and predispatch refusal audited.
+Grid logs grid, extra, extra2, latest cover cold, warmreport, exit,
+silent, hard, preparestop, dispatchchange, preparechange, linkchange,
+priorchange and priorcharge. Offline audit passed all 15 project folders
+including initial races. Two copies of exit-rrmq7lnk under receipt-negative
+with one trailing space on status or results rejected at receipt digest.
+109 FE hashes unchanged vs before.csv. Scoped plan.log. GUI and engine
+hashes identical to fit23 paired GUI and engine, so unchanged integration
+routes retain session 23 evidence including FIX-003 selection 89/90.
+Paired latest MCP, off desktop retry 0, agent-drive 30, agent-attach 84,
+test-mode 21 PASS with ROUTE-EXIT 0. git diff --check clean.
+
+Next B2 in SweepExecution::savePoint after teardown and verified failed
+publication, before CSV or point advance, retain immutable failed context.
+Use ticketed restart gap. Recheck failureIntact, intact, generated_plate_v1
+by regeneration, executable pin, policy, Stop, storage and remaining time
+before reservation and dispatch. Exercise post-publication drift live,
+duplicate callbacks and Stop in gap. Charge both attempts, preserve failed
+bytes and one final row. No warm retry. D-228 recovery stays manual.
+
+Session 25 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit25
+Partial B2. MCP catalog 1.57.0 sweep_run.retry_once defaults false.
+Reject warm opt-in before allocation. Only generated_plate_v1 verified
+worker exit or silence qualifies. Publish failed status and results before
+a one-second ticketed restart gap. Carry both hashes and attempt identity
+in replaces on reservation and final row, pending_failure on refusal.
+Check executable, FE regeneration, commands, reservations, dispatch and
+terminal bytes through policy before retry and again through acceptance.
+RunStore still checks quota at each write. Stop in gap leaves one failed
+attempt and no completed point. No D-228 automation or checkpoint reuse.
+
+Qt 6.8.3 MinGW 13.1.0. Built build-mcp evolver-mcp. Stopped redundant
+cold unit build there and built unit and GUI incrementally in build-gui.
+GUI EAA6D353A8B01CE72733A0F702092826FC2A09EC683EFFD7CCF02A2C72AB2B60
+MCP A4164C2B354D521674FBA2BE4B0D4EC8C0D9F43DF106DFBF161875EAC0FC6C95
+Scoped plan.log. Disposable copies of FE, doc, templates, Node fixture,
+SDK and binaries. SDK 11 groups PASS. Initial grid script indentation
+error then Windows status read race retained in grid.log and grid2.log.
+Now wait for job_status Restart pending before mutating failed evidence.
+Grid2 through grid7 and audit-grid.py passed 16 post-exit projects.
+retry, retrytwice, retryfollow (three attempts, two rows), retrystop,
+retrysilentstop, retrycmd, retryengine, retryresults, retrystatus,
+retrylate (alter failed results during second solve), exit default off,
+warmreport, deny (kill plus blocked results), dispatchdeny, hard and stop.
+badwatch separately refused warm retry and invalid silence before allocation.
+Hard lane confirmed refusal but charged 4.150 seconds on 4 s budget.
+
+FIX-144 open. From fit25 with Qt and MinGW on PATH run
+py -3 ../../planning/gui/validation/se-fit-1a/check-grid-budget.py bin/evolver-mcp.exe bin/evolver-engine.exe ../../gui/fluid/templates/01-sessile-drop.fe --retry
+Initial accounting test balance.log recorded 5.217 s on 5 s. Added strict
+release assertion. budget-strict.log FAIL 5.249 s including cleanup.
+Both denied further allocation in host and after restart with exhausted
+balance. Next inspect JobManager budgetTimer and SweepExecution deadlines,
+reserve teardown time before dispatch and stop early without clipping
+charges. Cover one and simultaneous workers. Keep unattended gate closed.
+Then inject host death after results before terminal status and during
+restart, reconcile status originals and D-228 manual recovery. No B3 yet.
+Private unit.log 431 suites, 14219 passed, 0 failed. Includes mcpDrift
+and 19 mcpSweepAttempts assertions. Negative copies in negative rejected
+zero charge, duplicate row and changed failed status receipt.
+Off desktop scoped GUI matrix routes.log retry 0, 15/17 ROUTE-EXIT 0.
+agent-drive 30, agent-attach 84, test-mode 21, workflow 79, session 91,
+files 116, checkpoints 153, ide-session 67, evolution 97, display 83,
+settings 173, fluid-core 102, startup-failure 1, state 37, shell 25.
+ROUTE-EXIT 1 selection 89/90 FIX-003 0.12 caret/focus and model-history
+51/52 FIX-143 typed Step reconstructed. At line 85 after Undo, 96 facets
+remain, Redo disabled. Prior fit24 GUI comparison initially missing
+sessile drop. With copied templates base/templates.log 88/88 in isolation.
+Concurrent candidate vs isolated comparison cannot establish cause.
+109 tracked FE paths and hashes match before.csv. git diff --check clean.
+No scientific or visual approval. Session 22 outstanding gates remain.
+
+Session 26 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit26
+FIX-144 verified locally. Hold 0.5 s per running sweep including restart.
+Require >0.5 s beyond reserves before allocating or starting an attempt.
+Watch every 40 ms. Terminate only the closing owned worker at the reserve
+boundary, even if an earlier Stop already set a reason. Keep real charges.
+Margins are empirical. OS scheduling, blocked I/O and competing non-sweep
+jobs can still delay teardown. No universal deadline guarantee.
+
+Qt 6.8.3 MinGW 13.1.0 build-mcp evolver-mcp SHA256
+70ED628F47B133B741DA4BA2D6DBB62538BD415B9ADA5324887C73698CAA133E
+Private bin, FE, docs, templates, SDK and Node fixture. Commands as session
+25 from fit26. First build raced edits and allocated empty sweep containers
+on refusal (retry.log, balance.log). Rebuilt tools_sweep.cpp in rebuild2.log.
+check-grid-budget.py --retry retry2.log 0.873 + 3.804 = 4.677/5 s.
+Same host and restarted host refused further allocation at original limit.
+Default balance2.log Stop 0.869 then simultaneous 1.627 + 1.657/4,
+single 1.566/2, suspended Stop 2.581/3, exhausted reruns no allocation.
+check-grid.py hard 3.589/4, retrybudget exit 3.126/4 denied restart,
+retrytwice 2 attempts one failed row, retrystop one attempt no row,
+preparestop 0.128. Post-exit audit.log, audit2.log and audit3.log.
+
+Host kills in check-grid.py interrupt, publishkill (failed result),
+successkill (finite energy on disk) and restartkill (first failure already
+terminal). Explicit --recover-run only on unfinished records. Preserved
+byte originals, rejected second recovery, no accepted energy, no extra
+reservation or sweep.json. First restartkill harness wrongly required
+owner on terminal failure. Corrected and checked both projects offline.
+Six interruption projects passed strengthened audit3.log. No auto-resume.
+SDK first missed private project directory. sdk2.log 11 groups passed.
+build-gui unit.log 431 suites 14219 passed 0 failed before adding seven
+reserve assertions. Incremental jobs.log mcpJobs 49 passed. Optional
+physics and CAD gates not run. All 109 tracked FE hashes unchanged.
+No GUI control or protocol change. No window matrix rerun this session.
+
+OPEN cleanupstop timing. faults3.log and cleanup.log had accepted first
+row then cancellation before next point (process exit and status polling).
+Triggering at final report transcript in cleanup2.log stopped during report.
+Restored original process-exit trigger. None proves Stop during cleanup.
+Next add a deterministic test barrier at worker shutdown before publication
+in a test-only host. Verify cancelled point and one charge, then separate
+late Stop preserving accepted row. Keep B2 open before B3. D-228 manual.
+Outstanding FIX-003, FIX-143, screens 01-03 both themes, ordinary G-2,
+Results logs, DPI, package and review gates. No visual or science approval.
+
+Session 27 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit27
+Private test host only. No product, protocol or mockup changes. Qt 6.8.3
+MinGW 13.1.0 with current build-mcp objects. From staged fit27 with
+private bin, fe, doc and gui, P = absolute planning/gui/validation/se-fit-1a
+py -I $P/build-barrier.py
+py -I $P/check-grid.py bin/barrier.exe bin/evolver-engine.exe gui/fluid/templates/01-sessile-drop.fe cleanupstop latestop
+py -I $P/audit-grid.py bin/evolver-engine.exe cleanupstop-j1swcy8u latestop-5fxdnd1u
+Both passed with retry enabled. Hold after worker destruction before
+publication until job_cancel. One cancelled charge 0.970 s, cleanup
+reason, null result energy. Hold after CSV publication before next point.
+One accepted charge 0.960 s, energy 0.90288188257520752 preserved across
+results, ledger and CSV. Both parents cancelled. No second reservation.
+Strengthened offline charge and energy checks passed both projects.
+
+Rebuilt private host adding duplicate callback injection. Same check-grid
+command with duplicate alone, audit-grid with duplicate-pae_wqt9. Both
+passed. Three trace marks for repeated publication on exit, replacement
+and next cold point. Three attempt charges, two accepted rows. Final
+barrier.exe SHA256 D0EBD5A067E82FF1C6E296C23A116B8075B72E6C7A6C6770C20DEAF2E0252735
+All 109 tracked FE hashes unchanged. No unchanged GUI or SDK reruns.
+B2 still open before B3. Inspect gui/verify_limitsearch.cpp for live
+probe 04 hold, select both p03 logs, verify Stop and screen 03 reload.
+Keep D-228 manual. FIX-003, FIX-143, screens 01-03 both themes, G-2,
+Results logs, selection, DPI and packaging open. No science or visual approval.
+
+Session 28 | 2026-12-19 | 4531e6d6 plus local changes
+Initial check.ps1 -Plan stopped on Git CRLF warnings. Explicit -Files
+gui/verify_limitsearch.cpp selected limit-search. No executable change.
+Reused native route outputs instead of repeating sessions 13 and 15.
+py -I planning/gui/validation/se-fit-1a/audit-limit.py build-gui/fit15/native/limit-search build-gui/fit13-native/native/limit-search
+First version compared indented spec bytes with compact digest and failed.
+Final check compares saved and embedded JSON then hashes compact G-2 JSON.
+PASS 20261218-180105-1 six distinct attempts, p03 failed input and command
+match replacement, both selected IDs match log checks. Six logs verified.
+p04 solve stale on Stop, last supported [0, 0.5]. PASS 20261218-173135-1
+seven attempts [0.375, 0.4375]. Saved report equals export excluding links.
+Both themes link both endpoint input and dump checks before and after
+reopen. Edit, Undo and live revision checks present. Mesh and Hessian
+unevaluated. No new native execution, science or visual approval.
+In-memory Path.read_bytes mutation appended x separately to failed model,
+replacement transcript, lower dump and upper command. All four rejected.
+No model writes. git status --short -- '*.fe' empty.
+
+B2 screen 03 still lacks direct Results log access. In limitsearchpanel.cpp
+reuse workerLog with the selected persisted row beside limitInput/limitDump.
+Older reports without transcript_sha256 must show unavailable. Add coverage
+in verify_limitsearch.cpp before and after history reload including tamper
+and restoration in private scratch. Run ordinary G-2 on changed GUI.
+Keep B3 gated, D-228 manual, FIX-003, FIX-143, DPI, screens 01-03,
+packaging and scientific review open.
+
+Session 29 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit29
+Results Worker log uses the live reader on each click. Full SHA-256,
+read-only final 64 KiB, no engine load. No hash disables the action.
+Plan inspected. Pinned Qt 6.8.3 / MinGW 13.1. First build failed on QFile
+log conflicting with QTextStream log in verify_limitsearch.cpp. Renamed
+savedLog and rebuilt evolver-gui and evolver-gui-unit successfully.
+First scripting attempts hit Windows python alias and cp1252 decoding.
+Used py with UTF-8. Focused limitSearch 77, controlHelp 32, controlHelpLint 12 passed.
+GUI FAC97D7C18AD44B7A06C034E20BAC5A413BB171382B7ED5ABAF433C03436DBCA
+engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+CLI 23D0D114131B6380855A6E469894DC360AC560CE1AD0A71372E64B963A00F97D
+G-2 spec.json 95AC99CED821881057F98599C2AE1545D11978F3795364151294BAB3B6D28F61
+Private fe, doc, bin and templates copied from fit22. regressions.ps1
+absolute -Build build-gui -Engine private bin/evolver-engine.exe -Out
+fit29/native -Parallel 1 -Retry 0 -Routes limit-search,fluid-results
+Off desktop RTX 4080 SUPER DPR 1.5 Qt scale factor 1, 2160x1350 client.
+limit-search PASS 275/275. Search 20261219-074642-1, seven probes,
+Bo [0.375,0.4375] width 0.0625, plane 0.413 L0 tolerance 0.001 L0.
+Dark/light, original/reopened, both endpoint transcripts. Missing and
+modified transcript refused, restored. Historical edit and undo passed.
+Orbit replay matched both extremes. Live revision unchanged.
+Commands from repository root
+py -I planning/gui/validation/se-fit-1a/audit-limit.py --results-logs build-gui/fit29/native/limit-search
+PASS nine transcripts including two new post-orbit run IDs. Strict mode
+also refused the legacy fit13-native report lacking transcript_sha256.
+py -I planning/gui/validation/se-fit-1a/replay-g2.py build-gui/fit29
+Private CLI copies, saved commands, body 1 facet vertex maximum, volume
+and target. Both relative energy errors 0 (limit 1e-12), exact z and volume.
+20261219-075241-1 E 2.0593163927118816 z 0.41062852809807454
+V 0.26808257310632944 V-target 3.885780586188048e-16
+20261219-075402-1 E 2.058749587575756 z 0.41580623343378464
+V 0.2680825731063292 V-target 1.6653345369377348e-16
+Native times limit-search 670 s, fluid-results PASS 207/207 89 s.
+No tracked model changes. B2 open. Next exercise screen 03 keyboard and
+geometry at 1280x800 and 1000x768, capture 1440x900 DPR 1 and record
+landmark offsets. Screens 01-02, FIX-003, FIX-143, package and review
+gates remain. No scientific or visual approval. Preserve manual D-228.
+
+Session 30 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit30
+Screen 03 only. Saved historical G-2 report. Private copies of fit29
+bin, doc, fe, gui and limit-search-5cec1bff88b74c958222291ce9632443
+as fixture. Same pinned build and regressions.ps1 invocation as session 29.
+EVOLVER_VERIFY_LIMIT_RECORD absolute fixture/runs/20261219-074642-1/limit-search.json
+EVOLVER_VERIFY_LIMIT_SHA256 9782001c1c1f1ea5b937e1ed4b7c9201d069cda40af4d576f4167da73bc73674
+Spec c1802621f34bad35a7113e22ee358ca99b5cc72dc853f4509e504539a2dcf895
+GUI 6646FE739B11DCCBB63C410B677542D36691AD63EC6ED988FD24E32E3618DB16
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+Both variables scoped to test process. Unset for full G-2. This shortcut
+checks the digest and uses Search::reload. No new solve or CLI replay.
+Plan scoped to Results and limit-search. Built GUI and unit, existing
+viewport.cpp:1822 indentation warning. limitSearch 77, controlHelp 32,
+controlHelpLint 12 passed. Off desktop Qt 6.8.3 RTX 4080 SUPER, retry 0.
+native 126/132 failed composite grid visibility. Check viewport region
+and focus owner separately. probe 144/150 failed Tab to input, landing
+on qt_tabwidget_tabbar. Establish order after Results page reparenting.
+chain DPR 1 (QT_SCALE_FACTOR 0.6666666667) PASS 186/186 saved limit-search.
+scale150 DPR 1.5 (factor 1) PASS 186/186 saved limit-search.
+Both themes, docked, keyboard from viewport toggle to filter, arrows
+switch filters, Tab to grid, Down selects upper 20261219-075402-1,
+Up lower 20261219-075241-1. Tab through input, dump, log, folder and
+reload. Space verified reload. 03-{dark,light}.png and -1280/-1000.
+Logical top/dock/status for both themes and scales
+1440x900 165/1110/868 offsets 0/+64/-4 vs 165/1046/872.
+1280x800 165/950/768. 1000x768 165/670/736.
+Design workspace default 330 px (designworkspace.cpp) vs target 394.
+Light canonical inspection shows historical title, interval line y327
+vs y335, table y431 vs y470, interpretation y841 vs y602 due to grid
+stretch. History combo and Worker log button in dock. No separate
+attempts tab or family actions. Next reduce blank endpoint table height,
+separate mesh and Hessian status, review dock width and check fresh
+current-design captures. compare.html wipe and visual approval pending.
+scale150 fluid-results PASS 207/207 79s. No tracked model or mockup edits. B2 open.
+
+Session 31 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit31
+B2 screen 03. Endpoint view sizes to contents. All probes expands.
+Recorded target width and attempt count, selected energy and convergence,
+separate untested mesh resolution and Hessian stability, geometric caveat.
+No solver change. README and guide updated. Plan inspected. Qt 6.8.3
+MinGW 13.1 GUI and unit build PASS. limitSearch 77 controlHelp 32
+controlHelpLint 12 PASS. Private copies from fit30, same saved fixture,
+hashes and route variables as session 30, off desktop RTX 4080 SUPER.
+native intermediate DPR 1 PASS 202/202 before width and count.
+Final GUI B4E064D775C66061130B2C51F43687BAC4038D68E2FB6B29098C25BC5F07EA11
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+CLI 23D0D114131B6380855A6E469894DC360AC560CE1AD0A71372E64B963A00F97D
+final100 and final150 saved limit-search PASS 204/204 each, retry 0.
+final150 fluid-results PASS 207/207. Both themes all three sizes zero
+spare vertical viewport pixels. Interpretation y541 at 1440 and 1280,
+y557 at 1000. Same shell coordinates as session 30. Inspected dark
+1440 and light 1000. Canonical interval y327 vs 335, table y453 vs 470,
+interpretation top y541 vs 602. Native two-row grid and inline evidence.
+Dock +64 from shared Design default 330 vs reference 394. Preserved
+layout/design restoration and native default. Review remains open.
+
+Fresh G-2 without saved variables. Same runner flags as session 29.
+fresh/native QT_SCALE_FACTOR=0.6666666667 initial DPR 1 FAIL 469/475.
+Search 20261219-081001-1 spec.json
+D290C5479E4503D06925706370F68B30D182CF75FD2FC222CE095490ED326339
+Current design PASS captures. Reopened both themes small client sizes
+and canonical failed (966x600). Scale drift suspected. audit-limit.py
+--results-logs rejected failed route as intended. Independent replay-g2.py
+build-gui/fit31/fresh PASS. Errors 0 at 1e-12 relative, z and volume exact.
+Lower 20261219-081557-1 Bo 0.375 E 2.0593163927118816 z 0.41062852809807454
+V 0.26808257310632944 residual 3.885780586188048e-16
+Upper 20261219-081717-1 Bo 0.4375 E 2.058749587575756 z 0.41580623343378464
+V 0.2680825731063292 residual 1.6653345369377348e-16
+pinned/native process-only QT_ENABLE_HIGHDPI_SCALING=0 QT_SCALE_FACTOR=1
+real Windows Qt DPR 1 limit-search PASS 475/475 647s retry 0.
+Search 20261219-082140-1 spec.json
+73AE4EEA251805ECCFD916C2D84336F73642A9E7EDABEFD5BB88E26ED66D98D0
+Reopened dark 1440 top/dock/status 165/1110/868 interpretation y538,
+1280 y538 and 1000 y554. Both themes original and reopened captured.
+audit-limit.py --results-logs build-gui/fit31/pinned/native/limit-search
+PASS nine transcripts. replay-g2.py build-gui/fit31/pinned PASS lower
+20261219-082725-1 and upper 20261219-082841-1. Same numerical results
+as fresh above, different FE hashes, identical command hashes.
+Next B2 screen 03 separate attempts from probes. Use a completed
+replacement search to exercise both probe 03 attempts, select their
+own logs and reload. Keep seven-attempt G-2 assertions fixture-specific.
+Screens 01–02, compare.html review, science, package, FIX-003 and
+FIX-143 open. No approval. No tracked model or mockup changes.
+
+Session 32 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit32
+Results All attempts tab counts rows and distinct probe IDs. Selected
+details identify the attempt and run. README and user guide updated.
+Pinned GUI and unit build PASS. limitSearch 77 controlHelp 32
+controlHelpLint 12 PASS. GUI SHA256
+3095259E4FABF7D2AF08B903C305BC8A8C31A8B19C53953D587AD9D7704C270C
+Engine B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A
+Private fit31 fe, doc, gui, bin and fixture. Same regressions.ps1
+settings as session 29. Qt 6.8.3 RTX 4080 SUPER off desktop, retry 0.
+EVOLVER_VERIFY_LIMIT_RECORD absolute replaced/runs/20261218-180105-1/limit-search.json
+from fit15/native/limit-search. EVOLVER_VERIFY_LIMIT_SHA256
+e2ee8ee1d663101a0a042f174e5cb7deeec2a5e79933f4e4d393ca050e3cdb4e
+Stopped p04, five probes six attempts. p03.a1 20261218-180359-1
+attempt-log.txt and p03.a2 20261218-180400-1 transcript.txt matched
+read-only preview tails before and after reload. Endpoints unavailable.
+Qualified fixture as session 30, seven probes seven attempts.
+native and scaled initial qualified runs FAIL 1/2 each. My fixture glob
+joined two paths. Report refused. scaled fluid-results PASS 207/207.
+Exact fixture/runs/20261219-074642-1 fixed selection. retry and
+qualified100 PASS 26/26 and 204/204 DPR 1. retry150 and qualified150
+also DPR 1 despite enabling scaling, same counts. Explicit process-only
+QT_ENABLE_HIGHDPI_SCALING=0 QT_SCALE_FACTOR=1.5 highRetry and
+highQualified DPR 1.5 PASS 26/26 and 204/204. No solver changes or
+new G-2 solve. No approval or release build.
+Next add a finish path to EVOLVER_VERIFY_LIMIT_RETRY after p03.a2
+instead of stopping p04, retaining Stop coverage separately. Check
+eight attempts, seven probes, filter failed row from endpoints, restore
+each p03 selection and log after reload. Audit and replay fresh bounds.

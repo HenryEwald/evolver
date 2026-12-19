@@ -277,9 +277,28 @@ void Viewport::setSourceOverlay(const SceneRenderer::HighlightIds &ids,const QHa
     update();
 }
 
+static bool lightLimitPreview(const Viewport &view)
+{
+    return view.cameraMode==CameraMode::Local && Theme::current()==Theme::Scheme::Light
+        && !view.property("limitPreview").toMap().isEmpty();
+}
+
+static Viewport::DesignGuideColours activeGuideColours(const Viewport &view)
+{
+    if(!lightLimitPreview(view))
+        return Viewport::designGuideColours();
+    const auto &t=Theme::tokens(Theme::Scheme::Light);
+    return {t.viewportTop,t.gridMinor,t.gridMajor,{t.axisX,t.axisY,t.axisZ},
+            {t.axisZ,t.axisY,t.axisX},t.text};
+}
+
 void Viewport::paintGL()
 {
-    glClearColor(designClear[0], designClear[1], designClear[2], 1);
+    if(lightLimitPreview(*this)) {
+        const auto &background=Theme::tokens(Theme::Scheme::Light).viewportTop;
+        glClearColor(background.redF(),background.greenF(),background.blueF(),1);
+    }
+    else glClearColor(designClear[0], designClear[1], designClear[2], 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     const bool live = activeScene().valid && !camera.isEmpty();
     if(hoverRequested) {hoverRequested=false;updateHover();}
@@ -1169,9 +1188,8 @@ void pushGuide(QVector<float> &vertices,const double point[3],const QColor &colo
     vertices<<float(color.redF())<<float(color.greenF())<<float(color.blueF());
     vertices<<0.f;
 }
-QColor dimmed(const QColor &color)
+QColor dimmed(const QColor &color,const QColor &designBackground)
 {
-    const QColor designBackground=Viewport::designGuideColours().background;
     const double keep=0.45;
     return QColor::fromRgbF(float(color.redF()*keep+designBackground.redF()*(1-keep)),
                             float(color.greenF()*keep+designBackground.greenF()*(1-keep)),
@@ -1194,7 +1212,7 @@ void planeCorners(int plane,double half,double corners[4][3])
 
 Viewport::DesignGuideColours Viewport::designGuideColours()
 {
-    // The Design viewport always clears to this dark colour (paintGL), whatever
+    // Default Design views use the same dark background regardless of
     // the theme, so the guides take the Dark scheme tokens chosen against it.
     const auto &dark=Theme::tokens(Theme::Scheme::Dark);
     DesignGuideColours colours;
@@ -1323,7 +1341,7 @@ void Viewport::paintDesignGuideLines()
     const double half=designGridHalfSize();
     if(!(step>0) || !(half>0))
         return;
-    const auto colours=designGuideColours();
+    const auto colours=activeGuideColours(*this);
     QVector<float> lines;
     // Axes first: at equal depth the later grid lines lose the depth test.
     const QColor *axisColors=colours.axis;
@@ -1335,8 +1353,8 @@ void Viewport::paintDesignGuideLines()
         negative[axis]=-half;
         pushGuide(lines,origin,axisColors[axis]);
         pushGuide(lines,positive,axisColors[axis]);
-        pushGuide(lines,origin,dimmed(axisColors[axis]));
-        pushGuide(lines,negative,dimmed(axisColors[axis]));
+        pushGuide(lines,origin,dimmed(axisColors[axis],colours.background));
+        pushGuide(lines,negative,dimmed(axisColors[axis],colours.background));
     }
     // A sketch draws its own in-plane grid; the ground grid steps aside.
     if(presentation.grid && !sketchController) {
@@ -1372,7 +1390,7 @@ void Viewport::paintDesignPlanes()
     QVector<float> outlines;
     QVector<float> fills;
     QVector<float> hovered;
-    const auto colours = designGuideColours();
+    const auto colours = activeGuideColours(*this);
     for(int plane=0;plane<3;++plane) {
         double corners[4][3];
         planeCorners(plane,half,corners);
@@ -1399,7 +1417,7 @@ void Viewport::paintDesignOrigin(QPainter &painter)
     QPointF centre;
     if(projectPoint(origin,&centre)) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(designGuideColours().origin);
+        painter.setBrush(activeGuideColours(*this).origin);
         painter.drawEllipse(centre,3.0,3.0);
     }
     for (int axis = 0; axis < 3; ++axis) {
@@ -1407,9 +1425,9 @@ void Viewport::paintDesignOrigin(QPainter &painter)
         if (arrow.isEmpty())
             continue;
         painter.setPen(Qt::NoPen);
-        painter.setBrush(designGuideColours().axis[axis]);
+        painter.setBrush(activeGuideColours(*this).axis[axis]);
         painter.drawPolygon(arrow);
-        painter.setPen(designGuideColours().axis[axis]);
+        painter.setPen(activeGuideColours(*this).axis[axis]);
         painter.drawText(arrow.first() + QPointF(6, -6), QString("+%1").arg(QChar('X' + axis)));
     }
     if(designPlanePick && !designFacePickOnly && !sketchController) {

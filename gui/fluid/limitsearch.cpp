@@ -163,6 +163,12 @@ void AttemptLedger::cancel()
     cancelled_ = true;
     for (auto &a : attempts_) if (a.status == AttemptStatus::Reserved) { a.status = AttemptStatus::Cancelled; a.reason = "Stopped by user"; }
 }
+void AttemptLedger::chargeCancelled(const std::string &id, double seconds)
+{
+    auto *a = mutableFind(id);
+    if (a && a->status == AttemptStatus::Cancelled && a->chargedSeconds == 0)
+        a->chargedSeconds = seconds;
+}
 double AttemptLedger::chargedSeconds() const
 {
     double total = 0; for (const auto &a : attempts_) total += a.chargedSeconds; return total;

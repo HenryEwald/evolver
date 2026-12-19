@@ -1,10 +1,31 @@
 #include "unit.h"
+#include "mcp/sweepattempts.h"
 #include "mcp/sweepplan.h"
 #include "fluid/templates.h"
+#include "fluid/generator.h"
+#include "fluid/datafiledoc.h"
 #include "mcp/sessions.h"
 #include "mcp/jobs.h"
 #include <QEventLoop>
 #include <QTemporaryDir>
+UNIT_SUITE(mcpSweepEngine)
+{
+    QTemporaryDir tmp;
+    Mcp::Policy policy;
+    policy.budget.engines=1;
+    QFile file(tmp.filePath("worker"));
+    Mcp::EnginePool pool(file.fileName(),tmp.path(),policy);
+    QString why,pin="original";
+    u.check(!pool.acquire(&why,&pin) && why.contains("Cannot verify"),"missing engine refused before launch");
+    u.check(file.open(QIODevice::WriteOnly) && file.write("changed")==7,"create changed executable fixture");
+    file.close();
+    u.check(!pool.acquire(&why,&pin) && why.contains("changed before launch"),"engine drift refused before launch");
+    u.check(pin=="original" && !pool.inUse(),"failed checks preserve pin and capacity");
+    bool launched=false;
+    Mcp::EnginePool opaque(policy,[&]()->Mcp::HeadlessWorkspace* { launched=true; return nullptr; });
+    pin.clear();
+    u.check(!opaque.acquire(&why,&pin) && !launched && pin.isEmpty(),"unknown executable cannot establish pin");
+}
 UNIT_SUITE(mcpSweepPlan)
 {
     QString why; auto design=Fluid::loadTemplate(":/fluid/templates/01-sessile-drop.fe",&why);
@@ -43,4 +64,67 @@ UNIT_SUITE(mcpSweepPlan)
     auto tooMany=spec({axis("rr","linspace",{0,1,201})}); tooMany["design"]=design->toJson();
     tools.find("sweep_run")->handler(tooMany,{},[&](const Mcp::ToolResult &r) { response=r; });
     u.check(response.isError && response.structured.value("needs_confirmation").toBool(),"point budget requires confirmation before job allocation");
+}
+
+UNIT_SUITE(mcpSweepClosure)
+{
+    QString why;
+    auto d=Fluid::loadTemplate(":/fluid/templates/01-sessile-drop.fe",&why);
+    u.check(bool(d),"embedded plate example available"); if(!d) return;
+    d->userText.clear();
+    d->parameters.append({"axis-id","axis_value","1",true});
+    Mcp::SweepPlan p;
+    p.names={"axis_value","theta"}; p.runtime={true,false}; p.points={{2,60}}; p.command="fluid_solve";
+    const QString commands="axis_value := 2;\nfluid_solve\nprintf \"EVOLVER_REPLAY_ENERGY %21.17g\\n\", total_energy\n";
+    auto render=[](const Fluid::FluidDesign &design) {
+        QStringList problems;
+        return Fluid::writeDesignFile(design.userText,Fluid::emitDatafile(Fluid::generate(design)),&design,&problems);
+    };
+    const auto model=render(*d);
+    auto closed=[&] { return Mcp::closedColdSource(*d,p,0,model,commands); };
+    u.check(closed(),"generated plate with runtime and fixed axes closes");
+    u.check(!Mcp::closedColdSource(*d,p,0,model+"\nread \"other.fe\"\n",commands),"extra source refused");
+    u.check(!Mcp::closedColdSource(*d,p,0,model,commands+"exec \"other\"\n"),"extra command refused");
+    p.warm=true; u.check(!closed(),"warm history excluded"); p.warm=false;
+    p.points[0][0]=3; u.check(!closed(),"runtime value bound"); p.points[0][0]=2;
+    p.points[0][1]=61; u.check(!closed(),"fixed value bound"); p.points[0][1]=60;
+    p.command="fluid_report()"; u.check(!closed(),"schedule bound"); p.command="fluid_solve";
+    d->userText="// extra text\n";
+    u.check(!Mcp::closedColdSource(*d,p,0,render(*d),commands),"even matching user source excluded");
+    d->userText.clear();
+    d->name="changed";
+    u.check(!Mcp::closedColdSource(*d,p,0,render(*d),commands),"matching custom document excluded");
+    d->references.append(Fluid::ReferenceBody{});
+    u.check(!closed(),"imports excluded");
+}
+
+UNIT_SUITE(mcpSweepAttempts)
+{
+    Mcp::SweepAttempts attempts;
+    u.check(attempts.begin(0) && !attempts.begin(1),"one serial point owns the worker");
+    const auto ready=attempts.ticket();
+    for(int i=0;i<7;++i) {
+        const auto callback=attempts.ticket();
+        u.check(attempts.take(callback) && !attempts.take(callback),"worker callback consumed once");
+    }
+    u.check(attempts.claimPublication(ready.id) && !attempts.claimPublication(ready.id),"only one publisher before artifact writes");
+    u.check(attempts.settle(false,false,"digest",2) && !attempts.settle(false,false,"digest",2),"single result charge");
+    u.check(!attempts.begin(0) && attempts.begin(1),"accepted point cannot launch again");
+    const auto close=attempts.ticket();
+    u.check(!attempts.take(ready) && !attempts.claimPublication(ready.id) && attempts.take(close),"late callback leaves next worker intact");
+    u.check(attempts.claimPublication(close.id) && attempts.settle(true,false,"",3),"Stop during close overrides success");
+    u.check(!attempts.ledger.accepted("1") && attempts.ledger.chargedSeconds()==5 && !attempts.begin(2),"Stop charges once and prevents launch");
+    Mcp::SweepAttempts retry;
+    retry.ledger.retriesPerCase=1;
+    retry.begin(0);
+    const auto first=retry.ticket();
+    u.check(retry.claimPublication(first.id) && retry.settle(false,true,"exit",2,true),"failed attempt published");
+    const auto gap=retry.ticket();
+    u.check(retry.take(gap) && retry.begin(0) && !retry.take(gap) && !retry.take(first),"restart consumes ticket once");
+    u.check(!retry.claimPublication(first.id) && retry.claimPublication(retry.ticket().id)
+            && retry.settle(false,true,"exit",3,true) && !retry.begin(0)
+            && retry.ledger.chargedSeconds()==5,"late publication refused and both failures charged once");
+    Mcp::SweepAttempts denied;
+    u.check(denied.begin(0) && denied.claimPublication(denied.ticket().id) && denied.settle(false,true,"write denied",1),"publication denial settles failure");
+    u.check(!denied.ledger.accepted("0") && !denied.begin(0) && denied.ledger.chargedSeconds()==1,"storage failure never retries");
 }

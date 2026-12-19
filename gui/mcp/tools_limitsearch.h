@@ -33,12 +33,13 @@ using LimitProbeRunner = std::function<void(const Fluid::Limit::Request &, std::
 // Drives the pure search: reserves deterministic attempts, delivers each
 // outcome exactly once, ignores stale and repeated callbacks, lets Stop win
 // over a pending retry and waits for every launched attempt before finishing.
+using LimitProgress = std::function<void(QJsonArray, QJsonObject)>;
 void driveLimitSearch(JobManager &, JobHandle &, Fluid::Limit::Search, LimitProbeRunner,
-                      std::function<void(Fluid::Limit::Search, QJsonArray, QString)> done);
+                      std::function<void(Fluid::Limit::Search, QJsonArray, QString)> done, LimitProgress recorded = {});
 // Compact result shared by the job and its reload: ordered bounds, both run
 // links only for a qualified pair, separate convergence fields, every attempt.
 QJsonObject limitSearchResult(const Fluid::Limit::Search &, const QJsonArray &rows, const LimitSearchRequest &);
 
-void findLimitSearch(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply);
+void findLimitSearch(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply, LimitProgress progress = {});
 void registerLimitSearchTools(ToolRegistry &, SessionManager &, EnginePool &, JobManager &);
 }

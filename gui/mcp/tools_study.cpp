@@ -71,7 +71,7 @@ bool runInputs(const QJsonObject &state,QJsonObject *params,QString *commands,QS
     } return true;
 }
 // Publish all five required artifacts before indexing a successful run.
-ToolResult recordRun(SessionManager &sessions,RunStore &runs,RunRecord record,const QString &key,const QString &transcript,const QJsonObject &state,ToolResult output,double elapsed)
+ToolResult recordRun(SessionManager &sessions,RunStore &runs,RunRecord record,const QString &key,const QString &transcript,const QJsonObject &state,ToolResult output,double elapsed,StudyReceipt *receipt=nullptr)
 {
     QString why; auto result=output.structured; QJsonArray artifacts; QJsonObject hashes;
     if(!transcript.isEmpty()) {
@@ -90,10 +90,18 @@ ToolResult recordRun(SessionManager &sessions,RunStore &runs,RunRecord record,co
         {"units",QJsonObject{{"energy","engine_energy"},{"elapsed_s","s"}}},{"artifacts_sha256",hashes},{"cacheable",!key.isEmpty()},
         {"target",record.target},{"design_sha256",record.designSha256},{"engine_build",record.engineBuild},{"schedule",record.schedule},{"replay",record.replay},{"converged",record.converged},{"convergence_known",convergenceKnown}};
     auto meta=metaBase;
-    if(!runs.writeArtifact(record.id,"results.json",QJsonDocument(result).toJson())) return fileFailure(runs.error());
+    const auto resultBytes=QJsonDocument(result).toJson();
+    if(!runs.writeArtifact(record.id,"results.json",resultBytes)) return fileFailure(runs.error());
     for(const auto &name:{"model.fe","run.cmd","transcript.txt","results.json"}) { const auto hash=runs.artifactHash(record.id,name); if(hash.isEmpty()) return failure(runs.error()); meta[QString(name)+"_sha256"]=hash; }
     if(!output.isError && (meta.value("model.fe_sha256")!=result.value("provenance").toObject().value("datafile_sha256") || meta.value("run.cmd_sha256")!=result.value("provenance").toObject().value("commands_sha256"))) return failure("Recorded source or commands changed during the run");
-    if(!runs.writeArtifact(record.id,"status.json",QJsonDocument(meta).toJson(),true) || !runs.append(record,&why)) return fileFailure(why.isEmpty()?runs.error():why);
+    const auto statusBytes=QJsonDocument(meta).toJson();
+    if(receipt) {
+        // Bind intended bytes independently of subsequent filesystem reads.
+        auto hash=[](const QByteArray &bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()); };
+        *receipt={hash(statusBytes),hash(resultBytes)};
+        if(meta.value("results.json_sha256")!=receipt->resultHash) return failure("Study result changed during publication");
+    }
+    if(!runs.writeArtifact(record.id,"status.json",statusBytes,true) || !runs.append(record,&why)) return fileFailure(why.isEmpty()?runs.error():why);
     artifacts.append(link(runs.artifactPath(record.id,"results.json"),"application/json"));
     output.structured=compactRun(result); output.extraContent=artifacts; return output;
 }
@@ -161,8 +169,8 @@ QJsonObject bodyMomentTable(const Fluid::GeneratedStudy &study,const QJsonObject
     return table({"name","volume","M_x","M_y","M_z","centroid_x","centroid_y","centroid_z"},
                  {{"name","1"},{"volume",volume},{"M_x",moment},{"M_y",moment},{"M_z",moment},{"centroid_x",length},{"centroid_y",length},{"centroid_z",length}},rows);
 }
-ToolResult recordStudyRun(SessionManager &s,RunStore &runs,RunRecord record,const QString &key,const QString &transcript,const QJsonObject &state,ToolResult output,double elapsed)
-{ return recordRun(s,runs,record,key,transcript,state,output,elapsed); }
+ToolResult recordStudyRun(SessionManager &s,RunStore &runs,RunRecord record,const QString &key,const QString &transcript,const QJsonObject &state,ToolResult output,double elapsed,StudyReceipt *receipt)
+{ return recordRun(s,runs,record,key,transcript,state,output,elapsed,receipt); }
 void awaitStudyReady(SessionManager &s,Workspace *w,ToolContext ctx,std::function<void(QString)> done)
 { loaded(s,w,ctx,done); }
 bool writeStudyFile(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot)
@@ -178,7 +186,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             name=="results_get"?objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"}):objectSchema({{"session",session}}, {"session"});
         if(name=="design_solve") { s.toolset="jobs"; s.inputSchema=objectSchema({{"session",session},{"schedule",prop("string","Applied command or zero-argument procedure")},{"wait_s",prop("number","Initial wait, zero to twenty seconds")},{"target",prop("string","Optional research target label")}}, {"session"}); }
         if(name=="design_generate") s.outputSchema=objectSchema({{"path",prop("string",{})},{"design_sha256",prop("string",{})},{"diagnostics",prop("object",{})},{"scales",prop("object",{})},{"bond",prop("object",{})}}, {"path","design_sha256","diagnostics","scales","bond"});
-        else if(name=="design_apply") s.outputSchema=objectSchema({{"applied",prop("boolean",{})},{"design_sha256",prop("string",{})},{"model_generation",prop("string",{})}}, {"applied","design_sha256","model_generation"});
+        else if(name=="design_apply") s.outputSchema=objectSchema({{"applied",prop("boolean",{})},{"datafile_sha256",prop("string",{})},{"design_sha256",prop("string",{})},{"model_generation",prop("string",{})}}, {"applied","design_sha256","model_generation"});
         else {
             const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
             s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
@@ -408,13 +416,20 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     const QString command="load "+Actions::quoteString(path),origin="Agent ("+sessions.clientName+")";
                     const auto datafileHash=QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());
                     loaded(sessions,w,ctx,[&sessions,w,id,d,study,path,datafileHash,reply,applied,command,origin](QString error) {
+                        QFile loadedFile(path);
+                        QString problem;
+                        QCryptographicHash hash(QCryptographicHash::Sha256);
+                        if(error.isEmpty() && (!sessions.policy.canRead(path,&problem)
+                            || !loadedFile.open(QIODevice::ReadOnly) || !hash.addData(&loadedFile)
+                            || QString::fromLatin1(hash.result().toHex())!=datafileHash))
+                            error="Generated file changed during Apply";
                         sessions.record(id,{{"command",command},{"origin",origin},{"ok",error.isEmpty()},{"outcome",error.isEmpty()?"ok":"error"}});
                         if(!error.isEmpty() || !w) { applied->remove(id); if(w) sessions.close(id); reply(failure(error.isEmpty()?"Session closed":error)); return; }
                         (*applied)[id]={*d,study,w->generation(),path,datafileHash};
                         w->appliedStudy=std::make_shared<Fluid::GeneratedStudy>(study);
                         w->appliedDesign=*d; w->appliedGeneration=w->generation();
                         QObject::connect(w.data(),&QObject::destroyed,&sessions,[applied,id] { applied->remove(id); });
-                        reply({{{"applied",true},{"design_sha256",d->sha256Hex()},{"model_generation",QString::number(w->generation())}},"Design applied",{},false});
+                        reply({{{"applied",true},{"datafile_sha256",datafileHash},{"design_sha256",d->sha256Hex()},{"model_generation",QString::number(w->generation())}},"Design applied",{},false});
                     });
                 });
             });

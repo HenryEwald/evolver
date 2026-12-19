@@ -60,6 +60,7 @@ public:
     Delivery fail(const std::string &attemptId, const std::string &reason, bool retryable, double seconds);
     // Cancellation wins over a pending retry and prevents further launches.
     void cancel();
+    void chargeCancelled(const std::string &attemptId, double seconds);
     bool cancelled() const { return cancelled_; }
     bool canRetry(const std::string &caseKey) const;
     bool inFlight(const std::string &caseKey) const;

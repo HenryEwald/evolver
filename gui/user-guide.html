@@ -2053,14 +2053,87 @@ band and the upper probe strictly above it. Falling reverses these sides.
 Equality or a measurement inside the band is indeterminate. Keep the tolerance fixed.</p>
 <p>Run starts private cold <code>fluid_solve</code> probes with one midpoint per round.
 Set the attempt count, silence timeout and deadline in seconds. Stop cancels the job.
+  Retries per probe defaults to zero. Choose one to allow a single replacement
+  after worker exit or silent timeout. A replacement counts toward the attempt
+  budget. Stop and hard deadlines never trigger a retry.</p>
+  <p>The project budget counts each attempt once, including failures and
+  stopped workers. The search itself adds no extra charge. If the host
+  crashes, recover interrupted runs explicitly and restart all project hosts.</p>
+  <p>During a search, select an attempt in the central table to see its run ID
+  and any failure. Once the worker closes, the viewer checks the recorded log
+  against its SHA-256 and shows up to the last 64 KiB. Select the original and
+  replacement rows separately. The last supported interval needs opposite
+  sides and cannot narrow from a failed attempt.</p>
+  <p>Each active attempt shows its stage, elapsed seconds against
+its deadline and seconds since activity. The number of probes depends on the
+results, so the display gives no completion percentage.
 Review in Results shows the frozen event and per-probe energy and convergence.
+For a qualified crossing, the final interval shows each endpoint's event side,
+extreme in L0, signed Bond number and attempt ID. A ring marks the endpoint
+selected in the probe table. Interior probes have no endpoint marker.
+<strong>Endpoints</strong> shows the two linked runs for a qualified crossing.
+Compare the interval width with the saved target above the table. Select
+a row to read its energy and solver convergence below the table. The
+search leaves mesh resolution and Hessian stability untested. A geometric
+crossing alone cannot establish a loss of stability.
+<strong>All attempts</strong> counts each probe once. A replacement adds one attempt.
+Select <code>p03.a1</code> or <code>p03.a2</code> to inspect the log for that run. This view is available even
+when the search could not qualify a crossing. Switching back to Endpoints
+keeps the selected bound or selects the lower bound if the run is hidden.
+Verifying and reloading the same evidence keeps the selected run and tab.
+With Results docked, press Tab from <strong>Return to viewport</strong> to
+reach the filter. Use Left and Right to switch tabs. Press Tab again and use
+Up and Down to select a probe. Continue with Tab to reach View input, View
+dump, Worker log, Run folder and Verify and reload evidence. Space activates
+the focused button.
+Select a row to see its run ID, Bond number, event side, extreme and signed
+distance in model units (L0). Results also shows the recorded convergence
+and energy for that run, along with any failure message.
+Use <strong>Search history</strong> in Results to reopen a recorded search
+from this window. The newest search appears first. Missing or changed evidence
+leaves the previous report selected. <strong>Historical design</strong> means
+the current design differs from the one used for that search. Opening a report
+does not restore the design or rerun the search.
 Select either bound to inspect its run and open the folder containing
-<code>model.fe</code> and <code>run.cmd</code>. Verify and reload evidence checks
-the saved result and the recorded input and command hashes. Return to viewport
-hides the central report without changing the live model.
+the original input <code>model.fe</code> and solve commands <code>run.cmd</code>.
+Newly recorded probes also include <code>solved.dmp</code>, the worker state
+after measurement. Check convergence separately even when a dump exists.
+Verify and reload evidence checks the saved result and the recorded input,
+command and dump hashes. Select a probe and choose View input or View dump
+to inspect a read-only snapshot without loading the live engine. Each preview
+checks the full file hash and displays up to 256 KiB. View dump is disabled
+for older runs without a recorded dump hash. Choose Worker log to check the
+entire selected transcript or failed attempt log and read its last 64 KiB.
+This also works after reopening a search. Without a recorded log hash the
+button stays disabled. Missing or changed logs show an error. The central report
+hides the ordinary Results table and controls. Return to viewport restores
+them without changing the live model.
 An unresolved interval is diagnostic
 only. A geometric crossing establishes neither mesh resolution nor Hessian stability.</p></section>
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
+<p>For an MCP parameter grid (<code>sweep_run</code>), check the status of
+each row in <code>sweep.csv</code>. Stop before publication marks the active
+point cancelled. Earlier rows remain available. A failed evidence write
+halts the grid. Retry defaults to off. For eligible cold sessile-drop
+grids, <code>retry_once</code> allows one replacement after worker exit or
+silence. Stop during the one-second restart pause prevents replacement.
+Check <code>replaces</code> or <code>pending_failure</code> in
+<code>sweep.json</code> for the failed attempt.
+The project time limit includes earlier runs and other active jobs.
+Each attempt counts once, including cleanup. Each running sweep reserves
+half a second for shutdown. A launch needs more than half a second beyond
+all sweep reserves. The worker may stop early to leave time for shutdown. Check <code>watch_error</code>
+in <code>sweep.json</code> for <code>hard_deadline</code> when time runs
+out or <code>stopped</code> when you stopped the worker first.
+The sweep folder contains <code>spec.json</code>, including the session design
+and user text. Each point folder contains <code>reservation.json</code> with
+its exact parameter values and sweep ID. Leave these files, the generated
+model and replay commands unchanged while the grid runs. A detected change
+stops the grid. Before solving, the grid compares the saved model with the
+file used by Apply. Each <code>dispatch.json</code> records the engine and
+input hashes. Warm points also check the preceding point's files, including
+results and elapsed time. Keep those files unchanged until the grid ends.
+External dependencies remain unverified. Grid jobs do not retry automatically.</p>
 <p>In Study, choose Sweep mode: Fill sweep, Critical fill or Parameter grid.
 The existing sweep configuration selects fill or a runtime parameter; Critical fill
 opens a separate job panel. Select the gas, event and fill bracket, a positive

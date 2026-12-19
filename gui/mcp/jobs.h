@@ -17,6 +17,7 @@ public:
     std::function<double()> engineSeconds;
     void setProgress(double p,double total,const QString &message);
     bool cancelled() const { return cancelRequested; }
+    bool budgetCancelled() const { return cancelRequested && record.result.value("kind")=="over_budget"; }
     void setCancelHandler(std::function<void()> handler);
     void finish(const QJsonObject &result);
     void fail(const QString &error,const QJsonObject &details={});
@@ -40,6 +41,7 @@ public:
     void cancelAll();
     QString current() const;
     double runtimeSeconds() const;
+    double sweepBalance() const;
     double hourBudget=6;
     double previousSeconds=0; // durable run time loaded when the project host starts
 private:

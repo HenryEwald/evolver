@@ -23031,6 +23031,83 @@
       "since": "SE-FIT 1a"
     },
     {
+      "id": "design.limit_retries",
+      "object": "limit_retries",
+      "workspace": "design",
+      "title": "Retries per probe",
+      "short": "Choose zero or one replacement per failed probe.",
+      "what": "One allows a fresh worker after an exit or silent timeout. The replacement must match the original engine, model and commands.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limit_retries"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "act": "select",
+      "how": "Open Limit search in Study. Choose before starting the search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
+      "id": "design.limitAttempts",
+      "object": "limitAttempts",
+      "workspace": "design",
+      "title": "Cold search attempts",
+      "short": "Select an attempt to inspect its recorded evidence.",
+      "what": "Choose a row to see the run ID, failure or verification status and worker log. A failed attempt cannot narrow the interval.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitAttempts"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study. Inspect attempts during the search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
+      "id": "design.limitLog",
+      "object": "limitLog",
+      "workspace": "design",
+      "title": "Worker log",
+      "short": "Inspect the selected worker transcript.",
+      "what": "The viewer checks the entire file against its SHA-256 before displaying the last 64 KiB. Rows without a recorded hash cannot open a log.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitLog"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Select a probe in Results and choose Worker log.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
+      "id": "design.limitWorkerLog",
+      "object": "limitWorkerLog",
+      "workspace": "design",
+      "title": "Selected worker log",
+      "short": "Inspect the selected worker transcript.",
+      "what": "The viewer checks the entire file against its SHA-256 before displaying the last 64 KiB. Active workers have no final log yet.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitWorkerLog"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study. Inspect attempts during the search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.critical_fill",
       "object": "design.critical_fill",
       "workspace": "design",

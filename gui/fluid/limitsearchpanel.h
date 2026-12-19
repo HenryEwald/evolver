@@ -3,9 +3,24 @@
 class Shell;
 class QWidget;
 struct LimitSearchJob { QJsonObject arguments; };
+// Before solved dumps were saved, only the input and commands were hashed.
+// A present but empty hash must never downgrade the record to that format.
+template<class Hash>
+bool verifyLimitArtifacts(const QJsonObject &provenance, Hash hash)
+{
+    auto matches=[&](const QString &field,const QString &file){
+        const auto expected=provenance[field].toString();
+        return !expected.isEmpty()&&expected==hash(file);
+    };
+    return matches("datafile_sha256","model.fe")&&matches("commands_sha256","run.cmd")
+        &&(!provenance.contains("dump_sha256")||matches("dump_sha256","solved.dmp"));
+}
 QWidget *limitSearchPanel(Shell &);
-QWidget *limitSearchResults(Shell &);
+QWidget *limitSearchResults(Shell &, QWidget *ordinaryReport);
 QJsonObject limitSearchEvidence(Shell &);
+bool loadLimitSearchVerificationRecord(Shell &,const QString &file,const QString &digest);
+class Engine;
+Engine *limitSearchVerificationWorker(Shell &);
 class Viewport;
 class QPainter;
 void paintLimitPreview(const Viewport &, QPainter &);

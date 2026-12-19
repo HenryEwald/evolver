@@ -23,6 +23,8 @@
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QStatusBar>
+#include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <QTextStream>
 #include <QUrl>
 #include <QtTest/QTest>
@@ -94,9 +96,8 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
     check(!work.isEmpty() && !same(work,root) && QFileInfo(work).isDir(),
           "the engine works outside the install directory");
     {
-        QFile probe(QDir(work).filePath("package-write-probe.txt"));
-        const bool wrote=probe.open(QIODevice::WriteOnly|QIODevice::Truncate) && probe.write("x")==1;
-        probe.close(); probe.remove();
+        QTemporaryFile probe(QDir(work).filePath("package-write-XXXXXX"));
+        const bool wrote=probe.open() && probe.write("x")==1 && probe.flush();
         check(wrote,"the working directory is writable");
     }
     check(same(QDir::currentPath(),work),"the GUI's own directory is the engine working directory");
@@ -134,7 +135,16 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
     // ---- open a sample by name and evolve ----------------------------------
     check(wait([&] { return engine().inputContext()=="file_name" && engine().stateName=="NO_MODEL"; }),
           "the engine waits at its file-name prompt with no model");
-    check(shell.dispatch("cube.fe","Package self-test"),"the bare name cube.fe is sent");
+    if(!passed) return 1;
+    const auto prompt=shell.currentPrompt();
+    auto stale=prompt;
+    ++stale.id;
+    check(!shell.dispatchAnswer("cube.fe","Package self-test",stale),
+          "a mismatched filename prompt id is refused");
+    check(passed && prompt.context=="file_name" &&
+          shell.dispatchAnswer("cube.fe","Package self-test",prompt),
+          "the bare name cube.fe answers the startup prompt");
+    if(!passed) return 1;
     check(settled() && engine().stateValues.value("model_present").toBool() &&
           value("total_energy")=="6","cube.fe resolves through the installed EVOLVERPATH (energy 6)");
     check(shell.viewport->isValid() && shell.viewport->context() &&
@@ -151,8 +161,10 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
           !help.contains("Cannot find help"),"the engine's help reads the installed manual");
 
     // ---- save and reload under a non-ASCII name ----------------------------
-    const auto snapshot=QDir(work).filePath(QString::fromUtf8("package self-test \xC3\xBC\xE6\xB5\x8B.dmp"));
-    QFile::remove(snapshot);
+    QTemporaryDir scratch(QDir(work).filePath("package-XXXXXX"));
+    check(scratch.isValid(),"private snapshot directory created");
+    if(!scratch.isValid()) return 1;
+    const auto snapshot=scratch.filePath(QString::fromUtf8("package self-test \xC3\xBC\xE6\xB5\x8B.dmp"));
     check(shell.saveSnapshot(snapshot) && settled() && QFileInfo(snapshot).size()>0,
           "Save snapshot writes "+QDir::toNativeSeparators(snapshot));
     check(shell.openModel(snapshot) && settled() &&

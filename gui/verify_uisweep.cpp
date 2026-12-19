@@ -38,6 +38,8 @@
 // state, the control identity and the detail, and a summary count.
 #include "actions.h"
 #include "engine.h"
+#include "ide/editorworkspace.h"
+#include "ide/feeditor.h"
 #include "feedback.h"
 #include "shell.h"
 #include "verify_workspacecommon.h"
@@ -506,10 +508,21 @@ public:
                 problems.isEmpty()?"disabled: "+c.reason.left(140):problems.join("; "));
             return;
         }
+        // Each editor control gets independent input. In particular, Insert
+        // Constraint leaves an unfinished declaration for Run selection and
+        // Apply if we carry its edit into the next check.
+        QPointer<Ide::FeEditor> editor=workspace==1 && shell.editorWorkspace
+            ?shell.editorWorkspace->currentEditor():nullptr;
+        const QString before=editor?editor->text():QString();
+        const bool modified=editor && editor->isModified();
         QElapsedTimer t; t.start();
         auto o=exercise(c);
         o.notes << QString("%1 ms").arg(t.elapsed());
         report(c,o);
+        if(editor && shell.editorWorkspace->currentEditor()==editor && editor->text()!=before) {
+            editor->setText(before);
+            editor->setModified(modified);
+        }
         restore(o);
     }
 
@@ -995,7 +1008,7 @@ int verifyUiSweep(Shell &shell,Engine &,const QString &directory,quint64 seed,in
         QDesktopServices::setUrlHandler(scheme,&sweep.trap,"setSource");
     sweep.dismiss.setInterval(40);
     QObject::connect(&sweep.dismiss,&QTimer::timeout,&shell,[&sweep] { sweep.sweepWindows(); });
-    sweep.cubePath=QDir::current().absoluteFilePath("fe/cube.fe");
+    sweep.cubePath=QDir(shell.engine->workingDirectory()).absoluteFilePath("fe/cube.fe");
     const auto library=Fluid::templateLibrary();
     if(!library.isEmpty()) {
         sweep.templateResource=library.first().resource;
@@ -1043,6 +1056,10 @@ int verifyUiSweep(Shell &shell,Engine &,const QString &directory,quint64 seed,in
         sweep.restartEngine(false);
         if(states.contains("fluid") && setup(sweep.openTemplate(),"fluid: template "+sweep.templateTitle+" open in Design")) sweep.sweepState();
     }
+    QFile source("fe/cube.fe"),copy(sweep.cubePath);
+    setup(source.open(QIODevice::ReadOnly) && copy.open(QIODevice::ReadOnly) &&
+          QFileInfo(source)!=QFileInfo(copy) &&
+          source.readAll()==copy.readAll(),"private cube matches the checkout after the sweep");
     for(const char *scheme : {"http","https","file","mailto","ftp"}) QDesktopServices::unsetUrlHandler(scheme);
     qApp->removeEventFilter(&quiet);
     log<<"MEASURED restarts "<<sweep.restarts<<" reloads "<<sweep.reloads<<" elapsed "<<clock.elapsed()/1000<<" s\n";

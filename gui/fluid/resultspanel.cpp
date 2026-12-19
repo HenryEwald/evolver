@@ -84,7 +84,11 @@ protected:
 
 QWidget *Shell::buildFluidResults() {
     auto widget=new QWidget;auto layout=new QVBoxLayout(widget);
-    layout->addWidget(limitSearchResults(*this));
+    auto page=new QWidget;
+    auto reports=new QVBoxLayout(page);
+    layout->setContentsMargins(0,0,0,0);
+    reports->addWidget(limitSearchResults(*this,widget));
+    reports->addWidget(widget);
     const bool historical = !fluidResults && fluidHistoricalReport.has_value();
     if (historical) {
         const auto &t = Theme::tokens(Theme::current());
@@ -200,7 +204,7 @@ QWidget *Shell::buildFluidResults() {
     if(fluidResultsTab==1)new ReportControlsOnShow(widget,buildControls);
     else buildControls();
     auto tabs=new QTabWidget;tabs->setObjectName("fluidResultsTabs");
-    tabs->addTab(widget,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
+    tabs->addTab(page,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
     tabs->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tabs->setMinimumWidth(0);
     tabs->setCurrentIndex(fluidResultsTab);

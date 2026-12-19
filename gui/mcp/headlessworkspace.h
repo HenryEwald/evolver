@@ -28,6 +28,9 @@ public:
     QString error() const override { return failure; }
     bool ready() const;
     void shutdown(std::function<void()> done);
+    void expireShutdown() {
+        if(closing && launched && !engine.hasExited()) engine.terminateOwnedProcess("Sweep shutdown budget");
+    }
     qint64 processId() const { return engine.childProcessId(); }
 private:
     Engine engine{this}; Policy *policy=nullptr;

@@ -102,10 +102,10 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     const auto error=script("error.cmd",
         "g 2\nrefine edge[100]\ng 2\nprintf \"AFTER %.17g\\n\",total_energy\n");
     const auto warning=script("warning.cmd",
-        "g 2\nooo := 1; ooo := \"s\"\ng 2\nprintf \"AFTER %.17g\\n\",total_energy\n");
+        "g 2\ntorus_filled on\ng 2\nprintf \"AFTER %.17g\\n\",total_energy\n");
     check(!evolve.isEmpty() && !error.isEmpty() && !warning.isEmpty(),
           "command files evolve.cmd, error.cmd (ERROR 1200 on line 2) and warning.cmd "
-          "(WARNING 3455 on line 2) written");
+          "(WARNING 2042 on line 2) written");
 
     // ---- the dialog: reached from the toolbar and the Files dock ------------
     auto action=shell.findChild<QAction *>("startupOptionsAction");
@@ -309,15 +309,15 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     runCase("-w with a warning in the command file",[&] {
         dialog->exitOnWarning->click(); dialog->commandFile->setText(warning); },
         {"-p1","-w","-f",warning},{},true);
-    check(engine().exitCode()==3455 && QString::fromUtf8(engine().stderrBytes).contains("WARNING 3455"),
-          "-w: both stop at the same first warning, WARNING 3455 on line 2 of warning.cmd");
+    check(engine().exitCode()==2042 && QString::fromUtf8(engine().stderrBytes).contains("WARNING 2042"),
+          "-w: both stop at the same first warning, WARNING 2042 on line 2 of warning.cmd");
     check(dialog->exitOnError->isChecked() && !dialog->exitOnError->isEnabled(),
           "-w checks and locks -x, because the engine sets exit_after_error with it");
     auto xWarning=runCase("-x does not stop at a warning",[&] {
         dialog->exitOnError->setChecked(true); dialog->commandFile->setText(warning); },
         {"-p1","-x","-f",warning},{},false);
     check(energy(xWarning,"AFTER")=="AFTER 5.1124931277273991",
-          "-x alone runs past WARNING 3455 to the end of the file in both ("+energy(xWarning,"AFTER")+")");
+          "-x alone runs past WARNING 2042 to the end of the file in both ("+energy(xWarning,"AFTER")+")");
 
     auto echoed=runCase("-e echo",[&] { dialog->echo->setChecked(true); },
         {"-p1","-e"},evolveInput,false);
