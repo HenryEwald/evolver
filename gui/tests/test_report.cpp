@@ -11,6 +11,31 @@ UNIT_SUITE(fluidReport)
     if(!r.walls.isEmpty()){u.near(r.walls[0].angleMean,60,0,"mean exact");u.near(r.walls[0].sinWeightedLength,3.5,0,"sinlength exact");}
     if(!r.bodies.isEmpty())u.near(r.bodies[0].heightUp,2,0,"height exact");
     u.check(!Fluid::parseReport("fluid_report wall broken\nfluid_report body 1 height nan\n").errors.isEmpty(),"malformed report refused");
+    // FIX-088 (N4): probe 3 (template 13, Apply, results_get) printed a mean three
+    // binary64 spacings above its max. Rounding within the bound is accepted with
+    // the raw decimals kept; a material excursion is refused.
+    auto wall=[](const QString &mean,const QString &min,const QString &max,int vertices) {
+        QString text="fluid_report wall 1 body 1 mean "+mean+" min "+min+" max "+max+" length 4 sinlength 3.5\n";
+        for(int i=0;i<vertices;++i) text+=QString("fluid_report vertex 1 body 1 %1 0 0\n").arg(i);
+        return Fluid::parseReport(text);
+    };
+    const auto probe=wall("82.030389605678678","82.030389605678636","82.030389605678636",8);
+    u.check(probe.errors.isEmpty()&&probe.walls.size()==1,"probe-3 mean three spacings above max accepted");
+    if(!probe.walls.isEmpty())u.check(probe.walls[0].angleMean==82.030389605678678&&probe.walls[0].angleMax==82.030389605678636,"probe-3 raw decimals kept");
+    u.check(wall("59.999999999999993","60","61",8).errors.isEmpty(),"low-side rounding accepted");
+    u.check(!wall("82.0304","82.030389605678636","82.030389605678636",8).errors.isEmpty(),"material excursion above max refused");
+    u.check(!wall("59.9","60","61",1000).errors.isEmpty(),"material excursion below min refused");
+    u.check(!wall("60","62","61",8).errors.isEmpty(),"reversed extrema refused");
+    u.check(Fluid::meanRoundingBound(82,8)>3*1.5e-14&&Fluid::meanRoundingBound(82,8)<1e-11,"bound covers probe 3 and stays far below a material error");
+    u.check(!Fluid::parseReport("fluid_report quantity a 1\nfluid_report quantity a 2\n").errors.isEmpty()&&
+            Fluid::parseReport("fluid_report quantity a 1\nfluid_report quantity a 1\n").errors.isEmpty(),"conflicting quantity duplicate refused");
+    u.check(!Fluid::parseReport("fluid_report guard 1 count 2\nfluid_report guard 1 count 3\n").errors.isEmpty(),"conflicting guard duplicate refused");
+    {
+        Fluid::GeneratedStudy s;s.bodyNames={{"1","Water"},{"2","Oil"}};
+        u.check(Fluid::reportCoverage(Fluid::parseReport("fluid_report body 1 height 1\nfluid_report body 2 height 1\n"),s).isEmpty(),"report bodies match the study");
+        const auto wrong=Fluid::reportCoverage(Fluid::parseReport("fluid_report body 1 height 1\nfluid_report body 3 height 1\n"),s);
+        u.check(wrong.contains("missing body 2")&&wrong.contains("unexpected body 3"),"equal count with a wrong body ID refused");
+    }
     u.near(Fluid::parseReport("fluid_report quantity wetted_area 3.125\n").quantities.value("wetted_area",NAN),3.125,0,"explicit info quantity reading");
     u.near(Fluid::parseReport("fluid_report body 1 volume 2.5\n").bodyVolumes.value("1",NAN),2.5,0,"explicit current body-volume reading");
     u.check(!Fluid::parseReport("fluid_report body 1 volume nan\n").errors.isEmpty(),"nonfinite body volume refused");

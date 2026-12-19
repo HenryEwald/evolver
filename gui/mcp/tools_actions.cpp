@@ -3,6 +3,7 @@
 #include "sessions.h"
 #include "schema.h"
 #include <QFileInfo>
+#include <QLocale>
 #include <QDirIterator>
 #include <QSaveFile>
 #include <QDateTime>
@@ -19,6 +20,11 @@ QJsonObject parameterSchema(const ParamSpec &p)
     if(p.kind==ParamSpec::SelectedElement) schema["description"]="Requires a confirmed GUI selection capture";
     return schema;
 }
+QString actionArgText(const QJsonValue &value)
+{
+    return value.isString()?value.toString():QString::number(value.toDouble(),'g',QLocale::FloatingPointShortest);
+}
+
 QJsonObject actionSchema(const ActionSpec &action)
 {
     QJsonObject properties; QStringList required;
@@ -86,7 +92,7 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
         const auto args=a.value("params").toObject(); const auto schema=actionSchema(*action); QString why;
         if(!validateArgs(schema,args,&why)) { auto r=failure(why); r.structured["input_schema"]=schema; reply(r); return; }
         auto values=Actions::defaults(*action);
-        for(auto it=args.begin();it!=args.end();++it) values[it.key()]=it.value().isString()?it.value().toString():QString::number(it.value().toDouble(),'g',17);
+        for(auto it=args.begin();it!=args.end();++it) values[it.key()]=actionArgText(it.value());
         for(const auto &p:action->parameters) {
             if(!Actions::applies(p,values)) continue;
             if(p.kind==ParamSpec::FilePath && !values.value(p.id).isEmpty()) {
@@ -139,9 +145,7 @@ void registerActionTools(ToolRegistry &tools,SessionManager &sessions)
         capture.metadata["captured_at"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
         capture.metadata["engine_build"]=w->engineBuild();
         capture.metadata["png_sha256"]=QString::fromLatin1(QCryptographicHash::hash(capture.png,QCryptographicHash::Sha256).toHex());
-        const auto metadata=QJsonDocument(capture.metadata).toJson();qint64 used=0;
-        QDirIterator files(sessions.project,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
-        while(files.hasNext()){files.next();used+=files.fileInfo().size();}
+        const auto metadata=QJsonDocument(capture.metadata).toJson();const qint64 used=projectUsage(sessions.project);
         if(double(used)+capture.png.size()+metadata.size()-(overwrite?QFileInfo(path).size()+QFileInfo(sidecar).size():0)>sessions.policy.budget.diskGb*1024*1024*1024){
             reply({{{"needs_confirmation",true},{"kind","over_budget"}},"Capture exceeds project disk budget",{},true});return;
         }

@@ -4,6 +4,7 @@
 // transitions from every origin, and a failed command opens the error banner.
 // None of them sends anything or delays Shell::dispatch.
 #include "shell.h"
+#include "commandhistory.h"
 #include "refreshprobe.h"
 #include "engine.h"
 #include "feedback.h"

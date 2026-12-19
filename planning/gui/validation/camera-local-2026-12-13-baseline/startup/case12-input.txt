@@ -1,0 +1,3 @@
+options: -p1 -i
+autodisplay on
+list vertex where id < 4

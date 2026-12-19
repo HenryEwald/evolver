@@ -3,7 +3,9 @@
 #include "ide/fesearch.h"
 #include "ide/documentstate.h"
 
+#include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
 
 using namespace Ide;
 
@@ -75,11 +77,50 @@ UNIT_SUITE(fesearch)
         const QByteArray mixed="a angle\nb angle\r\n";
         const auto mm=searchText(DocumentState::fromBytes(mixed,"m.fe").text(),false,"angle",all,&theta);
         u.check(replaceInBytes(mixed,"m.fe",mm)=="a theta\nb theta\r\n","mixed newlines stay per line");
+        // F3 (FIX-085): a replacement the legacy encoding cannot store leaves the bytes alone.
+        const QByteArray legacy="// caf\xE9\nPARAMETER angle = 90\n";
+        const QString wide=QString::fromUtf8("\xC4\x80ngle");
+        const auto lm=searchText(DocumentState::fromBytes(legacy,"l.fe").text(),false,"angle",noComments,&wide);
+        bool legacyOk=true; QString failure;
+        const QByteArray kept=replaceInBytes(legacy,"l.fe",lm,&legacyOk,&failure);
+        u.check(lm.size()==1 && !legacyOk && kept==legacy && failure.contains("U+0100"),
+                "an unstorable replacement is refused and the file kept: "+failure);
     }
     {   // Several files.
         const QVector<SearchFile> files{{"a.fe","x angle\n",false},{"b.cmd","print angle\n",true},{"c.fe","none\n",false}};
         const auto r=search(files,"angle",all);
         u.check(r.size()==2 && r[0].path=="a.fe" && r[1].path=="b.cmd","files with matches only, in order");
         u.check(r.size()==2 && r[1].matches.value(0).scope==SearchScope::Read,"a .cmd file is read commands");
+    }
+    {   // F2 (FIX-082): each file's matches carry the digest of the text searched.
+        const QVector<SearchFile> files{{"a.fe","x angle\n",false,true},{"b.fe","y angle\n",false}};
+        const auto r=search(files,"angle",all);
+        u.check(r.size()==2 && r[0].digest==textDigest("x angle\n") && r[0].open && !r[1].open &&
+                r[1].digest!=r[0].digest && textDigest("x angle\n")!=textDigest("x angel\n"),
+                "matches record the searched text's digest and open state");
+    }
+    {   // FIX-095: the path manifest counts distinct files, so no pattern hides another.
+        QTemporaryDir dir; const QString root=dir.path();
+        QDir(root).mkpath("fe"); QDir(root).mkpath("deep/er");
+        auto touch=[&](const QString &rel) { QFile f(QDir(root).filePath(rel)); return f.open(QIODevice::WriteOnly) && f.write("x angle\n")==8; };
+        bool made=true;
+        for(int i=0;i<2000;++i) made=touch(QString("fe/m%1.fe").arg(i,4,10,QChar(u'0'))) && made;
+        made=touch("deep/er/sweep.cmd") && made;
+        SearchManifest m;
+        const QStringList paths=searchPaths(root,QString(),kProjectSearchFileLimit,&m);
+        u.check(made && m.complete && m.files==2001 && paths.size()==2001 && paths.last().endsWith("fe/m1999.fe") &&
+                paths.filter("sweep.cmd").size()==1,
+                QString("2,000 .fe files and one .cmd: every file once, complete (%1 files)").arg(paths.size()));
+        const QStringList overlap=searchPaths(root,"*.cmd deep/er/*.cmd fe/m000*.fe *.cmd",kProjectSearchFileLimit,&m);
+        u.check(m.complete && overlap.size()==11 && overlap.filter("sweep.cmd").size()==1,
+                QString("overlapping filters list each file once (%1)").arg(overlap.size()));
+        const QStringList capped=searchPaths(root,"*.cmd *.fe",10,&m);
+        u.check(!m.complete && capped.size()==10 && capped.filter("sweep.cmd").size()==1 && m.skipped.value(0).contains("more than 10 files"),
+                "a limit marks the manifest incomplete and names itself: "+m.skipped.join("; "));
+        SearchManifest dirOnly;
+        u.check(searchPaths(root,"fe/*.fe",5,&dirOnly).size()==5 && !dirOnly.complete,"an explicit folder pattern has the same limit");
+        for(int i=0;i<2001;++i) made=touch(QString("deep/s%1.cmd").arg(i,4,10,QChar(u'0'))) && made;
+        const QStringList scripts=searchPaths(root,"*.cmd",kProjectSearchFileLimit,&m);
+        u.check(made && m.complete && scripts.size()==2002,QString("2,001 closed scripts and one more are all listed (%1)").arg(scripts.size()));
     }
 }

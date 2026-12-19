@@ -1,0 +1,50 @@
+F3 / FIX-085 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 74b8cd99
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 edbe45b6e0bd28ca...
+
+Triage
+- Confirmed by source reading: DocumentState::toBytes ignored encoder errors (QStringEncoder
+  substitutes '?'), dirty()/inSync() hashed the substitute bytes, saveAs wrote them and marked
+  the buffer clean. A BOM followed by non-UTF-8 bytes decoded with U+FFFD and saved lossy.
+  Newline endings were assigned by line index, so an insertion above mixed LF/CRLF lines
+  shifted every later ending.
+
+Change
+- gui/ide/documentstate.{h,cpp}: toBytes(text, &failure) checks each line directly
+  (Latin-1: > U+00FF; every encoding: unpaired surrogate; System: per-line decode round trip)
+  and names line, code point and encoding. Without a failure slot an unstorable text yields
+  empty bytes. dirty() is true and inSync() false for such text. convertTo(Encoding) is the
+  deliberate conversion. A BOM is UTF-8 BOM only when the rest is valid UTF-8; otherwise the
+  whole file (BOM bytes included) is legacy text kept byte for byte.
+- Newline policy (mixed files only; uniform files are unchanged): untouched lines keep their
+  own newline (shared head and tail, then an LCS over the changed block up to 1e6 cells); a
+  changed line keeps the newline of the old line it replaces, in order within one block; an
+  inserted line takes the majority newline. markSaved re-bases the line map.
+- gui/ide/editorworkspace.cpp: saveAs refuses an unstorable text unless the user accepts
+  "Convert the file to UTF-8 and save it?"; refusal leaves the file, the dirty mark and Undo.
+  Save All, Apply and Run script reach the same save. startPreview does not run on
+  substitute bytes; Problems shows "not run, because line N has U+XXXX ...". textSha is empty
+  for unstorable text, so the session never reports sync. Rename on closed files and
+  Replace All on closed files (gui/ide/fesearch.cpp replaceInBytes, new failure slot) leave
+  the file unchanged and list it as not changed with the reason.
+- Tests: tests/test_documentstate.cpp (forced legacy buffer, BOM-less/BOM malformed input,
+  astral and lone-surrogate UTF-8, leading/middle insertion, changed and deleted lines in
+  mixed files, re-based layout after save, reopen equals shown text); tests/test_fesearch.cpp
+  (unstorable replacement refused, bytes kept); verify_ideeditor.cpp F3 block (real window:
+  refusal, bytes untouched, tab dirty, not in sync, Validate names the character, Undo,
+  deliberate conversion reopens to the shown text with newlines kept, leading insertion).
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13946 passed, 0 failed.
+- regressions.ps1 -Routes ide-editor,ide-writing,ide-session,ide-diagnostics,ide-navigation
+  (build-arch/f3-run2): ide-editor 96/98 (the two failures are the known ribbon checks of
+  FIX-098, unchanged; all 13 F3 checks pass), ide-writing 35/35, ide-session 67/67,
+  ide-diagnostics 54/54, ide-navigation 69/69. First run (f3-run1) same, with two F3
+  messages printed before the call (argument order); fixed in the route text only.
+
+Not covered
+- The System codepage on this machine is Windows-1252; a UTF-8 system codepage takes the
+  Latin-1 branch by construction and is not exercised.
+- Save As of an untitled document is always UTF-8 (unchanged). Rename and Replace All refusal
+  in a real window are covered by unit and construction only.
+- No status-bar marker beyond Problems and the refused save message.

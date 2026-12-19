@@ -11,16 +11,16 @@ bool replace(const QString &path,const QByteArray &bytes,QString *problem,Writer
     QSaveFile file(path);
     file.setDirectWriteFallback(false);
     if(!file.open(QIODevice::WriteOnly)) {
-        *problem=path+": "+file.errorString();
+        *problem=path+": could not open for writing ("+file.errorString()+")";
         return false;
     }
-    if(write(file,bytes)!=bytes.size()) {
-        *problem=path+": incomplete write ("+file.errorString()+")";
+    if(const qint64 written=write(file,bytes);written!=bytes.size()) {
+        *problem=path+": incomplete write, "+QString::number(written)+" of "+QString::number(bytes.size())+" bytes ("+file.errorString()+")";
         file.cancelWriting();
         return false;
     }
     if(!file.commit()) {
-        *problem=path+": replacement failed ("+file.errorString()+")";
+        *problem=path+": commit (rename over the file) failed ("+file.errorString()+")";
         return false;
     }
     return true;

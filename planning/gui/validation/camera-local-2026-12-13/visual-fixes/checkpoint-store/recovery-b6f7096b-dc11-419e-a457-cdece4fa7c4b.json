@@ -1,0 +1,16 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13/visual-fixes/VF25-live.fe",
+    "engine_id": "0ce8e2f2-7b00-402c-b068-bd4d4e73b608",
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13/visual-fixes/VF25-live.fe",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/planning/gui/validation/camera-local-2026-12-13/visual-fixes/VF25-live.fe",
+    "recovery_version": 1,
+    "session": "b6f7096b-dc11-419e-a457-cdece4fa7c4b",
+    "state_generation": "8",
+    "updated_utc": "2026-12-13T18:55:49Z"
+}

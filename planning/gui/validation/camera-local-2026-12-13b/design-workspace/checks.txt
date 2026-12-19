@@ -1,0 +1,138 @@
+PASS engine and published snapshot ready
+PASS real window exposed off desktop
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 610.88
+platform windows; window DPR 1.5; viewport DPR 1.5
+PASS three workspace modes
+PASS start a new Design document for the independent fixture
+PASS Design Browser and Properties with local camera
+PASS ribbon tabs and Design docks replace the FM2 tool tabs
+PASS production control designCreate_4Button
+PASS synthetic Create Plate
+PASS editable field designProperty_dim_width
+PASS editable field designProperty_dim_depth
+PASS production control designCreate_0Button
+PASS synthetic Create Box
+PASS editable field designProperty_dim_width
+PASS editable field designProperty_dim_depth
+PASS editable field designProperty_dim_height
+PASS editable field designProperty_origin_z
+PASS production control design_placeButton
+PASS design pick projects
+PASS synthetic moving bottom face pick
+PASS design pick projects
+PASS Place on face aligns bottom and adds one undo
+PASS box Liquid / Water controls
+PASS plate Wall control
+PASS editable field designProperty_theta_fbb97e03-4e5c-4392-9ec1-30755994c333
+PASS document JSON equals independent expected object (ids masked)
+PASS Design Undo xN restores empty document byte-identical
+PASS Design Redo xN restores completed document byte-identical
+PASS Editor documents and their Undo independent of Design Undo
+PASS completed bytes equal the independent contact document
+PASS contact document saved clean before gizmo previews
+PASS independent one millimetre Z projection
+independent 50 px Move Z 0.51048617574162791 mm; scene bound tolerance 1e-9 m
+PASS production control design_moveButton
+PASS Move control opens production dialog
+PASS gizmo gesture endpoints exposed in viewport
+PASS Z arrow 50 px drag updates numeric dialog distance matching independent projection
+PASS Move release changes preview geometry
+PASS Move release preserves Design bytes, Undo index/count and clean state
+PASS Move preview independently translates box bottom and top by positive Z
+PASS production dialog button commandDialogCancel
+PASS Move Cancel closes dialog and restores document and scene byte-identical
+PASS production control design_moveButton
+PASS Move control opens production dialog
+PASS gizmo gesture endpoints exposed in viewport
+PASS Z arrow 50 px drag updates numeric dialog distance matching independent projection
+PASS Move release changes preview geometry
+PASS Move release preserves Design bytes, Undo index/count and clean state
+PASS Move preview independently translates box bottom and top by positive Z
+PASS off-desktop window active for keyboard input
+PASS viewport focused for keyboard input
+PASS Move Enter commits exactly one Undo and marks document modified
+PASS Move commit equals independent document with the measured numeric Z distance
+PASS off-desktop window active for keyboard input
+PASS viewport focused for keyboard input
+PASS Ctrl+Z undo accepted drag restores contact document and geometry byte-identical
+PASS off-desktop window active for keyboard input
+PASS viewport focused for keyboard input
+PASS Ctrl+Y redoes accepted Design drag and positive Z geometry
+PASS off-desktop window active for keyboard input
+PASS viewport focused for keyboard input
+PASS editable field designProperty_origin_z
+PASS expression fixture equals independent document with literal 1/2 origin
+PASS expression fixture saved clean
+PASS gizmo gesture endpoints exposed in viewport
+PASS no-dialog expression origin gizmo refused without document or scene edit
+PASS production control design_moveButton
+PASS gizmo gesture endpoints exposed in viewport
+PASS expression-origin dialog gizmo changes positive Z distance
+PASS Expression Move release changes preview geometry
+PASS Expression Move release preserves Design bytes, Undo index/count and clean state
+PASS expression Move preview retains half millimetre origin plus independent Z displacement
+PASS off-desktop window active for keyboard input
+PASS viewport focused for keyboard input
+PASS Expression Move Escape closes dialog and restores document and scene byte-identical
+PASS production control design_moveButton
+PASS gizmo gesture endpoints exposed in viewport
+PASS expression-origin dialog gizmo changes positive Z distance
+PASS Expression Move release changes preview geometry
+PASS Expression Move release preserves Design bytes, Undo index/count and clean state
+PASS expression Move preview retains half millimetre origin plus independent Z displacement
+PASS production dialog button commandDialogOk
+PASS expression Move OK commits one Undo while preserving literal origin expression
+PASS expression Move Undo restores original expression byte-identical and clean
+PASS all Move dialogs closed and independent contact baseline restored before save
+PASS save .evfd
+PASS saved bytes and content-based Files kind
+PASS .evfd reload byte-identical
+PASS saving over .evw refused with kind explanation
+PASS refused overwrite keeps .evw bytes
+PASS Fluid panel Bond 1.0 at capillary-length L0
+PASS editable field designProperty_density
+PASS typed density 998200 shows labelled geometry Bond unit warning
+Rotate baseline save 1; clean 1; reason 
+PASS independent contact baseline clean before Rotate
+PASS production control design_rotateButton
+PASS Rotate control opens production dialog
+PASS Rotate dialog angle field available
+PASS Rotate starts from typed zero rather than default 90 degrees
+PASS independent quarter-turn Z ring endpoints project
+PASS gizmo gesture endpoints exposed in viewport
+PASS Rotate release changes preview geometry
+PASS Rotate release preserves Design bytes, Undo index/count and clean state
+rotate preview undo index 0 -> 0; axis hit 2; angle 89.481460571289063; axis Z 1
+PASS view-normal Z ring independently previews positive quarter turn within original 2 degree tolerance
+PASS production dialog button commandDialogCancel
+PASS Rotate Cancel closes dialog and restores document and scene byte-identical
+PASS production control design_rotateButton
+PASS Rotate control opens production dialog
+PASS Rotate dialog angle field available
+PASS Rotate starts from typed zero rather than default 90 degrees
+PASS independent quarter-turn Z ring endpoints project
+PASS gizmo gesture endpoints exposed in viewport
+PASS Rotate release changes preview geometry
+PASS Rotate release preserves Design bytes, Undo index/count and clean state
+rotate preview undo index 0 -> 0; axis hit 2; angle 89.481460571289063; axis Z 1
+PASS view-normal Z ring independently previews positive quarter turn within original 2 degree tolerance
+PASS production dialog button commandDialogOk
+PASS Rotate OK commits one Undo and independent positive Z quarter turn
+PASS Rotate commit changes only expected axis and angle in independent contact document
+PASS rotate Undo restores saved design byte-identical
+PASS production control designPreviewMesh
+mesh diagnostics centroid not available for Box 2 (open boundary)
+PASS Mesh preview overlays generated triangles and contact edges > 0
+PASS contact colour excludes one-sided guard edges (24 contact edges)
+OpenGL failure ''; frames 145; image 1896x1145
+PASS design scene and mesh drawn by real OpenGL
+PASS Design navigation never commits or shows refusal chip
+PASS saved Design has no unsaved-close warning
+PASS editable field design_meshLength
+PASS unsaved Design marks workspace and close protection
+PASS close asks about unsaved Design and refusal preserves session
+PASS return to Explore restores engine camera
+PASS History unchanged: no Design engine command
+Undo count 7; mesh edges 552; contact edges 24
+ROUTE-EXIT 0

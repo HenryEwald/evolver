@@ -1,5 +1,6 @@
 // 21ah: production controls versus an independent interpreter and plain CLI.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 #include "verifyhistory.h"

@@ -71,7 +71,11 @@ void addBodyMoments(GeneratedStudy &study)
             unavailable="open boundary";
         if(!unavailable.isEmpty()) {
             study.bodyMomentUnavailable[body.sourceLabel]=unavailable;
-            study.warnings.append("centroid not available for "+study.bodyNames.value(body.sourceLabel,body.sourceLabel)+" ("+unavailable+")");
+            // FIX-049: an open wetted or pinned body and a shared interface are documented
+            // limits (user guide, Results). Results still names the reason when a centroid is
+            // read (centroidresults.cpp); only a broken boundary warns at generation.
+            if(unavailable=="incomplete boundary")
+                study.warnings.append("centroid not available for "+study.bodyNames.value(body.sourceLabel,body.sourceLabel)+" ("+unavailable+")");
             continue;
         }
         const QString identity=study.bodyFeatures.value(body.sourceLabel,body.sourceLabel);

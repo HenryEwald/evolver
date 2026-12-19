@@ -1,0 +1,59 @@
+T2 geometry transaction contract (session 26, 2026-12-16)
+
+Step 1: transaction clock
+- Engine::GeometryTransaction (gui/engine.h) replaces the loose pending* fields and records a
+  monotonic start; Engine::clock is injectable (EngineFrameTest::clock).
+- Engine::geometryOnTime enforces 10 s absolute from geometry_begin (protocol.md "Deadlines and
+  disconnect recovery") on every received control frame (Engine::event), every chunk
+  (Engine::geometryChunk) and every frame-timer tick (Engine::frameTick), for stale (discarded)
+  transactions too. Expiry discards the transaction and fails the session once with
+  "Geometry transaction did not end within 10 seconds" or "Stale geometry transaction ...".
+- Engine::geometryAtEof: EOF after a complete chunk but before geometry_end fails with
+  "Engine closed the connection inside a geometry transaction" (unless shutdown was acknowledged).
+- Well-formed stale streams are still consumed and dropped; invalid framing stays terminal.
+- No idle timeout on commands or prompts was added.
+
+Evidence
+- evolver-gui-unit engineFrames 84/0 (new: just before deadline, framed pause at deadline, late end,
+  late chunk, interrupted stale transaction, EOF inside transaction, no-transaction tick/EOF).
+- evolver-gui-unit full: 419 suites, 14254 passed, 0 failed.
+- regressions.ps1 -Routes bridge,geometry,live-geometry,viewport,camera-commands,worker-crash -Retry 0:
+  6 PASS (50, 29, 32, 61, 180, 17), run 20261216-110507-ccf8147b, evidence build-arch\t2-step1 (not committed).
+
+Step 2: provisional, accepted and authoritative geometry (verified; one fix)
+- Engine::publishedPicture gives a provisional frame no fingerprint, so after its boundary the picture
+  is historical and picks are refused (Shell::selectFromPick, context menus, Editor preview picks;
+  engineFrames "Stop after one provisional frame"). Picks on a current picture only request a selection
+  the engine confirms, so a provisional picture confers no edit authority.
+- Rejected snapshot: Shell::renderGeometry invalidate() clears the main view and the Editor preview
+  together (decode failure, unsupported encoding, no geometry).
+- Replacement: Viewport::setSnapshot on a new generation cancels the section, animation and committed
+  camera (Engine mode); clearSnapshot does the same. Camera navigation sends nothing; dispatchInput
+  syncs view_matrix only in front of a command that reads it. Local (Design) mode cancels the section
+  on entry. v2 and v3 decoders unchanged.
+- Fixed: the Editor preview drew provisional frames without the "Live frame" label. Shell::renderGeometry
+  now sets editorPreview->liveFrame. live-geometry checks it on the stopped run and its clearing.
+- Found: FIX-151 (open, T3): building the Editor workspace leaves 180-195 ms of one-time deferred work (not per frame; diagnosed in session 26).
+
+Evidence
+- regressions.ps1 -Routes live-geometry,geometry,viewport,camera-commands,ide-binding-latency -Retry 0:
+  5 PASS (35, 29, 61, 180, 1), run 20261216-110914-94428f93, build-arch\t2-step2d (not committed).
+
+Step 3: write progress and exit/drain order
+- Engine::send already failed on a short QTcpSocket::write and bounded the queue at 4 MiB. Added the
+  protocol's 2 s write-progress deadline: the clock starts when bytes enter an empty queue and every
+  bytesWritten restarts it; Engine::frameTick calls Engine::writeOnTime, which fails the session once
+  with "Engine stopped reading control frames: N bytes unsent for 2 seconds". An empty queue (a running
+  command or a prompt) never times out.
+- Exit order characterized, unchanged: Engine::finalize waits for both child exit and socket EOF, and
+  for buffered stdout/stderr, whichever arrives first, so diagnostic tails are drained (worker-crash,
+  bridge). Not added: a bound on a child that exited while its control socket stays open (would need an
+  inherited handle; no reproduction). Accepted-row behaviour is unchanged (I1 owns it).
+
+Evidence
+- evolver-gui-unit engineFrames 90/0 (write progress at 1999/2000 ms, empty queue, single failure);
+  full 419 suites, 14260 passed, 0 failed.
+- regressions.ps1 -Routes bridge,worker-crash,live-geometry,geometry,viewport,camera-commands,console,
+  agent-attach,model -Retry 0: 9 PASS, run 20261216-111819-e348e525, build-arch\t2-step3 (not committed).
+- Protocol C sources unchanged, so the runbook protocol checks were not rerun. Real GPU rendering is
+  covered by the real-window live-geometry and viewport framebuffer grabs.

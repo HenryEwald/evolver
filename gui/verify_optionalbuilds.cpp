@@ -4,6 +4,7 @@
 #include "authoring/expression.h"
 #include "engine.h"
 #include "shell.h"
+#include "verify_historyoutput.h"
 #include "viewport.h"
 #include <QDir>
 #include <QDockWidget>
@@ -105,7 +106,7 @@ int verifyOptionalBuilds(Shell &shell,Engine &active,const QString &executable,c
         QTest::mouseClick(form->findChild<QPushButton *>("runButton"),Qt::LeftButton);
         script<<command;
         check(settle(active) && typed(second,command),name+": control and typed complete");
-        const auto ga=active.stdoutBytes.mid(a);
+        const auto ga=withoutHistoryDumps(shell,active.stdoutBytes.mid(a),0,true);
         save(name+"-gui-out.txt",ga);
         check(ga==second.stdoutBytes.mid(b2) && !ga.trimmed().isEmpty(),name+": identical printed output");
         segments<<name;

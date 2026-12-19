@@ -144,7 +144,10 @@ int verifyQaForms(Shell &shell,Engine &active,const QString &,const QString &dir
             // Some forms live in a dock (display.constraints shows the
             // Display panel's constraint view); focus moving into a shown
             // dock is that form opening.
+            // A minimized or inactive route window has no application focus
+            // widget; the window's own focus child still records setFocus.
             QWidget *dock=QApplication::focusWidget();
+            if(!dock) dock=shell.focusWidget();
             while(dock && !qobject_cast<QDockWidget *>(dock)) dock=dock->parentWidget();
             if(dock && dock->isVisible()) { ++panels; log<<"panel form "<<spec.id<<" -> "<<dock->objectName()<<'\n'; continue; }
             findings<<spec.id<<"\topen\t\tmenu item opened no dialog\n"; totals["open"]++; continue;

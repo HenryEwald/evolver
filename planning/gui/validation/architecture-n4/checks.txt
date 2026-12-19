@@ -1,0 +1,53 @@
+N4 / FIX-088 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 6dba43f0
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+
+Triage (source, probe 3 in validation/architecture-2026-12-13/second-pass.txt): parseReport
+required min <= mean <= max exactly. The engine accumulates weighted/contacttotal in binary64
+separately from the running extrema, so the mean 82.030389605678678 exceeded the max
+82.030389605678636 by three spacings and the whole report was refused.
+
+Bound and rationale (fixed before acceptance)
+- mean = fl(sum(a_i*l_i)) / fl(sum(l_i)) with N edge-facet terms, a_i in [0,180]. Recursive
+  summation of N rounded products: relative error <= gamma(N+1); the length sum gamma(N);
+  one division u. Combined |computed-exact| <= gamma(2N+2)*max, gamma(k)=k*u/(1-k*u),
+  u=2^-53 (all terms nonnegative, so no cancellation).
+- N is not printed. Contact edges of one wall form a planar graph on the wall's reported
+  contact vertices V (at most 3V edges), each edge with at most two facets of the body, so
+  N <= 6V. meanRoundingBound(max, V) = gamma(12V+2)*|max|.
+- Probe 3 (V >= 8): bound about 9e-13 against an excess of 4.3e-14. A material error
+  (1e-5 degree) is eight orders larger. No clamping: raw decimals are kept and a refused
+  wall names mean, min, max, excess and bound.
+
+Other changes
+- Reversed extrema, nonfinite, malformed and duplicate wall/body/volume lines stay refused.
+- Conflicting duplicate quantity or guard lines are refused (an identical repeat is accepted:
+  the same quantity read twice at one revision).
+- Fluid::reportCoverage: report body IDs must equal the study's body set, not just the count.
+  Used by Shell::finishFluidResults and MCP results_get (tools_study), with a named reason.
+- FIX-048 (zero or negative floor area) stays open and separate.
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13971 passed, 0 failed (fluidReport adds
+  the probe-3 row, low side, material excursions both sides, reversed extrema, bound range,
+  duplicate quantity and guard, body ID coverage).
+- build-arch/n4-b (first attempt; n4-a was stopped by the tool time limit, not a failure):
+  fluid-results 215/215, fluid-templates 332/332, tank-reference 31/31 PASS.
+- bin/evolver-gui.exe sha256 2894b209950f1230...
+
+Residual
+- Probe 3 itself (template 13, Apply, full results_get without Solve) not rerun through the
+  desktop or MCP in this session; agent-attach and mcpStudyTools exit checks pending.
+
+Probe 3 rerun / 2026-12-16 / session 38 / HEAD 88082365 (bin/ executables match build-arch)
+- MCP headless (bin/evolver-mcp.exe --mode headless, fresh empty project, toolsets
+  core,design,advanced,jobs, --engines 2): session_open, design_new 13-spline-tank,
+  design_apply, results_get precision full, before Solve. Accepted. Spline wall / Fill:
+  contact_length 0.0077848224698443842 m, angle_mean 82.030389605678678, angle_min =
+  angle_max 82.030389605678636 (raw decimals kept). Floor / Fill wetted 3.14159265e-06 m^2.
+  Design sha 79cd1668..., datafile sha d3c7cfe4..., engine build 2ed5c5bb.
+- design_solve returns a running job; an immediate results_get repeats the pre-Solve report
+  (the job had not finished). Not waited on; after-Solve agreement rests on fluid-templates
+  332/332 at N4, which drives the desktop through the same parseReport.
+- Units at HEAD: mcpStudyTools 55/55, fluidReport 46/46, reportresults 11/11.
+- build-arch/n4-probe3-0b2a6cdb: agent-attach PASS 81/81 (-Retry 0, PARTIAL).
+- FIX-088 marked fixed. FIX-048 stays separate.

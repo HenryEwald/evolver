@@ -17,6 +17,7 @@
 // before any engine as the engine refuses them; an Editor edit of imported
 // text changes only its bytes; each form has a local manual topic.
 #include "authoring/programdocument.h"
+#include "commandhistory.h"
 #include "verify_historyoutput.h"
 #include "authoring/programsource.h"
 #include "authoring/expression.h"

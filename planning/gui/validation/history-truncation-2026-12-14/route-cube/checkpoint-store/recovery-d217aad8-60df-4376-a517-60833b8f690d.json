@@ -1,0 +1,16 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "engine_id": "edb1d649-8ccc-4b90-ae8e-2b6771d7cf98",
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-cube/app-data/history/4587efd2-1f02-4bfb-9021-9de238187826/state-5-3.dmp",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "recovery_version": 1,
+    "session": "d217aad8-60df-4376-a517-60833b8f690d",
+    "state_generation": "18",
+    "updated_utc": "2026-12-15T04:12:45Z"
+}

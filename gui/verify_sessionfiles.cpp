@@ -1,5 +1,6 @@
 // 21af: real Files controls, independent typed engine and fresh CLI replay.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 #include <QApplication>

@@ -166,7 +166,9 @@ struct Execution:std::enable_shared_from_this<Execution> {
     void probe(double fill,int lane,std::function<void(QJsonObject,QString)> done) {
         auto p=std::make_shared<Probe>(); p->fill=fill; p->lane=lane; p->began=job.elapsedSeconds(); p->done=done;
         QString folder; p->record.id=store.create("critical_fill_probe",&folder); p->record.kind="critical_fill_probe"; p->record.designSha256=design.sha256Hex();
-        p->record.time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); p->record.paramsJson=QString::fromUtf8(QJsonDocument(QJsonObject{{"fill",fill}}).toJson(QJsonDocument::Compact)); p->record.schedule=command; p->record.replay="not_run";
+        p->record.time=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs); // S4 step 4: membership is stored with the row, not inferred from start
+        // time: the parent critical_fill run, its job, and that no cache was used.
+        p->record.paramsJson=QString::fromUtf8(QJsonDocument(QJsonObject{{"fill",fill},{"parent_run",root},{"parent_job",job.id()},{"cached",false}}).toJson(QJsonDocument::Compact)); p->record.schedule=command; p->record.replay="not_run";
         if(p->record.id.isEmpty()) { done({},store.error()); return; }
         liveProbes.append(p);
         if(!store.writeArtifact(p->record.id,"model.fe",model)) { save(p,store.error()); return; }
@@ -321,8 +323,8 @@ QJsonObject criticalFillSchema()
         {"feature",prop("string","Obstacle feature ID/name for touches_feature")},{"distance",prop("number","Nonnegative model length; centroid displacement from tank centroid")},{"bracket",prop("array","[lo,hi], strictly inside (0,1)")},
         {"tolerance",prop("number","Fill bracket width, default 0.0025")},{"per_round",prop("integer","Parallel interior probes, default 4")},{"start",enumProp({"cold","warm"},{})},{"schedule",prop("string","Generated command or zero-argument procedure")},{"require_convergence",prop("boolean","Reject probes without certified convergence; default false")},{"contact_tolerance",prop("number","Positive model-length contact tolerance; default topology tolerance")}}, {"design","gas","event","bracket"});
 }
-void findCriticalFill(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,
-                      const QJsonObject &a,ToolContext ctx,ToolReply reply)
+void startCriticalFill(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,
+                       const QJsonObject &a,ToolContext ctx,std::function<void(CriticalFillStart)> started)
 {
     auto run=[&tools,&sessions,&pool,&jobs](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
         QString why; if(!validateArgs(criticalFillSchema(),a,&why)) { reply(failure(why)); return; }
@@ -348,7 +350,19 @@ void findCriticalFill(ToolRegistry &tools,SessionManager &sessions,EnginePool &p
             h.setCancelHandler([weak] { if(const auto e=weak.lock()) for(const auto &lane:e->lanes) if(lane.w) lane.w->cancel(); }); e->prepare(plan);
         }); reply({jobJson(*jobs.status(id),true),"Critical-fill search queued",{},false});
     };
-    interactiveGeneration(run,sessions,"critical_fill_find")(a,ctx,reply);
+    // Every refusal, including a generation failure or a busy host, is an error
+    // result; the only success is the queued job, whose record carries its id.
+    const ToolReply typed=[started](ToolResult r) {
+        CriticalFillStart s; s.result=r;
+        if(!r.isError) { s.kind=CriticalFillStart::Queued; s.job=r.structured.value("id").toString(); }
+        started(s);
+    };
+    interactiveGeneration(run,sessions,"critical_fill_find")(a,ctx,typed);
+}
+void findCriticalFill(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs,
+                      const QJsonObject &a,ToolContext ctx,ToolReply reply)
+{
+    startCriticalFill(tools,sessions,pool,jobs,a,ctx,[reply](CriticalFillStart s) { reply(s.result); });
 }
 void registerCriticalFillTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {

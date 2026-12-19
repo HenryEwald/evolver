@@ -1,4 +1,5 @@
 #include "energytrace.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "workspacebar.h"
 #include <QHeaderView>
@@ -197,6 +198,7 @@ private:
 }
 
 Shell::Shell()
+    : journal(std::make_unique<CommandHistory::Journal>()),historyRecords(journal->records)
 {
     setWindowTitle("Surface Evolver — provisional desktop feasibility shell");
     programRunner=std::make_unique<ProgramRunner>(this);   // D-238 Task 30
@@ -859,6 +861,8 @@ void Shell::renderState()
             layout->setSpacing(3);
             auto toggle=new QToolButton(section);
             toggle->setObjectName(id+"Toggle");
+            // FIX-068: every Body N toggle shares one help entry.
+            if(id.startsWith("inspectorBody"))toggle->setProperty(Help::HelpObjectProperty,"inspectorBodyToggle");
             toggle->setProperty("inspectorSection",true);
             toggle->setText(title);
             toggle->setAccessibleName(title);
@@ -1080,6 +1084,7 @@ void Shell::renderGeometry()
     auto invalidate=[this](const QString &why) {
         viewport->clearSnapshot(why);
         if(editorPreview) editorPreview->clearSnapshot(why);
+        shownPicture=PictureIdentity();
     };
     if(!engine->haveGeometry) {
         invalidate("No model geometry published yet");
@@ -1109,7 +1114,12 @@ void Shell::renderGeometry()
     viewport->setSnapshot(snapshot,engine->geometryGeneration);
     // D-238 Task 29: the Editor's preview draws the same snapshot through
     // the same camera; it never commits one.
-    if(editorPreview) { editorPreview->camera=viewport->camera; editorPreview->setSnapshot(snapshot,engine->geometryGeneration); }
+    // T2: the preview labels a provisional frame as the main view does.
+    if(editorPreview) { editorPreview->liveFrame=engine->geometryProvisional;
+        editorPreview->camera=viewport->camera; editorPreview->setSnapshot(snapshot,engine->geometryGeneration); }
+    // T4 (FIX-091): the picture belongs to the state it was captured against.
+    shownPicture=engine->publishedPicture();
+    reviewPicture();
 }
 
 // The GUI is a display device, so it asks the engine to publish a display once
@@ -1198,6 +1208,13 @@ void Shell::attachEngine(Engine *controller)
         promptPlan.clear();
         promptPlanName.clear();
         finishHistory("interrupted",QString());
+        // FIX-079 (I3): every operation the old engine owned ends here, once,
+        // before the new session can complete or answer it. A held Stop was
+        // for the old command; delivered later it would cancel the new one.
+        stopRequest=false;
+        if(programRunner) programRunner->engineEnded("the engine was replaced");
+        finishVertexInspection("interrupted");
+        finishFluidResults("interrupted");
         // An attached workspace's command or query on the old engine ends
         // here, once, before any state of the new engine is visible.
         if(agentEngineReplaced) agentEngineReplaced();
@@ -1222,7 +1239,7 @@ void Shell::attachEngine(Engine *controller)
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
     selectionNote.clear(); browsePage=QJsonObject();
-    elementQueue.clear(); elementQueryInFlight=false; elementQueryRequest=0; elementPagesApplied=0;
+    elementQueue.clear(); elementQueryInFlight=false; elementQueryRequest=0; elementPagesApplied=0; elementReadGeneration=0;
     treeNamePending=false;
     treeDatafile.clear();
     sharedDatafile.clear();
@@ -1319,7 +1336,11 @@ void Shell::attachEngine(Engine *controller)
         REFRESH_PROBE("engine status");
         if(modelHistory && (!engine->inputContext().isEmpty() || engine->failed || engine->finished))
             modelHistory->resumeUpdates();
-        if(engine->failed || engine->finished) finishHistory("interrupted",QString());
+        if(engine->failed || engine->finished) {
+            finishHistory("interrupted",QString());
+            stopRequest=false;   // FIX-079: nothing is left to stop
+            if(programRunner) programRunner->engineEnded("the engine stopped");
+        }
         refreshEngineChip();
         refreshConsoleVocabulary();
         const auto note=viewport->property("navigationNote").toString();
@@ -1345,16 +1366,27 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished) Critical::engineFinished(*this,"error");   // D-243
         updateWorkflow();
         if(ribbon||findChild<QPushButton *>("fluidResultsUpdate")) {
-            setProperty("designPanelsKeepTyped",true);renderDesignPanels();setProperty("designPanelsKeepTyped",false);
+            refreshDesignPanels();
         }
         observeHandoff();   // D-244 stage 5
     };
     engine->commandFinished=[this,session](const QString &outcome,const QString &at) {
         REFRESH_PROBE("engine commandFinished");
+        reviewPicture();   // T4 (FIX-091): the boundary published its picture, or none
         traceLifecycle("finished "+outcome);
         const bool display=!historyPending.isEmpty() &&
             historyRecords.at(historyPending.first()).kind==CommandHistory::Kind::Display;
+        const auto settling=historyPending;
+        // S1: Engine wrote this execution's completion line just before this
+        // call (engine.cpp command_finished), so it is the last block. The
+        // protocol event closes the group's card; the text only locates it.
+        if(auto *cards=dynamic_cast<Console::TranscriptView *>(transcript); cards && !historyPending.isEmpty()) {
+            const auto last=transcript->document()->lastBlock();
+            if(last.text().startsWith(QLatin1String("[execution ")))
+                cards->markEnd(last,historyRecords.at(historyPending.first()).group,outcome);
+        }
         finishHistory(outcome,at);
+        settleFluidResults(settling);   // FIX-083, before any early return
         // D-275 Task 17: engine rows enable again and drop "Engine busy" once
         // the command ends, after the engine has cleared its busy flag.
         if(settingsWindow && settingsWindow->isVisible())
@@ -1390,6 +1422,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
         if(item.severity=="error" && lastErrorDiagnostic.isEmpty()) lastErrorDiagnostic=item.text.trimmed();
+        observeCheckpointDiagnostic(item.severity,item.text,item.execution);   // FIX-080
         if(programRunner) programRunner->engineDiagnostic(item);
         // D-238 Task 24: the Editor lists them for the document they name.
         if(editorWorkspace) editorWorkspace->sessionDiagnostic(item.severity,item.code,item.text,item.sourceFile,item.line);
@@ -1485,7 +1518,10 @@ void Shell::attachEngine(Engine *controller)
         refresh->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_R));
         refresh->setToolTip("Query authoritative engine state at a safe boundary");
         connect(refresh,&QAction::triggered,this,[this] {
-            if(!engine->queryState()) transcript->appendPlainText(
+            // T1 step 3: a read already in flight (an Inspector page, an
+            // Editor binding page or an agent read) is named as the reason.
+            if(!engine->queryState()) transcript->appendPlainText(engine->readPending()?
+                "[State query waits for the engine read already in flight; try again when it settles]":
                 "[State query needs a ready boundary; the engine is busy or prompting]");
             // QA-017: an accepted query otherwise gives no sign that it ran.
             else notify("Engine state refreshed",5000);
@@ -1831,9 +1867,14 @@ void Shell::closeEvent(QCloseEvent *event)
     if(!exitConfirmed || (engine && !engine->finished && !engine->failed)) {
         event->ignore(); requestExit(); return;
     }
-    if(exitPending) {
+    // I5 / FIX-092: an edit made after consent is asked about again; a
+    // refused close keeps the window and its recovery marker.
+    if(!exitConsentHolds()) { event->ignore(); return; }
+    if(exitTimer) exitTimer->stop();
+    if(exitPending || exitEnginePid) {
         exitPending=false;
         if(exitObserved) exitObserved(engine?engine->exitCode():-1,exitEnginePid);
+        exitEnginePid=0;
     }
     // Retire only this window's marker on a clean exit.
     if(recoveryScanned) writeRecoveryRecord(true);

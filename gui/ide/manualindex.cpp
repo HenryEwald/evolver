@@ -58,14 +58,29 @@ QString readHtml(const QString &path)
 
 ManualIndex ManualIndex::load(const QString &docDir)
 {
+    ManualIndex ix=begin(docDir);
+    while(!ix.loadNext()) {}
+    return ix;
+}
+
+ManualIndex ManualIndex::begin(const QString &docDir)
+{
     ManualIndex ix; ix.dir=docDir;
+    ix.pending=QDir(docDir).entryList({"*.htm","*.html"},QDir::Files,QDir::Name);
+    return ix;
+}
+
+bool ManualIndex::loadNext()
+{
+    if(complete()) return true;
+    ManualIndex &ix=*this;
     static const QRegularExpression anchor(QStringLiteral("<a\\s+[^>]*name\\s*=\\s*\"?([^\">]+)\"?[^>]*>|\\bid\\s*=\\s*\"([^\"]+)\""),
                                          QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression heading(QStringLiteral("<h[1-4][\\s>]"),QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression anchorClose(QStringLiteral("</a>"),QRegularExpression::CaseInsensitiveOption);
-    const auto files=QDir(docDir).entryList({"*.htm","*.html"},QDir::Files,QDir::Name);
-    for(const auto &file:files) {
-        const QString html=readHtml(QDir(docDir).filePath(file));
+    const QString file=pending.at(next++);
+    {
+        const QString html=readHtml(QDir(dir).filePath(file));
         struct Mark { int at; int end; QString name; };
         QVector<Mark> marks;
         for(auto it=anchor.globalMatch(html);it.hasNext();) {
@@ -100,7 +115,7 @@ ManualIndex ManualIndex::load(const QString &docDir)
             ix.topics.append(t);
         }
     }
-    return ix;
+    return complete();
 }
 
 QString ManualIndex::section(const Topic &t,int limit,bool *truncated) const

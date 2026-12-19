@@ -12,6 +12,7 @@
 //   * an edit made in the inspector and the same edit typed into the console
 //     reach the same value by the same route.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "selection.h"
 #include "shell.h"
@@ -411,15 +412,36 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
         // A value being typed survives a snapshot that rebuilds the form.
         QPointer<QLineEdit> z = shell.findChild<QLineEdit *>("selectionCoordinate_z");
         if (z) { z->setFocus(); z->selectAll(); QTest::keyClicks(z, "0.12"); }
-        const int records = shell.historyRecords.size();
+        // FIX-003: count the rows a user sees. A model-changing edit is
+        // followed by a hidden saved-state dump row (workflow.cpp
+        // recordHistory, as FIX-149 found for the model route), which may
+        // land after the next command.
+        auto visibleRecords = [&] {
+            int count = 0;
+            for (const auto &row : shell.historyRecords) count += !row.hidden;
+            return count;
+        };
+        const int records = visibleRecords();
+        const int allRecords = shell.historyRecords.size();
         check(z && z->isModified() && shell.dispatch("print 1+1", "Review") && ready(),
               "an unrelated command runs while a z value is being typed");
         settle();
         auto rebuilt = shell.findChild<QLineEdit *>("selectionCoordinate_z");
-        check(rebuilt && rebuilt != z.data() && rebuilt->text() == "0.12" && rebuilt->hasFocus() &&
-              rebuilt->cursorPosition() == 4 && shell.historyRecords.size() == records + 1,
+        // FIX-003 (review R2): the one recorded failure printed the right
+        // text, so focus, caret or the record count failed. When the
+        // off-desktop window has lost activation no widget has application
+        // focus, yet the form still restored its focus child; judge that
+        // window-local focus, which the application controls, and name each
+        // part so a recurrence says which one failed.
+        const bool active = shell.isActiveWindow();
+        const bool focusKept = rebuilt && (rebuilt->hasFocus() || (!active && shell.focusWidget() == rebuilt));
+        check(rebuilt && rebuilt != z.data() && rebuilt->text() == "0.12" && focusKept &&
+              rebuilt->cursorPosition() == 4 && visibleRecords() == records + 1,
               "the rebuilt field keeps the typed text, caret and focus, and sends nothing ("+
-              (rebuilt ? rebuilt->text() : QString()) + ")");
+              (rebuilt ? rebuilt->text() : QString()) +
+              QString(", active %1, focus %2, caret %3, visible records +%4, hidden +%5)")
+                  .arg(active).arg(focusKept).arg(rebuilt ? rebuilt->cursorPosition() : -1)
+                  .arg(visibleRecords() - records).arg(shell.historyRecords.size() - allRecords - (visibleRecords() - records)));
         if (rebuilt) { rebuilt->setText(shell.selectionEntry.value("coordinates").toArray().at(2).toString()); rebuilt->setModified(false); }
     }
     // A body target is the phase-10 editable property, now on the selection.
@@ -685,6 +707,56 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
         "printf \"SELECTED %d\\n\"," + shell.selection.reference() + ".id");
     check(listed == QString::number(shell.selection.ordinal),
           "the selection's ordinal is the engine's own element id: " + listed);
+
+    // ---- 10. T4 (FIX-091): a picture the model moved past refuses picks ---
+    // The second-pass trace: autodisplay on, then one submission holding a
+    // refine and a syntax error. The engine refines, fails, and publishes no
+    // picture, so the old picture's facet IDs may name other facets now.
+    if (facetPixelFound) {
+        type("autodisplay on");
+        check(ready(), "autodisplay on ran");
+        settle();
+        const auto before = counts("facets");
+        const quint64 pictures = engine.geometrySnapshots;
+        check(shell.pictureStaleReason().isEmpty() && shell.viewport->historical.isEmpty(),
+              "before the failure the picture is current and unlabelled");
+        check(shell.dispatch("r\nprint (1 + );", "Review") && ready(), "refine then a syntax error ran");
+        settle();
+        const bool noPicture = engine.geometrySnapshots == pictures;
+        log << "facets " << before << " -> " << counts("facets") << ", new pictures "
+            << (engine.geometrySnapshots - pictures) << '\n';
+        check(counts("facets") > before, "the failed submission still refined the surface");
+        if (noPicture) {
+            const auto why = shell.pictureStaleReason();
+            check(!why.isEmpty() && shell.viewport->historical == why &&
+                  (!shell.editorPreview || shell.editorPreview->historical == why),
+                  "both views label the old picture historical: " + why);
+            const int records = shell.historyRecords.size();
+            const auto pick = shell.viewport->pickAt(facetPixel.toPoint());
+            check(pick.hit, "the old picture still answers a click (viewing goes on)");
+            shell.selectFromPick(pick);
+            settle();
+            check(!shell.selection.isSet() && shell.historyRecords.size() == records,
+                  "a pick on it is refused: no selection, nothing dispatched");
+            const auto printedAnswer = printed("T4PRINT ", "printf \"T4PRINT %d\\n\",123");
+            check(printedAnswer == "123" && !shell.pictureStaleReason().isEmpty(),
+                  "a print publishes no picture and does not restore the old one");
+        } else {
+            log << "the failed submission published a picture; refusal not exercised here\n";
+        }
+        type("g 1");
+        check(ready() && wait([&] { return engine.geometrySnapshots > pictures; }),
+              "the next iteration publishes a new picture");
+        settle();
+        check(shell.pictureStaleReason().isEmpty() && shell.viewport->historical.isEmpty() &&
+              (!shell.editorPreview || shell.editorPreview->historical.isEmpty()),
+              "the first new picture is current in both views");
+        const auto fresh = shell.viewport->pickAt(facetPixel.toPoint());
+        log << "new-picture pick type " << fresh.type << " id " << fresh.id << '\n';
+        if (fresh.hit) shell.selectFromPick(fresh);
+        check(fresh.hit && waitSelection() && shell.selection.packedId == fresh.id,
+              "a pick on the new picture selects again");
+    }
 
     QFile transcriptFile(directory + "/transcript.txt");
     if (transcriptFile.open(QIODevice::WriteOnly | QIODevice::Text))

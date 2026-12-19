@@ -1,7 +1,11 @@
 #include "policy.h"
 #include <QDir>
 #include <QFileInfo>
+#include <QDirIterator>
+#include <QElapsedTimer>
+#include <QMutex>
 #include <QThread>
+#include <cstdio>
 #include <algorithm>
 #include <cmath>
 namespace Mcp {
@@ -61,4 +65,20 @@ bool Policy::allowed(const QString &path,bool write,QString *why) const
 bool Policy::canRead(const QString &path,QString *why) const { return allowed(path,false,why); }
 bool Policy::canWrite(const QString &path,QString *why) const { return allowed(path,true,why); }
 bool Policy::requiresConfirmation(const QString &kind) const { return kind=="overwrite" || kind=="over_budget" || kind=="attach"; }
+namespace {
+QMutex scanLock; StorageScanStats scanStats;
+}
+qint64 projectUsage(const QString &root)
+{
+    QElapsedTimer clock; clock.start(); qint64 used=0,files=0;
+    QDirIterator entries(root,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
+    while(entries.hasNext()) { entries.next(); used+=entries.fileInfo().size(); ++files; }
+    const double ms=clock.nsecsElapsed()/1e6;
+    { QMutexLocker lock(&scanLock); ++scanStats.scans; scanStats.files+=files; scanStats.bytes+=used; scanStats.ms+=ms; scanStats.lastRoot=root; }
+    if(qEnvironmentVariableIsSet("EVOLVER_MCP_STORAGE_TRACE"))
+        std::fprintf(stderr,"storage-scan root=%s files=%lld bytes=%lld ms=%.2f\n",qPrintable(QDir::toNativeSeparators(root)),qlonglong(files),qlonglong(used),ms);
+    return used;
+}
+StorageScanStats storageScanStats() { QMutexLocker lock(&scanLock); return scanStats; }
+void resetStorageScanStats() { QMutexLocker lock(&scanLock); scanStats={}; }
 }

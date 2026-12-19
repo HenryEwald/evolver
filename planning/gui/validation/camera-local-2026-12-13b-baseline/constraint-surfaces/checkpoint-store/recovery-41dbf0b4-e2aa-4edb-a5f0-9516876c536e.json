@@ -1,0 +1,16 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/fe/vanetank.fe",
+    "engine_id": "87e60984-e186-4a93-ba08-aec1b1aa4077",
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/fe/vanetank.fe",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/vanetank.fe",
+    "recovery_version": 1,
+    "session": "41dbf0b4-e2aa-4edb-a5f0-9516876c536e",
+    "state_generation": "4",
+    "updated_utc": "2026-12-13T19:01:48Z"
+}

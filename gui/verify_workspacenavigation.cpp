@@ -14,6 +14,7 @@
 // boundaries.txt. A check names the expected redesigned behaviour; on the
 // pre-redesign revision a failing check is the captured defect.
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "verify_workspacecommon.h"
 #include "verifycapture.h"

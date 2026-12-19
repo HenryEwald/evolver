@@ -1,0 +1,133 @@
+﻿Surface Evolver desktop release receipt
+created                2026-12-18 02:25:36 -05:00
+host                   DESKTOP, Microsoft Windows 11 Home build 26300
+commit                 9a148d8f9aeab4c2fd1b16f09144cf25e052618f (Record B1 steps 3-4 as not warranted by the measurement rule)
+tracked diff           1 files, sha256 b9832bbd8e615b8d79e2350ed8d09f86677abe80fd7e357e88df33000f7a478c
+untracked              4645 files, sha256 1bbe05f93f5c5208f736ad73b4ce14d2bfb7c1795fd8efc02c910683d4336095
+evolver-gui.exe        58b0c7a8fd11b1d56fa0958c9ad429f02e74b4b1c297ada9fc7da3a9b2a0d818 2026-12-17 19:54:49 build-r3/gui/bin/evolver-gui.exe
+evolver-mcp.exe        e1ceeef77091427a9e6a2f83134fe53fcac3a8795369cbdb3b35064efe500101 2026-12-17 16:54:10 build-r3/gui/bin/evolver-mcp.exe
+evolver-gui-unit.exe   f126a0f71c4e4634ddb94de7446eb8a36d22de725796d906536ef7ccfeaa4c03 2026-12-17 19:54:53 build-r3/gui/bin/evolver-gui-unit.exe
+evolver-cadimport.exe  0bd210cffa4a2bc3320af13b87cc7f7a1a75f7115d0f028276850335099e9d6c 2026-12-17 16:13:57 build-r3/gui/bin/evolver-cadimport.exe
+evolver-engine.exe     d7e596741ffbf79b3d3d4fd5ab1379ad27a94f9233890ddce6a20ed044a81cf3 2026-12-16 23:47:12 build-native/bin/evolver-engine.exe
+bin/evolver-gui.exe    matches the candidate
+bin/evolver-mcp.exe    matches the candidate
+bin/evolver-engine.exe matches the candidate
+build tree             C:\Users\Henry\Documents\evolver-arch\build-r3
+generator              MinGW Makefiles, Release
+compiler               C:/Qt/Tools/mingw1310_64/bin/g++.exe (g++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0)
+Qt                     C:/Qt/6.8.3/mingw_64 (6.8.3.0)
+CAD mode               EVOLVER_WITH_OCCT=ON, helper present
+flags                  EVOLVER_BUILD_CLI=OFF; EVOLVER_BUILD_GUI=ON; EVOLVER_BUILD_MCP=ON; EVOLVER_WITH_OCCT=ON; CMAKE_CXX_FLAGS=; CMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG
+graphics               NVIDIA GeForce RTX 4080 SUPER, driver 32.0.16.1088 (2026-07-21), 1920x1080
+graphics               AMD Radeon(TM) Graphics, driver 32.0.21042.62 (2026-09-17), x
+display scale          96 dpi (1x)
+settings seed          each route: fresh INI store in <route>/settings and checkpoint store in <route>/checkpoint-store (gui/main.cpp); test-mode routes use their profile
+fixtures               fe/ 88 files, sha256 3c81d46413e094077542ee220395622cb4cf31c8df82d36ece2926890b48cf20
+matrix                 sha256 3b8cdf2e935fd7f19fed06bc302c2d201789f8b4146f9745d29c2b90b3660743
+inventory              ROUTES 181 declared = 176 matrix + 2 alias + 1 child + 2 separate harness; 0 errors
+summary                build-r3/matrix-final-summary.txt sha256 3ea84a35d6f9fb740c06967f19096741b6732dd17182b6585320ed210826ee4e
+  total                TOTAL 176 routes, 144 PASS, 32 FAIL, 0 FLAKY, retry 0, 10663s, parallel 2, evidence C:\Users\Henry\Documents\evolver-arch\build-r3\matrix-final (not committed)
+  run                  20261217-200122-45ae4249 head 9a148d8f9aeab4c2fd1b16f09144cf25e052618f, 0 tracked files changed, diff sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, verdict complete
+  not passed           display FAIL 80/81 15s exit=1 exit 1
+  not passed           ide-port-strings FAIL 12/18 374s exit=1 exit 1
+  not passed           ide-port-references FAIL 15/20 15s exit=1 exit 1
+  not passed           ide-port-integrands FAIL 24/25 9s exit=1 exit 1
+  not passed           ide-port-element-values FAIL 19/20 9s exit=1 exit 1
+  not passed           ide-port-element-flags FAIL 19/20 8s exit=1 exit 1
+  not passed           ide-port-attributes FAIL 16/18 11s exit=1 exit 1
+  not passed           ide-port-quantity-methods FAIL 19/20 32s exit=1 exit 1
+  not passed           ide-port-selectors FAIL 27/29 8s exit=1 exit 1
+  not passed           ide-port-element-ops FAIL 23/26 10s exit=1 exit 1
+  not passed           ide-port-arrays FAIL 21/24 6s exit=1 exit 1
+  not passed           ide-port-targets FAIL 14/16 6s exit=1 exit 1
+  not passed           ide-port-output FAIL 25/28 12s exit=1 exit 1
+  not passed           ide-port-file-commands FAIL 27/28 9s exit=1 exit 1
+  not passed           display-entry FAIL 85/91 10s exit=1 exit 1
+  not passed           second-order FAIL 343/344 41s exit=1 exit 1
+  not passed           usability FAIL 63/69 399s exit=1 exit 1
+  not passed           visual-styles FAIL 201/355 58s exit=1 exit 1
+  not passed           fluid-multiphase FAIL 19/25 54s exit=1 exit 1
+  not passed           sketch FAIL 280/315 62s exit=-1073741819 exit -1073741819
+  not passed           fluid-walls FAIL 38/39 32s exit=1 exit 1
+  not passed           fluid-vanes FAIL 260/266 2347s exit=1 exit 1
+  not passed           channel-physics FAIL 371/372 261s exit=1 exit 1
+  not passed           ide-editor FAIL 102/104 14s exit=1 exit 1
+  not passed           ide-port-physical-settings FAIL 27/28 5s exit=1 exit 1
+  not passed           ide-math FAIL 59/62 24s exit=1 exit 1
+  not passed           critical-point FAIL 65/69 607s exit=1 exit 1
+  not passed           qa-pairwise FAIL 10/11 876s exit=1 exit 1
+  not passed           workspace-navigation FAIL 180/181 64s exit=1 exit 1
+  not passed           workspace-visual FAIL 229/231 222s exit=1 exit 1
+  not passed           motion FAIL 35/46 27s exit=1 exit 1
+  not passed           ui-sweep FAIL 2268/2272 729s exit=1 exit 1
+summary                build-r3/matrix-recheck-summary.txt sha256 b7b31a1f119aeb10beba71fb673a79e140ba31b41d46d46b88d582dc0e0d7d56
+  total                TOTAL 9 routes, 1 PASS, 8 FAIL, 0 FLAKY, retry 0, 1488s, parallel 1, PARTIAL, evidence C:\Users\Henry\Documents\evolver-arch\build-r3\matrix-recheck (not committed)
+  run                  20261218-010955-9ce656a7 head 9a148d8f9aeab4c2fd1b16f09144cf25e052618f, 0 tracked files changed, diff sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, verdict PARTIAL: diagnostic run
+  not passed           ide-editor FAIL 102/104 12s exit=1 exit 1
+  not passed           ide-math FAIL 59/62 22s exit=1 exit 1
+  not passed           workspace-navigation FAIL 180/181 54s exit=1 exit 1
+  not passed           motion FAIL 36/46 24s exit=1 exit 1
+  not passed           sketch FAIL 457/462 126s exit=1 exit 1
+  not passed           workspace-visual FAIL 230/231 204s exit=1 exit 1
+  not passed           usability FAIL 63/69 400s exit=1 exit 1
+  not passed           critical-point FAIL 68/69 606s exit=1 exit 1
+summary                build-r3/vanes-recheck-summary.txt sha256 77926a3c477f44eaf0201898c0bfb99d089d6e860541258be11aff166a06e4c9
+  total                TOTAL 1 routes, 0 PASS, 1 FAIL, 0 FLAKY, retry 0, 2397s, parallel 1, PARTIAL, evidence C:\Users\Henry\Documents\evolver-arch\build-r3\vanes-recheck (not committed)
+  run                  20261218-014516-0465550e head 9a148d8f9aeab4c2fd1b16f09144cf25e052618f, 0 tracked files changed, diff sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, verdict PARTIAL: diagnostic run
+  not passed           fluid-vanes FAIL 260/266 2396s exit=1 exit 1
+flag                   route display FAIL
+flag                   route ide-port-strings FAIL
+flag                   route ide-port-references FAIL
+flag                   route ide-port-integrands FAIL
+flag                   route ide-port-element-values FAIL
+flag                   route ide-port-element-flags FAIL
+flag                   route ide-port-attributes FAIL
+flag                   route ide-port-quantity-methods FAIL
+flag                   route ide-port-selectors FAIL
+flag                   route ide-port-element-ops FAIL
+flag                   route ide-port-arrays FAIL
+flag                   route ide-port-targets FAIL
+flag                   route ide-port-output FAIL
+flag                   route ide-port-file-commands FAIL
+flag                   route display-entry FAIL
+flag                   route second-order FAIL
+flag                   route usability FAIL
+flag                   route visual-styles FAIL
+flag                   route fluid-multiphase FAIL
+flag                   route sketch FAIL
+flag                   route fluid-walls FAIL
+flag                   route fluid-vanes FAIL
+flag                   route channel-physics FAIL
+flag                   route ide-editor FAIL
+flag                   route ide-port-physical-settings FAIL
+flag                   route ide-math FAIL
+flag                   route critical-point FAIL
+flag                   route qa-pairwise FAIL
+flag                   route workspace-navigation FAIL
+flag                   route workspace-visual FAIL
+flag                   route motion FAIL
+flag                   route ui-sweep FAIL
+flag                   run 20261218-010955-9ce656a7 is PARTIAL: diagnostic run
+flag                   route ide-editor reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route ide-math reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route workspace-navigation reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route motion reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route sketch reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route second-order reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route workspace-visual reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route usability reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route critical-point reported twice (build-r3/matrix-final-summary.txt, build-r3/matrix-recheck-summary.txt)
+flag                   route ide-editor FAIL
+flag                   route ide-math FAIL
+flag                   route workspace-navigation FAIL
+flag                   route motion FAIL
+flag                   route sketch FAIL
+flag                   route workspace-visual FAIL
+flag                   route usability FAIL
+flag                   route critical-point FAIL
+flag                   run 20261218-014516-0465550e is PARTIAL: diagnostic run
+flag                   route fluid-vanes reported twice (build-r3/matrix-final-summary.txt, build-r3/vanes-recheck-summary.txt)
+flag                   route fluid-vanes FAIL
+release evidence       incomplete (53 flags)
+exception              none named
+install lifecycle      not covered by this receipt; see packaging/windows/selftest.ps1 evidence for the staged package

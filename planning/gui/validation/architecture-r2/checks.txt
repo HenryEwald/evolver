@@ -1,0 +1,138 @@
+R2 · Resolve failures with narrow reproductions (session 19, 16 December)
+
+FIX-070 and FIX-015, qa-pairwise (build-arch, GUI sha256 abf50827, engine bin/evolver-engine.exe 2ed5c5bb,
+off-desktop real window, hardware GL, QT_SCALE_FACTOR=1, -Retry 0)
+- Five ledger IDs (QA_PAIRWISE_CASES=PW-file-005,PW-evolve-005,PW-docks-050,PW-docks-051,PW-view-030):
+  5 of 5 pass, selection logged "PARTIAL diagnostic subset 5 of 262" (build-arch/r2-qa5).
+- Unfiltered scale-1 partition (no QA_PAIRWISE_* variables, -TimeoutMinutes 150): "selection full partition
+  262 of 262 for scale 1", partition table 262/124/109/108, 0 wrong scale, 0 repeated; 261 of 262 pass in
+  14 minutes (07:15:28 to 07:29:00), no "engine restart failed" (build-arch/r2-qa-s1, run
+  20261216-071528-507c6655). The earlier >30 minute runtime and restart failures were not reproduced.
+- Only failure: PW-view-030 View > Standard views > Top "(submenu did not open)". Three reruns of
+  PW-view-017, PW-view-026, PW-view-030 in that order: 3 of 3 pass (build-arch/r2-qa-v30-1..3). Recorded
+  as an intermittent harness or input-timing miss under FIX-015; verify_qapairwise.cpp now names the active
+  popup, the parent menu's active item and the submenu's visibility when it happens again.
+- FIX-070 status: fixed (not reproduced). FIX-015: open, narrowed to the intermittent PW-view-030 miss.
+
+R1 step 4 · qa-pairwise other scales (session 20, 16 December; build-arch GUI ff0dcc33, -Retry 0, serial,
+off-desktop minimized, no QA_PAIRWISE_* filters, -TimeoutMinutes 150)
+- 1.25: full partition 124 of 124, 123 pass, 412 s (run 20261216-074416-1e2941e5, build-arch/r2-qa-s1p25).
+  PW-view-043 "(submenu did not open; active popup none ...)": 2 of 2 reruns pass. Same intermittent
+  Standard views miss as PW-view-030 (FIX-015).
+- 1.5: 109 of 109, 108 pass, 288 s (run 20261216-075110-6d77fbac). PW-editor-035 Ctrl+Shift+R "enabled
+  control did nothing visible": reruns 1 pass, 1 fail. Intermittent; kept under FIX-015.
+- 2: 108 of 108, 106 pass, 296 s (build-arch/r2-qa-s2). PW-design-009 passes 2 of 2 reruns (intermittent).
+  PW-design-004 fails 4 of 4: folded Browser does not expand at 594x391 (FIX-150).
+- Total 603 cases over four partitions (262/124/109/108), each selected exactly once.
+
+R2 table remainder (session 21, 16 December; build-arch at b37dba02 sources, engine bin/evolver-engine.exe
+2ed5c5bb, OCCT on, off-desktop minimized, -Retry 0)
+- session, startup, console (-Parallel 1, run 20261216-081505-3317ac58): session 95/95, startup 170/170,
+  console 62/62. The earlier startup option-parity misses came from hidden History dump rows; 5c2e40e9's
+  withoutHistoryDumps in verify_startup.cpp covers them. No product change.
+- FIX-071 files: alone 116/116 (run 20261216-081602-7d8af8a2); with mesh and state at -Parallel 3
+  116/116, 101/101, 37/37 (run 20261216-081609-4cb77390). "a short write preserves the prior
+  Unicode-path file" and "a Unicode workspace path commits" pass in both.
+- critical-fill, constraint-surfaces, cad-convert (run 20261216-081628-5700a2e5): critical-fill 39/39 in
+  10 min 24 s, including the FIX-051 check "an engine-driven Study rebuild keeps the value being typed
+  and changes no design (7 sent 1 oldGone 1 rev 3->7 modified 1 cap 6000)"; FIX-051 not reproduced.
+  constraint-surfaces 55/55 (FIX-052 fixed in N2d). cad-convert 46/51, the same five FIX-069 checks.
+- FIX-069 diagnosis: a logged miss showed 1656 dish triangles, all in view at 1264x763, but the product
+  pick at each centroid hit face code -4 (face 0, the shell). The vessel stands on its dish, so the
+  default view sees the dish only through the shell: the pick is right, the route expectation is stale.
+  The route now uses standard view (1, 1, -1) for the four pick checks and animates back to the saved
+  camera before the helper and capture checks. cad-convert 51/51 including the scale-2 child
+  (build-arch/r2-cad3). No OCCT helper problem: the import and fit checks passed throughout.
+- motion, visual-styles, design-layout, workspace-visual (run 20261216 build-arch/r2-vis; base = main's
+  bin/evolver-gui.exe from 75933a6e through a junction, build-arch/r2-vis-base): workspace-visual 231/231
+  (FIX-039 part fixed earlier). motion 36/46 and design-layout 163/170 fail the same checks on base and
+  candidate (motion: pill, crossfade, rail edge, drawer line, task underline, energy flash; design-layout:
+  ribbon collapse 1366/1600, Browser unfold, tree bounds, scale 1.5 and 2 children). Not regressions;
+  left open under FIX-039/FIX-150 for later diagnosis.
+- visual-styles: 202/388 candidate, 201/388 base. 180 of the misses were check (d) on the Evolve
+  toolbar's labelled QToolButtons (Step, Run, Stop, Force terminate, Refine at -2.5 to -3 px, Undo +4.5
+  px). The D-254 Windows override (padding 9/2) now leaves the group 2.5 px left of centre; theme.cpp
+  uses 11/0 (a 2 px move, whole device pixels at 150%). Undo is a MenuButtonPopup whose arrow counted as
+  label ink; the audit now skips tool buttons with a menu, as it already skipped push buttons with one.
+  "show_expr ... dispatched through production form" compared the last History record, which is a hidden
+  SavedState dump (FIX-149 pattern); it now uses the last non-SavedState record. "98304 facet model
+  prepared/displayed" failed once and passed on reruns; the route now logs dispatch, ready, busy and the
+  transcript tail if the refine does not settle. After: 383/388 (build-arch/r2-vs5).
+- Still open: (e) Design ribbon reference windows/design-ribbon-*@1.png is 1268x135, the ribbon is now
+  1272x124 (baseline provenance not checked, not replaced); three list-row buttons whose label starts
+  with "I" measure gap 9-10 px in the light scheme only (the thin first glyph falls under the ink
+  threshold; dark measures 7 px). Toolbar padding not yet checked at QT_SCALE_FACTOR 1.5.
+- Session 22 (16 December), motion and design-layout. The r2-vis batch had used -Minimized
+  (manifest "window minimized"); SelectionIndicator::travelTo refuses to animate on a minimized window,
+  so the pill, crossfade, drawer line, underline and value flash all failed for that reason alone.
+  Off-desktop rerun (build-arch/r2-vis2): motion 45/47, only the rail edge failing because the rail is
+  optional and hidden by default (FIX-039). verify_motion.cpp now shows the rail for those checks and
+  restores it: motion 47/47 (build-arch/r2-vis5).
+- design-layout 163/170 diagnosis (all route expectations, same on base):
+  ribbon collapse 1366/1600 - the route computed Ribbon::collapse without D-259's fold-first order
+  (INSERT, SHAPE), which RibbonBar::relayout passes; the route now passes the same indices.
+  "Browser unfolds and the start card shows" - new log: the Browser unfolds, but the design already
+  has content (cube.fe was converted earlier in the route), so QA-009 hides the card correctly. The
+  check now requires the card only for an empty design and requires it hidden otherwise.
+  Tree bounds - the Browser tree opens with its branches folded, so the first toggle expanded
+  (302 -> 510). The route now expands each top-level branch with setExpanded (expandAll emits no
+  itemExpanded, so the Browser would not relayout) before measuring: full 542, folded 140.
+  The QT_SCALE_FACTOR 1.5 and 2 children failed on the same three checks. design-layout 170/170
+  (build-arch/r2-vis6).
+- FIX-039 remainder: tutorial 60/61 (catalog target evolve.panelRail hidden by default). The route
+  now turns on Window > Panel rail for that target and restores it; no lesson targets the rail.
+  tutorial 61/61, ide-editor 104/104, tutorial-coach 148/148, workspace-visual 231/231,
+  workspace-navigation 181/181 (build-arch/r2-f39, r2-f39b). FIX-039 fixed.
+- Session 23 (16 December), FIX-014: Editor ribbon Symbol and Element enabled (task numbers dropped),
+  Hints removed from ribbon and controls.json, help text for Symbol, Element, Settings updated.
+  Unit 419 suites 14228/0; ide-editor 104/104, ide-navigation 84/84, ide-session 67/67,
+  ide-port-chrome 187/187, control-help 54/54, control-ledger 38/38 (build-arch/fix014).
+- FIX-016: toolbar Step/Run/Refine entries carry their commands; 213 "runs the same action as"
+  entries take the registry entry's command (unambiguous by title, consistent with quoted Sends);
+  four unnamed HUD menu buttons named, one entry each (old shared evolve.hud_ replaced).
+  Unit 14228/0; control-help 57/57 (3 new toolbar command checks), control-ledger 38/38,
+  viewport 61/61, visual-fixes 511/511, workspace-visual, constraint-surfaces 55/55
+  (build-arch/fix016c, fix016d). 16 visible Evolve chrome buttons remain uncatalogued (FIX-068).
+
+FIX-068 slice 1 (2026-12-16, session 24, build-arch)
+- gui/help/controls.json: 86 design-workspace entries for the static Fluid setup, Mesh, Study,
+  acceleration panel, Fill tank dialog (commandField_tank/_fluid/_fraction), Results dock and save
+  review controls. Panel buttons that run a registered action copy that action's entry (related
+  first). Generated by a one-off script; no entry existed for any of these objects before.
+- Open: design_interface_<a>_<b> and design_theta_<wall>_<fluid> (exact object-name lookup), and the
+  Evolve chrome listed under FIX-016.
+- Unit 14228/0. Routes (build-arch/r2-068): control-help 57/57, control-ledger 38/38, fluid-core
+  102/102, fluid-results 215/215, design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-143.
+
+FIX-068 slice 2 (2026-12-16, session 24, build-arch)
+- Help::HelpObjectProperty ("helpObject") on design_interface_<a>_<b> and design_theta_<wall>_<fluid>;
+  entries design.design_interface and design.design_theta. HelpFilter::entryFor tries it after the
+  object name; AgentOverlay::findControl and exposedEntries too (first exposed field of a family).
+- Unit 14228/0. Routes (build-arch/r2-068b): control-help 58/58 (new check: generated contact angle
+  field resolves), control-ledger 38/38, agent-overlay 83/83, agent-drive 27/27, fluid-core 102/102,
+  design-workspace 128/128 PASS; fluid-multiphase 19/25 = FIX-143.
+
+FIX-003/007/024/029 focus and input (2026-12-16, session 25, build-arch)
+- FIX-003 selection "rebuilt field keeps ... focus, and sends nothing": the check now names each part.
+  First run (build-arch/r2-focus1) printed "active 1, focus 1, caret 4, records +2": focus was never
+  the cause. The second record is the hidden saved-state dump row (Kind::SavedState) that follows a
+  model-changing edit, as FIX-149 found for the model route. The check now counts visible rows;
+  rerun prints "visible records +1, hidden +1". Window-local focus (shell.focusWidget()) is accepted
+  only when the window has lost activation. selection 101/101 three runs (r2-focus2..4).
+- FIX-024 pattern: verify_tutorialcoach.cpp step 10 pressed Return on QApplication::focusWidget(),
+  which fails fast (0xC0000602) when null. It now restores activation only when lost, counts the
+  restore in the check text, and presses Return only on the primary button. The other focusWidget()
+  key presses in gui/verify_*.cpp already fall back to a non-null widget. keyOnFocus (FIX-024) and
+  the agent-drive hook (FIX-029) were committed in c3464bdc.
+- FIX-029: agent-overlay step 11 uses VerifyOsInput::Watch (low-level mouse hook) instead of two
+  cursor samples: "hook on, injected 0, hardware 0" in r2-focus3 and r2-focus4.
+- FIX-007: ide-binding-latency five idle seconds in Evolve counted "none" in r2-focus1..4 (four runs).
+  Not reproduced; origin tally stays in place.
+- Routes: tutorial-coach 148/148 x3, agent-overlay 83/83 x3, agent-drive 27/27,
+  workspace-navigation 181/181, ide-binding-latency 1/1 x3, selection 101/101 x3.
+- visual-styles (e) provenance (session 25): planning/gui/validation/button-roles/baseline/windows/
+  design-ribbon-*.png come from 2e3d8750 (D-253, 5 December). D-259 later added the Insert group
+  (e32559f2, 6 December) and the SHAPE group (852639c9, 8 December), accepted behaviour that changes the
+  ribbon size. The reference is stale by a documented change; it is left for the user to approve a new
+  capture rather than replaced here. The "I"-glyph gap and 1.5x toolbar padding stay open. R2 visual
+  items closed as outstanding with reasons.

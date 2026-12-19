@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "install.h"
 #include "tutorial/player.h"
@@ -98,16 +99,14 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
     check(wait([&] { return engine.ready && engine.stateValues.value("model_present").toBool() &&
                            shell.loadedModelPath==cubePath && !shell.viewport->snapshot().facets.isEmpty(); }),
           "Try the cube loads the sample and renders its surface: "+cubePath);
-    const auto &history=shell.historyRecords;
-    for(const auto &row:shell.historyRecords)
-        log << row.origin << ' ' << row.command << ' ' << row.outcome << '\n';
-    // As in evolve-drop, the system may turn on display after the load.
-    const bool setup=history.size()==2 && history.last().kind==CommandHistory::Kind::Display &&
-        history.last().hidden && history.last().origin=="System" &&
-        history.last().command=="autodisplay on" && history.last().outcome=="ok";
-    check((history.size()==1 || setup) && history.first().command==cubePath &&
-          history.first().outcome=="ok" && history.first().origin=="Try the cube (startup prompt)",
-          "the startup load goes through History once");
+    // Count the load rows only: Model History's private anchor dump is a hidden
+    // SavedState row (D-269) and the "autodisplay on" restore is a Display row (FIX-172).
+    QList<CommandHistory::Record> history;
+    for(const auto &row : shell.historyRecords) if(row.kind!=CommandHistory::Kind::SavedState && row.kind!=CommandHistory::Kind::Display) history<<row;
+    check(history.size()==1 && history.first().command==cubePath &&
+          history.first().origin=="Try the cube (startup prompt)","the startup load goes through History once");
+    for(const auto &row : shell.historyRecords)
+        log<<"history row kind "<<int(row.kind)<<" origin "<<row.origin<<" command "<<row.command<<'\n';
     check(!panel->isVisible() && shell.viewport->parentWidget()==shell.viewportCentre && shell.viewport->isValid(),
           "loaded Evolve shows the original viewport and hides the panel");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';

@@ -38,6 +38,10 @@ public:
     QString renderer, version, failure;
     QString notice = "No engine connected";
     bool liveFrame = false;   // D-204: the snapshot is a provisional frame of a running command
+    // T4 (FIX-091): why the shown picture no longer matches the model; empty
+    // while it does. Viewing and navigation go on; picks are refused.
+    QString historical;
+    void setHistorical(const QString &why) { if (historical != why) { historical = why; update(); } }
     QString emptyModelNote;   // why the loaded model has no geometry, shown with an empty snapshot
     int frames = 0;
     int grantedSamples = -1;

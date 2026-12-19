@@ -1,6 +1,7 @@
 // VP5 / D-142: production chrome, real desktop OpenGL, and independent DPI children.
 // D-238 Task 34 (ide-port-chrome): the Author HUD check became the Editor's.
 #include "shell.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "viewport.h"
 #include "viewporthud.h"

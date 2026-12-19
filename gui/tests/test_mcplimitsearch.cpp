@@ -205,9 +205,9 @@ UNIT_SUITE(mcpLimitSearch)
             && status->value("elapsed_s").toDouble(-1) == 0 && !runs.exists(dir + "/spec.json")) ++settled;
     }
     u.check(quota.state == "failed" && quota.result["error"] == "over_budget" && settled == 1,
-            "FIX-141: denied frozen spec leaves one settled parent and no retry");
+            "FIX-178: denied frozen spec leaves one settled parent and no retry");
 
-    // FIX-141. The null launcher fails after creating real probe records.
+    // FIX-178. The null launcher fails after creating real probe records.
     policy.budget.diskGb = 1;
     tool->handler(args, {}, [&](ToolResult v) { r = v; });
     const auto launchId = r.structured["id"].toString();
@@ -220,15 +220,15 @@ UNIT_SUITE(mcpLimitSearch)
     const auto parent = reopened.readJson(result["search_id"].toString(), "status.json");
     u.check(failedLaunch.state == "failed" && !probes.isEmpty() && parent
             && parent->value("status") == "failed" && parent->value("elapsed_s").toDouble(-1) == 0,
-            "FIX-141: failed search parent settles before shutdown with no duplicate charge");
+            "FIX-178: failed search parent settles before shutdown with no duplicate charge");
     double total = 0;
     for (const auto &value : probes) {
         const auto row = value.toObject();
         const auto status = reopened.readJson(row["run_id"].toString(), "status.json");
         u.check(status && status->value("status") == "failed" && status->value("elapsed_s") == row["seconds"]
                 && row["failure"].toString().contains("Engine launch failed") && !row["retryable"].toBool(),
-                "FIX-141: failed launch records measured duration and cannot retry");
+                "FIX-178: failed launch records measured duration and cannot retry");
         total += row["seconds"].toDouble();
     }
-    u.near(reopened.recordedSeconds(), total, 1e-12, "FIX-141: reopened project charges only attempts");
+    u.near(reopened.recordedSeconds(), total, 1e-12, "FIX-178: reopened project charges only attempts");
 }

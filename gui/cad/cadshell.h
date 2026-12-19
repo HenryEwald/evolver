@@ -4,7 +4,10 @@
 // Browser rows (italic, Show/Hide, Remove) and the reference display.
 // Every document change goes through Shell::applyDesignEdit (one Undo step).
 #include "../fluid/designscene.h"
+#include <QByteArray>
 #include <QPoint>
+#include <QStringList>
+#include <QVector>
 class Shell;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -31,8 +34,16 @@ QString cacheFolder(const Shell &);
 QString resolveCache(const Shell &, const Fluid::ReferenceBody &);
 // The loaded cache of a reference (kept in memory by cache path).
 const RefData *referenceData(const Shell &, const Fluid::ReferenceBody &);
-// Copies every reference cache into <newPath>.refs after Save or Save As.
-void saveReferenceCaches(Shell &, const QString &newPath);
+// F4 (FIX-086): the reference caches a Save or Save As copies into
+// <newPath>.refs. prepareReferenceCaches resolves each cache from the design
+// as it is now (its own file, never a same-named cache of another document),
+// reads and checks it; call it before shell.designPath changes. Nothing is
+// written. `notes` lists references that have no cache (they stay missing).
+struct ReferenceCopy { QString name, from, to; QByteArray bytes; };
+bool prepareReferenceCaches(const Shell &, const QString &newPath, QVector<ReferenceCopy> *, QStringList *notes, QString *why);
+// Replaces each destination atomically and reads it back; a failure keeps the
+// destination's previous file. `why` names every cache not written.
+bool commitReferenceCaches(const QVector<ReferenceCopy> &, QString *why);
 // Browser rows under "References" (only when the design has references).
 void addBrowserRows(Shell &, QTreeWidget *);
 // Browser check box and context menu; true when the item was a reference.

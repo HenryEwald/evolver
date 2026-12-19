@@ -21,6 +21,7 @@
 //      previews a valid lesson from its last step with the practice model and
 //      saves no progress.
 #include "engine.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
 #include "tutorial/catalogview.h"

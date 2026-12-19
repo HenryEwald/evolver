@@ -161,7 +161,7 @@ target_sources(evolver-gui PRIVATE verify_evolvestart.cpp about.cpp verify_about
 target_sources(evolver-gui PRIVATE verify_viewportimage.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvehistory.cpp)
 target_sources(evolver-gui PRIVATE modelhistory.cpp verify_modelhistory.cpp historypolicy.cpp historystore.cpp)
-target_sources(evolver-gui-unit PRIVATE historypolicy.cpp historystore.cpp tests/test_historystore.cpp tests/test_historypolicy.cpp)
+target_sources(evolver-gui-unit PRIVATE historypolicy.cpp historystore.cpp tests/test_historystore.cpp tests/test_historypolicy.cpp tests/test_commandjournal.cpp tests/test_routeengine.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvedrop.cpp)
 target_sources(evolver-gui PRIVATE verify_pointer.cpp)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/VERSION")
@@ -474,6 +474,7 @@ list(APPEND EVOLVER_MCP_SOURCES mcp/relay.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interaction.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/interactive.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/hosttools.cpp)
+list(APPEND EVOLVER_MCP_SOURCES mcp/studyhost.cpp)   # S4 study host
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_cad.cpp)   # D-259 Task 29
 list(APPEND EVOLVER_MCP_SOURCES assist/fixledger.cpp mcp/tools_issues.cpp)   # D-258 Tasks 9-10
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_assist.cpp)   # D-258 Task 12
@@ -527,7 +528,7 @@ if(WIN32)
 endif()
 target_sources(evolver-gui PRIVATE assist/uiinventory.cpp assist/uilayout.cpp)
 target_sources(evolver-gui-unit PRIVATE assist/uiinventory.cpp assist/uilayout.cpp tests/test_uilayout.cpp)
-target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_mcpassist.cpp tests/test_testwritepolicy.cpp)
 # D-258 Task 24: tools.csv, instructions and guides drift test.
 target_sources(evolver-gui-unit PRIVATE tests/test_mcpdrift.cpp)
 set_source_files_properties(tests/test_mcpdrift.cpp PROPERTIES
@@ -604,7 +605,7 @@ endif()
 
 # D-221 console aids: completion, history, check, detailed and AI help.
 target_sources(evolver-gui PRIVATE console/assist.cpp console/consoleinput.cpp console/aihelp.cpp console/shellconsole.cpp console/transcriptview.cpp verify_console.cpp)
-target_sources(evolver-gui-unit PRIVATE console/assist.cpp tests/test_consoleassist.cpp)
+target_sources(evolver-gui-unit PRIVATE console/assist.cpp console/transcriptview.cpp tests/test_consoleassist.cpp tests/test_transcriptcards.cpp)
 set_source_files_properties(tests/test_consoleassist.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 

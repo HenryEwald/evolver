@@ -3,6 +3,7 @@
 #include "meshreaders.h"
 #include "../fluid/vecmath.h"
 #include <QCoreApplication>
+#include <utility>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -43,6 +44,14 @@ std::optional<RefData> importMesh(const ImportJob::Request &request, const std::
     const double metres = metresPerUnit(request.units);
     if (!(metres > 0))
         return fail("Choose the file's units (m, cm, mm, um, in or ft)");
+    // F4 (FIX-086): hash the bytes before reading them and again after
+    // recognition, so a file replaced while it was imported cannot pair new
+    // bytes with geometry read from the old ones.
+    if (report)
+        report(2, "Hashing");
+    const QString hashBefore = fileSha256(request.path, cancelled);
+    if (hashBefore.isEmpty())
+        return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : "Cannot read " + QFileInfo(request.path).fileName());
     if (report)
         report(5, "Reading");
     ReadLimits limits;
@@ -86,6 +95,8 @@ std::optional<RefData> importMesh(const ImportJob::Request &request, const std::
     d.sha256 = fileSha256(request.path, cancelled);
     if (d.sha256.isEmpty())
         return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : "Cannot read " + QFileInfo(request.path).fileName());
+    if (d.sha256 != hashBefore)
+        return fail(QFileInfo(request.path).fileName() + " changed while it was being imported. Import it again.");
     if (report)
         report(100, "Done");
     return d;
@@ -136,6 +147,11 @@ std::optional<RefData> importWithHelper(const QString &program, const QStringLis
     if (!folder.isValid())
         return fail("Cannot create a temporary folder for the CAD import");
     const QString out = folder.filePath("part.evref");
+    // F4 (FIX-086): the helper hashes the file after reading it, so a change
+    // during the read would be recorded as the new bytes. Hash before it
+    // starts and again after; an unreadable file is left to the helper's own
+    // error.
+    const QString hashBefore = fileSha256(request.path, cancelled);
     QStringList arguments = prefix;
     arguments << "--in" << request.path << "--out" << out << "--accuracy" << QString::number(request.accuracy, 'g', 9);
     if (request.heal)
@@ -177,6 +193,13 @@ std::optional<RefData> importWithHelper(const QString &program, const QStringLis
     auto data = readCache(out, &why);
     if (!data)
         return fail("The CAD import component wrote no usable cache: " + why);
+    const QString name = QFileInfo(request.path).fileName();
+    if (hashBefore.isEmpty())
+        return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : "Cannot read " + name);
+    const QString hashAfter = fileSha256(request.path, cancelled);
+    if (hashAfter != hashBefore || data->sha256.compare(hashBefore, Qt::CaseInsensitive) != 0)
+        return fail(cancelled && cancelled() ? QStringLiteral("Cancelled") : name + " changed while it was being imported. Import it again.");
+    data->sha256 = hashBefore;
     if (report)
         report(100, "Done");
     return data;
@@ -194,10 +217,38 @@ ImportJob::ImportJob(QObject *parent) : QObject(parent) { qRegisterMetaType<Cad:
 ImportJob::~ImportJob()
 {
     cancel();
-    if (worker) {
-        worker->wait();
-        delete worker;
+    if (worker)
+        retiring << worker;
+    worker = nullptr;
+    for (QThread *t : std::as_const(retiring)) {
+        t->wait();
+        delete t;
     }
+}
+
+void ImportJob::retire()
+{
+    if (!worker)
+        return;
+    QThread *old = std::exchange(worker, nullptr);
+    if (old->isFinished()) {
+        delete old;
+        return;
+    }
+    // The oldest retiring worker has been cancelled longest; waiting for it
+    // bounds the threads to MaxRetiring + 1 without stalling on the newest.
+    while (retiring.size() >= MaxRetiring) {
+        QThread *oldest = retiring.takeFirst();
+        oldest->wait();
+        delete oldest;
+    }
+    retiring << old;
+    connect(old, &QThread::finished, this, [this, old] {
+        if (!retiring.removeOne(old))
+            return;
+        old->wait();
+        delete old;
+    }, Qt::QueuedConnection);
 }
 
 bool ImportJob::running() const { return worker && worker->isRunning(); }
@@ -237,11 +288,7 @@ void ImportJob::recogniseFaces(const RefData &data)
 void ImportJob::run(const Body &body)
 {
     cancel();
-    if (worker) {
-        worker->wait();
-        delete worker;
-        worker = nullptr;
-    }
+    retire();
     stop = std::make_shared<std::atomic_bool>(false);
     const quint64 mine = ticket.begin();
     const auto flag = stop;

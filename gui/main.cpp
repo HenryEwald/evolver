@@ -11,6 +11,7 @@
 #include "motion.h"
 #include "motionstyle.h"
 #include "startup.h"
+#include <QCryptographicHash>
 #include <QSettings>
 #include <QStyleHints>
 #include <QDir>
@@ -454,7 +455,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
-        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifyEvolutionDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
+        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifyChromeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifyEvolutionDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir,verifyResearchUiDir,verifyAgentAttachDir;
         QString verifyLimitSearchDir;
         QString verifyTankReferenceDir,verifyFluidGgDir,verifyConsoleDir,verifyAutomationDir,verifyAgentDir,verifyAccelerationUiDir,verifyCriticalFillDir,verifyChannelPhysicsDir,verifyChannelAuthoringDir,verifyRegimeMapDir,verifyIdeSpikeDir,verifyIdeEditorDir,verifyIdeWritingDir,verifyIdeNavigationDir,verifyIdeDiagnosticsDir,verifyIdeSessionDir,verifyIdeMathDir,verifyIdePreviewDir;
@@ -499,7 +500,7 @@ int main(int argc, char **argv)
         QString verifyConstraintSurfacesDir;
         VerificationRoutes routes;
         QStringList verifying;
-        QString verifyEvolveStartDir,verifyAboutDir,verifyViewportImageDir,verifyEvolveHistoryDir,verifyModelHistoryDir,verifyPointerDir;
+        QString verifyEvolveStartDir;
         QString verifyEvolveDropDir;
         QString verifyDesignLayoutDir;
         QString verifyVisualFixesDir;
@@ -573,11 +574,6 @@ int main(int argc, char **argv)
             else if(option=="--verify-constraint-surfaces") verifyConstraintSurfacesDir=value;
             else if(option=="--verify-evolve-start") verifyEvolveStartDir=value;
             else if(option=="--verify-evolve-drop") verifyEvolveDropDir=value;
-            else if(option=="--verify-about") verifyAboutDir=value;
-            else if(option=="--verify-viewport-image") verifyViewportImageDir=value;
-            else if(option=="--verify-evolve-history") verifyEvolveHistoryDir=value;
-            else if(option=="--verify-model-history") verifyModelHistoryDir=value;
-            else if(option=="--verify-pointer") verifyPointerDir=value;
             else if(option=="--verify-state") verifyStateDir=value;
             // The phase-08 acceptance run asserts that the engine publishes no
             // geometry until a display is requested, so the shell's own
@@ -617,14 +613,12 @@ int main(int argc, char **argv)
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-visual-fixes") verifyVisualFixesDir=value;
             else if(option=="--verify-design-datafile") verifyDesignDatafileDir=value;
-            else if(option=="--verify-model-tree") verifyModelTreeDir=value;
             else if(option=="--verify-fluid-results") verifyFluidResultsDir=value;
             else if(option=="--verify-fluid-sweep") verifyFluidSweepDir=value;
             else if(option=="--verify-fluid-vanes") verifyFluidVanesDir=value;
             else if(option=="--verify-vane-profiles") verifyVaneProfilesDir=value;
             else if(option=="--verify-fluid-templates") verifyFluidTemplatesDir=value;
             else if(option=="--author-fluid-templates") authorFluidTemplatesDir=value;
-            else if(option=="--verify-section") verifySectionDir=value;
             else if(option=="--verify-presentation") verifyPresentationDir=value;
             else if(option=="--verify-navigation") verifyNavigationDir=value;
             else if(option=="--verify-design-workspace") verifyDesignWorkspaceDir=value;
@@ -773,7 +767,7 @@ int main(int argc, char **argv)
             }
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
-        if (!testProfile.isEmpty()) engine->options.append("--sandbox");
+        engine->options=TestWritePolicy::engineOptions(engine->options);
         if(!model.isEmpty()) shell.noteModelLoaded(model,-1,true);
         // Phase 19: a workspace records the engine's own command-line options,
         // which `src/tmain.c` reads once at startup, so applying a recorded
@@ -781,8 +775,7 @@ int main(int argc, char **argv)
         shell.relaunchRequested=[&,directory,enginePath=executable]
                 (const QStringList &options,const QString &wanted) {
             if(!QFileInfo(enginePath).isFile()) return;
-            auto next=options;
-            if (!testProfile.isEmpty() && !next.contains("--sandbox")) next.append("--sandbox");
+            const auto next=TestWritePolicy::engineOptions(options);
             shell.replaceEngine(next,wanted,enginePath,directory);
         };
         shell.restartRequested=[&,directory,enginePath=executable]() mutable {
@@ -934,24 +927,6 @@ int main(int argc, char **argv)
         if(!verifyEvolveDropDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolveDropDir,model] {
             app.exit(verifyEvolveDrop(shell,*engine,verifyEvolveDropDir,model));
         });
-        if(!verifyAboutDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAboutDir] {
-            app.exit(verifyAbout(shell,*engine,verifyAboutDir));
-        });
-        if(!verifyViewportImageDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyViewportImageDir] {
-            app.exit(verifyViewportImage(shell,*engine,verifyViewportImageDir));
-        });
-        if(!verifyPointerDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyPointerDir] {
-            app.exit(verifyPointer(shell,*engine,verifyPointerDir));
-        });
-        if(!verifyModelHistoryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelHistoryDir] {
-            app.exit(verifyModelHistory(shell,*engine,verifyModelHistoryDir));
-        });
-        if(!verifyEvolveHistoryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolveHistoryDir] {
-            app.exit(verifyEvolveHistory(shell,*engine,verifyEvolveHistoryDir));
-        });
-        if(!verifyModelTreeDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelTreeDir] {
-            app.exit(verifyModelTree(shell,*engine,verifyModelTreeDir));
-        });
         if(!verifyFluidTemplatesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidTemplatesDir] {
             app.exit(verifyFluidTemplates(shell,*engine,verifyFluidTemplatesDir));
         });
@@ -967,9 +942,6 @@ int main(int argc, char **argv)
         });
         if(!verifyFluidVanesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidVanesDir] {
             app.exit(verifyFluidVanes(shell,*engine,verifyFluidVanesDir));
-        });
-        if(!verifySectionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifySectionDir] {
-            app.exit(verifySection(shell,*engine,verifySectionDir));
         });
         if(!verifyVisualStylesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyVisualStylesDir] {
             app.exit(verifyVisualStyles(shell,*engine,verifyVisualStylesDir));
@@ -1228,6 +1200,22 @@ int main(int argc, char **argv)
     // to match the process exit code, so a route that stops early, or crashes
     // while the window is torn down after its last PASS, cannot pass.
     if (!routeEvidence.isEmpty()) {
+        // Review R1 step 2: the executables this child actually resolved,
+        // so the runner can reject a child that ran another engine.
+        auto sha = [](const QString &path) {
+            QFile f(path);
+            if (path.isEmpty() || !f.open(QIODevice::ReadOnly)) return QByteArray("absent");
+            QCryptographicHash h(QCryptographicHash::Sha256);
+            h.addData(&f);
+            return h.result().toHex();
+        };
+        QFile tools(QDir(routeEvidence).filePath("resolved-tools.txt"));
+        if (tools.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            const QString gui = QCoreApplication::applicationFilePath();
+            const QString engineFile = shell.engine ? shell.engine->executablePath() : QString();
+            tools.write("gui " + sha(gui) + " " + QDir::toNativeSeparators(gui).toUtf8() + "\n");
+            tools.write("engine " + sha(engineFile) + " " + QDir::toNativeSeparators(engineFile).toUtf8() + "\n");
+        }
         QFile checks(QDir(routeEvidence).filePath("checks.txt"));
         if (checks.exists() && checks.open(QIODevice::Append | QIODevice::Text))
             checks.write("ROUTE-EXIT " + QByteArray::number(code) + "\n");

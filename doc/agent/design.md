@@ -46,5 +46,13 @@ units and source and build hashes, with full-precision CSV and a state sidecar.
 Request `precision: "full"` for decimal strings. `moments_get` reports volumes,
 first moments and centroids (`evolver://guide/moments`).
 
+Three numbers are called Bond (catalog 1.54). `design_generate`'s `bond` is
+the emitted `bond_<body>` coefficient; `results_get`'s `bond` is the signed
+density-adjusted Bo, that coefficient over the body tension. Both tools add
+`bond_detail` with `coefficient`, `tension` and `signed` per body (null when
+unavailable); `design_generate` adds `bond_requested`, the typed
+dimensionless Bo. Signed Bo is negative for a body lighter than the ambient
+and need not equal the typed value.
+
 Solving, convergence and replay are in `evolver://guide/fluid-statics` and
 `evolver://guide/jobs`.

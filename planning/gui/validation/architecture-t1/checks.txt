@@ -1,0 +1,42 @@
+T1 · Serialize the reads the owner can serve (FIX-084), step 1 (session 19, 16 December)
+
+Change: gui/elementread.h (ElementRead::settle, deadline 10 s); gui/inspector.cpp applyElementPage and
+pumpElementQueries; Shell::retireElementRead and elementReadGeneration (gui/shell.h, reset in shell.cpp at a
+new engine). The ready-without-page branch no longer clears the pending read for an unrelated snapshot.
+A generation change clears the browser page, queue and pending read with or without a selection.
+
+Unit (build-arch/gui/bin/evolver-gui-unit.exe): 419 suites, 14213 passed, 0 failed; engineFrames adds an
+unrelated ready snapshot between issue and reply (Pending), an untagged protocol_error (Pending, left to
+the deadline), own page (Applied), own reply without page (AnsweredWithoutPage), another client's page
+(Foreign), new generation (Retired) and a late reply after expiry (no page).
+
+Routes (build-arch/t1-routes, -Parallel 2, run 20261216-073739-7de1e5ba): state 37/37, mesh 101/101,
+actions 71/71, ide-binding-latency 1/1, agent-attach 81/81, selection 100/101 (FIX-003 baseline "rebuilt
+field keeps the typed text, caret and focus"), model 96/102. Serial rerun (build-arch/t1-model): same.
+model 96/102 also with the pre-T1 GUI and the main checkout's GUI: pre-existing, FIX-149.
+
+Open: steps 2-3 (one read slot per wire connection, owner scheduler for desktop/Editor/attached reads,
+settle-once accounting, bounded expired-ID set); deadline exercised only by unit logic, not by a route.
+FIX-149 route model: hidden saved-state rows excluded from History checks; model 102/102 (build-arch/fix111-model, run 20261216-074335-2ff3907d)
+
+T1 step 2 (session 20): one read slot per connection in Engine; local refusal of overlapping reads with no
+request ID consumed; settled by own reply, own tagged refusal, consumer retirement, binding deadline or the
+10 s read deadline; untagged refusal left to the deadline; retired IDs bounded at 64; ShellWorkspace busy
+while a read is pending; Inspector queue coalesces browser pages and selection checks.
+Unit 419 suites, 14229 passed, 0 failed (engineFrames read-slot case: second read refused, unrelated
+boundary, untagged and tagged refusal, deadline just before and at 10 s, late reply after deadline,
+consumer retirement, bounded set). Routes (build-arch/t1s2-routes, serial, run 20261216-081041-f5c4adca):
+state 37/37, mesh 101/101, actions 71/71, ide-binding-latency 1/1, agent-attach 81/81, model 102/102,
+selection 100/101 (FIX-003 baseline). Open: step 3 settle-once audit across Shell/Workspace consumers.
+
+T1 step 3 (session 25, 16 December): settle-once audit across consumers.
+Consumers: Inspector browser/selection reads (ElementRead, own page/reply/generation/deadline), Editor
+binding pages (bindingPageDeadline 5 s, tagged refusal, command start, generation change), ShellWorkspace
+and HeadlessWorkspace agent reads (own reply, protocol error, 10 s clock, engine failure or replacement),
+Refresh (no consumer). Gap found: an agent numerical read that timed out, and a headless state read that
+timed out, left Engine's read slot held until its own 10 s deadline (100 ms frame timer), so the next read
+was refused locally. Fix: Engine::retireRead (any outstanding read; answered or retired IDs ignored);
+both workspaces retire every abandoned read and record the numerical request ID; timeouts name the read.
+Refresh names a read in flight. Unit 14239/0. Routes (build-arch/t1s3, serial, run
+20261216-104734-e7421018): state 37/37, selection 101/101, mesh 101/101, actions 71/71,
+ide-binding-latency 1/1, agent-attach 81/81, model 102/102, mcp-equivalence 81/81. T1 done.

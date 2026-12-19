@@ -1,0 +1,115 @@
+PASS real window, toolbar and empty history · NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS History store is inside the route folder · C:\Users\Henry\Documents\evolver\planning\gui\validation\history-truncation-2026-12-14\route-trunc\app-data\history
+PASS sweep fixtures in the route store
+energy / facets / volume = 6 / 24 / 1
+PASS Step enables Undo
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS Refine
+energy / facets / volume = 5.1390725291861346 / 96 / 0.99997838791262295
+PASS Run
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS commit oblique, panned and zoomed view
+PASS distinct model states
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS cancel preserves live state
+PASS Undo retains the frame through 7 replay events
+PASS Undo resumes painting with the original camera
+energy / facets / volume = 5.1390725291861346 / 96 / 0.99997838791262295
+PASS Undo returns to refined mesh
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS second Undo returns to Step
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS menu jumps forward to Run
+energy / facets / volume = 6 / 24 / 1
+PASS Undo all restores original
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS Redo after Undo all
+PASS Redo keeps the current view
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS restore latest
+PASS original row has Restore this state
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS row restores state after its command
+PASS new edit retires forward branch
+energy / facets / volume = 5.1124560843145934 / 24 / 0.9999872903375967
+PASS next Step keeps the restored viewport camera
+PASS report adds no state
+PASS unlisted command
+PASS unlisted command saved as a hidden dump through History state
+PASS saved state lives in a marked, locked session folder
+PASS first saved state collects only the crashed session
+energy / facets / volume = 5.1124560843145934 / 24 / 0.9999872903375967
+PASS Undo crosses saved state
+energy / facets / volume = 5.1124560843145836 / 24 / 0.9999872903375937
+PASS Redo loads saved state, command not repeated
+PASS procedure defined and run
+energy / facets / volume = 4.9106709034891605 / 96 / 1.0000000775969735
+PASS step after procedure
+energy / facets / volume = 4.9074971906467137 / 96 / 1.000000003982602
+PASS procedure changes the model
+energy / facets / volume = 4.9106709034891551 / 96 / 1.0000000775969717
+PASS Undo to procedure result
+PASS saved state keeps the current view
+energy / facets / volume = 5.1124560843145836 / 24 / 0.9999872903375937
+PASS Undo to procedure definition
+energy / facets / volume = 4.9106709034891551 / 96 / 1.0000000775969717
+PASS Redo procedure result
+energy / facets / volume = 4.9074971906467146 / 96 / 1.0000000039826022
+PASS Redo replays step after saved state
+energy / facets / volume = 6 / 24 / 1
+PASS Undo all past saved states
+energy / facets / volume = 4.9074971906467146 / 96 / 1.0000000039826022
+PASS menu jumps over two saved states
+energy / facets / volume = 4.9106709034891551 / 96 / 1.0000000775969717
+PASS Redo before restart
+before source=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/trunc.fe input=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-trunc/app-data/history/2ab63abf-9526-49bd-96ba-b7fffa0ba23d/state-5-3.dmp exists=1 sha256=d3158e4ea52fc53953c28bb672090a17935f5220f3d25ded5f9d6bb1640a8d01
+PASS temporary state stays out of Recents and durable workspace loads
+energy / facets / volume = 4.9106709034891551 / 96 / 1.0000000775969717
+PASS missing input refused before detach
+PASS Startup options replaces engine
+launch source=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/trunc.fe input=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-trunc/app-data/history/2ab63abf-9526-49bd-96ba-b7fffa0ba23d/state-5-3.dmp exists=1 sha256=d3158e4ea52fc53953c28bb672090a17935f5220f3d25ded5f9d6bb1640a8d01
+PASS restart retains saved input
+ready source=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/trunc.fe input=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-trunc/app-data/history/2ab63abf-9526-49bd-96ba-b7fffa0ba23d/state-5-3.dmp exists=1 sha256=d3158e4ea52fc53953c28bb672090a17935f5220f3d25ded5f9d6bb1640a8d01
+energy / facets / volume = 4.9106709034891551 / 96 / 1.0000000775969717
+PASS restart reproduces saved state and source
+failed source=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/trunc.fe input=C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-trunc/app-data/history/2ab63abf-9526-49bd-96ba-b7fffa0ba23d/state-5-3.dmp exists=1 sha256=d3158e4ea52fc53953c28bb672090a17935f5220f3d25ded5f9d6bb1640a8d01
+PASS failed launch keeps input
+PASS retry uses current saved state instead of startup source
+PASS open explicit snapshot
+PASS restart explicit snapshot releases private input
+PASS fresh load clears timeline and saved states
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+energy / facets / volume = 5.1390725291861346 / 96 / 0.99997838791262295
+PASS typed go and refine
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS typed Step reconstructed
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS changed source refused before reload
+energy / facets / volume = 6 / 24 / 1
+PASS ordinary restart reads current source and keeps snapshot
+energy / facets / volume = 6 / 24 / 1
+PASS empty launch accepts filename prompt
+PASS callback fixture
+PASS load callback model
+PASS compound print saved
+PASS assignment invokes callback once and saves result
+PASS Undo retains compound limit
+PASS dump consent does not authorize source reload
+PASS confirmed source reload restores original limit
+PASS Redo restores compound limit
+PASS Redo restores parameter and limit
+Callback count 1 loaded C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-trunc/app-data/history/2ab63abf-9526-49bd-96ba-b7fffa0ba23d/state-2-5.dmp expected C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-trunc/app-data/history/2ab63abf-9526-49bd-96ba-b7fffa0ba23d/state-2-5.dmp
+PASS Redo does not repeat callback
+PASS Redo reaches saved assignment
+PASS return to first dump
+PASS remove route-owned dump
+PASS missing dump refused before load
+PASS load sessile drop
+PASS original wall quantity
+PASS compound quantity edit saved despite equal comparison
+PASS export branch after private restore
+PASS branch never executes against the preceding surface
+PASS active log defers dump
+PASS compound list folded into deferred state
+PASS saved after logging ends without private dump in transcript
+ROUTE-EXIT 0

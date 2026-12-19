@@ -1,0 +1,63 @@
+PASS the real engine reaches a ready boundary
+PASS fe/cube.fe is loaded and idle
+PASS the console line is the ConsoleInput with its hint label
+PASS idle hint has no row and the input exposes Console tips
+PASS typing equi shows the gray ghost 'angulate'
+PASS the hint says Tab accepts (Tab or Right accepts: equiangulate)
+PASS Tab accepts the ghost and keeps focus
+PASS the hint describes the command (equiangulate - Main prompt command.)
+PASS clearing the draft removes the contextual row
+PASS Tab on an empty line still moves focus
+PASS Ctrl+Space offers replace_load inside a command line
+PASS accepting a 2.70a command preserves the preceding statement and sends nothing
+PASS Enter on a completion replaces the whole identifier and preserves the rest of the line
+PASS a procedure defined at the prompt enters the live vocabulary
+PASS the list completes the live procedure without a spelling warning
+PASS g 2 is sent and finishes
+PASS g 2 is in the console history
+PASS the history ghost completes g to g 2
+PASS Up recalls the last command
+PASS Down returns to the empty draft
+PASS an unrecognized command word gets a warning
+PASS the warning suggests refine (Unrecognized command or name 'refien'; did you mean refine?)
+PASS a mismatched bracket is flagged
+PASS a flagged line is still sent and the engine reports its error
+PASS the engine's ERROR line is highlighted in the error colour
+PASS the transcript is long enough to scroll (39)
+PASS output does not move a reader who scrolled back (value 0)
+PASS output keeps a reader at the end at the end
+PASS output keeps the reader's transcript selection ("[execution 7 completed: ok at READY_MAIN] > print 424241+1                424242 [execution 8 completed: ok at READY_MAIN] > print 434342+1" -> "[execution 7 completed: ok at READY_MAIN] > print 424241+1                424242 [execution 8 completed: ok at READY_MAIN] > print 434342+1")
+PASS camera navigation settles
+PASS camera navigation adds nothing to the console
+PASS camera navigation sends no command
+PASS a control's status note survives the command it sent finishing (console review note)
+PASS drawer selectors keep the Console draft, transcript scroll and history
+PASS History is long enough to scroll (3)
+PASS a new History row does not move a reader who scrolled back
+PASS a new History row is followed at the end
+PASS the History row menu offers Run again and Copy
+PASS Copy puts the exact command on the clipboard (print 525250+1)
+PASS Run again sends the same command from History
+PASS help refine adds the local manual anchor after the engine's text
+PASS the engine printed its own refine entry
+PASS a misspelt topic lists suggestions locally
+PASS the best suggestion is offered on the empty line
+PASS Tab inserts the offered line
+PASS help console prints the console tips
+PASS Help > Console tips and Help > AI help key exist
+PASS a local stand-in endpoint listens
+PASS the AI answer is printed and closed
+PASS the key travels in a header, not the URL
+PASS the request carries help entries, published state, the transcript tail and the question
+PASS the answer's first command is offered
+PASS Tab then Enter runs the suggested refine in the engine (edges 36 -> 144)
+PASS a service error is reported in the console
+SKIP live AI help: set EVOLVER_VERIFY_LIVE_AI=1 to ask the real service
+PASS loaded the vane tank with its predefined sweep
+PASS Ctrl+Space offers the vane tank's sweep procedure
+PASS a call to the loaded file's sweep has no spelling warning
+PASS reloading cube replaces the vane tank's names with the cube commands
+PASS the transcript menu offers Scroll to end and Clear console
+PASS Clear console empties the view and sends nothing
+RESULT PASS 60 checks
+ROUTE-EXIT 0

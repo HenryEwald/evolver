@@ -14,11 +14,13 @@ Effect effect(const QString &name,const QJsonObject &args)
         "editor_outline","actions_list","design_get","reference_faces","job_status","job_wait","job_result",
         "acceleration_compute","scales_compute","topology_get","checks_get","moments_get","target_list",
         "target_get","ledger_query","ui_ask","tool_describe","tool_run",
+        // U2 step 3: an analytic reference; no engine, no file (readOnly hint).
+        "oracle_solve",
         // Fix-ledger records go to the ledger the user configured, not to the model or project.
         "issue_record","session_summary"};
     static const QSet<QString> engine{
         "session_open","session_close","engine_command","action_run","design_apply","design_solve",
-        "results_get","sweep_run","replay_cli","oracle_solve","critical_fill_find","limit_search_find","stability_check",
+        "results_get","sweep_run","replay_cli","critical_fill_find","limit_search_find","stability_check",
         "existence_find","regime_map_run"};
     static const QSet<QString> writes{
         "viewport_capture","design_save","design_generate","export_data",

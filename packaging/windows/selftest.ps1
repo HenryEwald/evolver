@@ -19,7 +19,11 @@ param(
     [string]$InstallDir,
     [string]$Out=(Join-Path (Get-Location) 'evolver-package-selftest'),
     [switch]$OffDesktop,
-    [switch]$RemoveTestFiles
+    [switch]$RemoveTestFiles,
+    # Review R0: the CAD import component to select. cad and nocad name it
+    # explicitly and require the matching result; default takes the
+    # installer's own choice and verifies whatever it installed.
+    [ValidateSet('default','cad','nocad')][string]$Cad='default'
 )
 $ErrorActionPreference='Stop'
 $utf8=New-Object System.Text.UTF8Encoding($false)
@@ -42,6 +46,15 @@ $documents=[Environment]::GetFolderPath('MyDocuments')
 $userWork=Join-Path $documents 'Surface Evolver'
 $userWorkExisted=Test-Path -LiteralPath $userWork
 $snapshotName='package self-test '+[char]0x00FC+[char]0x6D4B+'.dmp'
+# Review R0 (FIX-093): the GUI used these fixed names in Documents before.
+# Whatever is there now belongs to the user and must keep its bytes.
+$oldNames=@($snapshotName,'package-write-probe.txt')
+$priorUserFiles=@{}
+foreach($name in $oldNames) {
+    $path=Join-Path $userWork $name
+    if(Test-Path -LiteralPath $path) { $priorUserFiles[$path]=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash }
+}
+$snapshot=$null
 
 $results=New-Object System.Collections.Generic.List[string]
 $script:passed=$true
@@ -93,7 +106,8 @@ $env:PATH="$env:WINDIR\System32;$env:WINDIR;$env:WINDIR\System32\Wbem;$env:WINDI
 # ---- install ------------------------------------------------------------------
 $installLog=Join-Path $Out 'install.log'
 $p=Start-Process -FilePath $Installer -PassThru -Wait -ArgumentList @(
-    '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=`"$InstallDir`"","/LOG=`"$installLog`"")
+    @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=`"$InstallDir`"","/LOG=`"$installLog`"")+
+    $(switch($Cad){ 'cad' { @('/COMPONENTS="main,cad"') } 'nocad' { @('/COMPONENTS="main"') } default { @() } }))
 Check ($p.ExitCode -eq 0) "silent per-user install exits 0 (got $($p.ExitCode))"
 $kind=@(); if($InstallDir -match ' ') { $kind+='spaces' }; if($InstallDir -match '[^\x00-\x7F]') { $kind+='non-ASCII characters' }
 Check (Test-Path -LiteralPath (Join-Path $InstallDir 'evolver-gui.exe')) "the GUI is installed in a directory with $(if($kind){$kind -join ' and '}else{'a plain name'})"
@@ -107,6 +121,23 @@ if(Test-Path -LiteralPath $manifest) {
     }
 }
 Check ($listed -gt 100 -and $bad -eq 0) "all $listed manifest files are installed with their recorded SHA-256 ($bad differ)"
+# Review R0: the optional CAD component has its own manifest (stage.ps1).
+$cadManifest=Join-Path $InstallDir 'MANIFEST-cad.sha256'
+$cadInstalled=Test-Path -LiteralPath $cadManifest
+Note "CAD import component requested: $Cad; installed: $cadInstalled"
+if($Cad -eq 'cad') { Check $cadInstalled 'the requested CAD import component is installed with MANIFEST-cad.sha256' }
+if($Cad -eq 'nocad') {
+    Check (-not $cadInstalled -and -not (Test-Path -LiteralPath (Join-Path $InstallDir 'evolver-cadimport.exe'))) 'without the CAD component neither its manifest nor its helper is installed'
+}
+if($cadInstalled) {
+    $cadBad=0; $cadListed=0
+    foreach($line in [IO.File]::ReadAllLines($cadManifest,$utf8)) {
+        $hash,$rel=$line -split '  ',2; $cadListed++
+        $file=Join-Path $InstallDir $rel
+        if(-not (Test-Path -LiteralPath $file) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLower() -ne $hash) { $cadBad++ }
+    }
+    Check ($cadListed -gt 0 -and $cadBad -eq 0) "all $cadListed CAD manifest files are installed with their recorded SHA-256 ($cadBad differ)"
+}
 Check (Test-Path -LiteralPath $uninstallKey) 'the uninstall entry is registered for the current user'
 Check (Test-Path -LiteralPath (Join-Path $startMenu 'Surface Evolver.lnk')) 'the Start menu shortcut exists'
 
@@ -137,13 +168,25 @@ if(Test-Path -LiteralPath $guiChecks) {
     $lines=[IO.File]::ReadAllLines($guiChecks,$utf8)
     foreach($line in $lines) { if($line -match '^(PASS|FAIL) ') { $results.Add("  gui: $line") } else { Note "gui: $line" } }
     Check (($lines | Where-Object { $_ -like 'RESULT PASS*' }).Count -eq 1) 'gui\checks.txt reads RESULT PASS'
+    $guiCad=$lines -contains $(if($cadInstalled){'CAD import component: installed'}else{'CAD import component: not installed'})
+    Check $guiCad "the GUI reports the CAD component the manifests say is installed ($cadInstalled)"
 } else { Check $false 'gui\checks.txt was written' }
 $guiEnergy=$null
 if(Test-Path -LiteralPath $guiChecks) {
     $m=Select-String -LiteralPath $guiChecks -Pattern '^energy after g 5 (.+)$' | Select-Object -First 1
     if($m) { $guiEnergy=[double]::Parse($m.Matches[0].Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture) }
 }
-Check (Test-Path -LiteralPath (Join-Path $userWork $snapshotName)) 'the snapshot was saved in Documents\Surface Evolver'
+if(Test-Path -LiteralPath $guiChecks) {
+    $m=[IO.File]::ReadAllLines($guiChecks,$utf8) | Select-String -Pattern '^snapshot (.+)$' | Select-Object -First 1
+    if($m) { $snapshot=$m.Matches[0].Groups[1].Value }
+}
+Check ($snapshot -and (Test-Path -LiteralPath $snapshot) -and
+       [IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($snapshot)) -eq $userWork) "the snapshot was saved in its own directory in Documents\Surface Evolver ($snapshot)"
+$userFilesKept=$true
+foreach($entry in $priorUserFiles.GetEnumerator()) {
+    if(-not (Test-Path -LiteralPath $entry.Key) -or (Get-FileHash -LiteralPath $entry.Key -Algorithm SHA256).Hash -ne $entry.Value) { $userFilesKept=$false }
+}
+Check $userFilesKept "existing files with the old self-test names keep their bytes ($($priorUserFiles.Count) present)"
 Check (-not (Get-Process -Name 'evolver-engine','evolver-gui' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$InstallDir*" })) 'no installed GUI or engine process is left'
 
 # ---- the installed command line -------------------------------------------
@@ -200,10 +243,13 @@ if($priorMenuFiles.Count -eq 0) {
     $remaining=@(Get-ChildItem -LiteralPath $startMenu -File -Recurse -ErrorAction SilentlyContinue)
     Check ($menuPreserved -and $remaining.Count -eq $priorMenuFiles.Count) 'test shortcuts removed and pre-existing Start menu files preserved byte for byte'
 }
-Check (Test-Path -LiteralPath (Join-Path $userWork $snapshotName)) "the user's saved snapshot in Documents\Surface Evolver is kept"
+Check ($snapshot -and (Test-Path -LiteralPath $snapshot)) "the user's saved snapshot in Documents\Surface Evolver is kept"
 
-if($RemoveTestFiles) {
-    Remove-Item -LiteralPath (Join-Path $userWork $snapshotName) -ErrorAction SilentlyContinue
+if($RemoveTestFiles -and $snapshot) {
+    # Only the file this run created, then its private directory if empty.
+    Remove-Item -LiteralPath $snapshot -ErrorAction SilentlyContinue
+    $own=[IO.Path]::GetDirectoryName($snapshot)
+    if(-not (Get-ChildItem -LiteralPath $own -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $own -ErrorAction SilentlyContinue }
     if(-not $userWorkExisted -and -not (Get-ChildItem -LiteralPath $userWork -Force -ErrorAction SilentlyContinue)) {
         Remove-Item -LiteralPath $userWork -ErrorAction SilentlyContinue
     }

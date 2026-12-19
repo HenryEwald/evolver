@@ -7,7 +7,6 @@
 #include <QPainter>
 #include <QAbstractTextDocumentLayout>
 #include <QPainterPath>
-#include <QRegularExpression>
 #include <QScrollBar>
 #include <QTextDocument>
 #include <QTimer>
@@ -17,20 +16,22 @@ namespace Console {
 
 namespace {
 
+// S1: a card's head and end are marked by the dispatch and completion
+// events that wrote them, never inferred from printed text. Output that
+// looks like an echo or a completion line is plain output.
 class CardData : public QTextBlockUserData
 {
 public:
+    enum Role { None, Head, End } role=None;
+    int group=-1;              // the journal group that wrote this line
+    QString outcome;           // End only: the protocol outcome
     bool folded=false;
     QString summary, exact;
 };
 
-bool isHead(const QString &text) { return text.startsWith(QLatin1String("> ")); }
-bool isEnd(const QString &text)
-{
-    return text.startsWith(QLatin1String("[execution ")) && text.contains(QLatin1String(" completed: "));
-}
-
 CardData *dataOf(const QTextBlock &block) { return static_cast<CardData *>(block.userData()); }
+bool isHead(const QTextBlock &block) { const auto *d=dataOf(block); return d && d->role==CardData::Head; }
+bool isEnd(const QTextBlock &block) { const auto *d=dataOf(block); return d && d->role==CardData::End; }
 
 CardData *ensureData(QTextBlock block)
 {
@@ -53,6 +54,11 @@ TranscriptView::TranscriptView(QWidget *parent) : QPlainTextEdit(parent)
     document()->setDocumentMargin(8);
     viewport()->setMouseTracking(true);
     connect(document(),&QTextDocument::blockCountChanged,this,[this](int) { blocksChanged(); });
+    // Eviction at the block limit keeps the count, so it is seen as a removal
+    // at the start of the document.
+    connect(document(),&QTextDocument::contentsChange,this,[this](int at,int removed,int) {
+        if(at==0 && removed>0) showOrphans();
+    });
     // A reader's own scroll decides whether the tail is followed. A hidden
     // view keeps the last decision; its scroll range is not current. A range
     // that grows under the reader leaves the value, and the decision, alone.
@@ -75,35 +81,38 @@ void TranscriptView::showEvent(QShowEvent *event)
 TranscriptView::Card TranscriptView::cardAt(const QTextBlock &block) const
 {
     Card card;
-    for(auto b=block;b.isValid();b=b.previous()) {
-        const auto text=b.text();
-        if(isHead(text)) { card.head=b; break; }
-        if(b!=block && isEnd(text)) return card;
-    }
-    if(!card.isValid()) return card;
+    QTextBlock head;
+    for(auto b=block;b.isValid();b=b.previous())
+        if(isHead(b)) { head=b; break; }
+    if(!head.isValid()) return card;
+    card.head=head;
+    card.group=dataOf(head)->group;
     card.last=card.head;
-    static const QRegularExpression outcome(QStringLiteral(" completed: (\\S+) at "));
+    // The card runs to the next head or to the end its own group wrote. An
+    // end of another group (a hidden dump) is an ordinary line here.
     for(auto b=card.head.next();b.isValid();b=b.next()) {
-        const auto text=b.text();
-        if(isHead(text)) break;
+        if(isHead(b)) break;
         card.last=b;
-        if(isEnd(text)) {
+        if(isEnd(b) && dataOf(b)->group==card.group) {
             card.finished=true;
-            card.outcome=outcome.match(text).captured(1);
+            card.outcome=dataOf(b)->outcome;
             if(card.outcome!="ok") card.error=true;
             break;
         }
-        if(text.isEmpty()) continue;
+        const auto text=b.text();
+        if(text.isEmpty() || isEnd(b)) continue;
         ++card.lines;
         if(classifyLine(text)==LineKind::Error) card.error=true;
     }
+    // A line after the card's end belongs to no card.
+    if(block.blockNumber()>card.last.blockNumber()) return {};
     return card;
 }
 
 TranscriptView::Card TranscriptView::lastCard() const
 {
     for(auto b=document()->lastBlock();b.isValid();b=b.previous())
-        if(isHead(b.text())) return cardAt(b);
+        if(isHead(b)) return cardAt(b);
     return {};
 }
 
@@ -111,7 +120,7 @@ QList<TranscriptView::Card> TranscriptView::cards() const
 {
     QList<Card> all;
     for(auto b=document()->firstBlock();b.isValid();b=b.next())
-        if(isHead(b.text())) { all<<cardAt(b); b=all.last().last; }
+        if(isHead(b)) { all<<cardAt(b); b=all.last().last; }
     return all;
 }
 
@@ -174,24 +183,66 @@ QList<QRect> TranscriptView::toggleAreas(const QTextBlock &head) const
     return areas;
 }
 
-void TranscriptView::blocksChanged()
+void TranscriptView::markHead(const QTextBlock &block,int group)
 {
-    const auto last=document()->lastBlock();
+    if(!block.isValid()) return;
+    auto *data=ensureData(block);
+    data->role=CardData::Head; data->group=group;
+    // The echo arrived under a folded card that never finished, which hid it
+    // as that card's output; a head is always shown.
+    if(!block.isVisible()) {
+        QTextBlock shown=block;
+        shown.setVisible(true);
+        shown.setLineCount(qMax(1,shown.layout()->lineCount()));
+        document()->markContentsDirty(block.position(),block.length());
+        auto *layout=document()->documentLayout();
+        emit layout->documentSizeChanged(layout->documentSize());
+    }
     // A command just echoed: fold the finished card before it.
-    int scanned=0;
-    for(auto b=last;b.isValid() && scanned<3;b=b.previous(),++scanned) {
-        if(!isHead(b.text()) || b.userData()) continue;
-        ensureData(b);
-        if(!autoFold) break;
-        for(auto p=b.previous();p.isValid();p=p.previous()) {
-            if(!isHead(p.text())) continue;
+    if(autoFold)
+        for(auto p=block.previous();p.isValid();p=p.previous()) {
+            if(!isHead(p)) continue;
             const auto before=cardAt(p);
             if(before.finished && !before.error && before.lines>foldLines && !folded(before.head))
                 setFolded(before,true);
             break;
         }
-        break;
+    viewport()->update();
+}
+
+void TranscriptView::markEnd(const QTextBlock &block,int group,const QString &outcome)
+{
+    if(!block.isValid() || isHead(block) || isEnd(block)) return;
+    auto *data=ensureData(block);
+    data->role=CardData::End; data->group=group; data->outcome=outcome;
+    viewport()->update();
+}
+
+void TranscriptView::showOrphans()
+{
+    // S1 retention: when the head of a folded card is evicted from the top,
+    // its hidden output is left without a chevron to open it. Those lines
+    // belong to no card now; show them. Folded output is one hidden run, so
+    // the walk stops at the first visible line or the next head.
+    if(showingOrphans) return;
+    showingOrphans=true;
+    int to=-1;
+    for(auto b=document()->firstBlock();b.isValid() && !isHead(b) && !b.isVisible();b=b.next()) {
+        b.setVisible(true);
+        b.setLineCount(qMax(1,b.layout()->lineCount()));
+        to=b.position()+b.length();
     }
+    if(to>0) {
+        document()->markContentsDirty(0,qMin(to,document()->characterCount()));
+        auto *layout=document()->documentLayout();
+        emit layout->documentSizeChanged(layout->documentSize());
+    }
+    showingOrphans=false;
+}
+
+void TranscriptView::blocksChanged()
+{
+    const auto last=document()->lastBlock();
     // Output arriving under a card the reader folded stays folded.
     const auto open=cardAt(last);
     if(open.isValid() && folded(open.head) && last!=open.head && last.isVisible()) setFolded(open,true);
@@ -221,7 +272,7 @@ void TranscriptView::paintEvent(QPaintEvent *event)
     while(true) {
         if(!card.isValid()) {
             for(;block.isValid() && geometry(block).top()<=height;block=block.next())
-                if(isHead(block.text())) { card=cardAt(block); break; }
+                if(isHead(block)) { card=cardAt(block); break; }
             if(!card.isValid()) break;
         }
         const auto head=geometry(card.head);

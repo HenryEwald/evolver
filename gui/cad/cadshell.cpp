@@ -10,7 +10,9 @@
 #include "../fluid/sketchcontroller.h"
 #include "../fluid/units.h"
 #include "../viewport.h"
+#include "../atomicwrite.h"
 #include "../fluid/vecmath.h"
+#include <functional>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -34,6 +36,7 @@
 #include <QTreeWidget>
 #include <memory>
 #include <QHash>
+#include <QSet>
 #include <algorithm>
 
 namespace Cad {
@@ -118,19 +121,11 @@ QString cacheFolder(const Shell &shell)
 
 QString resolveCache(const Shell &shell, const Fluid::ReferenceBody &r)
 {
-    const QString name = QFileInfo(r.cache).fileName();
-    QStringList candidates;
-    if (!shell.designPath.isEmpty()) {
-        const QDir folder = QFileInfo(shell.designPath).absoluteDir();
-        if (!r.cache.isEmpty())
-            candidates << folder.absoluteFilePath(r.cache);
-    }
-    candidates << cacheFolder(shell) + "/" + name
-               << QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/evolver-refs/" + shell.design.id + "/" + name;
-    for (const auto &c : candidates)
-        if (!name.isEmpty() && QFileInfo(c).isFile())
-            return QFileInfo(c).absoluteFilePath();
-    return {};
+    // F4 (FIX-086): the design's own <design>.refs comes first. The stored
+    // relative path (the folder of the file the reference was imported under)
+    // is only a fallback, so an older sibling cannot win after Save As. MCP
+    // resolves through the same Cad::resolveCachePath.
+    return Cad::resolveCachePath(shell.designPath, shell.design.id, r.cache);
 }
 
 const RefData *referenceData(const Shell &shell, const Fluid::ReferenceBody &r)
@@ -216,28 +211,76 @@ bool runImportAction(Shell &shell)
     return openImportDialog(shell, path) != nullptr;
 }
 
-void saveReferenceCaches(Shell &shell, const QString &newPath)
+bool prepareReferenceCaches(const Shell &shell, const QString &newPath, QVector<ReferenceCopy> *copies, QStringList *notes, QString *why)
 {
+    copies->clear();
     if (shell.design.references.isEmpty())
-        return;
+        return true;
     const QFileInfo info(newPath);
     const QString folder = info.absolutePath() + "/" + info.completeBaseName() + ".refs";
-    QDir().mkpath(folder);
+    QSet<QString> targets;
     for (const auto &r : shell.design.references) {
-        // Look the cache up as the design was before this save named it.
-        QString from;
-        for (const auto &[path, data] : loadedCaches().asKeyValueRange())
-            if (QFileInfo(path).fileName() == QFileInfo(r.cache).fileName())
-                from = path;
-        if (from.isEmpty())
-            from = resolveCache(shell, r);
-        const QString to = folder + "/" + QFileInfo(r.cache).fileName();
-        if (from.isEmpty() || QFileInfo(from).absoluteFilePath() == QFileInfo(to).absoluteFilePath())
+        // F4 (FIX-086): this design's own cache, resolved from the file it was
+        // last saved as; a loaded cache of another document with the same
+        // file name is never a candidate.
+        const QString from = resolveCache(shell, r);
+        const QString to = QFileInfo(folder + "/" + QFileInfo(r.cache).fileName()).absoluteFilePath();
+        if (from.isEmpty()) {
+            if (notes && !QFileInfo(to).isFile())
+                notes->append(r.name + " has no reference cache; it stays missing");
             continue;
-        QFile::remove(to);
-        if (!QFile::copy(from, to))
-            shell.notify("Could not copy the reference cache " + QFileInfo(from).fileName() + " beside the design");
+        }
+        if (QFileInfo(from).absoluteFilePath() == to)
+            continue;
+        if (targets.contains(to.toCaseFolded())) {
+            if (why)
+                *why = "Not saved: two references use the cache name " + QFileInfo(to).fileName() + ".";
+            return false;
+        }
+        targets.insert(to.toCaseFolded());
+        QFile in(from);
+        if (!in.open(QIODevice::ReadOnly)) {
+            if (why)
+                *why = "Not saved: the reference cache of " + r.name + " cannot be read (" + QDir::toNativeSeparators(from) + ": " +
+                       in.errorString() + "). Nothing was written.";
+            return false;
+        }
+        const QByteArray bytes = in.readAll();
+        in.close();
+        QString bad;
+        if (!readCache(from, &bad)) {
+            if (why)
+                *why = "Not saved: the reference cache of " + r.name + " is not a valid cache (" + bad + "). Nothing was written.";
+            return false;
+        }
+        copies->append({r.name, from, to, bytes});
     }
+    return true;
+}
+
+bool commitReferenceCaches(const QVector<ReferenceCopy> &copies, QString *why)
+{
+    QStringList failed;
+    for (const auto &c : copies) {
+        QDir().mkpath(QFileInfo(c.to).absolutePath());
+        QFile existing(c.to);
+        if (existing.open(QIODevice::ReadOnly) && existing.readAll() == c.bytes)
+            continue;
+        existing.close();
+        // Written beside the destination and renamed over it: a failure keeps
+        // the previous file (the old code removed it before copying).
+        QString problem;
+        if (!AtomicWrite::replace(c.to, c.bytes, &problem)) {
+            failed << c.name + ": " + problem;
+            continue;
+        }
+        QFile back(c.to);
+        if (!back.open(QIODevice::ReadOnly) || back.readAll() != c.bytes)
+            failed << c.name + ": " + QDir::toNativeSeparators(c.to) + " does not hold the bytes written";
+    }
+    if (!failed.isEmpty() && why)
+        *why = failed.join("; ");
+    return failed.isEmpty();
 }
 
 void addBrowserRows(Shell &shell, QTreeWidget *tree)
@@ -679,14 +722,24 @@ QDialog *openReimportReview(Shell &shell, const Fluid::Id &id)
         apply->setText(accepted ? QString("Apply %1 change%2").arg(accepted).arg(accepted == 1 ? "" : "s") : QString("Update the link"));
         apply->setEnabled(true);
     };
-    QObject::connect(job, &ImportJob::finished, dialog, [&shell, id, dialog, status, table, notes, review, fresh, refresh](const RefData &data) {
+    // U3 step 3: the review belongs to one document and one design state. Apply refuses a
+    // review made against an earlier state and shows it again against the current one.
+    const QString document = shell.designPath;
+    auto reviewed = std::make_shared<Fluid::FluidDesign>();
+    auto show = std::make_shared<std::function<void(const RefData &)>>();
+    *show = [&shell, id, path, status, table, notes, review, fresh, refresh, reviewed](const RefData &data) {
         const auto *r = shell.design.reference(id);
         const RefData *before = r ? referenceData(shell, *r) : nullptr;
         if (!r || !before) {
             status->setText("The reference was removed.");
             return;
         }
+        if (sourceFile(shell, *r) != path) {
+            status->setText("The reference now points to another file; close and review again.");
+            return;
+        }
         *fresh = data;
+        *reviewed = shell.design;
         *review = reviewReimport(shell.design, *r, *before, data);
         status->setText(QString("%1 linked feature%2, %3 value%4 differ%5.")
                             .arg(review->linked).arg(review->linked == 1 ? "" : "s")
@@ -714,12 +767,27 @@ QDialog *openReimportReview(Shell &shell, const Fluid::Id &id)
         }
         notes->setText((review->notes + QStringList{"A value edited by hand since import is unchecked and marked kept."}).join(QChar('\n')));
         refresh();
+    };
+    QObject::connect(job, &ImportJob::finished, dialog, [&shell, document, status, show](const RefData &data) {
+        if (shell.designPath != document) {
+            status->setText("Another document is open; this re-import no longer applies.");
+            return;
+        }
+        (*show)(data);
     });
     QObject::connect(job, &ImportJob::failed, dialog, [status](const QString &why) { status->setText("Re-import failed: " + why); });
-    QObject::connect(apply, &QPushButton::clicked, dialog, [&shell, id, dialog, table, review, fresh] {
+    QObject::connect(apply, &QPushButton::clicked, dialog, [&shell, id, dialog, status, table, review, fresh, reviewed, document, show] {
         const auto *r = shell.design.reference(id);
-        if (!r)
+        if (!r || shell.designPath != document) {
+            status->setText("Another document is open or the reference was removed; nothing was applied.");
             return;
+        }
+        if (!shell.design.sameDocument(*reviewed)) {
+            const RefData data = *fresh;
+            (*show)(data);
+            status->setText("The design changed since this review; nothing was applied. Check the values again. " + status->text());
+            return;
+        }
         QVector<bool> accept;
         for (int i = 0; i < table->rowCount(); ++i) {
             auto box = qobject_cast<QCheckBox *>(table->cellWidget(i, 0));

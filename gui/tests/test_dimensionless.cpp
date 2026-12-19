@@ -389,17 +389,17 @@ UNIT_SUITE(fluidSiEmissionCompatibility)
     // around the wall cross-product's negative coefficients for 2.70a.
     const QVector<Fixture> fixtures{
         {"01-sessile-drop", "64a9309d0258bebcd2fd9bbb5f4423b9b8639f6829cee92e5617058ac276deac", 288036},
-        {"02-pendant-drop", "77fd10b624f486c15b8458a49e28190ce48cf2e684a06f0064367d9e0a255ed9", 249836},
+        {"02-pendant-drop", "8ad6d6085d312f96d665b740460f754b0332655cd3cd239e50e6ca312ed280cd", 247454},
         {"03-inclined-drop", "f99c29fd9faa4f6b8d04fee14ba32b6bc6948da3d7634a7a1395d3694af9a54d", 217285},
         {"04-sphere-drop", "0e4bf592f0ae269bb5d39e412a7500aa51655e8bf02ff568c1efd9094e3c3c77", 341494},
-        {"05-plate-bridge", "64424cb5c5bcb1aac3cc2f960ad5682dc56702c6d37e4ec100604b679bc0ca76", 444377},
+        {"05-plate-bridge", "5d820dce12b99ec5a4c89c8236c81293f43b8a2cecd933cc941f4ca21437c92f", 444333},
         {"06-rod-bridge", "7f4c015d7b4a14b51f37e7171f208f9a294082a883458e956469f4f1d0684127", 251696},
         {"07-sphere-bridge", "7a0069378daac5a05f91274a78624c676e27903db2de4d4a1cff10538042ad60", 449035},
         {"08-solder-column", "1eaee20bd8da1f05e8d5c58122cf24829a45135f4fd6fc497f8d967fe10489fc", 177158},
-        {"09-tank-ring", "8913f147973538166abf8bb7fa2c9405d97b0984b56d3eea57caed307ed2daa9", 317864},   // D-270: CONVEX gap schedule (FIX-012 volconst sign before)
+        {"09-tank-ring", "2dfade5ae878e466602725ec4e99f724e59c3515f2d3866c902edcbe3c331b6b", 317822},   // D-270: CONVEX gap schedule (FIX-012 volconst sign before); FIX-008 exact quarter-turn rotations
         {"10-two-layer", "a14105649b43de180220686556640693c1939fa9d680a1b9c933cfcd7f052c51", 830379},
         {"11-bubble-in-drop", "410421ae5c2361a8addfba3e6f0bc40526d3a548b1460fa16b66ca0f2c045683", 1613156},
-        {"12-double-bubble", "95311e16f61ae14058df2e90896fdb233566717ef61aef0478c14cbe2dfad4b1", 257063},
+        {"12-double-bubble", "0e9e7f8b5716f320a31fe65f3685da4b7f797de0f1f11ed28714d6683173d80f", 255085},
         {"13-spline-tank", "bfd2283de8aa0a54e0e6c53633a8f2554a464240c7e5dc3021a01be36abf14b4", 476379},
         {"14-catenoid-film", "d16b6386b985f59d1f0c8d173a7bf4ac88e5ae4c08b86e4a5b405b606b5008dc", 66012}
     };

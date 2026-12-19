@@ -119,3 +119,16 @@ Use `live-geometry`, `usability`, `console`, `presentation` and `selection` for 
 3. After binding, switch to Evolve. Test both a typed procedure with repeated targets and the configured Study sweep. Put the heartbeat around the actual click/dispatch through ready and final output drain. Record wall time, p50/p95/p99/max interval, counts over 50 and 100 ms, worst Stop-input handling and engine acknowledgement separately. Record renderer, motion setting, mesh size, page/row count, output bytes, frame count and which panels are exposed. Run the same fixture and layout at least five times for a fix. Capture cold startup separately from warm repeats.
 4. First proposed acceptance target is the existing usability convention of a maximum heartbeat interval under 100 ms during interactive work. For binding, also require zero unrelated renders per same-revision transient page and a reduction in time to full binding. For sweeps, require bounded pending presentation updates, exact rows, replay energy within the existing tolerance, and responsive Stop. Log callback counts alongside time so machine speed cannot mask duplicated work.
 5. Land measurement first, then page delivery, then the workflow and editor changes. The sweep-model change can proceed independently once its baseline is in place. Profile what remains before changing the wire format or solver. For a bridge change, follow the protocol, CLI smoke and numerical parity gates. Keep compact comparable evidence under `planning/gui/validation/`. [GUI validation rules](../../gui/AGENTS.md) · [Protocol v1](protocol.md) · [Separate engine performance plan](../perf/2026-10-25-engine-performance-plan.md)
+
+## T3 measurements, 16 December
+
+Architecture review T3, build-arch Release, same machine and window geometry as above. [T3 checks](validation/architecture-t3/checks.txt)
+
+| Input | What was timed | Observations |
+| --- | --- | --- |
+| Small cube, live `r; r; r; r; g 300` (6,144 facets), no Editor | Longest GUI event gap over the measured run, 2 ms precise heartbeat | 67-68 ms; one 56-60 ms gap on the main viewport in every run. |
+| Same, Editor workspace built just before | Same | Before: 181-195 ms. After stepping the manual index: 106-138 ms. Build itself 79-95 ms synchronous; the first window repaint after it 86-109 ms (FIX-151 open). |
+| Manual index (52 pages, 1,294 topics) | Whole build, then one file per call | 127 ms whole; slowest single file 17-22 ms. |
+| Long History menu | Reachability per state | Was a backward scan per row (quadratic for replay-only histories); now one forward pass. |
+
+Not yet measured under T3: large refined model frame decode and upload separately, verbose output, large project, many checkpoints, 10,000 replay steps end to end, and a long-lived agent connection.

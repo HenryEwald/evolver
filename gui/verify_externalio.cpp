@@ -1,5 +1,6 @@
 // 21ag: real controls, confirmation, independent engine, measured CRT status.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "shell.h"
 #include <QApplication>

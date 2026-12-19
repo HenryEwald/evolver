@@ -37,6 +37,7 @@
 // checks.txt has one row per control and state: PASS, FAIL or SKIP, then the
 // state, the control identity and the detail, and a summary count.
 #include "actions.h"
+#include "commandhistory.h"
 #include "engine.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"

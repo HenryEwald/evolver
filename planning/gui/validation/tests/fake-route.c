@@ -27,6 +27,29 @@ int main(int argc, char **argv)
         if (strncmp(argv[i], "--verify-", 9) == 0) { route = argv[i] + 9; dir = argv[i + 1]; break; }
     if (!route) return 2;
     if (!strcmp(route, "fx-pass")) { write_lines(dir, "PASS a\nPASS b\nROUTE-EXIT 0\n"); return 0; }
+    /* Review R1: changes the engine it was given, as a rebuild during a run would. */
+    if (!strcmp(route, "fx-change-engine")) {
+        FILE *e = NULL;
+        for (i = 1; i + 1 < argc; i++)
+            if (!strcmp(argv[i], "--engine")) { e = fopen(argv[i + 1], "ab"); break; }
+        if (!e) return 4;
+        fputs("rebuilt", e);
+        fclose(e);
+        write_lines(dir, "PASS a\nROUTE-EXIT 0\n");
+        return 0;
+    }
+    /* Review R1: a child that reports it resolved another engine. */
+    if (!strcmp(route, "fx-other-engine")) {
+        char path[1024];
+        FILE *t;
+        snprintf(path, sizeof path, "%s/resolved-tools.txt", dir);
+        t = fopen(path, "w");
+        if (!t) return 3;
+        fputs("engine 0000000000000000000000000000000000000000000000000000000000000000 C:\\elsewhere\\evolver-engine.exe\n", t);
+        fclose(t);
+        write_lines(dir, "PASS a\nROUTE-EXIT 0\n");
+        return 0;
+    }
     if (!strcmp(route, "fx-missing")) return 0;
     if (!strcmp(route, "fx-empty")) { write_lines(dir, ""); return 0; }
     if (!strcmp(route, "fx-notes")) { write_lines(dir, "note only\nchecks 0\nROUTE-EXIT 0\n"); return 0; }
@@ -41,7 +64,10 @@ int main(int argc, char **argv)
     /* Fails on its first run and passes on every later one. */
     if (!strcmp(route, "fx-flaky") || !strcmp(route, "fx-flaky-no-retry")) {
         FILE *m;
-        snprintf(marker, sizeof marker, "%s.marker", dir);
+        /* Keyed by route beside the directory: a retry runs in a new one. */
+        const char *slash = strrchr(dir, '\\'), *fwd = strrchr(dir, '/');
+        int len = (int)((fwd > slash ? fwd : slash) ? (fwd > slash ? fwd : slash) - dir : 0);
+        snprintf(marker, sizeof marker, "%.*s/%s.marker", len, dir, route);
         m = fopen(marker, "r");
         if (!m) {
             m = fopen(marker, "w"); if (m) fclose(m);

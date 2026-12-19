@@ -41,6 +41,7 @@
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QSet>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMutex>
@@ -156,6 +157,10 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
 
     // ---- cases --------------------------------------------------------------
     QList<Case> cases;
+    // Review R1 step 4: the table's scale partitions, its IDs, and whether
+    // this run covers its whole partition or a diagnostic subset.
+    QMap<QString,int> partition; QSet<QString> ids; QStringList duplicates;
+    bool filtered=false;
     {
         QFile tsv(root.filePath("planning/gui-qa/pairwise.tsv"));
         check(tsv.open(QIODevice::ReadOnly|QIODevice::Text),"pairwise.tsv readable");
@@ -167,14 +172,29 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             const auto f=line.split('\t');
             if(f.size()<10) continue;
             Case c{f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9]};
+            ++partition[c.scale];
+            if(ids.contains(c.id)) duplicates<<c.id; else ids.insert(c.id);
             if(!only.isEmpty() ? !only.contains(c.id) : c.scale!=scale) continue;
             if(!families.isEmpty() && !families.contains(c.family)) continue;
             cases << c;
         }
         const int limit=qEnvironmentVariable("QA_PAIRWISE_LIMIT").toInt();
         if(limit>0 && cases.size()>limit) cases=cases.mid(0,limit);
+        filtered=!families.isEmpty()||!only.isEmpty()||limit>0;
     }
     log<<"cases "<<cases.size()<<'\n';
+    log<<"partitions 1="<<partition.value("1")<<" 1.25="<<partition.value("1.25")<<" 1.5="<<partition.value("1.5")<<" 2="<<partition.value("2")<<'\n';
+    check(partition.value("1")==262&&partition.value("1.25")==124&&partition.value("1.5")==109&&partition.value("2")==108&&partition.size()==4,
+          "case table has the 262, 124, 109 and 108 rows of its four scale partitions");
+    check(duplicates.isEmpty(),"case table IDs are unique "+duplicates.join(','));
+    {
+        int wrongScale=0; QSet<QString> seen; int repeated=0;
+        for(const auto &c:cases) { wrongScale+=c.scale!=scale; repeated+=seen.contains(c.id); seen.insert(c.id); }
+        check(wrongScale==0&&repeated==0,QString("selected cases are all scale %1 and distinct (%2 wrong scale, %3 repeated)").arg(scale).arg(wrongScale).arg(repeated));
+    }
+    // A filtered run stays useful for diagnosis but never claims coverage.
+    log<<"selection "<<(filtered?"PARTIAL diagnostic subset":"full partition")<<' '<<cases.size()<<" of "<<partition.value(scale)<<" for scale "<<scale<<'\n';
+    if(!filtered) check(cases.size()==partition.value(scale),QString("every scale %1 case is selected (%2 of %3)").arg(scale).arg(cases.size()).arg(partition.value(scale)));
     check(!cases.isEmpty(),"cases selected for this scale");
 
     // ---- observation --------------------------------------------------------
@@ -353,7 +373,14 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             if(item->menu()) {
                 QMenu *next=nullptr;
                 wait([&] { next=qobject_cast<QMenu *>(QApplication::activePopupWidget()); return next==item->menu(); },2000);
-                if(next!=item->menu()) { pathNote+=" (submenu did not open)"; return false; }
+                if(next!=item->menu()) {
+                    // R2 FIX-070: an intermittent miss (1 of 262); name what was open instead.
+                    auto *popup=QApplication::activePopupWidget();
+                    pathNote+=QString(" (submenu did not open; active popup %1, parent active item %2, submenu visible %3)")
+                        .arg(popup?popup->objectName()+"/"+(qobject_cast<QMenu *>(popup)?plain(qobject_cast<QMenu *>(popup)->title()):QString("-")):QString("none"))
+                        .arg(menu->activeAction()?plain(menu->activeAction()->text()):QString("none")).arg(item->menu()->isVisible());
+                    return false;
+                }
                 menu=next;
             }
         }
@@ -549,16 +576,32 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             else if(in=="keyboard") action("Design > Add design parameter",in);
             else if(in=="context") {
                 op.control="design browser context menu";
-                QTreeView *tree=nullptr;
+                QTreeView *tree=nullptr; QString unfoldNote;
                 for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty() && t->objectName().contains("esign",Qt::CaseInsensitive)) { tree=t; break; }
                 // A narrow viewport folds the Browser; a person unfolds it first.
                 if(!tree) if(auto unfold=shell.findChild<QToolButton *>("browserCollapse"); unfold && unfold->isVisible()) {
+                    const QPoint centre=unfold->mapTo(unfold->window(),unfold->rect().center());
+                    auto under=unfold->window()->childAt(centre);
+                    unfoldNote+=QString(" [unfold enabled %1 under %2 %3]").arg(unfold->isEnabled())
+                        .arg(under?QString(under->metaObject()->className()):QString("none")).arg(under?under->objectName():QString());
                     QTest::mouseClick(unfold,Qt::LeftButton); QTest::qWait(200);
+                    unfoldNote+=QString(" [after %1]").arg(unfold->toolTip());
                     for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty() && t->objectName().contains("esign",Qt::CaseInsensitive)) { tree=t; break; }
                 }
                 if(!tree) for(auto t : shell.findChildren<QTreeView *>()) if(t->isVisible() && !t->visibleRegion().isEmpty()) { tree=t; break; }
                 QPoint at; if(tree && tree->model() && tree->model()->rowCount()>0) at=tree->visualRect(tree->model()->index(0,0)).center();
                 op.ran=byContext(tree,at);
+                if(!tree) {
+                    // R2: name what hid the Browser tree (folded, not shown, or covered).
+                    auto unfold=shell.findChild<QToolButton *>("browserCollapse");
+                    auto design=shell.findChild<QTreeView *>("designTree");
+                    pathNote+=QString(" (unfold %1, designTree %2 visible %3 region %4x%5, window %6x%7)")
+                        .arg(!unfold?"missing":unfold->isVisible()?unfold->toolTip():"hidden")
+                        .arg(design?"found":"missing").arg(design && design->isVisible())
+                        .arg(design?design->visibleRegion().boundingRect().width():0)
+                        .arg(design?design->visibleRegion().boundingRect().height():0)
+                        .arg(shell.width()).arg(shell.height())+unfoldNote;
+                }
             }
         } else if(f=="docks") {
             if(in=="context") {

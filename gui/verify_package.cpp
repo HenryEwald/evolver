@@ -96,8 +96,11 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
     check(!work.isEmpty() && !same(work,root) && QFileInfo(work).isDir(),
           "the engine works outside the install directory");
     {
-        QTemporaryFile probe(QDir(work).filePath("package-write-XXXXXX"));
-        const bool wrote=probe.open() && probe.write("x")==1 && probe.flush();
+        // Review R0 (FIX-093): an exclusively created probe with a unique
+        // name; only that file is removed, never an existing user file.
+        QTemporaryFile probe(QDir(work).filePath("package-write-probe-XXXXXX.txt"));
+        const bool wrote=probe.open() && probe.write("x")==1;
+        probe.close();
         check(wrote,"the working directory is writable");
     }
     check(same(QDir::currentPath(),work),"the GUI's own directory is the engine working directory");
@@ -136,6 +139,7 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
     check(wait([&] { return engine().inputContext()=="file_name" && engine().stateName=="NO_MODEL"; }),
           "the engine waits at its file-name prompt with no model");
     if(!passed) return 1;
+    // The file-name prompt takes an answer bound to the live prompt (FIX-077).
     const auto prompt=shell.currentPrompt();
     auto stale=prompt;
     ++stale.id;
@@ -161,10 +165,16 @@ int verifyPackage(Shell &shell,Engine &,const QString &,const QString &directory
           !help.contains("Cannot find help"),"the engine's help reads the installed manual");
 
     // ---- save and reload under a non-ASCII name ----------------------------
-    QTemporaryDir scratch(QDir(work).filePath("package-XXXXXX"));
-    check(scratch.isValid(),"private snapshot directory created");
-    if(!scratch.isValid()) return 1;
-    const auto snapshot=scratch.filePath(QString::fromUtf8("package self-test \xC3\xBC\xE6\xB5\x8B.dmp"));
+    // Review R0 (FIX-093): the snapshot goes into a new private directory
+    // this run creates, never over a file of the same name in Documents.
+    // selftest.ps1 reads the "snapshot" line and removes only that file.
+    QTemporaryDir own(QDir(work).filePath("package-self-test-XXXXXX"));
+    own.setAutoRemove(false);
+    check(own.isValid() && same(QFileInfo(own.path()).absolutePath(),work),
+          "a private snapshot directory is created in the working directory");
+    const auto snapshot=QDir(own.path()).filePath(QString::fromUtf8("package self-test \xC3\xBC\xE6\xB5\x8B.dmp"));
+    log<<"snapshot "<<QDir::toNativeSeparators(snapshot)<<'\n';
+    check(!QFileInfo::exists(snapshot),"the snapshot name is new in its private directory");
     check(shell.saveSnapshot(snapshot) && settled() && QFileInfo(snapshot).size()>0,
           "Save snapshot writes "+QDir::toNativeSeparators(snapshot));
     check(shell.openModel(snapshot) && settled() &&

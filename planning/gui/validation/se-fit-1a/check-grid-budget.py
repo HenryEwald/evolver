@@ -149,7 +149,7 @@ if retry:
     charges = exercise(5, "retry")
     exercise(5, "exhausted")
     exercise(sum(charges) - .01, "exhausted")
-    assert sum(charges) <= 5, f"FIX-144: charged {sum(charges):.3f}s against 5s"
+    assert sum(charges) <= 5, f"FIX-181: charged {sum(charges):.3f}s against 5s"
     print("PASS retry within shared budget")
     sys.exit(0)
 

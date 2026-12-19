@@ -471,6 +471,24 @@ UNIT_SUITE(fluidSweepMultipleBodies)
     u.check(study.bodyBondLoads.size()==2&&study.containerBodies.cbegin().value().size()==2,"two independent loads and container members retained");
     u.near(study.bodyBondLoads.value("1").ratio,-1.0/3,1e-15,"gas ratio uses largest reference density");
     u.near(study.bodyBondLoads.value("2").ratio,2.0/3,1e-15,"second body retains distinct positive density ratio");
+    // N3 step 3: unequal tensions with a direct dimensionless Bond. One base serves both
+    // bodies, so each target is continuous on either side of the base, in either order.
+    for(const bool reversed:{false,true}) {
+        auto unequal=d;
+        // Body order follows the solids, so reverse which body carries the larger tension.
+        (reversed?unequal.fluids[1]:unequal.fluids.last()).tension="2";
+        const auto mixed=generate(unequal);
+        u.check(mixed.errors.isEmpty()&&mixed.bodyBondLoads.size()==2,"unequal-tension bodies generate: "+mixed.errors.join("; "));
+        if(!mixed.errors.isEmpty())
+            continue;
+        const double base=mixed.requestedBaseBond;
+        u.near(base,reversed?.6:.3,1e-15,"base Bond refers to the first body's tension");
+        for(const auto &load:mixed.bodyBondLoads) {
+            u.near(load.ratio*base,load.requested,1e-15,"ratio at the base reproduces the requested load "+load.parameter);
+            u.near(load.ratio*base*(1+1e-9),load.requested,1e-9,"ramp target just above the base stays continuous "+load.parameter);
+            u.near(load.ratio*base*(1-1e-9),load.requested,1e-9,"ramp target just below the base stays continuous "+load.parameter);
+        }
+    }
     const auto source=QString::fromUtf8(study.program.emitCommandFile().source);
     for(const auto &entry:study.bodyMomentQuantities)
         for(const auto &name:entry)

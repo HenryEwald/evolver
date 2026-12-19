@@ -1,0 +1,112 @@
+N1 slice 1 / FIX-083 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base e6253e5b
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 52225088e14cee45...
+
+Triage (source): retireFluidResults ran on every stateChanged and renewed the report's
+revision whenever modelStateSignature was equal, for any command. The bridge publishes the
+boundary snapshot before command_finished, so the decision was made before the command that
+moved the revision had settled, and without knowing what it was.
+
+Change
+- HistoryPolicy::neutralCommand (the existing Ignore list, unchanged) and
+  HistoryPolicy::resultsNeutral: a single settled ok row (no Stop, same generation, not
+  private) that is History's own complete dump, "autodisplay on", Results' own read
+  (Dependency::Results) or a neutralCommand. Nothing else is a compatible transition.
+- resultsSignature: modelStateSignature plus quantities, values_stale, volumes_current,
+  detail_truncated, solver, constraints, boundaries, mesh_counts, model_type,
+  representation, everything_quantities.
+- Shell::settleFluidResults(rows) runs from commandFinished right after finishHistory and
+  before the Display early return: the report keeps its revision only for a compatible
+  transition with an equal resultsSignature and no truncated detail; otherwise it retires.
+  retireFluidResults no longer renews; while the engine is still busy at the boundary
+  snapshot it waits for settlement. exportFluidResults refuses a live report whose revision
+  is unsettled.
+- Step 1 (partial): the deferred interface read captures session, generation, revision and
+  design hash and is dropped when the report it follows was replaced or retired.
+- Step 4: fluidResultsUnavailable(operation) is the one availability result for Update
+  report, Check stability and Virtual work; used by the initial form, refreshFluidResults-
+  Buttons (per button, no shared switch) and submitFluidResults (click guard). Adds an
+  active-sweep and a pending-request refusal; Virtual work needs a wall offset.
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13960 passed, 0 failed (historyPolicy
+  adds compatible and unclassified transitions, failure, Stop, generation, group, rows).
+- build-arch/n1-a: fluid-results 213/213, model-history 77/77, fluid-sweep 50/50,
+  critical-fill 39/39 PASS (before the new route checks).
+- build-arch/n1-b: fluid-results 215/215 (adds "FIX-083 literal report keeps the report
+  current" and "FIX-083 unclassified command retires the report", recalc), agent-attach
+  73/73 PASS.
+
+Decisions
+- Conservative: a model whose published detail is truncated never carries a report across
+  any command (Update report again). An unrecorded engine command retires the report.
+
+Residual (FIX-083 stays open)
+- Step 1: an immutable report request (study options, units, wall/body mapping, generated
+  source hash, output path) checked before reading and publication; cancel on edit.
+- Step 3: one field-level validity check shared by Desktop, MCP (tools_study, tools_export)
+  and CSV: truncation, stale flags, body IDs, units, required parameters with named reasons
+  (toPhysical's default tension 1 and Bond 0).
+- Exit routes not yet run for this slice: reportresults, fluidReport, mcpStudyTools units
+  pass in the unit run; the modulus-change probe from second-pass.txt in the desktop.
+
+N1 step 3 slice (relay session 37, 16 December 2026): named reasons in toPhysical
+- A bond_<fluid> without tension_<fluid> keeps the legacy unit-tension Bo (N3
+  decision, FIX-089) and now adds the warning "Bond number for <fluid> assumes
+  unit tension: tension_<fluid> is missing from the engine state".
+- A wall whose generated Bond parameter is missing from the state now gives an
+  unavailable normal force instead of silently dropping the hydrostatic term
+  (bond defaulted to 0). A wall with no Bond parameter keeps 0.
+- detail_truncated adds a named warning; unrelated values stay valid.
+- Unit fluidResults +3 checks; evolver-gui-unit 426 suites, 14453 passed, 0 failed.
+- Routes (step3-warnings/, not committed): fluid-results 215/215, fluid-sweep 50/50.
+- Still open: one validity check shared with MCP (tools_study, tools_export) and
+  CSV; step 1 immutable report request.
+
+N1 step 3 shared check (relay session 38, 16 December 2026, base 266570bd), D-278
+Triage: three readings of the same published values disagreed.
+- toPhysical: wall wetted area, contact length and body volume used the published
+  quantity and volume even when the quantity was marked stale or volumes_current was false.
+- addPhysicalCentroids: refused a quantity marked stale or any quantity under values_stale,
+  and a volume when volumes_current was false.
+- MCP bodyMomentTable (moments_get, results_get): honoured per-quantity stale and
+  volumes_current but ignored values_stale, and nulled every moment and volume when
+  detail_truncated was set, even entries still listed.
+Change
+- Fluid::stateFields(state, report) in fluid/results.cpp is the one reading, used by all
+  three. Quantity: listed, finite, not stale, values_stale false. Volume: listed, finite,
+  volumes_current not false. Truncation removes entries only. Explicit report values
+  replace published ones case-insensitively.
+- toPhysical names refused stale quantities (first eight) and outdated body volumes.
+- MCP catalog 1.56.0 (results semantics, no schema change).
+Results
+- evolver-gui-unit -platform minimal: 426 suites, 14458 passed, 0 failed (fluidCentroidResults
+  adds stale wall quantity, report replacement, outdated volume; mcpStudyTools truncated and
+  values_stale rows changed to the shared rule).
+- build-arch/n1-s3b-4d8b4a1c (-Retry 0, parallel 4, PARTIAL, not committed): fluid-results
+  215/215, fluid-sweep 50/50, tank-reference 31/31, fluid-templates 332/332, agent-attach
+  81/81 PASS; model-history 51/52 (FIX-169, same check "typed Step reconstructed");
+  critical-fill 35/42 (FIX-167, the same seven checks).
+Still open: step 1 immutable report request (study options, units, wall/body mapping,
+generated source hash, output path) and tools_export's own body/moment tables, which still
+refuse a truncated state as a whole (raw engine units, no physical conversion).
+
+N1 step 1 (2026-12-16, relay session 39): immutable report request
+- Shell::FluidResultsRequest (gui/shell.h) captured in submitFluidResults: output path,
+  operation, engine session, generation and revision at submit, design hash, generated
+  design hash, design id/name, units and a copy of the generated study.
+- finishFluidResults reads the reply only when fluidResultsRequestMismatch() is empty
+  (same path, session, generation, design hash, generated hash, applied design and
+  generation); otherwise "Report failed or model changed: <reason>". Conversion, coverage,
+  virtual-work scaling and the ReportSource use the request's study, units and identity.
+  The request is dropped with the pending path on every exit (dispatch failure, finish).
+- verify_fluidresults: report sent, design edited before the reply, reply refused with
+  "design edited", report current again after the edit is undone.
+Results (build-arch, not committed)
+- n1-s1 (-Retry 0, parallel 3, PARTIAL): model-history 77/77, fluid-sweep 50/50,
+  agent-attach 81/81, critical-fill 42/42, channel-authoring 130/130 PASS; fluid-results
+  215/218 (the new check left no current report for three later checks; route fixed).
+- n1-s1b: fluid-results 220/220 PASS (route-only change since n1-s1; production code same).
+- evolver-gui-unit not rebuilt: no unit target compiles shell.h or resultspanel.cpp.
+Residual: tools_export raw body/moment tables still refuse a truncated state whole (raw
+engine units, no physical conversion); accepted. FIX-083 fixed.

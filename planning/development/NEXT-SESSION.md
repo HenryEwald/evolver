@@ -8,18 +8,20 @@ Preserve local edits, traces, first failures and raw captures in both worktrees.
 Main merged S01 through S13 at d565cf32 and the [follow-up](../gui/validation/stabilization-finish/checks.txt)
 at 2a81d194. Local stabilization scope complete. Report 47/49 S13 passes
 separately. No release certification. Keep the creation-only sweep and S11
-numerical limits. Do not repeat unchanged routes. Do not merge ../evolver-arch.
+numerical limits. Do not repeat unchanged routes. The architecture review
+branch (../evolver-arch) was merged into main on 2026-12-18.
 Architecture owns R2 including FIX-003/039/069/106/140 and sweep rows 23/31,
 and R3 certification. Keep CAD conversion 46/51 and Design layout 163/170
 as failures. Apply focus passed 231/231 after 230/231.
 
-Check both worktrees for later changes. At architecture 57ed38f2,
-B1 step 2 (8f6bd0ef) owns journal settlement. Steps 3 and 4 are paused.
-Preserve commandhistory.h includes, the Journal storage and historyRecords
-reference, FIX-102 and T3. Compare [30 conflicting titles](../gui/validation/stabilization-events/ledger-titles-b1.csv)
-by branch before assigning IDs. Main FIX-107 resembles architecture FIX-125.
-Architecture FIX-130 concerns asynchronous undo anchors. Main FIX-130
-concerns manual lookup. Keep independent evidence for each branch.
+B1 step 2 (8f6bd0ef) owns journal settlement. Steps 3 and 4 were recorded
+as not warranted. Preserve commandhistory.h includes, the Journal storage and
+historyRecords reference, FIX-102 and T3. Before the merge the branch entries
+FIX-103..139 became FIX-141..177 (old number plus 38), so the
+[30 conflicting titles](../gui/validation/stabilization-events/ledger-titles-b1.csv)
+now have separate IDs. Main FIX-107 resembles architecture FIX-163 (was 125).
+Architecture FIX-168 (was 130) concerns asynchronous undo anchors. Main
+FIX-130 concerns manual lookup. Keep independent evidence for each.
 
 Only on changed inputs or recurrence inspect check.ps1 -Plan by issue.
 Reopen the original issue if it recurs. Preserve the original S09 failure

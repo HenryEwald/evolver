@@ -284,6 +284,13 @@ async def check(args, project):
                 require(abs(float(energy) - float(reference)) / max(1, abs(float(reference))) <= 1e-12, 'Topology fixture fresh CLI relative 1e-12')
                 topology['cli_parity'] = {'engine_energy': energy, 'cli_energy': reference, 'tolerance': 1e-12}
                 (RAW / 'topology.json').write_text(json.dumps(topology, indent=2) + '\n', encoding='utf-8')
+                # Info-only moment quantities are not evaluated by g or recalc,
+                # so the published values predate the last move and D-278
+                # refuses them; v (show_volumes) evaluates them. FIX-171: the
+                # refused read names that refresh.
+                stale_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
+                require(any('top-level v' in w for w in stale_result.get('warnings', [])), 'Stale moments name the v refresh (FIX-171)')
+                await call('engine_command', {'session': topology_session, 'command': 'v'})
                 moment_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
                 # Zero-g translation is unconstrained: evolution need not keep
                 # the mesh centred. Explicitly centre this fixture using the
@@ -295,6 +302,7 @@ async def check(args, project):
                 centering = 'foreach vertex vv do { ' + '; '.join(
                     f'vv.{axis} := vv.{axis} - ({initial["centroid_" + axis]})' for axis in 'xyz') + '; }; recalc'
                 await call('engine_command', {'session': topology_session, 'command': centering})
+                await call('engine_command', {'session': topology_session, 'command': 'v'})
                 moment_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
                 moment_table = moment_result['moments']
                 require(moment_table['units']['M_x'] == '1', 'Dimensionless moment units')

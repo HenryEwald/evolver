@@ -226,17 +226,33 @@ int verifyCadReimport(Shell &shell, Engine &engine, const QString &directory)
     shell.designUndo.redo();
     check(wait([&] { return !banner()->isVisible(); }, 5000), "Redo clears it");
 
-    // A radius edited by hand is kept.
+    // A radius edited by hand is kept, also when the edit lands while the review is open (U3 step 3).
+    check(writeVessel(path, 1.04), "vessel rewritten 4 % wider");
+    check(wait([&] { return banner()->isVisible(); }, 10000), "the banner returns for the next change");
+    review = openReview();
     {
+        const int row = rowOf(review, "radius");
+        auto box = row >= 0 ? review->findChild<QCheckBox *>(QString("reimportAccept_%1").arg(row)) : nullptr;
+        check(box && box->isChecked(), "the next review offers the radius checked");
         auto edited = shell.design;
         for (auto &f : edited.features)
             if (f.id == wall)
                 f.dims["radius"] = "62";
         shell.applyDesignEdit(edited, "Edit radius");
+        const int handEdit = shell.designUndo.index();
+        if (auto apply = review->findChild<QPushButton *>("reimportApply"))
+            apply->click();
+        QTest::qWait(300);
+        auto reviewStatus = review->findChild<QLabel *>("reimportStatus");
+        log << "stale apply: undo " << shell.designUndo.index() << " vs " << handEdit << ", radius "
+            << shell.design.feature(wall)->dims.value("radius") << ", status " << (reviewStatus ? reviewStatus->text() : QString()) << '\n';
+        check(shell.designUndo.index() == handEdit && shell.design.feature(wall)->dims.value("radius") == "62"
+                  && shell.findChild<QDialog *>("reimportReview") == review,
+              "Apply after a design edit changes nothing and keeps the review open (radius "
+                  + shell.design.feature(wall)->dims.value("radius") + ")");
+        check(reviewStatus && reviewStatus->text().contains("design changed"), "the review says the design changed: "
+                  + (reviewStatus ? reviewStatus->text() : QString()));
     }
-    check(writeVessel(path, 1.04), "vessel rewritten 4 % wider");
-    check(wait([&] { return banner()->isVisible(); }, 10000), "the banner returns for the next change");
-    review = openReview();
     const int edited = rowOf(review, "radius");
     accept = edited >= 0 ? review->findChild<QCheckBox *>(QString("reimportAccept_%1").arg(edited)) : nullptr;
     check(accept && !accept->isChecked() && review->findChild<QTableWidget *>("reimportTable")->item(edited, 2)->text().contains("kept"),

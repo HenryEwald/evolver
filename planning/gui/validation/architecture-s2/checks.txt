@@ -1,0 +1,47 @@
+S2 Unify operation definitions while keeping adapters small (session 33, 2026-12-16)
+
+Step 1 inventory (three operations)
+- Scoped mesh edit mesh.refine_selected: registry actions.cpp:1575 (template "refine
+  {selector}", selector parameter), coverage row mesh.refine_selected (commands/coverage.csv:54),
+  manual commands.htm#refine, help entry in help/controls.json. Entry points: Mesh panel scoped
+  button (mesh.cpp:284 -> openActionForm), selection context menu (contextmenus.cpp:252-312 ->
+  openActionForm), generator programs (fluid/generator.cpp:1194-1212 build statements with
+  actionId, rendered by Actions::preview), MCP action_run (mcp/tools_actions.cpp -> Actions::prepare).
+  Every path prepares the command through Actions::preview/prepare in actions.cpp; the form and
+  ActionShell::runAction (actionshell.cpp:331) use Actions::prepare. Effect: engine, History row,
+  no local Undo.
+- Local viewport setting viewport.section: registry actions.cpp:2483, coverage row
+  display.clip_slice, five derived ids viewport.section_0..4 share the template (distinct
+  controls, same operation). Adapters: actionshell.cpp:510 (opens the section tool),
+  fluid/designworkspace.cpp:1116 (Design ribbon), shell.cpp:525 (toolbar action with
+  navigationId property). Applying sends clip_coeff/clip_view through History.
+- Design operation design.fill_tank: registry and ribbon placement actions.cpp:2719, no
+  command template (local Design adapter, document Undo), wired to CommandKind::FillTank in
+  fluid/commandwiring.cpp:67.
+- Result: preparation is already shared at the operation owner (Actions::prepare/preview).
+  No duplicated validation found in the three adapters, so no code moved for step 2 except
+  the MCP number text below.
+
+Step 2
+- FIX-164 fixed: MCP action_run wrote a JSON number with 17 significant digits
+  (0.2 -> 0.20000000000000001) while the form sends the typed text. Mcp::actionArgText now
+  writes the shortest round-trip form; the same double reaches the engine, and History and the
+  journal show the same text as the form.
+
+Step 3 joins (unit operationJoins in tests/test_mcpdrift.cpp, beside mcpDrift)
+- action ids unique; every action has a commands/coverage.csv row (was checked only in the
+  actions route); help shows the registry's command for each action with a template.
+  Explicit exception: Design actions without a template (design.study_solve,
+  design.study_run_sweep) submit from their own adapter and their help names what it sends.
+- Existing joins kept, not duplicated: help coverage of every action and tutorial target,
+  manual anchors (controlHelpLint and the actions route), tools.csv to registration (mcpDrift).
+- No registration moved to a smaller file (not needed for these joins).
+
+FIX-013, FIX-014, FIX-016 fixed earlier (R2); FIX-068 partly fixed, Evolve chrome open.
+
+Exit
+- Unit 424 suites 14418 passed 0 failed (mcpActions 563/563, mcpDrift, operationJoins 5/5).
+- Routes (exit/): actions 71/71, selection 101/101, control-help 58/58, tutorial 61/61,
+  agent-drive 27/27 PASS. qa-forms 10/11 (display.constraints opens no dialog), same on the
+  pre-S2 bin/ build (base-qa/), FIX-165 open.
+- S2 done.

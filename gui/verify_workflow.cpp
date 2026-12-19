@@ -5,6 +5,7 @@
 // snapshot is reloaded in the original CLI outside this process; this run
 // records the path and the published values that comparison uses.
 #include "engine.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "numberdisplay.h"
 #include "viewport.h"

@@ -105,7 +105,9 @@ the load in History (D-256). A busy engine refuses Apply; retry after the
 current operation ends. A failed Apply names the failing step and, for a file
 write, the destination and reason. `results_get` and `moments_get` explicitly
 report authoritative engine quantities with units and provenance. Missing or
-stale cells are null. Use `precision: "full"` for engine decimal strings;
+stale cells are null, and the result's `warnings` say why. Volume moments
+are info-only quantities: `g` and `recalc` leave them stale, so send a
+top-level `v` command before `moments_get`. Use `precision: "full"` for engine decimal strings;
 linked files retain full precision. First volume moments have SI units m^4,
 volumes m^3 and centroids m; dimensionless results use 1. Do not read numerical
 values from viewport floats or infer convergence from an image.

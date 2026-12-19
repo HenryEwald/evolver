@@ -20,6 +20,11 @@ struct ReportResult {
     double obstacleDeepest = std::numeric_limits<double>::quiet_NaN();
 };
 ReportResult parseReport(const QString &);
+// FIX-088: largest rounding excursion of a printed mean contact angle outside its
+// printed extrema, for a wall with the given number of reported contact vertices.
+double meanRoundingBound(double angleMax,int contactVertices);
+// Empty when the report has exactly the study's bodies; otherwise the reason.
+QString reportCoverage(const ReportResult &,const GeneratedStudy &);
 // Session-2 triage (2026-11-14): a folded contact-line mesh shows as contact edges
 // whose local angle is far from the rest (0 or 180 degrees around a 79 degree
 // mean at theta 80). Extremes alone also catch the single inverted facet that

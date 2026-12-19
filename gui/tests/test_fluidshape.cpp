@@ -141,6 +141,18 @@ UNIT_SUITE(fluidshape){
     if(ep)for(const auto &loop:end.loops)for(int v:loop)endPatch&=ep->patchNames[prismPatch(*ep,end.mesh.vertices[v].p)]=="end +u";
     u.check(end.errors.isEmpty()&&end.loops.size()==1&&endPatch,"default ellipse drop anchors at major-axis end: "+end.errors.join(';'));
     if(end.errors.isEmpty())u.near(end.seedVolume,0.2,0.004,"ellipse drop volume within2percent");
+    // FIX-072: a wall-side blob placed as a click places it (a quarter radius
+    // inside the wall) must mesh wherever the click lands, not only at one
+    // calibrated pixel. AR 2 ellipse, radius 0.4, edge length 0.25 as in the
+    // channel-authoring route; the 5 degree quality threshold is unchanged.
+    if(ep){int refused=0,tried=0;QString first;const double w=ep->infinite?1.2:(ep->w0+ep->w1)/2;
+        for(int i=0;i<180;++i){const double s=(i+0.37)/180;
+            const Vec3 wall=prismPoint(*ep,s,w),axis=ep->c+ep->a*w;const Vec3 inward=(axis-wall)*(1/norm(axis-wall));const Vec3 c=wall+inward*0.1;
+            auto b=ellipse;b.features[1].dims.remove("volume");b.features[1].dims["shape"]="blob";b.features[1].dims["radius"]="0.4";
+            b.features[1].dims["centre"]=QString::number(c.x,'g',17)+","+QString::number(c.y,'g',17)+","+QString::number(c.z,'g',17);
+            Evaluator be2(b);const auto r=fluidShapeMesh(b,b.features[1],be2,0.25);++tried;
+            if(!r.errors.isEmpty()||r.loops.size()!=1||!(r.seedVolume>0)){++refused;if(first.isEmpty())first=QString("s %1: ").arg(s)+r.errors.join(';');}}
+        u.check(refused==0,QString("wall-side ellipse blobs mesh at every click position (%1 of %2 refused; first %3)").arg(refused).arg(tried).arg(first));}
     auto bridgeCase=[&](double half,double r,bool flat){auto b=design();b.sketches[0].points={{0,-half,0},{1,half,0},{2,-half,-r},{3,half,-r},{4,half,r},{5,-half,r}};b.sketches[0].entities[1].radius=r;b.sketches[0].entities[3].radius=r;
         auto &f=b.features[1];f.dims["shape"]="bridge";f.dims["volume"]="0.1";const double perimeter=4*half+2*M_PI*r;f.dims["anchor_s"]=QString::number((flat?half:2*half+M_PI*r/2)/perimeter,'g',17);
         Evaluator e(b);auto host=fluidShapeHost(b,f,&why);auto bridge=fluidShapeMesh(b,f,e,0.05);

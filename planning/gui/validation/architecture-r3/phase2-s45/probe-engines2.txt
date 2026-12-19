@@ -1,0 +1,4 @@
+PASS {"case": "stop-before-points", "job_state": "cancelled", "completed": 0, "failed": 0, "stopped": 1, "partial": false, "status_json": "cancelled", "error": "Cancelled"}
+PASS {"case": "stop-after-first-point", "job_state": "partial", "completed": 1, "failed": 1, "stopped": 0, "partial": true, "status_json": "partial", "error": "Project budget reached (engines, disk or job hours); confirm or raise the budget"}
+FAIL {"case": "full-success", "job_state": "partial", "completed": 1, "failed": 1, "stopped": 0, "partial": true, "status_json": "partial", "error": "Project budget reached (engines, disk or job hours); confirm or raise the budget"}
+RESULT FAIL

@@ -1,0 +1,67 @@
+PASS real window, toolbar and empty history · NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+energy / facets / volume = 6 / 24 / 1
+PASS Step enables Undo
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS Refine
+energy / facets / volume = 5.1390725291861346 / 96 / 0.99997838791262295
+PASS Run
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS commit oblique, panned and zoomed view
+PASS distinct model states
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS cancel preserves live state
+PASS Undo retains the frame through 7 replay events
+PASS Undo resumes painting with the original camera
+energy / facets / volume = 5.1390725291861346 / 96 / 0.99997838791262295
+PASS Undo returns to refined mesh
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS second Undo returns to Step
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS menu jumps forward to Run
+energy / facets / volume = 6 / 24 / 1
+PASS Undo all restores original
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS Redo after Undo all
+PASS Redo keeps the current view
+energy / facets / volume = 4.9034270299159139 / 96 / 1.000000001290422
+PASS restore latest
+PASS original row has Restore this state
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS row restores state after its command
+PASS new edit retires forward branch
+energy / facets / volume = 5.1124560843145934 / 24 / 0.9999872903375967
+FAIL next Step publishes the restored engine camera
+PASS report adds no state
+PASS unlisted command
+PASS unlisted command saved as a hidden dump through History state
+energy / facets / volume = 5.1124560843145934 / 24 / 0.9999872903375967
+PASS Undo crosses saved state
+energy / facets / volume = 5.1124560843145836 / 24 / 0.9999872903375937
+PASS Redo loads saved state, command not repeated
+PASS procedure defined and run
+energy / facets / volume = 4.9106709034891605 / 96 / 1.0000000775969735
+PASS step after procedure
+energy / facets / volume = 4.9074971906467137 / 96 / 1.000000003982602
+PASS procedure changes the model
+energy / facets / volume = 4.9106709034891551 / 96 / 1.0000000775969717
+PASS Undo to procedure result
+PASS saved state keeps the current view
+energy / facets / volume = 5.1124560843145836 / 24 / 0.9999872903375937
+PASS Undo to procedure definition
+energy / facets / volume = 4.9106709034891551 / 96 / 1.0000000775969717
+PASS Redo procedure result
+energy / facets / volume = 4.9074971906467146 / 96 / 1.0000000039826022
+PASS Redo replays step after saved state
+energy / facets / volume = 6 / 24 / 1
+PASS Undo all past saved states
+energy / facets / volume = 4.9074971906467146 / 96 / 1.0000000039826022
+PASS menu jumps over two saved states
+PASS fresh load clears timeline and saved states
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+energy / facets / volume = 5.1390725291861346 / 96 / 0.99997838791262295
+PASS typed go and refine
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS typed Step reconstructed
+energy / facets / volume = 5.1390725291861354 / 24 / 0.99997838791262295
+PASS changed source refused before reload
+ROUTE-EXIT 1

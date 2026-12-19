@@ -35,7 +35,7 @@ ToolResult writeExportTable(SessionManager &s,const QString &name,const QString 
     for(const auto &v:rows) { const auto row=v.toArray(); if(row.size()!=columns.size()) return failure("Malformed export row"); for(int i=0;i<row.size();++i) { if(i) bytes+=','; bytes+=cell(row[i]); } bytes+="\r\n"; }
     provenance["columns"]=columns; provenance["units"]=units; provenance["rows"]=rows.size(); provenance["time"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
     provenance["csv_sha256"]=QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());
-    if(!writeStudyFile(s,path,bytes,overwrite,&why) || !writeStudyFile(s,path+".json",QJsonDocument(provenance).toJson(),overwrite,&why)) return failure(why);
+    if(!writeStudyFiles(s,{{path,bytes},{path+".json",QJsonDocument(provenance).toJson()}},overwrite,&why)) return failure(why);
     return {{{"table",tableName},{"rows",rows.size()},{"file",path},{"sidecar",path+".json"}},"Table exported",{link(path,"text/csv"),link(path+".json","application/json")},false};
 }
 namespace {

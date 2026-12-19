@@ -1,0 +1,504 @@
+Surface Evolver Version 2.70a, August 27, 2013; Windows 64-bit, headless, 64-bit
+
+Enter command: 
+Enter command: procedure relax(integer maxit);
+Enter command: procedure vanecheck();
+Enter command: procedure vanerefine();
+Enter command: procedure report();
+Enter command: procedure setbond(real bnew);
+Enter command: procedure rampbond(real bnew);
+Enter command: 
+Enter command: csvfile := "vanetank-results.csv";
+Enter command: start_label := "seed";       // rows with no kick continue from the seed box
+Enter command: 
+Enter command: // Tank level-set value (constraint 1): zero on the wall, positive inside.
+Enter command: function real tankf(real xx, real yy, real zz)
+more> {
+more>   return (zz > ZC) ? (1 - (xx^2+yy^2)/RT^2 - 4*(zz-ZC)^2/RT^2) :
+more>          ((zz < -ZC) ? (1 - (xx^2+yy^2)/RT^2 - 4*(zz+ZC)^2/RT^2) :
+more>                        (1 - (xx^2+yy^2)/RT^2));
+more> }
+Enter command: 
+Enter command: // Distance to the nearest vane mid-surface (constraints 2 and 3 + VEPS).
+Enter command: function real vanef(real xx, real yy, real zz)
+more> {
+more>   return minimum(
+more>     sqrt(xx^2 + minimum(maximum(0,abs(yy)-WV)^2 + maximum(0,zz-ZST)^2,
+more>                 minimum(maximum(0,zz+ZC)^2, maximum(0,ZVT-zz)^2))),
+more>     sqrt(yy^2 + minimum(maximum(0,abs(xx)-WV)^2 + maximum(0,zz-ZST)^2,
+more>                 minimum(maximum(0,zz+ZC)^2, maximum(0,ZVT-zz)^2))));
+more> }
+Enter command: 
+Enter command: // How far a point in the plane of the x = 0 vanes lies inside their
+Enter command: // region (positive inside).  pp is the in-plane radial coordinate (y).
+Enter command: function real vane_depth(real pp, real zz)
+more> {
+more>   return maximum(minimum(WV-abs(pp), ZST-zz), maximum(-ZC-zz, zz-ZVT));
+more> }
+Enter command: 
+Enter command: // ---------------------------------------------------------------------
+Enter command: // Solve procedures
+Enter command: // ---------------------------------------------------------------------
+Enter command: 
+Enter command: // Run g until the energy settles, with equiangulation and averaging.
+Enter command: procedure relax(integer maxit)
+more> {
+more>   local it, olde, tol;
+more>   tol := 1e-7;
+more>   olde := total_energy;
+more>   it := 0;
+more>   do
+more>   { g 10; it := it + 10;
+more>     if it imod 20 == 0 then { vanerefine(); u; };
+more>     if abs(total_energy - olde) < tol*(1+abs(total_energy)) then break;
+more>     olde := total_energy;
+more>   } while it < maxit;
+more>   vanerefine(); g 10;
+more>   relax_iters := it;
+more> }
+Enter command: 
+Enter command: // Refine every edge that is near a vane and longer than VLEN (at most 3
+Enter command: // passes per call).  An edge that crosses a plate only shallowly (within
+Enter command: // VEPS of a free edge) is refined too: its midpoint is projected onto the
+Enter command: // rounded edge, so the surface wraps around it as the bubble pushes on.
+Enter command: // An edge that cuts deeper is never refined: halving it cannot get it out
+Enter command: // (each half still spans 2*VEPS), so it is left for vanecheck to report.
+Enter command: // Edges far from the vanes keep their size.
+Enter command: define edge attribute nearvane integer
+Enter command: procedure vanerefine()
+more> {
+more>   local pass, nlong, ax1, ay1, az1, ax2, ay2, az2, tt, cuts;
+more>   for ( pass := 1 ; pass <= 3 ; pass += 1 )
+more>   { if facet_count > FMAX then
+more>     { printf "WARNING: facet budget FMAX reached; vane refinement stopped\n";
+more>       break;
+more>     };
+more>     foreach edge ee do
+more>     { ax1 := ee.vertex[1].x; ay1 := ee.vertex[1].y; az1 := ee.vertex[1].z;
+more>       ax2 := ee.vertex[2].x; ay2 := ee.vertex[2].y; az2 := ee.vertex[2].z;
+more>       cuts := 0;
+more>       if ax1*ax2 < 0 then
+more>       { tt := ax1/(ax1-ax2);
+more>         if vane_depth(ay1+tt*(ay2-ay1), az1+tt*(az2-az1)) > VEPS then cuts := 1;
+more>       };
+more>       if ay1*ay2 < 0 then
+more>       { tt := ay1/(ay1-ay2);
+more>         if vane_depth(ax1+tt*(ax2-ax1), az1+tt*(az2-az1)) > VEPS then cuts := 1;
+more>       };
+more>       ee.nearvane := (cuts == 0) and (ee.length > VLEN) and
+more>         (vanef((ax1+ax2)/2, (ay1+ay2)/2, (az1+az2)/2) - VEPS < VNEAR + ee.length/2);
+more>     };
+more>     nlong := sum(edge, nearvane);
+more>     if nlong == 0 then break;
+more>     refine edge where nearvane;
+more>     u;
+more>   };
+more> }
+Enter command: 
+Enter command: // Move the Bond number to bnew in 10 steps (rampbond), refining near the
+Enter command: // vanes between steps, so the bubble reaches a vane on a fine mesh.  Use
+Enter command: // setbond after gomesh instead of setting BO before it; setbond also relaxes.
+Enter command: procedure rampbond(real bnew)
+more> {
+more>   local kk, bstart;
+more>   bstart := BO;
+more>   if bstart == bnew then return;
+more>   for ( kk := 1 ; kk <= 10 ; kk += 1 )
+more>   { BO := bstart + (bnew-bstart)*kk/10; recalc; g 10; vanerefine(); g 10; u; };
+more> }
+Enter command: procedure setbond(real bnew)
+more> {
+more>   rampbond(bnew);
+more>   relax(600);
+more> }
+Enter command: 
+Enter command: // Set the fill fraction, moving the bubble volume there in small steps
+Enter command: // so the volume constraint never makes one large jump.
+Enter command: procedure setfill(real fnew)
+more> {
+more>   local kk, v0, v1;
+more>   v0 := body[1].target;
+more>   v1 := (1-fnew)*VTANK;
+more>   for ( kk := 1 ; kk <= 10 ; kk += 1 )
+more>   { body[1].target := v0 + (v1-v0)*kk/10; g 5; vanerefine(); g 5; u; };
+more>   FILL := fnew;
+more> }
+Enter command: 
+Enter command: // One line of results: fill, Bo, direction, gas volume, gas centroid,
+Enter command: // liquid centre of mass, area, energy, vertices on each solid.
+Enter command: procedure report()
+more> {
+more>   local vg, vl;
+more>   vg := body[1].volume;
+more>   vl := VTANK - vg;
+more>   on_tank := sum(vertex, tankf(x,y,z) < CTOL);
+more>   on_vane := sum(vertex, vanef(x,y,z) - VEPS < CTOL);
+more>   printf "%6.3f,%6.3f,%5.2f,%5.2f,%5.2f,%9.6f,%10.6f,%10.6f,%10.6f,%10.6f,%10.6f,%10.6f,%10.6f,%12.8f,%5d,%5d,%s\n",
+more>     FILL, BO, AX, AY, AZ, vg,
+more>     momx.value/vg, momy.value/vg, momz.value/vg,
+more>     -momx.value/vl, -momy.value/vl, -momz.value/vl,
+more>     total_area, total_energy, on_tank, on_vane, start_label;
+more> }
+Enter command: 
+Enter command: 
+Enter command: // Header line for the CSV file
+Enter command: csvheader := { printf "fill,bond,ax,ay,az,v_gas,xg,yg,zg,xl,yl,zl,area,energy,v_on_tank,v_on_vane,start\n" >>> csvfile }
+Enter command: 
+Enter command: // Sweep fill fraction from f0 to f1 (f0 > f1 grows the bubble, which is
+Enter command: // the stable direction for continuation).  Appends one line per fill.
+Enter command: procedure sweep(real f0, real f1, real df)
+more> {
+more>   local ff, nn, kk;
+more>   nn := floor(abs(f1-f0)/df + 0.5);
+more>   for ( kk := 0 ; kk <= nn ; kk += 1 )
+more>   { ff := f0 + (f1 > f0 ? 1 : -1)*kk*df;
+more>     setfill(ff);
+more>     relax(600);
+more>     vanecheck();
+more>     report() >> csvfile;
+more>     report();
+more>   }
+more> }
+Enter command: 
+Enter command: // Push the bubble with a temporary Bond number KICK along (dx,dy,dz),
+Enter command: // then relax at the working Bond number.  Starting positions found this
+Enter command: // way show whether the equilibrium is unique or has a range.
+Enter command: KICK := 1.0;
+Enter command: procedure kickrelax(real dx, real dy, real dz)
+more> {
+more>   local bsave, axs, ays, azs, dn;
+more>   bsave := BO; axs := AX; ays := AY; azs := AZ;
+more>   dn := sqrt(dx^2+dy^2+dz^2);
+more>   rampbond(0);
+more>   AX := dx/dn; AY := dy/dn; AZ := dz/dn;
+more>   rampbond(KICK);
+more>   relax(300);
+more>   rampbond(0);
+more>   AX := axs; AY := ays; AZ := azs;
+more>   rampbond(bsave);
+more>   relax(600);
+more> }
+Enter command: 
+Enter command: // At the current fill: equilibria reached from five starting pushes.
+Enter command: explore := {
+more>   start_label := "vent";    kickrelax(0,0,1);  vanecheck(); report() >> csvfile; report();
+more>   start_label := "outflow"; kickrelax(0,0,-1); vanecheck(); report() >> csvfile; report();
+more>   start_label := "plus_y";  kickrelax(0,1,0);  vanecheck(); report() >> csvfile; report();
+more>   start_label := "diag_xy"; kickrelax(1,1,0);  vanecheck(); report() >> csvfile; report();
+more>   start_label := "minus_y"; kickrelax(0,-1,0); vanecheck(); report() >> csvfile; report();
+more>   start_label := "seed";
+more> }
+Enter command: 
+Enter command: // Count edges that cut through a vane plate: the edge crosses a vane's
+Enter command: // plane at a point more than VDEPTH inside the vane region.  Edges draped
+Enter command: // over a free edge cross only near the edge and are not counted; a vertex
+Enter command: // that jumped through the plate is.  Prints the deepest crossing.
+Enter command: procedure vanecheck()
+more> {
+more>   local ax1, ay1, az1, ax2, ay2, az2, tt, dd;
+more>   crossings := 0; maxdepth := 0;
+more>   foreach edge ee do
+more>   { ax1 := ee.vertex[1].x; ay1 := ee.vertex[1].y; az1 := ee.vertex[1].z;
+more>     ax2 := ee.vertex[2].x; ay2 := ee.vertex[2].y; az2 := ee.vertex[2].z;
+more>     if ax1*ax2 < 0 then
+more>     { tt := ax1/(ax1-ax2);
+more>       dd := vane_depth(ay1+tt*(ay2-ay1), az1+tt*(az2-az1));
+more>       if dd > maxdepth then maxdepth := dd;
+more>       if dd > VDEPTH then crossings += 1;
+more>     };
+more>     if ay1*ay2 < 0 then
+more>     { tt := ay1/(ay1-ay2);
+more>       dd := vane_depth(ax1+tt*(ax2-ax1), az1+tt*(az2-az1));
+more>       if dd > maxdepth then maxdepth := dd;
+more>       if dd > VDEPTH then crossings += 1;
+more>     };
+more>   };
+more>   if crossings > 0 then
+more>     printf "WARNING: %d edges cut a vane plate deeper than %g (deepest %g)\n",
+more>       crossings, VDEPTH, maxdepth;
+more> }
+Enter command: 
+Enter command: // Refine to 3072 facets (12 * 4^4) with relaxation between levels.  No
+Enter command: // vertex averaging: it can put a vertex between the faces of a plate.
+Enter command: gomesh := { g 20; r; g 20; u; r; g 20; u; r; g 30; u; r; g 30; u;
+more>             relax(400) }
+Enter command:  20. area:  2.78693260771080 energy:  2.78693260771080  scale: 0.438683
+ 19. area:  2.65443530287577 energy:  2.65443530287577  scale: 1.00000
+ 18. area:  2.58315842539704 energy:  2.58315842539704  scale: 0.959601
+ 17. area:  2.56662413140701 energy:  2.56662413140701  scale: 0.553378
+ 16. area:  2.56389546695921 energy:  2.56389546695921  scale: 0.509880
+ 15. area:  2.56300445508195 energy:  2.56300445508195  scale: 0.570976
+ 14. area:  2.56274436383859 energy:  2.56274436383859  scale: 0.505353
+ 13. area:  2.56265981285167 energy:  2.56265981285167  scale: 0.545550
+ 12. area:  2.56263060819077 energy:  2.56263060819077  scale: 0.501331
+ 11. area:  2.56261971477486 energy:  2.56261971477486  scale: 0.547685
+ 10. area:  2.56261547589476 energy:  2.56261547589476  scale: 0.504655
+  9. area:  2.56261375643466 energy:  2.56261375643466  scale: 0.554801
+  8. area:  2.56261304147245 energy:  2.56261304147245  scale: 0.508122
+  7. area:  2.56261273721023 energy:  2.56261273721023  scale: 0.559708
+  6. area:  2.56261260585710 energy:  2.56261260585710  scale: 0.510482
+  5. area:  2.56261254838757 energy:  2.56261254838757  scale: 0.562639
+  4. area:  2.56261252302397 energy:  2.56261252302397  scale: 0.512036
+  3. area:  2.56261251173838 energy:  2.56261251173838  scale: 0.564418
+  2. area:  2.56261250668907 energy:  2.56261250668907  scale: 0.513068
+  1. area:  2.56261250441826 energy:  2.56261250441826  scale: 0.565531
+Vertices: 26  Edges: 72  Facets: 48  Bodies: 1  Facetedges: 144
+Element memory: 24 KB, or 0 MB
+Total data memory: 5391 KB, or 5 MB.
+ 20. area:  2.36522385618805 energy:  2.36522385618805  scale: 0.307173
+ 19. area:  2.35487325051409 energy:  2.35487325051409  scale: 0.277019
+ 18. area:  2.35372519288904 energy:  2.35372519288904  scale: 0.454653
+ 17. area:  2.35291117709089 energy:  2.35291117709089  scale: 0.296763
+ 16. area:  2.35231981717046 energy:  2.35231981717046  scale: 0.434332
+ 15. area:  2.35188719529840 energy:  2.35188719529840  scale: 0.306165
+ 14. area:  2.35156691925643 energy:  2.35156691925643  scale: 0.426402
+ 13. area:  2.35132859397400 energy:  2.35132859397400  scale: 0.313972
+ 12. area:  2.35114843679879 energy:  2.35114843679879  scale: 0.421396
+ 11. area:  2.35101123242353 energy:  2.35101123242353  scale: 0.320786
+ 10. area:  2.35090489227367 energy:  2.35090489227367  scale: 0.418488
+  9. area:  2.35082173710193 energy:  2.35082173710193  scale: 0.326726
+  8. area:  2.35075555613321 energy:  2.35075555613321  scale: 0.416932
+  7. area:  2.35070240695173 energy:  2.35070240695173  scale: 0.331816
+  6. area:  2.35065902413771 energy:  2.35065902413771  scale: 0.416144
+  5. area:  2.35062332764395 energy:  2.35062332764395  scale: 0.336058
+  4. area:  2.35059354202231 energy:  2.35059354202231  scale: 0.415723
+  3. area:  2.35056852837206 energy:  2.35056852837206  scale: 0.339494
+  2. area:  2.35054727996069 energy:  2.35054727996069  scale: 0.415443
+  1. area:  2.35052914454059 energy:  2.35052914454059  scale: 0.342220
+Edges switched in equiangulation: 0
+Vertices: 98  Edges: 288  Facets: 192  Bodies: 1  Facetedges: 576
+Element memory: 94 KB, or 0 MB
+Total data memory: 5391 KB, or 5 MB.
+ 20. area:  2.30447034296718 energy:  2.30447034296718  scale: 0.237379
+ 19. area:  2.30306715823294 energy:  2.30306715823294  scale: 0.178154
+ 18. area:  2.30270038249816 energy:  2.30270038249816  scale: 0.465758
+ 17. area:  2.30249795821170 energy:  2.30249795821170  scale: 0.321644
+ 16. area:  2.30242371072930 energy:  2.30242371072930  scale: 0.271555
+ 15. area:  2.30231329625290 energy:  2.30231329625290  scale: 0.393124
+ 14. area:  2.30225492552877 energy:  2.30225492552877  scale: 0.237456
+ 13. area:  2.30217161064907 energy:  2.30217161064907  scale: 0.497069
+ 12. area:  2.30211968138035 energy:  2.30211968138035  scale: 0.220300
+ 11. area:  2.30206220513870 energy:  2.30206220513870  scale: 0.558208
+ 10. area:  2.30201160445044 energy:  2.30201160445044  scale: 0.222264
+  9. area:  2.30195765140191 energy:  2.30195765140191  scale: 0.621227
+  8. area:  2.30192197359839 energy:  2.30192197359839  scale: 0.209683
+  7. area:  2.30188222120376 energy:  2.30188222120376  scale: 0.694274
+  6. area:  2.30184699778250 energy:  2.30184699778250  scale: 0.210344
+  5. area:  2.30181585901703 energy:  2.30181585901703  scale: 0.707567
+  4. area:  2.30178819612427 energy:  2.30178819612427  scale: 0.210803
+  3. area:  2.30176364795340 energy:  2.30176364795340  scale: 0.720092
+  2. area:  2.30174179847592 energy:  2.30174179847592  scale: 0.211130
+  1. area:  2.30172235060698 energy:  2.30172235060698  scale: 0.731925
+Edges switched in equiangulation: 0
+Vertices: 386  Edges: 1152  Facets: 768  Bodies: 1  Facetedges: 2304
+Element memory: 375 KB, or 0 MB
+Total data memory: 5439 KB, or 5 MB.
+ 30. area:  2.29073717670144 energy:  2.29073717670144  scale: 0.228015
+ 29. area:  2.29016765075926 energy:  2.29016765075926  scale: 0.239697
+ 28. area:  2.29007339352133 energy:  2.29007339352133  scale: 0.274373
+ 27. area:  2.29003808258163 energy:  2.29003808258163  scale: 0.230031
+ 26. area:  2.29002002836809 energy:  2.29002002836809  scale: 0.288086
+ 25. area:  2.29000788211654 energy:  2.29000788211654  scale: 0.250129
+ 24. area:  2.28999970263254 energy:  2.28999970263254  scale: 0.288693
+ 23. area:  2.28999302527497 energy:  2.28999302527497  scale: 0.261262
+ 22. area:  2.28998758747492 energy:  2.28998758747492  scale: 0.294563
+ 21. area:  2.28998276556300 energy:  2.28998276556300  scale: 0.272845
+ 20. area:  2.28997907832415 energy:  2.28997907832415  scale: 0.282217
+ 19. area:  2.28997559157112 energy:  2.28997559157112  scale: 0.284417
+ 18. area:  2.28997249731246 energy:  2.28997249731246  scale: 0.283669
+ 17. area:  2.28996965552357 energy:  2.28996965552357  scale: 0.288505
+ 16. area:  2.28996707236263 energy:  2.28996707236263  scale: 0.284213
+ 15. area:  2.28996464646596 energy:  2.28996464646596  scale: 0.292293
+ 14. area:  2.28996240485359 energy:  2.28996240485359  scale: 0.284100
+ 13. area:  2.28996026609283 energy:  2.28996026609283  scale: 0.295943
+ 12. area:  2.28995826713097 energy:  2.28995826713097  scale: 0.283496
+ 11. area:  2.28995633784491 energy:  2.28995633784491  scale: 0.299565
+ 10. area:  2.28995452009430 energy:  2.28995452009430  scale: 0.282529
+  9. area:  2.28995275071406 energy:  2.28995275071406  scale: 0.303206
+  8. area:  2.28995107400795 energy:  2.28995107400795  scale: 0.281272
+  7. area:  2.28994943136469 energy:  2.28994943136469  scale: 0.306961
+  6. area:  2.28994786827928 energy:  2.28994786827928  scale: 0.279760
+  5. area:  2.28994632928708 energy:  2.28994632928708  scale: 0.310880
+  4. area:  2.28994486039965 energy:  2.28994486039965  scale: 0.278026
+  3. area:  2.28994340842265 energy:  2.28994340842265  scale: 0.315007
+  2. area:  2.28994201951546 energy:  2.28994201951546  scale: 0.276092
+  1. area:  2.28994064218137 energy:  2.28994064218137  scale: 0.319389
+Edges switched in equiangulation: 0
+Vertices: 1538  Edges: 4608  Facets: 3072  Bodies: 1  Facetedges: 9216
+Element memory: 1500 KB, or 1 MB
+Total data memory: 6326 KB, or 6 MB.
+ 30. area:  2.28806136502706 energy:  2.28806136502706  scale: 0.250135
+ 29. area:  2.28734611959351 energy:  2.28734611959351  scale: 0.291187
+ 28. area:  2.28716947741179 energy:  2.28716947741179  scale: 0.295987
+ 27. area:  2.28709727777040 energy:  2.28709727777040  scale: 0.258136
+ 26. area:  2.28706478264016 energy:  2.28706478264016  scale: 0.261068
+ 25. area:  2.28704732492791 energy:  2.28704732492791  scale: 0.241996
+ 24. area:  2.28703694985133 energy:  2.28703694985133  scale: 0.252801
+ 23. area:  2.28703010773622 energy:  2.28703010773622  scale: 0.245336
+ 22. area:  2.28702529374289 energy:  2.28702529374289  scale: 0.257134
+ 21. area:  2.28702165963442 energy:  2.28702165963442  scale: 0.251673
+ 20. area:  2.28701880634107 energy:  2.28701880634107  scale: 0.261537
+ 19. area:  2.28701645951178 energy:  2.28701645951178  scale: 0.256319
+ 18. area:  2.28701449590049 energy:  2.28701449590049  scale: 0.264024
+ 17. area:  2.28701280176612 energy:  2.28701280176612  scale: 0.259378
+ 16. area:  2.28701133368856 energy:  2.28701133368856  scale: 0.265244
+ 15. area:  2.28701003168406 energy:  2.28701003168406  scale: 0.261629
+ 14. area:  2.28700887923351 energy:  2.28700887923351  scale: 0.265749
+ 13. area:  2.28700783943338 energy:  2.28700783943338  scale: 0.263474
+ 12. area:  2.28700690646870 energy:  2.28700690646870  scale: 0.265995
+ 11. area:  2.28700605227043 energy:  2.28700605227043  scale: 0.265298
+ 10. area:  2.28700527670264 energy:  2.28700527670264  scale: 0.265934
+  9. area:  2.28700455877511 energy:  2.28700455877511  scale: 0.267014
+  8. area:  2.28700390107085 energy:  2.28700390107085  scale: 0.265685
+  7. area:  2.28700328662771 energy:  2.28700328662771  scale: 0.268721
+  6. area:  2.28700271952556 energy:  2.28700271952556  scale: 0.265277
+  5. area:  2.28700218552879 energy:  2.28700218552879  scale: 0.270446
+  4. area:  2.28700168956487 energy:  2.28700168956487  scale: 0.264727
+  3. area:  2.28700121933505 energy:  2.28700121933505  scale: 0.272210
+  2. area:  2.28700078023668 energy:  2.28700078023668  scale: 0.264048
+  1. area:  2.28700036140193 energy:  2.28700036140193  scale: 0.274026
+Edges switched in equiangulation: 10
+ 10. area:  2.28699732725347 energy:  2.28699732725347  scale: 0.200990
+  9. area:  2.28699669433371 energy:  2.28699669433371  scale: 0.389707
+  8. area:  2.28699633996398 energy:  2.28699633996398  scale: 0.210254
+  7. area:  2.28699586674177 energy:  2.28699586674177  scale: 0.432659
+  6. area:  2.28699554280939 energy:  2.28699554280939  scale: 0.191363
+  5. area:  2.28699507177051 energy:  2.28699507177051  scale: 0.529275
+  4. area:  2.28699475978310 energy:  2.28699475978310  scale: 0.177350
+  3. area:  2.28699426005994 energy:  2.28699426005994  scale: 0.676662
+  2. area:  2.28699393715005 energy:  2.28699393715005  scale: 0.166196
+  1. area:  2.28699352149897 energy:  2.28699352149897  scale: 0.776945
+ 10. area:  2.28699310457468 energy:  2.28699310457468  scale: 0.171876
+  9. area:  2.28699283229354 energy:  2.28699283229354  scale: 0.592062
+  8. area:  2.28699254461626 energy:  2.28699254461626  scale: 0.178992
+  7. area:  2.28699227470953 energy:  2.28699227470953  scale: 0.584914
+  6. area:  2.28699198717491 energy:  2.28699198717491  scale: 0.188408
+  5. area:  2.28699180498497 energy:  2.28699180498497  scale: 0.442999
+  4. area:  2.28699160079126 energy:  2.28699160079126  scale: 0.199451
+  3. area:  2.28699140476373 energy:  2.28699140476373  scale: 0.442066
+  2. area:  2.28699118494494 energy:  2.28699118494494  scale: 0.213755
+  1. area:  2.28699104965821 energy:  2.28699104965821  scale: 0.339819
+Edges switched in equiangulation: 262
+Edges switched in equiangulation: 23
+Edges switched in equiangulation: 15
+Edges switched in equiangulation: 3
+ 10. area:  2.29345547455674 energy:  2.29345547455674  scale: 0.287218
+  9. area:  2.29219102323040 energy:  2.29219102323040  scale: 0.167545
+  8. area:  2.29138750627265 energy:  2.29138750627265  scale: 0.183579
+  7. area:  2.29097377778877 energy:  2.29097377778877  scale: 0.151146
+  6. area:  2.29065169282850 energy:  2.29065169282850  scale: 0.112673
+  5. area:  2.29043146709897 energy:  2.29043146709897  scale: 0.114600
+  4. area:  2.29034782237011 energy:  2.29034782237011  scale: 0.0651462
+  3. area:  2.29022468959276 energy:  2.29022468959276  scale: 0.0654012
+  2. area:  2.29009375270546 energy:  2.29009375270546  scale: 0.0706399
+  1. area:  2.28999411492343 energy:  2.28999411492343  scale: 0.0751059
+ 10. area:  2.28989710768948 energy:  2.28989710768948  scale: 0.0600515
+  9. area:  2.28983043882414 energy:  2.28983043882414  scale: 0.0548918
+  8. area:  2.28974854384890 energy:  2.28974854384890  scale: 0.0522532
+  7. area:  2.28968749542417 energy:  2.28968749542417  scale: 0.0553948
+  6. area:  2.28962395999723 energy:  2.28962395999723  scale: 0.0439097
+  5. area:  2.28958406099222 energy:  2.28958406099222  scale: 0.0365624
+  4. area:  2.28953751097676 energy:  2.28953751097676  scale: 0.0359108
+  3. area:  2.28950052304605 energy:  2.28950052304605  scale: 0.0420239
+  2. area:  2.28945822114594 energy:  2.28945822114594  scale: 0.0337763
+  1. area:  2.28943040165902 energy:  2.28943040165902  scale: 0.0270991
+Edges switched in equiangulation: 51
+Edges switched in equiangulation: 26
+Edges switched in equiangulation: 18
+ 10. area:  2.29054520580246 energy:  2.29054520580246  scale: 0.300225
+  9. area:  2.29026585633686 energy:  2.29026585633686  scale: 0.120473
+  8. area:  2.29012165504839 energy:  2.29012165504839  scale: 0.0950564
+  7. area:  2.29001662939545 energy:  2.29001662939545  scale: 0.0840710
+  6. area:  2.28994846985644 energy:  2.28994846985644  scale: 0.0627438
+  5. area:  2.28988530482697 energy:  2.28988530482697  scale: 0.0593463
+  4. area:  2.28984023706151 energy:  2.28984023706151  scale: 0.0592343
+  3. area:  2.28978263518952 energy:  2.28978263518952  scale: 0.0551664
+  2. area:  2.28974501637673 energy:  2.28974501637673  scale: 0.0480612
+  1. area:  2.28970478670072 energy:  2.28970478670072  scale: 0.0416168
+ 10. area:  2.28967465631755 energy:  2.28967465631755  scale: 0.0352685
+  9. area:  2.28964873117832 energy:  2.28964873117832  scale: 0.0297815
+  8. area:  2.28962695603600 energy:  2.28962695603600  scale: 0.0262217
+  7. area:  2.28960899272773 energy:  2.28960899272773  scale: 0.0215460
+  6. area:  2.28959327998236 energy:  2.28959327998236  scale: 0.0195845
+  5. area:  2.28957937742709 energy:  2.28957937742709  scale: 0.0190729
+  4. area:  2.28956639548502 energy:  2.28956639548502  scale: 0.0176961
+  3. area:  2.28955431071214 energy:  2.28955431071214  scale: 0.0159809
+  2. area:  2.28954432865899 energy:  2.28954432865899  scale: 0.0135367
+  1. area:  2.28953548111758 energy:  2.28953548111758  scale: 0.0123535
+Edges switched in equiangulation: 24
+ 10. area:  2.28951322781823 energy:  2.28951322781823  scale: 0.0140814
+  9. area:  2.28950499301449 energy:  2.28950499301449  scale: 0.0106080
+  8. area:  2.28949734488043 energy:  2.28949734488043  scale: 0.00905310
+  7. area:  2.28949035425342 energy:  2.28949035425342  scale: 0.00871791
+  6. area:  2.28948306577866 energy:  2.28948306577866  scale: 0.00971824
+  5. area:  2.28947794663599 energy:  2.28947794663599  scale: 0.00593437
+  4. area:  2.28947392772467 energy:  2.28947392772467  scale: 0.00493842
+  3. area:  2.28946946189613 energy:  2.28946946189613  scale: 0.00557142
+  2. area:  2.28946654077121 energy:  2.28946654077121  scale: 0.00517117
+  1. area:  2.28946301080746 energy:  2.28946301080746  scale: 0.00449716
+ 10. area:  2.28946007880999 energy:  2.28946007880999  scale: 0.00362645
+  9. area:  2.28945696797247 energy:  2.28945696797247  scale: 0.00375317
+  8. area:  2.28945494889756 energy:  2.28945494889756  scale: 0.00305354
+  7. area:  2.28945275509739 energy:  2.28945275509739  scale: 0.00268991
+  6. area:  2.28945096407228 energy:  2.28945096407228  scale: 0.00234119
+  5. area:  2.28944902313045 energy:  2.28944902313045  scale: 0.00256489
+  4. area:  2.28944772035820 energy:  2.28944772035820  scale: 0.00202106
+  3. area:  2.28944633419601 energy:  2.28944633419601  scale: 0.00163219
+  2. area:  2.28944521706636 energy:  2.28944521706636  scale: 0.00143093
+  1. area:  2.28944386346165 energy:  2.28944386346165  scale: 0.00169596
+Edges switched in equiangulation: 9
+ 10. area:  2.28944304778067 energy:  2.28944304778067  scale: 0.00107256
+  9. area:  2.28944226547588 energy:  2.28944226547588  scale: 0.000916557
+  8. area:  2.28944169362689 energy:  2.28944169362689  scale: 0.000759789
+  7. area:  2.28944084242508 energy:  2.28944084242508  scale: 0.000976873
+  6. area:  2.28944050503775 energy:  2.28944050503775  scale: 0.000473079
+  5. area:  2.28944016017624 energy:  2.28944016017624  scale: 0.000429666
+  4. area:  2.28943987365731 energy:  2.28943987365731  scale: 0.000382497
+  3. area:  2.28943957182622 energy:  2.28943957182622  scale: 0.000399496
+  2. area:  2.28943934835223 energy:  2.28943934835223  scale: 0.000380363
+  1. area:  2.28943904472449 energy:  2.28943904472449  scale: 0.000384962
+ 10. area:  2.28943884308887 energy:  2.28943884308887  scale: 0.000294173
+  9. area:  2.28943856945684 energy:  2.28943856945684  scale: 0.000324769
+  8. area:  2.28943842493695 energy:  2.28943842493695  scale: 0.000209167
+  7. area:  2.28943823662636 energy:  2.28943823662636  scale: 0.000222766
+  6. area:  2.28943813337310 energy:  2.28943813337310  scale: 0.000149777
+  5. area:  2.28943799026503 energy:  2.28943799026503  scale: 0.000165031
+  4. area:  2.28943791480120 energy:  2.28943791480120  scale: 9.93343e-05
+  3. area:  2.28943783747427 energy:  2.28943783747427  scale: 0.000101869
+  2. area:  2.28943776856899 energy:  2.28943776856899  scale: 0.000108831
+  1. area:  2.28943770230592 energy:  2.28943770230592  scale: 9.20167e-05
+Edges switched in equiangulation: 1
+ 10. area:  2.28943762296894 energy:  2.28943762296894  scale: 8.50219e-05
+  9. area:  2.28943757403091 energy:  2.28943757403091  scale: 6.91989e-05
+  8. area:  2.28943751840326 energy:  2.28943751840326  scale: 6.94596e-05
+  7. area:  2.28943748040593 energy:  2.28943748040593  scale: 5.72775e-05
+  6. area:  2.28943744009194 energy:  2.28943744009194  scale: 5.40104e-05
+  5. area:  2.28943739946671 energy:  2.28943739946671  scale: 5.41859e-05
+  4. area:  2.28943736744031 energy:  2.28943736744031  scale: 5.24121e-05
+  3. area:  2.28943732615548 energy:  2.28943732615548  scale: 5.38589e-05
+  2. area:  2.28943729570459 energy:  2.28943729570459  scale: 4.47923e-05
+  1. area:  2.28943726068286 energy:  2.28943726068286  scale: 4.46010e-05
+ 10. area:  2.28943723492328 energy:  2.28943723492328  scale: 3.92577e-05
+  9. area:  2.28943720506575 energy:  2.28943720506575  scale: 3.94478e-05
+  8. area:  2.28943718363295 energy:  2.28943718363295  scale: 3.21352e-05
+  7. area:  2.28943715391003 energy:  2.28943715391003  scale: 3.57474e-05
+  6. area:  2.28943713803903 energy:  2.28943713803903  scale: 2.44863e-05
+  5. area:  2.28943711605065 energy:  2.28943711605065  scale: 2.61518e-05
+  4. area:  2.28943710381636 energy:  2.28943710381636  scale: 1.87040e-05
+  3. area:  2.28943708589023 energy:  2.28943708589023  scale: 2.05835e-05
+  2. area:  2.28943707664436 energy:  2.28943707664436  scale: 1.27070e-05
+  1. area:  2.28943706532303 energy:  2.28943706532303  scale: 1.35659e-05
+Edges switched in equiangulation: 0
+ 10. area:  2.28943705832498 energy:  2.28943705832498  scale: 1.19691e-05
+  9. area:  2.28943705020055 energy:  2.28943705020055  scale: 1.04123e-05
+  8. area:  2.28943704290135 energy:  2.28943704290135  scale: 9.36305e-06
+  7. area:  2.28943703654340 energy:  2.28943703654340  scale: 8.61439e-06
+  6. area:  2.28943703115920 energy:  2.28943703115920  scale: 7.58950e-06
+  5. area:  2.28943702633435 energy:  2.28943702633435  scale: 7.68201e-06
+  4. area:  2.28943702091221 energy:  2.28943702091221  scale: 8.10212e-06
+  3. area:  2.28943701523079 energy:  2.28943701523079  scale: 8.02358e-06
+  2. area:  2.28943701012991 energy:  2.28943701012991  scale: 7.16432e-06
+  1. area:  2.28943700490695 energy:  2.28943700490695  scale: 6.97461e-06
+Edges refined: 515
+Enter command: CONSTRAINT_GATE 2.2894370049069463
+Enter command: Enter new datafile name (none to continue, q to quit): 

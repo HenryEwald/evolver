@@ -11,6 +11,8 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDirIterator>
+#include <QHash>
+#include <QSet>
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -21,28 +23,55 @@ namespace {
 ToolResult failure(const QString &why) { return {{{"error",why}},why,{},true}; }
 QJsonObject link(const QString &path,const QString &mime)
 { return {{"type","resource_link"},{"uri",QUrl::fromLocalFile(path).toString()},{"name",QFileInfo(path).fileName()},{"mimeType",mime}}; }
-bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot={})
+// T5: a bounded write group. Every path passes its policy and overwrite checks
+// before anything is written, the budget root is enumerated once, and the
+// group's net growth (new bytes minus the files they replace) is reserved as
+// a whole. Each replaced size is read again just before its write, so a file
+// that grew or appeared after the scan is charged at commit without a second
+// enumeration. Exclusive creation still refuses a file created meanwhile. If a
+// later write fails, files this group created are removed; a replaced file
+// keeps its new bytes, as a single overwrite always did.
+bool storeGroup(SessionManager &s,const QList<StudyWrite> &group,bool overwrite,QString *why,const QString &budgetRoot={})
 {
-    if(!s.policy.canWrite(path,why)) return false;
-    if(QFileInfo::exists(path) && !overwrite) { *why="overwrite"; return false; }
-    qint64 used=0; QDirIterator files(budgetRoot.isEmpty()?s.project:budgetRoot,QDir::Files|QDir::Hidden|QDir::NoSymLinks,QDirIterator::Subdirectories);
-    while(files.hasNext()) { files.next(); used+=files.fileInfo().size(); }
-    if(double(used)+bytes.size()-(QFileInfo::exists(path)?QFileInfo(path).size():0)>s.policy.budget.diskGb*1024*1024*1024) { *why="over_budget"; return false; }
-    if(!QDir().mkpath(QFileInfo(path).absolutePath())) { *why="Cannot create output directory"; return false; }
-    if(overwrite) {
-        QSaveFile file(path); if(file.open(QIODevice::WriteOnly) && file.write(bytes)==bytes.size() && file.commit()) return true;
-    } else {
-        QFile file(path);
-        if(file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) {
-            if(file.write(bytes)==bytes.size() && file.flush()) return true;
-            file.close(); file.remove();
-        }
+    QSet<QString> seen; qint64 growth=0; QHash<QString,qint64> replaced;
+    for(const auto &w:group) {
+        if(!s.policy.canWrite(w.path,why)) return false;
+        const QString key=QFileInfo(w.path).absoluteFilePath();
+        if(seen.contains(key)) { *why="Duplicate path in one write group"; return false; } seen.insert(key);
+        const QFileInfo info(w.path);
+        if(info.exists() && !overwrite) { *why="overwrite"; return false; }
+        replaced[key]=info.exists()?info.size():0; growth+=w.bytes.size()-replaced[key];
     }
-    *why="Cannot write output file"; return false;
+    const double limit=s.policy.budget.diskGb*1024*1024*1024;
+    double used=double(projectUsage(budgetRoot.isEmpty()?s.project:budgetRoot));
+    if(used+growth>limit) { *why="over_budget"; return false; }
+    QStringList created;
+    auto undo=[&created] { for(const auto &path:created) QFile::remove(path); };
+    for(const auto &w:group) {
+        const QString key=QFileInfo(w.path).absoluteFilePath(); const QFileInfo now(w.path);
+        const bool existed=now.exists(); const qint64 current=existed?now.size():0;
+        if(current!=replaced[key]) { used+=current-replaced[key]; if(used+growth>limit) { undo(); *why="over_budget"; return false; } }
+        if(!QDir().mkpath(now.absolutePath())) { undo(); *why="Cannot create output directory"; return false; }
+        bool ok=false;
+        if(overwrite) { QSaveFile file(w.path); ok=file.open(QIODevice::WriteOnly) && file.write(w.bytes)==w.bytes.size() && file.commit(); if(ok && !existed) created.append(w.path); }
+        else {
+            QFile file(w.path);
+            if(file.open(QIODevice::WriteOnly|QIODevice::NewOnly)) {
+                ok=file.write(w.bytes)==w.bytes.size() && file.flush();
+                if(ok) created.append(w.path); else { file.close(); file.remove(); }
+            }
+        }
+        if(!ok) { undo(); *why="Cannot write output file"; return false; }
+    }
+    return true;
 }
+bool store(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot={})
+{ return storeGroup(s,{{path,bytes}},overwrite,why,budgetRoot); }
 ToolResult fileFailure(const QString &why)
 {
-    if(why=="overwrite" || why=="over_budget") return {{{"needs_confirmation",true},{"kind",why}},"File operation requires confirmation",{},true};
+    // FIX-159: over_budget also comes from the engine pool, so the summary names the budget.
+    if(why=="overwrite") return {{{"needs_confirmation",true},{"kind",why}},"File operation requires confirmation (overwrite)",{},true};
+    if(why=="over_budget") return {{{"needs_confirmation",true},{"kind",why}},"Project budget reached (engines, disk or job hours); confirm or raise the budget",{},true};
     return failure(why);
 }
 QString uniquePath(SessionManager &s,const QString &leaf)
@@ -122,6 +151,16 @@ void loaded(SessionManager &s,Workspace *workspace,ToolContext ctx,std::function
         timer->stop(); timer->deleteLater(); done(why);
     }); timer->start();
 }
+// N3 (FIX-089): per body coefficient, tension and signed Bo, null where unavailable.
+QJsonObject bondDetailJson(const QMap<QString,Fluid::BondDetail> &details,bool full)
+{
+    auto n=[full](double value) { return std::isfinite(value)?compactNumber(QString::number(value,'g',17),full):QJsonValue(QJsonValue::Null); };
+    QJsonObject out; for(auto it=details.begin();it!=details.end();++it) out[it.key()]=QJsonObject{{"coefficient",n(it->coefficient)},{"tension",n(it->tension)},{"signed",n(it->signedBond)}};
+    return out;
+}
+const QString bondDetailText=QStringLiteral("Per body: coefficient (emitted bond_<body>), tension (emitted tension_<body>) and signed "
+    "(coefficient/tension, the density-adjusted Bo by the body's own tension, negative for a body lighter than the ambient). "
+    "null where unavailable; signed need not equal a typed Bo");
 QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionless)
 {
     auto n=[full](double value) { return std::isfinite(value)?compactNumber(QString::number(value,'g',17),full):QJsonValue(QJsonValue::Null); };
@@ -129,12 +168,13 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
     for(const auto &b:p.bodies) bodies.append({b.name,n(b.volume),n(b.target),n(b.pressure),n(b.height),n(b.freeArea),n(b.centroid.x),n(b.centroid.y),n(b.centroid.z)});
     for(const auto &w:p.walls) walls.append({w.name,n(w.wettedArea),n(w.contactLength),n(w.angleMean),n(w.angleMin),n(w.angleMax),n(w.normalForce)});
     for(auto it=p.bond.begin();it!=p.bond.end();++it) bond[it.key()]=n(it.value());
+    const QJsonObject bondDetail=bondDetailJson(p.bondDetail,full);
     const int bodyCount=bodies.size(),wallCount=walls.size();
     if(bodyCount+wallCount>200) { bodies.clear(); walls.clear(); }
     QJsonObject result{{"bodies",table({"name","volume","target","pressure","height","free_area","centroid_x","centroid_y","centroid_z"},{{"name","1"},{"volume","m^3"},{"target","m^3"},{"pressure","Pa"},{"height","m"},{"free_area","m^2"},{"centroid_x","m"},{"centroid_y","m"},{"centroid_z","m"}},bodies)},
         {"walls",table({"name","wetted_area","contact_length","angle_mean","angle_min","angle_max","normal_force"},{{"name","1"},{"wetted_area","m^2"},{"contact_length","m"},{"angle_mean","deg"},{"angle_min","deg"},{"angle_max","deg"},{"normal_force","N"}},walls)},
         {"body_count",bodyCount},{"wall_count",wallCount},{"tables_in_file",bodyCount+wallCount>200},{"energy",n(p.energy)},{"energy_constant",n(p.energyConstant)},
-        {"bond",bond},{"units",QJsonObject{{"energy","J"},{"energy_constant","J"},{"bond","1"}}},{"warnings",QJsonArray::fromStringList(p.warnings)}};
+        {"bond",bond},{"bond_detail",bondDetail},{"units",QJsonObject{{"energy","J"},{"energy_constant","J"},{"bond","1"}}},{"warnings",QJsonArray::fromStringList(p.warnings)}};
     if(dimensionless) {
         for(const auto &key:{"bodies","walls"}) { auto t=result.value(key).toObject(); auto units=t.value("units").toObject(); for(const auto &column:units.keys()) if(!column.startsWith("angle_")) units[column]="1"; t["units"]=units; result[key]=t; }
         result["units"]=QJsonObject{{"energy","1"},{"energy_constant","1"},{"bond","1"}};
@@ -145,21 +185,18 @@ QJsonObject physical(const Fluid::PhysicalResults &p,bool full,bool dimensionles
 QJsonObject bodyMomentTable(const Fluid::GeneratedStudy &study,const QJsonObject &state,bool full,bool dimensionless)
 {
     const double L=study.scales.L0;
-    QMap<QString,QJsonObject> quantities,bodies;
-    for(const auto &v:state["quantities"].toArray()) { const auto q=v.toObject(); quantities[q["name"].toString().toCaseFolded()]=q; }
-    for(const auto &v:state["bodies"].toArray()) { const auto b=v.toObject(); bodies[b["ordinal"].toString()]=b; }
-    auto number=[](QJsonValue value) { bool ok=false; const double n=value.toString().toDouble(&ok); return ok && std::isfinite(n)?n:NAN; };
+    // N1 step 3 (D-278): the field-level reading shared with the desktop report.
+    const Fluid::StateFields fields=Fluid::stateFields(state);
     auto converted=[full](double n) { return std::isfinite(n)?compactNumber(QString::number(n,'g',17),full):QJsonValue(QJsonValue::Null); };
     QVector<QJsonArray> rows;
     for(auto b=study.bodyNames.cbegin();b!=study.bodyNames.cend();++b) {
-        const auto body=bodies.value(b.key());
         const bool validScale=std::isfinite(L) && L>0;
-        const double volume=validScale && !state["detail_truncated"].toBool() && state["volumes_current"].toBool(true)?number(body["volume"]):NAN;
+        const double volume=validScale?fields.volume(b.key()):NAN;
         const auto names=study.bodyMomentQuantities.value(b.key());
         QJsonArray row{b.value(),converted(volume*L*L*L)}; QVector<double> moments;
         for(int i=0;i<3;++i) {
-            const auto q=quantities.value(names.value(i).toCaseFolded());
-            const double m=validScale && !state["detail_truncated"].toBool() && !q["stale"].toBool()?number(q["value"]):NAN;
+            const QString name=names.value(i);
+            const double m=validScale && !name.isEmpty()?fields.quantity(name):NAN;
             moments.append(m); row.append(converted(m*L*L*L*L));
         }
         for(double m:moments) row.append(converted(volume>0?m*L/volume:NAN));
@@ -175,6 +212,8 @@ void awaitStudyReady(SessionManager &s,Workspace *w,ToolContext ctx,std::functio
 { loaded(s,w,ctx,done); }
 bool writeStudyFile(SessionManager &s,const QString &path,const QByteArray &bytes,bool overwrite,QString *why,const QString &budgetRoot)
 { return store(s,path,bytes,overwrite,why,budgetRoot); }
+bool writeStudyFiles(SessionManager &s,const QList<StudyWrite> &group,bool overwrite,QString *why,const QString &budgetRoot)
+{ return storeGroup(s,group,overwrite,why,budgetRoot); }
 void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool &pool,JobManager &jobs)
 {
     auto applied=std::make_shared<AppliedMap>(),generated=std::make_shared<AppliedMap>(); const auto session=prop("string","Session id");
@@ -185,12 +224,12 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         s.inputSchema=name=="design_generate"?objectSchema({{"session",session},{"path",prop("string","Generated .fe path")},{"overwrite",prop("boolean","Explicit replacement approval")}}, {"session"}):
             name=="results_get"?objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"}):objectSchema({{"session",session}}, {"session"});
         if(name=="design_solve") { s.toolset="jobs"; s.inputSchema=objectSchema({{"session",session},{"schedule",prop("string","Applied command or zero-argument procedure")},{"wait_s",prop("number","Initial wait, zero to twenty seconds")},{"target",prop("string","Optional research target label")}}, {"session"}); }
-        if(name=="design_generate") s.outputSchema=objectSchema({{"path",prop("string",{})},{"design_sha256",prop("string",{})},{"diagnostics",prop("object",{})},{"scales",prop("object",{})},{"bond",prop("object",{})}}, {"path","design_sha256","diagnostics","scales","bond"});
+        if(name=="design_generate") s.outputSchema=objectSchema({{"path",prop("string",{})},{"design_sha256",prop("string",{})},{"diagnostics",prop("object",{})},{"scales",prop("object",{})},{"bond",prop("object","Emitted bond_<body> coefficients (gravity energy coefficient; D-270 scales a direct dimensionless Bo by the body tension)")},{"bond_detail",prop("object",bondDetailText)},{"bond_requested",QJsonObject{{"type",QJsonArray{"number","string","null"}},{"description","The design's typed dimensionless Bond number; null when gravity is off or Bond is not given directly"}}}}, {"path","design_sha256","diagnostics","scales","bond"});
         else if(name=="design_apply") s.outputSchema=objectSchema({{"applied",prop("boolean",{})},{"datafile_sha256",prop("string",{})},{"design_sha256",prop("string",{})},{"model_generation",prop("string",{})}}, {"applied","design_sha256","model_generation"});
         else {
             const QJsonObject real{{"type",QJsonArray{"number","string","null"}}};
             s.outputSchema=objectSchema({{"bodies",prop("object",{})},{"walls",prop("object",{})},{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"wall_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},
-                {"energy",real},{"energy_constant",real},{"bond",prop("object",{})},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})}},
+                {"energy",real},{"energy_constant",real},{"bond",prop("object","Signed density-adjusted Bo per body: coefficient over the body tension (tension 1 when absent)")},{"bond_detail",prop("object",bondDetailText)},{"units",prop("object",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})},{"usage_recorded",prop("boolean",{})}},
                 {"bodies","walls","body_count","wall_count","tables_in_file","energy","energy_constant","bond","units","warnings","provenance"});
         }
         if(name=="design_solve") s.outputSchema=jobSchema();
@@ -246,6 +285,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                             auto result=runs->readJson(cached->id,"results.json");
                             if(!result) { h.fail(runs->error()); return; }
                             (*result)["cached"]=true; (*result)["requested_target"]=target;
+                            // The frozen results.json keeps the solve-time replay field; project the current verdict (N5).
+                            const auto evidence=runs->replayEvidence(*cached); for(auto e=evidence.begin();e!=evidence.end();++e) (*result)[e.key()]=e.value();
                             auto artifacts=result->value("artifacts").toArray(); artifacts.append(link(runs->artifactPath(cached->id,"results.json"),"application/json"));
                             (*result)["artifacts"]=artifacts; h.finish(compactRun(*result)); return;
                         }
@@ -334,7 +375,8 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                     QString why; QFile file(path);
                     if(!sessions.policy.canRead(path,&why) || !file.open(QIODevice::ReadOnly) || file.size()>16*1024*1024) { reply(failure("Cannot read bounded report file: "+why)); return; }
                     const auto report=Fluid::parseReport(QString::fromUtf8(file.readAll()));
-                    if(!report.errors.isEmpty() || report.bodies.size()!=source.study.bodyNames.size()) { reply(failure("Incomplete generated report: "+report.errors.join("; "))); return; }
+                    const auto coverage=Fluid::reportCoverage(report,source.study);
+                    if(!report.errors.isEmpty() || !coverage.isEmpty()) { reply(failure("Incomplete generated report: "+(report.errors.isEmpty()?coverage:report.errors.join("; ")))); return; }
                     w->queryNumericalState([&sessions,owner,w,source,report,full,path,reply,id,ctx](QJsonObject state,QString error) {
                         if(!owner) return;
                         if(ctx.cancelled()) { reply(failure("Cancelled")); return; }
@@ -369,7 +411,7 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
                         for(const auto &v:moments["rows"].toArray()) { const auto row=v.toArray();
                             for(int i=1;i<row.size();++i) csvBytes+=(quote(row[0].toString()+" "+columns[i].toString())+","+quote(row[i].isNull()?QString():row[i].toString())+","+quote(units[columns[i].toString()].toString())+"\n").toUtf8();
                         }
-                        if(!store(sessions,csv,csvBytes,false,&why) || !store(sessions,sidecar,QJsonDocument(meta).toJson(),false,&why)) { reply(fileFailure(why)); return; }
+                        if(!storeGroup(sessions,{{csv,csvBytes},{sidecar,QJsonDocument(meta).toJson()}},false,&why)) { reply(fileFailure(why)); return; }
                         auto compact=meta; compact.remove("state"); compact.remove("moments"); result["provenance"]=compact;
                         reply({result,"Generated fluid report",QJsonArray{link(csv,"text/csv"),link(sidecar,"application/json"),link(path,"text/plain")},false});
                     });
@@ -392,8 +434,10 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
             if(name=="design_generate") {
                 auto number=[](double v) { return compactNumber(QString::number(v,'g',17),false); };
                 QJsonObject bond; for(const auto &p:study.model.parameters) if(p.name.startsWith("bond_")) bond[p.name.mid(5)]=compactNumber(p.value,false);
+                QMap<QString,double> parameters; for(const auto &p:study.model.parameters) { bool ok=false; const double v=p.value.toDouble(&ok); parameters[p.name]=ok?v:NAN; }
+                const bool direct=d->units.system=="dimensionless"&&d->gravity.enabled&&!d->gravity.bond.trimmed().isEmpty();
                 const bool dimensionless=d->units.system=="dimensionless";
-                reply({{{"path",path},{"design_sha256",d->sha256Hex()},{"diagnostics",diag},{"scales",QJsonObject{{"L0",number(study.scales.L0)},{"sigma0",number(study.scales.sigma0)},{"g",number(study.scales.g)},{"units",QJsonObject{{"L0",dimensionless?"1":"m"},{"sigma0",dimensionless?"1":"N/m"},{"g",dimensionless?"1":"m/s^2"},{"bond","1"}}}}},{"bond",bond}},"Design generated",QJsonArray{link(path,"text/plain")},false}); return;
+                reply({{{"path",path},{"design_sha256",d->sha256Hex()},{"diagnostics",diag},{"scales",QJsonObject{{"L0",number(study.scales.L0)},{"sigma0",number(study.scales.sigma0)},{"g",number(study.scales.g)},{"units",QJsonObject{{"L0",dimensionless?"1":"m"},{"sigma0",dimensionless?"1":"N/m"},{"g",dimensionless?"1":"m/s^2"},{"bond","1"}}}}},{"bond",bond},{"bond_detail",bondDetailJson(Fluid::bondDetails(parameters),false)},{"bond_requested",direct?QJsonValue(compactNumber(d->gravity.bond.trimmed(),false)):QJsonValue(QJsonValue::Null)}},"Design generated",QJsonArray{link(path,"text/plain")},false}); return;
             }
             auto *worker=pool.acquire(&why);
             if(!worker) { reply(why.startsWith("budget")?fileFailure("over_budget"):failure(why)); return; }
@@ -440,10 +484,21 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
     ToolSpec moments; moments.name="moments_get"; moments.title="Body volume moments"; moments.toolset="design";
     moments.description="Report each body's authoritative volume, first moments and centroid in physical units. Unavailable values are null; full precision returns decimal strings.";
     moments.inputSchema=objectSchema({{"session",session},{"precision",enumProp({"compact","full"},"Number precision")}}, {"session"});
-    moments.outputSchema=objectSchema({{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},{"provenance",prop("object",{})}}, {"moments","body_count","tables_in_file","provenance"});
+    moments.outputSchema=objectSchema({{"moments",prop("object",{})},{"body_count",prop("integer",{})},{"tables_in_file",prop("boolean",{})},{"warnings",prop("array",{})},{"provenance",prop("object",{})}}, {"moments","body_count","tables_in_file","provenance"});
     const auto reportHandler=tools.find("results_get")->handler;
     moments.handler=[reportHandler](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
-        reportHandler(a,ctx,[reply](ToolResult r) { if(!r.isError) { QJsonObject result; for(const auto &key:{"moments","body_count","tables_in_file","provenance"}) result[key]=r.structured[key]; r.structured=result; r.summary="Body volume moments"; } reply(r); });
+        reportHandler(a,ctx,[reply](ToolResult r) {
+            if(!r.isError) {
+                QJsonObject result; for(const auto &key:{"moments","body_count","tables_in_file","provenance"}) result[key]=r.structured[key];
+                // FIX-171: a null moment carries its reason. Info-only moment quantities are
+                // evaluated by a top-level v (show_volumes), not by g or recalc (D-278).
+                auto warnings=r.structured["warnings"].toArray();
+                bool stale=false; for(const auto &w:warnings) stale|=w.toString().contains("stale",Qt::CaseInsensitive);
+                if(stale) warnings.append("Volume moments are info-only quantities: g and recalc do not evaluate them. Send a top-level v command, then call moments_get again.");
+                result["warnings"]=warnings; r.structured=result; r.summary="Body volume moments";
+            }
+            reply(r);
+        });
     }; tools.add(moments);
 }
 }

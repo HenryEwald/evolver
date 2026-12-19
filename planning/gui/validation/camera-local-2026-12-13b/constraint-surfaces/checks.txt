@@ -1,0 +1,60 @@
+PASS real native window exposed off desktop
+PASS hardware OpenGL viewport
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+PASS initial engine ready
+PASS reference loads unchanged
+PASS Constraint surfaces remains in the final View menu after navigation setup
+PASS View menu action reveals and scrolls to the production constraint panel
+PASS 3D viewport tray has an enabled constraint button sharing the View action
+PASS clicking the 3D tray button reveals the production constraint panel
+PASS production constraint controls and all three constraints available
+PASS other surfaces default to clipping inside tank constraint1
+PASS Show samples constraints through shared dispatcher
+PASS enabling preview leaves energy unchanged
+PASS optional v3 display encoding received
+PASS model mesh remains separate from tank and vane previews
+PASS preview triangles are finite and carry no selectable model identities
+PASS default reference preview fits without truncation
+PASS vane preview vertices follow actual straight-strip constraint, without sampling shoulders
+PASS triangle interiors preserve perpendicular cap joins within display tolerance .004
+vane display residuals vertices 7.23728e-09 interiors 0.00195262
+PASS Fit includes constraint surfaces and commits engine camera
+PASS visible constraint surfaces are excluded from picking while model elements remain pickable
+PASS translucent tank and vane colors change real interior pixels
+PASS opacity changes are local and send no commands
+PASS bubble evolves with constraints visible
+PASS mesh motion uses cached constraint samples
+PASS wireframe and sampling box are available
+PASS individual constraint visibility is local
+PASS explicit Refresh remains usable
+PASS Refresh rebuilds even unchanged formulas
+PASS parameter edit refreshes display
+PASS scalar parameter edit invalidates sampler cache
+PASS Hide returns to ordinary display
+PASS v2 compatibility retained when preview is disabled
+PASS zero-thickness reference loads
+PASS reload clears the old Show state before the next user gesture
+FAIL file defaults select the tank guard itself and both bounded vane planes, with tank clipping
+PASS Show samples zero-thickness wall patches through production controls
+FAIL both zero-thickness vane planes include axial strips and both dome caps without truncation
+FAIL vane triangle vertices and interiors remain inside the physical patches and tank
+PASS finite wall display leaves energy and numerical topology exactly unchanged
+PASS zero-thickness tank and vane Fit settles
+PASS tank fill covers every interior dome probe without polygon-offset holes
+PASS zero-thickness isometric view settles
+PASS finite tank and vanes change real framebuffer pixels
+PASS zero-thickness vane plane 6 independently changes real framebuffer pixels
+PASS zero-thickness vane plane 7 independently changes real framebuffer pixels
+PASS vane outlines draw both strip sides of both vanes (12/12 probes)
+zero-thickness triangles 8372
+PASS reload clears preview configuration and cached geometry
+PASS reference preview can be enabled after reload
+PASS documented preparation evolves with tank visible
+PASS isometric view remains usable with preview
+PASS Fit restores full tank framing after model preparation
+PASS side view exposes straight strip and perpendicular joins
+PASS preview does not change evolution energy versus plain CLI at1e-12
+constraint triangles 25189 final energy 2.2894370049069463
+PASS clean acknowledged shutdown
+RESULT FAIL
+ROUTE-EXIT 1

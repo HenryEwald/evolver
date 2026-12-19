@@ -10,7 +10,18 @@ void driveCriticalFill(JobManager &,JobHandle &,Fluid::CriticalFillPlan,int maxi
 // Certifies only the named generated schedule criterion, not mesh convergence.
 std::optional<bool> criticalFillConvergence(const QJsonObject &state,const Fluid::FluidDesign &,const QString &schedule);
 QJsonObject criticalFillSchema();
-// Shared asynchronous entry point for the desktop panel and the MCP adapter.
+// S4 (D-239): the first answer to a critical-fill request. Refused starts
+// nothing; Queued names the started job. On an interactive host the design
+// is generated on a thread first, so the answer may arrive after the call
+// returns, on the GUI thread. The continuation owns what it captures: a
+// caller guards its own lifetime (QPointer) and never captures a stack frame.
+struct CriticalFillStart {
+    enum Kind { Refused, Queued };
+    Kind kind=Refused; ToolResult result; QString job;
+};
+void startCriticalFill(ToolRegistry &,SessionManager &,EnginePool &,JobManager &,
+                       const QJsonObject &,ToolContext,std::function<void(CriticalFillStart)>);
+// The MCP adapter: passes the typed start's result to its reply unchanged.
 void findCriticalFill(ToolRegistry &,SessionManager &,EnginePool &,JobManager &,
                       const QJsonObject &,ToolContext,ToolReply);
 void registerCriticalFillTools(ToolRegistry &,SessionManager &,EnginePool &,JobManager &);

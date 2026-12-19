@@ -667,7 +667,7 @@ used the original binary. build-gui/fit14b/gui/bin/evolver-gui.exe
 
 Post-shutdown audit FAILED. Reproduce with check-retry.ps1 from this
 folder, passing the route folder after exit. Six distinct logs verified.
-FIX-141: attempt sum 371.423 s, status sum 723.003 s. Parent interrupted
+FIX-178: attempt sum 371.423 s, status sum 723.003 s. Parent interrupted
 270.576 instead of cancelled zero. p03.a1 interrupted 81.429 vs 0.511,
 p04.a1 interrupted 2.859 vs 2.773. Native GUI checks exclude this audit.
 Recorded under gui/mcp/AGENTS.md upkeep 9. No historical bytes repaired.
@@ -676,7 +676,7 @@ Use tools_sweep.cpp SweepExecution::stop as zero-charge parent precedent.
 Check loss of storage before retry, Stop, normal finish and explicit
 D-228 recovery of genuinely interrupted records. Check recordedSeconds()
 after reopening and compare to charged attempts. Inventory 182/177,
-0 errors. FIX-141 selector returns limit-search and agent-attach.
+0 errors. FIX-178 selector returns limit-search and agent-attach.
 Grid audit: SweepExecution::next currently creates a sweep_point per
 point. savePoint closes cold worker then publishes CSV and increments
 point even for failures. Gate both on final delivery before adding retry.
@@ -720,7 +720,7 @@ B0D180579F333ADB3AA7A42BB6B449026E391F67C8C76A2DE30278D65B502D92
 Route hashes above refer to the binaries actually run. All 109 tracked
 .fe SHA-256 unchanged. git diff --check clean.
 
-Session 15 (2026-12-18) SE-FIT 1b, FIX-141 verified locally
+Session 15 (2026-12-18) SE-FIT 1b, FIX-178 verified locally
 claude/admiring-dirac-vdqef6 HEAD 4531e6d6, ancestor d65a59b, local edits.
 Previous failure and output preserved above. Execution settles failed and
 stopped probes before delivery and the parent after report publication.
@@ -1000,7 +1000,7 @@ warning about dxcompiler.dll and dxil.dll. Separate stderr and fresh
 fit20/package2 PASS Inno Setup 6.7.3 without optional CAD. 213 staged
 files independently verified. Installer SHA256
 aa2bc98ef39dfda5ffa489da32f1369dedf5b32c01892502e534dafcdaa2037d
-FIX-142 staged --verify-package failed at bare cube.fe prompt, stopped
+FIX-179 staged --verify-package failed at bare cube.fe prompt, stopped
 before snapshot. Starting in stage redirected working directory to
 Documents/Surface Evolver. Harness wrote and removed package-write-probe.txt
 there. Always launch from a separate writable worktree scratch directory.
@@ -1018,7 +1018,7 @@ Keep retries off until verified. Preserve manual D-228.
 No scientific or visual approval.
 
 Session 21 | 2026-12-18 | 4531e6d6 plus local changes | build-gui/fit21
-FIX-142 verified on staged build. Qt 6.8.3 MinGW 13.1.0 evolver-gui
+FIX-179 verified on staged build. Qt 6.8.3 MinGW 13.1.0 evolver-gui
 rebuilt. Private bin, fe and doc. No CLI or engine changes. First stage
 stopped on windeployqt dxcompiler/dxil warning with PowerShell redirection.
 Separate powershell.exe -NoProfile -File packaging/windows/stage.ps1
@@ -1212,7 +1212,7 @@ warmreport, deny (kill plus blocked results), dispatchdeny, hard and stop.
 badwatch separately refused warm retry and invalid silence before allocation.
 Hard lane confirmed refusal but charged 4.150 seconds on 4 s budget.
 
-FIX-144 open. From fit25 with Qt and MinGW on PATH run
+FIX-181 open. From fit25 with Qt and MinGW on PATH run
 py -3 ../../planning/gui/validation/se-fit-1a/check-grid-budget.py bin/evolver-mcp.exe bin/evolver-engine.exe ../../gui/fluid/templates/01-sessile-drop.fe --retry
 Initial accounting test balance.log recorded 5.217 s on 5 s. Added strict
 release assertion. budget-strict.log FAIL 5.249 s including cleanup.
@@ -1230,7 +1230,7 @@ agent-drive 30, agent-attach 84, test-mode 21, workflow 79, session 91,
 files 116, checkpoints 153, ide-session 67, evolution 97, display 83,
 settings 173, fluid-core 102, startup-failure 1, state 37, shell 25.
 ROUTE-EXIT 1 selection 89/90 FIX-003 0.12 caret/focus and model-history
-51/52 FIX-143 typed Step reconstructed. At line 85 after Undo, 96 facets
+51/52 FIX-180 typed Step reconstructed. At line 85 after Undo, 96 facets
 remain, Redo disabled. Prior fit24 GUI comparison initially missing
 sessile drop. With copied templates base/templates.log 88/88 in isolation.
 Concurrent candidate vs isolated comparison cannot establish cause.
@@ -1238,7 +1238,7 @@ Concurrent candidate vs isolated comparison cannot establish cause.
 No scientific or visual approval. Session 22 outstanding gates remain.
 
 Session 26 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit26
-FIX-144 verified locally. Hold 0.5 s per running sweep including restart.
+FIX-181 verified locally. Hold 0.5 s per running sweep including restart.
 Require >0.5 s beyond reserves before allocating or starting an attempt.
 Watch every 40 ms. Terminate only the closing owned worker at the reserve
 boundary, even if an earlier Stop already set a reason. Keep real charges.
@@ -1278,7 +1278,7 @@ Restored original process-exit trigger. None proves Stop during cleanup.
 Next add a deterministic test barrier at worker shutdown before publication
 in a test-only host. Verify cancelled point and one charge, then separate
 late Stop preserving accepted row. Keep B2 open before B3. D-228 manual.
-Outstanding FIX-003, FIX-143, screens 01-03 both themes, ordinary G-2,
+Outstanding FIX-003, FIX-180, screens 01-03 both themes, ordinary G-2,
 Results logs, DPI, package and review gates. No visual or science approval.
 
 Session 27 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit27
@@ -1303,7 +1303,7 @@ barrier.exe SHA256 D0EBD5A067E82FF1C6E296C23A116B8075B72E6C7A6C6770C20DEAF2E0252
 All 109 tracked FE hashes unchanged. No unchanged GUI or SDK reruns.
 B2 still open before B3. Inspect gui/verify_limitsearch.cpp for live
 probe 04 hold, select both p03 logs, verify Stop and screen 03 reload.
-Keep D-228 manual. FIX-003, FIX-143, screens 01-03 both themes, G-2,
+Keep D-228 manual. FIX-003, FIX-180, screens 01-03 both themes, G-2,
 Results logs, selection, DPI and packaging open. No science or visual approval.
 
 Session 28 | 2026-12-19 | 4531e6d6 plus local changes
@@ -1329,7 +1329,7 @@ reuse workerLog with the selected persisted row beside limitInput/limitDump.
 Older reports without transcript_sha256 must show unavailable. Add coverage
 in verify_limitsearch.cpp before and after history reload including tamper
 and restoration in private scratch. Run ordinary G-2 on changed GUI.
-Keep B3 gated, D-228 manual, FIX-003, FIX-143, DPI, screens 01-03,
+Keep B3 gated, D-228 manual, FIX-003, FIX-180, DPI, screens 01-03,
 packaging and scientific review open.
 
 Session 29 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit29
@@ -1367,7 +1367,7 @@ V 0.2680825731063292 V-target 1.6653345369377348e-16
 Native times limit-search 670 s, fluid-results PASS 207/207 89 s.
 No tracked model changes. B2 open. Next exercise screen 03 keyboard and
 geometry at 1280x800 and 1000x768, capture 1440x900 DPR 1 and record
-landmark offsets. Screens 01-02, FIX-003, FIX-143, package and review
+landmark offsets. Screens 01-02, FIX-003, FIX-180, package and review
 gates remain. No scientific or visual approval. Preserve manual D-228.
 
 Session 30 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit30
@@ -1452,7 +1452,7 @@ Next B2 screen 03 separate attempts from probes. Use a completed
 replacement search to exercise both probe 03 attempts, select their
 own logs and reload. Keep seven-attempt G-2 assertions fixture-specific.
 Screens 01–02, compare.html review, science, package, FIX-003 and
-FIX-143 open. No approval. No tracked model or mockup changes.
+FIX-180 open. No approval. No tracked model or mockup changes.
 
 Session 32 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit32
 Results All attempts tab counts rows and distinct probe IDs. Selected
@@ -1482,3 +1482,55 @@ Next add a finish path to EVOLVER_VERIFY_LIMIT_RETRY after p03.a2
 instead of stopping p04, retaining Stop coverage separately. Check
 eight attempts, seven probes, filter failed row from endpoints, restore
 each p03 selection and log after reload. Audit and replay fresh bounds.
+
+Session 33 | 2026-12-19 | 4531e6d6 plus local edits | build-gui/fit33
+Recorded on 2026-12-19 by the follow-up Claude session; the relay ran the
+routes but did not write this entry. EVOLVER_VERIFY_LIMIT_RETRY=finish lets
+the replacement search complete instead of stopping p04. Engine
+B902069F685A8B48AA5544C6C731E914D1CF1AD315942912D3EE9493AF4BB78A, Qt 6.8.3,
+RTX 4080 SUPER, off desktop, retry 0. All five routes ROUTE-EXIT 0, no FAIL.
+fresh (finish, DPR 1) 39/39: p03.a1 worker exit 20261219-084353-1, verified
+replacement p03.a2 20261219-084353-2 above. Search 20261219-084044-1 done,
+qualified, 8 attempts, 7 probes, Bo [0.375, 0.4375] width 0.0625, lower
+20261219-084627-1, upper 20261219-084743-1. Live design unchanged.
+review (saved finish record) DPR 1 237/237 and DPR 1.5 237/237: Endpoints
+tab excludes both p03 attempts after reload, each p03 selection restores
+its own verified log (attempt-log.txt or transcript.txt), All attempts (8)
+/ Probes (7). setup 33/33 DPR 1, setup150 28/28.
+audit-limit.py --finished-retry fit33/fresh/limit-search PASS.
+replay-g2.py fit33 fit33/fresh/limit-search, fresh CLI directories:
+lower Bo 0.375 energy 2.0593163927118816 relative 0 zmax
+0.41062852809807454 (below 0.413) volume residual 3.9e-16; upper Bo 0.4375
+energy 2.058749587575756 relative 0 zmax 0.41580623343378464 (above) volume
+residual 1.7e-16.
+B2 for the limit search now has its qualified crossing with one
+replacement. Screen 01-03 visual verdicts, scientific review, packaging
+and FIX-180 remain open. FIX-003 was fixed on main (hidden dump row).
+
+Merge | 2026-12-19 | 18b76bd8 + main 59aeed97
+Sessions 1-33 checkpointed as 18b76bd8, then main merged. Branch ledger
+entries FIX-141..144 renumbered FIX-178..181 (main already used 141..177).
+FIX-179 duplicates main's FIX-175; verify_package.cpp keeps main's probe
+and snapshot directory plus the mismatched prompt id check. tools_sweep.cpp
+combines main's U3 stopped count with the branch's attempt receipts.
+
+Session 34 | 2026-12-19 | merge of 18b76bd8 and main 59aeed97 | build-gui/fit34
+Merged tree built (evolver-gui, evolver-gui-unit); gui-unit PASS 278 s.
+evolver-mcp not built in build-gui (EVOLVER_BUILD_MCP=OFF). No src changes
+on either side; engine B902069F... reused.
+Panel edits: primary Run, Stop tooltip, report subtitle with shortest
+plane and tolerance (record keeps exact decimal), report columns Attempt /
+Signed Bo / Extreme / Event / Energy test / Hessian / Run, live columns
+Extreme and Run, interpretation callout, dock event line uses subtitle.
+Before the last two dock edits, native system DPR 1.5: limit-search PASS
+475/475, fluid-results PASS 220/220, finish retry PASS 39/39.
+Final exe: saved finish record review DPR 1 (QT_SCALE_FACTOR 2/3) PASS
+237/237, DPR 1.5 PASS 237/237, setup DPR 1 PASS 33/33.
+QT_ENABLE_HIGHDPI_SCALING=0 review fails 12/95 with these edits and 16/95
+without them (base100), same compact-size checks as session 11: test
+environment, not a regression.
+Final fresh, finish and sweep route batch (fluid-sweep, ui-sweep,
+critical-fill, design-workspace) was stopped by the user after 25/25
+passing limit-search checks. Those routes are NOT yet run on the merged
+tree; tools_sweep.cpp had a merge conflict, so run them first next session.
+Visual verdicts in [screens.md](screens.md). New FIX-182, FIX-183.

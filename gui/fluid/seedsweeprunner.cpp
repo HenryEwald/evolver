@@ -3,6 +3,7 @@
 #include "evaluator.h"
 #include "../engine.h"
 #include "../jobstate.h"
+#include "../testwritepolicy.h"
 #include <QDir>
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -117,7 +118,7 @@ struct SeedSweepRunner::Impl {
             }
             collector=std::make_unique<SeamRowCollector>(context);
             life.generated(true);
-            engine=std::make_unique<Engine>(&owner);engine->options={"-p1","-x"};
+            engine=std::make_unique<Engine>(&owner);engine->options=TestWritePolicy::engineOptions({"-p1","-x"});
             engine->printed=[this,token](const QString &text) {
                 if(token!=life.token||!life.active()||!collector||!sent)return;
                 if(owner.childOutput)owner.childOutput(request.seeds[index].name,text);

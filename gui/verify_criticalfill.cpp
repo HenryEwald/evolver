@@ -1,8 +1,11 @@
 #include <QDockWidget>
+#include "commandhistory.h"
 #include <QPointer>
 #include "shell.h"
 #include "engine.h"
 #include "fluid/criticalfillpanel.h"
+#include "mcp/runstore.h"
+#include <QSet>
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
@@ -71,6 +74,27 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
               "an engine-driven Study rebuild keeps the value being typed and changes no design ("+(kept?kept->text():QString())+
               QString(" sent %1 oldGone %2 rev %3->%4 modified %5 cap %6)").arg(sent).arg(!typing).arg(revision).arg(after)
               .arg(kept&&kept->isModified()).arg(shell.design.study.convergenceIterations));
+        // U1: a rebuild that is not a design edit (panel shown, results
+        // cleared, sweep output, validation status) keeps the draft too; a
+        // rebuild that shows the design drops it. Neither accepts it.
+        {
+            if(kept)kept->setFocus();
+            const auto undoBefore=shell.designUndo.index();
+            shell.showDesignPanel("Study");QTest::qWait(50);
+            auto refreshed=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+            const auto refreshLog=shell.property("designPanelDraftLog").toString();
+            check(refreshed&&refreshed!=kept&&refreshed->text()=="7"&&refreshed->isModified()&&shell.design.study.convergenceIterations==6000&&
+                  shell.designUndo.index()==undoBefore&&refreshLog.contains("keep")&&refreshLog.contains("kept=design_studyConvergenceIterations"),
+                  "a non-edit Study rebuild keeps the draft, changes no design and adds no Undo entry ("+refreshLog+")");
+            if(refreshed)refreshed->setFocus();
+            shell.renderDesignPanels();QTest::qWait(50);
+            auto shown=shell.findChild<QLineEdit *>("design_studyConvergenceIterations");
+            const auto showLog=shell.property("designPanelDraftLog").toString();
+            check(shown&&shown->text()=="6000"&&!shown->isModified()&&shell.design.study.convergenceIterations==6000&&
+                  shell.designUndo.index()==undoBefore&&showLog.contains("dropped=design_studyConvergenceIterations"),
+                  "a design-showing rebuild drops the draft without accepting it ("+showLog+")");
+            kept=shown;
+        }
         // Put the field back to the design value without committing anything.
         if(kept){kept->setText(QString::number(shell.design.study.convergenceIterations));kept->setModified(false);}
         check(shell.design.study.convergenceIterations==6000,"the design still holds the committed cap");
@@ -160,6 +184,11 @@ int verifyCriticalFill(Shell &shell,Engine &engine,const QString &directory)
     const auto projects=QDir(directory).entryList({"critical-fill-*"},QDir::Dirs|QDir::NoDotAndDotDot);const auto root=projects.isEmpty()?QString():QDir(directory).filePath(projects.last());
     QFile ledger(root+"/runs/ledger.csv");const auto ledgerBytes=ledger.open(QIODevice::ReadOnly)?ledger.readAll():QByteArray();
     for(auto v:probes){auto p=v.toObject();QFile runFile(root+"/runs/"+p["run_id"].toString()+"/results.json");const auto record=runFile.open(QIODevice::ReadOnly)?QJsonDocument::fromJson(runFile.readAll()).object():QJsonObject();persisted&=record["engine_energy"]==p["energy"]&&ledgerBytes.contains(p["run_id"].toString().toUtf8());lastState=record["engine_state"].toObject();}
+    {   // S4 step 4: every listed probe row names one parent run and job and says no cache was used.
+        Mcp::RunStore runs(root);QSet<QString> listed,parents;for(auto v:probes)listed<<v.toObject()["run_id"].toString();int members=0;bool fields=true;
+        for(const auto &row:runs.query({},"critical_fill_probe",100000)){if(!listed.contains(row.id))continue;++members;const auto params=QJsonDocument::fromJson(row.paramsJson.toUtf8()).object();parents<<params["parent_job"].toString()+"|"+params["parent_run"].toString();fields&=params["cached"]==QJsonValue(false)&&!params["parent_job"].toString().isEmpty()&&!params["parent_run"].toString().isEmpty();}
+        check(members==probes.size()&&parents.size()==1&&fields,"probe rows name one parent run and job and record no cache use");
+    }
     check(persisted,"probe table matches persisted run energies and sweep ledger IDs");if(table&&!probes.isEmpty())table->setCurrentCell(probes.size()-1,0);
     log<<"user engine before "<<pid<<"/"<<generation<<"/"<<revision<<" after "<<engine.childProcessId()<<"/"<<engine.stateGeneration<<"/"<<engine.stateRevision<<'\n';for(auto it=state.begin();it!=state.end();++it)if(engine.stateValues.value(it.key())!=it.value())log<<"changed key "<<it.key()<<'\n';
     QFile events(directory+"/user-events.jsonl");if(events.open(QIODevice::WriteOnly|QIODevice::Text))for(const auto &event:engine.records)events.write(event.toUtf8()+'\n');

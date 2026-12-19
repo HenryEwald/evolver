@@ -3,11 +3,14 @@
 // mid-stream, and the numbers match a fresh plain CLI.
 #include "engine.h"
 #include "feedback.h"
+#include "refreshprobe.h"
 #include "tutorial/lessonmap.h"
 #include "shell.h"
 #include "viewport.h"
+#include <algorithm>
 #include <QAction>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -20,11 +23,30 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QTextStream>
+#include <QTimer>
 #include <QToolButton>
 #include <functional>
 #include <QWindow>
 #include <QtTest/QTest>
 #include <cmath>
+
+// FIX-151: the gap between two filtered events is charged to the earlier
+// event's receiver and type (its delivery plus anything it ran inline).
+struct EventTrace:QObject {
+    QElapsedTimer clock; qint64 last=-1,beat=-1; QString what; QStringList slow,window;
+    QTimer heart;
+    EventTrace() { heart.setTimerType(Qt::PreciseTimer); heart.setInterval(2);
+        QObject::connect(&heart,&QTimer::timeout,[this] { const auto now=clock.elapsed();
+            if(beat>=0&&now-beat>=30) slow<<QString("gap %1 ms at %2: %3").arg(now-beat).arg(now).arg(window.join(" | "));
+            beat=now; window.clear(); }); }
+    void start() { clock.start(); heart.start(); }
+    bool eventFilter(QObject *o,QEvent *e) override {
+        const auto now=clock.elapsed();
+        if(last>=0&&now-last>=10) window<<QString("%1 ms after %2").arg(now-last).arg(what);
+        last=now; what=QString("%1(%2) type %3").arg(o->metaObject()->className(),o->objectName()).arg(int(e->type()));
+        return false;
+    }
+};
 
 int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
 {
@@ -61,6 +83,23 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(engine.haveGeometry&&!engine.geometryProvisional&&!shell.viewport->liveFrame,"loaded model shows a final frame");
 
     // A long command through the console: watch the real viewport while the
+    // engine is busy. FIX-151 diagnosis: EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST=1
+    // builds the Editor workspace before this measured run.
+    // FIX-151 trace (EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE=1): from the build to
+    // the end of the measured run, log heartbeat gaps of 30 ms or more with
+    // the slow event deliveries inside them.
+    EventTrace trace;
+    if(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_TRACE")) { QCoreApplication::instance()->installEventFilter(&trace); trace.start(); }
+    if(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_FIRST")) {
+        QElapsedTimer build;build.start();
+        const auto before=shell.viewport->size();
+        shell.buildEditorWorkspace();
+        log<<"editor build "<<build.elapsed()<<" ms\n";
+        QTest::qWait(1);
+        log<<"viewport "<<before.width()<<"x"<<before.height()<<" then "<<shell.viewport->width()<<"x"<<shell.viewport->height()<<" window "<<shell.width()<<"x"<<shell.height()<<"\n";
+        QTest::qWait(qEnvironmentVariableIntValue("EVOLVER_LIVE_GEOMETRY_EDITOR_SETTLE"));
+    }
+    RefreshProbe::reset();
     // engine is busy.
     const auto liveBefore=engine.provisionalSnapshots;
     const auto stateBefore=engine.stateRevision;
@@ -99,6 +138,8 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
         }
     }
     const auto runMs=run.elapsed();
+    QCoreApplication::instance()->removeEventFilter(&trace); trace.heart.stop();
+    for(const auto &row:trace.slow) log<<"trace "<<row<<"\n";
     check(started,"console command started an execution");
     check(settle(),"long command completes");
     log<<"run "<<runMs<<" ms, live frames received "<<(engine.provisionalSnapshots-liveBefore)
@@ -109,6 +150,14 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(sawLabel,"viewport labels a live frame");
     check(staleState,"live frames do not move the state revision");
     check(grabbed,"live frame captured from the real framebuffer");
+    {
+        // T3: where the measured run spent GUI time, slowest refresh probes first.
+        auto rows=RefreshProbe::counts().keys();
+        std::sort(rows.begin(),rows.end(),[](const QString &a,const QString &b) {
+            return RefreshProbe::counts().value(a).ns>RefreshProbe::counts().value(b).ns; });
+        for(const auto &row:rows.mid(0,12)) { const auto c=RefreshProbe::counts().value(row);
+            log<<"probe "<<row<<" calls "<<c.calls<<" ms "<<c.ns/1000000<<"\n"; }
+    }
     check(longestGap<100,"GUI event loop stays responsive during live frames (gap under 100 ms)");
     log<<"live progress: first done "<<progressFirst<<", last done "<<progressLast<<", last object "<<progressSeen<<"\n";
     check(progressFirst>=0&&progressLast>progressFirst&&progressConsistent,
@@ -121,6 +170,11 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
 
     // Stop mid-stream: the cancelled boundary publishes no final frame, the
     // last live frame stays labelled, and the next command clears it.
+    // T2: the Editor preview (built, not shown) receives every picture the
+    // main view draws. Built after the measured run: building it leaves
+    // 180-195 ms of deferred work that would land in that run (FIX-151).
+    shell.buildEditorWorkspace();
+    check(shell.editorPreview!=nullptr,"the Editor preview exists for the live-frame label checks");
     const auto liveStop=engine.provisionalSnapshots;
     // D-259: outside a lesson the shell's run pill shows a long command. Verify
     // routes turn feedback overlays off, so this part turns them on.
@@ -149,8 +203,11 @@ int verifyLiveGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(runPill&&wait([&]{ return !runPill->isVisible(); },3000),"the run pill hides when the run ends");
     Feedback::setOverlaysEnabled(false);
     check(engine.geometryProvisional&&shell.viewport->liveFrame,"stopped run keeps its last live frame labelled");
+    // T2: the Editor preview draws the same picture, so it carries the same label.
+    check(shell.editorPreview&&shell.editorPreview->liveFrame,"the Editor preview labels the stopped run's live frame too");
     type("g 1");
     check(settle()&&!engine.geometryProvisional&&!shell.viewport->liveFrame,"next completed command restores a final frame");
+    check(shell.editorPreview&&!shell.editorPreview->liveFrame,"the Editor preview drops the live label with the final frame");
 
     QProcess cli;cli.setWorkingDirectory(QDir::currentPath());
     auto environment=QProcessEnvironment::systemEnvironment();environment.insert("EVOLVERPATH",engine.searchPath());cli.setProcessEnvironment(environment);

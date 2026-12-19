@@ -18,6 +18,7 @@
 //      and the first document keeps its text. The fresh copy passes and the
 //      lesson finishes. The bundled fixture is unchanged.
 #include "engine.h"
+#include "commandhistory.h"
 #include "appsettings.h"
 #include "shell.h"
 #include "tutorial/exerciseview.h"

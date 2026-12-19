@@ -1,0 +1,69 @@
+S4 · Let GUI and MCP share study execution without duplicating a host
+=====================================================================
+
+Step 1 (93726033): Mcp::StudyHost (gui/mcp/studyhost.h/.cpp, in EVOLVER_MCP_SOURCES)
+owns one isolated run context: policy, tool catalog, engine pool, sessions and jobs,
+built from an explicit engine path, root and budget. Destructor cancels its jobs and
+closes its sessions. criticalfillpanel.cpp and regimepanel.cpp hold one host each and
+no longer call registerHostTools themselves. Critical fill keeps its unique
+critical-fill-<uuid> root, Regime map its regime-map-<uuid> root; nothing is shared.
+
+Worker characterization: each host's EnginePool caps its own workers at
+policy.budget.engines (enginepool.cpp:11,18). Two studies running together therefore
+own up to 2 x budget.engines workers, plus the desktop engine and any attached MCP
+host. Regime map runs engines/2 existence jobs at once (two workers each).
+Not changed here; a shared cap is a decision for step 4 or later.
+
+- unit 424/14418/0; regime-map 53/53, research-ui 27/27, mcp-capture 81/81
+  (evidence step1/, not committed).
+- critical-fill 34/41 and critical-point 68/69 (FIX-144) fail the same checks on the
+  pre-S4 bin/ build (base/) and on ad307c82 and 0dc82507 rebuilt: FIX-167.
+
+Steps 2-3 pilot (regime map): Mcp::startRegimeMap returns RegimeStart {Refused,
+NeedsConfirmation, Queued, Completed; result; job}. runRegimeMap is the JSON adapter
+and passes result unchanged. Regime::run uses the typed return instead of a callback
+writing a local `ok` by reference. Computation, schedules, run store and schemas
+unchanged. Unit: three typed-start checks in test_regimerun (14421/0).
+- regime-map 53/53 with the typed start (step3/, not committed).
+
+Steps 2-3 for critical fill: Mcp::startCriticalFill answers with CriticalFillStart
+{Refused, Queued; result; job}. Validation refusals answer before the call returns;
+on an interactive host (every StudyHost is one) the design is generated on a thread
+first, so the answer can arrive later on the GUI thread. That is the "owned
+asynchronous continuation" case of step 3: the panel's continuation and its
+ctx.cancelled hold QPointer<Search>, not `this` or a stack frame. findCriticalFill
+stays the MCP JSON adapter and passes result unchanged. Unit: two typed-start checks
+in test_mcpcriticalfill (14423/0).
+- step3-cf/: research-ui 27/27, mcp-capture 81/81, critical-fill 34/41 with exactly
+  the FIX-167 failure set of base/ (Study draft focus and clipboard checks); the job,
+  probe table and Stop checks pass.
+
+Step 4: each critical_fill_probe row records params {fill, parent_run (the
+critical_fill run id), parent_job, cached:false}. Probes never use the run cache
+(no findCached call in tools_criticalfill.cpp); the field says so explicitly.
+Cancellation was already recorded per probe (results.json "cancelled", status
+"failed"/"Cancelled") and per run (status.json "cancelled"). Search::refresh now
+selects live rows by parent_job instead of start time; the per-search
+critical-fill-<uuid> root and D-228 project registration are unchanged.
+JobHandle::id() added (read-only). New route check "probe rows name one parent run
+and job and record no cache use".
+- step4/: critical-fill 35/42, new check PASS, same FIX-167 failure set as base/.
+- step4/: regime-map 53/53 (1507 s).
+
+Exit. Both studies now enter through one typed start shared with their MCP tool
+(startCriticalFill/findCriticalFill, startRegimeMap/runRegimeMap): the GUI and MCP
+paths run the same validation, schedule, job body, run store and schema
+("panel and MCP share one spec schema" unit check; "Copy as JSON preserves exact
+shared job spec" route check, which fails under FIX-167 clipboard use only).
+Engine build: a StudyHost uses the desktop engine's executable path; an MCP host
+its configured engine. Each probe or existence row records engine_build and
+provenance hashes. No panel calls registerHostTools (only studyhost.cpp:13).
+No shared active-model mutation: critical-fill "private job leaves user engine
+identity and state unchanged" and "sends no control requests" PASS. Cross-run
+rows: excluded by parent_job (step 4). Leaked workers: StudyHost destructor cancels
+jobs and closes sessions; the Stop check passes.
+Gap, recorded and not built: no automated comparator that runs one design through
+the desktop panel and through an MCP client and diffs normalized requests,
+schedules and numbers. The shared code path makes the requests identical by
+construction; a numerical comparison needs a long engine run per path.
+S4 done.

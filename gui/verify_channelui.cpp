@@ -1,4 +1,5 @@
 #include "verify_workspacecommon.h"
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "viewport.h"
@@ -21,6 +22,8 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
+#include <QStatusBar>
+#include "ide/programrunner.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -370,17 +373,51 @@ int verifyChannelAuthoring(Shell &shell, Engine &active, const QString &director
     check(shell.loadedDesignHash == shell.design.sha256Hex(), "applied provenance matches the design");
     button("designStudy_solve");
     check(wait([&] { return active.busy(); }, 20000) || active.ready, "Solve reaches the engine");
-    check(settle(active, 1800000), "Solve returns to a ready boundary");
+    QElapsedTimer solveTime; solveTime.start();
+    // FIX-072: Solve runs a multi-step Program; the engine is briefly ready
+    // between its commands. The run ends when the Program runner finishes.
+    const bool runnerDone = wait([&] { return !shell.programRunner->running(); }, 1800000);
+    {
+        const auto &runs = shell.programRunner->runs;
+        log << "solve runner " << (runnerDone ? "ended" : "still running") << " at " << solveTime.elapsed() << " ms; runs " << runs.size()
+            << " outcome " << (runs.isEmpty() ? QString() : runs.last().outcome) << " record " << (runs.isEmpty() ? -1 : runs.last().record)
+            << " status " << shell.programRunner->status.left(300) << " ready " << active.ready << " busy " << active.busy() << '\n';
+        log.flush();
+    }
+    // FIX-072: the Program ends at a ready boundary and the shell may send a
+    // follow-up command (display, report) at once, so one settle can see the
+    // engine busy again 120 ms later. Wait for a boundary that stays ready.
+    const bool solved = runnerDone && wait([&] { return settle(active, 5000); }, 180000) && !shell.programRunner->running();
+    // FIX-072 diagnostics: what the engine and the panels say when Solve ends.
+    log << "solve " << solveTime.elapsed() << " ms ready " << active.ready << " busy " << active.busy() << " input " << active.inputContext()
+        << " study " << shell.studyStatus.left(300) << " status " << shell.statusBar()->currentMessage() << '\n';
+    check(solved, "Solve returns to a ready boundary");
     check(shell.showDesignPanel("Results"), "Results panel shown");
     QTest::qWait(300);
+    if (auto update = shell.findChild<QWidget *>("fluidResultsUpdate")) log << "fluidResultsUpdate visible " << update->isVisible() << " enabled " << update->isEnabled() << " tip " << update->toolTip() << '\n';
     button("fluidResultsUpdate");
+    // FIX-072 diagnostics: did the click dispatch, and what did the report
+    // and its chained interface read leave behind?
+    auto historyTail = [&] {
+        QStringList tail;
+        for (int i = std::max(0, int(shell.historyRecords.size()) - 4); i < shell.historyRecords.size(); ++i)
+            tail << shell.historyRecords.at(i).command.left(120).replace('\n', ' ') + " => " + shell.historyRecords.at(i).outcome;
+        return tail.join(" | ");
+    };
+    log << "after Update report: status " << shell.fluidResultsStatus << " pending " << !shell.fluidResultsPending.isEmpty() << " busy " << active.busy()
+        << " history " << historyTail() << '\n';
+    log.flush();
     auto interfaceRow = [&] {
         auto table = shell.findChild<QTableWidget *>("fluidResultsTable");
         for (int r = 0; table && r < table->rowCount(); ++r)
             if (table->item(r, 0) && table->item(r, 0)->text() == "Interface shape (advisory)") return table->item(r, 1)->data(Qt::UserRole).toString();
         return QString();
     };
-    check(wait([&] { return !interfaceRow().isEmpty(); }, 120000), "Update report shows Interface shape: " + interfaceRow());
+    const bool shown = wait([&] { return !interfaceRow().isEmpty(); }, 120000);
+    log << "after interface wait: status " << shell.fluidResultsStatus << " results " << bool(shell.fluidResults)
+        << " shape " << (shell.fluidResults ? shell.fluidResults->interfaceShape : QString()) << " pending " << !shell.fluidResultsPending.isEmpty()
+        << " busy " << active.busy() << " history " << historyTail() << '\n';
+    check(shown, "Update report shows Interface shape: " + interfaceRow());
     log << "interface shape " << interfaceRow() << '\n';
     capture("results-report");
     // INSPECT Section, a second way to see inside the tube: from the side (+Y),

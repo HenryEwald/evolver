@@ -17,6 +17,7 @@
 // refuses them; a step edit of imported text in the Editor changes only its
 // bytes; each form has a manual topic.
 #include "authoring/expression.h"
+#include "commandhistory.h"
 #include "authoring/programdocument.h"
 #include "verify_historyoutput.h"
 #include "authoring/programsource.h"

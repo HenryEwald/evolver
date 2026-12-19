@@ -12,6 +12,7 @@
 #include <QList>
 #include <QSet>
 #include <functional>
+#include "selection.h"
 extern "C" {
 #include "protocol/protocol.h"
 }
@@ -82,11 +83,35 @@ public:
     quint64 stateRequest=0;
     // A consumer that stopped waiting retires its request; a late reply still
     // updates the published state but contributes no element page.
-    void expireElementRequest(quint64 id) { if(id) expiredElementRequests.insert(id); }
+    void expireElementRequest(quint64 id);
+    // T1 step 3: a consumer that gave up on any read (state, element page or
+    // numerical profile) frees the slot at once, so its timeout allows the
+    // next read without waiting for the Engine's own deadline. The late reply
+    // is still consumed: a stale profile, or a boundary with no page.
+    void retireRead(quint64 id);
+    // T1 (FIX-084): one read in flight per connection. The owner serves one
+    // query at a boundary and refuses an overlapping one, so a second read is
+    // refused here instead of drawing an untagged refusal. A read is settled
+    // by its own reply, its own tagged refusal, its consumer's retirement or
+    // the deadline; an untagged refusal is left to the deadline.
+    bool readPending() const { return readRequest!=0; }
+    quint64 pendingReadRequest() const { return readRequest; }
+    static constexpr qint64 readDeadlineMs=10000;
+    // Retires the read when `elapsed` has passed the deadline (the frame
+    // timer passes the read's own clock). True when it retired one.
+    bool expireOverdueRead(qint64 elapsed);
+    quint64 overdueReads=0;
+    int expiredElementCount() const { return int(expiredElementRequests.size()); }
     bool haveElementPage=false;
     static bool staleSnapshot(quint64 generation,quint64 revision,
                               quint64 currentGeneration,quint64 currentRevision,
                               bool haveCurrent);
+    // T4 (FIX-091). The identity of the published picture (empty when there is none).
+    PictureIdentity publishedPicture() const;
+    // Counts and total energy of the current state, as exact strings.
+    QString stateFingerprint() const;
+    // Empty while `picture` is the current model's picture, else why not.
+    QString pictureStaleReason(const PictureIdentity &picture) const;
     QJsonObject stateValues,stateFormat;
     QString stateName,lastProtocolError;
     quint64 stateGeneration=0,stateRevision=0,staleStates=0;
@@ -172,6 +197,11 @@ private:
     QElapsedTimer bindingPageDeadline;
     quint64 transientElementRequest=0,bindingGeneration=0,bindingRevision=0;
     QSet<quint64> expiredBindingRequests,expiredElementRequests;
+    // Retired IDs are kept only until their late reply or a bound.
+    static void rememberExpired(QSet<quint64> &set,quint64 id);
+    quint64 readRequest=0;
+    QElapsedTimer readClock;
+    void beginRead() { readRequest=request; readClock.start(); }
     QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;
@@ -183,16 +213,33 @@ private:
     bool event(const cJSON *);
     bool geometryChunk(const unsigned char *,size_t);
     void discardGeometry();
-    // One pending transaction at a time, as protocol v1 requires.
-    QByteArray pendingGeometry;
-    QJsonObject pendingManifest;
-    QString pendingEncoding;
-    quint64 pendingSnapshot=0,pendingChunks=0,pendingBytes=0,pendingIndex=0;
-    quint64 pendingGeneration=0,pendingState=0,pendingRevision=0,pendingReceived=0;
-    // E2: a transaction that can no longer be published (stale at begin, or
-    // invalidated or overtaken before its end) is still read to its end, so
-    // its well-formed chunks are not mistaken for a protocol violation.
-    bool pending=false,pendingProvisional=false,pendingDiscard=false;
+    // One pending transaction at a time, as protocol v1 requires. T2: the
+    // protocol bounds a transaction to 10 s absolute from its begin, for a
+    // stale (discarded) transaction as well as one that will publish, so the
+    // start is taken from a monotonic clock that tests can replace.
+    struct GeometryTransaction {
+        QByteArray bytes;
+        QJsonObject manifest;
+        QString encoding;
+        quint64 snapshot=0,chunks=0,size=0,index=0,received=0;
+        quint64 generation=0,state=0,revision=0,started=0;
+        // E2: a transaction that can no longer be published (stale at begin,
+        // or invalidated or overtaken before its end) is still read to its
+        // end, so its well-formed chunks are not mistaken for a violation.
+        bool open=false,provisional=false,discard=false;
+    } tx;
+    static constexpr quint64 geometryTransactionMs=10000;
+    std::function<quint64()> clock;
+    // False, after failing the session, once the open transaction is past
+    // its deadline.
+    bool geometryOnTime();
+    void frameTick();
+    void geometryAtEof();
+    static constexpr quint64 writeProgressMs=2000;
+    quint64 writeProgressAt=0;
+    // False, after failing the session, once queued bytes made no progress
+    // for writeProgressMs.
+    bool writeOnTime(qint64 queued);
     void beginDiscard();
     void failure(const QString &);
     void drain(bool error);

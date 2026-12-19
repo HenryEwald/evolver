@@ -249,6 +249,11 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
     {
         auto edge = chrome->railEdge();
         auto evolution = chrome->selector("evolution"), inspector = chrome->selector("inspector"), mesh = chrome->selector("mesh");
+        // Critique F6 made the rail optional and off by default; the edge only
+        // travels on a visible rail, so show it for these checks and restore it.
+        const bool railWas = chrome->railEnabled();
+        chrome->setRailEnabled(true);
+        QTest::qWait(standard + 100);
         check(edge && evolution && inspector && mesh, "rail rows and edge present");
         if (edge && evolution && inspector && mesh) {
             check(click(evolution, edge), "rail edge travels on a panel change");
@@ -264,6 +269,8 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
             check(inspector->isChecked() && edge->destination() == edge->restingRect(inspector) && edge->isHidden(),
                   "rail edge: a second click mid-transition ends on the second target");
         }
+        chrome->setRailEnabled(railWas);
+        QTest::qWait(50);
         auto line = chrome->drawerLine();
         auto console = chrome->selector("console"), history = chrome->selector("history");
         check(line && console && history, "drawer selectors and line present");

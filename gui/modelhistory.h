@@ -82,6 +82,7 @@ private:
     bool idle() const;
     bool ready() const;
     int baseFor(int) const;
+    QVector<int> bases() const;        // T3: baseFor of every state in one forward pass
     void populate();
     void restore(int);
     void advance();

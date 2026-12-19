@@ -129,6 +129,7 @@ const Entry *HelpFilter::entryFor(QWidget *widget, bool parents, QWidget **match
     for (QWidget *w = widget ? owner(widget) : nullptr; w; w = parents ? w->parentWidget() : nullptr) {
         if (card_ && (w == card_ || card_->isAncestorOf(w))) return nullptr;
         const Entry *e = resolve(w->objectName());
+        if (!e) e = resolve(w->property(HelpObjectProperty).toString());
         if (!e)
             if (auto button = qobject_cast<QToolButton *>(w)) e = entryForAction(button->defaultAction());
         if (e) {

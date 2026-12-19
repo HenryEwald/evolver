@@ -1,0 +1,93 @@
+F1 slice 1 / FIX-081 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 51b06a2e
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 69fe69bd238b55da...
+
+Triage (source reading): EditorWorkspace::saveAs wrote without comparing the target with the
+bytes the Editor read; checkDisk consumed the timestamp on a declined reload and skipped an
+unchanged timestamp, so a same-time rewrite was never seen. Shell::previewDesignStudy let
+Apply replace any Datafile/DatafileWithDesign at <design>.generated.fe.
+
+Change
+- ide/editorworkspace.cpp saveAs: the file version is DocumentState::savedSha256 (digest of
+  the bytes read on open/reload or written on save). Saving onto the document's own file
+  re-reads it and compares bytes (not time or size). Absent-but-expected (deleted/moved) and
+  changed are conflicts: Yes/No question; No keeps the other version on disk and the dirty
+  buffer; Yes re-reads, refuses if the file changed again while asking, keeps the other
+  version as <file>.external-<yyyyMMdd-HHmmss> beside it, then writes. Writes go through
+  AtomicWrite::replace (no direct-write fallback). Save As onto a file open in another tab is
+  refused. The document is found again after every dialog. Save All, Apply and Run script
+  reach the same save. Residual limit: a writer between the final compare and the rename is
+  not detected (no filesystem lock).
+- checkDisk: a declined reload keeps savedSha256 at the version the Editor read, so a later
+  Save still sees the conflict; an accepted reload re-reads the file after the question and
+  re-finds the tab.
+- fluid/designpanel.cpp Apply: <design>.generated.fe is replaced only when absent, equal to
+  the new output, or equal to the digest Design Apply recorded for that path
+  (appSettings design/generatedOutputs/<sha256 of path>). Otherwise Shell::confirmReplaceFile
+  (unset: a dialog, default Cancel) asks; the target and design are rechecked after asking.
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13946 passed, 0 failed.
+- regressions.ps1 (build-arch/f1-run1, f1-run2): ide-editor 102/104 (2 failures are FIX-098;
+  6 new F1 checks pass: same-length same-time rewrite refused with both versions kept,
+  explicit replace keeps .external copy, own last write asks nothing, deleted file not
+  recreated, Save As onto another tab refused), ide-session 67/67, files 116/116,
+  design-datafile 70/70, design-save-follow 34/34, test-mode 21/21, fluid-results 207/207.
+  workspace-navigation 180/181 twice (keyboard rail check); main's exe passes 181/181
+  (build-arch/navbase). Recorded as FIX-141, not attributed to F1.
+
+Not covered / open in F1
+- No route case yet for the Design generated-sibling refusal (unknown file at the path).
+- Compare/reload/save-a-copy choices (Yes/No only); Design Save onto its own .fe/.evfd file
+  has no byte precondition yet; shared-datafile handoff; CAD sidecar reporting; two windows.
+- FIX-071 (files route Unicode workspace commit) instrumentation not started.
+
+F1 slice 2 / FIX-081, FIX-071 / 2026-12-15 / session 5, base 81d5a18c
+
+Change
+- fluid/designpanel.cpp Shell::saveDesign: Design records the file it last read (openDesign)
+  or wrote (saveDesign) with the SHA-256 of those bytes (Shell::designDiskPath,
+  designDiskSha256; replaceDesignDocument clears both). Save onto that file re-reads it; a
+  changed or deleted file asks through Shell::confirmReplaceFile (unset: dialog, default
+  Cancel). No keeps the other version and the dirty design ("Not saved: ... Reopen it, or use
+  Save As to keep both."); Yes re-reads, refuses if the file changed again while asking, keeps
+  the other version as <file>.external-<yyyyMMdd-HHmmss>, then writes. Apply of a .fe design
+  goes through the same save. A path set without a read (routes assign designPath directly)
+  carries no digest, so it is not checked.
+- Apply refusal status now reads "Not applied: "<path>" already exists and <reason>. ...".
+- FIX-071 instrumentation: AtomicWrite::replace names the failed stage (could not open for
+  writing / incomplete write, n of m bytes / commit (rename over the file) failed);
+  Shell::lastWorkspaceFailure records why saveWorkspace returned false (no path, temporary
+  History input, overwrite policy, write failed + stage); the files route logs the stage, the
+  path and the file size before and after the Unicode commit.
+
+Route cases added
+- fluid-results (sessile Apply): unknown sessile.generated.fe placed; declined question keeps
+  it byte for byte and loads nothing ("Not applied"); explicit replace writes and loads; a
+  later Apply of the output Apply wrote asks nothing. build-arch/f1-s5-fluidresults 213/213.
+- design-save-follow step 9: another program rewrites the reopened design file; declined Save
+  keeps those bytes and the dirty design; replace saves and keeps one .external copy with the
+  other bytes; saving again asks nothing. build-arch/f1-s5-c 38/38.
+
+Trap found on the way: a first version keyed the digest only by designPath; routes that set
+designPath directly then saw a stale digest from the earlier shared-datafile open, and the
+modal question blocked design-save-follow and ide-session (build-arch/f1-s5-b). Fixed by
+recording the digest's own path.
+
+Results (slice 2 build)
+- evolver-gui-unit -platform minimal: 418 suites, 13946 passed, 0 failed.
+- build-arch/f1-s5-c: ide-session 67/67, design-save-follow 38/38.
+- build-arch/f1-s5-d (parallel 2): files 116/116 (FIX-071 line: committed, 8 -> 21950 bytes),
+  fluid-results 213/213, design-datafile 70/70, test-mode 21/21, checkpoints 179/179,
+  workspace-navigation 181/181, ide-editor 102/104 (FIX-098 ribbon only).
+
+Still open in F1: compare/reload/copy choices beyond Yes/No; shared-datafile handoff
+precondition; CAD sidecar reporting (F4); cooperating windows; FIX-071 not reproduced yet.
+
+F1 remainder / phase 2 / 2026-12-17 / relay session 45
+Skipped with reason. The open items (compare and reload choices beyond Yes/No,
+a shared-datafile handoff precondition, cooperating windows) are new UX with no
+failing reproduction. Their wording and layout need a user decision. The
+data-loss paths are covered: Editor Save and Design Save/Apply byte
+preconditions (slices 1-2), the .external copy on explicit replace, and F4 for
+CAD caches. FIX-071 was not reproduced in later files runs (116/116).

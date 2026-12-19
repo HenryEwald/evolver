@@ -1,0 +1,822 @@
+realloc old 0000000000000000 size 0 to size 80 
+mycalloc 80*1 = 80 bytes at 000002c6d51727f0
+at 000002c6d51727f0
+mycalloc 9*1 = 9 bytes at 000002c6d5172870
+Freeing 000002c6d5172870, 9 bytes
+Freeing 000002c6d51727f0, 80 bytes
+mycalloc 1000*12 = 12000 bytes at 000002c6d517a7f0
+mycalloc 1000*12 = 12000 bytes at 000002c6d6a0c8b0
+mycalloc 68*1 = 68 bytes at 000002c6d5172310
+mycalloc 112*1 = 112 bytes at 000002c6d5172470
+mycalloc 76*1 = 76 bytes at 000002c6d5172510
+mycalloc 68*1 = 68 bytes at 000002c6d5173650
+mycalloc 76*1 = 76 bytes at 000002c6d51737b0
+mycalloc 72*1 = 72 bytes at 000002c6d5173920
+mycalloc 72*1 = 72 bytes at 000002c6d5173990
+mycalloc 72*1 = 72 bytes at 000002c6d6a0f9a0
+mycalloc 68*1 = 68 bytes at 000002c6d6a0fbf0
+mycalloc 68*1 = 68 bytes at 000002c6d6a0fd50
+mycalloc 68*1 = 68 bytes at 000002c6d6a0feb0
+dy_realloc mycalloc 4096*1 = 4096 bytes at 000002c6d6a101f0
+dy_alloc 10*256 = 2560 bytes.
+dy_realloc dy_alloc 10*256 = 2560 bytes.
+expanding dymem.
+realloc old 000002c6d6a101f0 size 4096 to size 8192 
+at 000002c6d6a101f0
+dy_realloc dy_alloc 10*256 = 2560 bytes.
+dy_realloc dy_alloc 10*256 = 2560 bytes.
+expanding dymem.
+realloc old 000002c6d6a101f0 size 8192 to size 16384 
+at 000002c6d6a12220
+mycalloc 12*8 = 96 bytes at 000002c6d517e710
+mycalloc 6*8 = 48 bytes at 000002c6d517e7a0
+mycalloc 16*8 = 128 bytes at 000002c6d517e800
+mycalloc 2000*12 = 24000 bytes at 000002c6d6a16250
+mycalloc 2000*12 = 24000 bytes at 000002c6d6a1c040
+free 000002c6d517a7f0 
+free 000002c6d6a0c8b0 
+mycalloc 5*8 = 40 bytes at 000002c6d5172c00
+mycalloc 4*32 = 128 bytes at 000002c6d517e8b0
+Dymem arena: 16384
+Dymem free blocks: 1  free bytes: 6024
+Dymem used blocks: 4  used bytes: 10336
+mycalloc 47*1 = 47 bytes at 000002c6d6a11dc0
+realloc old 0000000000000000 size 0 to size 224 
+mycalloc 224*1 = 224 bytes at 000002c6d6a11ef0
+at 000002c6d6a11ef0
+mycalloc 3*8 = 24 bytes at 000002c6d6a11360
+mycalloc 2*16 = 32 bytes at 000002c6d5172c50
+mycalloc 2*8 = 16 bytes at 000002c6d6a113a0
+temp_calloc        16 bytes at 000002c6d6a114a0 
+temp_free 000002c6d6a114a0 
+mycalloc 3*8 = 24 bytes at 000002c6d6a11760
+mycalloc 2*16 = 32 bytes at 000002c6d5172a20
+mycalloc 5*8 = 40 bytes at 000002c6d5172b10
+mycalloc 4*8 = 32 bytes at 000002c6d5172a70
+mycalloc 5*8 = 40 bytes at 000002c6d5172ca0
+mycalloc 4*8 = 32 bytes at 000002c6d5172f20
+realloc old 0000000000000000 size 0 to size 392 
+mycalloc 392*1 = 392 bytes at 000002c6d6a12000
+at 000002c6d6a12000
+mycalloc 13*8 = 104 bytes at 000002c6d6a25cc0
+mycalloc 3*96 = 288 bytes at 000002c6d6a25d50
+mycalloc 13*8 = 104 bytes at 000002c6d6a25ea0
+mycalloc 3*96 = 288 bytes at 000002c6d6a25f30
+mycalloc 37*8 = 296 bytes at 000002c6d6a26080
+mycalloc 72*8 = 576 bytes at 000002c6d6a261d0
+mycalloc 10*8 = 80 bytes at 000002c6d6a26440
+mycalloc 18*8 = 144 bytes at 000002c6d6a264c0
+realloc old 0000000000000000 size 0 to size 16 
+mycalloc 16*1 = 16 bytes at 000002c6d6a116e0
+at 000002c6d6a116e0
+realloc old 0000000000000000 size 0 to size 16 
+mycalloc 16*1 = 16 bytes at 000002c6d6a117a0
+at 000002c6d6a117a0
+mycalloc 3*8 = 24 bytes at 000002c6d6a119a0
+mycalloc 2*16 = 32 bytes at 000002c6d51729d0
+mycalloc 3*8 = 24 bytes at 000002c6d6a118e0
+mycalloc 2*16 = 32 bytes at 000002c6d5172cf0
+mycalloc 13*8 = 104 bytes at 000002c6d6a26580
+mycalloc 3*96 = 288 bytes at 000002c6d6a26610
+mycalloc 37*8 = 296 bytes at 000002c6d6a26760
+mycalloc 72*8 = 576 bytes at 000002c6d6a268b0
+mycalloc 102*8 = 816 bytes at 000002c6d6a26b20
+mycalloc 4*808 = 3232 bytes at 000002c6d6a26e80
+mycalloc 1213*8 = 9704 bytes at 000002c6d6a0c8b0
+mycalloc 3600*8 = 28800 bytes at 000002c6d6a27b50
+mycalloc 8*8 = 64 bytes at 000002c6d6a121b0
+mycalloc 7*56 = 392 bytes at 000002c6d6a0eec0
+mycalloc 102*8 = 816 bytes at 000002c6d6a0f070
+mycalloc 4*808 = 3232 bytes at 000002c6d6a2ec00
+mycalloc 14*8 = 112 bytes at 000002c6d6a0f3d0
+mycalloc 7*104 = 728 bytes at 000002c6d6a0f470
+mycalloc 102*8 = 816 bytes at 000002c6d6a2f8d0
+mycalloc 4*808 = 3232 bytes at 000002c6d517a7f0
+mycalloc 1213*8 = 9704 bytes at 000002c6d6a2fc30
+mycalloc 3600*8 = 28800 bytes at 000002c6d6a32240
+mycalloc 8*8 = 64 bytes at 000002c6d6a392f0
+mycalloc 7*56 = 392 bytes at 000002c6d6a39360
+mycalloc 14*8 = 112 bytes at 000002c6d6a39510
+mycalloc 7*104 = 728 bytes at 000002c6d6a395b0
+free 000002c6d6a26e80 
+free 000002c6d6a26b20 
+free 000002c6d6a27b50 
+free 000002c6d6a0c8b0 
+free 000002c6d6a0eec0 
+free 000002c6d6a121b0 
+free 000002c6d6a2ec00 
+free 000002c6d6a0f070 
+free 000002c6d6a0f470 
+free 000002c6d6a0f3d0 
+mycalloc 102*8 = 816 bytes at 000002c6d6a398b0
+mycalloc 4*808 = 3232 bytes at 000002c6d6a39c10
+mycalloc 1213*8 = 9704 bytes at 000002c6d6a0c8b0
+mycalloc 3600*8 = 28800 bytes at 000002c6d6a26b20
+mycalloc 8*8 = 64 bytes at 000002c6d6a121b0
+mycalloc 7*56 = 392 bytes at 000002c6d6a3a8e0
+mycalloc 102*8 = 816 bytes at 000002c6d6a3aa90
+mycalloc 4*808 = 3232 bytes at 000002c6d6a2dbd0
+mycalloc 14*8 = 112 bytes at 000002c6d6a3adf0
+mycalloc 7*104 = 728 bytes at 000002c6d6a0eec0
+free 000002c6d517a7f0 
+free 000002c6d6a2f8d0 
+free 000002c6d6a32240 
+free 000002c6d6a2fc30 
+free 000002c6d6a39360 
+free 000002c6d6a392f0 
+free 000002c6d6a395b0 
+free 000002c6d6a39510 
+mycalloc 102*8 = 816 bytes at 000002c6d6a0f1c0
+mycalloc 4*808 = 3232 bytes at 000002c6d517a7f0
+mycalloc 1213*8 = 9704 bytes at 000002c6d6a2e8a0
+mycalloc 3600*8 = 28800 bytes at 000002c6d6a30eb0
+mycalloc 8*8 = 64 bytes at 000002c6d6a3ae90
+mycalloc 7*56 = 392 bytes at 000002c6d6a0f520
+mycalloc 14*8 = 112 bytes at 000002c6d6a0f6d0
+mycalloc 7*104 = 728 bytes at 000002c6d6a37f60
+mycalloc 4*100 = 400 bytes at 000002c6d6a38260
+mycalloc 200*184 = 36800 bytes at 000002c6d6a3af00
+realloc old 0000000000000000 size 0 to size 16000 
+mycalloc 16000*1 = 16000 bytes at 000002c6d6a43ef0
+at 000002c6d6a43ef0
+mycalloc 1560*168 = 262080 bytes at 000002c6d6a47da0
+mycalloc 1560*8 = 12480 bytes at 000002c6d6a87d90
+realloc old 000002c6d6a87d90 size 12480 to size 24960 
+at 000002c6d6a8ae80
+mycalloc 4*100 = 400 bytes at 000002c6d6a38e20
+realloc old 0000000000000000 size 0 to size 16000 
+mycalloc 16000*1 = 16000 bytes at 000002c6d6a91030
+at 000002c6d6a91030
+mycalloc 1638*80 = 131040 bytes at 000002c6d6a94ee0
+mycalloc 1638*8 = 13104 bytes at 000002c6d6ab4ef0
+realloc old 000002c6d6ab4ef0 size 13104 to size 26208 
+at 000002c6d6ab4ef0
+mycalloc 4*100 = 400 bytes at 000002c6d6a38fe0
+realloc old 0000000000000000 size 0 to size 16000 
+mycalloc 16000*1 = 16000 bytes at 000002c6d6abb580
+at 000002c6d6abb580
+mycalloc 1820*72 = 131040 bytes at 000002c6d6abf430
+mycalloc 1820*8 = 14560 bytes at 000002c6d6adf440
+realloc old 000002c6d6adf440 size 14560 to size 29120 
+at 000002c6d6ae2d50
+realloc old 0000000000000000 size 0 to size 16000 
+mycalloc 16000*1 = 16000 bytes at 000002c6d6ae9f40
+at 000002c6d6ae9f40
+mycalloc 1365*48 = 65520 bytes at 000002c6d6b000a0
+mycalloc 1365*8 = 10920 bytes at 000002c6d6a87d90
+realloc old 000002c6d6a87d90 size 10920 to size 21840 
+at 000002c6d6aeddf0
+mycalloc 4*100 = 400 bytes at 000002c6d6a391a0
+mycalloc 1820*88 = 160160 bytes at 000002c6d6b100c0
+free 000002c6d6abf430 
+mycalloc 1820*112 = 203840 bytes at 000002c6d6b37290
+free 000002c6d6b100c0 
+realloc old 0000000000000000 size 0 to size 16000 
+mycalloc 16000*1 = 16000 bytes at 000002c6d6abf430
+at 000002c6d6abf430
+mycalloc 1236*424 = 524064 bytes at 000002c6d6b68f00
+mycalloc 1236*8 = 9888 bytes at 000002c6d6a87d90
+realloc old 000002c6d6a87d90 size 9888 to size 19776 
+at 000002c6d6ac32e0
+free 000002c6d6a38260 
+free 000002c6d6a38e20 
+free 000002c6d6a38fe0 
+free 000002c6d6a391a0 
+mycalloc 6*8 = 48 bytes at 000002c6d6a38260
+mycalloc 16*8 = 128 bytes at 000002c6d6a382c0
+mycalloc 6*8 = 48 bytes at 000002c6d6a38370
+mycalloc 16*8 = 128 bytes at 000002c6d6a38e20
+free 000002c6d6a382c0 
+free 000002c6d6a38260 
+Dymem arena: 16384
+Dymem free blocks: 1  free bytes: 6024
+Dymem used blocks: 4  used bytes: 10336
+temp_calloc       576 bytes at 000002c6d6a38ed0 
+temp_free 000002c6d6a38ed0 
+temp_calloc       384 bytes at 000002c6d6a38ed0 
+temp_free 000002c6d6a38ed0 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d517b4c0
+mycalloc 1*32 = 32 bytes at 000002c6d5172b60
+mycalloc 8*248 = 1984 bytes at 000002c6d6a38ed0
+free 000002c6d517b4c0 
+free 000002c6d6a38ed0 
+free 000002c6d5172b60 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d517b4c0
+mycalloc 1*32 = 32 bytes at 000002c6d5172d90
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+free 000002c6d517b4c0 
+free 000002c6d517ce90 
+free 000002c6d5172d90 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d517b4c0
+mycalloc 1*32 = 32 bytes at 000002c6d5172d40
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+mycalloc 1*32 = 32 bytes at 000002c6d5172ed0
+mycalloc 8*248 = 1984 bytes at 000002c6d6a38ed0
+realloc old 000002c6d517b4c0 size 5520 to size 42320 
+at 000002c6d6ac8050
+dy_alloc 100*8 = 800 bytes.
+mycalloc 1*232 = 232 bytes at 000002c6d6a38260
+mycalloc 44*1 = 44 bytes at 000002c6d517d680
+temp_calloc      4232 bytes at 000002c6d517b4c0 
+temp_free 000002c6d517b4c0 
+mycalloc 26*184 = 4784 bytes at 000002c6d517b4c0
+mycalloc 1*32 = 32 bytes at 000002c6d5172ac0
+mycalloc 0*248 = 0 bytes at 000002c6d6a383d0
+free 000002c6d6ac8050 
+free 000002c6d517ce90 
+free 000002c6d5172d40 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d6be8e50
+mycalloc 1*32 = 32 bytes at 000002c6d5172980
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+free 000002c6d6be8e50 
+free 000002c6d517ce90 
+free 000002c6d5172980 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d6be8e50
+mycalloc 1*32 = 32 bytes at 000002c6d5172de0
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+free 000002c6d6be8e50 
+free 000002c6d517ce90 
+free 000002c6d5172de0 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d6be8e50
+mycalloc 1*32 = 32 bytes at 000002c6d5172b60
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+free 000002c6d6be8e50 
+free 000002c6d517ce90 
+free 000002c6d5172b60 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d6be8e50
+mycalloc 1*32 = 32 bytes at 000002c6d5173060
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+mycalloc 1*32 = 32 bytes at 000002c6d5172f70
+mycalloc 8*248 = 1984 bytes at 000002c6d6a89d00
+realloc old 000002c6d6be8e50 size 5520 to size 42320 
+at 000002c6d6ac8050
+mycalloc 1*232 = 232 bytes at 000002c6d6a396c0
+mycalloc 16*1 = 16 bytes at 000002c6d6a113e0
+mycalloc 26*1 = 26 bytes at 000002c6d5172980
+mycalloc 5*1 = 5 bytes at 000002c6d6a0f770
+mycalloc 5*1 = 5 bytes at 000002c6d6a397d0
+mycalloc 1*232 = 232 bytes at 000002c6d517c7a0
+mycalloc 450*1 = 450 bytes at 000002c6d6a8a4f0
+temp_calloc     23000 bytes at 000002c6d6ad25d0 
+temp_free 000002c6d6ad25d0 
+mycalloc 128*184 = 23552 bytes at 000002c6d6ad25d0
+mycalloc 16*1 = 16 bytes at 000002c6d6a11920
+mycalloc 26*1 = 26 bytes at 000002c6d5172de0
+mycalloc 5*1 = 5 bytes at 000002c6d6a39800
+mycalloc 5*1 = 5 bytes at 000002c6d6a39830
+mycalloc 1*32 = 32 bytes at 000002c6d5172e80
+mycalloc 7*248 = 1736 bytes at 000002c6d6a8a6e0
+free 000002c6d6a113e0 
+free 000002c6d5172980 
+free 000002c6d6a0f770 
+free 000002c6d6a397d0 
+free 000002c6d6ac8050 
+free 000002c6d517ce90 
+free 000002c6d5173060 
+Entering temp_free_all
+Entering temp_free_all
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d6ad0b90
+mycalloc 1*32 = 32 bytes at 000002c6d5173010
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+temp_calloc      6624 bytes at 000002c6d6acc130 
+temp_calloc        24 bytes at 000002c6d6a11860 
+temp_free 000002c6d6acc130 
+temp_free 000002c6d6a11860 
+free 000002c6d6ad0b90 
+free 000002c6d517ce90 
+free 000002c6d5173010 
+Entering temp_free_all
+mycalloc 30*184 = 5520 bytes at 000002c6d6b11720
+mycalloc 1*32 = 32 bytes at 000002c6d51730b0
+mycalloc 8*248 = 1984 bytes at 000002c6d517ce90
+dy_realloc dy_alloc 20*256 = 5120 bytes.
+mycalloc 1560*200 = 312000 bytes at 000002c6d6beae70
+free 000002c6d6a47da0 
+temp_calloc        32 bytes at 000002c6d5172b60 
+temp_calloc       672 bytes at 000002c6d6acdc10 
+temp_calloc       672 bytes at 000002c6d6ac8050 
+temp_calloc      1104 bytes at 000002c6d6ac8320 
+temp_calloc         8 bytes at 000002c6d6acd8b0 
+temp_calloc        16 bytes at 000002c6d6a11960 
+temp_calloc         8 bytes at 000002c6d6acdb20 
+temp_calloc        16 bytes at 000002c6d6a114a0 
+temp_free 000002c6d6a11960 
+temp_free 000002c6d6ac8320 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdac0 
+temp_calloc         4 bytes at 000002c6d6acdb50 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_calloc         8 bytes at 000002c6d6acdaf0 
+temp_calloc         8 bytes at 000002c6d6acd940 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6a114a0 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6a8add0 
+temp_calloc        24 bytes at 000002c6d6a117e0 
+temp_calloc         0 bytes at 000002c6d6acd8e0 
+temp_calloc         0 bytes at 000002c6d6acd970 
+temp_calloc       672 bytes at 000002c6d6ac8320 
+temp_calloc        24 bytes at 000002c6d6a113e0 
+temp_calloc         0 bytes at 000002c6d6acd910 
+temp_calloc         0 bytes at 000002c6d6acd9a0 
+temp_calloc         8 bytes at 000002c6d6acda30 
+temp_calloc         8 bytes at 000002c6d6acdb20 
+temp_calloc        32 bytes at 000002c6d5172bb0 
+temp_calloc        64 bytes at 000002c6d6acdee0 
+temp_free 000002c6d5172bb0 
+temp_calloc         8 bytes at 000002c6d6acd9d0 
+temp_calloc        16 bytes at 000002c6d6a115a0 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc        16 bytes at 000002c6d6a118a0 
+temp_free 000002c6d6a115a0 
+temp_free 000002c6d6acdee0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acda00 
+temp_calloc         4 bytes at 000002c6d6acda60 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6a118a0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6acda60 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acda30 
+temp_free 000002c6d6acdb20 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc         8 bytes at 000002c6d6acd880 
+temp_calloc        32 bytes at 000002c6d5172980 
+temp_calloc        64 bytes at 000002c6d6acdee0 
+temp_free 000002c6d5172980 
+temp_calloc         8 bytes at 000002c6d6acd9d0 
+temp_calloc        16 bytes at 000002c6d6a114a0 
+temp_calloc         8 bytes at 000002c6d6acda00 
+temp_calloc        16 bytes at 000002c6d6a11720 
+temp_free 000002c6d6a114a0 
+temp_free 000002c6d6acdee0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acda30 
+temp_calloc         4 bytes at 000002c6d6acda60 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6a11720 
+temp_free 000002c6d6acda30 
+temp_free 000002c6d6acda60 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6acd880 
+temp_free 000002c6d6ac8320 
+temp_free 000002c6d6a113e0 
+temp_free 000002c6d6acd9a0 
+temp_free 000002c6d6acd910 
+temp_calloc       672 bytes at 000002c6d6ac8320 
+temp_calloc        24 bytes at 000002c6d6a115a0 
+temp_calloc         0 bytes at 000002c6d6acdb20 
+temp_calloc         0 bytes at 000002c6d6acd9d0 
+temp_free 000002c6d6ac8320 
+temp_free 000002c6d6a115a0 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acdb20 
+temp_calloc       672 bytes at 000002c6d6ac8320 
+temp_calloc        24 bytes at 000002c6d6a11720 
+temp_calloc         0 bytes at 000002c6d6acda90 
+temp_calloc         0 bytes at 000002c6d6acd910 
+temp_calloc         8 bytes at 000002c6d6acd9d0 
+temp_calloc         8 bytes at 000002c6d6acdac0 
+temp_calloc        32 bytes at 000002c6d5172bb0 
+temp_calloc        64 bytes at 000002c6d6acdee0 
+temp_free 000002c6d5172bb0 
+temp_calloc         8 bytes at 000002c6d6acda60 
+temp_calloc        16 bytes at 000002c6d6a11820 
+temp_calloc         8 bytes at 000002c6d6acda00 
+temp_calloc        16 bytes at 000002c6d6a11660 
+temp_free 000002c6d6a11820 
+temp_free 000002c6d6acdee0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acd8b0 
+temp_calloc         4 bytes at 000002c6d6acdb20 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acda60 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6a11660 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acdac0 
+temp_calloc         8 bytes at 000002c6d6acdbb0 
+temp_calloc         8 bytes at 000002c6d6acd9d0 
+temp_calloc        32 bytes at 000002c6d5172d40 
+temp_calloc        64 bytes at 000002c6d6acdee0 
+temp_free 000002c6d5172d40 
+temp_calloc         8 bytes at 000002c6d6acdac0 
+temp_calloc        16 bytes at 000002c6d6a11a20 
+temp_calloc         8 bytes at 000002c6d6acdb20 
+temp_calloc        16 bytes at 000002c6d6a11660 
+temp_free 000002c6d6a11a20 
+temp_free 000002c6d6acdee0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acd9a0 
+temp_calloc         4 bytes at 000002c6d6acdb50 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6a11660 
+temp_free 000002c6d6acd9a0 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdbb0 
+temp_free 000002c6d6acd9d0 
+temp_calloc         8 bytes at 000002c6d6acd9a0 
+temp_calloc         8 bytes at 000002c6d6acdac0 
+temp_calloc        32 bytes at 000002c6d5172bb0 
+temp_calloc        64 bytes at 000002c6d6acdee0 
+temp_free 000002c6d5172bb0 
+temp_calloc         8 bytes at 000002c6d6acdb20 
+temp_calloc        16 bytes at 000002c6d6a11660 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc        16 bytes at 000002c6d6a113e0 
+temp_free 000002c6d6a11660 
+temp_free 000002c6d6acdee0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acd8b0 
+temp_calloc         4 bytes at 000002c6d6acdb80 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6a113e0 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6acdb80 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acd9a0 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6ac8320 
+temp_free 000002c6d6a11720 
+temp_free 000002c6d6acd910 
+temp_free 000002c6d6acda90 
+temp_calloc       672 bytes at 000002c6d6ac8320 
+temp_calloc        24 bytes at 000002c6d6a11720 
+temp_calloc         0 bytes at 000002c6d6acda30 
+temp_calloc         0 bytes at 000002c6d6acda60 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc         8 bytes at 000002c6d6acd9d0 
+temp_calloc        32 bytes at 000002c6d5172fc0 
+temp_calloc        64 bytes at 000002c6d6acdee0 
+temp_free 000002c6d5172fc0 
+temp_calloc         8 bytes at 000002c6d6acda90 
+temp_calloc        16 bytes at 000002c6d6a119e0 
+temp_calloc         8 bytes at 000002c6d6acdbb0 
+temp_calloc        16 bytes at 000002c6d6a11820 
+temp_free 000002c6d6a119e0 
+temp_free 000002c6d6acdee0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdb20 
+temp_calloc         4 bytes at 000002c6d6acdac0 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acda90 
+temp_free 000002c6d6acdbb0 
+temp_free 000002c6d6a11820 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6acd9d0 
+temp_calloc         8 bytes at 000002c6d6acda00 
+temp_calloc         8 bytes at 000002c6d6acd9a0 
+temp_calloc        32 bytes at 000002c6d5173060 
+temp_calloc        64 bytes at 000002c6d6c373e0 
+temp_free 000002c6d5173060 
+temp_calloc         8 bytes at 000002c6d6acd9d0 
+temp_calloc        16 bytes at 000002c6d6a112e0 
+temp_calloc         8 bytes at 000002c6d6acda90 
+temp_calloc        16 bytes at 000002c6d6a11560 
+temp_free 000002c6d6a112e0 
+temp_free 000002c6d6c373e0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acd850 
+temp_calloc         4 bytes at 000002c6d6acdac0 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acda90 
+temp_free 000002c6d6a11560 
+temp_free 000002c6d6acd850 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6acd9a0 
+temp_calloc         8 bytes at 000002c6d6acdbb0 
+temp_calloc         8 bytes at 000002c6d6acd850 
+temp_calloc        32 bytes at 000002c6d5173010 
+temp_calloc        64 bytes at 000002c6d6c374c0 
+temp_free 000002c6d5173010 
+temp_calloc         8 bytes at 000002c6d6acda90 
+temp_calloc        16 bytes at 000002c6d6a11a20 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc        16 bytes at 000002c6d6a113e0 
+temp_free 000002c6d6a11a20 
+temp_free 000002c6d6c374c0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdb20 
+temp_calloc         4 bytes at 000002c6d6acda00 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acda90 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6a113e0 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdbb0 
+temp_free 000002c6d6acd850 
+temp_calloc         8 bytes at 000002c6d6acda90 
+temp_calloc         8 bytes at 000002c6d6acdac0 
+temp_calloc        32 bytes at 000002c6d5172bb0 
+temp_calloc        64 bytes at 000002c6d6c375a0 
+temp_free 000002c6d5172bb0 
+temp_calloc         8 bytes at 000002c6d6acd8b0 
+temp_calloc        16 bytes at 000002c6d6a119e0 
+temp_calloc         8 bytes at 000002c6d6acd910 
+temp_calloc        16 bytes at 000002c6d6a11520 
+temp_free 000002c6d6a119e0 
+temp_free 000002c6d6c375a0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdb20 
+temp_calloc         4 bytes at 000002c6d6acdb50 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6acd910 
+temp_free 000002c6d6a11520 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acda90 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6ac8320 
+temp_free 000002c6d6a11720 
+temp_free 000002c6d6acda60 
+temp_free 000002c6d6acda30 
+temp_calloc       672 bytes at 000002c6d6ac8320 
+temp_calloc        24 bytes at 000002c6d6a11720 
+temp_calloc         0 bytes at 000002c6d6acd9a0 
+temp_calloc         0 bytes at 000002c6d6acdb20 
+temp_calloc         8 bytes at 000002c6d6acda00 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc        32 bytes at 000002c6d5172bb0 
+temp_calloc        64 bytes at 000002c6d6c37450 
+temp_free 000002c6d5172bb0 
+temp_calloc         8 bytes at 000002c6d6acd910 
+temp_calloc        16 bytes at 000002c6d6a11a20 
+temp_calloc         8 bytes at 000002c6d6acdb80 
+temp_calloc        16 bytes at 000002c6d6a11320 
+temp_free 000002c6d6a11a20 
+temp_free 000002c6d6c37450 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acda30 
+temp_calloc         4 bytes at 000002c6d6acda90 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd910 
+temp_free 000002c6d6acdb80 
+temp_free 000002c6d6a11320 
+temp_free 000002c6d6acda30 
+temp_free 000002c6d6acda90 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6acdb50 
+temp_calloc         8 bytes at 000002c6d6acdb80 
+temp_calloc         8 bytes at 000002c6d6acd9d0 
+temp_calloc        32 bytes at 000002c6d5173060 
+temp_calloc        64 bytes at 000002c6d6c377d0 
+temp_free 000002c6d5173060 
+temp_calloc         8 bytes at 000002c6d6acd8b0 
+temp_calloc        16 bytes at 000002c6d6a11820 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc        16 bytes at 000002c6d6a11520 
+temp_free 000002c6d6a11820 
+temp_free 000002c6d6c377d0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acda30 
+temp_calloc         4 bytes at 000002c6d6acdbb0 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6a11520 
+temp_free 000002c6d6acda30 
+temp_free 000002c6d6acdbb0 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdb80 
+temp_free 000002c6d6acd9d0 
+temp_calloc         8 bytes at 000002c6d6acda00 
+temp_calloc         8 bytes at 000002c6d6acdb80 
+temp_calloc        32 bytes at 000002c6d5172fc0 
+temp_calloc        64 bytes at 000002c6d6c37290 
+temp_free 000002c6d5172fc0 
+temp_calloc         8 bytes at 000002c6d6acd850 
+temp_calloc        16 bytes at 000002c6d6a112e0 
+temp_calloc         8 bytes at 000002c6d6acd8b0 
+temp_calloc        16 bytes at 000002c6d6a114a0 
+temp_free 000002c6d6a112e0 
+temp_free 000002c6d6c37290 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acd9d0 
+temp_calloc         4 bytes at 000002c6d6acd880 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd850 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6a114a0 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acd880 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6acdb80 
+temp_free 000002c6d6ac8320 
+temp_free 000002c6d6a11720 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6acd9a0 
+temp_free 000002c6d6acdc10 
+temp_free 000002c6d6ac8050 
+temp_free 000002c6d5172b60 
+temp_free 000002c6d6acdaf0 
+temp_free 000002c6d6acd940 
+temp_free 000002c6d6a117e0 
+temp_free 000002c6d6acd970 
+temp_free 000002c6d6acd8e0 
+temp_calloc      6624 bytes at 000002c6d6acb810 
+temp_calloc        24 bytes at 000002c6d6a11720 
+temp_free 000002c6d6acb810 
+temp_free 000002c6d6a11720 
+temp_calloc        32 bytes at 000002c6d5172b60 
+temp_calloc       720 bytes at 000002c6d6acdc10 
+temp_calloc       720 bytes at 000002c6d6ac8050 
+temp_calloc        32 bytes at 000002c6d5172e30 
+temp_calloc        64 bytes at 000002c6d6c37760 
+temp_free 000002c6d5172e30 
+temp_calloc         8 bytes at 000002c6d6acda00 
+temp_calloc        16 bytes at 000002c6d6a11860 
+temp_calloc         8 bytes at 000002c6d6acdb20 
+temp_calloc        16 bytes at 000002c6d6a11a20 
+temp_free 000002c6d6a11860 
+temp_free 000002c6d6c37760 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdaf0 
+temp_calloc         4 bytes at 000002c6d6acda30 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_calloc         8 bytes at 000002c6d6acda60 
+temp_calloc         8 bytes at 000002c6d6acd9a0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6a11a20 
+temp_free 000002c6d6acdaf0 
+temp_free 000002c6d6acda30 
+temp_free 000002c6d6a8add0 
+temp_calloc        24 bytes at 000002c6d6a113e0 
+temp_calloc         0 bytes at 000002c6d6acd880 
+temp_calloc         0 bytes at 000002c6d6acda90 
+temp_calloc       672 bytes at 000002c6d6ac8350 
+temp_calloc        24 bytes at 000002c6d6a117e0 
+temp_calloc         0 bytes at 000002c6d6acda00 
+temp_calloc         0 bytes at 000002c6d6acd8e0 
+temp_calloc         8 bytes at 000002c6d6acdac0 
+temp_calloc         8 bytes at 000002c6d6acdbb0 
+temp_calloc        32 bytes at 000002c6d5172fc0 
+temp_calloc        64 bytes at 000002c6d6c37370 
+temp_free 000002c6d5172fc0 
+temp_calloc         8 bytes at 000002c6d6acd850 
+temp_calloc        16 bytes at 000002c6d6a116a0 
+temp_calloc         8 bytes at 000002c6d6acdaf0 
+temp_calloc        16 bytes at 000002c6d6a114e0 
+temp_free 000002c6d6a116a0 
+temp_free 000002c6d6c37370 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acd9d0 
+temp_calloc         4 bytes at 000002c6d6acdb80 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd850 
+temp_free 000002c6d6acdaf0 
+temp_free 000002c6d6a114e0 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acdb80 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6acdbb0 
+temp_free 000002c6d6ac8350 
+temp_free 000002c6d6a117e0 
+temp_free 000002c6d6acd8e0 
+temp_free 000002c6d6acda00 
+temp_calloc       672 bytes at 000002c6d6ac8350 
+temp_calloc        24 bytes at 000002c6d6a114a0 
+temp_calloc         0 bytes at 000002c6d6acd9d0 
+temp_calloc         0 bytes at 000002c6d6acd910 
+temp_calloc         8 bytes at 000002c6d6acdb80 
+temp_calloc         8 bytes at 000002c6d6acda30 
+temp_calloc        32 bytes at 000002c6d5172bb0 
+temp_calloc        64 bytes at 000002c6d6c37530 
+temp_free 000002c6d5172bb0 
+temp_calloc         8 bytes at 000002c6d6acdbb0 
+temp_calloc        16 bytes at 000002c6d6a11520 
+temp_calloc         8 bytes at 000002c6d6acd8b0 
+temp_calloc        16 bytes at 000002c6d6a11660 
+temp_free 000002c6d6a11520 
+temp_free 000002c6d6c37530 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdac0 
+temp_calloc         4 bytes at 000002c6d6acdaf0 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acdbb0 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6a11660 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6acdaf0 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdb80 
+temp_free 000002c6d6acda30 
+temp_free 000002c6d6ac8350 
+temp_free 000002c6d6a114a0 
+temp_free 000002c6d6acd910 
+temp_free 000002c6d6acd9d0 
+temp_calloc       672 bytes at 000002c6d6ac8350 
+temp_calloc        24 bytes at 000002c6d6a114a0 
+temp_calloc         0 bytes at 000002c6d6acdaf0 
+temp_calloc         0 bytes at 000002c6d6acd8b0 
+temp_calloc         8 bytes at 000002c6d6acdac0 
+temp_calloc         8 bytes at 000002c6d6acd8e0 
+temp_calloc        32 bytes at 000002c6d5172bb0 
+temp_calloc        64 bytes at 000002c6d6c375a0 
+temp_free 000002c6d5172bb0 
+temp_calloc         8 bytes at 000002c6d6acda00 
+temp_calloc        16 bytes at 000002c6d6a11820 
+temp_calloc         8 bytes at 000002c6d6acd910 
+temp_calloc        16 bytes at 000002c6d6a112e0 
+temp_free 000002c6d6a11820 
+temp_free 000002c6d6c375a0 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdb20 
+temp_calloc         4 bytes at 000002c6d6acd940 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6acd910 
+temp_free 000002c6d6a112e0 
+temp_free 000002c6d6acdb20 
+temp_free 000002c6d6acd940 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6acd8e0 
+temp_free 000002c6d6ac8350 
+temp_free 000002c6d6a114a0 
+temp_free 000002c6d6acd8b0 
+temp_free 000002c6d6acdaf0 
+temp_calloc       672 bytes at 000002c6d6ac8350 
+temp_calloc        24 bytes at 000002c6d6a114a0 
+temp_calloc         0 bytes at 000002c6d6acd9d0 
+temp_calloc         0 bytes at 000002c6d6acda00 
+temp_calloc         8 bytes at 000002c6d6acda30 
+temp_calloc         8 bytes at 000002c6d6acdb50 
+temp_calloc        32 bytes at 000002c6d5172d40 
+temp_calloc        64 bytes at 000002c6d6c37530 
+temp_free 000002c6d5172d40 
+temp_calloc         8 bytes at 000002c6d6acd940 
+temp_calloc        16 bytes at 000002c6d6a11420 
+temp_calloc         8 bytes at 000002c6d6acdbb0 
+temp_calloc        16 bytes at 000002c6d6a11560 
+temp_free 000002c6d6a11420 
+temp_free 000002c6d6c37530 
+temp_calloc        96 bytes at 000002c6d6a8add0 
+temp_calloc         4 bytes at 000002c6d6acdac0 
+temp_calloc         4 bytes at 000002c6d6acdaf0 
+temp_realloc old 000002c6d6a8add0 size        96 to size       112 at 000002c6d6a8add0 
+temp_free 000002c6d6acd940 
+temp_free 000002c6d6acdbb0 
+temp_free 000002c6d6a11560 
+temp_free 000002c6d6acdac0 
+temp_free 000002c6d6acdaf0 
+temp_free 000002c6d6a8add0 
+temp_free 000002c6d6acda30 
+temp_free 000002c6d6acdb50 
+temp_free 000002c6d6ac8350 
+temp_free 000002c6d6a114a0 
+temp_free 000002c6d6acda00 
+temp_free 000002c6d6acd9d0 
+temp_free 000002c6d6acdc10 
+temp_free 000002c6d6ac8050 
+temp_free 000002c6d5172b60 
+temp_free 000002c6d6acda60 
+temp_free 000002c6d6acd9a0 
+temp_free 000002c6d6a113e0 
+temp_free 000002c6d6acda90 
+temp_free 000002c6d6acd880 
+temp_calloc      6624 bytes at 000002c6d6acb810 
+temp_calloc        24 bytes at 000002c6d6a11320 
+temp_free 000002c6d6acb810 
+temp_free 000002c6d6a11320 
+free 000002c6d6b11720 
+free 000002c6d517ce90 
+free 000002c6d51730b0 
+Entering temp_free_all

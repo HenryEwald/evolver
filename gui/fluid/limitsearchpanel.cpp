@@ -24,6 +24,7 @@
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QJsonArray>
+#include <QLocale>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -210,6 +211,37 @@ QString workerLog(Search *c,const QJsonObject &row,bool *verified=nullptr) {
     return QString("SHA-256 verified%1\n").arg(file.pos()>limit?" (last 64 KiB)":"")+QString::fromUtf8(tail);
 }
 
+// Display only. Records keep the exact decimal; labels use the shortest
+// representation that reads back as the same double.
+QString shortest(const QString &decimal) {
+    bool ok=false;
+    const double v=decimal.toDouble(&ok);
+    return ok?QString::number(v,'g',QLocale::FloatingPointShortest):decimal;
+}
+
+QString eventSubtitle(const Shell &s,const QJsonObject &spec,bool historical) {
+    const auto o=spec["observable"].toObject();
+    const auto units=o["units"].toString("L0");
+    QString gas="Gas body "+spec["body"].toString();
+    if(!historical)
+        for(const auto &f:s.design.features)
+            if(f.id==spec["gas"].toString())gas=f.name;
+    const auto sense=spec["sense"].toString();
+    return QString("%1   ·   %2 %3   ·   %4 through %5 ± %6 %7   ·   Model frame   ·   %8 starts")
+        .arg(gas,o["extreme"].toString()=="min"?"Minimum":"Maximum",o["axis"].toString(),
+             sense.isEmpty()?sense:sense.left(1).toUpper()+sense.mid(1),shortest(spec["plane"].toString()),
+             shortest(spec["tolerance"].toString()),units,
+             spec["start"].toString()=="cold"?"Cold":spec["start"].toString());
+}
+
+// Accent callout for interpretation text, rebuilt when the theme changes.
+void callout(QLabel *label) {
+    const auto &t=Theme::tokens(Theme::current());
+    const auto css=QString("QLabel { border-left: 3px solid %1; background: %2; color: %3; padding: 0px 10px; }")
+        .arg(t.accent.name(),t.raised.name(),t.text.name());
+    if(label->styleSheet()!=css)label->setStyleSheet(css);
+}
+
 QString summary(const QJsonObject &r) {
     bool ok=r["qualified"].toBool();
     auto b=r[ok?"bracket":"last_supported"].toObject();
@@ -338,7 +370,7 @@ QWidget *limitSearchPanel(Shell &s) {
     run->setObjectName("limitRun");
     auto stop=new QPushButton("Stop");
     stop->setObjectName("limitStop");
-    Theme::setRole(run,"command","play");
+    Theme::setRole(run,"primary","play");
     run->setEnabled(false);stop->setEnabled(false);
     auto activity=note(),selection=note();
     activity->setObjectName("limitActivity");
@@ -348,6 +380,9 @@ QWidget *limitSearchPanel(Shell &s) {
     activity->hide();
     selection->hide();
     form->addRow(run,stop);
+    // A tooltip, not a row: the compact dock must keep Run and its blocking reason in view.
+    stop->setToolTip("Stop cancels the search and any pending retry. The live model is never changed.");
+    stop->setAccessibleDescription(stop->toolTip());
     auto status=note();
     form->addRow(status);
     auto view=new QPushButton("Review in Results");
@@ -382,10 +417,10 @@ QWidget *limitSearchPanel(Shell &s) {
     title.setPointSizeF(title.pointSizeF()+2);
     interval->setFont(title);
     stack->addWidget(interval);
-    auto attempts=new QTableWidget(0,5);
+    auto attempts=new QTableWidget(0,7);
     attempts->setObjectName("limitAttempts");
     attempts->setAccessibleName("Cold search attempts");
-    attempts->setHorizontalHeaderLabels({"Attempt","Bo","Stage","Outcome","Seconds"});
+    attempts->setHorizontalHeaderLabels({"Attempt","Signed Bo","Stage","Outcome","Seconds","Extreme (L0)","Run"});
     attempts->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     attempts->horizontalHeader()->setMinimumSectionSize(attempts->fontMetrics().horizontalAdvance("worker_exit")+24);
     attempts->verticalHeader()->hide();
@@ -448,7 +483,8 @@ QWidget *limitSearchPanel(Shell &s) {
             const auto id=row["attempt_id"].toString();
             if(id==selected)index=i;
             const QStringList cells{id,row["bond"].toString(),row["stage"].toString("publish"),
-                row["verdict"].toString(row["side"].toString("Running")),QString::number(row["seconds"].toDouble(),'f',1)};
+                row["verdict"].toString(row["side"].toString("Running")),QString::number(row["seconds"].toDouble(),'f',1),
+                row["extreme"].toString(QString::fromUtf8("—")),row["run_id"].toString()};
             for(int j=0;j<cells.size();++j){
                 if(!attempts->item(i,j))attempts->setItem(i,j,new QTableWidgetItem);
                 attempts->item(i,j)->setText(cells[j]);
@@ -531,9 +567,11 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     layout->addWidget(history);
     layout->addWidget(title);
     layout->addWidget(event);
-    auto table=new QTableWidget(0,6);
+    // Energy values stay in the selected-run details; the table carries the
+    // separate solver, mesh and Hessian outcomes the event does not imply.
+    auto table=new QTableWidget(0,7);
     table->setObjectName("limitProbes");
-    table->setHorizontalHeaderLabels({"Attempt","Bo","Extreme (L0)","Side","Convergence","Energy"});
+    table->setHorizontalHeaderLabels({"Attempt","Signed Bo","Extreme (L0)","Event","Energy test","Hessian","Run"});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -573,8 +611,11 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     grid->setSelectionBehavior(QAbstractItemView::SelectRows);
     grid->setSelectionMode(QAbstractItemView::SingleSelection);
     grid->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    grid->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    grid->horizontalHeader()->setStretchLastSection(true);
+    // Equal columns as approved; long decimals elide with the full value as tooltip.
+    grid->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    grid->verticalHeader()->hide();
+    grid->setWordWrap(false);
+    grid->setTextElideMode(Qt::ElideMiddle);
     grid->setAlternatingRowColors(true);
     auto interval=new BondInterval(grid);
     reportLayout->addWidget(interval);
@@ -741,9 +782,12 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         verification->clear();
         bool historical=r["spec"].toObject()["design_sha256"].toString()!=s.design.sha256Hex();
         title->setText(QString(historical?"Limit search   /   Historical design\n":"Limit search\n")+summary(r));
-        event->setText(r["event_definition"].toString()+"\nSolver convergence is per probe. Mesh resolution and Hessian stability were not evaluated.");
+        event->setText(eventSubtitle(s,r["spec"].toObject(),historical)+"\nSolver convergence is per probe. Mesh resolution and Hessian stability were not evaluated.");
+        event->setToolTip(r["event_definition"].toString());
         heading->setText(title->text());
-        definition->setText(r["event_definition"].toString());
+        definition->setText(eventSubtitle(s,r["spec"].toObject(),historical));
+        definition->setToolTip(r["event_definition"].toString());
+        definition->setAccessibleDescription(r["event_definition"].toString());
         auto rows=r["probes"].toArray();
         auto previous=table->item(table->currentRow(),0);
         const auto selected=previous?previous->data(Qt::UserRole).toString():QString();
@@ -756,8 +800,15 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             indexes[p["run_id"].toString()]=i;
             probes.insert(p["probe"].toString());
             QString convergence=probeConvergence(p);
-            QStringList cells{p["attempt_id"].toString(),p["bond"].toString(),p["extreme"].toString(),p["side"].toString("Unresolved"),convergence,p["energy"].toString()};
-            for(int j=0;j<cells.size();++j)table->setItem(i,j,new QTableWidgetItem(cells[j]));
+            QStringList cells{p["attempt_id"].toString(),p["bond"].toString(),p["extreme"].toString(),
+                p["side"].toString("Unresolved"),convergence,
+                r["hessian"].toString().startsWith("not_evaluated")?"Not run":r["hessian"].toString("Unknown"),
+                p["run_id"].toString()};
+            for(int j=0;j<cells.size();++j){
+                auto item=new QTableWidgetItem(cells[j]);
+                item->setToolTip(cells[j]);
+                table->setItem(i,j,item);
+            }
             table->item(i,0)->setData(Qt::UserRole,p["run_id"].toString());
         }
         tabs->setTabText(1,QString("All attempts (%1)   /   Probes (%2)").arg(rows.size()).arg(probes.size()));
@@ -810,6 +861,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         // renderDesignPanels clears names before deferred deletion of the old form.
         if(panel->objectName().isEmpty()){report->hide();return;}
         refresh();
+        callout(interpretation);
         bool show=panel->isVisible()&&s.designMode&&s.designResultsDock&&
                   s.designResultsDock->property("designPanelExposed").toBool()&&s.property("limitReportOpen").toBool();
         // The Results page is reparented into the dock after construction.

@@ -1,0 +1,59 @@
+F2 / FIX-082, FIX-095 / 2026-12-15 / worktree evolver-arch, branch architecture-review, base 9849ed47
+Qt 6.8.3 MinGW 13.1.0, build tree build-arch, engine bin/evolver-engine.exe (no src/ change).
+bin/evolver-gui.exe sha256 88aafbf1317d3bf7...
+
+Triage (source reading, confirmed): replaceInProject and applyRenamePlan applied preview
+offsets to whatever text was current; bounds checks passed for an equal-length change.
+Files committed one by one; Rename reported the planned edit count. searchFiles capped
+recursive enumeration at 2000 paths across patterns before deduplication (2000 .fe files hid
+every script) and dropped unreadable files silently.
+
+Change
+- ide/fesearch: FileMatches carries textDigest (SHA-256 of the UTF-16 text searched) and the
+  open state. searchPaths(root, filter, limit, manifest) lists each file once (case-folded
+  clean absolute path); the limit (kProjectSearchFileLimit = 5000) counts distinct files and
+  applies to folder patterns too; reaching it marks the manifest incomplete and names itself.
+  ProjectEdit {path, digest, edits} and ProjectEditReport are the one prepared representation
+  for Replace all, Rename and Renumber.
+- EditorWorkspace::commitProjectEdits: preflight of the whole batch before any change:
+  current text (open buffer, untitled by title, else the file decoded by DocumentState) must
+  have the preview digest; duplicates of one physical file, edits that no longer fit,
+  read-only documents, unreadable/read-only files, unstorable text and test-mode refusals are
+  conflicts. Any conflict refuses the batch with every path and reason. Commit: one undoable
+  edit per open document; each closed file is read again and compared byte for byte just
+  before AtomicWrite::replace. The report counts files and edits actually changed and names
+  failed and changed paths.
+- searchFiles records unreadable files in the manifest. SearchPanel keeps the manifest, shows
+  "partial search: ..." in the summary (tooltip lists all), and Replace all passes it; an
+  incomplete manifest refuses Replace all before the question. Replace all commits the
+  preview shown: if the inputs changed since the last search it refreshes the preview and
+  asks for another press. Rename refuses when the script scan is incomplete. Rename/Renumber
+  carry the texts they were planned on (baseline digests). Open-document detection is one
+  lookup per file (documentFor), replacing the nested loop.
+- verify_testmode: the external closed-file case carries a real digest and checks the
+  test-mode refusal text.
+
+Results
+- evolver-gui-unit -platform minimal: 418 suites, 13952 passed, 0 failed (fesearch: digest and
+  open state; 2000 .fe + 1 .cmd complete; overlapping filters once each; limit names itself;
+  folder pattern limit; 2001 closed scripts).
+- ide-navigation 84/84 PASS (build-arch/f2-b): open document edited to an equal-length token
+  during the question refuses all; closed file rewritten on disk during the question is not
+  overwritten; failed second closed write (projectWriter seam) reports "Replaced 10 matches
+  in 3 files; not changed: extra2.cmd: incomplete write ...; changed: ..." and one Undo per
+  open document restores; a file opened after the preview gets the edit in the editor only;
+  a stale Rename preview changes nothing; a share-denied file makes the search partial and
+  Replace all refuses it without asking. Mixed CRLF/LF and multibyte files covered.
+- ide-writing 35/35, editor-assist 41/41, test-mode 21/21 PASS (build-arch/f2-c).
+- ide-editor 102/104: the two ribbon fold checks are FIX-098 (pre-existing).
+- First ide-navigation attempt (build-arch/f2-a) failed 83/84: the fixture put extra2.cmd in
+  sub/, and opening it moved the project root to sub/, so the partial-search case searched
+  sub/ only. Fixture moved to the project root; not a product change.
+
+Residual (not done in F2)
+- No persisted per-file recovery record after a partial commit; the status line lists the
+  changed and failed paths. A writer between the final compare and the rename is not detected.
+- Untitled documents are matched by title, not a stable ID.
+- After a refused Rename the user presses F2 again; the preview is not regenerated in place.
+- Closed-file reads stay on the GUI thread (5000-file limit).
+- Rename with an incomplete script scan is refused but not route-tested.

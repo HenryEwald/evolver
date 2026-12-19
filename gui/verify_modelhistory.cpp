@@ -1,4 +1,5 @@
 #include <QScopedValueRollback>
+#include "commandhistory.h"
 #include "shell.h"
 #include "engine.h"
 #include "modelhistory.h"

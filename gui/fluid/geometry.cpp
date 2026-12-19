@@ -476,7 +476,7 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
             else
                 axis = {axis.x / axisLength, axis.y / axisLength, axis.z / axisLength};
         } else if(norm(axis)==0)errors.append(f.name+": rotation axis must be nonzero");else axis=unit(axis);
-        auto rotate=[=](Vec3 p){return p*std::cos(angle)+cross(axis,p)*std::sin(angle)+axis*(dot(axis,p)*(1-std::cos(angle)));};
+        auto rotate=[=](Vec3 p){return rotateAxisAngle(p,axis,angle);};
         Solid s;s.feature=f.id;s.role=f.role;
         if(f.role==Role::PinnedEdge&&!f.sketch.isEmpty()) {
             auto swept=sketchSolid(d,f,e,&errors);if(swept)s=*swept;

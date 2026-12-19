@@ -1,0 +1,3 @@
+options: -p1 -m
+autodisplay on
+g 2

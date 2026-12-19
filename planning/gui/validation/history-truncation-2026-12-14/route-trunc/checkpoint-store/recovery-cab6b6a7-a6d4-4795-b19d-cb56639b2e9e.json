@@ -1,0 +1,16 @@
+{
+    "clean_exit": false,
+    "description": "C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/trunc.fe",
+    "engine_id": "52db2764-9e0e-4b0e-94ae-0736d4c7dca6",
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/route-trunc/app-data/history/2ab63abf-9526-49bd-96ba-b7fffa0ba23d/state-5-3.dmp",
+    "newest_valid_checkpoint": "",
+    "origin_model": "C:/Users/Henry/Documents/evolver/planning/gui/validation/history-truncation-2026-12-14/trunc.fe",
+    "recovery_version": 1,
+    "session": "cab6b6a7-a6d4-4795-b19d-cb56639b2e9e",
+    "state_generation": "18",
+    "updated_utc": "2026-12-15T04:12:38Z"
+}

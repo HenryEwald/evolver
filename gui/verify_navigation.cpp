@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "commandhistory.h"
 #include "verify_input.h"
 #include "engine.h"
 #include "viewport.h"

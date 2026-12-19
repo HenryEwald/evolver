@@ -54,7 +54,9 @@ void registerChannelTools(ToolRegistry &tools,SessionManager &sessions)
     stability.description="Probe a converged channel shape's stability with its rigid-mode pins fixed. Returns inertia counts, the six lowest Ritz values and the advisory class.";
     stability.inputSchema=objectSchema({{"session",prop("string","Session ID")},{"body",prop("string","FluidShape feature ID")}}, {"session","body"});
     stability.outputSchema=objectSchema({{"negative",prop("integer",{})},{"neutral",prop("integer",{})},{"lambda_min",prop("number",{})},{"eigenvalues",prop("array",{})},
-        {"pins",prop("array",{})},{"class",prop("string",{})},{"signature",prop("string",{})},{"advisory",prop("boolean",{})}}, {"negative","neutral","eigenvalues","pins","class"});
+        {"pins",prop("array",{})},{"class",prop("string",{})},{"signature",prop("string",{})},{"advisory",prop("boolean",{})},
+        {"neutral_threshold",prop("number","FIX-059: absolute |lambda| bound for neutral, model units")},{"near_zero",prop("integer","FIX-059: positive values in the bottom cluster, each at most 1e-2 of the next")},
+        {"near_zero_gap",prop("number","FIX-059: top near-zero value over the next Ritz value")}}, {"negative","neutral","eigenvalues","pins","class"});
     const auto stabilitySchema=stability.inputSchema; auto active=std::make_shared<QSet<QString>>();
     stability.handler=[&sessions,stabilitySchema,active](const QJsonObject &a,ToolContext ctx,ToolReply reply) {
         QString why; if(!validateArgs(stabilitySchema,a,&why)) { reply(failure(why)); return; }
@@ -94,9 +96,11 @@ void registerChannelTools(ToolRegistry &tools,SessionManager &sessions)
                     const auto s=parseStability(QString::fromUtf8(file.readAll()));
                     if(!s.valid || s.values.size()!=6) { reply(failure("Stability failed: incomplete inertia or Ritz output")); return; }
                     QJsonArray values; for(double v:s.values) values.append(v);
-                    QJsonObject out{{"negative",s.negative},{"neutral",s.neutral},{"eigenvalues",values},{"pins",QJsonArray::fromStringList(pins)},{"class",kind},{"signature",signature},{"advisory",true}};
+                    QJsonObject out{{"negative",s.negative},{"neutral",s.neutral},{"eigenvalues",values},{"pins",QJsonArray::fromStringList(pins)},{"class",kind},{"signature",signature},{"advisory",true},
+                        {"neutral_threshold",neutralThreshold},{"near_zero",s.nearZero}};
                     if(std::isfinite(s.lambdaMin)) out["lambda_min"]=s.lambdaMin;
-                    reply({out,QString("%1 negative, %2 neutral; class %3 (advisory)").arg(s.negative).arg(s.neutral).arg(kind),{},false});
+                    if(std::isfinite(s.nearZeroGap)) out["near_zero_gap"]=s.nearZeroGap;
+                    reply({out,QString("%1 negative, %2 neutral (|lambda| <= %3), %4 near-zero; class %5 (advisory)").arg(s.negative).arg(s.neutral).arg(neutralThreshold,0,'g',3).arg(s.nearZero).arg(kind),{},false});
                 },600);
             });
         });

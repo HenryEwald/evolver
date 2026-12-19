@@ -1,0 +1,177 @@
+PASS cube engine and snapshot ready
+PASS real window exposed off desktop
+PASS real hardware OpenGL draws navigation
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 610.88
+PASS no Program palette remains to offer window navigation (D-238)
+PASS initial fitted camera committed
+target 1 direction -0.57735,-0.57735,-0.57735 max matrix error 0
+PASS cube target 1 reaches exact standard matrix at 1e-12
+PASS cube target 1 sends no engine command
+target 2 direction -0.707107,-0.707107,0 max matrix error 0
+PASS cube target 2 reaches exact standard matrix at 1e-12
+PASS cube target 2 sends no engine command
+target 3 direction -0.57735,-0.57735,0.57735 max matrix error 0
+PASS cube target 3 reaches exact standard matrix at 1e-12
+PASS cube target 3 sends no engine command
+target 4 direction -0.707107,0,-0.707107 max matrix error 0
+PASS cube target 4 reaches exact standard matrix at 1e-12
+PASS cube target 4 sends no engine command
+target 5 direction -1,0,0 max matrix error 0
+PASS cube target 5 reaches exact standard matrix at 1e-12
+PASS cube target 5 sends no engine command
+target 6 direction -0.707107,0,0.707107 max matrix error 0
+PASS cube target 6 reaches exact standard matrix at 1e-12
+PASS cube target 6 sends no engine command
+target 7 direction -0.57735,0.57735,-0.57735 max matrix error 0
+PASS cube target 7 reaches exact standard matrix at 1e-12
+PASS cube target 7 sends no engine command
+target 8 direction -0.707107,0.707107,0 max matrix error 0
+PASS cube target 8 reaches exact standard matrix at 1e-12
+PASS cube target 8 sends no engine command
+target 9 direction -0.57735,0.57735,0.57735 max matrix error 0
+PASS cube target 9 reaches exact standard matrix at 1e-12
+PASS cube target 9 sends no engine command
+target 10 direction 0,-0.707107,-0.707107 max matrix error 0
+PASS cube target 10 reaches exact standard matrix at 1e-12
+PASS cube target 10 sends no engine command
+target 11 direction 0,-1,0 max matrix error 0
+PASS cube target 11 reaches exact standard matrix at 1e-12
+PASS cube target 11 sends no engine command
+target 12 direction 0,-0.707107,0.707107 max matrix error 0
+PASS cube target 12 reaches exact standard matrix at 1e-12
+PASS cube target 12 sends no engine command
+target 13 direction 0,0,-1 max matrix error 0
+PASS cube target 13 reaches exact standard matrix at 1e-12
+PASS cube target 13 sends no engine command
+target 14 direction 0,0,1 max matrix error 0
+PASS cube target 14 reaches exact standard matrix at 1e-12
+PASS cube target 14 sends no engine command
+target 15 direction 0,0.707107,-0.707107 max matrix error 0
+PASS cube target 15 reaches exact standard matrix at 1e-12
+PASS cube target 15 sends no engine command
+target 16 direction 0,1,0 max matrix error 0
+PASS cube target 16 reaches exact standard matrix at 1e-12
+PASS cube target 16 sends no engine command
+target 17 direction 0,0.707107,0.707107 max matrix error 0
+PASS cube target 17 reaches exact standard matrix at 1e-12
+PASS cube target 17 sends no engine command
+target 18 direction 0.57735,-0.57735,-0.57735 max matrix error 0
+PASS cube target 18 reaches exact standard matrix at 1e-12
+PASS cube target 18 sends no engine command
+target 19 direction 0.707107,-0.707107,0 max matrix error 0
+PASS cube target 19 reaches exact standard matrix at 1e-12
+PASS cube target 19 sends no engine command
+target 20 direction 0.57735,-0.57735,0.57735 max matrix error 0
+PASS cube target 20 reaches exact standard matrix at 1e-12
+PASS cube target 20 sends no engine command
+target 21 direction 0.707107,0,-0.707107 max matrix error 0
+PASS cube target 21 reaches exact standard matrix at 1e-12
+PASS cube target 21 sends no engine command
+target 22 direction 1,0,0 max matrix error 0
+PASS cube target 22 reaches exact standard matrix at 1e-12
+PASS cube target 22 sends no engine command
+target 23 direction 0.707107,0,0.707107 max matrix error 0
+PASS cube target 23 reaches exact standard matrix at 1e-12
+PASS cube target 23 sends no engine command
+target 24 direction 0.57735,0.57735,-0.57735 max matrix error 0
+PASS cube target 24 reaches exact standard matrix at 1e-12
+PASS cube target 24 sends no engine command
+target 25 direction 0.707107,0.707107,0 max matrix error 0
+PASS cube target 25 reaches exact standard matrix at 1e-12
+PASS cube target 25 sends no engine command
+target 26 direction 0.57735,0.57735,0.57735 max matrix error 0
+PASS cube target 26 reaches exact standard matrix at 1e-12
+PASS cube target 26 sends no engine command
+PASS reset before key views
+PASS key view 1 exact at 1e-12
+PASS key view 1 sends no engine command
+PASS key view 2 exact at 1e-12
+PASS key view 2 sends no engine command
+PASS key view 3 exact at 1e-12
+PASS key view 3 sends no engine command
+PASS key view 4 exact at 1e-12
+PASS key view 4 sends no engine command
+PASS key view 5 exact at 1e-12
+PASS key view 5 sends no engine command
+PASS key view 6 exact at 1e-12
+PASS key view 6 sends no engine command
+PASS key view 7 exact at 1e-12
+PASS key view 7 sends no engine command
+PASS key view 8 exact at 1e-12
+PASS key view 8 sends no engine command
+PASS cube roll left exact, no engine command
+PASS cube roll right exact, no engine command
+PASS cube Home restores exact camera without an engine command
+PASS independent engine starts
+PASS independent engine and printed view_matrix agree at 1e-12
+PASS independent engine closes
+PASS reset before pivot and cursor checks
+PASS visible source vertex found by production picking
+PASS pivot orbit keeps picked vertex within one pixel
+pivot displacement px 2.97427e-05
+PASS controller keeps deliberate downward tip direction from 865d289
+PASS reset before zoom-to-cursor
+PASS wheel keeps model point under cursor within one pixel
+cursor displacement px 5.94854e-05
+PASS PostScript pair starts at the same-second fixture boundary
+PASS orthographic PostScript export
+PASS perspective toggle sends no command
+PASS perspective on/off PostScript bytes identical
+PASS perspective picking at projected vertex returns its source identity
+PASS preset drag row 1 has expected matrix change and sends nothing
+PASS preset drag row 2 has expected matrix change and sends nothing
+PASS preset drag row 3 has expected matrix change and sends nothing
+PASS preset drag row 4 has expected matrix change and sends nothing
+PASS preset drag row 5 has expected matrix change and sends nothing
+PASS preset drag row 6 has expected matrix change and sends nothing
+PASS preset drag row 7 has expected matrix change and sends nothing
+PASS preset drag row 8 has expected matrix change and sends nothing
+PASS preset drag row 9 has expected matrix change and sends nothing
+PASS preset drag row 10 has expected matrix change and sends nothing
+PASS preset 0 wheel zooms
+PASS preset 0 right click opens context without moving camera
+PASS preset 0 left click selects
+PASS preset 1 wheel zooms
+PASS preset 1 right click opens context without moving camera
+PASS preset 1 left click selects
+PASS preset 2 wheel zooms
+PASS preset 2 right click opens context without moving camera
+PASS preset 2 left click selects
+PASS zoom to selection without selection refuses visibly
+PASS zoom selection confirmed by engine identity
+PASS zoom to confirmed selection preserves rotation and sends nothing
+PASS named view saved through production control and workspace
+PASS saved view exact round trip through evw save/load
+PASS busy fixture prepared
+PASS go 2000 enters busy state
+PASS navigation while busy moves the camera and sends nothing
+PASS Stop keeps the navigated camera and sends no camera command
+PASS 6144 facet fixture displayed before timing
+Studio ShadedEdges expected 6144 snapshot facets 6144 engine facets 6144 orbit fps 641.392
+PASS Studio ShadedEdges 6144 model facets meets 60 fps floor
+PASS 98304 facet performance fixture
+PASS 98304 facet fixture displayed before timing
+Studio ShadedEdges expected 98304 snapshot facets 69904 engine facets 98304 orbit fps 597.26
+NOTE existing engine snapshot ceiling: 69904 display facets from 98304 model facets; no engine/protocol change permitted
+PASS Studio ShadedEdges 98304 model facets meets 30 fps floor
+PASS cube reload after busy fixture
+PASS typed sheared camera arrives in state
+shear scale before 2 after 2 status The camera was not a pure rotation and scale; the standard view uses scale 2
+PASS sheared standard view finite, determinant scale retained, status note
+PASS TOP transition starts before reload
+PASS reload during transition completes
+PASS reload cancels transition with no camera command after load
+PASS 2D slidestr loads
+PASS 2D cube not painted and planar X/Y triad painted
+PASS 2D key 7 inert with standard-view status reason
+PASS saved view dimension mismatch refused
+PASS 2D legacy orbit pan zoom remain available
+PASS 4D simplex3 loads
+PASS 4D cube painted disabled
+PASS 4D cube inert with engine projection tooltip
+PASS 4D standard-view key inert with status reason
+PASS 4D legacy orbit pan zoom remain available
+PASS no graphics failure during navigation gate
+checks 141
+RESULT PASS
+ROUTE-EXIT 0
