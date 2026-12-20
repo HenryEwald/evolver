@@ -23610,6 +23610,44 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitTimeline",
+      "object": "limitTimeline",
+      "workspace": "design",
+      "title": "Worker events",
+      "short": "Worker events observed during the search.",
+      "what": "Lists each attempt's start, stage changes, publication and worker exits, plus replacement workers and their verified inputs, with the time this window observed them. Select an event to inspect its attempt.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitTimeline"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study and start a search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
+      "id": "design.limitShowLog",
+      "object": "limitShowLog",
+      "workspace": "design",
+      "title": "Show log",
+      "short": "Show the selected attempt's verified worker log.",
+      "what": "Switches between the worker event list and the selected attempt's worker log, shown only after its SHA-256 matches the record.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitShowLog"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study and start a search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.limitAttempts",
       "object": "limitAttempts",
       "workspace": "design",

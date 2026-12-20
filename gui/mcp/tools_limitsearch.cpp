@@ -138,10 +138,14 @@ struct Execution : std::enable_shared_from_this<Execution> {
         job.setProgress(completed, 0, lines.join("\n"));
         if (progress) {
             auto rows = recorded;
-            for (const auto &a : live)
-                rows.append(QJsonObject{{"attempt_id", QString::fromStdString(a->request.attemptId)},
+            for (const auto &a : live) {
+                QJsonObject row{{"attempt_id", QString::fromStdString(a->request.attemptId)},
                     {"run_id", a->record.id}, {"bond", exactDecimal(a->request.parameter)},
-                    {"stage", a->stage}, {"seconds", now - a->began}, {"idle_s", now - a->lastActivity}});
+                    {"stage", a->stage}, {"seconds", now - a->began}, {"idle_s", now - a->lastActivity}};
+                // A replacement shows its verified inputs as soon as the check passes.
+                if (a->row.contains("retry_verified")) row["retry_verified"] = a->row["retry_verified"];
+                rows.append(row);
+            }
             progress(rows, interval);
         }
     }

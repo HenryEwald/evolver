@@ -1609,3 +1609,16 @@ return after Stop with Stop disabled (first draft wrongly required Stop hidden;
 Stop stays visible and disabled by design, assertion corrected, FAIL 49/50 in
 fit37/focus). Retry route PASS 50/50 (fit37/focus2); default limit-search PASS
 475/475 (fit37/default). bin/evolver-gui.exe updated (cmp ok).
+Screen 02 worker events (s38): Worker log now lists observed worker events
+(limitTimeline: time observed, attempt, event) with the SHA-256 verified log
+behind Show log (limitShowLog). Live progress rows now carry retry_verified, so
+a replacement's "Verified inputs (engine, model, commands)." event is recorded
+when the engine check passes; before, it only appeared after the replacement
+published (fit38/retry capture). New checks: timeline order worker exit <
+replacement start < verified inputs < replacement published (the s37 WIP
+failed its restart text, 51/52; the fit38/retry capture showed verification
+after publication, which the added published clause rejects), and selecting
+an event opens its attempt and the verified log. Retry route PASS 52/52
+(fit38/retry2).
+gui-unit PASS; default limit-search PASS 475/475 (fit38/default).
+bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).

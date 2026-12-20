@@ -26,7 +26,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
-| 02 | PASS 50/50 | Partial | pending |
+| 02 | PASS 52/52 | Partial | pending |
 | 03 | PASS 237/237 | Partial | pending |
 | 04-13 | not started | | |
 
@@ -49,6 +49,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - Open folder targets the controller's private search directory (holds runs/)
   rather than the per-search run folder, so MCP progress stays unchanged.
 
+## Decisions (s38)
+- Timeline restart events: "Started a replacement private worker." when an
+  earlier attempt of the same probe was seen; verified inputs is a separate
+  event from the live retry_verified field (GUI progress callback only, MCP
+  job progress text unchanged).
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -59,5 +65,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   Header Open folder / Copy as JSON; gui-unit PASS; dock focus during search.
   Timeline WIP reverted at wind-down (check "exit before verified restart"
   failed 51/52); patch kept untracked at build-gui/fit37/timeline-wip.patch. bin/ evolver-gui,
+  evolver-gui-unit updated (cmp ok).
+- 38: screen 02 worker event timeline + Show log; live rows carry
+  retry_verified (retry 52/52, default 475/475, gui-unit PASS). bin/ evolver-gui,
   evolver-gui-unit updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

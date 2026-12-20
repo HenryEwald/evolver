@@ -1,4 +1,5 @@
 #pragma once
+#include <QJsonArray>
 #include <QJsonObject>
 class Shell;
 class QWidget;
@@ -19,6 +20,8 @@ QWidget *limitSearchPanel(Shell &);
 QWidget *limitSearchResults(Shell &, QWidget *ordinaryReport);
 // Live search settings, interval and attempt rows (monitor Copy as JSON).
 QJsonObject limitLiveRecord(Shell &);
+// Worker events observed during the current search (screen 02 timeline).
+QJsonArray limitTimeline(Shell &);
 QJsonObject limitSearchEvidence(Shell &);
 bool loadLimitSearchVerificationRecord(Shell &,const QString &file,const QString &digest);
 class Engine;

@@ -2,6 +2,7 @@
 #include "engine.h"
 #include "theme.h"
 #include "fluid/limitsearchpanel.h"
+#include <QTime>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QClipboard>
@@ -503,6 +504,38 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             runs.append(run);
             check(id=="p03.a1"?row["verdict"]=="worker_exit":row["retry_verified"].toBool()&&row["side"]=="above",
                   "worker verdict "+id);
+        }
+        // Worker log is an event timeline; the verified transcript sits behind Show log.
+        {
+            const auto events=limitTimeline(shell);
+            int exited=-1,restarted=-1,verified=-1,published=-1;bool timed=true;
+            for(int i=0;i<events.size();++i){
+                const auto e=events.at(i).toObject();
+                timed&=QTime::fromString(e["time"].toString(),"HH:mm:ss").isValid();
+                if(e["attempt_id"]=="p03.a1"&&e["event"]=="Worker exited")exited=i;
+                if(e["attempt_id"]=="p03.a2"&&e["event"]=="Started a replacement private worker.")restarted=i;
+                if(e["attempt_id"]=="p03.a2"&&e["event"]=="Verified inputs (engine, model, commands).")verified=i;
+                if(e["attempt_id"]=="p03.a2"&&e["event"].toString().startsWith("Published"))published=i;
+            }
+            auto timeline=shell.findChild<QTableWidget *>("limitTimeline");
+            auto showLog=button("limitShowLog");
+            check(timed&&exited>=0&&restarted>exited&&verified>restarted&&published>verified&&timeline&&timeline->isVisible()&&timeline->rowCount()==events.size()
+                  &&!transcript->isVisible(),"worker events timeline orders exit, replacement, verified inputs");
+            if(timeline&&showLog&&exited>=0){
+                timeline->cellClicked(exited,0);
+                QTest::qWait(50);
+                const bool linked=table->currentRow()==index("p03.a1");
+                showLog->click();
+                QTest::qWait(50);
+                const bool reachable=transcript->isVisible()&&!timeline->isVisible()
+                    &&transcript->toPlainText().startsWith("SHA-256 verified");
+                showLog->click();
+                QTest::qWait(50);
+                check(linked&&reachable&&timeline->isVisible()&&!transcript->isVisible(),
+                      "timeline event opens its attempt and verified log");
+            }
+            table->selectRow(index("p03.a2"));
+            QTest::qWait(50);
         }
         check(fact("limitSelectedAttempt_heading")=="Selected probe   /   p03"
               &&fact("limitSelectedAttempt_attempt")=="p03.a2"&&fact("limitSelectedAttempt_run")==runs.last()

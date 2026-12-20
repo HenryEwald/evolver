@@ -36,6 +36,7 @@
 #include <QTableWidget>
 #include <QTabBar>
 #include <QSignalBlocker>
+#include <QTime>
 #include <QTimer>
 #include <QUrl>
 #include <QUuid>
@@ -139,6 +140,9 @@ public:
     QString id, message;
     QJsonObject result, interval, live;
     QJsonArray attempts;
+    // Worker events as this window observed them (screen 02 timeline).
+    QJsonArray timeline;
+    QHash<QString,QString> seen;
     QMap<QString,QString> fields;
     int revision = 0;
     Search(Shell &s, const QString &root) : QObject(&s),
@@ -332,6 +336,8 @@ bool Shell::dispatch(const LimitSearchJob &request) {
     c->result={};
     c->attempts={};
     c->interval={};
+    c->timeline={};
+    c->seen.clear();
     c->live={{"gas",args["gas"]},{"observable",QJsonObject{{"axis",args["axis"]},{"extreme",args["extreme"]}}},
              {"sense",args["sense"]},{"plane",QString::number(args["plane"].toDouble(),'g',17)},
              {"tolerance",QString::number(args["tolerance"].toDouble(),'g',17)},{"start","cold"}};
@@ -387,6 +393,52 @@ void focusStudyForm(QWidget *panel,bool busy) {
         else if(!busy&&w->property("limitSearchHidden").toBool()){w->setProperty("limitSearchHidden",QVariant());form->setRowVisible(r,true);}
     }
 }
+
+// Append one timeline event per observed attempt state change. Times are when
+// this window saw the change (250 ms poll), not worker clock times.
+void observeAttempts(Search *c) {
+    for(auto v:c->attempts){
+        const auto r=v.toObject();
+        const auto id=r["attempt_id"].toString();
+        QString state,text;
+        if(r.contains("verdict")){
+            state="verdict:"+r["verdict"].toString();
+            text=r["verdict"].toString()=="worker_exit"?QString("Worker exited"):"Failed: "+r["verdict"].toString();
+        } else if(r.contains("failure")){state="failure";text="Failed: "+r["failure"].toString();}
+        else if(r.contains("side")){state="side";text="Published, "+r["side"].toString()+" plane";}
+        else {
+            state="stage:"+r["stage"].toString();
+            text=r["stage"].toString().isEmpty()?QString():"Stage "+r["stage"].toString();
+        }
+        const bool fresh=!c->seen.contains(id);
+        if(!fresh&&c->seen.value(id)==state)continue;
+        c->seen.insert(id,state);
+        const auto time=QTime::currentTime().toString("HH:mm:ss");
+        auto add=[&](const QString &event){
+            c->timeline.append(QJsonObject{{"time",time},{"attempt_id",id},{"run_id",r["run_id"].toString()},{"event",event}});
+        };
+        if(fresh){
+            // A later attempt of the same probe is a replacement after a worker exit.
+            const auto probe=id.section('.',0,0);
+            bool replacement=false;
+            for(auto k=c->seen.cbegin();k!=c->seen.cend();++k)
+                replacement|=k.key()!=id&&!k.key().contains(':')&&k.key().section('.',0,0)==probe;
+            add(replacement?"Started a replacement private worker.":"Started a private worker.");
+        }
+        if(!text.isEmpty())add(text);
+    }
+    // The engine marks a replacement verified only after it loads the same
+    // engine build, model and commands; record that as its own event.
+    for(auto v:c->attempts){
+        const auto r=v.toObject();
+        const auto key=r["attempt_id"].toString()+":verified";
+        if(!r["retry_verified"].toBool()||c->seen.contains(key))continue;
+        c->seen.insert(key,"1");
+        c->timeline.append(QJsonObject{{"time",QTime::currentTime().toString("HH:mm:ss")},{"attempt_id",r["attempt_id"].toString()},
+            {"run_id",r["run_id"].toString()},{"event","Verified inputs (engine, model, commands)."}});
+    }
+}
+QJsonArray limitTimeline(Shell &s) { return controller(s)->timeline; }
 
 QJsonObject limitSearchEvidence(Shell &s) {
     auto c=controller(s);
@@ -552,12 +604,42 @@ QWidget *limitSearchPanel(Shell &s) {
     attempts->setEditTriggers(QAbstractItemView::NoEditTriggers);
     attempts->setAlternatingRowColors(true);
     stack->addWidget(attempts,1);
-    stack->addWidget(details);
+    auto logRow=new QHBoxLayout;
+    logRow->addWidget(details,1);
+    auto showLog=new QPushButton("Show log");
+    showLog->setObjectName("limitShowLog");
+    showLog->setCheckable(true);
+    showLog->setToolTip("Show the selected attempt's SHA-256 verified worker log");
+    logRow->addWidget(showLog);
+    stack->addLayout(logRow);
+    auto timeline=new QTableWidget(0,3);
+    timeline->setObjectName("limitTimeline");
+    timeline->setAccessibleName("Worker events");
+    timeline->setHorizontalHeaderLabels({"Observed","Attempt","Event"});
+    timeline->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    timeline->horizontalHeader()->setStretchLastSection(true);
+    timeline->horizontalHeader()->hide();
+    timeline->verticalHeader()->hide();
+    timeline->setShowGrid(false);
+    timeline->setSelectionMode(QAbstractItemView::SingleSelection);
+    timeline->setSelectionBehavior(QAbstractItemView::SelectRows);
+    timeline->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    stack->addWidget(timeline,1);
     auto transcript=new QPlainTextEdit;
     transcript->setReadOnly(true);
     transcript->setObjectName("limitWorkerLog");
     transcript->setAccessibleName("Selected worker log");
+    transcript->hide();
     stack->addWidget(transcript,1);
+    QObject::connect(showLog,&QPushButton::toggled,monitor,[=](bool on){
+        transcript->setVisible(on);timeline->setVisible(!on);showLog->setText(on?"Show events":"Show log");
+    });
+    // Selecting an event selects its attempt, so its evidence and log follow.
+    QObject::connect(timeline,&QTableWidget::cellClicked,monitor,[=](int row,int){
+        const auto id=timeline->item(row,1)?timeline->item(row,1)->text():QString();
+        for(int i=0;i<attempts->rowCount();++i)
+            if(attempts->item(i,0)&&attempts->item(i,0)->text()==id){attempts->selectRow(i);break;}
+    });
     auto inspect=[=]{
         auto item=attempts->item(attempts->currentRow(),0);
         if(!item){
@@ -598,6 +680,17 @@ QWidget *limitSearchPanel(Shell &s) {
         monitor->setGeometry(s.viewportCentre->rect());
         monitor->raise();
         subtitle->setText(eventSubtitle(s,c->live,false));
+        observeAttempts(c);
+        if(timeline->rowCount()!=c->timeline.size()){
+            const int from=timeline->rowCount();
+            timeline->setRowCount(c->timeline.size());
+            for(int i=from;i<c->timeline.size();++i){
+                const auto e=c->timeline.at(i).toObject();
+                const QStringList cells{e["time"].toString(),e["attempt_id"].toString(),e["event"].toString()};
+                for(int j=0;j<3;++j){auto item=new QTableWidgetItem(cells[j]);item->setToolTip(cells[j]);timeline->setItem(i,j,item);}
+            }
+            timeline->scrollToBottom();
+        }
         interval->loadLive(c->interval,c->attempts,numbers["width"]->text());
         QSignalBlocker block(attempts);
         const auto current=attempts->item(attempts->currentRow(),0);
