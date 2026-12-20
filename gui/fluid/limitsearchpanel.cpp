@@ -234,6 +234,8 @@ public:
         form->setContentsMargins(0,4,0,4);
         form->setVerticalSpacing(4);
         form->setRowWrapPolicy(QFormLayout::DontWrapRows);
+        // Responsive::tame would stack labels above values in the narrow dock.
+        form->setProperty("compactNumericRows",true);
         heading=new QLabel;
         heading->setObjectName(name+"_heading");
         auto font=heading->font();font.setBold(true);heading->setFont(font);

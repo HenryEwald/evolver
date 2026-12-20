@@ -1586,3 +1586,12 @@ PASS 44/44 (build-gui/fit36/retry1). Rebuilt with DontWrapRows for the dock
 rows: limit-search PASS 44/44 (fit36/retry2), but the capture still shows
 labels above values, so another layer overrides the wrap policy (open).
 bin/evolver-gui.exe updated (cmp ok); bin/evolver-mcp.exe updated.
+
+Session 37 (2026-12-20). Screen 02 dock rows stacked because Responsive::tame
+(gui/responsive.cpp FormWidth) sets WrapAllRows on forms under StackWidth
+unless compactNumericRows is set. Facts now sets compactNumericRows. New
+limit-search check "dock facts label beside value" (label and value share a
+row, value right of label). Before fix: FAIL 44/45 (fit37/before). After:
+limit-search PASS 45/45 (fit37/after, EVOLVER_VERIFY_LIMIT_RETRY=1,
+QT_SCALE_FACTOR=0.6666666667); 02-light dock crop shows side-by-side rows.
+bin/evolver-gui.exe updated (cmp ok).

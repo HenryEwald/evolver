@@ -2,6 +2,7 @@
 #include "engine.h"
 #include "theme.h"
 #include "fluid/limitsearchpanel.h"
+#include <QFormLayout>
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -506,6 +507,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
               &&fact("limitSelectedAttempt_inputs").startsWith("Verified")
               &&fact("limitActivity_probe").startsWith("p04.a1")&&fact("limitActivity_budget").endsWith("/   3600 s")
               &&button("limitStop")->isVisible(),"selected convergence and live time budget");
+        // Dock facts keep each label beside its value (Responsive::tame
+        // stacks narrow forms unless they opt out with compactNumericRows).
+        auto besideLabel=[&](QString name){
+            auto value=shell.findChild<QLabel *>(name);
+            auto form=value?qobject_cast<QFormLayout *>(value->parentWidget()->layout()):nullptr;
+            auto label=form?form->labelForField(value):nullptr;
+            if(!label||!label->isVisible())return false;
+            const auto a=label->geometry(),b=value->geometry();
+            return b.left()>=a.right()&&b.top()<a.bottom()&&a.top()<b.bottom();
+        };
+        check(besideLabel("limitSelectedAttempt_attempt")&&besideLabel("limitActivity_probe"),
+              "dock facts label beside value");
         capture("02");
         if(finishedRetry){
             QElapsedTimer clock;clock.start();
