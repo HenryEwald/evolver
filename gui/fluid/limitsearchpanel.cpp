@@ -261,7 +261,16 @@ public:
         form->setRowVisible(label,!text.isEmpty());
     }
     void clear() { for(auto it=values.begin();it!=values.end();++it)set(it.key(),{}); }
+    void addBelowHeading(QWidget *w) { form->insertRow(1,w); }
 };
+
+// Worker state of one attempt row for the dock's per-probe attempt table.
+QString attemptWorker(const QJsonObject &row) {
+    if(row.contains("side"))return "Completed";
+    if(row["verdict"].toString()=="worker_exit")return "Exited";
+    if(row.contains("verdict")||row.contains("failure"))return "Failed";
+    return "Running";
+}
 
 QString workerLog(Search *c,const QJsonObject &row,bool *verified=nullptr) {
     if(verified)*verified=false;
@@ -526,11 +535,48 @@ QWidget *limitSearchPanel(Shell &s) {
     auto selection=new Facts("limitSelectedAttempt",{{"attempt","Attempt"},{"run","Run"},
         {"bond","Signed Bo"},{"inputs","Input hash"},{"predecessor","Predecessor"},{"extreme","Extreme"},
         {"event","Event"},{"convergence","Energy test"},{"outcome","Outcome"}});
+    // Every attempt of the selected probe; selecting one inspects it.
+    auto probeAttempts=new QTableWidget(0,3);
+    probeAttempts->setObjectName("limitProbeAttempts");
+    probeAttempts->setAccessibleName("Attempts of the selected probe");
+    probeAttempts->setHorizontalHeaderLabels({"Attempt","Worker","Evidence"});
+    probeAttempts->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    probeAttempts->verticalHeader()->hide();
+    probeAttempts->setSelectionMode(QAbstractItemView::SingleSelection);
+    probeAttempts->setSelectionBehavior(QAbstractItemView::SelectRows);
+    probeAttempts->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    probeAttempts->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    probeAttempts->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    // Fixed vertical size: an expanding table would spread the Facts rows apart.
+    probeAttempts->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+    selection->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+    selection->addBelowHeading(probeAttempts);
+    auto probeNote=note();
+    probeNote->setObjectName("limitProbeNote");
+    probeNote->setWordWrap(true);
+    probeNote->hide();
     form->addRow(activity);
     form->addRow(selection);
+    form->addRow(probeNote);
     activity->hide();
     selection->hide();
-    form->addRow(run,stop);
+    auto openRun=new QPushButton("Open run");
+    openRun->setObjectName("limitOpenRun");
+    openRun->setToolTip("Open the selected attempt's run folder");
+    openRun->setEnabled(false);
+    openRun->hide();
+    auto actions=new QWidget;
+    auto actionRow=new QHBoxLayout(actions);
+    actionRow->setContentsMargins(0,0,0,0);
+    actionRow->addStretch(1);
+    actionRow->addWidget(openRun);
+    actionRow->addWidget(stop);
+    form->addRow(run,actions);
+    QObject::connect(openRun,&QPushButton::clicked,panel,[c,openRun]{
+        const auto path=openRun->property("folder").toString();
+        QString why;
+        if(QFileInfo(path).isDir()&&c->policy.canRead(path,&why))QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    });
     // A tooltip, not a row: the compact dock must keep Run and its blocking reason in view.
     stop->setToolTip("Stop cancels the search and any pending retry. The live model is never changed.");
     stop->setAccessibleDescription(stop->toolTip());
@@ -644,6 +690,10 @@ QWidget *limitSearchPanel(Shell &s) {
         auto item=attempts->item(attempts->currentRow(),0);
         if(!item){
             selection->clear();
+            probeAttempts->setRowCount(0);
+            probeNote->hide();
+            openRun->setEnabled(false);
+            openRun->setProperty("folder",QVariant());
             details->clear();
             transcript->clear();
             transcript->setProperty("source",QVariant());
@@ -666,6 +716,34 @@ QWidget *limitSearchPanel(Shell &s) {
         selection->set("event",side.isEmpty()?QString():side.left(1).toUpper()+side.mid(1)+" plane");
         selection->set("convergence",side.isEmpty()?QString():probeConvergence(row));
         selection->set("outcome",row.contains("verdict")?row["verdict"].toString():row["failure"].toString());
+        {
+            const auto probe=row["attempt_id"].toString().section('.',0,0);
+            QList<QJsonObject> mine;
+            for(auto v:c->attempts)
+                if(v.toObject()["attempt_id"].toString().section('.',0,0)==probe)mine<<v.toObject();
+            QSignalBlocker quiet(probeAttempts);
+            probeAttempts->setRowCount(mine.size());
+            int current=-1;
+            for(int i=0;i<mine.size();++i){
+                const QStringList cells{mine[i]["attempt_id"].toString(),attemptWorker(mine[i]),mine[i]["run_id"].toString()};
+                for(int j=0;j<3;++j){
+                    if(!probeAttempts->item(i,j))probeAttempts->setItem(i,j,new QTableWidgetItem);
+                    probeAttempts->item(i,j)->setText(cells[j]);
+                    probeAttempts->item(i,j)->setToolTip(cells[j]);
+                }
+                if(cells[0]==row["attempt_id"].toString())current=i;
+            }
+            if(probeAttempts->currentRow()!=current)probeAttempts->selectRow(current);
+            const int rowHeight=probeAttempts->verticalHeader()->defaultSectionSize();
+            probeAttempts->setFixedHeight(probeAttempts->horizontalHeader()->sizeHint().height()+rowHeight*mine.size()+2*probeAttempts->frameWidth());
+            probeNote->setText(QString("All %1 attempts of this probe are retained. Only a completed run updates the bracket.").arg(mine.size()));
+            probeNote->setVisible(mine.size()>1&&selection->isVisible());
+            Mcp::RunStore store(c->sessions.project);
+            const auto file=id.isEmpty()?QString():store.artifactPath(id,"record.json");
+            const auto folder=file.isEmpty()?QString():QFileInfo(file).absolutePath();
+            openRun->setProperty("folder",folder);
+            openRun->setEnabled(!folder.isEmpty()&&QFileInfo(folder).isDir());
+        }
         details->setText("Worker log   /   "+text);
         const auto key=id+"/"+row["delivery"].toString();
         if(transcript->property("source").toString()!=key){
@@ -674,6 +752,11 @@ QWidget *limitSearchPanel(Shell &s) {
         }
     };
     QObject::connect(attempts,&QTableWidget::currentCellChanged,monitor,inspect);
+    QObject::connect(probeAttempts,&QTableWidget::cellClicked,monitor,[=](int row,int){
+        const auto id=probeAttempts->item(row,0)?probeAttempts->item(row,0)->text():QString();
+        for(int i=0;i<attempts->rowCount();++i)
+            if(attempts->item(i,0)&&attempts->item(i,0)->text()==id){attempts->selectRow(i);break;}
+    });
     auto display=[=,&s](bool busy){
         monitor->setVisible(busy);
         if(!busy)return;
@@ -739,6 +822,8 @@ QWidget *limitSearchPanel(Shell &s) {
         run->setVisible(!busy);
         activity->setVisible(busy);
         selection->setVisible(busy);
+        openRun->setVisible(busy);
+        if(!busy)probeNote->hide();
         if(busy) {
             QJsonObject running;
             for(auto v:c->attempts) {

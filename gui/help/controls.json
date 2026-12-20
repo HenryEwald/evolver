@@ -23572,6 +23572,44 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitProbeAttempts",
+      "object": "limitProbeAttempts",
+      "workspace": "design",
+      "title": "Attempts of the selected probe",
+      "short": "Every attempt of the selected probe with its worker state and run.",
+      "what": "Lists each attempt of the selected probe: attempt ID, worker state (Running, Exited, Failed or Completed) and evidence run ID. Select a row to inspect that attempt.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitProbeAttempts"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study and start a search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
+      "id": "design.limitOpenRun",
+      "object": "limitOpenRun",
+      "workspace": "design",
+      "title": "Open run",
+      "short": "Open the selected attempt's run folder.",
+      "what": "Opens the run folder of the attempt selected under Selected probe, which holds its record, worker log and artifacts, in the file browser.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitOpenRun"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study and start a search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.limitOpenFolder",
       "object": "limitOpenFolder",
       "workspace": "design",

@@ -26,7 +26,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
-| 02 | PASS 52/52 | Partial | pending |
+| 02 | PASS 58/58 (retry) | Partial | pending |
 | 03 | PASS 237/237 | Partial | pending |
 | 04-13 | not started | | |
 
@@ -54,6 +54,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   earlier attempt of the same probe was seen; verified inputs is a separate
   event from the live retry_verified field (GUI progress callback only, MCP
   job progress text unchanged).
+- Open run opens the selected attempt's run folder (same policy-checked
+  QDesktopServices path as Open folder) rather than a Results view, which
+  only exists after the search finishes.
 
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
@@ -68,5 +71,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   evolver-gui-unit updated (cmp ok).
 - 38: screen 02 worker event timeline + Show log; live rows carry
   retry_verified (retry 52/52, default 475/475, gui-unit PASS). bin/ evolver-gui,
-  evolver-gui-unit updated (cmp ok).
+  evolver-gui-unit updated (cmp ok). Dock per-probe attempt table, retention
+  note, Open run beside Stop (retry 58/58, gui-unit PASS; default route not
+  rerun). Open: wider Facts row pitch in the 02 capture. bin/ evolver-gui,
+  evolver-gui-unit updated again (cmp ok).
 - 35+: see STATUS.md and checks.txt.

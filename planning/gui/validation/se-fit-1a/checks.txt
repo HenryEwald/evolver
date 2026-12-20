@@ -1622,3 +1622,17 @@ an event opens its attempt and the verified log. Retry route PASS 52/52
 (fit38/retry2).
 gui-unit PASS; default limit-search PASS 475/475 (fit38/default).
 bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).
+Screen 02 dock attempts (s38): Selected probe now holds an Attempt / Worker /
+Evidence table of every attempt of that probe (limitProbeAttempts; Running,
+Exited, Failed, Completed), a retention note (limitProbeNote) and Open run
+beside Stop (limitOpenRun, selected attempt's run folder; not clicked in the
+route). New checks: rows p03.a1 Exited / p03.a2 Completed with their run IDs,
+table viewport visible, note, Open run target and placement, row click
+selects the attempt (all failed before: controls absent). First run FAIL
+"table fully visible" measured QTableWidget::visibleRegion, which excludes
+its own viewport; the check now measures the viewport. A compact-row guard
+(gap <= 8 px) passes with and without the added Fixed size policies, so it
+does not explain the wider row pitch seen in the fit38/dock 02 capture; that
+remains open. Retry route PASS 58/58 (fit38/after); gui-unit PASS.
+Default limit-search route not rerun after this step.
+bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).

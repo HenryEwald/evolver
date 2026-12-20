@@ -3,6 +3,7 @@
 #include "theme.h"
 #include "fluid/limitsearchpanel.h"
 #include <QTime>
+#include <QHeaderView>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QClipboard>
@@ -558,6 +559,43 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
               "dock hides generic Study controls during the search");
         check(besideLabel("limitSelectedAttempt_attempt")&&besideLabel("limitActivity_probe"),
               "dock facts label beside value");
+        // Screen 02 dock: the selected probe lists every attempt (Attempt /
+        // Worker / Evidence); Open run sits beside Stop for the selected run.
+        {
+            auto sub=shell.findChild<QTableWidget *>("limitProbeAttempts");
+            auto cell=[&](int r,int c){return sub&&sub->item(r,c)?sub->item(r,c)->text():QString();};
+            const auto firstRun=table->item(index("p03.a1"),6)?table->item(index("p03.a1"),6)->text():QString();
+            check(sub&&sub->isVisible()&&sub->rowCount()==2&&cell(0,0)=="p03.a1"&&cell(0,1)=="Exited"
+                  &&cell(0,2)==firstRun&&!firstRun.isEmpty()&&cell(1,0)=="p03.a2"&&cell(1,1)=="Completed"
+                  &&cell(1,2)==runs.last()&&sub->currentRow()==1,
+                  "dock lists the selected probe's attempts");
+            check(sub&&sub->viewport()->visibleRegion().contains(sub->viewport()->rect())&&sub->horizontalHeader()->isVisible(),"dock attempt table fully visible");
+            auto rowGap=[&](QString a,QString b){
+                auto x=shell.findChild<QLabel *>(a),y=shell.findChild<QLabel *>(b);
+                return x&&y?y->mapTo(&shell,QPoint(0,0)).y()-x->mapTo(&shell,QPoint(0,0)).y()-x->height():999;
+            };
+            const int gap=rowGap("limitSelectedAttempt_attempt","limitSelectedAttempt_run");
+            // Facts rows use 4 px spacing; allow twice that.
+            check(gap>=0&&gap<=8,
+                  "dock fact rows stay compact under the attempt table");
+            check(fact("limitProbeNote").startsWith("All 2 attempts of this probe are retained."),
+                  "dock notes retained attempts");
+            auto open=button("limitOpenRun"),stop=button("limitStop");
+            const auto folder=open?open->property("folder").toString():QString();
+            check(open&&stop&&open->isVisible()&&open->isEnabled()&&QFileInfo(folder).isDir()
+                  &&QFileInfo(folder).fileName()==runs.last()&&open->geometry().right()<stop->geometry().left()
+                  &&qAbs(open->geometry().center().y()-stop->geometry().center().y())<=2,
+                  "Open run beside Stop targets the selected run");
+            if(sub){
+                sub->cellClicked(0,0);
+                QTest::qWait(50);
+                check(table->currentRow()==index("p03.a1")&&fact("limitSelectedAttempt_attempt")=="p03.a1"
+                      &&sub->currentRow()==0&&QFileInfo(button("limitOpenRun")->property("folder").toString()).fileName()==firstRun,
+                      "dock attempt row selects its attempt");
+                table->selectRow(index("p03.a2"));
+                QTest::qWait(50);
+            }
+        }
         // Header actions. Open folder is not clicked (Explorer would take focus);
         // Copy as JSON is clicked and the user clipboard restored afterwards.
         auto openFolder=button("limitOpenFolder"),copyJson=button("limitCopyJson");
