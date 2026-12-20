@@ -20,12 +20,22 @@ Session 37 (2026-12-20) was the last worked session. Next is session 38.
   as JSON (limitCopyJson, limitLiveRecord); focusStudyForm hides the other
   Study form rows during a search and restores them. Retry route PASS 50/50
   (build-gui/fit37/focus2), default limit-search 475/475 (fit37/default).
-- bin/: evolver-gui and evolver-gui-unit updated s37 (cmp ok); evolver-mcp
+- bin/: evolver-gui (focus2 build = HEAD source) and evolver-gui-unit (header-step
+  build; rebuild after next change) updated s37 (cmp ok); evolver-mcp
   s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next
-1. Screen 02 worker log as an event timeline (reference approved/02-*.png:
+1. Screen 02 worker log as an event timeline. s37 WIP (reverted, untracked):
+   `git apply build-gui/fit37/timeline-wip.patch` adds observeAttempts,
+   limitTimeline(Shell&), limitTimeline/limitShowLog widgets, catalog and
+   guide text and two route checks. Built and gui-unit PASS, but retry route
+   51/52: "worker events timeline orders exit before verified restart" failed
+   (the link/Show log check passed). Likely cause: p03.a2 row lacks
+   retry_verified while running, so its start reads "Started a private
+   worker."; log limitTimeline() in the route to confirm, then derive the
+   restart text from a prior exited attempt of the same probe or from
+   retry_verified when it appears. Original plan: (reference approved/02-*.png:
    time, probe/attempt, event text, "Show stderr" link). Proposal: keep a
    per-controller event list built from attempt-row changes observed by the
    GUI update timer (new attempt, stage change, verdict, retry_verified);

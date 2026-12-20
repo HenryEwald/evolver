@@ -56,6 +56,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   graphic, labelled dock rows. bin/ evolver-mcp, evolver-gui updated (cmp ok).
   evolver-gui-unit in bin/ is the s35 build (gui-unit not rebuilt; no unit change).
 - 37: dock Facts rows side by side (compactNumericRows); limit-search 45/45.
-  Header Open folder / Copy as JSON; gui-unit PASS; dock focus during search. bin/ evolver-gui,
+  Header Open folder / Copy as JSON; gui-unit PASS; dock focus during search.
+  Timeline WIP reverted at wind-down (check "exit before verified restart"
+  failed 51/52); patch kept untracked at build-gui/fit37/timeline-wip.patch. bin/ evolver-gui,
   evolver-gui-unit updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.
