@@ -61,7 +61,7 @@ Session 38 (2026-12-20) was the last worked session. Next is session 39.
 - Runner: `planning/gui/validation/regressions.ps1 -Build build-gui -Out
   build-gui/fit<N>/routes -Parallel 1 -Retry 0 -Routes a,b`. Use a fresh -Out
   folder per run (a reused folder keeps stale checks.txt lines). Run from
-  PowerShell with `C:\Qt\Tools\mingw1310_64in` and `C:\Qt.8.3\mingw_64in`
+  PowerShell with `C:\Qt\Tools\mingw1310_64\bin` and `C:\Qt\6.8.3\mingw_64\bin`
   on PATH. GUI exes land in build-gui/gui/bin/. gui-unit: `ctest --test-dir
   build-gui -R gui-unit` (about 6 minutes).
 - New dock controls need gui/help/controls.json entries.
