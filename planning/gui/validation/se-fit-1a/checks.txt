@@ -1636,3 +1636,8 @@ does not explain the wider row pitch seen in the fit38/dock 02 capture; that
 remains open. Retry route PASS 58/58 (fit38/after); gui-unit PASS.
 Default limit-search route not rerun after this step.
 bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).
+
+SE-FIT session 39 (2026-12-20): default limit-search route (no
+EVOLVER_VERIFY_LIMIT_RETRY) on HEAD bf3d094c build: PASS 475/475, 476 s,
+retry 0 (build-gui/fit39/routes-default). Closes the s38 gap (dock step had
+only the retry route).
