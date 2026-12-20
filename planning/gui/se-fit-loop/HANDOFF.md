@@ -50,9 +50,8 @@ Session 38 (2026-12-20) was the last worked session. Next is session 39.
 - Python with psutil: build-tools/Scripts/python.exe -I (py -3 -I lacks it).
   No PIL anywhere: crop PNGs with PowerShell System.Drawing.
 - gui/*.cpp files are CRLF. Write patch scripts with the Write tool as files
-  under build-gui/fit<N>/ (bash heredocs drop backslashes, so '
-'
-  breaks); normalise CRLF to LF, edit, convert back.
+  under build-gui/fit<N>/ (bash heredocs drop backslashes); use
+  chr(13)+chr(10) for CRLF, normalise to LF, edit, convert back.
 - QTableWidget::visibleRegion excludes its viewport and header; check
   viewport()->visibleRegion() instead.
 - Canonical DPR 1 on this 150% desktop uses `QT_SCALE_FACTOR=0.6666666667`.
