@@ -520,6 +520,9 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             const auto a=label->geometry(),b=value->geometry();
             return b.left()>=a.right()&&b.top()<a.bottom()&&a.top()<b.bottom();
         };
+        auto shown=[&](QString name){auto w=shell.findChild<QWidget *>(name);return w&&w->isVisible();};
+        check(!shown("designStudy_generate")&&!shown("designSweepMode")&&!shown("designStudy_solve")&&shown("limitStop"),
+              "dock hides generic Study controls during the search");
         check(besideLabel("limitSelectedAttempt_attempt")&&besideLabel("limitActivity_probe"),
               "dock facts label beside value");
         // Header actions. Open folder is not clicked (Explorer would take focus);
@@ -582,6 +585,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         while(clock.elapsed()<30000&&limitSearchEvidence(shell).isEmpty())QTest::qWait(100);
         check(!limitSearchEvidence(shell).isEmpty()&&!limitSearchEvidence(shell)["qualified"].toBool()
               &&engine.stateRevision==revision,"Stop leaves live design unchanged");
+        QTest::qWait(600);
+        check(shown("designStudy_generate")&&shown("designSweepMode")&&!button("limitStop")->isEnabled(),"Study controls return after the search");
         return pass?0:1;
     }
     auto run=[&](bool captureLive){

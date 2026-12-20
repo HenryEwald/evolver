@@ -1602,3 +1602,10 @@ clicked; clipboard JSON equals limitLiveRecord and has one row per attempt;
 user clipboard restored). Three new checks; the buttons did not exist before.
 limit-search PASS 48/48 (fit37/final). gui-unit PASS (368 s).
 bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).
+Screen 02 dock focus (s37): while a search runs, focusStudyForm hides the other
+visible rows of the Study form and restores exactly those after. New checks:
+generate, sweep mode and solve hidden with Stop shown during the search; they
+return after Stop with Stop disabled (first draft wrongly required Stop hidden;
+Stop stays visible and disabled by design, assertion corrected, FAIL 49/50 in
+fit37/focus). Retry route PASS 50/50 (fit37/focus2); default limit-search PASS
+475/475 (fit37/default). bin/evolver-gui.exe updated (cmp ok).

@@ -26,7 +26,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
-| 02 | PASS 48/48 | Partial | pending |
+| 02 | PASS 50/50 | Partial | pending |
 | 03 | PASS 237/237 | Partial | pending |
 | 04-13 | not started | | |
 
@@ -56,6 +56,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   graphic, labelled dock rows. bin/ evolver-mcp, evolver-gui updated (cmp ok).
   evolver-gui-unit in bin/ is the s35 build (gui-unit not rebuilt; no unit change).
 - 37: dock Facts rows side by side (compactNumericRows); limit-search 45/45.
-  Header Open folder / Copy as JSON; gui-unit PASS. bin/ evolver-gui,
+  Header Open folder / Copy as JSON; gui-unit PASS; dock focus during search. bin/ evolver-gui,
   evolver-gui-unit updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

@@ -372,6 +372,22 @@ QJsonObject limitLiveRecord(Search *c) {
 }
 QJsonObject limitLiveRecord(Shell &s) { return limitLiveRecord(controller(s)); }
 
+// While a search runs the dock shows only the search rows (screen 02): hide
+// the other visible rows of the Study form and restore exactly those after.
+void focusStudyForm(QWidget *panel,bool busy) {
+    auto page=panel->parentWidget();
+    auto form=page?qobject_cast<QFormLayout *>(page->layout()):nullptr;
+    if(!form)return;
+    for(int r=0;r<form->rowCount();++r){
+        QWidget *w=nullptr;
+        for(auto role:{QFormLayout::SpanningRole,QFormLayout::FieldRole,QFormLayout::LabelRole})
+            if(auto item=form->itemAt(r,role);item&&item->widget()){w=item->widget();break;}
+        if(!w||w==panel)continue;
+        if(busy&&form->isRowVisible(r)){w->setProperty("limitSearchHidden",true);form->setRowVisible(r,false);}
+        else if(!busy&&w->property("limitSearchHidden").toBool()){w->setProperty("limitSearchHidden",QVariant());form->setRowVisible(r,true);}
+    }
+}
+
 QJsonObject limitSearchEvidence(Shell &s) {
     auto c=controller(s);
     c->refresh();
@@ -624,6 +640,7 @@ QWidget *limitSearchPanel(Shell &s) {
         c->refresh();
         bool busy=!c->id.isEmpty();
         display(busy&&s.designMode&&s.designStudyDock&&s.designStudyDock->property("designPanelExposed").toBool());
+        focusStudyForm(panel,busy);
         inputs->setVisible(!busy);
         inputs->setEnabled(!busy);
         run->setVisible(!busy);
