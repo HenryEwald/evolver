@@ -23572,6 +23572,44 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitOpenFolder",
+      "object": "limitOpenFolder",
+      "workspace": "design",
+      "title": "Open folder",
+      "short": "Open this limit search's private run folder.",
+      "what": "Opens the folder that holds the search spec, attempt runs and logs in the file browser.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitOpenFolder"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study and start a search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
+      "id": "design.limitCopyJson",
+      "object": "limitCopyJson",
+      "workspace": "design",
+      "title": "Copy as JSON",
+      "short": "Copy the live search record.",
+      "what": "Copies the search settings, status, supported interval and attempt rows as JSON to the clipboard.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitCopyJson"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study and start a search.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.limitAttempts",
       "object": "limitAttempts",
       "workspace": "design",

@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-SE-FIT session 37 (2026-12-20): screen 02 dock Facts rows now keep labels beside values (opted out of Responsive::tame stacking); new limit-search check fails before (44/45) and passes after (45/45). [Evidence](validation/se-fit-1a/checks.txt).
+SE-FIT session 37 (2026-12-20): screen 02 dock Facts rows now keep labels beside values (opted out of Responsive::tame stacking); new limit-search check fails before (44/45) and passes after (45/45); monitor header gained Open folder and Copy as JSON (limit-search 48/48, gui-unit PASS). [Evidence](validation/se-fit-1a/checks.txt).
 
 SE-FIT session 36 (2026-12-20): gui-unit PASS; evolver-mcp built in build-mcp-gui; fixture R (B2) PASS in all six lanes (exit, silent, active, changed, deny, stop) with reopen byte-identity. Screen 02 live view gains a Limit search heading, event subtitle, live interval graphic and labelled dock rows; limit-search retry route PASS 44/44. Dock labels still stack above values (open). [Evidence](validation/se-fit-1a/checks.txt).
 

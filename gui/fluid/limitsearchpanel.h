@@ -17,6 +17,8 @@ bool verifyLimitArtifacts(const QJsonObject &provenance, Hash hash)
 }
 QWidget *limitSearchPanel(Shell &);
 QWidget *limitSearchResults(Shell &, QWidget *ordinaryReport);
+// Live search settings, interval and attempt rows (monitor Copy as JSON).
+QJsonObject limitLiveRecord(Shell &);
 QJsonObject limitSearchEvidence(Shell &);
 bool loadLimitSearchVerificationRecord(Shell &,const QString &file,const QString &digest);
 class Engine;

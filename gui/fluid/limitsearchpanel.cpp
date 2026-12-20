@@ -17,7 +17,9 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QSet>
+#include <QClipboard>
 #include <QDesktopServices>
+#include <QGuiApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QVBoxLayout>
@@ -364,6 +366,12 @@ bool loadLimitSearchVerificationRecord(Shell &s,const QString &file,const QStrin
     return c->reload(0);
 }
 
+// The live record behind the monitor header's Copy as JSON action.
+QJsonObject limitLiveRecord(Search *c) {
+    return {{"search",c->live},{"status",c->message},{"interval",c->interval},{"attempts",c->attempts}};
+}
+QJsonObject limitLiveRecord(Shell &s) { return limitLiveRecord(controller(s)); }
+
 QJsonObject limitSearchEvidence(Shell &s) {
     auto c=controller(s);
     c->refresh();
@@ -493,7 +501,26 @@ QWidget *limitSearchPanel(Shell &s) {
     title.setPointSizeF(title.pointSizeF()+2);
     heading->setFont(title);
     heading->setText("Limit search");
-    stack->addWidget(heading);
+    // Header actions: the private search folder and the live record as JSON.
+    auto header=new QHBoxLayout;
+    header->addWidget(heading,1);
+    auto openFolder=new QPushButton("Open folder"), copyJson=new QPushButton("Copy as JSON");
+    openFolder->setObjectName("limitOpenFolder");
+    openFolder->setToolTip("Open this search's private run folder");
+    copyJson->setObjectName("limitCopyJson");
+    copyJson->setToolTip("Copy the search settings, supported interval and attempt rows");
+    openFolder->setProperty("folder",c->sessions.project);
+    header->addWidget(openFolder);
+    header->addWidget(copyJson);
+    stack->addLayout(header);
+    QObject::connect(openFolder,&QPushButton::clicked,monitor,[c,openFolder]{
+        const auto path=openFolder->property("folder").toString();
+        QString why;
+        if(QFileInfo(path).isDir()&&c->policy.canRead(path,&why))QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    });
+    QObject::connect(copyJson,&QPushButton::clicked,monitor,[c]{
+        QGuiApplication::clipboard()->setText(QString::fromUtf8(QJsonDocument(limitLiveRecord(c)).toJson()));
+    });
     stack->addWidget(subtitle);
     auto interval=new BondInterval(nullptr);
     stack->addWidget(interval);

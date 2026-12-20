@@ -2,6 +2,9 @@
 #include "engine.h"
 #include "theme.h"
 #include "fluid/limitsearchpanel.h"
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QFormLayout>
 #include <QApplication>
 #include <QDir>
@@ -519,6 +522,22 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         };
         check(besideLabel("limitSelectedAttempt_attempt")&&besideLabel("limitActivity_probe"),
               "dock facts label beside value");
+        // Header actions. Open folder is not clicked (Explorer would take focus);
+        // Copy as JSON is clicked and the user clipboard restored afterwards.
+        auto openFolder=button("limitOpenFolder"),copyJson=button("limitCopyJson");
+        if(check(openFolder&&copyJson,"monitor header actions exist")){
+            const auto folder=openFolder->property("folder").toString();
+            check(openFolder->isVisible()&&openFolder->isEnabled()&&QFileInfo(folder).isDir()
+                  &&QDir(folder).exists("runs"),"open folder targets the private search folder");
+            auto clipboard=QGuiApplication::clipboard();
+            const auto saved=clipboard->text();
+            copyJson->click();
+            const auto copied=QJsonDocument::fromJson(clipboard->text().toUtf8()).object();
+            clipboard->setText(saved);
+            const auto rows=copied["attempts"].toArray();
+            check(copyJson->isVisible()&&copied==limitLiveRecord(shell)&&rows.size()==table->rowCount()
+                  &&copied["search"].toObject()["start"]=="cold","copy as JSON carries the live record");
+        }
         capture("02");
         if(finishedRetry){
             QElapsedTimer clock;clock.start();

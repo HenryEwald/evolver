@@ -1595,3 +1595,10 @@ row, value right of label). Before fix: FAIL 44/45 (fit37/before). After:
 limit-search PASS 45/45 (fit37/after, EVOLVER_VERIFY_LIMIT_RETRY=1,
 QT_SCALE_FACTOR=0.6666666667); 02-light dock crop shows side-by-side rows.
 bin/evolver-gui.exe updated (cmp ok).
+Screen 02 header actions (s37): monitor heading now carries Open folder
+(limitOpenFolder, the search's private folder holding runs/; not clicked in the
+route because Explorer would take focus) and Copy as JSON (limitCopyJson,
+clicked; clipboard JSON equals limitLiveRecord and has one row per attempt;
+user clipboard restored). Three new checks; the buttons did not exist before.
+limit-search PASS 48/48 (fit37/final). gui-unit PASS (368 s).
+bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).

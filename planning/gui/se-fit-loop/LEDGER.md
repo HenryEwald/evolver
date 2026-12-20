@@ -26,7 +26,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
-| 02 | PASS 45/45 | Partial | pending |
+| 02 | PASS 48/48 | Partial | pending |
 | 03 | PASS 237/237 | Partial | pending |
 | 04-13 | not started | | |
 
@@ -45,6 +45,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   (matching bond decimal) instead of adding fields to the MCP progress bounds.
 - Fixture R runs with build-tools/Scripts/python.exe -I (psutil installed there).
 
+## Decisions (s37)
+- Open folder targets the controller's private search directory (holds runs/)
+  rather than the per-search run folder, so MCP progress stays unchanged.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -52,5 +56,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   graphic, labelled dock rows. bin/ evolver-mcp, evolver-gui updated (cmp ok).
   evolver-gui-unit in bin/ is the s35 build (gui-unit not rebuilt; no unit change).
 - 37: dock Facts rows side by side (compactNumericRows); limit-search 45/45.
-  bin/ evolver-gui updated (cmp ok).
+  Header Open folder / Copy as JSON; gui-unit PASS. bin/ evolver-gui,
+  evolver-gui-unit updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.
