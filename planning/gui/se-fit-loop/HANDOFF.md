@@ -9,38 +9,42 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 34 was the last worked session (interactive follow-up, 2026-12-19).
-The relay was seeded on 2026-12-20; session 35 is the first relay session.
+Session 35 (2026-12-20) was the last worked session. Next is session 36.
 
 ## Where things stand
-- Branch `claude/admiring-dirac-vdqef6` at d197b00f plus the relay seed
-  commit: main 59aeed97 merged into SE-FIT sessions 1-33 (18b76bd8), with
-  session 34 Limit search display edits.
-- 1a: delivered except screen 01/03 visual verdicts (partial).
-- 1b: B1 done for limit search and grid. B2 for limit search has a qualified
-  crossing with one replacement (session 33, Bo [0.375, 0.4375]). Grid
-  retry_once exists (session 25). Fixture R and remaining B2 fault cases are
-  not yet recorded as a complete set.
-- Screens: 01 Partial, 02 Fail, 03 Partial (see
-  `planning/gui/validation/se-fit-1a/screens.md`).
-- Open ledger items: FIX-180, FIX-181 (check status), FIX-182, FIX-183.
-- Uncommitted work: none.
+- Merged tree rebuilt in this checkout: build-gui reconfigured (its old
+  cache named a moved checkout), engine and CLI rebuilt in build-native.
+  bin/ holds the session 35 evolver-engine, evolver, evolver-gui,
+  evolver-gui-unit (cmp verified). Engine 781923E8... (unchanged src).
+- Sweep and limit routes on the merged tree: fluid-sweep 50/50, ui-sweep
+  2276/2276, critical-fill 42/42, limit-search 475/475, design-workspace
+  128/128 (build-gui/fit35/routes). gui-unit NOT run yet on this build.
+- B2: new `planning/gui/validation/se-fit-1a/check-fixture-r.py` (fixture
+  R: five cold cases, fault at case 3 attempt 1, lanes exit silent active
+  changed deny stop, reopen byte-identity). Written, never run; expect to
+  debug it on first run.
+- Screens: 01 Partial, 02 Fail, 03 Partial (screens.md, unchanged).
+- Open ledger items: FIX-180, FIX-182, FIX-183 (FIX-181 is Verified).
 
 ## Next
-1. Read GOAL.md, LEDGER.md, the SE-FIT entries at the top of STATUS.md and
-   the last 60 lines of `planning/gui/validation/se-fit-1a/checks.txt`.
-2. Build `evolver-gui` and `evolver-gui-unit` in `build-gui` (merged tree)
-   and copy both into `bin/` with `cmp`. Check that `bin/evolver-engine.exe`
-   hash matches the engine used in session 33-34 (B902069F...) or rebuild it
-   in `build-native`.
-3. Run the sweep routes not yet run on the merged tree (fluid-sweep,
-   ui-sweep, critical-fill, design-workspace), then limit-search, gui-unit.
-   Record results in checks.txt (session 35).
-4. Screen 02/03 visual work from screens.md: structured dock evidence rows,
-   02 heading with event subtitle, interval graphic shared with 03; then the
-   top (+23 px) and dock (+64 px) offsets with the shared Design layout.
-5. Close B2 with fixture R and the remaining fault cases from the plan.
-6. Then start step 2 (A3, A4, B3...).
+1. Run gui-unit: `ctest --test-dir build-gui -R gui-unit --output-on-failure`
+   with the Qt kit on PATH; log to build-gui/fit36/.
+2. Build evolver-mcp in `build-mcp-gui` (EVOLVER_BUILD_MCP=ON, Qt kit on
+   PATH), copy to bin/ with cmp. Run from `build-gui/fit35/r` (has fe/):
+   `py -3 -I <repo>/planning/gui/validation/se-fit-1a/check-fixture-r.py
+   <mcp exe> <repo>/bin/evolver-engine.exe
+   <repo>/gui/fluid/templates/01-sessile-drop.fe`. Fix the script, never
+   weaken assertions; a product defect goes to fix-ledger. Record in
+   checks.txt. Existing single-point lanes (publishkill, duplicate, deny,
+   retrystop) in check-grid.py cover the other B2 fault cases; cite them.
+3. Screen 02 (gui/fluid/limitsearchpanel.cpp, live monitor ~line 405):
+   heading "Limit search" with event subtitle (as report), make
+   BondInterval (line 43) usable from interval JSON for the live view,
+   and structured label/value dock rows replacing the activity/selection
+   notes (approved/02-light.png: Search in progress / Selected probe).
+   Then rerun limit-search and update screens.md.
+4. Top (+23 px) and dock (+64 px) offsets with the shared Design layout.
+5. Then step 2 (A3, A4, B3...).
 
 ## Needs the user
 - Final visual approval of screens 01-03 when the agent verdicts pass.
@@ -49,7 +53,9 @@ The relay was seeded on 2026-12-20; session 35 is the first relay session.
 - Canonical DPR 1 on this 150% desktop uses `QT_SCALE_FACTOR=0.6666666667`;
   `QT_ENABLE_HIGHDPI_SCALING=0` fails compact-size checks (test environment).
 - `EVOLVER_VERIFY_LIMIT_RETRY=finish` lets the replacement search complete.
-- `evolver-mcp` is not built in `build-gui` (`EVOLVER_BUILD_MCP=OFF`).
+- Runner: `planning/gui/validation/regressions.ps1 -Build build-gui -Out
+  build-gui/fit<N>/routes -Parallel 1 -Retry 0 -Routes a,b` (engine default
+  bin/evolver-engine.exe). Full GUI rebuild takes about 30 min at -j8.
 - Audit and replay helpers: `planning/gui/validation/se-fit-1a/*.py`.
 
 ## Warnings

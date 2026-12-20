@@ -1534,3 +1534,24 @@ critical-fill, design-workspace) was stopped by the user after 25/25
 passing limit-search checks. Those routes are NOT yet run on the merged
 tree; tools_sweep.cpp had a merge conflict, so run them first next session.
 Visual verdicts in [screens.md](screens.md). New FIX-182, FIX-183.
+
+Session 35 | 2026-12-20 | 7834b7ac | build-gui/fit35
+First relay session in the main checkout. build-gui CMakeCache named the
+moved checkout C:/Users/Henry/Documents/evolver; removed its cache and
+CMakeFiles and reconfigured with the pinned Qt 6.8.3 / MinGW 13.1 command.
+build-native rebuilt evolver-engine and evolver with TDM-GCC 10.3 (no src
+change since 09770005; the build is not bit-identical to B902069F...).
+Engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+CLI E0D98EAB41E19D53922A6405935E038A726A669B74B239F2350ACA2DE5CFE724
+GUI F4553398E9DC3201..., unit 82F0101328E1368F...; all four copied to bin/
+and cmp-verified. smoke.cmake PASS on bin/evolver.exe.
+regressions.ps1 -Build build-gui -Out build-gui/fit35/routes -Parallel 1
+-Retry 0 (off desktop, native DPR 1.5): fluid-sweep PASS 50/50, ui-sweep
+2276/2276, critical-fill 42/42, limit-search 475/475, design-workspace
+128/128. TOTAL 5 PASS 0 FAIL 0 FLAKY 1517 s. tools_sweep.cpp merge
+re-validated by these routes. gui-unit not run this session.
+Added check-fixture-r.py (fixture R: five cold cases, fault at case 3
+attempt 1; lanes exit silent active changed deny stop, each followed by a
+reopen byte-identity check). NOT YET RUN: needs evolver-mcp, which
+build-gui does not build; build-mcp-gui (EVOLVER_BUILD_MCP=ON, this
+checkout) is the tree to use. Disposable dir build-gui/fit35/r has fe/.
