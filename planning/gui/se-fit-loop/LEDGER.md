@@ -16,7 +16,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | A1 | delivered, screen verdicts partial | se-fit-1a/checks.txt |
 | A2 signed Bo | delivered; volume and runtime adapters not started | se-fit-1a/checks.txt |
 | B1 | delivered (limit search and grid) | sessions 13-19 |
-| B2 | limit search qualified with replacement; fixture R script added s35, not run | sessions 20-35 |
+| B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3-A5, B3-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
@@ -26,7 +26,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
-| 02 | PASS 39/39 | Fail | pending |
+| 02 | PASS 44/44 | Partial | pending |
 | 03 | PASS 237/237 | Partial | pending |
 | 04-13 | not started | | |
 
@@ -40,7 +40,15 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - s35: fixture R as a separate script (check-fixture-r.py) instead of more
   lanes in check-grid.py, to keep the five-case assertions readable.
 
+## Decisions (s36)
+- Live interval endpoints derive side and run from the recorded attempt rows
+  (matching bond decimal) instead of adding fields to the MCP progress bounds.
+- Fixture R runs with build-tools/Scripts/python.exe -I (psutil installed there).
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
+- 36: gui-unit PASS; fixture R PASS all lanes; screen 02 heading, interval
+  graphic, labelled dock rows. bin/ evolver-mcp, evolver-gui updated (cmp ok).
+  evolver-gui-unit in bin/ is the s35 build (gui-unit not rebuilt; no unit change).
 - 35+: see STATUS.md and checks.txt.

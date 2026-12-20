@@ -2421,7 +2421,8 @@ Study > Limit search runs the same signed Bond job as `limit_search_find`.
 Each settled probe records its own elapsed time, including failures and Stop.
 The parent adds zero engine hours. D-228 recovery still applies after a host crash.
 Retries per probe defaults to zero. Select one to allow a verified replacement.
-During a search the central table shows active and completed attempts.
+During a search the central table shows active and completed attempts. The view heads it with the event and the supported interval graphic;
+the dock shows labelled Search in progress and Selected probe rows.
 The interval uses accepted measurements from the job. Select a recorded
 attempt to check its worker log against the row's SHA-256. Successful
 rows carry `transcript_sha256` for `transcript.txt`. The viewer displays

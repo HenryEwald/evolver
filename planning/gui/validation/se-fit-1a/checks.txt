@@ -1555,3 +1555,34 @@ attempt 1; lanes exit silent active changed deny stop, each followed by a
 reopen byte-identity check). NOT YET RUN: needs evolver-mcp, which
 build-gui does not build; build-mcp-gui (EVOLVER_BUILD_MCP=ON, this
 checkout) is the tree to use. Disposable dir build-gui/fit35/r has fe/.
+
+Session 36 | 2026-12-20 | 34807096 | build-gui/fit36
+gui-unit (ctest -R gui-unit, session 35 build, Qt kit on PATH): PASS 1/1,
+356.9 s. evolver-mcp rebuilt in build-mcp-gui (EVOLVER_BUILD_MCP=ON) and
+copied to bin/ (cmp ok, SHA-256 c8cca6df92868b44...).
+Fixture R (B2): from build-gui/fit35/r, build-tools venv python (has psutil;
+py -3 -I lacks it): check-fixture-r.py bin/evolver-mcp.exe
+bin/evolver-engine.exe gui/fluid/templates/01-sessile-drop.fe. All six lanes
+PASS on first run, no script change:
+  exit    five rows, six attempts, two for case 3; worker_exit during solve
+          0.679 s; failed bytes preserved; reopen kept 95 files identical
+  silent  same shape; silent_timeout during solve 7.698 s; 95 files identical
+  active  five rows, five attempts (longest active solve 6.301 s, no retry);
+          85 files identical
+  changed no replacement, 3 attempts, 2 accepted: Sweep retry evidence changed
+  deny    no replacement: File operation requires confirmation (overwrite)
+  stop    no replacement: stopped during restart
+  each reopen kept run files byte-identical (D-228).
+Other B2 fault cases are the existing check-grid.py lanes: publishkill (kill
+between artifact and terminal publication), duplicate (repeated callback),
+deny/dispatchdeny (denied write), retrystop (cancel during restart).
+Screen 02: live monitor now has a "Limit search" heading, the frozen event
+subtitle, a live BondInterval graphic (supported interval, sides, run IDs,
+width / target) and labelled dock rows (Search in progress, Selected probe).
+verify_limitsearch checks the graphic description, heading and subtitle and
+the exact selected-probe and budget values (was substring text).
+EVOLVER_VERIFY_LIMIT_RETRY=1, QT_SCALE_FACTOR=0.6666666667, limit-search
+PASS 44/44 (build-gui/fit36/retry1). Rebuilt with DontWrapRows for the dock
+rows: limit-search PASS 44/44 (fit36/retry2), but the capture still shows
+labels above values, so another layer overrides the wrap policy (open).
+bin/evolver-gui.exe updated (cmp ok); bin/evolver-mcp.exe updated.

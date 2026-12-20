@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 36 (2026-12-20): gui-unit PASS; evolver-mcp built in build-mcp-gui; fixture R (B2) PASS in all six lanes (exit, silent, active, changed, deny, stop) with reopen byte-identity. Screen 02 live view gains a Limit search heading, event subtitle, live interval graphic and labelled dock rows; limit-search retry route PASS 44/44. Dock labels still stack above values (open). [Evidence](validation/se-fit-1a/checks.txt).
+
 SE-FIT session 35 (2026-12-20) rebuilt the merged tree in this checkout (stale build-gui cache named a moved checkout and was reconfigured; engine rebuilt in build-native) and re-ran fluid-sweep, ui-sweep, critical-fill, design-workspace and limit-search: 5/5 PASS, retry 0. [Evidence](validation/se-fit-1a/checks.txt). Added the untested fixture R script `check-fixture-r.py` (five cases, fault at case 3). Next build evolver-mcp in build-mcp-gui, run fixture R, then screen 02/03 work. B2, screens 01-03 and FIX-180..183 remain open.
 
 SE-FIT session 32 (2026-12-19) separated Results attempt and probe counts and verified both p03 logs before and after reload. [Evidence](validation/se-fit-1a/checks.txt) covers the stopped replacement and qualified ordinary searches at both scales. B2 remains open. Next exercise a qualified crossing with a replacement, checking endpoint filtering and log selection together. Preserve shared Design layout, D-228 manual recovery and B3 dependency. Screens 01-03, dock displacement, visual and scientific review, packaging, FIX-003 and FIX-180 remain open.

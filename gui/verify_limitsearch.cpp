@@ -456,7 +456,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         auto table=shell.findChild<QTableWidget *>("limitAttempts");
         auto transcript=shell.findChild<QPlainTextEdit *>("limitWorkerLog");
         auto details=shell.findChild<QLabel *>("limitLiveDetails");
-        auto interval=shell.findChild<QLabel *>("limitLiveInterval");
+        auto interval=shell.findChild<QWidget *>("limitLiveGraphic");
+        auto liveTitle=shell.findChild<QLabel *>("limitLiveTitle");
+        auto liveSubtitle=shell.findChild<QLabel *>("limitLiveSubtitle");
+        auto fact=[&](QString name){auto l=shell.findChild<QLabel *>(name);return l&&l->isVisible()?l->text():QString();};
         if(!check(retries&&table&&transcript&&details&&interval&&retries->currentText()=="0","replacement disabled by default"))return 1;
         retries->setCurrentIndex(1);
         button("limitRun")->click();
@@ -478,7 +481,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         if(!check(worker&&worker!=&engine&&worker->childProcessId()>0,"isolated midpoint worker"))return 1;
         worker->terminateOwnedProcess("Verification exit at probe 03");
         if(!waitSolve("p04.a1"))return 1;
-        check(interval->text().contains("[0, 0.5]")&&table->rowCount()==6,"supported interval after one replacement");
+        check(interval->isVisible()&&interval->accessibleDescription().startsWith("0 to 0.5, Width 0.5")
+              &&table->rowCount()==6,"supported interval after one replacement");
+        check(liveTitle&&liveTitle->isVisible()&&liveTitle->text()=="Limit search"&&liveSubtitle
+              &&liveSubtitle->text().contains("Model frame")&&liveSubtitle->text().contains("Cold starts"),
+              "live heading with event subtitle");
         QStringList runs;
         for(QString id:{"p03.a1","p03.a2"}){
             const int i=index(id);
@@ -493,10 +500,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             check(id=="p03.a1"?row["verdict"]=="worker_exit":row["retry_verified"].toBool()&&row["side"]=="above",
                   "worker verdict "+id);
         }
-        auto selected=shell.findChild<QLabel *>("limitSelectedAttempt");
-        auto activity=shell.findChild<QLabel *>("limitActivity");
-        check(selected&&selected->isVisible()&&selected->text().contains("Convergence Met")
-              &&activity&&activity->text().contains("p04.a1")&&activity->text().contains("3600")
+        check(fact("limitSelectedAttempt_heading")=="Selected probe   /   p03"
+              &&fact("limitSelectedAttempt_attempt")=="p03.a2"&&fact("limitSelectedAttempt_run")==runs.last()
+              &&fact("limitSelectedAttempt_convergence")=="Met"&&fact("limitSelectedAttempt_event")=="Above plane"
+              &&fact("limitSelectedAttempt_inputs").startsWith("Verified")
+              &&fact("limitActivity_probe").startsWith("p04.a1")&&fact("limitActivity_budget").endsWith("/   3600 s")
               &&button("limitStop")->isVisible(),"selected convergence and live time budget");
         capture("02");
         if(finishedRetry){

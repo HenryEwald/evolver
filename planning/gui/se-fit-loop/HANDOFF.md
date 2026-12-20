@@ -9,40 +9,34 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 35 (2026-12-20) was the last worked session. Next is session 36.
+Session 36 (2026-12-20) was the last worked session. Next is session 37.
 
 ## Where things stand
-- Merged tree rebuilt in this checkout: build-gui reconfigured (its old
-  cache named a moved checkout), engine and CLI rebuilt in build-native.
-  bin/ holds the session 35 evolver-engine, evolver, evolver-gui,
-  evolver-gui-unit (cmp verified). Engine 781923E8... (unchanged src).
-- Sweep and limit routes on the merged tree: fluid-sweep 50/50, ui-sweep
-  2276/2276, critical-fill 42/42, limit-search 475/475, design-workspace
-  128/128 (build-gui/fit35/routes). gui-unit NOT run yet on this build.
-- B2: new `planning/gui/validation/se-fit-1a/check-fixture-r.py` (fixture
-  R: five cold cases, fault at case 3 attempt 1, lanes exit silent active
-  changed deny stop, reopen byte-identity). Written, never run; expect to
-  debug it on first run.
-- Screens: 01 Partial, 02 Fail, 03 Partial (screens.md, unchanged).
-- Open ledger items: FIX-180, FIX-182, FIX-183 (FIX-181 is Verified).
+- gui-unit PASS (s35 build). evolver-mcp built in build-mcp-gui, in bin/.
+- B2 fixture R: check-fixture-r.py PASS in all six lanes, first run, no
+  script change (checks.txt s36). Other B2 fault cases cite check-grid lanes.
+- Screen 02 (gui/fluid/limitsearchpanel.cpp): live monitor has heading
+  "Limit search" (limitLiveTitle), event subtitle (limitLiveSubtitle), live
+  BondInterval graphic (limitLiveGraphic, loadLive), and Facts label/value
+  rows (limitActivity_*, limitSelectedAttempt_*). limit-search retry route
+  PASS 44/44 (build-gui/fit36/retry2). Screen 02 verdict now Partial.
+- bin/: evolver-mcp, evolver-gui updated s36 (cmp ok); engine, CLI and
+  evolver-gui-unit are the s35 builds.
+- Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next
-1. Run gui-unit: `ctest --test-dir build-gui -R gui-unit --output-on-failure`
-   with the Qt kit on PATH; log to build-gui/fit36/.
-2. Build evolver-mcp in `build-mcp-gui` (EVOLVER_BUILD_MCP=ON, Qt kit on
-   PATH), copy to bin/ with cmp. Run from `build-gui/fit35/r` (has fe/):
-   `py -3 -I <repo>/planning/gui/validation/se-fit-1a/check-fixture-r.py
-   <mcp exe> <repo>/bin/evolver-engine.exe
-   <repo>/gui/fluid/templates/01-sessile-drop.fe`. Fix the script, never
-   weaken assertions; a product defect goes to fix-ledger. Record in
-   checks.txt. Existing single-point lanes (publishkill, duplicate, deny,
-   retrystop) in check-grid.py cover the other B2 fault cases; cite them.
-3. Screen 02 (gui/fluid/limitsearchpanel.cpp, live monitor ~line 405):
-   heading "Limit search" with event subtitle (as report), make
-   BondInterval (line 43) usable from interval JSON for the live view,
-   and structured label/value dock rows replacing the activity/selection
-   notes (approved/02-light.png: Search in progress / Selected probe).
-   Then rerun limit-search and update screens.md.
+1. Dock Facts rows still render label ABOVE value despite
+   QFormLayout::DontWrapRows in class Facts (limitsearchpanel.cpp). Find
+   what overrides it (theme/polish code walking QFormLayouts, or the
+   "compactNumericRows" handling in the dock); fix, rerun with
+   EVOLVER_VERIFY_LIMIT_RETRY=1 and QT_SCALE_FACTOR=0.6666666667 the
+   limit-search route, crop the dock to confirm side-by-side rows.
+2. Rebuild evolver-gui-unit after any change that touches tests and run
+   gui-unit; copy to bin/.
+3. Screen 02 remaining: Open folder / Copy as JSON header actions, worker
+   log as an event timeline (keep the verified transcript reachable),
+   hide generic Study controls above the rows while a search runs. Then
+   screen 03 dock rows with the same Facts helper (03 report dock).
 4. Top (+23 px) and dock (+64 px) offsets with the shared Design layout.
 5. Then step 2 (A3, A4, B3...).
 
@@ -50,12 +44,14 @@ Session 35 (2026-12-20) was the last worked session. Next is session 36.
 - Final visual approval of screens 01-03 when the agent verdicts pass.
 
 ## Facts the next session needs
-- Canonical DPR 1 on this 150% desktop uses `QT_SCALE_FACTOR=0.6666666667`;
-  `QT_ENABLE_HIGHDPI_SCALING=0` fails compact-size checks (test environment).
-- `EVOLVER_VERIFY_LIMIT_RETRY=finish` lets the replacement search complete.
+- Python with psutil: build-tools/Scripts/python.exe -I (py -3 -I lacks it).
+- Canonical DPR 1 on this 150% desktop uses `QT_SCALE_FACTOR=0.6666666667`.
+- `EVOLVER_VERIFY_LIMIT_RETRY=1` runs the retry case that captures 02;
+  `=finish` lets the replacement search complete.
 - Runner: `planning/gui/validation/regressions.ps1 -Build build-gui -Out
-  build-gui/fit<N>/routes -Parallel 1 -Retry 0 -Routes a,b` (engine default
-  bin/evolver-engine.exe). Full GUI rebuild takes about 30 min at -j8.
+  build-gui/fit<N>/routes -Parallel 1 -Retry 0 -Routes a,b`. Run from
+  PowerShell so env vars apply. evolver-gui target alone builds in minutes.
+- Git Bash sed strips CR in CRLF files; edit with Python (newline='').
 - Audit and replay helpers: `planning/gui/validation/se-fit-1a/*.py`.
 
 ## Warnings

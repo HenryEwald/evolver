@@ -2059,8 +2059,12 @@ Set the attempt count, silence timeout and deadline in seconds. Stop cancels the
   <p>The project budget counts each attempt once, including failures and
   stopped workers. The search itself adds no extra charge. If the host
   crashes, recover interrupted runs explicitly and restart all project hosts.</p>
-  <p>During a search, select an attempt in the central table to see its run ID
-  and any failure. Once the worker closes, the viewer checks the recorded log
+  <p>During a search, the central view shows the event under the Limit search
+  heading and draws the last supported signed Bond interval with its width
+  against the target. Search in progress in the dock lists the current probe,
+  stage, last progress and elapsed time against the deadline. Select an
+  attempt in the central table to see it under Selected probe: run ID, signed
+  Bond number, input verification, extreme, event, energy test and any failure. Once the worker closes, the viewer checks the recorded log
   against its SHA-256 and shows up to the last 64 KiB. Select the original and
   replacement rows separately. The last supported interval needs opposite
   sides and cannot narrow from a failed attempt.</p>

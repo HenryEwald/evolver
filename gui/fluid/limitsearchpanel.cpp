@@ -40,15 +40,41 @@
 #include <cmath>
 
 namespace {
+QString shortest(const QString &decimal);
+// Report mode reads endpoint labels from the probe grid. Live mode takes the
+// supported interval JSON and the attempt rows the search has recorded.
 class BondInterval final : public QWidget {
-    QTableView *grid;
+    QTableView *grid=nullptr;
     int endpoints[2]={-1,-1};
+    QStringList live[2];
+    QString corner;
 public:
     explicit BondInterval(QTableView *view):grid(view) {
-        setObjectName("limitInterval");
+        setObjectName(view?"limitInterval":"limitLiveGraphic");
         setFixedHeight(5*fontMetrics().height()+36);
-        connect(grid->selectionModel(),&QItemSelectionModel::currentRowChanged,this,
+        if(grid)connect(grid->selectionModel(),&QItemSelectionModel::currentRowChanged,this,
                 [this]{update();});
+    }
+    void loadLive(const QJsonObject &bounds,const QJsonArray &rows,const QString &target) {
+        setAccessibleName(tr("Supported interval / signed Bond number"));
+        for(int i=0;i<2;++i) {
+            const auto value=bounds[i?"upper":"lower"].toString();
+            QString side, run;
+            for(auto v:rows) {
+                const auto r=v.toObject();
+                if(!value.isEmpty()&&r["bond"].toString()==value&&r.contains("side")) {
+                    side=r["side"].toString();
+                    side=side.left(1).toUpper()+side.mid(1);
+                    run=r["run_id"].toString();
+                }
+            }
+            live[i]={side,value.isEmpty()?QString():shortest(value),run};
+        }
+        corner=bounds.isEmpty()?tr("Waiting for opposite sides")
+            :tr("Width %1   /   target %2").arg(shortest(bounds["width"].toString()),target);
+        setAccessibleDescription(bounds.isEmpty()?corner:bounds["lower"].toString()+" to "
+            +bounds["upper"].toString()+", "+corner);
+        update();
     }
     void load(const QJsonObject &result,const QMap<QString,int> &indexes) {
         const auto b=result["bracket"].toObject();
@@ -65,14 +91,21 @@ protected:
         const auto &t=Theme::tokens(Theme::current());
         const int h=fontMetrics().height(),y=2*h+16,a=width()/4,b=width()-a;
         p.setPen(t.text);
-        p.drawText(rect(),Qt::AlignTop|Qt::AlignHCenter,accessibleName());
+        if(!grid) {
+            p.drawText(rect().adjusted(8,0,-8,0),Qt::AlignTop|Qt::AlignLeft,accessibleName());
+            p.drawText(rect().adjusted(8,0,-8,0),Qt::AlignTop|Qt::AlignRight,corner);
+        } else p.drawText(rect(),Qt::AlignTop|Qt::AlignHCenter,accessibleName());
         p.setPen(palette().mid().color());
         p.drawLine(a/3,y,width()-a/3,y);
+        if(!grid&&live[0][1].isEmpty())return;
         p.setPen(QPen(t.accent,4));
         p.drawLine(a,y,b,y);
         for(int i=0;i<2;++i) {
             const int x=i?b:a,row=endpoints[i];
-            auto cell=[&](int col){return grid->model()->index(row,col).data().toString();};
+            auto cell=[&](int col){
+                if(!grid)return live[i].value(col==3?0:col==1?1:2);
+                return grid->model()->index(row,col).data().toString();
+            };
             auto label=[&](int top,const QString &text){
                 const int w=qMax(0,2*a-10);
                 p.drawText(QRect(x-w/2,top,w,h),Qt::AlignCenter,
@@ -80,13 +113,13 @@ protected:
             };
             p.setPen(QPen(t.accent,3));
             p.drawLine(x,y-9,x,y+9);
-            if(grid->currentIndex().row()==row) {
+            if(grid&&grid->currentIndex().row()==row) {
                 p.setRenderHint(QPainter::Antialiasing);
                 p.drawEllipse(QPoint(x,y),7,7);
                 p.setRenderHint(QPainter::Antialiasing,false);
             }
             p.setPen(t.text);
-            label(h+2,cell(3)+" / "+cell(2)+" L0");
+            label(h+2,grid?cell(3)+" / "+cell(2)+" L0":cell(3));
             label(y+12,cell(1));
             label(y+12+h,cell(0));
         }
@@ -102,7 +135,7 @@ public:
     Mcp::SessionManager sessions;
     Mcp::JobManager jobs;
     QString id, message;
-    QJsonObject result, interval;
+    QJsonObject result, interval, live;
     QJsonArray attempts;
     QMap<QString,QString> fields;
     int revision = 0;
@@ -188,6 +221,40 @@ QLabel *note() {
     l->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return l;
 }
+// Label/value evidence rows. A value label is named <box>_<key>; an empty
+// value hides its row so the dock never shows placeholder text.
+class Facts final : public QWidget {
+    QFormLayout *form;
+    QMap<QString,QLabel *> values;
+public:
+    QLabel *heading;
+    Facts(const QString &name,const QList<QPair<QString,QString>> &rows) {
+        setObjectName(name);
+        form=new QFormLayout(this);
+        form->setContentsMargins(0,4,0,4);
+        form->setVerticalSpacing(4);
+        form->setRowWrapPolicy(QFormLayout::DontWrapRows);
+        heading=new QLabel;
+        heading->setObjectName(name+"_heading");
+        auto font=heading->font();font.setBold(true);heading->setFont(font);
+        form->addRow(heading);
+        for(const auto &row:rows) {
+            auto value=note();
+            value->setObjectName(name+"_"+row.first);
+            value->setAccessibleName(row.second);
+            form->addRow(row.second,value);
+            values.insert(row.first,value);
+        }
+    }
+    void set(const QString &key,const QString &text) {
+        auto label=values.value(key);
+        if(!label)return;
+        if(label->text()!=text)label->setText(text);
+        form->setRowVisible(label,!text.isEmpty());
+    }
+    void clear() { for(auto it=values.begin();it!=values.end();++it)set(it.key(),{}); }
+};
+
 QString workerLog(Search *c,const QJsonObject &row,bool *verified=nullptr) {
     if(verified)*verified=false;
     const bool measured=row.contains("transcript_sha256");
@@ -261,6 +328,9 @@ bool Shell::dispatch(const LimitSearchJob &request) {
     c->result={};
     c->attempts={};
     c->interval={};
+    c->live={{"gas",args["gas"]},{"observable",QJsonObject{{"axis",args["axis"]},{"extreme",args["extreme"]}}},
+             {"sense",args["sense"]},{"plane",QString::number(args["plane"].toDouble(),'g',17)},
+             {"tolerance",QString::number(args["tolerance"].toDouble(),'g',17)},{"start","cold"}};
     c->current=-1;
     ++c->revision;
     if(!QDir().mkpath(c->sessions.project)) {
@@ -372,9 +442,12 @@ QWidget *limitSearchPanel(Shell &s) {
     stop->setObjectName("limitStop");
     Theme::setRole(run,"primary","play");
     run->setEnabled(false);stop->setEnabled(false);
-    auto activity=note(),selection=note();
-    activity->setObjectName("limitActivity");
-    selection->setObjectName("limitSelectedAttempt");
+    auto activity=new Facts("limitActivity",{{"probe","Current probe"},{"stage","Stage"},
+        {"progress","Last progress"},{"budget","Elapsed / budget"},{"state","Search"}});
+    activity->heading->setText("Search in progress");
+    auto selection=new Facts("limitSelectedAttempt",{{"attempt","Attempt"},{"run","Run"},
+        {"bond","Signed Bo"},{"inputs","Input hash"},{"predecessor","Predecessor"},{"extreme","Extreme"},
+        {"event","Event"},{"convergence","Energy test"},{"outcome","Outcome"}});
     form->addRow(activity);
     form->addRow(selection);
     activity->hide();
@@ -409,13 +482,18 @@ QWidget *limitSearchPanel(Shell &s) {
     QObject::connect(panel,&QObject::destroyed,monitor,&QWidget::deleteLater);
     auto stack=new QVBoxLayout(monitor);
     stack->setContentsMargins(20,16,20,16);
-    auto interval=note(), details=note();
-    interval->setObjectName("limitLiveInterval");
+    auto heading=note(), subtitle=note(), details=note();
+    heading->setObjectName("limitLiveTitle");
+    subtitle->setObjectName("limitLiveSubtitle");
     details->setObjectName("limitLiveDetails");
-    auto title=interval->font();
+    auto title=heading->font();
     title.setBold(true);
     title.setPointSizeF(title.pointSizeF()+2);
-    interval->setFont(title);
+    heading->setFont(title);
+    heading->setText("Limit search");
+    stack->addWidget(heading);
+    stack->addWidget(subtitle);
+    auto interval=new BondInterval(nullptr);
     stack->addWidget(interval);
     auto attempts=new QTableWidget(0,7);
     attempts->setObjectName("limitAttempts");
@@ -450,12 +528,17 @@ QWidget *limitSearchPanel(Shell &s) {
         if(row["retry_verified"].toBool())text+="   Verified replacement";
         if(row.contains("failure"))text+="\n"+row["failure"].toString();
         if(row.contains("idle_s"))text+=QString("   Last activity %1 s ago").arg(row["idle_s"].toDouble(),0,'f',1);
-        QString selected="Selected attempt   /   "+row["attempt_id"].toString()+"\nSigned Bo "+row["bond"].toString();
-        if(row["retry_verified"].toBool())selected+="\nEngine, model and commands verified";
-        if(row.contains("extreme"))selected+="\nExtreme "+row["extreme"].toString()+" L0";
-        if(row.contains("side"))selected+="\nEvent "+row["side"].toString()+"\nConvergence "+probeConvergence(row);
-        if(row.contains("verdict"))selected+="\n"+row["verdict"].toString();
-        selection->setText(selected+"\nCold start   /   No predecessor");
+        const auto side=row["side"].toString();
+        selection->heading->setText("Selected probe   /   "+row["probe"].toString(row["attempt_id"].toString()));
+        selection->set("attempt",row["attempt_id"].toString());
+        selection->set("run",id);
+        selection->set("bond",row["bond"].toString());
+        selection->set("inputs",row["retry_verified"].toBool()?"Verified (engine, model, commands)":QString());
+        selection->set("predecessor","None   /   cold");
+        selection->set("extreme",row.contains("extreme")?row["extreme"].toString()+" L0":QString());
+        selection->set("event",side.isEmpty()?QString():side.left(1).toUpper()+side.mid(1)+" plane");
+        selection->set("convergence",side.isEmpty()?QString():probeConvergence(row));
+        selection->set("outcome",row.contains("verdict")?row["verdict"].toString():row["failure"].toString());
         details->setText("Worker log   /   "+text);
         const auto key=id+"/"+row["delivery"].toString();
         if(transcript->property("source").toString()!=key){
@@ -469,10 +552,8 @@ QWidget *limitSearchPanel(Shell &s) {
         if(!busy)return;
         monitor->setGeometry(s.viewportCentre->rect());
         monitor->raise();
-        const auto b=c->interval;
-        interval->setText(b.isEmpty()?"Cold search   /   Waiting for opposite sides":
-            QString("Last supported Bo [%1, %2]    Width %3    Target %4")
-            .arg(b["lower"].toString(),b["upper"].toString(),b["width"].toString(),numbers["width"]->text()));
+        subtitle->setText(eventSubtitle(s,c->live,false));
+        interval->loadLive(c->interval,c->attempts,numbers["width"]->text());
         QSignalBlocker block(attempts);
         const auto current=attempts->item(attempts->currentRow(),0);
         const auto selected=current?current->text():QString();
@@ -519,8 +600,22 @@ QWidget *limitSearchPanel(Shell &s) {
         run->setVisible(!busy);
         activity->setVisible(busy);
         selection->setVisible(busy);
-        if(busy)activity->setText("Search in progress\n"+c->message+"\nAttempt cap "+numbers["max_attempts"]->text()
-            +"   /   Silence "+numbers["silence_s"]->text()+" s");
+        if(busy) {
+            QJsonObject running;
+            for(auto v:c->attempts) {
+                const auto r=v.toObject();
+                if(!r.contains("side")&&!r.contains("verdict")&&!r.contains("failure"))running=r;
+            }
+            const bool live=!running.isEmpty();
+            activity->set("probe",live?running["attempt_id"].toString()+QString("   /   attempt %1   /   cap %2 failures")
+                .arg(running["attempt"].toInt(1)).arg(numbers["max_attempts"]->text()):QString("Between probes"));
+            activity->set("stage",live?running["stage"].toString("publish"):QString());
+            activity->set("progress",live&&running.contains("idle_s")?QString("%1 s ago   /   silence limit %2 s")
+                .arg(running["idle_s"].toDouble(),0,'f',1).arg(numbers["silence_s"]->text()):QString());
+            activity->set("budget",live?QString("%1 s   /   %2 s").arg(running["seconds"].toDouble(),0,'f',1)
+                .arg(numbers["attempt_s"]->text()):QString());
+            activity->set("state",c->message);
+        }
         const auto a=args();
         const auto b=a.value("bracket").toArray();
         QString why;
