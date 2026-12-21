@@ -152,3 +152,4 @@ Fail-before: HEAD tools_limitsearch.cpp with the new suite does not compile
 After: mcpLimitFamily 34/34, mcpLimitSearch 37/37, mcpDrift 1021/1021 (family
 schema first 3228 bytes > 3072; trimmed inherited and tool descriptions).
 Catalog 1.59.0 (optional fields). Not yet run on the real engine.
+Full gui-unit ctest PASS (1/1, 353.8 s) on the s52 tree; build-gui/fit52/ctest.log.

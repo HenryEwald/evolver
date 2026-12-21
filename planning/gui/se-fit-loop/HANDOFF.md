@@ -20,9 +20,7 @@ soft context wind-down). Next is session 53.
   no extents -> no span fields. Catalog 1.59.0. mcpLimitFamily 34/34,
   mcpLimitSearch 37/37, mcpDrift 1021/1021 (family schema now just under
   3072 bytes: any new family argument needs a byte cut elsewhere).
-- Full gui-unit ctest was started at wind-down (log
-  build-gui/fit52/ctest.log); its result was not read. Read the tail and
-  record PASS/FAIL in se-fit-2/checks.txt and the ledger.
+- Full gui-unit ctest PASS on the s52 tree (353.8 s, recorded).
 - Real-engine smoke started at wind-down: angles [0, 10], forward, CG
   design, span thresholds 0.005 / 0.02 / floor 0.1. Log
   build-gui/fit52/smoke.log, job.json in build-gui/fit52/smoke/. Expect
@@ -34,7 +32,7 @@ soft context wind-down). Next is session 53.
 - Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
 
 ## Next
-1. Read ctest.log and smoke.log results; record them (checks.txt, ledger).
+1. Read smoke.log results; record them (checks.txt, ledger).
    If the smoke shows no span on done rows, debug limitRowExtent against a
    real limit-search.json probe row (extent.min/max hold strings by axis).
 2. Screen 04 (Set up a family), GATES.md row 04; reference
