@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 59 (2026-12-21). Screen 05 read-only family table retains selection across refresh. Limit-search passed 83/83. Evidence view, plot, CSV and visual gate remain open. [Checks](validation/se-fit-2/checks.txt).
+
 SE-FIT session 58 (2026-12-21). Screen 05 table model preserves exact intervals, separate traces and gap evidence. mcpLimitFamily passed 43/43. Panel integration and visual checks remain open. [Evidence](validation/se-fit-2/checks.txt).
 
 SE-FIT session 57 (2026-12-21). Screen 04 gap (c) verified in both themes at three sizes. Limit-search retry passed 82/82 after the expected 81/82 before. Agent verdict remains Partial. [Evidence](validation/se-fit-2/checks.txt).

@@ -2160,7 +2160,11 @@ project job-hour budget). Copy as JSON copies the <code>limit_family_find</code>
 arguments. Run family is enabled when the preview reports a runnable family; it
 starts the same job in private engines and never changes the live model. Stop
 cancels the family. When the job ends, the status line gives its state, how many
-cases qualified and, for a family that did not finish, the reason.</p></section>
+cases qualified and, for a family that did not finish, the reason.</p>
+<p>The read-only results table lists cases in scheduled order. Use the up and
+down arrows to compare traces at the same angle. Scroll horizontally to see
+span flags, branch, run IDs and reasons. Check status before using bounds.
+Starting another family clears the table.</p></section>
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
 <p>For an MCP parameter grid (<code>sweep_run</code>), check the status of
 each row in <code>sweep.csv</code>. Stop before publication marks the active

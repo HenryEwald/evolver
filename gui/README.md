@@ -2490,7 +2490,8 @@ searches, cold starts or the refusal reason from the tool's own validation and
 budget check. Enter numbers alone in the span and time fields. Each field
 displays its unit separately. Copy as JSON gives the arguments. Run family starts the job in
 private engines once the preview is ready, Stop cancels it, and the status line
-reports the family state and qualified cases
+reports the family state and qualified cases. The read-only results table
+keeps separate rows for each trace, including unresolved cases
 ([Study family](user-guide.html#limit-family)).
 See the [Limit search guide](user-guide.html#limit-search) for event tolerances,
 worker limits and linked evidence. The native `--verify-limit-search` route

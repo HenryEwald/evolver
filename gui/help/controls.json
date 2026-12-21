@@ -23572,6 +23572,26 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitFamilyResults",
+      "object": "limitFamilyResults",
+      "workspace": "design",
+      "title": "Family results",
+      "short": "Select a case to compare bounds and status by trace.",
+      "what": "Each scheduled case keeps its own row. Missing bounds and reasons remain visible for unresolved cases.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limitFamilyResults"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "select",
+      "how": "After a family ends, select a row with the arrow keys. Scroll horizontally for run IDs and reasons.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
       "id": "design.limit_scope",
       "object": "limit_scope",
       "workspace": "design",

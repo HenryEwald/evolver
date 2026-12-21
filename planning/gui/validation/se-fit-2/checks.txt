@@ -228,3 +228,13 @@ Session 58 (2026-12-21) screen 05 table model, build-gui/fit58/.
 Pinned GUI unit build passed twice. mcpLimitFamily before.log (empty model) 40/43,
 failed trace/evidence, gap and span flags. after.log 43/43 with LimitFamilyTable.
 Reset clears results. Unit scope only. No window route or visual verdict.
+
+Session 59 (2026-12-21) screen 05 family table, build-gui/fit59/.
+Pinned GUI build cap-build.log succeeded before interruption. Copied bin/evolver-gui.exe and cmp passed.
+Off-desktop limit-search, NO_FOCUS and LIMIT_RETRY verification flags set, scale 0.6666666667, runner retry 0.
+red/ 20261221-173758-ddb2f597 82/83 exit 1. Only new selection assertion failed.
+fresh/ 20261221-180701-ea8bedfa 83/83 exit 0 in 216 s. Cancelled family, 14 rows.
+Row 2 retained its full source object after 450 ms. File-backed >20 rows untested.
+Help JSON, unique object and guide anchor checked. Serial control-help and control-ledger deferred for focus.
+V14 operational 219/219. Exit 1 with 22 identical authoring failures using HEAD and current inventory.
+Session close wrote local handoff then failed on existing FIX-059 status.

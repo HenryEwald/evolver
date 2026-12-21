@@ -712,6 +712,17 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 QTest::qWait(400);
                 const auto record=limitFamilyRecord(shell);
                 const auto r=record["result"].toObject();
+                auto view=shell.findChild<QTableView *>("limitFamilyResults");
+                const auto rows=r["rows"].toArray();
+                bool selected=view&&view->isVisible()&&view->editTriggers()==QAbstractItemView::NoEditTriggers
+                    &&rows.size()>1&&view->model()&&view->model()->rowCount()==rows.size();
+                if(selected){
+                    view->selectRow(1);
+                    QTest::qWait(450);
+                    selected=view->selectionModel()->selectedRows().size()==1
+                        &&view->currentIndex().data(Qt::UserRole).toJsonObject()==rows.at(1).toObject();
+                }
+                check(selected,"05 read-only family selection retains source row across refresh ("+QString::number(rows.size())+" rows)");
                 check(started&&!record["running"].toBool()&&r["job_state"]=="cancelled"&&run->isVisible()&&run->isEnabled()&&!stop->isEnabled(),
                       "04 Stop cancels the family job and restores Run family ("+r["job_state"].toString()+", "+r["reason"].toString()+")");
             }

@@ -49,3 +49,7 @@ Gap (c) closed. Overall agent verdict **Partial** for (a), (b) and (e).
 
 ## Screen 05 - session 58
 Table model tested with two traces, a gap and span flags. No panel wiring or visual comparison yet.
+
+## Screen 05 - session 59
+Read-only Study family table and selection passed on cancellation. Partial functional coverage.
+No visual verdict. Two-trace disagreement, plot, keyboard linkage, evidence and CSV remain open.

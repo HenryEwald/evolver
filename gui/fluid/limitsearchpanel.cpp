@@ -1,4 +1,5 @@
 #include "limitsearchpanel.h"
+#include "limitfamilytable.h"
 #include "designdockscroll.h"
 #include "evaluator.h"
 #include "../theme.h"
@@ -260,6 +261,15 @@ public:
         if(!Mcp::jobTerminal(job->state))return;
         if(family){
             familyResult=job->result;
+            if(familyResult["rows_in_file"].toBool()){
+                const auto familyId=familyResult["family_id"].toString();
+                Mcp::RunStore store(sessions.project);
+                QFile file(store.artifactPath(familyId,"family.json"));
+                const auto disk=file.open(QIODevice::ReadOnly)
+                    ?QJsonDocument::fromJson(file.readAll()).object():QJsonObject{};
+                if(!familyId.isEmpty()&&disk["family_id"]==familyId&&disk["rows"].isArray())
+                    familyResult["rows"]=disk["rows"];
+            }
             familyResult["job_state"]=job->state;
             if(familyResult["reason"].toString().isEmpty()&&job->state!="done")
                 familyResult["reason"]=familyResult["error"].toString(job->message);
@@ -528,6 +538,7 @@ static QString familySummary(const QJsonObject &r) {
     for(const auto &v:rows)done+=v.toObject()["status"].toString()=="done";
     QString text=QString("Family %1").arg(r["job_state"].toString(r["state"].toString()));
     if(!rows.isEmpty())text+=QString(": %1 of %2 cases qualified").arg(done).arg(rows.size());
+    else if(r["rows_in_file"].toBool())text+=" - Cannot load rows from family.json";
     if(!r["reason"].toString().isEmpty())text+=" - "+r["reason"].toString();
     return text;
 }
@@ -871,6 +882,18 @@ QWidget *limitSearchPanel(Shell &s) {
     stop->setAccessibleDescription(stop->toolTip());
     auto status=note();
     form->addRow(status);
+    auto results=new QTableView;
+    results->setObjectName("limitFamilyResults");
+    results->setAccessibleName("Family results by orientation and trace");
+    results->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    results->setSelectionBehavior(QAbstractItemView::SelectRows);
+    results->setSelectionMode(QAbstractItemView::SingleSelection);
+    results->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    results->setMinimumHeight(180);
+    auto familyTable=new Fluid::LimitFamilyTable(results);
+    results->setModel(familyTable);
+    results->hide();
+    form->addRow(results);
     auto view=new QPushButton("Review in Results");
     view->setObjectName("limitReview");
     form->addRow(view);
@@ -1175,6 +1198,13 @@ QWidget *limitSearchPanel(Shell &s) {
         // budget answer, recomputed only when the arguments change.
         const bool isFamily=familyMode();
         family->setVisible(isFamily);
+        const auto sourceRows=c->familyResult.value("rows").toArray();
+        if(results->property("sourceRows").toJsonArray()!=sourceRows){
+            results->setProperty("sourceRows",sourceRows);
+            familyTable->setRows(sourceRows);
+            if(!sourceRows.isEmpty())results->selectRow(0);
+        }
+        results->setVisible(isFamily&&!busy&&!sourceRows.isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
         run->setText(isFamily?"Run family":"Run search");
         QString familyWhy;
