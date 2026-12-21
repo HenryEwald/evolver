@@ -611,13 +611,13 @@ std::vector<FamilyJob> readyJobs(FamilyRun &r)
     settleIfComplete(r);
     return out;
 }
-void finishJob(FamilyRun &r, const FamilyJob &job, const Search &s, bool coldAffordable)
+void finishJob(FamilyRun &r, const FamilyJob &job, const Search &s, bool coldAffordable, const std::string &searchRef)
 {
     if (job.index >= r.cases.size()) return;
     auto &c = r.cases[job.index];
     if (!c.inFlight || c.scheduled.key != job.caseKey || c.searches + 1 != job.search) return;
     c.inFlight = false; ++c.searches;
-    for (const auto &a : s.ledger.attempts()) { ++c.probes; c.attempts.push_back("s" + std::to_string(job.search) + "/" + a.attemptId); }
+    for (const auto &a : s.ledger.attempts()) { ++c.probes; c.attempts.push_back((searchRef.empty() ? "s" + std::to_string(job.search) : searchRef) + "/" + a.attemptId); }
     afterSearch(c.plan, s, coldAffordable && !r.terminal());
     if (c.plan.state == "search" && c.plan.decisions.back().step == WindowStep::Fallback) {
         int n = 0;   // every fallback on this trace opens a new cold branch

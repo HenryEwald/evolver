@@ -68,3 +68,11 @@ segments break at the branch change; an unaffordable fallback leaves an
 unresolved row with reason and attempts that survive CSV; cancel keeps all
 14 rows and ignores a late result; a refused launch is unresolved with its
 reason; invalid policy or schedule never starts.
+gui-unit (ctest, s47-core build): PASS, 366 s (fit48/unit1.log).
+Orientation adapter withOrientation (gui/fluid/limitadapter.h): rotates the
+numeric authored gravity direction right-handed about x/y/z; 0 deg keeps it,
+90 deg exact ((0,0,-1) -> (-1,0,0) about y, (0,1,0) about x), 45 deg unit
+direction generates; refuses non-finite angle, bad axis, expression
+direction and disabled gravity. Suite familyOrientation 8/8 (new suite; did
+not compile before the adapter); limitSearch 131/131 and signedBond 27/27
+on the s48 build (fit48/suite-*.log).

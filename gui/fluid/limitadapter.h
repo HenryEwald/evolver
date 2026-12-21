@@ -19,6 +19,11 @@ QString exactDecimal(double x);
 // with gravity enabled, a uniform load (acceleration model unset, uniform or
 // both) and a direct Bond expression; refuses non-finite Bo.
 std::optional<FluidDesign> withSignedBond(const FluidDesign &, double bo, QString *why);
+// SE-FIT A5 family orientation: a copy whose authored gravity direction is
+// rotated right-handed by degrees about model axis 0 (x), 1 (y) or 2 (z).
+// Requires gravity enabled and numeric, nonzero direction components; whole
+// multiples of 90 degrees are exact. Bo and everything else are unchanged.
+std::optional<FluidDesign> withOrientation(const FluidDesign &, int axis, double degrees, QString *why);
 // The generated bond_* parameters (name -> exact emitted decimal). Every body
 // load the generator emits is one of these; none is recomputed here.
 QMap<QString, QString> generatedBondParameters(const GeneratedStudy &);

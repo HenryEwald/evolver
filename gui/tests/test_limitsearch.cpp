@@ -172,3 +172,29 @@ UNIT_SUITE(signedBond)
             "A2: uniform plus gradient keeps the signed load");
     u.check(exactDecimal(0.1).toDouble() == 0.1 && exactDecimal(-1e-300).toDouble() == -1e-300, "A2: exact decimal round-trips");
 }
+
+UNIT_SUITE(familyOrientation)
+{
+    const auto base = bondBubble();
+    QString why;
+    const auto zero = withOrientation(base, 1, 0, &why);
+    u.check(zero && zero->gravity.direction.x == "0" && zero->gravity.direction.y == "0" && zero->gravity.direction.z == "-1" && zero->gravity.bond == base.gravity.bond,
+            "A5: 0 deg keeps the authored direction and Bo");
+    const auto quarter = withOrientation(base, 1, 90, &why);   // about y: z -> x
+    u.check(quarter && quarter->gravity.direction.x == "-1" && quarter->gravity.direction.y == "0" && quarter->gravity.direction.z == "0",
+            "A5: 90 deg about y is exact (0,0,-1) -> (-1,0,0)");
+    const auto aboutX = withOrientation(base, 0, 90, &why);   // about x: y -> z
+    u.check(aboutX && aboutX->gravity.direction.x == "0" && aboutX->gravity.direction.y == "1" && aboutX->gravity.direction.z == "0",
+            "A5: 90 deg about x is exact (0,0,-1) -> (0,1,0)");
+    const auto tilt = withOrientation(base, 1, 45, &why);
+    const auto tiltStudy = tilt ? generate(*tilt) : GeneratedStudy{};
+    u.check(tilt && std::abs(tilt->gravity.direction.x.toDouble() + std::sqrt(0.5)) < 1e-15 && std::abs(tilt->gravity.direction.z.toDouble() + std::sqrt(0.5)) < 1e-15
+                && tiltStudy.errors.isEmpty(),
+            "A5: 45 deg tilt is a unit direction and the copy generates");
+    u.check(!withOrientation(base, 1, NAN, &why) && why.contains("finite"), "A5: non-finite orientation refused");
+    u.check(!withOrientation(base, 3, 15, &why) && why.contains("axis"), "A5: bad rotation axis refused");
+    auto expr = base; expr.gravity.direction.x = "cos(1)";
+    u.check(!withOrientation(expr, 1, 15, &why) && why.contains("not a number"), "A5: expression direction refused");
+    auto off = base; off.gravity.enabled = false;
+    u.check(!withOrientation(off, 1, 15, &why) && why.contains("disabled"), "A5: disabled gravity refused");
+}

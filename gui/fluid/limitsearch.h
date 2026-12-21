@@ -272,8 +272,9 @@ FamilyRun startFamily(const FamilySpec &, const WindowPolicy &, bool predict, co
 // The next window per trace that is not already running, in schedule order.
 std::vector<FamilyJob> readyJobs(FamilyRun &);
 // Record a terminated Search for the job's case. coldAffordable is the
-// caller's budget answer for a fallback. Ignores a job that is not in flight.
-void finishJob(FamilyRun &, const FamilyJob &, const Search &, bool coldAffordable);
+// caller's budget answer for a fallback; attempt references are
+// "<searchRef>/<attemptId>" (default "s<search>"). Ignores a job not in flight.
+void finishJob(FamilyRun &, const FamilyJob &, const Search &, bool coldAffordable, const std::string &searchRef = {});
 // Record a job that could not run at all (launch refused); the case is unresolved.
 void failJob(FamilyRun &, const FamilyJob &, const std::string &reason);
 // Cancel or exhaust: every unfinished case keeps a row with this status and reason.

@@ -19,6 +19,36 @@ std::optional<FluidDesign> withSignedBond(const FluidDesign &d, double bo, QStri
     auto copy = d; copy.gravity.bond = exactDecimal(bo);
     return copy;
 }
+static void sinCosDegrees(double degrees, double &sn, double &cs)
+{
+    const double r = std::fmod(degrees, 360.0);
+    const double quarter = r / 90.0;
+    if (quarter == std::floor(quarter)) {   // exact at whole multiples of 90 degrees
+        static const double s4[] = {0, 1, 0, -1}, c4[] = {1, 0, -1, 0};
+        const int k = (int(quarter) % 4 + 4) % 4; sn = s4[k]; cs = c4[k]; return;
+    }
+    const double a = r * (3.14159265358979323846 / 180.0); sn = std::sin(a); cs = std::cos(a);
+}
+std::optional<FluidDesign> withOrientation(const FluidDesign &d, int axis, double degrees, QString *why)
+{
+    const auto refuse = [why](const QString &reason) { if (why) *why = reason; return std::optional<FluidDesign>(); };
+    if (!std::isfinite(degrees)) return refuse("Orientation must be finite");
+    if (axis < 0 || axis > 2) return refuse("Rotation axis must be x, y or z");
+    if (!d.gravity.enabled) return refuse("Gravity is disabled; no direction to orient");
+    double v[3]; const QString text[3] = {d.gravity.direction.x, d.gravity.direction.y, d.gravity.direction.z};
+    for (int i = 0; i < 3; ++i) {
+        bool ok = false; v[i] = text[i].trimmed().toDouble(&ok);
+        if (!ok || !std::isfinite(v[i])) return refuse("Gravity direction component " + text[i] + " is not a number");
+    }
+    if (v[0] == 0 && v[1] == 0 && v[2] == 0) return refuse("Gravity direction is zero");
+    double sn = 0, cs = 1; sinCosDegrees(degrees, sn, cs);
+    const int i = (axis + 1) % 3, j = (axis + 2) % 3;   // right-handed: i -> j
+    double out[3] = {v[0], v[1], v[2]};
+    out[i] = v[i] * cs - v[j] * sn; out[j] = v[i] * sn + v[j] * cs;
+    auto text3 = [](double x) { return exactDecimal(x == 0 ? 0.0 : x); };   // never "-0"
+    auto copy = d; copy.gravity.direction = {text3(out[0]), text3(out[1]), text3(out[2])};
+    return copy;
+}
 QMap<QString, QString> generatedBondParameters(const GeneratedStudy &study)
 {
     QMap<QString, QString> out;
