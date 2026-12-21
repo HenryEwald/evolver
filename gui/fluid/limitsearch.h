@@ -182,4 +182,39 @@ struct SpanStep {
 // thresholds are invalid (check validate() first).
 std::vector<SpanStep> spanSteps(const std::vector<SpanState> &, const SpanThresholds &);
 
+// ------------------------------------------------ A4 predicted search window
+// The last qualified bracket on a trace (a Search that ended "done").
+struct QualifiedInterval {
+    std::string caseKey, trace, branch, loRun, hiRun;
+    double lo = std::numeric_limits<double>::quiet_NaN(), hi = std::numeric_limits<double>::quiet_NaN();
+};
+// Limits are the outer cold bracket of the family and must lie in the domain.
+// The first window pads the previous interval by max(margin * width, minPad);
+// each widening multiplies the pad by widenFactor on the side the event lies.
+struct WindowPolicy {
+    Domain domain; double lo = 0, hi = 1;
+    double margin = 1, minPad = 0, widenFactor = 2; int maxWidenings = 2;
+};
+std::string validate(const WindowPolicy &);
+enum class WindowStep { Cold, Predicted, Widened, Fallback, Accepted, Unresolved };
+const char *windowStepName(WindowStep);
+struct WindowDecision { WindowStep step; double lo, hi; std::string reason; };
+// One case on one trace. state: "search" (run a Search over [lo, hi]),
+// "done" (qualified interval found) or "unresolved". cold is true once the
+// window is the full outer bracket; a prediction never authorizes a warm state.
+struct WindowPlan {
+    WindowPolicy policy; std::string caseKey, trace, branch, state = "search";
+    double lo = 0, hi = 0, pad = 0; int widenings = 0; bool cold = false;
+    std::vector<WindowDecision> decisions;
+};
+// Predict from the previous qualified interval of the same trace and branch,
+// else start cold over the outer bracket with the recorded reason.
+WindowPlan planWindow(const WindowPolicy &, const std::string &caseKey, const std::string &trace, const std::string &branch,
+                      const std::optional<QualifiedInterval> &previous);
+// Decide after the Search over the current window terminated. A bracketed
+// "done" search is accepted. Both endpoints on one side widen toward the event
+// within the limits; anything else, or exhausted widening, falls back to a
+// fresh cold search when coldAffordable, else the case stays unresolved.
+void afterSearch(WindowPlan &, const Search &finished, bool coldAffordable);
+
 } // namespace Fluid::Limit

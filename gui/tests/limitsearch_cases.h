@@ -310,5 +310,77 @@ void run(Check check)
         steps = spanSteps({st("a", 0, 8), st("b", 0, 100)}, none);
         check(validate(none).empty() && steps.size() == 1 && !at(0).flagged() && at(0).change == 92, "A3: disabled thresholds never flag");
     }
+    // ---- A4: predicted windows against identical cold inputs.
+    {
+        WindowPolicy policy; policy.domain = {"unit", 0, 1}; policy.lo = 0; policy.hi = 1; policy.margin = 1; policy.minPad = 0.01;
+        check(validate(policy).empty(), "A4: window policy valid");
+        // Solve one case: plan, then search windows until done or unresolved.
+        auto solve = [&](const std::string &key, const std::optional<QualifiedInterval> &prev, double threshold, int &probes, bool affordable = true) {
+            auto w = planWindow(policy, key, "fwd", "cold-0", prev);
+            for (int guard = 0; w.state == "search" && guard < 8; ++guard) {
+                Spec spec = unitSpec(); spec.lo = w.lo; spec.hi = w.hi;
+                auto s = start(spec);
+                probes += drive(s, [threshold](double x) { return booleanAbove(x, threshold); });
+                afterSearch(w, s, affordable);
+                if (w.state == "done") { w.lo = s.lo; w.hi = s.hi; }
+            }
+            return w;
+        };
+        auto interval = [](const WindowPlan &w) {
+            QualifiedInterval q; q.caseKey = w.caseKey; q.trace = w.trace; q.branch = w.branch; q.lo = w.lo; q.hi = w.hi;
+            q.loRun = "run-lo-" + w.caseKey; q.hiRun = "run-hi-" + w.caseKey; return q;
+        };
+        int coldProbes = 0, warmProbes = 0; bool overlap = true, allDone = true, firstCold = false;
+        std::optional<QualifiedInterval> prev;
+        for (int k = 0; k <= 6; ++k) {
+            const double t = 0.3 + 0.004 * k; const auto key = std::to_string(15 * k);
+            const auto cold = solve(key, std::nullopt, t, coldProbes);
+            const auto warm = solve(key, prev, t, warmProbes);
+            if (k == 0) firstCold = warm.cold && warm.decisions.size() == 2 && warm.decisions[0].step == WindowStep::Cold;
+            allDone = allDone && cold.state == "done" && warm.state == "done" && (k == 0 || !warm.cold);
+            overlap = overlap && std::max(cold.lo, warm.lo) <= std::min(cold.hi, warm.hi);
+            prev = interval(warm);
+        }
+        check(firstCold, "A4: first case without a qualified interval starts cold with a recorded reason");
+        check(allDone && overlap, "A4: smooth family qualifies every case and warm intervals overlap the cold ones");
+        check(warmProbes < coldProbes, "A4: smooth family uses fewer total probes including endpoint verification (" + std::to_string(warmProbes) + " < " + std::to_string(coldProbes) + ")");
+        // Discontinuity: the event jumps from 0.32 to 0.7.
+        QualifiedInterval q; q.caseKey = "60"; q.trace = "fwd"; q.branch = "cold-0"; q.lo = 0.3193359375; q.hi = 0.3203125; q.loRun = "a"; q.hiRun = "b";
+        int jumpProbes = 0;
+        auto jump = solve("75", q, 0.7, jumpProbes);
+        bool widenedThenFallback = jump.decisions.size() == 5 && jump.decisions[0].step == WindowStep::Predicted
+            && jump.decisions[1].step == WindowStep::Widened && jump.decisions[2].step == WindowStep::Widened
+            && jump.decisions[3].step == WindowStep::Fallback && jump.decisions[4].step == WindowStep::Accepted;
+        check(widenedThenFallback && jump.cold && jump.state == "done" && jump.lo < 0.7 && jump.hi >= 0.7,
+              "A4: discontinuity widens twice upward, then falls back visibly to a cold search");
+        check(jump.decisions.size() > 3 && jump.decisions[1].hi > jump.decisions[0].hi && jump.decisions[2].hi > jump.decisions[1].hi
+              && jump.decisions[3].lo == 0 && jump.decisions[3].hi == 1, "A4: every window decision is recorded with its bounds");
+        int poorProbes = 0;
+        auto poor = solve("75", q, 0.7, poorProbes, false);
+        check(poor.state == "unresolved" && !poor.cold && poor.decisions.back().step == WindowStep::Unresolved,
+              "A4: no cold fallback without remaining budget; the case stays unresolved");
+        int downProbes = 0;
+        auto down = solve("75", q, 0.305, downProbes);
+        check(down.state == "done" && !down.cold && down.decisions.size() == 3 && down.decisions[1].step == WindowStep::Widened
+              && down.decisions[1].lo < down.decisions[0].lo, "A4: event below the window widens downward without a cold restart");
+        auto other = q; other.trace = "rev";
+        auto w = planWindow(policy, "75", "fwd", "cold-0", other);
+        check(w.cold && w.decisions.size() == 1 && w.decisions[0].step == WindowStep::Cold, "A4: an interval from the reverse trace is never inherited");
+        other = q; other.branch = "cold-1";
+        check(planWindow(policy, "75", "fwd", "cold-0", other).cold, "A4: a branch change forces a cold window");
+        other = q; other.hiRun.clear();
+        check(planWindow(policy, "75", "fwd", "cold-0", other).cold, "A4: an interval without both runs (failed evidence) is never inherited");
+        w = planWindow(policy, "75", "fwd", "cold-0", q);
+        check(!w.cold && w.lo == q.lo - 0.01 && w.hi == q.hi + 0.01 && w.pad == 0.01, "A4: predicted window pads the previous interval by the minimum pad");
+        QualifiedInterval edge = q; edge.lo = 0.001; edge.hi = 0.002;
+        w = planWindow(policy, "75", "fwd", "cold-0", edge);
+        check(w.lo == 0 && w.hi == 0.012, "A4: predicted window is clamped to the family limits");
+        WindowPolicy bad = policy; bad.minPad = 0;
+        check(!validate(bad).empty() && planWindow(bad, "75", "fwd", "cold-0", q).state == "unresolved", "A4: zero minimum pad rejected");
+        bad = policy; bad.hi = 2;
+        check(!validate(bad).empty(), "A4: family limits outside the legal domain rejected");
+        bad = policy; bad.widenFactor = 1;
+        check(!validate(bad).empty(), "A4: widening factor must exceed 1");
+    }
 }
 } // namespace LimitCases

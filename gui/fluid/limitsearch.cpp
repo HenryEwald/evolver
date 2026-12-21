@@ -370,4 +370,77 @@ std::vector<SpanStep> spanSteps(const std::vector<SpanState> &states, const Span
     return steps;
 }
 
+// ------------------------------------------------ A4 predicted search window
+std::string validate(const WindowPolicy &p)
+{
+    if (!std::isfinite(p.lo) || !std::isfinite(p.hi) || !(p.lo < p.hi)) return "Family limits must be finite and ordered";
+    if (!p.domain.contains(p.lo) || !p.domain.contains(p.hi)) return "Family limits lie outside the legal " + p.domain.name + " domain";
+    if (!std::isfinite(p.margin) || p.margin < 0) return "Window margin must be finite and nonnegative";
+    if (!std::isfinite(p.minPad) || !(p.minPad > 0)) return "Minimum window pad must be finite and positive";
+    if (!std::isfinite(p.widenFactor) || !(p.widenFactor > 1)) return "Widening factor must exceed 1";
+    if (p.maxWidenings < 0 || p.maxWidenings > 16) return "Widenings must be 0..16";
+    return {};
+}
+const char *windowStepName(WindowStep s)
+{
+    switch (s) {
+    case WindowStep::Cold: return "cold";
+    case WindowStep::Predicted: return "predicted";
+    case WindowStep::Widened: return "widened";
+    case WindowStep::Fallback: return "fallback";
+    case WindowStep::Accepted: return "accepted";
+    case WindowStep::Unresolved: return "unresolved";
+    }
+    return "unknown";
+}
+static void decide(WindowPlan &w, WindowStep step, const std::string &reason)
+{
+    w.decisions.push_back({step, w.lo, w.hi, reason});
+}
+static void goCold(WindowPlan &w, WindowStep step, const std::string &reason)
+{
+    w.lo = w.policy.lo; w.hi = w.policy.hi; w.cold = true; w.state = "search";
+    decide(w, step, reason);
+}
+WindowPlan planWindow(const WindowPolicy &policy, const std::string &caseKey, const std::string &trace, const std::string &branch,
+                      const std::optional<QualifiedInterval> &previous)
+{
+    WindowPlan w; w.policy = policy; w.caseKey = caseKey; w.trace = trace; w.branch = branch;
+    const auto why = validate(policy);
+    if (!why.empty()) { w.state = "unresolved"; decide(w, WindowStep::Unresolved, why); return w; }
+    if (!previous) { goCold(w, WindowStep::Cold, "No qualified interval on trace " + trace); return w; }
+    if (previous->trace != trace) { goCold(w, WindowStep::Cold, "Previous interval belongs to trace " + previous->trace); return w; }
+    if (previous->branch != branch) { goCold(w, WindowStep::Cold, "Branch changed from " + previous->branch); return w; }
+    if (!std::isfinite(previous->lo) || !std::isfinite(previous->hi) || !(previous->lo < previous->hi) || previous->loRun.empty() || previous->hiRun.empty()) {
+        goCold(w, WindowStep::Cold, "Previous interval " + previous->caseKey + " is not qualified"); return w;
+    }
+    w.pad = std::max(policy.margin * (previous->hi - previous->lo), policy.minPad);
+    w.lo = std::max(previous->lo - w.pad, policy.lo); w.hi = std::min(previous->hi + w.pad, policy.hi);
+    decide(w, WindowStep::Predicted, "From " + previous->caseKey + " [" + number(previous->lo) + ", " + number(previous->hi) + "] padded by " + number(w.pad));
+    return w;
+}
+void afterSearch(WindowPlan &w, const Search &s, bool coldAffordable)
+{
+    if (w.state != "search") return;
+    if (s.state == "done") { w.lo = s.lo; w.hi = s.hi; w.state = "done"; decide(w, WindowStep::Accepted, "Bracket qualified"); return; }
+    auto fallback = [&](const std::string &reason) {
+        if (w.cold) { w.state = "unresolved"; decide(w, WindowStep::Unresolved, "Cold search ended " + s.state + ": " + s.reason); }
+        else if (!coldAffordable) { w.state = "unresolved"; decide(w, WindowStep::Unresolved, reason + "; remaining budget cannot cover a cold search"); }
+        else goCold(w, WindowStep::Fallback, reason);
+    };
+    if (s.state != "not_bracketed") { fallback("Window search ended " + s.state + ": " + s.reason); return; }
+    std::optional<Side> side;
+    for (const auto &p : s.probes) if (p.endpoint && p.sample) side = p.sample->side;
+    const auto occ = side ? occurred(*side, s.spec.sense) : std::nullopt;
+    if (!occ) { fallback("Endpoint side unavailable"); return; }
+    if (w.cold) { fallback("Outer bracket not bracketed"); return; }
+    if (w.widenings >= w.policy.maxWidenings) { fallback("Widening limit " + std::to_string(w.policy.maxWidenings) + " reached"); return; }
+    // Event absent at both endpoints: it lies above the window; present: below.
+    const bool up = !*occ;
+    if ((up && w.hi >= w.policy.hi) || (!up && w.lo <= w.policy.lo)) { fallback(std::string("Window reached the ") + (up ? "upper" : "lower") + " limit without a bracket"); return; }
+    w.pad *= w.policy.widenFactor; ++w.widenings;
+    if (up) w.hi = std::min(w.hi + w.pad, w.policy.hi); else w.lo = std::max(w.lo - w.pad, w.policy.lo);
+    decide(w, WindowStep::Widened, std::string("Both endpoints ") + sideName(*side) + "; widened " + (up ? "upward" : "downward") + " by " + number(w.pad));
+}
+
 } // namespace Fluid::Limit

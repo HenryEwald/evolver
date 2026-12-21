@@ -17,3 +17,21 @@ with -Wall -Wextra -Wpedantic. Covers: rigid translation unchanged; 8 -> 9.2
 flags 10% only; exact 0.25 and |2| boundaries trigger; 0.2421875 below stays
 clear; zero span and floor; failed solve, new branch, geometry, missing
 extreme break; invalid floor/threshold rejected.
+
+A4 pure core (same session): QualifiedInterval, WindowPolicy (limits in the
+legal domain, margin, positive minimum pad, widening factor > 1, at most 16
+widenings), planWindow and afterSearch in limitsearch.h. The window pads the
+last qualified interval of the same trace and branch; both endpoints are
+re-evaluated as the window Search's own endpoints; both endpoints on one
+side widen toward the event within the limits; exhausted widening, a limit
+reached, or any other terminal state falls back to a fresh cold search over
+the outer bracket, or stays unresolved without budget. Every step is
+recorded (cold / predicted / widened / fallback / accepted / unresolved with
+bounds and reason). Intervals from another trace, another branch or without
+both run links are never inherited.
+Before (planWindow always cold, fit47/a4/stub.txt): FAIL 94/102, 8 A4 checks
+fail. After (fit47/a4/after.txt): PASS 102/102, no warnings. Smooth family
+0-90 deg (7 cases, threshold 0.3 + 0.004 k, width 0.001): warm 54 probes vs
+cold 84 including endpoint verification, every warm interval overlaps its
+cold interval. Discontinuity (0.32 -> 0.7): predicted, widened twice,
+fallback, accepted cold. Event below the window widens downward.
