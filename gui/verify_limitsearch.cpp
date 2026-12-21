@@ -800,9 +800,21 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     check(pair && pair->isHidden(),"05 reverse selection clears flagged pair");
                     auto gap=sample;
                     gap[1]=QJsonObject{{"geometry","fixture"},{"trace","forward"},{"angle","15"},{"status","failed"}};
+                    auto failed=gap.at(1).toObject();
+                    failed["decisions"]=QJsonArray{
+                        QJsonObject{{"step","predicted"},{"lower","2"},{"upper","3"}},
+                        QJsonObject{{"step","fallback"},{"lower","-1"},{"upper","7"},{"reason","Endpoint side unavailable"}},
+                        QJsonObject{{"step","unresolved"},{"reason","Cold search failed"}}};
+                    gap[1]=failed;
                     table->setRows(gap);
+                    view->selectRow(1);
+                    auto fallbackNote=shell.findChild<QLabel *>("limitFallback");
+                    check(fallbackNote && fallbackNote->isVisible() && fallbackNote->text().contains("[-1, 7]")
+                          && fallbackNote->text().contains("Endpoint side unavailable") && view->currentIndex().row()==1,
+                          "05 inspect cold fallback on unresolved row");
                     view->selectRow(2);
                     check(pair && pair->isHidden(),"05 no flagged pair across gap");
+                    check(fallbackNote && fallbackNote->isHidden(),"05 clear fallback on selection change");
                     auto coincident=sample;
                     for(int i=0;i<7;++i){
                         auto reverse=sample.at(13-i).toObject();

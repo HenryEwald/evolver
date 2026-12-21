@@ -99,3 +99,7 @@ The compact dark forward 1000 crop in fit68/after shows the full disagreement wa
 
 ### Session 69 - Screen 05 partial
 Agent review of fit69/crop.png from the dark 1000x768 forward fixture shows the absolute change, both 15 and 30 degree intervals and four run IDs below the plot. Reverse selection and gaps hide the pair. Fallback and CSV controls pending.
+
+Session 70. Screen 05 functional fixture shows the recorded cold window [-1, 7]
+and reason on an unresolved forward case after prediction. Selecting the next
+row hides the message and retains the gap. No new visual verdict. CSV controls pending.

@@ -61,7 +61,7 @@ public:
     explicit FamilyPlotView(QTableView *view):table(view) {
         setObjectName("limitFamilyPlot");
         setAccessibleName("Family intervals by angle");
-        setToolTip("Left and Right select scheduled cases. Select the later case of a dashed segment to inspect the flagged span change.");
+        setToolTip("Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
         setAccessibleDescription(toolTip());
         setFocusPolicy(Qt::StrongFocus);
         setFixedHeight(190);
@@ -1038,6 +1038,12 @@ QWidget *limitSearchPanel(Shell &s) {
     pair->setWordWrap(true);
     pair->hide();
     layout->addWidget(pair);
+    auto fallbackNote=new QLabel;
+    fallbackNote->setObjectName("limitFallback");
+    fallbackNote->setTextFormat(Qt::PlainText);
+    fallbackNote->setWordWrap(true);
+    fallbackNote->hide();
+    layout->addWidget(fallbackNote);
     auto familyHeader=results->horizontalHeader();
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::LowerRun),4);
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::UpperRun),5);
@@ -1051,7 +1057,8 @@ QWidget *limitSearchPanel(Shell &s) {
     evidence->hide();
     form->addRow(evidence);
     auto familySelection=results->selectionModel();
-    auto showCase=[familySelection,evidence,plot,pair,familyTable]{
+    auto showCase=[familySelection,evidence,plot,pair,familyTable,fallbackNote]{
+        fallbackNote->hide();
         const auto selected=familySelection->selectedRows();
         pair->setText(selected.isEmpty()?QString():plot->flaggedPair(selected.first().row(),familyTable->sourceRows()));
         pair->setVisible(!pair->text().isEmpty());
@@ -1061,6 +1068,15 @@ QWidget *limitSearchPanel(Shell &s) {
             return;
         }
         const auto row=selected.first().data(Qt::UserRole).toJsonObject();
+        const auto decisions=row["decisions"].toArray();
+        for(const auto &entry:decisions){
+            const auto decision=entry.toObject();
+            if(decision["step"].toString()!="fallback")continue;
+            fallbackNote->setText(QString("Cold fallback [%1, %2]: %3").arg(
+                decision["lower"].toString(),decision["upper"].toString(),decision["reason"].toString()));
+            fallbackNote->show();
+            break;
+        }
         evidence->setPlainText(QString::fromUtf8(QJsonDocument(row).toJson()));
         evidence->show();
     };

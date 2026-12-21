@@ -203,3 +203,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 67: Screen 05 centre comparison and viewport toggle. Setup 60/72 -> 73/73 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 authoring still fails.
 
 - 69: Screen 05 flagged span pair inspection. Setup 75/78 -> 78/78. Updated bin/evolver-gui.exe (cmp passed). V14 authoring and FIX-059 remain open.
+
+- 70: Screen 05 fallback inspection. Setup 78/80 -> 80/80. Updated bin/evolver-gui.exe (cmp passed). V14 authoring and FIX-059 remain open.

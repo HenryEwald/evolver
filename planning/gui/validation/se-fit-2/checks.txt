@@ -304,3 +304,8 @@ Session close failed on existing FIX-059 status.
 Session 69 - off-desktop limit-search setup, scale 0.6666666667, build-gui/fit69.
 before 75/78 failed all three new pair checks. after 78/78 selection, reverse and gap passed.
 GUI bin copy matched (cmp). V14 exit 1, 219/219 operational, 22 existing authoring failures. Session close failed on FIX-059 status.
+
+Session 70 - off-desktop limit-search setup, scale 0.6666666667, build-gui/fit70.
+Before 78/80 failed both new fallback checks. After 80/80 passed including selection and gap.
+GUI bin copy matched (cmp). V14 exit 1, 219/219 operational, same 22 authoring failures as s69.
+Session close wrote local handoff then failed on existing FIX-059 status.
