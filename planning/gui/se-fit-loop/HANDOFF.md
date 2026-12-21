@@ -9,49 +9,47 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 52 (2026-12-21) was the last worked session (handed off at the
-soft context wind-down). Next is session 53.
+Session 53 (2026-12-21) was the last worked session (handed off at the
+soft context wind-down). Next is session 54.
 
 ## Where things stand
-- A3 span wiring landed in limit_family_find (commit "SE-FIT session 52"):
-  done rows carry span {run,min,max,value}; optional span_absolute,
-  span_relative, span_floor (relative needs floor) give span_step
-  {from_run, previous, change, flags, relative_change?, break?} per trace;
-  no extents -> no span fields. Catalog 1.59.0. mcpLimitFamily 34/34,
-  mcpLimitSearch 37/37, mcpDrift 1021/1021 (family schema now just under
-  3072 bytes: any new family argument needs a byte cut elsewhere).
-- Full gui-unit ctest PASS on the s52 tree (353.8 s, recorded).
-- Real-engine span smoke done (990 s, recorded in se-fit-2/checks.txt):
-  both angles [0.375, 0.4375]; 10 deg predicted window fell back to cold-1,
-  so its span_step broke as "new branch" (change 2.4e-4, no flags). Open
-  question for later: why the predicted window at 10 deg fell back
-  (decisions in build-gui/fit52/smoke/job.json).
-- bin/: evolver-gui, evolver-gui-unit, evolver-mcp = s52 builds (cmp ok).
+- Screen 04 step a: Mcp::previewLimitFamily(args, budget, usedSeconds) and
+  Mcp::limitFamilyBudgetRefusal (shared with limit_family_find) in
+  gui/mcp/tools_limitsearch.{h,cpp}. mcpLimitFamily 39/39 (stub 35/39).
+- Screen 04 step b1: gui/fluid/limitsearchpanel.cpp has a "Search" combo
+  (limit_scope: Single search / Study family) and a hidden family section
+  (limitFamilySetup): geometry, family_angles, family_traces,
+  family_predict, span_absolute/relative(%)/floor, Private engines
+  (read-only budget), family_total_min, limitFamilyPreview callout.
+  familyArgs() lambda builds limit_family_find args; Copy as JSON uses it.
+  Run button reads "Run family" but is disabled in family mode (status says
+  not wired yet). Route =1 70/70 (before 64/65), default 563/563.
+  Help: 10 controls.json entries, user-guide #limit-family, gui/README.md
+  (both say Run family is not wired yet; update them when it is).
+- bin/: evolver-gui, evolver-gui-unit (s53 final), evolver-mcp (s53 step a).
   Engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
 
 ## Next
-1. Optional: inspect the 10 deg predicted -> fallback decisions in
-   build-gui/fit52/smoke/job.json (a predicted case was expected).
-2. Screen 04 (Set up a family), GATES.md row 04; reference
-   build-gui/fit50/04-dark-small.png. Gate: 14 independent trace positions
-   (0-90 by 15, both traces), two cold starts, refusal of an invalid floor
-   and of an exhausted budget. Suggested atomic steps:
-   a. Pure/testable preview first: a function (tools_limitsearch) that runs
-      parseLimitFamily + L::startFamily on panel args and returns searches,
-      cold starts and the refusal text (span floor, total_s over
-      policy.budget.jobHours). gui-unit checks with fail-before.
-   b. Panel: in gui/fluid/limitsearchpanel.cpp (form built in
-      limitSearchPanel(), ~line 596) add a "Study family" group (Geometry,
-      Orientation list, Trace combo, Predict check + note), "Flag changes
-      in <axis> span" (Absolute, Relative %, Scale floor + note), Worker
-      limits (Private engines, Total time), the preview callout and Copy as
-      JSON / Run family. Dispatch a new typed LimitFamilyJob via
-      Shell::dispatch (like LimitSearchJob at line ~450, shell.h:566)
-      calling Mcp::findLimitFamily on the Search controller.
-   c. verify route + controls.json entries, captures dark/light canonical
-      and compact, agent comparison in se-fit-1a/screens.md style.
-3. Then screens 05/06.
+1. Screen 04 step b2: Run family. Add a typed LimitFamilyJob (like
+   LimitSearchJob, shell.h:566; dispatch at limitsearchpanel.cpp ~450)
+   calling Mcp::findLimitFamily on the Search controller with
+   args["design"]=design.toJson(). The controller's refresh() expects a
+   single-search result (search_id, qualified); a family result has rows
+   instead, so keep a separate family id/result (or branch on job kind)
+   and show the family state in the status note at least. Enable Run in
+   family mode when preview ready and no job busy; Stop cancels. Remove the
+   "not wired yet" text from panel, user guide and README. Add route checks
+   (no real long family run in the default route; a refused launch or a
+   quick cancel is enough) with fail-before.
+2. Step c: capture 04 dark/light canonical + compact (capture() in
+   verify_limitsearch.cpp ~443 with family mode on), agent comparison vs
+   build-gui/fit50/04-dark-small.png in se-fit-1a/screens.md style.
+   Reference differences to judge: reference has no Search combo (it has
+   Sweep mode + "Signed Bo - Max Z"), shows Private engines as an edit.
+3. Optional: why the 10 deg predicted window fell back
+   (build-gui/fit52/smoke/job.json).
+4. Then screens 05/06.
 
 ## Needs the user
 - Final visual approval of screens 01-03, including the kept 330 px Design
@@ -62,34 +60,30 @@ soft context wind-down). Next is session 53.
 
 ## Facts the next session needs
 - Python: build-tools/Scripts/python.exe -I with a heredoc on stdin for
-  file edits; it cannot read /tmp (use build-gui/fit<N>/). Check each
-  file's line endings before replacing with 
- (test_mcplimitsearch.cpp
-  and README.md are LF in the working tree; tools_limitsearch.cpp CRLF).
+  file edits; it cannot read /tmp (use build-gui/fit<N>/). Check line
+  endings first (limitsearchpanel.cpp, tools_limitsearch.* CRLF;
+  verify_limitsearch.cpp, test_mcplimitsearch.cpp, README.md LF).
   MCP SDK scripts need `py -3` (no -I).
-- exactDecimal writes 17-digit round-trip decimals (0.2 ->
-  "0.20000000000000001"); compare values, not text, in checks.
-- Fake family runner run IDs are now "run-<call>-<attempt>" (unique per search).
-- CLI scripts: `n` and `prev` are not usable as variable names.
+- Route: `bash build-gui/fit53/route.sh <out> 1` = retry mode (about 200 s,
+  70 checks incl. the 6 screen-04 checks); empty 2nd arg = default (477 s,
+  563). Do not relink evolver-gui-unit during a route ("MIXED binaries"
+  makes the route exit 1 even when all checks pass).
+- Fail-before for route checks: build with `git show HEAD:<panel file>`
+  swapped in, run, restore, rebuild.
+- exactDecimal writes 17-digit decimals; compare values, not text.
 - Build: PATH=/c/Qt/6.8.3/mingw_64/bin:/c/Qt/Tools/mingw1310_64/bin:
   /c/Qt/Tools/CMake_64/bin, `cmake --build build-gui --target
   evolver-gui-unit evolver-gui -j 8`; one suite:
   build-gui/gui/bin/evolver-gui-unit.exe <suite>. evolver-mcp:
-  `cmake --build build-mcp-gui --target evolver-mcp` (exe in
-  build-mcp-gui/gui/bin/).
-- Family smoke: `py -3 build-gui/fit52/family_smoke.py ROOT
-  ROOT/build-gui/fit52/smoke ROOT/bin/evolver-mcp.exe
-  ROOT/bin/evolver-engine.exe` (reads ../design.json).
+  `cmake --build build-mcp-gui --target evolver-mcp`.
 - No PIL; downscale with PowerShell System.Drawing. Canonical DPR 1:
-  QT_SCALE_FACTOR=0.6666666667. Route wrapper build-gui/fit47/route.sh.
+  QT_SCALE_FACTOR=0.6666666667 (route.sh sets it).
 - Rich-text QLabels collapse spaces: use &nbsp;.
 
 ## Warnings
 - The user may be at the desktop: off-desktop windows only, no cursor or
   focus-stealing routes. Never click Open folder, Open run, Run folder or
-  Export CSV in a route (Explorer / modal dialog).
-- Do not rebuild evolver-mcp while the fit52 smoke may still run (bin exe
-  locked); check tasklist for evolver-mcp.exe first.
-- Do not rebuild evolver-gui-unit while ctest is running (exe locked).
+  Export CSV in a route.
+- Do not rebuild evolver-mcp while an MCP smoke runs (bin exe locked).
 - FamilyExecution's cancel handler reaches only the current window's live
   attempts; verify Stop on a real run before claiming B-style evidence.
