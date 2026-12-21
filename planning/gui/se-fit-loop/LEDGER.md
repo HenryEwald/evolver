@@ -173,4 +173,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   the cores. Retry 64/64 and finish 61/61 on the s46 gui build.
 - 35+: see STATUS.md and checks.txt.
 - 48: rebuilt gui + gui-unit with s47 cores; FamilyRun core (portable 125/125, stub 116/125);
-  withOrientation + familyOrientation unit suite. MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.
+  withOrientation + familyOrientation suite. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.

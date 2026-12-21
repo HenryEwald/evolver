@@ -10,67 +10,76 @@ STATUS: CONTINUE
 STATUS: CONTINUE
 
 ## Session
-Session 47 (2026-12-21) was the last worked session (handed off at the
-soft context wind-down). Next is session 48.
+Session 48 (2026-12-21) was the last worked session (handed off at the
+soft context wind-down). Next is session 49.
 
 ## Where things stand
-- Step 2 started with Qt-free cores in gui/fluid/limitsearch.h/.cpp, checks
-  in gui/tests/limitsearch_cases.h (shared by gui-unit suite limitSearch and
-  gui/tests/portable/limitsearch_check.cpp):
-  - A3 (4e88ead6): SpanState/SpanThresholds/spanSteps, validate.
-  - A4 (ef0f185e): QualifiedInterval/WindowPolicy/WindowPlan, planWindow,
-    afterSearch (predict, widen toward event, cold fallback or unresolved).
-  - A5 (d30adf57): FamilySpec/schedule (forward+reverse, cold start each),
-    FamilyRow, familyCsv/parseFamilyCsv, familySegments.
-  Portable harness 114/114. Evidence: planning/gui/validation/se-fit-2/checks.txt.
-- gui-unit PASS on s46 HEAD (before the cores). NOT rebuilt/rerun with the
-  cores yet.
-- Retry (=1) PASS 64/64 and finish (=finish) PASS 61/61 on the s46 gui build
-  (fit47/retry, fit47/finish; recorded in se-fit-1a/checks.txt).
-- bin/: evolver-gui = s46 build; evolver-gui-unit = s46-source build
-  (cmp ok, s47); evolver-mcp s36; engine and CLI s35.
+- Step 2 Qt-free cores in gui/fluid/limitsearch.h/.cpp, checks in
+  gui/tests/limitsearch_cases.h (gui-unit suite limitSearch + portable
+  harness, 125/125): A3 spanSteps, A4 planWindow/afterSearch, A5
+  schedule/familyCsv/familySegments, and (s48) the family run state machine:
+  startFamily, readyJobs (one job per trace, schedule order), finishJob
+  (optional searchRef prefixes attempt refs), failJob, stopFamily, familyRows.
+  A cold fallback opens branch cold-<n> on its trace.
+- s48 gui/fluid/limitadapter.h withOrientation(design, axis, degrees):
+  rotates the numeric authored gravity direction (suite familyOrientation).
+- gui-unit PASS on the s47-core build; s48 build ran suites familyOrientation
+  8/8, limitSearch 131/131, signedBond 27/27 (full gui-unit not rerun on s48).
+- bin/: evolver-gui and evolver-gui-unit = s48 build (cmp ok); evolver-mcp
+  s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next
-1. Rebuild
-   evolver-gui and evolver-gui-unit (cores link into both via
-   EVOLVER_MCP_SOURCES), run gui-unit, copy both exes to bin/ (cmp).
-2. Family job (MCP): a `limit_family_find` job over the A5 schedule that runs
-   one limit Search per case through the existing private-worker path
-   (tools_limitsearch.cpp driveLimitSearch), A4 windows per trace, A3 span
-   flags from the A1 extremes, CSV export; same validation for GUI and MCP.
-   Check: unit test with a fake runner first (case order, cold starts,
-   fallback recorded, gaps kept).
+1. MCP `limit_family_find` job in gui/mcp/tools_limitsearch.{h,cpp}. Start
+   from build-gui/fit48/family-mcp-header-wip.patch (declarations:
+   LimitFamilyRequest, limitFamilySchema, parseLimitFamily,
+   familyCaseRequest, LimitWindowRunner, driveLimitFamily,
+   limitFamilyResult). Plan: family args = limit_search_find args (bracket =
+   outer limits) + geometry, angles, rotation_axis (default y), traces
+   (forward/reverse/both), predict, margin, min_pad, widen_factor,
+   max_widenings, total_s. familyCaseRequest = parseLimitSearch on args with
+   withOrientation design and bracket [job.lo, job.hi], spec.branch =
+   job.branch, family fields added to frozen and the digest recomputed.
+   driveLimitFamily queues readyJobs and runs them one at a time; checks
+   job.cancelled() (stopFamily cancelled) and affordable() (stopFamily
+   exhausted) before each search. Real runner: add an optional onStop hook
+   and a baseSeconds to Execution so stop() hands the Search back instead of
+   job.finish/fail; write family.csv + family.json under a "limit_family"
+   run. Unit test in gui/tests/test_mcplimitsearch.cpp with a fake
+   LimitWindowRunner first (case order, cold starts, fallback recorded, gaps,
+   cancel), then registration/schema refusal like limit_search_find.
+2. Rebuild evolver-gui, evolver-gui-unit (and evolver-mcp in build-mcp-gui),
+   run full gui-unit, copy to bin/ (cmp).
 3. Screen 04 (Set up a family) in the Study dock, then 05/06 per GATES.md.
-   Read approved/04-*.png crops first; new controls need controls.json.
+   Read approved/04-*.png crops first (04 shows Geometry, Orientation (deg)
+   list, Trace, Predict check box, Flag changes in Z span: absolute,
+   relative, scale floor; Worker limits: private engines, total time; summary
+   "14 searches..."; Copy as JSON / Run family). New controls need
+   controls.json. A3 span flags still need wiring from A1 extremes.
 
 ## Needs the user
 - Final visual approval of screens 01-03, including the kept 330 px Design
   dock width (+64 px vs reference) and Stop shown disabled before a search.
 
 ## Facts the next session needs
-- Python with psutil: build-tools/Scripts/python.exe -I. No PIL; composites:
+- Python with psutil: build-tools/Scripts/python.exe -I (pass a heredoc on
+  stdin or a script file; never `-` without stdin). No PIL; composites:
   `build-gui/fit42/tools/pair.ps1 -A cap.png -B approved.png -Out out.png
   -Scale 0.5 [-X -Y -W -H crop]` (after `[IO.Directory]::SetCurrentDirectory`).
 - Portable harness (seconds, no Qt): with /c/Qt/Tools/mingw1310_64/bin on
   PATH, `g++ -std=c++17 -Wall -Wextra -Wpedantic -Igui -Igui/fluid
   gui/fluid/limitsearch.cpp gui/tests/portable/limitsearch_check.cpp -o X`.
-  Fail-before: sed a stub copy of limitsearch.cpp into the build tree.
-  Guard every vector index in checks (a stub must fail, not segfault).
-- Git Bash `sed -i` strips CRLF from these CRLF files; re-add with
-  `sed -i 's/$/\r/' file` and confirm with `file`. Prefer the Edit tool.
-- Never run `python -` without stdin in Bash (hangs).
+  Fail-before: python-stub a copy of limitsearch.cpp into the build tree
+  (build-gui/fit48/stub.py). Guard every vector index in checks.
+- One unit suite only: `build-gui/gui/bin/evolver-gui-unit.exe <suite>`
+  (seconds) with the Qt kit on PATH; full gui-unit via ctest is ~6 min.
+- These files are CRLF. Python edits: open(newline='') and write '\r\n';
+  check with `file` (a stray \r\r\n shows as "CRLF, CR"). Prefer Edit.
 - Canonical DPR 1: `QT_SCALE_FACTOR=0.6666666667` (captures 1440x900).
-  Route wrapper: build-gui/fit47/route.sh <out> [retry-value] (runs
-  regressions.ps1 -Routes limit-search, writes fit47/<out>.out with "exit N").
-  Edit its fit47 paths for a new session. Fresh -Out per run; never build
-  while a route runs. Wait with `until grep -q "^exit" <out>; do sleep 20; done`.
-- `EVOLVER_VERIFY_LIMIT_RETRY=1` retry case (~200 s); `=finish` (~390 s);
-  default (~8 min) captures 01, early 02 and 03.
-- GUI exe: build-gui/gui/bin/evolver-gui.exe; unit exe beside it. gui-unit:
-  `ctest --test-dir build-gui -R gui-unit` (~6 min). Don't relink during a route.
-- Rich-text QLabels collapse spaces: use &nbsp;. 03 dock table objectName
-  "limitProbes"; centre tabs 0 Endpoints, 1 All probes, 2 Attempts, 3 Worker log.
+  Route wrapper: build-gui/fit47/route.sh <out> [retry-value]; edit its
+  fit47 paths for a new session. Never build while a route runs.
+- GUI exe: build-gui/gui/bin/evolver-gui.exe; unit exe beside it.
+- Rich-text QLabels collapse spaces: use &nbsp;.
 
 ## Warnings
 - The user may be at the desktop: off-desktop windows only, no cursor or
