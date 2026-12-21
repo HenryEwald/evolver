@@ -731,6 +731,15 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     selected=view->selectionModel()->selectedRows().size()==1
                         &&view->currentIndex().data(Qt::UserRole).toJsonObject()==rows.at(1).toObject();
                 }
+                auto compare=shell.findChild<QPushButton *>("limitCompareTraces");
+                bool restored=false;
+                if(selected&&compare){
+                    compare->click();
+                    const bool closed=!view->isVisible();
+                    compare->click();
+                    restored=closed&&view->isVisible()&&view->currentIndex().data(Qt::UserRole).toJsonObject()==rows.at(1).toObject();
+                }
+                check(restored,"05 Compare traces returns to viewport and restores selected case");
                 check(selected,"05 read-only family selection retains source row across refresh ("+QString::number(rows.size())+" rows)");
                 auto evidence=shell.findChild<QPlainTextEdit *>("limitFamilyEvidence");
                 bool exact=selected&&evidence&&evidence->isReadOnly();
@@ -798,7 +807,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         Theme::apply(*qApp);
                         for(auto size:{QSize(1000,768),QSize(1280,800),client}){
                             shell.setFixedSize(size);
-                            QApplication::processEvents();
+                            QTest::qWait(350); // Allow the centre view to resize before measuring columns.
                             for(int index:{2,11}){
                                 // Pending panel refreshes restore the cancelled job. Install the
                                 // display rows only for synchronous selection, paint and capture.
@@ -806,7 +815,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 view->selectRow(index);
                                 QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
                                 view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
-                                if(area)area->verticalScrollBar()->setValue(chart->mapTo(area->widget(),QPoint()).y());
+                                if(area)area->verticalScrollBar()->setValue(evidence->mapTo(area->widget(),QPoint()).y());
                                 const auto row=sample.at(index).toObject();
                                 const auto tag=QString("05-fixture-%1-%2-%3").arg(row["trace"].toString(),
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
@@ -815,6 +824,9 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 const auto frame=shell.screen()->grabWindow(shell.winId());
                                 check(frame.save(directory+"/"+tag+".png")&&frame.size()==size*shell.devicePixelRatioF()
                                       &&shell.size()==size&&view->currentIndex().row()==index
+                                      &&view->viewport()->width()>=500&&chart->width()>=500
+                                      &&view->columnViewportPosition(Fluid::LimitFamilyTable::UpperRun)
+                                        +view->columnWidth(Fluid::LimitFamilyTable::UpperRun)<=view->viewport()->width()
                                       &&!chart->visibleRegion().isEmpty()&&!view->visibleRegion().isEmpty()
                                       &&!evidence->visibleRegion().isEmpty()
                                       &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==row,

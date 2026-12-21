@@ -32,7 +32,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
-| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65) | pending | pending |
+| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65), centre comparison (s67) | pending | pending |
 | 06-13 | not started | | |
 
 ## Decisions
@@ -199,3 +199,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 65: Screen 05 plot follows table reset. Setup 56/60 -> 57/60 (FIX-185). mcpLimitFamily 49/49. Updated bin/evolver-gui.exe and bin/evolver-gui-unit.exe (cmp passed).
 
 - 66: Screen 05 full clients, setup 60/72 -> 72/72 at 100% and 150%. Partial layout. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+
+- 67: Screen 05 centre comparison and viewport toggle. Setup 60/72 -> 73/73 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 authoring still fails.

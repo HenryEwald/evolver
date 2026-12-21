@@ -286,3 +286,12 @@ paint synchronously. final 96 dpi and native 144 dpi both PASS 72/72.
 GUI SHA256 F95761E485264B6FBB6C77741104D6410D61CDBFBF68672A55935BAA2EE6C28D
 Engine SHA256 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 GUI copied and cmp passed. Close consistency fails on existing FIX-059.
+
+Session 67 - Screen 05 centre comparison (D-244 Design workspace).
+Off-desktop limit-search setup fit67/before 60/72 with 500 px width check.
+First build hit a header name collision, corrected. fit67/test 72/72 including
+upper run column fit. Added toggle round trip and resize settling. Final 73/73
+at 100% (fit67/final) and 150% (fit67/native), both themes and three sizes.
+GUI copied to bin and cmp passed. V14 exit 1, operational 219/219, 22 existing
+authoring failures. Discarded unrelated generated authoring report churn.
+Session close failed on existing invalid FIX-059 status.

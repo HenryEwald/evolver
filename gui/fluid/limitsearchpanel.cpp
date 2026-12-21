@@ -982,9 +982,22 @@ QWidget *limitSearchPanel(Shell &s) {
         plot->setRows(familyTable->sourceRows());
     });
     plot->hide();
-    form->addRow(plot);
+    auto compare=new QPushButton("Compare traces");
+    compare->setObjectName("limitCompareTraces");
+    compare->setCheckable(true);
+    compare->setChecked(true);
+    form->addRow(compare);
+    auto comparison=new QWidget(s.viewportCentre);
+    comparison->setAutoFillBackground(true);
+    comparison->hide();
+    QObject::connect(panel,&QObject::destroyed,comparison,&QWidget::deleteLater);
+    auto layout=new QVBoxLayout(comparison);
+    layout->addWidget(plot);
+    auto familyHeader=results->horizontalHeader();
+    familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::LowerRun),4);
+    familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::UpperRun),5);
     results->hide();
-    form->addRow(results);
+    layout->addWidget(results);
     auto evidence=new QPlainTextEdit;
     evidence->setObjectName("limitFamilyEvidence");
     evidence->setAccessibleName("Selected case evidence (JSON)");
@@ -1263,7 +1276,7 @@ QWidget *limitSearchPanel(Shell &s) {
             s.viewport->setProperty("limitPreview",data);
             s.viewport->update();
         }
-        if(!panel->isVisible()||panel->objectName().isEmpty()){monitor->hide();return;}
+        if(!panel->isVisible()||panel->objectName().isEmpty()){monitor->hide();comparison->hide();return;}
         c->refresh();
         bool busy=!c->id.isEmpty();
         display(busy&&!c->family&&s.designMode&&s.designStudyDock&&s.designStudyDock->property("designPanelExposed").toBool());
@@ -1315,7 +1328,16 @@ QWidget *limitSearchPanel(Shell &s) {
             familyTable->setRows(sourceRows);
             if(!sourceRows.isEmpty())results->selectRow(0);
         }
-        results->setVisible(isFamily&&!busy&&!sourceRows.isEmpty());
+        const bool available=isFamily&&!busy&&!sourceRows.isEmpty();
+        compare->setVisible(available);
+        const bool comparing=available&&compare->isChecked()&&s.designMode&&s.designStudyDock
+            &&s.designStudyDock->property("designPanelExposed").toBool();
+        if(comparing){
+            comparison->setGeometry(s.viewportCentre->rect());
+            comparison->raise();
+        }
+        comparison->setVisible(comparing);
+        results->setVisible(comparing);
         plot->setVisible(!results->isHidden());
         evidence->setVisible(!results->isHidden()&&!evidence->document()->isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
@@ -1366,6 +1388,7 @@ QWidget *limitSearchPanel(Shell &s) {
     });
     QObject::connect(view,&QPushButton::clicked,panel,[&s]{s.setProperty("limitReportOpen",true);s.fluidResultsTab=0;s.showDesignPanel("Results");});
     auto timer=new QTimer(panel);
+    QObject::connect(compare,&QPushButton::clicked,panel,update);
     QObject::connect(timer,&QTimer::timeout,panel,update);
     timer->start(250);
     QObject::connect(panel,&QObject::destroyed,s.viewport,[v=s.viewport]{v->setProperty("limitPreview",QVariant());v->update();});

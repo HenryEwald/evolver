@@ -86,3 +86,10 @@ JSON lacks the reference's prominent disagreement and prediction summary.
 No clear flagged-pair callout, fallback inspection or comparison toolbar.
 Full gate pending these changes, gap and accessibility checks and interactive
 wipe review. FIX-185 did not reproduce in these runs.
+
+### Session 67 - Screen 05 partial
+Agent spot review of fit67/test forward light 1000 and fit67/native reverse dark 1440.
+Both show distinct traces, a ring on the selected 30 degree interval, both run IDs
+beside bounds, and JSON in Study. The fixture replaces cancelled rows for painting
+only. The cancellation summary belongs to the real job. No visual sign-off.
+Disagreement warning, flagged pair inspection, fallback and CSV controls pending.

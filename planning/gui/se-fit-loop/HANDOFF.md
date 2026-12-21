@@ -9,9 +9,12 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 66 (2026-12-21) was the last worked session. Next is session 67.
+Session 67 (2026-12-21) was the last worked session. Next is session 68.
 
 ## Where things stand
+- s67 moved comparison into the Design centre like the live monitor.
+  Compare traces toggles the view. JSON stays in Study. Bounds and both run
+  columns precede status. See se-fit-2/screens.md. Screen 05 still partial.
 - s66 captured 05 in build-gui/fit66/{final,native}/limit-search/05-fixture-*.png.
   Setup passed 72/72 at both scales. FIX-185 did not reproduce. See screens.md.
   Pending panel refresh restores real rows. Keep fixture paint synchronous.
@@ -42,15 +45,14 @@ Session 66 (2026-12-21) was the last worked session. Next is session 67.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s66 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s67 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5: address comparison layout before 06. Start with a wide
-   plot/table in the results workspace so both bounds and runs fit together.
-   Check existing workspace decisions first. Preserve selection and JSON.
-   Pending disagreement warning, flagged pair, fallback and CSV controls.
+1. Screen 05 A5: show disagreement warning for disjoint independent traces.
+   Preserve exact bounds, gaps and selection. Test coincident and disjoint cases.
+   Flagged pair inspection, fallback and CSV controls remain pending.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
@@ -70,7 +72,7 @@ Session 66 (2026-12-21) was the last worked session. Next is session 67.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit67/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit68/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises the family in 21 s but has FIX-185 failures after the family checks.
