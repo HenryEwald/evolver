@@ -112,5 +112,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   510/510). bin/ evolver-gui updated (cmp ok). Agent verdicts 01-03 recorded
   (Partial; open gaps in se-fit-1a/screens.md). 03 lengths at tolerance
   precision (before 490/514, after 514/514); bin/ evolver-gui updated (cmp ok).
-  gui-unit PASS on 6251cd6b; bin/ evolver-gui-unit updated (cmp ok).
+  gui-unit PASS on 6251cd6b; unit exe not relinked, bin/ copy already matches (cmp ok).
 - 35+: see STATUS.md and checks.txt.

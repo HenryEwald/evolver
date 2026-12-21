@@ -21,8 +21,8 @@ about 85% of the context budget). Next is session 43.
 - Default limit-search route PASS 514/514 at DPR 1 (build-gui/fit42/prec).
 - Agent visual verdicts for 01-03 recorded in se-fit-1a/screens.md
   ("Session 42 agent verdicts"): all Partial, with the open gaps listed.
-- bin/: evolver-gui = 9cac0cd6 build (cmp ok); evolver-gui-unit 6251cd6b
-  (gui-unit PASS); evolver-mcp s36; engine and CLI s35.
+- bin/: evolver-gui = 9cac0cd6 build (cmp ok); evolver-gui-unit s41 build
+  (not relinked; gui-unit PASS on 6251cd6b); evolver-mcp s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next

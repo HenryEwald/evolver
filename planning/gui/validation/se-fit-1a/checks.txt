@@ -1733,3 +1733,4 @@ only "extreme shown at tolerance precision" and "recorded details" (03 both
 themes, fresh and reopened).
 After (fit42/prec): PASS 514/514, 554 s, DPR 1, including details-fit and
 keyboard checks at 1280 and 1000x768. bin/evolver-gui.exe updated (cmp ok).
+gui-unit on 6251cd6b: PASS (362 s); evolver-gui-unit not relinked, bin/ copy matches the build (cmp ok).
