@@ -27,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
 | 02 | PASS 60/60 (retry, s41) | Partial | pending |
-| 03 | PASS 514/514 default DPR 1 (s42) | Partial | pending |
+| 03 | PASS 522/522 default DPR 1, finish 57/57 (s43) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -81,6 +81,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 03 display precision = event tolerance decimals + 1 (reference 0.01 mm ->
   11.987 mm); recorded decimal kept in tooltip, CSV and JSON.
 
+## Decisions (s43)
+- 03 success tone uses the existing theme `finish` token (equals the
+  reference --ok colours) instead of a new theme token.
+- Search history link selects the retried probe's first attempt in the
+  dock table rather than navigating to screen 02 (no live search then).
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -113,4 +119,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   (Partial; open gaps in se-fit-1a/screens.md). 03 lengths at tolerance
   precision (before 490/514, after 514/514); bin/ evolver-gui updated (cmp ok).
   gui-unit PASS on 6251cd6b; unit exe not relinked, bin/ copy already matches (cmp ok).
+- 43: retry 60/60 on HEAD. 03 Search history line + success-tone callout
+  (before 514/522, after 522/522 default; finish 57/57). bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

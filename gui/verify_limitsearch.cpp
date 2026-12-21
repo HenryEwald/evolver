@@ -28,6 +28,7 @@
 #include <QScopedValueRollback>
 #include <cmath>
 #include <QTableWidget>
+#include <QTextDocumentFragment>
 #include <QTabBar>
 #include <QTextStream>
 #include <QtTest/QTest>
@@ -111,6 +112,36 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             check(summary&&event&&!summary->isVisible()&&!event->isVisible()
                   &&summary->text().contains("Geometric crossing"),
                   name+" dock omits the outcome and event the centre header shows");
+        }
+        // Reference 03: success-tone interpretation and a centre Search history
+        // line counted from the recorded attempts.
+        {
+            const auto rows=limitSearchEvidence(shell)["probes"].toArray();
+            int accepted=0,exits=0,retries=0;
+            QMap<QString,int> perProbe;
+            for(auto value:rows){
+                const auto row=value.toObject();
+                const auto attempt=row["attempt_id"].toString();
+                ++perProbe[attempt.section('.',0,0)];
+                if(!row["side"].toString().isEmpty()){++accepted;if(!attempt.endsWith(".a1"))++retries;}
+                if(row["failure"].toString().startsWith("worker_exit")||row["verdict"]=="worker_exit")++exits;
+            }
+            QString expected=QString("Search history   ·   %1 accepted probes   ·   %2   ·   %3")
+                .arg(accepted).arg(exits==1?QString("1 worker exit"):QString("%1 worker exits").arg(exits))
+                .arg(retries==1?QString("1 successful retry"):QString("%1 successful retries").arg(retries));
+            if(perProbe.value("p03")==2)expected+="   ·   Inspect both attempts at probe p03";
+            auto history=report?report->findChild<QLabel *>("limitHistorySummary"):nullptr;
+            auto info=report?report->findChild<QLabel *>("limitInterpretation"):nullptr;
+            const auto shownHistory=history?QTextDocumentFragment::fromHtml(history->text()).toPlainText()
+                .replace(QChar(0xa0),' '):QString();
+            const bool historyFits=history&&history->isVisible()&&history->heightForWidth(history->width())<=history->height()
+                &&report->rect().contains(history->geometry());
+            check(historyFits&&shownHistory==expected&&(finishedRetry?exits==1&&retries==1:exits==0&&retries==0),
+                  name+" search history "+expected+(historyFits?"":" [not visible or clipped]")
+                  +(shownHistory==expected?"":" [shown: "+shownHistory+"]"));
+            check(info&&info->property("tone")=="ok"&&info->styleSheet().contains(Theme::tokens(Theme::current()).finish.name())
+                  &&info->text().startsWith("The bubble crossed the selected plane. This measurement does not establish a loss of stability."),
+                  name+" success-tone interpretation");
         }
         auto grid=report?report->findChild<QTableView *>():nullptr;
         auto interval=report?report->findChild<QWidget *>("limitInterval"):nullptr;
@@ -731,6 +762,30 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             check(bracket["lower"].toString().toDouble()==0.375&&bracket["upper"].toString().toDouble()==0.4375
                   &&accepted.contains(bracket["lower_run"].toString())&&accepted.contains(bracket["upper_run"].toString()),
                   "G-2 bounds link successful runs");
+            // Reference 03 Search history after a replacement: counts include the
+            // worker exit and retry, and the link selects the first p03 attempt.
+            shell.setProperty("limitReportOpen",true);
+            shell.fluidResultsTab=0;
+            shell.showDesignPanel("Results");
+            QTest::qWait(800);
+            {
+                auto report=shell.findChild<QWidget *>("limitReport");
+                auto history=report?report->findChild<QLabel *>("limitHistorySummary"):nullptr;
+                auto tabs=shell.findChild<QTabBar *>("limitProbeTabs");
+                auto probesTable=shell.findChild<QTableWidget *>("limitProbes");
+                const auto shownHistory=history?QTextDocumentFragment::fromHtml(history->text()).toPlainText()
+                    .replace(QChar(0xa0),' '):QString();
+                check(history&&history->isVisible()&&shownHistory=="Search history   ·   7 accepted probes   ·   1 worker exit"
+                      "   ·   1 successful retry   ·   Inspect both attempts at probe p03",
+                      "finished search history counts the exit and retry [shown: "+shownHistory+"]");
+                if(tabs)tabs->setCurrentIndex(0);
+                if(history)emit history->linkActivated("#p03");
+                QTest::qWait(100);
+                const auto first=probesTable?probesTable->currentRow():-1;
+                check(history&&tabs&&tabs->currentIndex()==1&&first>=0
+                      &&rows.at(first).toObject()["attempt_id"]=="p03.a1",
+                      "search history link selects the first p03 attempt");
+            }
             check(engine.stateRevision==revision,"completed retry leaves live design unchanged");
             log<<(pass?"RESULT PASS":"RESULT FAIL")<<'\n';
             return pass?0:1;

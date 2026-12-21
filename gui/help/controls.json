@@ -23667,6 +23667,25 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitHistorySummary",
+      "object": "limitHistorySummary",
+      "workspace": "design",
+      "title": "Search history",
+      "short": "Counts of accepted probes, worker exits and successful retries.",
+      "what": "Counts the recorded attempts of the shown search. When a probe needed a replacement worker, the link selects its first attempt so the dock lists every attempt of that probe.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitHistorySummary"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Finish a limit search and open its report in Results.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.limitCopyJson",
       "object": "limitCopyJson",
       "workspace": "design",

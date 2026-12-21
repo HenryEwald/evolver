@@ -1738,3 +1738,23 @@ gui-unit on 6251cd6b: PASS (362 s); evolver-gui-unit not relinked, bin/ copy mat
 Session 43 · retry route on HEAD 39732ec4
 EVOLVER_VERIFY_LIMIT_RETRY=1, DPR 1 (fit43/retry1): PASS 60/60, 205 s. Screen
 02 unchanged after the s42 shared-panel edits.
+
+Session 43 · 03 Search history line and success-tone interpretation (screens.md gaps b, d)
+Change: below the endpoint table the centre report shows "Search history ·
+N accepted probes · N worker exits · N successful retries", counted from the
+recorded attempts, with a link "Inspect both attempts at probe pNN" when a
+probe needed a replacement worker (selects its first attempt; the dock lists
+every attempt). A qualified crossing gives the interpretation callout the
+success tone (theme finish token, the reference's ok colour) and the lead
+line "The bubble crossed the selected plane. This measurement does not
+establish a loss of stability."
+Before (panel reverted, new checks, fit43/before): FAIL 514/522; failures
+only "search history" and "success-tone interpretation" (03 both themes,
+fresh and reopened).
+After default route (fit43/after2): PASS 522/522, 485 s, DPR 1, including
+details-fit and keyboard checks at 1280 and 1000x768.
+After finished retry (EVOLVER_VERIFY_LIMIT_RETRY=finish, fit43/finish2):
+PASS 57/57; "7 accepted probes · 1 worker exit · 1 successful retry ·
+Inspect both attempts at probe p03", link selects p03.a1. No separate
+fail-before for the two finish-route checks (the default fail-before shows
+the label absent). bin/evolver-gui.exe updated (cmp ok).

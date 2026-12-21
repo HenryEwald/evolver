@@ -337,10 +337,12 @@ QString eventSubtitle(const Shell &s,const QJsonObject &spec,bool historical) {
 }
 
 // Accent callout for interpretation text, rebuilt when the theme changes.
+// A qualified crossing uses the success tone (reference 03 note "ok").
 void callout(QLabel *label) {
     const auto &t=Theme::tokens(Theme::current());
+    const bool ok=label->property("tone").toString()=="ok";
     const auto css=QString("QLabel { border-left: 3px solid %1; background: %2; color: %3; padding: 0px 10px; }")
-        .arg(t.accent.name(),t.raised.name(),t.text.name());
+        .arg((ok?t.finish:t.accent).name(),t.raised.name(),t.text.name());
     if(label->styleSheet()!=css)label->setStyleSheet(css);
 }
 
@@ -350,6 +352,37 @@ QString summary(const QJsonObject &r) {
     QString text=ok?"Geometric crossing":"Unresolved - "+r["reason"].toString(r["state"].toString());
     if(!b.isEmpty())text+=QString("\n%1Bo [%2, %3]   width %4").arg(ok?"":"Last supported ",b["lower"].toString(),b["upper"].toString(),b["width"].toString());
     return text;
+}
+
+// Reference 03 "Search history": recorded counts plus a link to the first
+// probe that needed a replacement worker. *row is that probe's first attempt.
+QString historySummary(const QJsonObject &r, int *row) {
+    int accepted=0,exits=0,retries=0;
+    QMap<QString,QList<int>> attempts;
+    const auto rows=r["probes"].toArray();
+    *row=-1;
+    for(int i=0;i<rows.size();++i){
+        const auto p=rows[i].toObject();
+        const auto attempt=p["attempt_id"].toString();
+        attempts[attempt.section('.',0,0)]<<i;
+        const bool sided=!p["side"].toString().isEmpty();
+        accepted+=sided;
+        retries+=sided&&attempt.section('.',1)!="a1";
+        exits+=p["verdict"].toString()=="worker_exit"||p["failure"].toString().startsWith("worker_exit");
+    }
+    QString probe;
+    for(auto it=attempts.cbegin();it!=attempts.cend();++it)
+        if(it.value().size()>1&&(*row<0||it.value().first()<*row)){*row=it.value().first();probe=it.key();}
+    auto count=[](int n,const char *one,const char *many){return QString("%1 %2").arg(n).arg(n==1?one:many);};
+    auto text=QString("Search history   ·   %1   ·   %2   ·   %3").arg(count(accepted,"accepted probe","accepted probes"),
+        count(exits,"worker exit","worker exits"),count(retries,"successful retry","successful retries")).toHtmlEscaped();
+    if(*row>=0){
+        const int n=attempts[probe].size();
+        text+=QString("   ·   <a href=\"#%1\">Inspect %2 at probe %1</a>").arg(probe.toHtmlEscaped(),
+            n==2?QString("both attempts"):QString("all %1 attempts").arg(n));
+    }
+    // Rich text collapses runs of spaces; keep the separators of the other lines.
+    return text.replace("   ","&nbsp;&nbsp;&nbsp;");
 }
 }
 
@@ -1020,6 +1053,18 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     auto interpretation=note();
     interpretation->setObjectName("limitInterpretation");
     reportLayout->addWidget(interpretation);
+    auto searchHistory=new QLabel;
+    searchHistory->setObjectName("limitHistorySummary");
+    searchHistory->setWordWrap(true);
+    searchHistory->setTextFormat(Qt::RichText);
+    searchHistory->setTextInteractionFlags(Qt::LinksAccessibleByMouse|Qt::LinksAccessibleByKeyboard);
+    reportLayout->addWidget(searchHistory);
+    // The link selects the first attempt of the retried probe; the dock
+    // attempt table then lists every attempt of that probe.
+    QObject::connect(searchHistory,&QLabel::linkActivated,panel,[=](const QString &){
+        const int row=searchHistory->property("retryRow").toInt();
+        if(row>=0&&row<table->rowCount())table->selectRow(row);
+    });
     reportLayout->addStretch();
     auto filter=[=]{
         const auto bracket=c->result.value("bracket").toObject();
@@ -1152,11 +1197,16 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         if(row<0||row>=rows.size())return;
         auto p=rows.at(row).toObject();
         auto id=p["run_id"].toString();
-        interpretation->setText(QString("Selected run %1   /   Solver convergence %2   /   Energy %3\n"
-            "Mesh resolution untested   /   Hessian stability untested\n"
-            "The event uses model coordinates. A geometric crossing does not establish loss of stability.")
-            .arg(id,probeConvergence(p),p["energy"].toString("unknown")));
         const auto r=c->result;
+        // A qualified bracket means the bubble crossed the plane between the bounds.
+        const bool crossed=r["qualified"].toBool();
+        interpretation->setProperty("tone",crossed?"ok":"");
+        callout(interpretation);
+        interpretation->setText(QString("%4\nSelected run %1   /   Solver convergence %2   /   Energy %3\n"
+            "Mesh resolution untested   /   Hessian stability untested   /   Event in model coordinates")
+            .arg(id,probeConvergence(p),p["energy"].toString("unknown"),
+                 crossed?"The bubble crossed the selected plane. This measurement does not establish a loss of stability."
+                        :"No crossing was bracketed. A geometric crossing would not establish a loss of stability."));
         const auto bracket=r["bracket"].toObject();
         const auto spec=r["spec"].toObject();
         const auto units=" "+spec["observable"].toObject()["units"].toString("L0");
@@ -1225,6 +1275,9 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             +(r["qualified"].toBool()||lines.size()<2?QString():"\n"+lines.mid(1).join('\n')));
         heading->setAccessibleDescription(summary(r));
         heading->setToolTip(summary(r));
+        int retryRow=-1;
+        searchHistory->setText(historySummary(r,&retryRow));
+        searchHistory->setProperty("retryRow",retryRow);
         definition->setText(eventSubtitle(s,r["spec"].toObject(),historical));
         definition->setToolTip(r["event_definition"].toString());
         definition->setAccessibleDescription(r["event_definition"].toString());

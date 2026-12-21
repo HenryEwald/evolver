@@ -67,3 +67,6 @@ themes match each other in structure).
   empty axis where the reference shows ticks and bounds.
 - 03 gap (a) closed in s42 (commit 9cac0cd6): lengths at event-tolerance
   precision, recorded value on hover (checks.txt).
+- 03 gaps (b) and (d) closed in s43: centre Search history line with the
+  retried-probe link, success-tone interpretation (checks.txt). Still open:
+  (c) dock clutter above facts, (e) Worker log as a centre tab, (f) step 2.

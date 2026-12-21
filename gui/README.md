@@ -2461,6 +2461,10 @@ mesh target, Hessian); and Retained files (View input, View dump, Worker log,
 Run folder). Extreme and distance show one decimal finer than the event
 tolerance; hover for the recorded value (CSV keeps the recorded value). The
 dock omits the outcome lines while the centre report shows them.
+Below the endpoint table, a qualified crossing shows a green interpretation note
+(a crossing does not establish a loss of stability) and a Search history line:
+accepted probes, worker exits and successful retries, with a link that selects
+the first attempt of a retried probe.
 The centre report heading is one line (the outcome; hover for the recorded
 interval) with Open folder (private search folder) and Export CSV (one row per
 recorded attempt: search, attempt, probe, signed Bo, extreme, side, solver
