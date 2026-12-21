@@ -170,3 +170,17 @@ Session 53 (2026-12-21) screen 04 step a: family preview (pure).
   floor 0 refused ("span floor must be positive"); exhausted job hours
   refused; total_s over budget refused; invalid angles refused.
   mcpLimitSearch 37/37, mcpDrift 1021/1021. Logs build-gui/fit53/.
+
+Session 53 screen 04 step b1: Study family form in the Limit search panel.
+  Search combo (Single search / Study family); family section: Geometry,
+  Orientation, Trace, Predict + note, Flag changes in <axis> span
+  (absolute L0, relative %, scale floor), Family limits (Private engines =
+  budget, read-only; Total time min), preview callout from
+  previewLimitFamily; Copy as JSON gives limit_family_find args. Run family
+  shown but disabled (dispatch is step b2). 10 controls.json entries,
+  user-guide #limit-family, gui/README.md.
+  limit-search route =1 (retry): before 64/65 (FAIL "04 family setup hidden
+  for a single search": no controls), after 70/70; final exe rerun 70/70.
+  Default route 563/563 PASS (route exit 1 only for "MIXED binaries":
+  gui-unit relinked mid-run). controlHelp 32/32, controlHelpLint 12/12,
+  mcpLimitFamily 39/39. Raw build-gui/fit53/{before,after,default,final}.

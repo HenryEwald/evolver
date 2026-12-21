@@ -2484,6 +2484,11 @@ report header. Return to viewport restores them to the dock.
 Search history lists recorded searches in this window, newest first. Switching
 reports verifies the saved JSON and linked model and command hashes. A changed
 design marks the report historical.
+Search: Study family (screen 04) sets up a `limit_family_find` job: orientations,
+traces, prediction, span-change thresholds and total time, with a preview of
+searches, cold starts or the refusal reason from the tool's own validation and
+budget check. Copy as JSON gives the arguments; Run family is not wired yet
+([Study family](user-guide.html#limit-family)).
 See the [Limit search guide](user-guide.html#limit-search) for event tolerances,
 worker limits and linked evidence. The native `--verify-limit-search` route
 uses a private dimensionless tank fixture. Its existing combined acceleration

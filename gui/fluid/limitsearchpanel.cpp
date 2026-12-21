@@ -615,6 +615,82 @@ QWidget *limitSearchPanel(Shell &s) {
         label->setContentsMargins(0,5,0,2);
         rows->addRow(label);
     };
+    // Screen 04 (A3 A4 A5): one search per orientation and trace. The family
+    // reuses the bracket, event and worker limits below as its outer limits.
+    auto scope=new QComboBox;
+    scope->setObjectName("limit_scope");
+    scope->setAccessibleName("Search");
+    scope->addItem("Single search","single");
+    scope->addItem("Study family","family");
+    scope->setCurrentIndex(qMax(0,scope->findData(c->fields.value("scope","single"))));
+    QObject::connect(scope,&QComboBox::currentIndexChanged,panel,[c,scope]{c->fields["scope"]=scope->currentData().toString();});
+    rows->addRow("Search",scope);
+    auto family=new QWidget;
+    family->setObjectName("limitFamilySetup");
+    auto familyRows=new QFormLayout(family);
+    familyRows->setContentsMargins(0,0,0,0);
+    familyRows->setVerticalSpacing(5);
+    familyRows->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    familyRows->setProperty("compactNumericRows",true);
+    rows->addRow(family);
+    auto familySection=[familyRows](const QString &text){
+        auto label=new QLabel(text);
+        auto font=label->font();font.setBold(true);label->setFont(font);
+        label->setContentsMargins(0,5,0,2);
+        familyRows->addRow(label);
+        return label;
+    };
+    auto familyEdit=[&](QString key,QString label,QString initial){
+        auto e=new QLineEdit(c->fields.value(key,initial));
+        e->setObjectName("limit_"+key);
+        e->setAccessibleName(label);
+        familyRows->addRow(label,e);
+        QObject::connect(e,&QLineEdit::textChanged,panel,[c,key](QString v){c->fields[key]=v;});
+        return e;
+    };
+    auto familyNote=[&](QString text){
+        auto n=note();n->setWordWrap(true);n->setText(text);familyRows->addRow(n);return n;
+    };
+    familySection("Study family");
+    auto geometry=new QComboBox;
+    geometry->setObjectName("limit_family_geometry");
+    geometry->setAccessibleName("Geometry");
+    geometry->addItem("Current design","design");
+    familyRows->addRow("Geometry",geometry);
+    auto orientations=familyEdit("family_angles","Orientation (°)","0, 15, 30, 45, 60, 75, 90");
+    auto trace=new QComboBox;
+    trace->setObjectName("limit_family_traces");
+    trace->setAccessibleName("Trace");
+    trace->addItem("Forward and reverse","both");
+    trace->addItem("Forward","forward");
+    trace->addItem("Reverse","reverse");
+    trace->setCurrentIndex(qMax(0,trace->findData(c->fields.value("family_traces","both"))));
+    QObject::connect(trace,&QComboBox::currentIndexChanged,panel,[c,trace]{c->fields["family_traces"]=trace->currentData().toString();});
+    familyRows->addRow("Trace",trace);
+    auto predict=new QCheckBox("Predict from the previous interval");
+    predict->setObjectName("limit_family_predict");
+    predict->setAccessibleName("Predict from the previous interval");
+    predict->setChecked(c->fields.value("family_predict","1")=="1");
+    QObject::connect(predict,&QCheckBox::toggled,panel,[c](bool on){c->fields["family_predict"]=on?"1":"0";});
+    familyRows->addRow(predict);
+    familyNote("Recheck both bounds. Widen within the search range, then fall back to a cold search.");
+    auto spanHeading=familySection("Flag changes in Z span");
+    auto spanAbsolute=familyEdit("span_absolute","Absolute change (L0)","");
+    auto spanRelative=familyEdit("span_relative","Relative change (%)","");
+    auto spanFloor=familyEdit("span_floor","Scale floor (L0)","");
+    for(auto e:{spanAbsolute,spanRelative,spanFloor})e->setPlaceholderText("Off");
+    familyNote("A failed solve breaks the series.");
+    familySection("Family limits");
+    auto engines=new QLabel(QString::number(c->policy.budget.engines));
+    engines->setObjectName("limit_family_engines");
+    engines->setToolTip("Private engines allowed by the project budget (Automation preferences)");
+    familyRows->addRow("Private engines",engines);
+    auto totalTime=familyEdit("family_total_min","Total time (min)","60");
+    auto familyPreview=note();
+    familyPreview->setObjectName("limitFamilyPreview");
+    familyPreview->setWordWrap(true);
+    familyPreview->setTextFormat(Qt::PlainText);
+    familyRows->addRow(familyPreview);
     section("Signed Bond number   /   Cold starts");
     QMap<QString,QLineEdit *> numbers;
     auto number=[&](QString key,QString label,QString initial={}){
@@ -747,6 +823,32 @@ QWidget *limitSearchPanel(Shell &s) {
         a["bracket"]=QJsonArray{lower,upper};
         return a;
     };
+    // Family job arguments: the single-search fields plus the family keys.
+    // Empty when a number does not parse; blank span fields are off.
+    auto familyArgs=[=]{
+        auto a=args();
+        if(a.isEmpty())return QJsonObject{};
+        QJsonArray angles;
+        for(const auto &part:orientations->text().split(',',Qt::SkipEmptyParts)) {
+            bool ok=false; const double v=part.trimmed().toDouble(&ok);
+            if(!ok||!std::isfinite(v))return QJsonObject{};
+            angles.append(v);
+        }
+        a["geometry"]=geometry->currentData().toString();
+        a["angles"]=angles;
+        a["traces"]=trace->currentData().toString();
+        a["predict"]=predict->isChecked();
+        const auto optional=[&](QLineEdit *e,const char *key,double scale){
+            if(e->text().trimmed().isEmpty())return true;
+            bool ok=false; const double v=e->text().toDouble(&ok);
+            if(!ok||!std::isfinite(v))return false;
+            a[key]=v*scale; return true;
+        };
+        if(!optional(spanAbsolute,"span_absolute",1)||!optional(spanRelative,"span_relative",0.01)||!optional(spanFloor,"span_floor",1)
+           ||!optional(totalTime,"total_s",60))return QJsonObject{};
+        return a;
+    };
+    auto familyMode=[scope]{return scope->currentData().toString()=="family";};
     auto monitor=new QWidget(s.viewportCentre);
     monitor->setObjectName("limitMonitor");
     monitor->setAutoFillBackground(true);
@@ -1004,18 +1106,47 @@ QWidget *limitSearchPanel(Shell &s) {
                 a["silence_s"].toDouble()<=0||a["attempt_s"].toDouble()<a["silence_s"].toDouble()||
                 a["attempt_s"].toDouble()>c->jobs.hourBudget*3600)
             why="Check the attempt budget and worker limits. Silence must fit within the deadline.";
-        run->setEnabled(!busy&&why.isEmpty());
-        copySpec->setEnabled(!args().isEmpty());
+        // Screen 04: the family preview runs the job's own validation and
+        // budget answer, recomputed only when the arguments change.
+        const bool isFamily=familyMode();
+        family->setVisible(isFamily);
+        spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
+        run->setText(isFamily?"Run family":"Run search");
+        QString familyWhy;
+        if(isFamily) {
+            auto fa=familyArgs();
+            if(!fa.isEmpty())fa["design"]=s.design.toJson();
+            const auto key=QJsonDocument(fa).toJson(QJsonDocument::Compact)+QByteArray::number(c->jobs.runtimeSeconds()>=c->policy.budget.jobHours*3600);
+            if(familyPreview->property("key").toByteArray()!=key) {
+                familyPreview->setProperty("key",key);
+                QString text;
+                if(fa.isEmpty())text="Enter finite numbers: orientations separated by commas, blank span fields are off.";
+                else {
+                    const auto p=Mcp::previewLimitFamily(fa,c->policy.budget,c->jobs.runtimeSeconds());
+                    text=p.ok?QString("%1 searches. Each direction keeps its own history; %2 cold starts.").arg(p.positions).arg(p.coldStarts)
+                             :QString("Cannot run: %1").arg(p.refusal);
+                    familyPreview->setProperty("tone",p.ok?"ok":"");
+                    familyPreview->setProperty("ready",p.ok);
+                }
+                if(fa.isEmpty())familyPreview->setProperty("ready",false);
+                familyPreview->setText(text);
+            }
+            callout(familyPreview);
+            familyWhy=familyPreview->property("ready").toBool()?QString("Run family is not wired yet; use Copy as JSON with limit_family_find."):familyPreview->text();
+        }
+        run->setEnabled(!busy&&why.isEmpty()&&!isFamily);
+        copySpec->setEnabled(isFamily?!familyArgs().isEmpty():!args().isEmpty());
+        if(isFamily&&why.isEmpty())why=familyWhy;
         stop->setEnabled(busy);
         view->setVisible(!c->result.isEmpty());
         QString text=busy?QString():why;
         if(!busy&&!c->result.isEmpty())text+="\nSelected result\n"+summary(c->result);
         status->setText(text.trimmed());
     };
-    QObject::connect(run,&QPushButton::clicked,panel,[=,&s]{s.dispatch(LimitSearchJob{args()});update();});
+    QObject::connect(run,&QPushButton::clicked,panel,[=,&s]{if(!familyMode())s.dispatch(LimitSearchJob{args()});update();});
     QObject::connect(stop,&QPushButton::clicked,panel,[c]{c->jobs.cancel(c->id);});
     QObject::connect(copySpec,&QPushButton::clicked,panel,[=,&s]{
-        auto spec=args();
+        auto spec=familyMode()?familyArgs():args();
         if(spec.isEmpty())return;
         spec["design"]=s.design.toJson();
         QGuiApplication::clipboard()->setText(QString::fromUtf8(QJsonDocument(spec).toJson()));

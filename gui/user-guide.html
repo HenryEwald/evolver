@@ -2138,6 +2138,25 @@ hides the ordinary Results table and controls. Return to viewport restores
 them without changing the live model.
 An unresolved interval is diagnostic
 only. A geometric crossing establishes neither mesh resolution nor Hessian stability.</p></section>
+<section><a name="limit-family"></a><h3>Study family</h3>
+<p>In Limit search, set <strong>Search</strong> to Study family to run one limit
+search per gravity orientation. The family uses the bracket, event and worker
+limits of the single search as its outer limits. Enter strictly increasing
+orientations in degrees; each turns the authored gravity direction right-handed
+about y. Trace runs the orientations forward, in reverse or both; each direction
+keeps its own history and starts cold. Predict from the previous interval pads the
+last qualified interval, rechecks both bounds, widens within the search range and
+then falls back to a cold search.</p>
+<p>Flag changes in span compares the gas body's span on the search axis with the
+previous case of the same trace. Absolute change is in L0; Relative change is a
+percentage of max(|previous span|, Scale floor) and needs a positive floor. Blank
+fields are off. A failed solve, gap or new branch breaks the series.</p>
+<p>The preview under Family limits counts the searches and cold starts with the
+same validation and budget check as <code>limit_family_find</code>, and states why
+a family cannot run (for example an invalid floor or a total time above the
+project job-hour budget). Copy as JSON copies the <code>limit_family_find</code>
+arguments. Run family from the desktop is not available yet; use Copy as JSON with
+the MCP tool.</p></section>
 <section><a name="critical-fill"></a><h2>Critical fill and topology</h2>
 <p>For an MCP parameter grid (<code>sweep_run</code>), check the status of
 each row in <code>sweep.csv</code>. Stop before publication marks the active

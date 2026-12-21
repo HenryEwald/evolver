@@ -23572,6 +23572,205 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limit_scope",
+      "object": "limit_scope",
+      "workspace": "design",
+      "title": "Search",
+      "short": "Run one limit search or a study family.",
+      "what": "Single search brackets one crossing. Study family runs one search per orientation and trace with the same event, bracket and worker limits.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_scope"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "select",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_family_geometry",
+      "object": "limit_family_geometry",
+      "workspace": "design",
+      "title": "Geometry",
+      "short": "The geometry the family studies.",
+      "what": "A family studies one geometry: the current design.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_family_geometry"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "select",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_family_angles",
+      "object": "limit_family_angles",
+      "workspace": "design",
+      "title": "Orientation (°)",
+      "short": "Strictly increasing gravity orientations in degrees.",
+      "what": "Each orientation turns the authored gravity direction right-handed about y. Separate values with commas.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_family_angles"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "set",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_family_traces",
+      "object": "limit_family_traces",
+      "workspace": "design",
+      "title": "Trace",
+      "short": "Forward, reverse or both traces.",
+      "what": "Each trace walks the orientations in its own order, keeps its own history and starts cold.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_family_traces"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "select",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_family_predict",
+      "object": "limit_family_predict",
+      "workspace": "design",
+      "title": "Predict from the previous interval",
+      "short": "Start each case near the previous qualified interval.",
+      "what": "The window pads the previous interval, rechecks both bounds and widens within the search range, then falls back to a cold search on a new branch.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_family_predict"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "toggle",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_span_absolute",
+      "object": "limit_span_absolute",
+      "workspace": "design",
+      "title": "Absolute change (L0)",
+      "short": "Flag a span change larger than this length.",
+      "what": "Compares the gas body's span on the search axis with the previous case of the same trace. Blank is off.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_span_absolute"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "set",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_span_relative",
+      "object": "limit_span_relative",
+      "workspace": "design",
+      "title": "Relative change (%)",
+      "short": "Flag a span change larger than this percentage.",
+      "what": "Relative to max(|previous span|, scale floor). Needs a scale floor. Blank is off.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_span_relative"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "set",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_span_floor",
+      "object": "limit_span_floor",
+      "workspace": "design",
+      "title": "Scale floor (L0)",
+      "short": "Smallest span used for relative changes.",
+      "what": "Must be positive. A failed solve, gap or new branch breaks the series and sets no flags.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_span_floor"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "set",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limit_family_total_min",
+      "object": "limit_family_total_min",
+      "workspace": "design",
+      "title": "Total time (min)",
+      "short": "Stop starting new searches after this time.",
+      "what": "Must fit within the project job-hour budget from Automation preferences.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limit_family_total_min"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "act": "set",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
+      "id": "design.limitFamilyPreview",
+      "object": "limitFamilyPreview",
+      "workspace": "design",
+      "title": "Family preview",
+      "short": "Searches and cold starts the family would run, or why it cannot run.",
+      "what": "Uses the same validation and budget answer as limit_family_find before any engine starts.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limitFamilyPreview"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "how": "Open Limit search in Study and choose Search: Study family.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
       "id": "design.limitProbeAttempts",
       "object": "limitProbeAttempts",
       "workspace": "design",

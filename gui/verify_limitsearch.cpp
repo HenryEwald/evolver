@@ -634,6 +634,44 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                   "01 Copy as JSON gives the job specification");
         } else check(false,"01 Copy as JSON enabled for a valid setup");
     }
+    {
+        // Screen 04 (A3 A4 A5): family setup and its preview, before any engine starts.
+        auto scope=shell.findChild<QComboBox *>("limit_scope");
+        auto familyBox=shell.findChild<QWidget *>("limitFamilySetup");
+        auto note=shell.findChild<QLabel *>("limitFamilyPreview");
+        auto run=button("limitRun");
+        check(scope&&familyBox&&note&&run&&!familyBox->isVisible()&&run->text()=="Run search","04 family setup hidden for a single search");
+        if(scope&&familyBox&&note&&run){
+            scope->setCurrentIndex(scope->findData("family"));
+            set("family_angles","0, 15, 30, 45, 60, 75, 90");
+            QTest::qWait(450);
+            check(familyBox->isVisible()&&run->text()=="Run family"&&note->text().startsWith("14 searches")&&note->text().contains("2 cold starts"),
+                  "04 preview: 14 independent trace positions and two cold starts ("+note->text()+")");
+            set("span_relative","10");set("span_floor","0");
+            QTest::qWait(450);
+            check(note->text().contains("span floor must be positive")&&!run->isEnabled(),"04 invalid scale floor refused before launch ("+note->text()+")");
+            set("span_floor","0.1");set("family_total_min","1e9");
+            QTest::qWait(450);
+            check(note->text().contains("exceeds the project budget")&&!run->isEnabled(),"04 total time over the job budget refused before launch ("+note->text()+")");
+            set("family_total_min","60");
+            QTest::qWait(450);
+            auto copy=button("limitCopySpec");
+            if(copy&&copy->isEnabled()){
+                auto clipboard=QGuiApplication::clipboard();
+                const auto saved=clipboard->text();
+                copy->click();
+                const auto spec=QJsonDocument::fromJson(clipboard->text().toUtf8()).object();
+                clipboard->setText(saved);
+                check(spec["angles"].toArray().size()==7&&spec["traces"]=="both"&&spec["predict"].toBool()&&spec["span_relative"].toDouble()==0.1
+                      &&spec["span_floor"].toDouble()==0.1&&spec["total_s"].toDouble()==3600&&spec["design"].toObject()==shell.design.toJson(),
+                      "04 Copy as JSON gives the limit_family_find arguments");
+            } else check(false,"04 Copy as JSON enabled for a valid family");
+            set("span_relative","");set("span_floor","");
+            scope->setCurrentIndex(scope->findData("single"));
+            QTest::qWait(450);
+            check(!familyBox->isVisible()&&run->text()=="Run search","04 single search restored");
+        }
+    }
     const auto initialPreview=preview();
     check(shell.designStudyDock&&shell.designStudyDock->property("designPanelExposed").toBool()
           &&initialPreview.value("axis").toString()=="z"&&initialPreview.value("gas").toString()=="gas"
