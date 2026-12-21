@@ -7,7 +7,6 @@ messages, not here.
 STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 -->
 STATUS: CONTINUE
-STATUS: CONTINUE
 
 ## Session
 Session 48 (2026-12-21) was the last worked session (handed off at the
