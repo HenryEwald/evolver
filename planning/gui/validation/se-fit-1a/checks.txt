@@ -1695,3 +1695,7 @@ header with Open folder and Export CSV" and "Export CSV rows match recorded
 attempts (7)" in 03-dark/light and 03-reopened-dark/light. Cropped band
 (y 160-270) shows the title row at about the reference height (visual only).
 bin/evolver-gui.exe updated (cmp ok).
+gui-unit on e8413990: PASS (420 s); bin/evolver-gui-unit.exe updated (cmp ok).
+Shelved (not built, not committed): hide the dock's duplicated outcome and
+event lines (limitDockSummary / limitDockEvent) while the centre report is
+open, with route checks; patch build-gui/fit41/dock-summary-wip.patch.

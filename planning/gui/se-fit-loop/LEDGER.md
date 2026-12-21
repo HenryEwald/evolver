@@ -99,4 +99,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   55/55. bin/ evolver-gui updated (cmp ok).
 - 41: retry 60/60 on s40 HEAD; landmark INFO logging; 03 one-line header with
   Open folder / Export CSV, default 485/485 DPR 1. bin/ evolver-gui updated (cmp ok).
+  gui-unit PASS; bin/ evolver-gui-unit updated (cmp ok). Dock-summary hide shelved
+  at wind-down: build-gui/fit41/dock-summary-wip.patch (unbuilt).
 - 35+: see STATUS.md and checks.txt.
