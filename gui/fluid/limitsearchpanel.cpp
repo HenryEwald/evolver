@@ -22,6 +22,10 @@
 #include <QGuiApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QStatusBar>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QFormLayout>
 #include <QHeaderView>
@@ -386,6 +390,25 @@ QJsonObject limitLiveRecord(Search *c) {
     return {{"search",c->live},{"status",c->message},{"interval",c->interval},{"attempts",c->attempts}};
 }
 QJsonObject limitLiveRecord(Shell &s) { return limitLiveRecord(controller(s)); }
+
+// Screen 03 Export CSV: one row per recorded attempt, values as recorded.
+QString limitSearchCsv(Shell &s) {
+    const auto r=controller(s)->result;
+    if(r.isEmpty())return {};
+    auto cell=[](QString v){
+        if(v.contains(',')||v.contains('"')||v.contains('\n'))v="\""+v.replace("\"","\"\"")+"\"";
+        return v;
+    };
+    QStringList lines{"search_id,attempt_id,probe,signed_bo,extreme,side,solver_convergence,hessian,run_id"};
+    const auto hessian=r["hessian"].toString().startsWith("not_evaluated")?QString("Not run"):r["hessian"].toString("Unknown");
+    for(const auto &v:r["probes"].toArray()){
+        const auto p=v.toObject();
+        lines<<QStringList{cell(r["search_id"].toString()),cell(p["attempt_id"].toString()),cell(p["probe"].toString()),
+            cell(p["bond"].toString()),cell(p["extreme"].toString()),cell(p["side"].toString("Unresolved")),
+            cell(probeConvergence(p)),cell(hessian),cell(p["run_id"].toString())}.join(',');
+    }
+    return lines.join('\n')+'\n';
+}
 
 // While a search runs the dock shows only the search rows (screen 02): hide
 // the other visible rows of the Study form and restore exactly those after.
@@ -919,7 +942,32 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     auto heading=note();
     heading->setObjectName("limitHeading");
     auto font=heading->font();font.setPointSizeF(font.pointSizeF()+3);font.setBold(true);heading->setFont(font);
-    reportLayout->addWidget(heading);
+    // Screen 03 header: one title row with the search folder and probe CSV.
+    auto reportHeader=new QHBoxLayout;
+    reportHeader->addWidget(heading,1);
+    auto reportFolder=new QPushButton("Open folder"), exportCsv=new QPushButton("Export CSV");
+    reportFolder->setObjectName("limitReportOpenFolder");
+    reportFolder->setToolTip("Open the private folder that holds this search's runs");
+    exportCsv->setObjectName("limitExportCsv");
+    exportCsv->setToolTip("Save every recorded attempt of this search as CSV");
+    reportHeader->addWidget(reportFolder);
+    reportHeader->addWidget(exportCsv);
+    reportLayout->addLayout(reportHeader);
+    QObject::connect(reportFolder,&QPushButton::clicked,report,[c]{
+        const auto path=c->sessions.project;
+        QString why;
+        if(QFileInfo(path).isDir()&&c->policy.canRead(path,&why))QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    });
+    QObject::connect(exportCsv,&QPushButton::clicked,report,[&s,c,report]{
+        if(c->result.isEmpty())return;
+        const auto name=c->result["search_id"].toString("limit-search")+"-attempts.csv";
+        const auto file=QFileDialog::getSaveFileName(report,"Export CSV",QDir(QStandardPaths::writableLocation(
+            QStandardPaths::DocumentsLocation)).filePath(name),"CSV files (*.csv)");
+        if(file.isEmpty())return;
+        QFile out(file);
+        if(!out.open(QIODevice::WriteOnly|QIODevice::Truncate|QIODevice::Text)||out.write(limitSearchCsv(s).toUtf8())<0)
+            s.statusBar()->showMessage("Could not write "+QDir::toNativeSeparators(file),8000);
+    });
     auto definition=note();
     reportLayout->addWidget(definition);
     auto grid=new QTableView;
@@ -1150,7 +1198,12 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         event->setText(eventSubtitle(s,r["spec"].toObject(),historical));
         // Per-probe solver, mesh and Hessian outcomes are the Solver evidence rows.
         event->setToolTip(r["event_definition"].toString());
-        heading->setText(title->text());
+        // One title line; qualified bounds live in the interval, precision and endpoint rows.
+        auto lines=summary(r).split('\n');
+        heading->setText(lines.first()+(historical?"   /   Historical design":"")
+            +(r["qualified"].toBool()||lines.size()<2?QString():"\n"+lines.mid(1).join('\n')));
+        heading->setAccessibleDescription(summary(r));
+        heading->setToolTip(summary(r));
         definition->setText(eventSubtitle(s,r["spec"].toObject(),historical));
         definition->setToolTip(r["event_definition"].toString());
         definition->setAccessibleDescription(r["event_definition"].toString());

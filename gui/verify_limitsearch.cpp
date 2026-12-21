@@ -1,6 +1,9 @@
 #include "shell.h"
 #include "engine.h"
 #include "theme.h"
+#include "ribbon.h"
+#include "workspacebar.h"
+#include <QMenuBar>
 #include "fluid/limitsearchpanel.h"
 #include <QTime>
 #include <QHeaderView>
@@ -110,6 +113,28 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         check(interval&&interval->isVisible()&&interval->visibleRegion().contains(interval->rect())
               &&interval->accessibleDescription()==bracket["lower"].toString()+" to "+bracket["upper"].toString(),
               name+" reloaded signed interval visible");
+        // Approved 03 header: one title row with Open folder and Export CSV
+        // (never clicked here: Open folder starts Explorer, Export CSV a dialog).
+        if(auto heading=report?report->findChild<QLabel *>("limitHeading"):nullptr){
+            auto folder=report->findChild<QPushButton *>("limitReportOpenFolder");
+            auto csv=report->findChild<QPushButton *>("limitExportCsv");
+            const int y=heading->mapTo(report,QPoint(0,heading->height()/2)).y();
+            auto onRow=[&](QWidget *w){return w&&w->isVisible()&&w->isEnabled()
+                &&w->visibleRegion().contains(w->rect().adjusted(2,2,-2,-2))
+                &&qAbs(w->mapTo(report,QPoint(0,w->height()/2)).y()-y)<=4;};
+            check(heading->text()=="Geometric crossing"&&onRow(folder)&&onRow(csv)
+                  &&heading->toolTip().contains("Bo ["+bracket["lower"].toString()),
+                  name+" one-line header with Open folder and Export CSV");
+        } else check(false,name+" one-line header with Open folder and Export CSV");
+        {
+            const auto csv=limitSearchCsv(shell).split('\n',Qt::SkipEmptyParts);
+            const auto recorded=limitSearchEvidence(shell)["probes"].toArray();
+            bool rows=csv.size()==recorded.size()+1&&csv.value(0).startsWith("search_id,attempt_id,probe,signed_bo");
+            for(int i=0;rows&&i<recorded.size();++i)
+                rows=csv[i+1].endsWith(","+recorded[i].toObject()["run_id"].toString())
+                    &&csv[i+1].contains(","+recorded[i].toObject()["bond"].toString()+",");
+            check(rows,name+" Export CSV rows match recorded attempts ("+QString::number(recorded.size())+")");
+        }
         QImage upper;
         const auto probes=limitSearchEvidence(shell)["probes"].toArray();
         for(auto value:probes){
@@ -318,6 +343,24 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 const int line=x->fontMetrics().lineSpacing();
                 check(y&&y->isVisible()&&pitch>0&&pitch<=line+12,
                       name+" dock fact row pitch "+QString::number(pitch)+" px (line "+QString::number(line)+")");
+            }
+            // GATES.md landmarks (reference 1440 x 900: content top 165,
+            // dock x 1046, status top 872), logged from widget geometry so the
+            // top and dock offsets can be attributed to shared chrome.
+            if(auto central=shell.centralWidget()){
+                auto top=[&](QWidget *w){return w&&w->isVisible()?w->mapTo(&shell,QPoint(0,0)).y():-1;};
+                auto height=[&](QWidget *w){return w&&w->isVisible()?w->height():-1;};
+                const auto origin=central->mapTo(&shell,QPoint(0,0));
+                int dockX=-1;
+                for(auto dock:shell.findChildren<QDockWidget *>())
+                    if(dock->isVisible()&&!dock->isFloating()&&shell.dockWidgetArea(dock)==Qt::RightDockWidgetArea)
+                        dockX=dockX<0?dock->mapTo(&shell,QPoint(0,0)).x():qMin(dockX,dock->mapTo(&shell,QPoint(0,0)).x());
+                log<<"INFO "<<name<<" landmarks content top "<<origin.y()<<" dock x "<<dockX
+                   <<" status top "<<top(shell.statusBar())<<" central right "<<origin.x()+central->width()
+                   <<" header "<<height(shell.menuWidget())<<" menu "<<height(shell.menuBar())
+                   <<" workspace bar "<<height(shell.workspaceBar)
+                   <<" ribbon "<<height(shell.ribbon)<<" ribbon top "<<top(shell.ribbon)<<'\n';
+                log.flush();
             }
             if(screen=="01")capturePreview(name);
             check(image.save(directory+"/"+name+".png")&&shell.size()==client

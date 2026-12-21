@@ -20,6 +20,8 @@ QWidget *limitSearchPanel(Shell &);
 QWidget *limitSearchResults(Shell &, QWidget *ordinaryReport);
 // Live search settings, interval and attempt rows (monitor Copy as JSON).
 QJsonObject limitLiveRecord(Shell &);
+// Recorded attempts of the current result as CSV (screen 03 Export CSV).
+QString limitSearchCsv(Shell &);
 // Worker events observed during the current search (screen 02 timeline).
 QJsonArray limitTimeline(Shell &);
 QJsonObject limitSearchEvidence(Shell &);

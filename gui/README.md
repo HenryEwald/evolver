@@ -2459,6 +2459,10 @@ The Results dock groups the selected run as labelled facts: the endpoint
 event side, extreme and distance to plane; Solver evidence (energy test, energy,
 mesh target, Hessian); and Retained files (View input, View dump, Worker log,
 Run folder).
+The centre report heading is one line (the outcome; hover for the recorded
+interval) with Open folder (private search folder) and Export CSV (one row per
+recorded attempt: search, attempt, probe, signed Bo, extreme, side, solver
+convergence, Hessian, run ID).
 While the centre report is open, the dock hides the ordinary Results table
 and controls. Return to viewport restores them.
 Search history lists recorded searches in this window, newest first. Switching

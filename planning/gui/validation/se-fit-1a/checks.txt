@@ -1666,3 +1666,32 @@ at 1440). After: default route PASS 477/477, 474 s (fit40/default2);
 EVOLVER_VERIFY_LIMIT_RETRY=finish PASS 55/55, 390 s (fit40/finish1).
 Keyboard focus limitInput..limitReload passes at 1280, 1000 and 1440.
 gui-unit not rerun (no unit change). bin/evolver-gui.exe updated (cmp ok).
+
+## Session 41 (2026-12-21): retry recheck, layout landmarks, 03 header
+Plain retry route (EVOLVER_VERIFY_LIMIT_RETRY=1) on s40 HEAD: PASS 60/60,
+205 s (fit41/retry1).
+Landmarks now logged by the route from widget geometry (INFO lines, every
+capture, canonical DPR 1 via QT_SCALE_FACTOR=0.6666666667, fit41/default100):
+central widget top 165 (reference 165, delta 0) = header 33 (menu and
+workspace bar row) + 4 + ribbon 124 + 4; dock x 1110 (reference 1046, +64;
+central right 1104 plus 6 px separator); status top 868 (reference 872, -4).
+The s34 "+23 px content top" was the report's three-line heading ("Limit
+search" / "Geometric crossing" / "Bo [...] width"), not shell chrome.
+The +64 px dock is the shared Design dock default width 330 px
+(designworkspace.cpp resizeDocks 330, also used by Evolve and pinned by
+verify_visualfixes/verify_workspacevisual); reference dock is 394. Kept:
+GATES.md says the native shell is authoritative for unchanged chrome and
+forbids hard-coded sizes to chase the picture; widening it changes every
+Design screen and saved layouts. Explained, left for user visual review.
+03 header: limitHeading is now one line (outcome, plus "/ Historical
+design"; unresolved keeps its last-supported line; full summary on hover and
+accessible description) with Open folder (limitReportOpenFolder, private
+search folder, policy-checked) and Export CSV (limitExportCsv, one row per
+recorded attempt, values as recorded) on the same row, as approved.
+Before: fit41/default100 03 captures show the three-line heading and no
+header actions (the new check's text and button conditions cannot hold).
+After: default route PASS 485/485, 561 s (fit41/default100b): "one-line
+header with Open folder and Export CSV" and "Export CSV rows match recorded
+attempts (7)" in 03-dark/light and 03-reopened-dark/light. Cropped band
+(y 160-270) shows the title row at about the reference height (visual only).
+bin/evolver-gui.exe updated (cmp ok).

@@ -23629,6 +23629,44 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitReportOpenFolder",
+      "object": "limitReportOpenFolder",
+      "workspace": "design",
+      "title": "Open folder",
+      "short": "Open the folder that holds this search's runs.",
+      "what": "Opens the private limit-search folder with every recorded attempt run, input, dump and log in the file browser.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitReportOpenFolder"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Finish a limit search and open its report in Results.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
+      "id": "design.limitExportCsv",
+      "object": "limitExportCsv",
+      "workspace": "design",
+      "title": "Export CSV",
+      "short": "Save the recorded attempts as CSV.",
+      "what": "Writes one row per recorded attempt (search, attempt, probe, signed Bo, extreme, side, solver convergence, Hessian, run) with the values exactly as recorded.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitExportCsv"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Finish a limit search and open its report in Results.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.limitCopyJson",
       "object": "limitCopyJson",
       "workspace": "design",

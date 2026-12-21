@@ -26,8 +26,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
-| 02 | PASS 58/58 (retry) | Partial | pending |
-| 03 | PASS 477/477 default (s40, Facts groups) | Partial | pending |
+| 02 | PASS 60/60 (retry, s41) | Partial | pending |
+| 03 | PASS 485/485 default DPR 1 (s41, header actions) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -69,6 +69,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   evidence and always visible; dropped the dock's duplicated "Solver
   convergence is per probe" line, instead of a scroll area, to fit 1000x768.
 
+## Decisions (s41)
+- Kept the 330 px shared Design dock (+64 px vs reference) as explained native
+  chrome (GATES layout rule) rather than widening every Design screen.
+- 03 Export CSV writes recorded result fields (not table display text); the
+  route checks the CSV via limitSearchCsv and never opens the save dialog.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -91,4 +97,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   build-gui/fit39/03-facts-wip.patch. bin/ evolver-gui updated (cmp ok).
 - 40: 03 dock Facts groups landed; default limit-search 477/477, =finish
   55/55. bin/ evolver-gui updated (cmp ok).
+- 41: retry 60/60 on s40 HEAD; landmark INFO logging; 03 one-line header with
+  Open folder / Export CSV, default 485/485 DPR 1. bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

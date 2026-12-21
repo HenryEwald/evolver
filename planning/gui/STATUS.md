@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 41 (2026-12-21): retry route 60/60 on s40 HEAD; limit-search route logs GATES landmarks (content top 165 = reference, status -4, dock +64 = shared Design 330 px dock, explained and kept); screen 03 heading is one title row with Open folder and Export CSV (default route 485/485 at DPR 1). [Evidence](validation/se-fit-1a/checks.txt).
+
 SE-FIT session 40 (2026-12-20): screen 03 dock Facts groups landed (endpoint, Retained files with actions and reload, Solver evidence); default limit-search 477/477, =finish retry 55/55. [Evidence](validation/se-fit-1a/checks.txt).
 
 SE-FIT session 39 (2026-12-20): default limit-search route PASS 475/475 on the s38 HEAD; new capture-time 02 dock row-pitch check (retry 60/60, pitch 20 px) - the s38 wide pitch did not reproduce. Screen 03 dock Facts groups attempted but shelved (taller dock clips the evidence buttons at 1280/1000/1440); patch kept untracked in build-gui/fit39. [Evidence](validation/se-fit-1a/checks.txt).
