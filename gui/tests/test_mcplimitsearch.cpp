@@ -403,6 +403,24 @@ UNIT_SUITE(mcpLimitFamily)
     const auto newBranch = jumpRows.size() == 3 ? jumpRows[2].toObject().value("span_step").toObject() : QJsonObject{};
     u.check(newBranch.value("break") == "new branch" && newBranch.value("flags").toArray().isEmpty(), "family span: fallback to a new branch breaks the step without flags");
 
+    // Screen 04 preview: 0-90 deg by 15 on both traces, refusals before any engine starts.
+    {
+        Budget budget; auto setup = familyArgs(); setup["angles"] = QJsonArray{0, 15, 30, 45, 60, 75, 90};
+        const auto p = previewLimitFamily(setup, budget, 0);
+        u.check(p.ok && p.refusal.isEmpty() && p.positions == 14 && p.forward == 7 && p.reverse == 7 && p.coldStarts == 2 && !p.digest.isEmpty(),
+                "family preview: 7 angles both traces give 14 independent positions and two cold starts (" + p.refusal + ")");
+        auto floorArgs = setup; floorArgs["span_relative"] = 0.1; floorArgs["span_floor"] = 0;
+        const auto f = previewLimitFamily(floorArgs, budget, 0);
+        u.check(!f.ok && f.refusal.contains("floor") && f.positions == 0, "family preview: invalid span floor refused with its reason");
+        const auto spent = previewLimitFamily(setup, budget, budget.jobHours * 3600);
+        u.check(!spent.ok && spent.refusal.contains("exhausted") && spent.positions == 0, "family preview: exhausted job-hour budget refused");
+        auto longRun = setup; longRun["total_s"] = budget.jobHours * 3600 + 1;
+        const auto over = previewLimitFamily(longRun, budget, 0);
+        u.check(!over.ok && over.refusal.contains("Total time"), "family preview: total time above the budget refused");
+        auto bad = setup; bad["angles"] = QJsonArray{5, 5};
+        u.check(!previewLimitFamily(bad, budget, 0).ok, "family preview: invalid angles refused");
+    }
+
     // Registration, schema and budget refusal before engines start.
     QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(), true); EnginePool pool(policy, []() -> HeadlessWorkspace * { return nullptr; });
     SessionManager sessions(pool, policy, tmp.path()); JobManager jobs; ToolRegistry tools; registerLimitSearchTools(tools, sessions, pool, jobs);

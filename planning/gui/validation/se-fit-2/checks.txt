@@ -160,3 +160,13 @@ angles [0,10] forward, span 0.005/0.02/floor 0.1): done in 990 s.
     span 0.758410, span_step change 2.38e-4, break "new branch", no flags,
     relative_change null. Real extents reach the rows. Raw:
     build-gui/fit52/smoke.log, smoke/job.json.
+
+Session 53 (2026-12-21) screen 04 step a: family preview (pure).
+  previewLimitFamily(args, budget, used) = parseLimitFamily + budget answer
+  (limitFamilyBudgetRefusal, now shared with limit_family_find) +
+  L::startFamily; returns positions, cold starts, per-trace counts, digest or
+  the refusal text. mcpLimitFamily stub 35/39 (4 preview checks FAIL) ->
+  real 39/39: 0-90 by 15 both traces = 14 positions, 2 cold starts; span
+  floor 0 refused ("span floor must be positive"); exhausted job hours
+  refused; total_s over budget refused; invalid angles refused.
+  mcpLimitSearch 37/37, mcpDrift 1021/1021. Logs build-gui/fit53/.

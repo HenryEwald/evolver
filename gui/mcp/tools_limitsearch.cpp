@@ -830,14 +830,37 @@ struct FamilyExecution : std::enable_shared_from_this<FamilyExecution> {
 };
 }
 
+QString limitFamilyBudgetRefusal(const LimitFamilyRequest &r, const Budget &b, double usedSeconds)
+{
+    const double limit = b.jobHours * 3600;
+    if (b.engines < 1) return "No private engines allowed by the project budget";
+    if (r.first.spec.maxAttempts > b.sweepPoints) return QString("Attempts per search (%1) exceed the project budget of %2").arg(r.first.spec.maxAttempts).arg(b.sweepPoints);
+    if (usedSeconds >= limit) return QString("Project job-hour budget exhausted (%1 h)").arg(b.jobHours);
+    if (r.totalSeconds > limit) return QString("Total time %1 s exceeds the project budget of %2 s").arg(r.totalSeconds).arg(limit);
+    if (r.first.hardSeconds > limit) return QString("Attempt limit %1 s exceeds the project budget of %2 s").arg(r.first.hardSeconds).arg(limit);
+    return {};
+}
+
+LimitFamilyPreview previewLimitFamily(const QJsonObject &args, const Budget &b, double usedSeconds)
+{
+    LimitFamilyPreview p; const auto request = parseLimitFamily(args, &p.refusal);
+    if (!request) return p;
+    p.refusal = limitFamilyBudgetRefusal(*request, b, usedSeconds);
+    if (!p.refusal.isEmpty()) return p;
+    const auto run = L::startFamily(request->family, request->window, request->predict, "geometric_crossing", "signed_bond", "1");
+    if (run.state == "invalid") { p.refusal = QString::fromStdString(run.reason); return p; }
+    for (const auto &c : run.cases) {
+        ++p.positions; p.coldStarts += c.scheduled.coldStart;
+        (c.scheduled.trace == L::Trace::Forward ? p.forward : p.reverse) += 1;
+    }
+    p.ok = true; p.digest = request->digest; return p;
+}
+
 void findLimitFamily(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply)
 {
     QString why; auto request = parseLimitFamily(a, &why);
     if (!request) { reply(failure(why)); return; }
-    const auto &b = sessions.policy.budget; const double limit = b.jobHours * 3600;
-    if (b.engines < 1 || request->first.spec.maxAttempts > b.sweepPoints || request->first.hardSeconds > limit || request->totalSeconds > limit || jobs.runtimeSeconds() >= limit) {
-        reply(failure("over_budget")); return;
-    }
+    if (!limitFamilyBudgetRefusal(*request, sessions.policy.budget, jobs.runtimeSeconds()).isEmpty()) { reply(failure("over_budget")); return; }
     const auto id = jobs.start("limit_family_find", {}, [&sessions, &pool, &jobs, request, ctx](JobHandle &h) {
         auto f = std::make_shared<FamilyExecution>(sessions, pool, jobs, h); f->req = *request; f->ctx = ctx; f->start();
     });

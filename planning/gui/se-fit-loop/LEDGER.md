@@ -17,7 +17,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | A2 signed Bo | delivered; volume and runtime adapters not started | se-fit-1a/checks.txt |
 | B1 | delivered (limit search and grid) | sessions 13-19 |
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
-| A3 | pure core + 15 checks (s47); family job span fields + span_* arguments, mcpLimitFamily 34/34, catalog 1.59.0 (s52); UI and screens 04-06 not started | se-fit-2/checks.txt |
+| A3 | pure core + 15 checks (s47); family job span fields + span_* arguments, mcpLimitFamily 34/34, catalog 1.59.0 (s52); previewLimitFamily core 39/39 (s53); panel and screens 04-06 not started | se-fit-2/checks.txt |
 | A4 | pure core + 17 checks (s47); job wiring not started | se-fit-2/checks.txt |
 | A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); limit_family_find registered, catalog 1.58.0, suite 25/25, real-engine smoke ran (10 deg probes unconverged) (s50); UI pending | se-fit-2/checks.txt |
 | B3-B5 | not started | |
@@ -207,3 +207,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   wiring drafted, shelved unbuilt at build-gui/fit51/span-wiring-wip.patch. No builds; bin/ unchanged.
 - 52: A3 span wiring landed (fail-before: no compile; after mcpLimitFamily 34/34, mcpLimitSearch 37/37, mcpDrift 1021/1021).
   bin/ evolver-gui, evolver-gui-unit, evolver-mcp updated (cmp ok). Real-engine [0,10] CG span smoke started (build-gui/fit52/smoke.log).
+- 53: screen 04 step a: previewLimitFamily + shared limitFamilyBudgetRefusal (stub 35/39 -> 39/39). bin/ evolver-gui,
+  evolver-gui-unit, evolver-mcp updated (cmp ok).

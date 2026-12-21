@@ -7,6 +7,7 @@
 #include "toolregistry.h"
 #include "../fluid/limitsearch.h"
 #include "../fluid/fluiddesign.h"
+#include "policy.h"
 #include <QMap>
 #include <QPair>
 #include <optional>
@@ -80,6 +81,14 @@ void driveLimitFamily(JobManager &, JobHandle &, Fluid::Limit::FamilyRun, const 
 // With extents, done rows carry their lower-run span and, when thresholds
 // are set, the A3 span step from the previous case on the same trace.
 QJsonObject limitFamilyResult(const Fluid::Limit::FamilyRun &, const LimitFamilyRequest &, const LimitSpanExtents &extents = {});
+
+// Screen 04: the budget answer shared by limit_family_find and the panel.
+// Empty when the family may start; otherwise the reason (the tool replies over_budget).
+QString limitFamilyBudgetRefusal(const LimitFamilyRequest &, const Budget &, double usedSeconds);
+// Screen 04 preview: what Run family would schedule (independent trace
+// positions and cold starts) or the refusal shown before any engine starts.
+struct LimitFamilyPreview { bool ok = false; QString refusal; int positions = 0, coldStarts = 0, forward = 0, reverse = 0; QString digest; };
+LimitFamilyPreview previewLimitFamily(const QJsonObject &args, const Budget &, double usedSeconds);
 
 void findLimitFamily(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply);
 void findLimitSearch(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply, LimitProgress progress = {});
