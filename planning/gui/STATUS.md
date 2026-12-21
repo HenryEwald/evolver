@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 57 (2026-12-21). Screen 04 gap (c) verified in both themes at three sizes. Limit-search retry passed 82/82 after the expected 81/82 before. Agent verdict remains Partial. [Evidence](validation/se-fit-2/checks.txt).
+
 SE-FIT session 56 (2026-12-21). Screen 04 gap (c) implemented. Span and time fields display units separately from editable numbers. Build and cmp passed. Real-window validation pending. [Evidence](validation/se-fit-2/checks.txt).
 
 SE-FIT session 55 (2026-12-21): screen 04 gap (d) closed: family preview callout on the accent bar, not the success tone. Route =1 before 80/81 (new check FAIL), after 81/81. bin/ evolver-gui updated (cmp ok). [Evidence](validation/se-fit-2/checks.txt).

@@ -23,10 +23,26 @@ Open differences:
   (decision s53: family lives in the Limit search panel).
 - (b) "Family limits" with Private engines read-only from the budget; the
   reference says "Worker limits" with an editable engine count.
-- (c) Session 56 moved L0, %, min into fields. Visual check pending. Previous captures follow.
-  Units sit in labels (L0, %, min); the reference shows them in values
-  (1.00 mm, 10%, 60 min). The route leaves Absolute change blank (Off).
+- (c) Closed in session 57. See the inline unit comparison below.
 - (d) Closed s55: the preview callout uses the accent bar (route check
   "04 preview callout uses the accent bar").
 - (e) Single-search fields (bracket, event) follow the family section in the
   scroll; Stop is shown disabled. Geometry reads "Current design", not a name.
+
+## Session 57 agent review of screen 04 gap (c)
+
+GUI 500439ac, retry mode 82/82, same family setup and scale as session 54.
+Compared dock crops against both approved references above. Captures under
+`build-gui/fit57/after/limit-search/` have these SHA256 prefixes.
+
+| Theme | 1440x900 | 1280x800 | 1000x768 |
+| --- | --- | --- | --- |
+| Dark | 94bb6fe0 | a3ef55d8 | f3125ec0 |
+| Light | 8066fc68 | aaff5e41 | 5fd03fd2 |
+
+All six show plain row labels and right-aligned units inside the fields.
+Absolute change shows Off with L0, relative change 10 with %, scale floor
+0.1 with L0 and total time 60 with min. Units remain legible and clear of
+the values. The reference places units beside the number and uses mm.
+The accent preview remains visible above the compact action bar.
+Gap (c) closed. Overall agent verdict **Partial** for (a), (b) and (e).

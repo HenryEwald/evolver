@@ -214,3 +214,12 @@ Inherited limit-search assertion checks four visible suffixes, margins and row l
 Static familyEdit suffix arguments before 0/4, after 4/4. GUI builds and bin cmp passed.
 Real-window before/after pending. Approval request failed before launch. Logs build-gui/fit56/.
 Session close wrote local handoff, consistency failed on existing FIX-059 status.
+
+Session 57 (2026-12-21) screen 04 gap (c), GUI 500439ac, build-gui/fit57/.
+Qt 6.8.3, QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_NO_FOCUS=1,
+EVOLVER_VERIFY_LIMIT_RETRY=1, regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0.
+before/ 20261221-172154-cb1a8690 81/82 exit 1. Only limitsearchpanel.cpp from
+8d8c5f14. Only failure was the four missing inline units and old row labels.
+after/ 20261221-172738-059eba28 82/82 exit 0. Restored panel, same assertion.
+Both GUI builds and bin/evolver-gui.exe cmp passed. Final SHA256 prefix 0e680106.
+Session close wrote local handoff then failed on existing FIX-059 status.

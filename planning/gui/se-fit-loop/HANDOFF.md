@@ -9,7 +9,7 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 56 (2026-12-21) was the last worked session. Next is session 57.
+Session 57 (2026-12-21) was the last worked session. Next is session 58.
 
 ## Where things stand
 - Screen 04 Run family wired (s54): LimitFamilyJob + Shell::dispatch
@@ -18,29 +18,19 @@ Session 56 (2026-12-21) was the last worked session. Next is session 57.
   family apart from single-search result; Stop cancels; status line shows
   "Family <state>: n of m cases qualified - reason". limitFamilyRecord(Shell&)
   for routes. Degree-sign byte fixed. README / user guide updated.
-- s55: screen 04 gap (d) closed (preview callout on the accent bar);
-  route =1 81/81 (fail-before 80/81). Commit 74c77861.
-- Route limit-search =1 80/80 at s54 (10 screen-04 checks + 6 captures 04-dark/
-  light at 1440, 1280, 1000); default 567/567 before the capture change.
-- Screen 04 agent verdict Partial: planning/gui/validation/se-fit-2/screens.md
-  (gaps a-e).
-- bin/: evolver-gui (s56, cmp passed), evolver-gui-unit (s54),
-  evolver-mcp (s53). Engine and CLI s35.
-- Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
-
-- s56 implemented gap (c) with child labels and reserved margins. Numeric text
-  and accessible names unchanged. Source checks 0/4 to 4/4. GUI built.
-  Real-window approval request failed twice before launch.
+- s55 closed (d) accent preview. s56 implemented (c) inline units. s57
+  verified (c) with retry 81/82 before and 82/82 after, both themes at
+  1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
+  (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
+- bin/ evolver-gui s57 (cmp passed), evolver-gui-unit s54, evolver-mcp
+  s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184.
+- Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Verify gap (c) with inherited limit-search assertion. Save current panel,
-   use git show 8d8c5f14:gui/fluid/limitsearchpanel.cpp for the before panel
-   only, rebuild and run retry mode, restore panel, rebuild, cmp and rerun.
-   Review captures in both themes and update Partial verdict. Use fit57 outputs.
+1. Screen 05 family results view. Read GATES.md row 05 and SE-FIT-PLAN.md
+   step 2. Use limitFamilyRecord(...)["result"]["rows"]. Then screen 06.
 2. Optional default limit-search run.
-3. Screen 05 (family results view; see GATES.md row 05 and SE-FIT-PLAN.md
-   step 2) using limitFamilyRecord(...)["result"]["rows"]; then 06.
-4. Optional: why the 10 deg predicted window fell back
+3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
 
 ## Needs the user
@@ -57,8 +47,10 @@ Session 56 (2026-12-21) was the last worked session. Next is session 57.
   backslashes: use the Edit tool for strings with backslash escapes.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
-- Route: `bash build-gui/fit55/route.sh <out> 1` = retry mode (about 205 s,
-  80 checks); empty 2nd arg = default (479 s, 567 + 6 capture checks now).
+- Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
+  with -Build build-gui -Out build-gui/fit58/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (312 s, 82 checks).
+  Unset the retry variable for default mode.
   Do not relink evolver-gui-unit during a route.
 - The cancelled family run in the route leaves an attempt-log.txt in the
   shared private root; route log lookups must filter by run id.

@@ -31,7 +31,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 01 | PASS 557/557 default (s46) | Partial | pending |
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
-| 04 | form, preview, Run family, Stop, captures: route =1 81/81 (s55) | Partial (s54, se-fit-2/screens.md) | pending |
+| 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
 | 05-13 | not started | | |
 
 ## Decisions
@@ -182,3 +182,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 55: screen 04 gap (d) preview callout accent tone (route =1 before 80/81, after 81/81).
   bin/ evolver-gui updated (cmp ok).
 - 56: screen 04 gap (c) inline units implemented. Source checks 0/4 to 4/4. Real-window approval failed before launch. bin/ evolver-gui updated (cmp ok).
+- 57: Screen 04 gap (c) verified, retry 81/82 before and 82/82 after. Six dock comparisons in se-fit-2/screens.md. Updated bin/evolver-gui.exe (cmp passed). Session close still flags FIX-059.
