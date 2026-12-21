@@ -261,3 +261,9 @@ Both runs fail three visible reasons (FIX-185). Cancellation fixture does not pr
 GUI built and copied, cmp passed. Logs build-gui/fit62. Close failed on FIX-059.
 
 Session 63 (2026-12-21) A5 CSV unit only. Mixed scheduled cases from gap forward and smooth reverse. Reversed direction expectations as negative control failed metadata (48/49). Correct expectations passed mcpLimitFamily 49/49 including five exact intervals, endpoint IDs, attempts, units and unresolved reason. build-gui/fit63/{red,green}test.log. No production changes or GUI routes. Closeout still rejects FIX-059.
+
+Session 64 (2026-12-21) Screen 05 reload. Off-desktop limit-search SETUP=1, no focus, retry 0.
+Kept 14-position preview. Cancelled 22-position job exceeds inline limit. Reversed expected traces
+failed reload (55/59). Correct expectations passed rows_in_file, 11 angles each way, refresh,
+keyboard and JSON evidence (56/59). Both retain three FIX-185 visible-reason failures.
+No qualified visual verdict. GUI copied and cmp passed. build-gui/fit64/{red,green}. Close FIX-059.

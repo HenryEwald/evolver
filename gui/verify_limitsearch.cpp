@@ -700,6 +700,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                   "04 orientation label carries the degree sign");
             // Run family starts the real limit_family_find job; Stop cancels it
             // during the first window and the family ends cancelled, not done.
+            // Exceed the 20-row inline limit so the panel must reload family.json.
+            set("family_angles","0, 9, 18, 27, 36, 45, 54, 63, 72, 81, 90");
             auto stop=button("limitStop");
             check(run->isEnabled()&&stop&&!stop->isEnabled(),"04 Run family enabled when the preview is ready");
             if(run->isEnabled()&&stop){
@@ -715,6 +717,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 const auto r=record["result"].toObject();
                 auto view=shell.findChild<QTableView *>("limitFamilyResults");
                 const auto rows=r["rows"].toArray();
+                bool loaded=r["rows_in_file"].toBool()&&rows.size()==22;
+                for(int i=0;loaded&&i<22;++i)
+                    loaded=rows.at(i)["angle"].toString()==QString::number(9*(i<11?i:21-i))
+                        &&rows.at(i)["trace"].toString()==(i<11?"forward":"reverse");
+                check(loaded,"05 family.json reload restores all 22 scheduled angles in trace order");
                 bool selected=view&&view->isVisible()&&view->editTriggers()==QAbstractItemView::NoEditTriggers
                     &&rows.size()>1&&view->model()&&view->model()->rowCount()==rows.size();
                 if(selected){

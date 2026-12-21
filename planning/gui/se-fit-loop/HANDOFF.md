@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 63 (2026-12-21) was the last worked session. Next is session 64.
+Session 64 (2026-12-21) was the last worked session. Next is session 65.
 
 ## Where things stand
+- s64 verified family.json reload after cancellation (22 rows, 11 per trace).
 - s63 verified A5 CSV reconstruction in mcpLimitFamily (49/49).
 - s62 added limitFamilyPlot in limitsearchpanel.cpp. Left/Right follow table order.
   Setup 55/58 (FIX-185). Cancellation checks selection only. Qualified plot visuals pending.
@@ -23,7 +24,7 @@ Session 63 (2026-12-21) was the last worked session. Next is session 64.
   setup-mode visible-reason failures (53/57 before, 54/57 after).
 - s59 wired limitFamilyResults in Study family. Selection survives refresh
   (limit-search 83/83 after 82/83). >20 rows load from family.json by family_id,
-  untested by the 14-row cancellation fixture. V14 has 22 existing authoring failures.
+  verified in s64. V14 has 22 existing authoring failures.
 - Screen 04 Run family wired (s54): LimitFamilyJob + Shell::dispatch
   (gui/fluid/limitsearchpanel.{h,cpp}, gui/shell.h) runs limit_family_find
   on the panel's Search controller; c->family / c->familyResult keep the
@@ -34,12 +35,12 @@ Session 63 (2026-12-21) was the last worked session. Next is session 64.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s62 (cmp passed), evolver-gui-unit s63 (cmp passed), evolver-mcp
+- bin/ evolver-gui s64 (cmp passed), evolver-gui-unit s63 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5 >20 rows reload check. Then a qualified
+1. Screen 05 A5: build a qualified
    two-trace visual fixture with disagreement and flagged pair before screen 06.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
@@ -60,8 +61,8 @@ Session 63 (2026-12-21) was the last worked session. Next is session 64.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit64/cap, EVOLVER_VERIFY_NO_FOCUS=1,
-  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 85 checks).
+  with -Build build-gui -Out build-gui/fit65/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 86 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises the family in 21 s but has FIX-185 failures after the family checks.
   Do not relink evolver-gui-unit during a route.
