@@ -189,5 +189,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 49: MCP family job layer (parse, case request, driver, result; stub 9/18, real 18/18; mcpLimitSearch
   37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
 - 50: limit_family_find registered (stub 18/19, real 25/25; mcpDrift 1021/1021; mcpLimitSearch 37/37).
-  bin/ evolver-gui, evolver-mcp updated (cmp ok). Full gui-unit ctest and real-engine smoke
-  (build-gui/fit50/smoke.log) still running at wind-down; evolver-gui-unit not copied to bin/.
+  bin/ evolver-gui, evolver-mcp updated (cmp ok). Full gui-unit PASS (ctest 353 s); bin/ evolver-gui-unit
+  updated (cmp ok). Real-engine smoke (build-gui/fit50/smoke.log) still running at wind-down.
