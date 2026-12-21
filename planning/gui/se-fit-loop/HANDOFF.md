@@ -9,8 +9,7 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 54 (2026-12-21) was the last worked session (handed off at the
-soft context wind-down). Next is session 55.
+Session 55 (2026-12-21) was the last worked session. Next is session 56.
 
 ## Where things stand
 - Screen 04 Run family wired (s54): LimitFamilyJob + Shell::dispatch
@@ -19,19 +18,22 @@ soft context wind-down). Next is session 55.
   family apart from single-search result; Stop cancels; status line shows
   "Family <state>: n of m cases qualified - reason". limitFamilyRecord(Shell&)
   for routes. Degree-sign byte fixed. README / user guide updated.
-- Route limit-search =1 80/80 (10 screen-04 checks + 6 captures 04-dark/
+- s55: screen 04 gap (d) closed (preview callout on the accent bar);
+  route =1 81/81 (fail-before 80/81). Commit 74c77861.
+- Route limit-search =1 80/80 at s54 (10 screen-04 checks + 6 captures 04-dark/
   light at 1440, 1280, 1000); default 567/567 before the capture change.
 - Screen 04 agent verdict Partial: planning/gui/validation/se-fit-2/screens.md
   (gaps a-e).
-- bin/: evolver-gui (s54 final, 505a420d), evolver-gui-unit (s54),
+- bin/: evolver-gui (s55, 74c77861), evolver-gui-unit (s54),
   evolver-mcp (s53). Engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
 
 ## Next
 1. Optional run of the default limit-search route on HEAD (capture change
    landed after the 567/567 run; =1 80/80 covers it).
-2. Screen 04 gaps worth closing cheaply: (d) callout tone (accent, not
-   success) and (c) units in values. Each needs a fail-before check.
+2. Screen 04 gap (c) units in values (needs a fail-before check; route
+   set() helpers write plain numbers into the QLineEdits, so keep parsing
+   tolerant of a unit suffix if you add one).
 3. Screen 05 (family results view; see GATES.md row 05 and SE-FIT-PLAN.md
    step 2) using limitFamilyRecord(...)["result"]["rows"]; then 06.
 4. Optional: why the 10 deg predicted window fell back
@@ -51,7 +53,7 @@ soft context wind-down). Next is session 55.
   backslashes: use the Edit tool for strings with backslash escapes.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
-- Route: `bash build-gui/fit54/route.sh <out> 1` = retry mode (about 205 s,
+- Route: `bash build-gui/fit55/route.sh <out> 1` = retry mode (about 205 s,
   80 checks); empty 2nd arg = default (479 s, 567 + 6 capture checks now).
   Do not relink evolver-gui-unit during a route.
 - The cancelled family run in the route leaves an attempt-log.txt in the
