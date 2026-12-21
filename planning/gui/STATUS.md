@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 47 (2026-12-21): gui-unit PASS on s46 HEAD; step 2 pure cores in gui/fluid/limitsearch.h with shared checks: A3 span-change flags (stub 75/86, real 86/86), A4 predicted window with widening and cold fallback (stub 94/102, real 102/102; smooth family 54 vs 84 probes), A5 family schedule, full-precision CSV and gap-broken segments (stub 111/114, real 114/114). [Evidence](validation/se-fit-2/checks.txt).
+
 SE-FIT session 46 (2026-12-21): screen 01 Copy as JSON and Run search pinned at the Study dock foot (before 552/556, after 556/556); screen 02 waiting interval axis labels the search bracket ends and places the interval at its values (before 556/557, after 557/557). gui-unit not rerun. [Evidence](validation/se-fit-1a/checks.txt).
 
 SE-FIT session 45 (2026-12-21): screen 03 gap (c) closed: Return to viewport and the Search history chooser move into the centre report header while it is open, so the dock starts at the facts (before 547/552, after 552/552 default). Screen 01 retry allowance is the reference check box Retry once from verified input (before 22/23, after 60/60 retry; default 552/552; gui-unit PASS). [Evidence](validation/se-fit-1a/checks.txt).

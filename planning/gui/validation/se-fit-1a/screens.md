@@ -78,3 +78,8 @@ themes match each other in structure).
   starts at Report/Sweep tabs (kept as shared Results chrome) and the
   facts. Agent verdict 03: structure matches the reference except step 2
   family actions (f) and the shared dock tabs; still Partial until step 2.
+- s47 agent note (fit46/axisafter2 01-dark foot crop, 02-dark): the pinned
+  row Copy as JSON | Stop | Run search fits the 330 px dock without truncation;
+  the reference shows no Stop before a search (ours is disabled). 02 early
+  waiting state labels the bracket ends -1 / 1; the reference Below/Above
+  labels and Width / target readout appear once an interval exists (retry state).

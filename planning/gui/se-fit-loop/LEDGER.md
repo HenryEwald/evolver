@@ -17,7 +17,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | A2 signed Bo | delivered; volume and runtime adapters not started | se-fit-1a/checks.txt |
 | B1 | delivered (limit search and grid) | sessions 13-19 |
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
-| A3-A5, B3-B5 | not started | |
+| A3 | pure core + 15 checks (s47); UI/job and screens 04-06 not started | se-fit-2/checks.txt |
+| A4 | pure core + 17 checks (s47); job wiring not started | se-fit-2/checks.txt |
+| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); job/UI not started | se-fit-2/checks.txt |
+| B3-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
 | E1-E5 | not started | |
@@ -105,6 +108,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - Pinned row uses reference labels (Run search, no icons) to fit 330 px;
   setup Copy as JSON hides during a search (the monitor header copies the live record).
 
+## Decisions (s47)
+- Step 2 starts with Qt-free cores in limitsearch.h (A3 spanSteps, A4 planWindow/afterSearch,
+  A5 schedule/familyCsv/familySegments) checked by the portable harness and gui-unit;
+  family job and screens 04-06 build on them. Widening extends only the side the event lies on.
+- 01 footer: Stop stays visible but disabled before a search (reference hides it); kept, minor.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -153,4 +162,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 46: 01 pinned Copy as JSON / Run search (before 552/556, after 556/556);
   02 axis bracket ends (before 556/557, after 557/557). gui-unit not rerun.
   bin/ evolver-gui updated (cmp ok).
+- 47: gui-unit PASS on s46 HEAD (364 s); bin/ evolver-gui-unit updated (cmp ok). A3, A4, A5
+  pure cores (stubs 75/86, 94/102, 111/114; real 114/114 portable). gui-unit not rebuilt with
+  the cores. Retry/finish routes on s46 gui: see se-fit-1a/checks.txt.
 - 35+: see STATUS.md and checks.txt.
