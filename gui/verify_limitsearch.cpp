@@ -22,6 +22,7 @@
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFile>
+#include <QUrl>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLineEdit>
@@ -741,6 +742,17 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 }
                 check(restored,"05 Compare traces returns to viewport and restores selected case");
                 check(selected,"05 read-only family selection retains source row across refresh ("+QString::number(rows.size())+" rows)");
+                auto previewCsv=shell.findChild<QPushButton *>("limitFamilyPreviewCsv");
+                auto saveCsv=shell.findChild<QPushButton *>("limitFamilyExportCsv");
+                auto csvView=shell.findChild<QPlainTextEdit *>("limitFamilyCsv");
+                QFile artifact(QUrl(r["csv"].toString()).toLocalFile());
+                if(previewCsv)previewCsv->click();
+                check(selected&&csvView&&csvView->isVisible()&&csvView->isReadOnly()
+                      &&saveCsv&&saveCsv->isVisible()&&saveCsv->isEnabled()
+                      &&artifact.open(QIODevice::ReadOnly)&&artifact.size()>0
+                      &&csvView->toPlainText()==QString::fromUtf8(artifact.readAll()).replace("\r\n","\n")
+                      &&view->currentIndex().row()==1,"05 preview complete cancelled family CSV without changing selection");
+                if(previewCsv)previewCsv->click();
                 auto evidence=shell.findChild<QPlainTextEdit *>("limitFamilyEvidence");
                 bool exact=selected&&evidence&&evidence->isReadOnly();
                 if(exact){

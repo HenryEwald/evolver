@@ -103,3 +103,5 @@ Agent review of fit69/crop.png from the dark 1000x768 forward fixture shows the 
 Session 70. Screen 05 functional fixture shows the recorded cold window [-1, 7]
 and reason on an unresolved forward case after prediction. Selecting the next
 row hides the message and retains the gap. No new visual verdict. CSV controls pending.
+
+Session 71. Screen 05 partial. Preview CSV displays the recorded schedule including gaps. Export CSV uses the same bytes. Setup verified preview and selection on 22 cancelled-family positions. Visual review pending.

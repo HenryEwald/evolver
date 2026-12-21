@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 71 (2026-12-21). Screen 05 previews and exports the recorded family CSV. [Setup checks](validation/se-fit-2/checks.txt) passed 81/81.
+
 SE-FIT session 70 (2026-12-21). Screen 05 shows the selected cold fallback window and reason even at gaps. [Setup checks](validation/se-fit-2/checks.txt) passed 80/80.
 
 SE-FIT session 69 (2026-12-21). Screen 05 shows both intervals and runs for a selected flagged change. [Setup checks](validation/se-fit-2/checks.txt) passed 78/78.

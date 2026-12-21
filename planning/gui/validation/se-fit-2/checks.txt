@@ -309,3 +309,7 @@ Session 70 - off-desktop limit-search setup, scale 0.6666666667, build-gui/fit70
 Before 78/80 failed both new fallback checks. After 80/80 passed including selection and gap.
 GUI bin copy matched (cmp). V14 exit 1, 219/219 operational, same 22 authoring failures as s69.
 Session close wrote local handoff then failed on existing FIX-059 status.
+
+Session 71 - off-desktop limit-search setup, scale 0.6666666667, build-gui/fit71.
+Before 80/81 failed new preview check. After 81/81 passed. Cancelled family preview matched family.csv after newline normalization, selection unchanged, export enabled. Native dialog not opened.
+GUI cmp passed. V14 exit 1, operational 219/219, 22 existing authoring failures. Close failed on FIX-059 status.

@@ -30,6 +30,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFileDialog>
+#include <QSaveFile>
 #include <QHBoxLayout>
 #include <QStatusBar>
 #include <QUrl>
@@ -1049,6 +1050,54 @@ QWidget *limitSearchPanel(Shell &s) {
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::UpperRun),5);
     results->hide();
     layout->addWidget(results);
+    auto csvBar=new QHBoxLayout;
+    auto previewCsv=new QPushButton("Preview CSV");
+    auto saveCsv=new QPushButton("Export CSV");
+    previewCsv->setObjectName("limitFamilyPreviewCsv");
+    saveCsv->setObjectName("limitFamilyExportCsv");
+    previewCsv->setCheckable(true);
+    csvBar->addStretch();
+    csvBar->addWidget(previewCsv);
+    csvBar->addWidget(saveCsv);
+    layout->addLayout(csvBar);
+    auto csvView=new QPlainTextEdit;
+    csvView->setObjectName("limitFamilyCsv");
+    csvView->setAccessibleName("Recorded family CSV");
+    csvView->setReadOnly(true);
+    csvView->setLineWrapMode(QPlainTextEdit::NoWrap);
+    csvView->hide();
+    layout->addWidget(csvView);
+    QObject::connect(previewCsv,&QPushButton::toggled,csvView,&QWidget::setVisible);
+    // Bind the original artifact to this table, including gaps and both directions.
+    auto bytes=std::make_shared<QByteArray>();
+    QObject::connect(familyTable,&QAbstractItemModel::modelReset,csvView,[=]{
+        previewCsv->setChecked(false);
+        bytes->clear();
+        const auto id=c->familyResult["family_id"].toString();
+        if(!id.isEmpty()&&!familyTable->sourceRows().isEmpty()
+           &&familyTable->sourceRows()==c->familyResult["rows"].toArray()){
+            Mcp::RunStore store(c->sessions.project);
+            QFile file(store.artifactPath(id,"family.csv"));
+            if(file.open(QIODevice::ReadOnly)){
+                *bytes=file.readAll();
+                if(file.error()!=QFileDevice::NoError)bytes->clear();
+            }
+        }
+        csvView->setPlainText(QString::fromUtf8(*bytes));
+        for(auto button:{previewCsv,saveCsv}){
+            button->setEnabled(!bytes->isEmpty());
+            button->setToolTip(bytes->isEmpty()?"No recorded CSV for these rows":"All scheduled cases, including gaps");
+        }
+    });
+    QObject::connect(saveCsv,&QPushButton::clicked,comparison,[bytes,comparison,&s]{
+        const auto data=*bytes;
+        const auto file=QFileDialog::getSaveFileName(comparison,"Export family CSV",QDir(QStandardPaths::writableLocation(
+            QStandardPaths::DocumentsLocation)).filePath("family.csv"),"CSV files (*.csv)");
+        if(file.isEmpty())return;
+        QSaveFile out(file);
+        if(!out.open(QIODevice::WriteOnly)||out.write(data)!=data.size()||!out.commit())
+            s.notify("Could not write "+QDir::toNativeSeparators(file),8000);
+    });
     auto evidence=new QPlainTextEdit;
     evidence->setObjectName("limitFamilyEvidence");
     evidence->setAccessibleName("Selected case evidence (JSON)");
