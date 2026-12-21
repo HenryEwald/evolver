@@ -1641,3 +1641,14 @@ SE-FIT session 39 (2026-12-20): default limit-search route (no
 EVOLVER_VERIFY_LIMIT_RETRY) on HEAD bf3d094c build: PASS 475/475, 476 s,
 retry 0 (build-gui/fit39/routes-default). Closes the s38 gap (dock step had
 only the retry route).
+Screen 02 dock row pitch: new check measures the Attempt -> Run row pitch at
+each 02 capture (after the theme switch). Retry route PASS 60/60
+(fit39/retry2): pitch 20 px, line 16, both themes; the 02 captures show
+compact rows. The ~50 px spread seen in fit38/dock does not reproduce at
+HEAD, so this is a guard, not a fix (no fail-before available).
+Screen 03 dock Facts port (endpoint / Solver evidence / Retained files)
+NOT landed: default route failed (fit39/default1: interior-probe heading
+check, fixed; fit39/default2: taller dock clips View input at 1280/1000 and
+Reload at 1440 after a QScrollArea attempt). Shelved as untracked
+build-gui/fit39/03-facts-wip.patch (includes the failed scroll area).
+bin/evolver-gui.exe updated (cmp ok).

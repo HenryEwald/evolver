@@ -58,6 +58,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   QDesktopServices path as Open folder) rather than a Results view, which
   only exists after the search finishes.
 
+## Decisions (s39)
+- 02 row pitch: the s38 50 px spread did not reproduce at HEAD; kept a
+  capture-time pitch guard instead of changing layout without a failing case.
+- 03 Facts port shelved, not committed: the taller dock clipped evidence
+  buttons; a QScrollArea wrapper (Preferred policy) made 1440 worse too.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -75,4 +81,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   note, Open run beside Stop (retry 58/58, gui-unit PASS; default route not
   rerun). Open: wider Facts row pitch in the 02 capture. bin/ evolver-gui,
   evolver-gui-unit updated again (cmp ok).
+- 39: default limit-search 475/475 on s38 HEAD; 02 capture-time pitch check
+  (retry 60/60). 03 Facts port failed default route, shelved in
+  build-gui/fit39/03-facts-wip.patch. bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

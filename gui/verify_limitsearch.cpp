@@ -299,6 +299,16 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             }
             // QWidget::grab omits the OpenGL painter overlays on Windows.
             auto image=shell.screen()->grabWindow(shell.winId());
+            // Row pitch at capture time (the theme switch relayouts the dock):
+            // a one-line value row is one text line tall and 4 px from the next.
+            // The first live 02 capture precedes any selected attempt.
+            if(auto x=shell.findChild<QLabel *>("limitSelectedAttempt_attempt");screen=="02"&&x&&x->isVisible()){
+                auto y=shell.findChild<QLabel *>("limitSelectedAttempt_run");
+                const int pitch=y?y->mapTo(&shell,QPoint(0,0)).y()-x->mapTo(&shell,QPoint(0,0)).y():999;
+                const int line=x->fontMetrics().lineSpacing();
+                check(y&&y->isVisible()&&pitch>0&&pitch<=line+12,
+                      name+" dock fact row pitch "+QString::number(pitch)+" px (line "+QString::number(line)+")");
+            }
             if(screen=="01")capturePreview(name);
             check(image.save(directory+"/"+name+".png")&&shell.size()==client
                   &&image.size()==client*shell.devicePixelRatioF(),
