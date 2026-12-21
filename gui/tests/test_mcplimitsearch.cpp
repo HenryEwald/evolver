@@ -7,8 +7,10 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
+#include <QJsonDocument>
 #include <QUrl>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QTimer>
 
@@ -257,7 +259,7 @@ FamilyOutcome driveFamily(const LimitFamilyRequest &req, std::function<double(do
                 if (cancelAt == call) L::cancel(s);
                 for (auto batch = L::reserve(s); !batch.empty(); batch = L::reserve(s))
                     for (const auto &r : batch) {
-                        L::Sample x; x.attemptId = r.attemptId; x.runId = "run-" + r.attemptId; x.parameter = r.parameter; x.branch = c.spec.branch; x.specDigest = c.spec.specDigest;
+                        L::Sample x; x.attemptId = r.attemptId; x.runId = "run-" + std::to_string(call) + "-" + r.attemptId; x.parameter = r.parameter; x.branch = c.spec.branch; x.specDigest = c.spec.specDigest;
                         x.side = r.parameter >= threshold(angle) ? L::Side::Above : L::Side::Below; x.convergenceKnown = x.converged = true;
                         L::record(s, x, 1);
                     }
@@ -350,6 +352,56 @@ UNIT_SUITE(mcpLimitFamily)
     u.check(refused([](QJsonObject &a) { a["max_widenings"] = 1.5; }, "max_widenings"), "family spec: fractional widenings refused");
     u.check(refused([](QJsonObject &a) { a["bogus"] = 1; }, "bogus"), "family spec: unknown argument refused");
     u.check(refused([](QJsonObject &a) { auto d = bubble(); d.gravity.direction = {"0", "0", "-g"}; a["design"] = d.toJson(); }, ""), "family spec: expression direction refused");
+    // A3 span: thresholds parse and freeze; relative needs its floor; extents give rows a span and a step per trace.
+    auto spanArgs = familyArgs(); spanArgs["span_absolute"] = 0.2; spanArgs["span_relative"] = 0.1; spanArgs["span_floor"] = 0.5;
+    const auto spanReq = parseLimitFamily(spanArgs, &why);
+    u.check(spanReq && spanReq->span && *spanReq->span->absolute == 0.2 && *spanReq->span->relative == 0.1 && spanReq->span->floor == 0.5
+                && spanReq->frozen.value("span").toObject().size() == 3 && spanReq->frozen.value("span").toObject().value("absolute").toString().toDouble() == 0.2
+                && spanReq->frozen.value("span").toObject().value("relative").toString().toDouble() == 0.1 && spanReq->frozen.value("span").toObject().value("floor") == "0.5" && spanReq->digest != req->digest,
+            "family span: thresholds parse, freeze and change the digest (" + why + QJsonDocument(spanReq ? spanReq->frozen.value("span").toObject() : QJsonObject{}).toJson(QJsonDocument::Compact) + ")");
+    u.check(!req->span && !req->frozen.contains("span"), "family span: no thresholds, no frozen span");
+    u.check(refused([](QJsonObject &a) { a["span_relative"] = 0.1; }, "span_floor is required with span_relative"), "family span: relative without floor refused");
+    u.check(refused([](QJsonObject &a) { a["span_absolute"] = -1; }, "absolute span threshold"), "family span: negative absolute threshold refused");
+    const QJsonArray probeRows{QJsonObject{{"run_id", "r1"}, {"extent", QJsonObject{{"min", QJsonObject{{"x", "0"}, {"y", "1"}, {"z", "-0.25"}}}, {"max", QJsonObject{{"x", "0"}, {"y", "1"}, {"z", "0.5"}}}}}},
+                               QJsonObject{{"run_id", "r2"}}};
+    const auto ext = limitRowExtent(probeRows, "r1", 2);
+    u.check(ext && ext->first == -0.25 && ext->second == 0.5 && !limitRowExtent(probeRows, "r2", 2) && !limitRowExtent(probeRows, "r3", 2) && !limitRowExtent(probeRows, "r1", 3),
+            "family span: row extent read on the search axis; missing extent or run gives none");
+    // Smooth family with a span jump at the forward 20 deg case: one flagged step, others quiet.
+    const auto spanRun = driveFamily(*spanReq, [](double a) { return 0.1 + a / 1000; });
+    auto spanRows = limitFamilyResult(spanRun.run, *spanReq).value("rows").toArray();
+    bool bare = true; for (const auto &v : spanRows) bare = bare && !v.toObject().contains("span") && !v.toObject().contains("span_step");
+    u.check(bare, "family span: no extents, no span fields");
+    LimitSpanExtents extents; QSet<QString> loRuns;
+    for (const auto &v : spanRows) {
+        const auto o = v.toObject(); const auto run = o.value("lower_run").toString(); loRuns << run;
+        extents[run] = {0, o.value("trace") == "forward" && o.value("angle") == "20" ? 1.5 : 1.0};
+    }
+    spanRows = limitFamilyResult(spanRun.run, *spanReq, extents).value("rows").toArray();
+    int flagged = 0, quiet = 0, firsts = 0; QString jumpFlags;
+    for (const auto &v : spanRows) {
+        const auto o = v.toObject(); const auto step = o.value("span_step").toObject(); QStringList f;
+        for (const auto &x : step.value("flags").toArray()) f << x.toString();
+        if (!o.contains("span_step")) firsts += o.value("span").toObject().value("value") == "1"; else if (f.isEmpty()) quiet += step.value("change") == "0" && step.value("relative_change") == "0";
+        else { ++flagged; jumpFlags = f.join(",") + " " + step.value("change").toString() + " " + step.value("relative_change").toString() + " " + o.value("angle").toString(); }
+    }
+    u.check(loRuns.size() == 6 && firsts == 2 && quiet == 3 && flagged == 1 && jumpFlags == "absolute,relative 0.5 0.5 20",
+            QString("family span: first case per trace has no step, one jump flagged (%1 runs, %2 firsts, %3 quiet, %4 flagged: %5)").arg(loRuns.size()).arg(firsts).arg(quiet).arg(flagged).arg(jumpFlags));
+    // A gap breaks continuity on its trace; a fallback opens a new branch.
+    const auto spanGap = driveFamily(*spanReq, [](double) { return 0.1; }, [](double a) { return a == 10; });
+    QJsonArray gapRows = limitFamilyResult(spanGap.run, *spanReq).value("rows").toArray(); LimitSpanExtents gapExtents;
+    for (const auto &v : gapRows) if (v.toObject().value("status") == "done") gapExtents[v.toObject().value("lower_run").toString()] = {0, 1};
+    gapRows = limitFamilyResult(spanGap.run, *spanReq, gapExtents).value("rows").toArray(); QStringList breaks;
+    for (const auto &v : gapRows) { const auto b = v.toObject().value("span_step").toObject().value("break").toString(); if (!b.isEmpty()) breaks << b; }
+    u.check(breaks.count("failed solve") == 4 && !gapRows[1].toObject().contains("span"), "family span: gap breaks the step into and out of it (" + breaks.join(",") + ")");
+    auto spanJumpArgs = spanArgs; spanJumpArgs["traces"] = "forward"; spanJumpArgs["max_widenings"] = 0;
+    const auto spanJumpReq = parseLimitFamily(spanJumpArgs, &why);
+    const auto spanJump = spanJumpReq ? driveFamily(*spanJumpReq, [](double a) { return a >= 20 ? 0.8 : 0.1; }) : FamilyOutcome{};
+    LimitSpanExtents jumpExtents; QJsonArray jumpRows = spanJumpReq ? limitFamilyResult(spanJump.run, *spanJumpReq).value("rows").toArray() : QJsonArray{};
+    for (const auto &v : jumpRows) jumpExtents[v.toObject().value("lower_run").toString()] = {0, 3};
+    jumpRows = spanJumpReq ? limitFamilyResult(spanJump.run, *spanJumpReq, jumpExtents).value("rows").toArray() : QJsonArray{};
+    const auto newBranch = jumpRows.size() == 3 ? jumpRows[2].toObject().value("span_step").toObject() : QJsonObject{};
+    u.check(newBranch.value("break") == "new branch" && newBranch.value("flags").toArray().isEmpty(), "family span: fallback to a new branch breaks the step without flags");
 
     // Registration, schema and budget refusal before engines start.
     QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(), true); EnginePool pool(policy, []() -> HeadlessWorkspace * { return nullptr; });

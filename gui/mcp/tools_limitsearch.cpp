@@ -115,6 +115,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
     // A5 family mode: the finished Search goes back to the family driver
     // instead of ending the job; baseSeconds carries earlier searches' charge.
     std::function<void(L::Search, QString, QString)> onEnd; double baseSeconds = 0;
+    QJsonArray endRows;   // the published probe rows, read by onEnd (A3 span)
     struct Frozen { QString model, commands, engine; };
     QMap<QString, Frozen> first;   // B2: identity of each probe's first attempt
     Execution(SessionManager &s, EnginePool &p, JobManager &j, JobHandle &h) : sessions(s), pool(p), jobs(j), job(h), store(s.project), owner(&s), manager(&j) {}
@@ -450,7 +451,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
     void stop(const L::Search &s, const QJsonArray &rows, const QString &why)
     {
         if (!alive()) return;
-        auto result = limitSearchResult(s, rows, req); result["search_id"] = root;
+        auto result = limitSearchResult(s, rows, req); result["search_id"] = root; endRows = rows;
         if (!store.writeArtifact(root, "limit-search.json", QJsonDocument(result).toJson())) { failPublication(store.error()); return; }
         // Probe records carry the full charge, including failed replacements.
         const auto error = settle(root, s.state == "done" ? "ok" : s.state == "cancelled" ? "cancelled" : "failed", 0);
@@ -555,7 +556,7 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
 
 // ------------------------------------------------------- A5 family request
 namespace {
-const QStringList familyOnly{"geometry", "angles", "rotation_axis", "traces", "predict", "margin", "min_pad", "widen_factor", "max_widenings", "total_s"};
+const QStringList familyOnly{"geometry", "angles", "rotation_axis", "traces", "predict", "margin", "min_pad", "widen_factor", "max_widenings", "total_s", "span_absolute", "span_relative", "span_floor"};
 QJsonArray exactArray(const std::vector<double> &values) { QJsonArray out; for (double v : values) out.append(exactDecimal(v)); return out; }
 QJsonValue exactOrNull(double v) { return std::isfinite(v) ? QJsonValue(exactDecimal(v)) : QJsonValue(QJsonValue::Null); }
 }
@@ -565,13 +566,13 @@ QJsonObject limitFamilySchema()
     auto schema = limitSearchSchema(); auto p = schema.value("properties").toObject();
     // Terser inherited descriptions keep the listed tool within the catalog byte budget; the guide has the detail.
     const auto terse = [&p](const QString &k, const QString &d) { auto o = p.value(k).toObject(); o["description"] = d; p[k] = o; };
-    terse("design", "Dimensionless design"); terse("gas", "Gas feature"); terse("plane", "Plane on axis"); terse("tolerance", "Plane band, default 0");
-    terse("sense", "Default rising"); terse("schedule", "Command or procedure"); terse("max_attempts", "Per window, default 16");
+    terse("design", "Design"); terse("axis", "Model axis"); terse("extreme", "Default max"); terse("width", "Bond width"); terse("gas", "Gas feature"); terse("plane", "Plane on axis"); terse("tolerance", "Default 0");
+    terse("sense", "Default rising"); terse("schedule", "Command or procedure"); terse("max_attempts", "Default 16");
     terse("retries", "0 or 1, default 0"); terse("silence_s", "Default 600"); terse("attempt_s", "Default 3600");
-    p["bracket"] = prop("array", "Outer [lo,hi] signed Bond");
+    p["bracket"] = prop("array", "Outer [lo,hi] Bo");
     p["geometry"] = prop("string", "Default design");
     p["angles"] = prop("array", "Increasing angles, degrees");
-    p["rotation_axis"] = enumProp({"x", "y", "z"}, "Gravity turn axis, default y");
+    p["rotation_axis"] = enumProp({"x", "y", "z"}, "Default y");
     p["traces"] = enumProp({"forward", "reverse", "both"}, "Default forward");
     p["predict"] = prop("boolean", "Default true");
     p["margin"] = prop("number", "Default 1");
@@ -579,6 +580,9 @@ QJsonObject limitFamilySchema()
     p["widen_factor"] = prop("number", "Default 2");
     p["max_widenings"] = prop("integer", "Default 2");
     p["total_s"] = prop("number", "Default 3600");
+    p["span_absolute"] = prop("number", "Abs flag, L0");
+    p["span_relative"] = prop("number", "Rel flag");
+    p["span_floor"] = prop("number", "Rel floor, L0");
     schema["properties"] = p;
     auto required = schema.value("required").toArray(); required.append("angles"); schema["required"] = required;
     return schema;
@@ -608,6 +612,18 @@ std::optional<LimitFamilyRequest> parseLimitFamily(const QJsonObject &a, QString
     const auto window = L::validate(w); if (!window.empty()) return refuse(QString::fromStdString(window));
     r.totalSeconds = a.value("total_s").toDouble(3600);
     if (!std::isfinite(r.totalSeconds) || r.totalSeconds <= 0) return refuse("total_s must be positive");
+    // A3: thresholds are optional; a relative threshold needs its floor.
+    QJsonObject span;
+    if (a.contains("span_absolute") || a.contains("span_relative") || a.contains("span_floor")) {
+        if (a.contains("span_relative") && !a.contains("span_floor")) return refuse("span_floor is required with span_relative");
+        L::SpanThresholds t;
+        if (a.contains("span_absolute")) { t.absolute = a.value("span_absolute").toDouble(); span["absolute"] = exactDecimal(*t.absolute); }
+        if (a.contains("span_relative")) { t.relative = a.value("span_relative").toDouble(); span["relative"] = exactDecimal(*t.relative); }
+        t.floor = a.contains("span_floor") ? a.value("span_floor").toDouble() : 1;
+        if (a.contains("span_floor")) span["floor"] = exactDecimal(t.floor);
+        const auto invalid = L::validate(t); if (!invalid.empty()) return refuse(QString::fromStdString(invalid));
+        r.span = t;
+    }
     auto search = parsed->frozen; search.remove("design_sha256"); search.remove("branch"); search.remove("start");
     r.frozen = {{"schema_version", 1}, {"kind", "evolver-limit-family"}, {"design_sha256", design->sha256Hex()}, {"search", search},
         {"geometry", QString::fromStdString(f.geometry)}, {"angles", exactArray(f.angles)}, {"angle_unit", "deg"},
@@ -615,6 +631,7 @@ std::optional<LimitFamilyRequest> parseLimitFamily(const QJsonObject &a, QString
         {"traces", traces}, {"predict", r.predict}, {"total_s", r.totalSeconds},
         {"window", QJsonObject{{"lower", exactDecimal(w.lo)}, {"upper", exactDecimal(w.hi)}, {"margin", exactDecimal(w.margin)}, {"min_pad", exactDecimal(w.minPad)},
                                {"widen_factor", exactDecimal(w.widenFactor)}, {"max_widenings", w.maxWidenings}}}};
+    if (r.span) r.frozen["span"] = span;
     r.digest = sha256(QJsonDocument(r.frozen).toJson(QJsonDocument::Compact));
     return r;
 }
@@ -679,9 +696,38 @@ void driveLimitFamily(JobManager &manager, JobHandle &job, L::FamilyRun run, con
     d->runner = std::move(runner); d->affordable = std::move(affordable); d->done = std::move(done); d->next();
 }
 
-QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest &req)
+std::optional<QPair<double, double>> limitRowExtent(const QJsonArray &rows, const QString &runId, int axis)
+{
+    if (runId.isEmpty() || axis < 0 || axis > 2) return std::nullopt;
+    const QString key = axisName(axis);
+    for (const auto &v : rows) {
+        const auto row = v.toObject(); if (row.value("run_id").toString() != runId) continue;
+        const auto extent = row.value("extent").toObject(); bool a = false, b = false;
+        const double lo = extent.value("min").toObject().value(key).toString().toDouble(&a), hi = extent.value("max").toObject().value(key).toString().toDouble(&b);
+        if (a && b && std::isfinite(lo) && std::isfinite(hi)) return QPair<double, double>{lo, hi};
+    }
+    return std::nullopt;
+}
+
+QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest &req, const LimitSpanExtents &extents)
 {
     QJsonArray rows; const auto table = L::familyRows(run);
+    // A3: one span series per trace in schedule order; each row's step compares it with the previous case on its trace.
+    std::map<std::size_t, L::SpanStep> stepAt;
+    if (req.span && !extents.isEmpty()) {
+        std::map<std::string, std::vector<std::pair<std::size_t, L::SpanState>>> traces;
+        for (std::size_t i = 0; i < table.size(); ++i) {
+            const auto &t = table[i]; L::SpanState s; s.id = t.loRun.empty() ? t.trace + "#" + std::to_string(i) : t.loRun; s.geometry = t.geometry; s.branch = t.branch;
+            const auto found = t.status == "done" ? extents.constFind(QString::fromStdString(t.loRun)) : extents.constEnd();
+            s.solved = found != extents.constEnd(); if (s.solved) { s.min = found->first; s.max = found->second; }
+            traces[t.trace].push_back({i, s});
+        }
+        for (const auto &[trace, series] : traces) {
+            std::vector<L::SpanState> states; for (const auto &p : series) states.push_back(p.second);
+            const auto steps = L::spanSteps(states, *req.span);
+            for (std::size_t k = 0; k < steps.size(); ++k) stepAt[series[k + 1].first] = steps[k];
+        }
+    }
     for (std::size_t i = 0; i < table.size() && i < run.cases.size(); ++i) {
         const auto &t = table[i]; const auto &c = run.cases[i];
         QJsonArray attempts, decisions;
@@ -693,6 +739,18 @@ QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest 
             {"lower", exactOrNull(t.lo)}, {"upper", exactOrNull(t.hi)}, {"searches", c.searches}, {"probes", c.probes}, {"attempts", attempts}, {"decisions", decisions}};
         if (t.status == "done") { row["lower_run"] = QString::fromStdString(t.loRun); row["upper_run"] = QString::fromStdString(t.hiRun); }
         else row["reason"] = QString::fromStdString(t.reason);
+        const auto extent = t.status == "done" ? extents.constFind(QString::fromStdString(t.loRun)) : extents.constEnd();
+        if (extent != extents.constEnd())
+            row["span"] = QJsonObject{{"run", QString::fromStdString(t.loRun)}, {"min", exactDecimal(extent->first)}, {"max", exactDecimal(extent->second)}, {"value", exactDecimal(extent->second - extent->first)}};
+        if (const auto s = stepAt.find(i); s != stepAt.end()) {
+            const auto &step = s->second; QJsonArray flags;
+            if (step.absoluteFlag) flags.append("absolute");
+            if (step.relativeFlag) flags.append("relative");
+            QJsonObject o{{"from_run", QString::fromStdString(step.fromId)}, {"previous", exactOrNull(step.previousSpan)}, {"change", exactOrNull(step.change)}, {"flags", flags}};
+            if (req.span->relative) o["relative_change"] = exactOrNull(step.relativeChange);
+            if (!step.breakReason.empty()) o["break"] = QString::fromStdString(step.breakReason);
+            row["span_step"] = o;
+        }
         rows.append(row);
     }
     return {{"state", QString::fromStdString(run.state)}, {"reason", QString::fromStdString(run.reason)}, {"event", QString::fromStdString(run.event)},
@@ -707,6 +765,7 @@ namespace {
 struct FamilyExecution : std::enable_shared_from_this<FamilyExecution> {
     SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     LimitFamilyRequest req; ToolContext ctx; QString root; std::weak_ptr<Execution> current; double spent = 0;
+    LimitSpanExtents extents;   // A3: accepted lower run -> axis extremes
     std::function<double()> familySeconds;
     FamilyExecution(SessionManager &s, EnginePool &p, JobManager &j, JobHandle &h) : sessions(s), pool(p), jobs(j), job(h), store(s.project) {}
     QString settle(const QString &state)
@@ -740,7 +799,11 @@ struct FamilyExecution : std::enable_shared_from_this<FamilyExecution> {
                 std::weak_ptr<Execution> weakE = e;
                 e->ctx.cancelled = [weakE] { const auto e = weakE.lock(); return !e || !e->alive() || e->job.cancelled(); };
                 e->onEnd = [self, weakE, done](L::Search s, QString ref, QString why) {
-                    if (const auto e = weakE.lock()) self->spent = e->baseSeconds + e->savedSeconds;
+                    if (const auto e = weakE.lock()) {
+                        self->spent = e->baseSeconds + e->savedSeconds;
+                        const auto lower = QString::fromStdString(s.loRun);
+                        if (s.state == "done") if (const auto x = limitRowExtent(e->endRows, lower, e->req.axis)) self->extents[lower] = *x;
+                    }
                     self->job.engineSeconds = self->familySeconds;
                     done(s, ref, why);
                 };
@@ -750,7 +813,7 @@ struct FamilyExecution : std::enable_shared_from_this<FamilyExecution> {
     }
     void end(const L::FamilyRun &run)
     {
-        auto result = limitFamilyResult(run, req); result["family_id"] = root;
+        auto result = limitFamilyResult(run, req, extents); result["family_id"] = root;
         const QByteArray csv = QByteArray::fromStdString(L::familyCsv(L::familyRows(run)));
         QString why;
         if (!store.writeArtifact(root, "family.json", QJsonDocument(result).toJson()) || !store.writeArtifact(root, "family.csv", csv)) why = "storage: " + store.error();
@@ -804,7 +867,7 @@ void registerLimitSearchTools(ToolRegistry &tools, SessionManager &sessions, Eng
     t.handler = [&tools, &sessions, &pool, &jobs](const QJsonObject &a, ToolContext ctx, ToolReply reply) { findLimitSearch(tools, sessions, pool, jobs, a, ctx, reply); };
     tools.add(t);
     ToolSpec f; f.name = "limit_family_find"; f.title = "Find limit family"; f.toolset = "jobs"; f.destructive = true;
-    f.description = "Find the signed Bond limit at each gravity angle, one limit search window at a time. Failed cases stay gaps in family.csv.";
+    f.description = "Signed Bond limit per gravity angle, one window at a time; failed cases stay gaps.";
     f.inputSchema = limitFamilySchema(); f.outputSchema = jobSchema();
     f.handler = [&tools, &sessions, &pool, &jobs](const QJsonObject &a, ToolContext ctx, ToolReply reply) { findLimitFamily(tools, sessions, pool, jobs, a, ctx, reply); };
     tools.add(f);

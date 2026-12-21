@@ -136,3 +136,19 @@ CG rerun result (read at session end): limit_family_find, angles [10],
 forward, study conjugate_gradient on: done in 423 s, row fixture|forward|10
 done [0.375, 0.4375] cold-0, 1 search ['cold','accepted']. Raw:
 build-gui/fit51/smoke.log, smoke/project/runs/20261221-124540-1/family.csv.
+
+Session 52 (2026-12-21) - A3 span wiring in limit_family_find
+Applied build-gui/fit51/span-wiring-wip.patch plus: steps only when extents
+exist (no extents -> no span fields), fake runner run IDs unique per search.
+New mcpLimitFamily checks (9): thresholds parse/freeze/change digest; no
+thresholds no frozen span; span_relative without span_floor refused; negative
+absolute refused; limitRowExtent reads the axis, none for missing run/extent/
+axis; no extents no span fields; smooth family with a 1.0 -> 1.5 jump at
+forward 20 deg: 2 firsts without step, 3 quiet, 1 flagged absolute,relative
+change 0.5 rel 0.5; gap breaks 4 steps (into and out of it, both traces);
+fallback new branch breaks without flags.
+Fail-before: HEAD tools_limitsearch.cpp with the new suite does not compile
+(ambiguous limitFamilyResult, no limitRowExtent) - build-gui/fit52/before.log.
+After: mcpLimitFamily 34/34, mcpLimitSearch 37/37, mcpDrift 1021/1021 (family
+schema first 3228 bytes > 3072; trimmed inherited and tool descriptions).
+Catalog 1.59.0 (optional fields). Not yet run on the real engine.

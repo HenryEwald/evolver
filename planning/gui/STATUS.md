@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 52 (2026-12-21): A3 span wiring in limit_family_find: done rows carry span {run,min,max,value}; optional span_absolute/span_relative/span_floor flag span_step per trace; gaps and new branches break continuity. mcpLimitFamily 34/34 (fail-before: no compile), mcpDrift 1021/1021, catalog 1.59.0. bin/ evolver-gui, evolver-gui-unit, evolver-mcp updated (cmp ok). [Evidence](validation/se-fit-2/checks.txt).
+
 SE-FIT session 51 (2026-12-21): 10 deg family probes traced to a schedule defect, not physics: the plain-gradient single-step energy stop certified a creeping tilted bubble (CG continuation 5.9e-3 lower energy; bracket held). Recorded FIX-184. A3 span wiring in the family job drafted, unbuilt, shelved at build-gui/fit51/span-wiring-wip.patch. No builds; bin/ unchanged. [Evidence](validation/se-fit-2/checks.txt).
 
 SE-FIT session 50 (2026-12-21): limit_family_find registered (catalog 1.58.0; mcpLimitFamily stub 18/19, real 25/25; mcpDrift 1021/1021). Full gui-unit PASS. Real-engine family smoke: 0 deg bracket, 10 deg unresolved (probes did not converge; gap kept). [Evidence](validation/se-fit-2/checks.txt).

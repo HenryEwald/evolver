@@ -7,6 +7,9 @@
 #include "toolregistry.h"
 #include "../fluid/limitsearch.h"
 #include "../fluid/fluiddesign.h"
+#include <QMap>
+#include <QPair>
+#include <optional>
 namespace Mcp {
 class JobManager; class JobHandle; class SessionManager; class EnginePool;
 
@@ -49,8 +52,14 @@ struct LimitFamilyRequest {
     LimitSearchRequest first;         // parsed at the first angle (validation and units)
     Fluid::Limit::FamilySpec family; Fluid::Limit::WindowPolicy window; bool predict = true;
     int rotationAxis = 1; double totalSeconds = 3600;
+    // A3: optional span-change flags (span_absolute, span_relative, span_floor).
+    std::optional<Fluid::Limit::SpanThresholds> span;
     QJsonObject frozen; QString digest;
 };
+// A3: the accepted lower run's extremes on the search axis, keyed by run ID.
+using LimitSpanExtents = QMap<QString, QPair<double, double>>;
+// Reads min/max on the axis (0..2) from the probe row with this run ID.
+std::optional<QPair<double, double>> limitRowExtent(const QJsonArray &rows, const QString &runId, int axis);
 QJsonObject limitFamilySchema();
 std::optional<LimitFamilyRequest> parseLimitFamily(const QJsonObject &, QString *why);
 // The window search of one case: oriented design, window bracket, trace branch.
@@ -68,7 +77,9 @@ void driveLimitFamily(JobManager &, JobHandle &, Fluid::Limit::FamilyRun, const 
                       std::function<bool()> affordable, std::function<void(Fluid::Limit::FamilyRun)> done);
 // Ordered rows (one per scheduled case, gaps keep empty bounds), every window
 // decision and attempt reference, the frozen family spec and its digest.
-QJsonObject limitFamilyResult(const Fluid::Limit::FamilyRun &, const LimitFamilyRequest &);
+// With extents, done rows carry their lower-run span and, when thresholds
+// are set, the A3 span step from the previous case on the same trace.
+QJsonObject limitFamilyResult(const Fluid::Limit::FamilyRun &, const LimitFamilyRequest &, const LimitSpanExtents &extents = {});
 
 void findLimitFamily(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply);
 void findLimitSearch(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply, LimitProgress progress = {});
