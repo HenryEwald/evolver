@@ -238,3 +238,13 @@ Row 2 retained its full source object after 450 ms. File-backed >20 rows unteste
 Help JSON, unique object and guide anchor checked. Serial control-help and control-ledger deferred for focus.
 V14 operational 219/219. Exit 1 with 22 identical authoring failures using HEAD and current inventory.
 Session close wrote local handoff then failed on existing FIX-059 status.
+
+Session 60 (2026-12-21) screen 05 selected evidence, build-gui/fit60/.
+Pinned GUI build green.build.log passed after resolving a local name collision. bin/evolver-gui.exe cmp passed.
+Off-desktop limit-search, NO_FOCUS=1, scale 0.6666666667, runner retry 0.
+LIMIT_SETUP=1 red/ 20261221-181254-63f8722c 53/57 exit 1, green/ 20261221-181353-2940f771 54/57 exit 1.
+New assertion failed before and passed after. Both traces matched complete source objects and clearing selection erased JSON.
+FIX-185 in both setup runs: finite fields, bracket order and worker limits visible-reason assertions failed.
+LIMIT_RETRY=1 retry/ 20261221-181424-14e217bc 84/84 exit 0 in 214 s.
+Help JSON, unique evidence object and guide anchor checked. No focus routes, full suite or visual review.
+Session close wrote local handoff then failed on existing FIX-059 status.

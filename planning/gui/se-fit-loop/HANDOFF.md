@@ -9,9 +9,12 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 59 (2026-12-21) was the last worked session. Next is session 60.
+Session 60 (2026-12-21) was the last worked session. Next is session 61.
 
 ## Where things stand
+- s60 added limitFamilyEvidence, the full selected row as read-only JSON.
+  Both traces and deselection verified. FIX-185 tracks three pre-existing
+  setup-mode visible-reason failures (53/57 before, 54/57 after).
 - s59 wired limitFamilyResults in Study family. Selection survives refresh
   (limit-search 83/83 after 82/83). >20 rows load from family.json by family_id,
   untested by the 14-row cancellation fixture. V14 has 22 existing authoring failures.
@@ -25,16 +28,15 @@ Session 59 (2026-12-21) was the last worked session. Next is session 60.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s59 (cmp passed), evolver-gui-unit s58 (cmp passed), evolver-mcp
-  s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184.
+- bin/ evolver-gui s60 (cmp passed), evolver-gui-unit s58 (cmp passed), evolver-mcp
+  s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 selected case evidence. Read GATES row 05 and A5. Use
-   limitFamilyResults current index Qt::UserRole (full source row) to show
-   exact selected evidence. Test changing rows and clearing stale evidence.
-   Keep trace directions separate. Plot, CSV, >20 row check and visual gate
-   still pending before screen 06.
+1. Screen 05 plot. Read GATES row 05 and A5. Start with a tested
+   plot data model for separate traces, exact source row identity, gaps
+   and flagged spans. Follow with plot and keyboard linkage to
+   limitFamilyResults, CSV, >20 row check and visual gate before screen 06.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
@@ -54,9 +56,10 @@ Session 59 (2026-12-21) was the last worked session. Next is session 60.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit60/cap, EVOLVER_VERIFY_NO_FOCUS=1,
-  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (216 s, 83 checks).
-  Unset the retry variable for default mode.
+  with -Build build-gui -Out build-gui/fit61/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 84 checks).
+  Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
+  exercises the family in 21 s but has FIX-185 failures after the family checks.
   Do not relink evolver-gui-unit during a route.
 - The cancelled family run in the route leaves an attempt-log.txt in the
   shared private root; route log lookups must filter by run id.

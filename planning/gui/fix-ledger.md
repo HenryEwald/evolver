@@ -2573,3 +2573,18 @@ main used the same numbers for stabilization entries. Before the merge on
 - Evidence: build-gui/fit51/cg.log, cg00.log, mz-p00.log, mz-p01.log, win-p00.log, win-p01.log.
 - Triage: reproduced
 - Status: open
+
+### FIX-185: Limit search setup fails three visible-reason checks
+
+- Date: 2026-12-21
+- Build: d55ce4e5 with session 60 route, before and after panel change
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Session: SE-FIT 60
+- Card: SE-FIT A5
+- Tried: Off-desktop limit-search with EVOLVER_VERIFY_LIMIT_SETUP=1 and QT_SCALE_FACTOR=0.6666666667.
+- Observed: The combined disabled Run and fully visible reason check fails for nonfinite input, bracket order and worker limits. The failing condition within that check is still unknown.
+- Expected: Invalid inputs disable Run and show the complete reason.
+- Evidence: [Session 60 checks](validation/se-fit-2/checks.txt), build-gui/fit60/red and green.
+- Status: Reproduced

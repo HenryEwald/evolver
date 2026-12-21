@@ -23572,6 +23572,25 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitFamilyEvidence",
+      "object": "limitFamilyEvidence",
+      "workspace": "design",
+      "title": "Selected case evidence",
+      "short": "Inspect the full record for one trace and angle.",
+      "what": "The read-only JSON preserves recorded bounds, flags and reasons for the selected case.",
+      "sources": [
+        "gui/user-guide.html#limit-family",
+        "gui/fluid/limitsearchpanel.cpp:limitFamilyEvidence"
+      ],
+      "manual": "../gui/user-guide.html#limit-family",
+      "how": "Select a family row. Use the arrow keys in the table to change cases. Clear selection to hide the record.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT A5"
+    },
+    {
       "id": "design.limitFamilyResults",
       "object": "limitFamilyResults",
       "workspace": "design",

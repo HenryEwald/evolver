@@ -185,3 +185,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 57: Screen 04 gap (c) verified, retry 81/82 before and 82/82 after. Six dock comparisons in se-fit-2/screens.md. Updated bin/evolver-gui.exe (cmp passed). Session close still flags FIX-059.
 - 58: Screen 05 LimitFamilyTable model only, mcpLimitFamily 40/43 -> 43/43. Updated bin/evolver-gui-unit.exe (cmp passed). Panel and plot pending.
 - 59: Screen 05 family table and selection, limit-search retry 82/83 -> 83/83. Updated bin/evolver-gui.exe (cmp passed). V14 and closeout baseline failures in se-fit-2/checks.txt.
+- 60: Screen 05 selected JSON evidence, setup 53/57 -> 54/57 (FIX-185), retry 84/84. Updated bin/evolver-gui.exe (cmp passed). Closeout FIX-059 persists.

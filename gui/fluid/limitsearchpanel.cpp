@@ -894,6 +894,27 @@ QWidget *limitSearchPanel(Shell &s) {
     results->setModel(familyTable);
     results->hide();
     form->addRow(results);
+    auto evidence=new QPlainTextEdit;
+    evidence->setObjectName("limitFamilyEvidence");
+    evidence->setAccessibleName("Selected case evidence (JSON)");
+    evidence->setReadOnly(true);
+    evidence->setMaximumHeight(180);
+    evidence->hide();
+    form->addRow(evidence);
+    auto familySelection=results->selectionModel();
+    auto showCase=[familySelection,evidence]{
+        const auto selected=familySelection->selectedRows();
+        if(selected.isEmpty()){
+            evidence->clear();
+            evidence->hide();
+            return;
+        }
+        const auto row=selected.first().data(Qt::UserRole).toJsonObject();
+        evidence->setPlainText(QString::fromUtf8(QJsonDocument(row).toJson()));
+        evidence->show();
+    };
+    QObject::connect(familySelection,&QItemSelectionModel::selectionChanged,evidence,showCase);
+    QObject::connect(familyTable,&QAbstractItemModel::modelReset,evidence,showCase);
     auto view=new QPushButton("Review in Results");
     view->setObjectName("limitReview");
     form->addRow(view);
@@ -1205,6 +1226,7 @@ QWidget *limitSearchPanel(Shell &s) {
             if(!sourceRows.isEmpty())results->selectRow(0);
         }
         results->setVisible(isFamily&&!busy&&!sourceRows.isEmpty());
+        evidence->setVisible(!results->isHidden()&&!evidence->document()->isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
         run->setText(isFamily?"Run family":"Run search");
         QString familyWhy;

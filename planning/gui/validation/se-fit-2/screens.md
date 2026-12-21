@@ -53,3 +53,8 @@ Table model tested with two traces, a gap and span flags. No panel wiring or vis
 ## Screen 05 - session 59
 Read-only Study family table and selection passed on cancellation. Partial functional coverage.
 No visual verdict. Two-trace disagreement, plot, keyboard linkage, evidence and CSV remain open.
+
+## Screen 05 - session 60
+Partial. The selected case appears as read-only JSON below the table. Switching
+traces and clearing selection passed on a cancelled family. No visual verdict.
+Disagreement, flagged spans, plot, keyboard linkage and CSV still need coverage.

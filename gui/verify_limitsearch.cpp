@@ -723,6 +723,20 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         &&view->currentIndex().data(Qt::UserRole).toJsonObject()==rows.at(1).toObject();
                 }
                 check(selected,"05 read-only family selection retains source row across refresh ("+QString::number(rows.size())+" rows)");
+                auto evidence=shell.findChild<QPlainTextEdit *>("limitFamilyEvidence");
+                bool exact=selected&&evidence&&evidence->isReadOnly();
+                if(exact){
+                    auto matches=[&](int i){
+                        return evidence->isVisible()&&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==rows.at(i).toObject();
+                    };
+                    const int last=int(rows.size())-1;
+                    exact=matches(1)&&rows.at(1)["trace"]!=rows.at(last)["trace"];
+                    view->selectRow(last);
+                    exact=exact&&matches(last);
+                    view->clearSelection();
+                    exact=exact&&evidence->toPlainText().isEmpty();
+                }
+                check(exact,"05 selected evidence follows both traces exactly and clears on deselection");
                 check(started&&!record["running"].toBool()&&r["job_state"]=="cancelled"&&run->isVisible()&&run->isEnabled()&&!stop->isEnabled(),
                       "04 Stop cancels the family job and restores Run family ("+r["job_state"].toString()+", "+r["reason"].toString()+")");
             }
