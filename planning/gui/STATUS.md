@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 40 (2026-12-20): screen 03 dock Facts groups landed (endpoint, Retained files with actions and reload, Solver evidence); default limit-search 477/477, =finish retry 55/55. [Evidence](validation/se-fit-1a/checks.txt).
+
 SE-FIT session 39 (2026-12-20): default limit-search route PASS 475/475 on the s38 HEAD; new capture-time 02 dock row-pitch check (retry 60/60, pitch 20 px) - the s38 wide pitch did not reproduce. Screen 03 dock Facts groups attempted but shelved (taller dock clips the evidence buttons at 1280/1000/1440); patch kept untracked in build-gui/fit39. [Evidence](validation/se-fit-1a/checks.txt).
 
 SE-FIT session 38 (2026-12-20): screen 02 Worker log is now an observed event timeline (limitTimeline) with the verified log behind Show log; live progress rows carry retry_verified so the replacement's verified-inputs event precedes its publication (retry 52/52, default 475/475, gui-unit PASS). The dock now lists the selected probe's attempts (Attempt / Worker / Evidence) with Open run beside Stop (retry 58/58, gui-unit PASS). [Evidence](validation/se-fit-1a/checks.txt).

@@ -878,7 +878,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     panel->setObjectName("limitResults");
     auto layout=new QVBoxLayout(panel);
     layout->setContentsMargins(0,0,0,0);
-    auto title=note(), event=note(), details=note();
+    auto title=note(), event=note();
     auto history=new QComboBox;
     history->setObjectName("limitHistory");
     history->setAccessibleName("Search history");
@@ -983,10 +983,38 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     toggle->setObjectName("limitToggleReport");
     layout->addWidget(toggle);
     QObject::connect(toggle,&QPushButton::clicked,panel,[&s]{s.setProperty("limitReportOpen",!s.property("limitReportOpen").toBool());});
+    // Selected run as Facts groups (reference 03): endpoint, solver evidence
+    // and retained files. Empty values hide their rows.
+    auto details=new QWidget;
     details->setObjectName("limitRunDetails");
+    auto detailsLayout=new QVBoxLayout(details);
+    detailsLayout->setContentsMargins(0,0,0,0);
+    detailsLayout->setSpacing(0);
+    auto endpoint=new Facts("limitRunEndpoint",{{"attempt","Attempt"},{"start","Start"},{"bond","Signed Bo"},
+        {"event","Event"},{"extreme","Extreme"},{"distance","Distance to plane"},{"failure","Failure"}});
+    auto solver=new Facts("limitRunSolver",{{"convergence","Energy test"},{"energy","Energy"},
+        {"mesh","Mesh target"},{"hessian","Hessian"}});
+    solver->heading->setText("Solver evidence");
+    auto files=new Facts("limitRunFiles",{});
+    files->heading->setText("Retained files");
+    // Retained files and their actions sit above the solver group so the
+    // keyboard path through them stays inside the dock at 1000x768.
+    for(auto group:{endpoint,files,solver})detailsLayout->addWidget(group);
     layout->addWidget(details);
+    // Files actions, reload and its status stay visible with no run selected.
+    auto actionsBox=new QWidget;
+    auto actionsColumn=new QVBoxLayout(actionsBox);
+    actionsColumn->setContentsMargins(0,0,0,0);
     auto actions=new QHBoxLayout;
-    layout->addLayout(actions);
+    actionsColumn->addLayout(actions);
+    files->addBelowHeading(actionsBox);
+    auto clearDetails=[=]{
+        endpoint->heading->clear();
+        endpoint->clear();
+        solver->clear();
+        endpoint->hide();
+        solver->hide();
+    };
     auto input=new QPushButton("View input");
     auto dump=new QPushButton("View dump");
     auto logButton=new QPushButton("Worker log");
@@ -1053,6 +1081,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     QObject::connect(table,&QTableWidget::currentCellChanged,panel,[=](int row,int){
         auto rows=c->result.value("probes").toArray();
         interpretation->clear();
+        clearDetails();
         if(row<0||row>=rows.size())return;
         auto p=rows.at(row).toObject();
         auto id=p["run_id"].toString();
@@ -1060,12 +1089,29 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             "Mesh resolution untested   /   Hessian stability untested\n"
             "The event uses model coordinates. A geometric crossing does not establish loss of stability.")
             .arg(id,probeConvergence(p),p["energy"].toString("unknown")));
-        QString text=QString("Run %1\nBo %2   /   %3\nExtreme %4 L0\nSigned distance %5 L0\nConvergence %6\nEnergy %7")
-            .arg(id,p["bond"].toString("unknown"),p["side"].toString("Unresolved"),
-                 p["extreme"].toString("unknown"),p["signed_distance"].toString("unknown"),
-                 probeConvergence(p),p["energy"].toString("unknown"));
-        if(!p["failure"].toString().isEmpty())text+="\n"+p["failure"].toString();
-        details->setText("Attempt "+p["attempt_id"].toString()+"\n"+text);
+        const auto r=c->result;
+        const auto bracket=r["bracket"].toObject();
+        const auto spec=r["spec"].toObject();
+        const auto units=" "+spec["observable"].toObject()["units"].toString("L0");
+        const bool qualified=r["qualified"].toBool();
+        const auto side=p["side"].toString();
+        endpoint->heading->setText((qualified&&id==bracket["lower_run"].toString()?QString("Lower endpoint")
+            :qualified&&id==bracket["upper_run"].toString()?QString("Upper endpoint")
+            :"Probe "+p["probe"].toString())+"   /   "+id);
+        endpoint->set("attempt",p["attempt_id"].toString());
+        endpoint->set("start",spec["start"].toString()=="cold"?"Cold   /   independent":spec["start"].toString());
+        endpoint->set("bond",p["bond"].toString("unknown"));
+        endpoint->set("event",side.isEmpty()?QString("Unresolved"):side.left(1).toUpper()+side.mid(1)+" plane");
+        endpoint->set("extreme",p.contains("extreme")?p["extreme"].toString()+units:QString());
+        endpoint->set("distance",p.contains("signed_distance")?p["signed_distance"].toString()+units:QString());
+        endpoint->set("failure",p["failure"].toString());
+        solver->set("convergence",probeConvergence(p));
+        solver->set("energy",p["energy"].toString());
+        // No mesh study is part of a limit search; the Hessian is reported per search.
+        solver->set("mesh","Not requested");
+        solver->set("hessian",r["hessian"].toString().startsWith("not_evaluated")?"Not run":r["hessian"].toString("Unknown"));
+        endpoint->show();
+        solver->show();
         const auto provenance=p["provenance"].toObject();
         verification->clear();
         const bool hasLog=!p[p.contains("transcript_sha256")?"transcript_sha256":"attempt_log_sha256"].toString().isEmpty();
@@ -1081,9 +1127,9 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     });
     auto reload=new QPushButton("Verify and reload evidence");
     reload->setObjectName("limitReload");
-    layout->addWidget(reload);
     verification->setObjectName("limitVerification");
-    layout->addWidget(verification);
+    actionsColumn->addWidget(reload);
+    actionsColumn->addWidget(verification);
     auto refresh=[=,&s]{
         c->refresh();
         auto r=c->result;
@@ -1101,7 +1147,8 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         verification->clear();
         bool historical=r["spec"].toObject()["design_sha256"].toString()!=s.design.sha256Hex();
         title->setText(QString(historical?"Limit search   /   Historical design\n":"Limit search\n")+summary(r));
-        event->setText(eventSubtitle(s,r["spec"].toObject(),historical)+"\nSolver convergence is per probe. Mesh resolution and Hessian stability were not evaluated.");
+        event->setText(eventSubtitle(s,r["spec"].toObject(),historical));
+        // Per-probe solver, mesh and Hessian outcomes are the Solver evidence rows.
         event->setToolTip(r["event_definition"].toString());
         heading->setText(title->text());
         definition->setText(eventSubtitle(s,r["spec"].toObject(),historical));
@@ -1146,7 +1193,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             button->setProperty("probeRow",indexes.value(id,-1));
             button->setText(QString("%1 Bo %2   /   %3").arg(key,b[key].toString(),id));
         }
-        details->clear();
+        clearDetails();
         input->setEnabled(false);
         dump->setEnabled(false);
         logButton->setEnabled(false);

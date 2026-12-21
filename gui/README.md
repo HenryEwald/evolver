@@ -2454,8 +2454,11 @@ the table. Mesh resolution and Hessian stability remain untested.
 With Results docked, Tab from Return to viewport reaches the probe filter,
 then the grid, evidence buttons, Run folder and reload. Use Left/Right on
 the filter and Up/Down in the grid.
-The Results dock shows the selected run ID, Bo, event side, extreme, signed
-distance, solver convergence and energy from the recorded probe.
+The Results dock groups the selected run as labelled facts: the endpoint
+(lower, upper or probe) with its run ID, attempt, cold independent start, Bo,
+event side, extreme and distance to plane; Solver evidence (energy test, energy,
+mesh target, Hessian); and Retained files (View input, View dump, Worker log,
+Run folder).
 While the centre report is open, the dock hides the ordinary Results table
 and controls. Return to viewport restores them.
 Search history lists recorded searches in this window, newest first. Switching

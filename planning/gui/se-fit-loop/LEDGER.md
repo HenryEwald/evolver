@@ -27,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
 | 02 | PASS 58/58 (retry) | Partial | pending |
-| 03 | PASS 237/237 | Partial | pending |
+| 03 | PASS 477/477 default (s40, Facts groups) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -64,6 +64,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 03 Facts port shelved, not committed: the taller dock clipped evidence
   buttons; a QScrollArea wrapper (Preferred policy) made 1440 worse too.
 
+## Decisions (s40)
+- 03 dock: Retained files (actions, reload, status) placed above Solver
+  evidence and always visible; dropped the dock's duplicated "Solver
+  convergence is per probe" line, instead of a scroll area, to fit 1000x768.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -84,4 +89,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 39: default limit-search 475/475 on s38 HEAD; 02 capture-time pitch check
   (retry 60/60). 03 Facts port failed default route, shelved in
   build-gui/fit39/03-facts-wip.patch. bin/ evolver-gui updated (cmp ok).
+- 40: 03 dock Facts groups landed; default limit-search 477/477, =finish
+  55/55. bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

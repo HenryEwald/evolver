@@ -129,12 +129,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             check(ordered&&stages.join(",")==expected,
                   name+" ordered stages "+row["attempt_id"].toString());
         }
+        // Selected run Facts (reference 03): endpoint, solver evidence, retained files.
+        auto runFact=[&](QString name){auto l=shell.findChild<QLabel *>(name);return l&&l->isVisible()?l->text():QString();};
         auto verifyDetails=[&](QString id){
-            auto label=shell.findChild<QLabel *>("limitRunDetails");
+            auto label=shell.findChild<QWidget *>("limitRunDetails");
             QJsonObject p;
             for(auto value:probes)
                 if(value.toObject()["run_id"].toString()==id)p=value.toObject();
-            const QStringList lines=label?label->text().split('\n'):QStringList{};
+            const auto side=p["side"].toString();
             auto info=report->findChild<QLabel *>("limitInterpretation");
             check(info&&info->isVisible()&&info->text().contains("Selected run "+id+"   /   Solver convergence Met")
                   &&info->text().contains("Energy "+p["energy"].toString())
@@ -142,15 +144,23 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                   name+" separate selected evidence "+id);
             check(!id.isEmpty()&&p["convergence_known"].toBool()&&p["converged"].toBool()
                   &&!p["energy"].toString().isEmpty()&&!p["signed_distance"].toString().isEmpty()
-                  &&lines.contains("Run "+id)&&lines.contains("Convergence Met")
-                  &&lines.contains("Energy "+p["energy"].toString())
-                  &&lines.contains("Signed distance "+p["signed_distance"].toString()+" L0")
-                  &&lines.contains("Extreme "+p["extreme"].toString()+" L0")
-                  &&lines.contains("Bo "+p["bond"].toString()+"   /   "+p["side"].toString()),
+                  &&runFact("limitRunEndpoint_heading")==(id==bracket["lower_run"].toString()?QString("Lower endpoint")
+                      :id==bracket["upper_run"].toString()?QString("Upper endpoint"):"Probe "+p["probe"].toString())+"   /   "+id
+                  &&runFact("limitRunEndpoint_attempt")==p["attempt_id"].toString()
+                  &&runFact("limitRunEndpoint_start")=="Cold   /   independent"
+                  &&runFact("limitRunSolver_convergence")=="Met"
+                  &&runFact("limitRunSolver_energy")==p["energy"].toString()
+                  &&runFact("limitRunSolver_mesh")=="Not requested"&&runFact("limitRunSolver_hessian")=="Not run"
+                  &&runFact("limitRunEndpoint_distance")==p["signed_distance"].toString()+" L0"
+                  &&runFact("limitRunEndpoint_extreme")==p["extreme"].toString()+" L0"
+                  &&runFact("limitRunEndpoint_bond")==p["bond"].toString()
+                  &&runFact("limitRunEndpoint_event")==side.left(1).toUpper()+side.mid(1)+" plane"
+                  &&runFact("limitRunFiles_heading")=="Retained files",
                   name+" recorded details "+id);
-            check(label&&label->isVisible()&&QRegion(label->rect()).subtracted(label->visibleRegion()).isEmpty()
-                  &&label->heightForWidth(label->width())<=label->height(),
-                  name+" details fit dock "+id);
+            bool fits=label&&label->isVisible()&&QRegion(label->rect()).subtracted(label->visibleRegion()).isEmpty();
+            for(auto value:label?label->findChildren<QLabel *>():QList<QLabel *>{})
+                if(value->isVisible()&&value->hasHeightForWidth())fits=fits&&value->heightForWidth(value->width())<=value->height();
+            check(fits,name+" details fit dock "+id);
         };
         QSet<QString> viewed;
         for(auto key:{"upper","lower","upper"}) {
@@ -336,7 +346,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             auto report=shell.findChild<QWidget *>("limitReport");
             auto grid=report?report->findChild<QTableView *>():nullptr;
             auto tabs=shell.findChild<QTabBar *>("limitProbeTabs");
-            auto details=shell.findChild<QLabel *>("limitRunDetails");
+            auto details=shell.findChild<QWidget *>("limitRunDetails");
             auto status=shell.findChild<QLabel *>("limitVerification");
             if(!check(grid&&grid->isVisible()&&tabs&&details&&status,"replacement report visible"))return 1;
             if(qualified){
@@ -367,8 +377,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                           &&button("limitInput")&&button("limitInput")->isEnabled()==!failed,
                           attempt+" artifact availability");
                     auto index=grid->currentIndex().siblingAtColumn(0);
+                    auto heading=shell.findChild<QLabel *>("limitRunEndpoint_heading");
+                    auto attemptFact=shell.findChild<QLabel *>("limitRunEndpoint_attempt");
                     check(index.data()==attempt&&index.data(Qt::UserRole)==id&&tabs->currentIndex()==1
-                          &&details->text().startsWith("Attempt "+attempt+"\nRun "+id+"\n"),
+                          &&heading&&heading->text().endsWith("   /   "+id)&&attemptFact&&attemptFact->text()==attempt,
                           attempt+" selected "+id);
                     auto action=button("limitLog");
                     if(!check(action&&action->isEnabled()&&action->isVisible(),attempt+" log available"))return 1;

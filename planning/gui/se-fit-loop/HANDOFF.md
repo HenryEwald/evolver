@@ -9,35 +9,28 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 39 (2026-12-20) was the last worked session. Next is session 40.
+Session 40 (2026-12-20) was the last worked session (soft wind-down: operator
+stop). Next is session 41.
 
 ## Where things stand
-- Default limit-search route PASS 475/475 on the s38 HEAD (fit39/routes-default).
-- Screen 02: new capture-time dock row-pitch check in verify_limitsearch.cpp
-  capture() (retry 60/60, pitch 20 px both themes). The s38 50 px spread did
-  not reproduce; treat item as closed unless it reappears.
-- Screen 03 dock Facts port (endpoint / Solver evidence / Retained files) is
-  NOT committed. Untracked patch: build-gui/fit39/03-facts-wip.patch (panel,
-  verify port, README and user-guide text, plus a failed QScrollArea wrapper).
-- bin/: evolver-gui = HEAD build (cmp ok, s39); evolver-gui-unit s38;
+- Screen 03 dock Facts groups landed and committed: endpoint, then Retained
+  files (View input/dump, Worker log, Run folder, Verify and reload, status;
+  always visible), then Solver evidence. No scroll area. Dock event text no
+  longer repeats "Solver convergence is per probe...".
+- Default limit-search route PASS 477/477 (fit40/default2); =finish retry
+  PASS 55/55 (fit40/finish1). Plain retry route (=1, captures 02) not rerun
+  after this change; gui-unit not rerun (no unit change).
+- bin/: evolver-gui = s40 HEAD build (cmp ok); evolver-gui-unit s38;
   evolver-mcp s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
-- tools/session-loop/campaigns/se-fit/config.json: the pre-existing,
-  uncommitted driver edit (seven-day thresholds 1.0) was committed unchanged
-  in s39, not reverted, so the driver keeps its current budgets.
 
 ## Next
-1. Screen 03 dock Facts: `git apply build-gui/fit39/03-facts-wip.patch`, then
-   drop the QScrollArea part (limitRunEvidence + focusChanged hook; it made
-   Reload clip even at 1440). With the Facts groups alone, the default route
-   failed only "focus limitInput" at 1280 and 1000 (dock too tall; the
-   heading check fix for interior probes is already in the patch). Make room
-   instead: e.g. shorten the dock's summary text (title/event paragraph
-   duplicates the centre report) or put Retained files actions before the
-   solver group, so View input..Reload fit at 1000x768. Rerun the default
-   route (8 min) and the =finish retry route; commit only when both pass.
+1. Run the plain retry route (`EVOLVER_VERIFY_LIMIT_RETRY=1`, 200 s) to
+   confirm 02 still passes with the dock change; then gui-unit (6 min).
 2. Top (+23 px) and dock (+64 px) offsets with the shared Design layout.
-3. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
+3. Agent visual verdicts for screens 01-03 (both themes, canonical and
+   compact) against GATES.md; record in se-fit-1a/screens.md.
+4. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
 
 ## Needs the user
 - Final visual approval of screens 01-03 when the agent verdicts pass.
@@ -45,13 +38,16 @@ Session 39 (2026-12-20) was the last worked session. Next is session 40.
 ## Facts the next session needs
 - Python with psutil: build-tools/Scripts/python.exe -I (py -3 -I lacks it).
   No PIL anywhere: crop PNGs with PowerShell System.Drawing.
-- gui/*.cpp files are CRLF. Write patch scripts with the Write tool (bash
-  heredocs drop backslashes); open .html with encoding='utf-8'.
+- Captures are DPR 1.5 (03-dark 2160x1350). The GUI exe builds to
+  build-gui/gui/bin/evolver-gui.exe.
+- Edit C++ with the Edit tool or Python scripts written with Write; inline
+  bash/python quoting of "\n" in C strings fails. Git Bash sed -i strips CRs;
+  autocrlf=true normalizes, so mixed endings are harmless in the diff.
 - QTableWidget::visibleRegion excludes its viewport and header; check
   viewport()->visibleRegion() instead.
 - Canonical DPR 1 on this 150% desktop uses `QT_SCALE_FACTOR=0.6666666667`.
 - `EVOLVER_VERIFY_LIMIT_RETRY=1` runs the retry case that captures 02 (200 s);
-  `=finish` lets the replacement complete (380 s). The default route (8 min)
+  `=finish` lets the replacement complete (390 s). The default route (8 min)
   is the one that exercises 03 details, keyboard focus at 1280/1000/1440.
 - Runner: `planning/gui/validation/regressions.ps1 -Build build-gui -Out
   build-gui/fit<N>/routes -Parallel 1 -Retry 0 -Routes limit-search`. Fresh

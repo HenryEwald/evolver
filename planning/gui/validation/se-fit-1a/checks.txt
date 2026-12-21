@@ -1652,3 +1652,17 @@ check, fixed; fit39/default2: taller dock clips View input at 1280/1000 and
 Reload at 1440 after a QScrollArea attempt). Shelved as untracked
 build-gui/fit39/03-facts-wip.patch (includes the failed scroll area).
 bin/evolver-gui.exe updated (cmp ok).
+
+SE-FIT session 40 (2026-12-20): screen 03 dock Facts groups landed
+(endpoint / Retained files / Solver evidence, from fit39 patch without the
+QScrollArea). Retained files (View input, View dump, Worker log, Run folder,
+Verify and reload, status) sits above Solver evidence and stays visible with
+no run selected; endpoint and solver groups hide until a run is selected.
+Dock event text drops the "Solver convergence is per probe..." line (now the
+Solver evidence rows; centre interpretation unchanged).
+Fail-before: fit40/default1 (scroll area removed, groups reordered, old
+event text) FAIL 472/477 "03-dark details fit dock" (solver group clipped
+at 1440). After: default route PASS 477/477, 474 s (fit40/default2);
+EVOLVER_VERIFY_LIMIT_RETRY=finish PASS 55/55, 390 s (fit40/finish1).
+Keyboard focus limitInput..limitReload passes at 1280, 1000 and 1440.
+gui-unit not rerun (no unit change). bin/evolver-gui.exe updated (cmp ok).
