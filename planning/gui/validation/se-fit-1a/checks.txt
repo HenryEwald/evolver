@@ -1734,3 +1734,7 @@ themes, fresh and reopened).
 After (fit42/prec): PASS 514/514, 554 s, DPR 1, including details-fit and
 keyboard checks at 1280 and 1000x768. bin/evolver-gui.exe updated (cmp ok).
 gui-unit on 6251cd6b: PASS (362 s); evolver-gui-unit not relinked, bin/ copy matches the build (cmp ok).
+
+Session 43 · retry route on HEAD 39732ec4
+EVOLVER_VERIFY_LIMIT_RETRY=1, DPR 1 (fit43/retry1): PASS 60/60, 205 s. Screen
+02 unchanged after the s42 shared-panel edits.
