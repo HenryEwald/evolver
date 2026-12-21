@@ -1842,3 +1842,8 @@ axis labels the search bracket ends -1 / 1". First after build crashed in
 03 grid mode (empty live rows indexed); guarded. After (fit46/axisafter2):
 PASS 557/557, 484 s, DPR 1. gui-unit not rerun (controls.json gained
 design.limitCopySpec). bin/evolver-gui.exe updated (cmp ok).
+
+Session 47 (2026-12-21). On the s46 gui build (8ca76c2a source): retry
+(=1, fit47/retry) PASS 64/64, 195 s; finish (=finish, fit47/finish) PASS
+61/61, 389 s; DPR 1. gui-unit PASS (364 s) on the s46 source;
+bin/evolver-gui-unit.exe updated (cmp ok).

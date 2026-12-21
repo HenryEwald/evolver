@@ -25,17 +25,14 @@ soft context wind-down). Next is session 48.
   Portable harness 114/114. Evidence: planning/gui/validation/se-fit-2/checks.txt.
 - gui-unit PASS on s46 HEAD (before the cores). NOT rebuilt/rerun with the
   cores yet.
-- Retry (=1) and finish (=finish) limit-search routes were launched on the
-  s46 gui build into build-gui/fit47/retry and fit47/finish (outputs
-  fit47/retry.out, fit47/finish.out). If their results are not in
-  se-fit-1a/checks.txt, read the last lines of those .out files and record
-  them (s46 expectations: retry 60/60, finish 57/57).
+- Retry (=1) PASS 64/64 and finish (=finish) PASS 61/61 on the s46 gui build
+  (fit47/retry, fit47/finish; recorded in se-fit-1a/checks.txt).
 - bin/: evolver-gui = s46 build; evolver-gui-unit = s46-source build
   (cmp ok, s47); evolver-mcp s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next
-1. Record the fit47 retry/finish route results if missing. Rebuild
+1. Rebuild
    evolver-gui and evolver-gui-unit (cores link into both via
    EVOLVER_MCP_SOURCES), run gui-unit, copy both exes to bin/ (cmp).
 2. Family job (MCP): a `limit_family_find` job over the A5 schedule that runs

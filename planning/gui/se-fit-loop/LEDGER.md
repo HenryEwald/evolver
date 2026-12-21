@@ -29,7 +29,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 01 | PASS 557/557 default (s46) | Partial | pending |
-| 02 | PASS 60/60 (retry, s41) | Partial | pending |
+| 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04-13 | not started | | |
 
@@ -164,5 +164,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   bin/ evolver-gui updated (cmp ok).
 - 47: gui-unit PASS on s46 HEAD (364 s); bin/ evolver-gui-unit updated (cmp ok). A3, A4, A5
   pure cores (stubs 75/86, 94/102, 111/114; real 114/114 portable). gui-unit not rebuilt with
-  the cores. Retry/finish routes on s46 gui: see se-fit-1a/checks.txt.
+  the cores. Retry 64/64 and finish 61/61 on the s46 gui build.
 - 35+: see STATUS.md and checks.txt.
