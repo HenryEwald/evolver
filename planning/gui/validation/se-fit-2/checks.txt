@@ -204,3 +204,7 @@ Session 54 screen 04 step b2: Run family dispatch.
   mcpLimitFamily 39/39. Raw build-gui/fit54/{before,after2,default}.
   Default route 567/567 PASS (exit 0) on the final exe. bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
   Screen 04 captures added to route (capture("04") before Run): =1 80/80; agent verdict in se-fit-2/screens.md. bin/ evolver-gui updated (cmp ok).
+Session 55 (2026-12-21): screen 04 gap (d) preview callout tone.
+  Check "04 preview callout uses the accent bar, not the success tone" (verify_limitsearch.cpp).
+  Before (tone ok): route =1 80 PASS / 1 FAIL. After (tone accent): =1 81/81 PASS.
+  Raw build-gui/fit55/{before,after}. bin/ evolver-gui updated (cmp ok).

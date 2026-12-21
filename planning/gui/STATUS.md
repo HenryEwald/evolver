@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 55 (2026-12-21): screen 04 gap (d) closed: family preview callout on the accent bar, not the success tone. Route =1 before 80/81 (new check FAIL), after 81/81. bin/ evolver-gui updated (cmp ok). [Evidence](validation/se-fit-2/checks.txt).
+
 SE-FIT session 54 (2026-12-21): screen 04 Run family wired (typed LimitFamilyJob -> limit_family_find on the panel controller; Stop cancels; family state in the status line); Orientation degree-sign encoding fixed. Route =1 before 70 PASS/2 FAIL, after 74/74; default 567/567. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). [Evidence](validation/se-fit-2/checks.txt).
 
 SE-FIT session 53 (2026-12-21): Study family form + preview in the Limit search panel (route =1 before 64/65, after 70/70; default 563/563); Run family dispatch pending. screen 04 preview core previewLimitFamily (14 positions, 2 cold starts, floor and exhausted-budget refusals); budget answer shared with limit_family_find. mcpLimitFamily stub 35/39 -> 39/39, mcpDrift 1021/1021. bin/ evolver-gui, evolver-gui-unit, evolver-mcp updated (cmp ok). [Evidence](validation/se-fit-2/checks.txt).

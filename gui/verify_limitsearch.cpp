@@ -659,6 +659,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             QTest::qWait(450);
             check(familyBox->isVisible()&&run->text()=="Run family"&&note->text().startsWith("14 searches")&&note->text().contains("2 cold starts"),
                   "04 preview: 14 independent trace positions and two cold starts ("+note->text()+")");
+            {
+                const auto &tk=Theme::tokens(Theme::current());
+                check(note->styleSheet().contains("solid "+tk.accent.name())&&!note->styleSheet().contains("solid "+tk.finish.name()),
+                      "04 preview callout uses the accent bar, not the success tone");
+            }
             set("span_relative","10");set("span_floor","0");
             QTest::qWait(450);
             check(note->text().contains("span floor must be positive")&&!run->isEnabled(),"04 invalid scale floor refused before launch ("+note->text()+")");

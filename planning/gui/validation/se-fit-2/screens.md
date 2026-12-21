@@ -25,6 +25,7 @@ Open differences:
   reference says "Worker limits" with an editable engine count.
 - (c) Units sit in labels (L0, %, min); the reference shows them in values
   (1.00 mm, 10%, 60 min). The route leaves Absolute change blank (Off).
-- (d) Preview callout uses the success tone; the reference uses the accent bar.
+- (d) Closed s55: the preview callout uses the accent bar (route check
+  "04 preview callout uses the accent bar").
 - (e) Single-search fields (bracket, event) follow the family section in the
   scroll; Stop is shown disabled. Geometry reads "Current design", not a name.

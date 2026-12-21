@@ -1180,7 +1180,8 @@ QWidget *limitSearchPanel(Shell &s) {
                     const auto p=Mcp::previewLimitFamily(fa,c->policy.budget,c->jobs.runtimeSeconds());
                     text=p.ok?QString("%1 searches. Each direction keeps its own history; %2 cold starts.").arg(p.positions).arg(p.coldStarts)
                              :QString("Cannot run: %1").arg(p.refusal);
-                    familyPreview->setProperty("tone",p.ok?"ok":"");
+                    // Reference 04 shows the preview on the accent bar (a plan, not a result).
+                    familyPreview->setProperty("tone","");
                     familyPreview->setProperty("ready",p.ok);
                 }
                 if(fa.isEmpty())familyPreview->setProperty("ready",false);
