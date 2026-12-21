@@ -36,8 +36,12 @@ context wind-down). Next is session 46.
    static_cast<QScrollArea*>(dock->widget()) in several places; a footer
    needs a container widget or a per-panel footer slot. Decide and record.
    Frame / Orientation rows wait for step 2 (ledger s45 decision).
-2. 02: waiting interval graphic is an empty axis; reference shows ticks
-   and bounds (screens.md 02 note).
+2. 02: waiting interval graphic is an empty axis. Reference 02 axis has
+   end ticks labelled with the search range (-0.50 / 0.50) plus the
+   supported interval with Below/Above above it and its bounds below.
+   Code: BondInterval::paintEvent in gui/fluid/limitsearchpanel.cpp:96
+   returns early in live mode before any bound; draw the spec range ends
+   (the spec bracket, not mockup numbers) always. Add a route check.
 3. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
 
 ## Needs the user
