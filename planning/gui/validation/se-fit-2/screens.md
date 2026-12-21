@@ -96,3 +96,6 @@ Disagreement warning, flagged pair inspection, fallback and CSV controls pending
 
 ### Session 68 - Screen 05 partial
 The compact dark forward 1000 crop in fit68/after shows the full disagreement warning above the legend. The synthetic coincident reset hides it. Flagged pair inspection, fallback and CSV controls remain pending.
+
+### Session 69 - Screen 05 partial
+Agent review of fit69/crop.png from the dark 1000x768 forward fixture shows the absolute change, both 15 and 30 degree intervals and four run IDs below the plot. Reverse selection and gaps hide the pair. Fallback and CSV controls pending.

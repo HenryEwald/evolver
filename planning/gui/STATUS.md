@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 69 (2026-12-21). Screen 05 shows both intervals and runs for a selected flagged change. [Setup checks](validation/se-fit-2/checks.txt) passed 78/78.
+
 SE-FIT session 68 (2026-12-21). Screen 05 warns on disjoint forward and reverse intervals. [Setup checks](validation/se-fit-2/checks.txt) passed 75/75.
 
 SE-FIT session 67 (2026-12-21). Screen 05 Compare traces shows bounds and run IDs together in Design. Selection survives returning to the viewport. [Checks](validation/se-fit-2/checks.txt).

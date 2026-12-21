@@ -61,7 +61,7 @@ public:
     explicit FamilyPlotView(QTableView *view):table(view) {
         setObjectName("limitFamilyPlot");
         setAccessibleName("Family intervals by angle");
-        setToolTip("Left and Right select scheduled cases. Dashed segments mark flagged changes.");
+        setToolTip("Left and Right select scheduled cases. Select the later case of a dashed segment to inspect the flagged span change.");
         setAccessibleDescription(toolTip());
         setFocusPolicy(Qt::StrongFocus);
         setFixedHeight(190);
@@ -70,6 +70,25 @@ public:
     void setRows(const QJsonArray &rows) {
         points=Fluid::familyPlot(rows);
         update();
+    }
+    QString flaggedPair(int index,const QJsonArray &rows) const {
+        for(const auto &point:points){
+            if(point.row!=index || !point.flagged) continue;
+            const auto previous=rows.at(point.previousRow).toObject();
+            const auto current=rows.at(index).toObject();
+            const auto step=current["span_step"].toObject();
+            if(step["from_run"]!=previous["lower_run"]) return {};
+            QStringList flags;
+            for(const auto flag:step["flags"].toArray()) flags.append(flag.toString());
+            auto endpoint=[](const QJsonObject &row){
+                return QString("%1 deg [%2, %3]  %4 / %5").arg(row["angle"].toString(),
+                    row["lower"].toString(),row["upper"].toString(),
+                    row["lower_run"].toString(),row["upper_run"].toString());
+            };
+            return QString("Flagged span change (%1): %2\n%3  to  %4").arg(flags.join(", "),
+                step["change"].toString(),endpoint(previous),endpoint(current));
+        }
+        return {};
     }
     bool hasDisagreement() const {
         using Key = QPair<QString,double>;
@@ -1013,6 +1032,12 @@ QWidget *limitSearchPanel(Shell &s) {
     auto layout=new QVBoxLayout(comparison);
     layout->addWidget(warning);
     layout->addWidget(plot);
+    auto pair=new QLabel;
+    pair->setObjectName("limitFlaggedPair");
+    pair->setTextFormat(Qt::PlainText);
+    pair->setWordWrap(true);
+    pair->hide();
+    layout->addWidget(pair);
     auto familyHeader=results->horizontalHeader();
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::LowerRun),4);
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::UpperRun),5);
@@ -1026,8 +1051,10 @@ QWidget *limitSearchPanel(Shell &s) {
     evidence->hide();
     form->addRow(evidence);
     auto familySelection=results->selectionModel();
-    auto showCase=[familySelection,evidence]{
+    auto showCase=[familySelection,evidence,plot,pair,familyTable]{
         const auto selected=familySelection->selectedRows();
+        pair->setText(selected.isEmpty()?QString():plot->flaggedPair(selected.first().row(),familyTable->sourceRows()));
+        pair->setVisible(!pair->text().isEmpty());
         if(selected.isEmpty()){
             evidence->clear();
             evidence->hide();

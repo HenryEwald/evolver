@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 68 (2026-12-21) was the last worked session. Next is session 69.
+Session 69 (2026-12-21) was the last worked session. Next is session 70.
 
 ## Where things stand
+- s69 flagged pair below plot uses previousRow and from_run. Setup 78/78. V14 and close still blocked as below.
 - s68 added disjoint trace warning. Setup 75/75. V14 and close still blocked as below.
 - s67 moved comparison into the Design centre like the live monitor.
   Compare traces toggles the view. JSON stays in Study. Bounds and both run
@@ -46,13 +47,13 @@ Session 68 (2026-12-21) was the last worked session. Next is session 69.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s68 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s69 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5: inspect flagged pair in comparison. Preserve selection and gaps.
-   Fallback and CSV controls remain pending.
+1. Screen 05 A5: inspect prediction fallback evidence in comparison. Preserve selection and gaps.
+   CSV controls remain pending.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
@@ -72,7 +73,7 @@ Session 68 (2026-12-21) was the last worked session. Next is session 69.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit69/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit70/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises the family in 21 s but has FIX-185 failures after the family checks.

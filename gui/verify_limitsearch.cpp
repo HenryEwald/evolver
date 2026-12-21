@@ -791,6 +791,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     table->setRows(sample);
                     auto warning=shell.findChild<QLabel *>("limitTraceWarning");
                     check(warning && warning->isVisible(),"05 disjoint traces show warning");
+                    auto pair=shell.findChild<QLabel *>("limitFlaggedPair");
+                    view->selectRow(2);
+                    check(pair && pair->isVisible() && pair->text().contains("fixture-1-lo")
+                          && pair->text().contains("fixture-2-hi") && pair->text().contains("absolute")
+                          && view->currentIndex().row()==2,"05 inspect flagged pair without moving selection");
+                    view->selectRow(11);
+                    check(pair && pair->isHidden(),"05 reverse selection clears flagged pair");
+                    auto gap=sample;
+                    gap[1]=QJsonObject{{"geometry","fixture"},{"trace","forward"},{"angle","15"},{"status","failed"}};
+                    table->setRows(gap);
+                    view->selectRow(2);
+                    check(pair && pair->isHidden(),"05 no flagged pair across gap");
                     auto coincident=sample;
                     for(int i=0;i<7;++i){
                         auto reverse=sample.at(13-i).toObject();

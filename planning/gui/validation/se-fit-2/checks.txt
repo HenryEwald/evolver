@@ -300,3 +300,7 @@ Session 68 - limit-search setup off desktop, scale 0.6666666667, build-gui/fit68
 before 73/75 failed both new warning checks. after 75/75 disjoint and coincident.
 GUI copied to bin and cmp passed. V14 exit 1 (219/219 operational, existing authoring failures).
 Session close failed on existing FIX-059 status.
+
+Session 69 - off-desktop limit-search setup, scale 0.6666666667, build-gui/fit69.
+before 75/78 failed all three new pair checks. after 78/78 selection, reverse and gap passed.
+GUI bin copy matched (cmp). V14 exit 1, 219/219 operational, 22 existing authoring failures. Session close failed on FIX-059 status.
