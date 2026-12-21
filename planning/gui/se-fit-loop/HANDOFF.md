@@ -22,6 +22,9 @@ Session 39 (2026-12-20) was the last worked session. Next is session 40.
 - bin/: evolver-gui = HEAD build (cmp ok, s39); evolver-gui-unit s38;
   evolver-mcp s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
+- tools/session-loop/campaigns/se-fit/config.json: the pre-existing,
+  uncommitted driver edit (seven-day thresholds 1.0) was committed unchanged
+  in s39, not reverted, so the driver keeps its current budgets.
 
 ## Next
 1. Screen 03 dock Facts: `git apply build-gui/fit39/03-facts-wip.patch`, then
