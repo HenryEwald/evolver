@@ -4,6 +4,10 @@
 class Shell;
 class QWidget;
 struct LimitSearchJob { QJsonObject arguments; };
+// Screen 04 Run family: limit_family_find arguments without the design.
+struct LimitFamilyJob { QJsonObject arguments; };
+// Last family job state and result in this window (empty before a run).
+QJsonObject limitFamilyRecord(Shell &);
 // Before solved dumps were saved, only the input and commands were hashed.
 // A present but empty hash must never downgrade the record to that format.
 template<class Hash>

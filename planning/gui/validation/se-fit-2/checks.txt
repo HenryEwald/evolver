@@ -184,3 +184,22 @@ Session 53 screen 04 step b1: Study family form in the Limit search panel.
   Default route 563/563 PASS (route exit 1 only for "MIXED binaries":
   gui-unit relinked mid-run). controlHelp 32/32, controlHelpLint 12/12,
   mcpLimitFamily 39/39. Raw build-gui/fit53/{before,after,default,final}.
+
+Session 54 screen 04 step b2: Run family dispatch.
+  Typed LimitFamilyJob + Shell::dispatch(LimitFamilyJob) call
+  Mcp::findLimitFamily on the shared Search controller; the controller keeps
+  a separate familyResult (rows are cases, not probes) and Stop cancels the
+  same job id. Run family enabled when the preview is ready and no job runs;
+  status line gives "Family <state>: n of m cases qualified - reason".
+  limitFamilyRecord(Shell&) exposes running/status/result for the route.
+  Also fixed: "Orientation (deg sign)" label was a raw latin-1 0xB0 byte in
+  the UTF-8 source (shown as a replacement character).
+  Route =1 new checks: degree sign, Run family enabled, Run starts a real
+  family job, Stop -> cancelled ("Stopped by user") and Run restored.
+  Before (HEAD enable rule + latin-1 byte swapped in): 70 PASS, 2 FAIL
+  (degree sign, Run family enabled; start/stop not reached). After 74/74.
+  Route change: "withhold private failure log" now picks the attempt log in
+  runs.first() instead of the first log found, since the cancelled family
+  attempt leaves its own log in the same private root (assertion kept).
+  mcpLimitFamily 39/39. Raw build-gui/fit54/{before,after2,default}.
+  Default route 567/567 PASS (exit 0) on the final exe. bin/ evolver-gui, evolver-gui-unit updated (cmp ok).

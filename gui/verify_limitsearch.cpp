@@ -36,6 +36,7 @@
 #include <QTabBar>
 #include <QTextStream>
 #include <QtTest/QTest>
+#include <QElapsedTimer>
 
 int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
 {
@@ -666,6 +667,27 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                       &&spec["span_floor"].toDouble()==0.1&&spec["total_s"].toDouble()==3600&&spec["design"].toObject()==shell.design.toJson(),
                       "04 Copy as JSON gives the limit_family_find arguments");
             } else check(false,"04 Copy as JSON enabled for a valid family");
+            auto angles=shell.findChild<QLineEdit *>("limit_family_angles");
+            check(angles&&angles->accessibleName()==QString("Orientation (")+QChar(0x00B0)+")",
+                  "04 orientation label carries the degree sign");
+            // Run family starts the real limit_family_find job; Stop cancels it
+            // during the first window and the family ends cancelled, not done.
+            auto stop=button("limitStop");
+            check(run->isEnabled()&&stop&&!stop->isEnabled(),"04 Run family enabled when the preview is ready");
+            if(run->isEnabled()&&stop){
+                run->click();
+                QTest::qWait(400);
+                const bool started=limitFamilyRecord(shell)["running"].toBool()&&stop->isEnabled()&&!run->isVisible();
+                check(started,"04 Run family starts a family job ("+limitFamilyRecord(shell)["status"].toString()+")");
+                if(started)stop->click();
+                QElapsedTimer waited;waited.start();
+                while(limitFamilyRecord(shell)["running"].toBool()&&waited.elapsed()<120000)QTest::qWait(200);
+                QTest::qWait(400);
+                const auto record=limitFamilyRecord(shell);
+                const auto r=record["result"].toObject();
+                check(started&&!record["running"].toBool()&&r["job_state"]=="cancelled"&&run->isVisible()&&run->isEnabled()&&!stop->isEnabled(),
+                      "04 Stop cancels the family job and restores Run family ("+r["job_state"].toString()+", "+r["reason"].toString()+")");
+            }
             set("span_relative","");set("span_floor","");
             scope->setCurrentIndex(scope->findData("single"));
             QTest::qWait(450);
@@ -923,9 +945,15 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             log<<(pass?"RESULT PASS":"RESULT FAIL")<<'\n';
             return pass?0:1;
         }
+        // The screen 04 Stop check leaves a cancelled family attempt's log in the
+        // same private root, so look for the log of the failed probe's run.
         QDirIterator logs(directory,{"attempt-log.txt"},QDir::Files,QDirIterator::Subdirectories);
-        if(!check(logs.hasNext(),"failure log located"))return 1;
-        const auto path=logs.next();
+        QString path;
+        while(logs.hasNext()&&path.isEmpty()){
+            const auto next=logs.next();
+            if(QFileInfo(next).dir().dirName()==runs.first())path=next;
+        }
+        if(!check(!path.isEmpty(),"failure log located"))return 1;
         QFile original(path);
         if(!check(QFileInfo(path).dir().dirName()==runs.first()&&original.rename(path+".held"),"withhold private failure log"))return 1;
         table->selectRow(index("p03.a1"));

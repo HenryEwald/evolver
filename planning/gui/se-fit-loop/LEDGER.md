@@ -17,7 +17,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | A2 signed Bo | delivered; volume and runtime adapters not started | se-fit-1a/checks.txt |
 | B1 | delivered (limit search and grid) | sessions 13-19 |
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
-| A3 | pure core + 15 checks (s47); family job span fields + span_* arguments, mcpLimitFamily 34/34, catalog 1.59.0 (s52); previewLimitFamily core 39/39, family form + preview in panel, route =1 70/70 (s53); Run family dispatch, captures, screens 05-06 not started | se-fit-2/checks.txt |
+| A3 | pure core + 15 checks (s47); family job span fields + span_* arguments, mcpLimitFamily 34/34, catalog 1.59.0 (s52); previewLimitFamily core 39/39, family form + preview in panel, route =1 70/70 (s53); Run family dispatch + Stop, route =1 74/74, default 567/567 (s54); captures, screens 05-06 not started | se-fit-2/checks.txt |
 | A4 | pure core + 17 checks (s47); job wiring not started | se-fit-2/checks.txt |
 | A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); limit_family_find registered, catalog 1.58.0, suite 25/25, real-engine smoke ran (10 deg probes unconverged) (s50); UI pending | se-fit-2/checks.txt |
 | B3-B5 | not started | |
@@ -31,7 +31,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 01 | PASS 557/557 default (s46) | Partial | pending |
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
-| 04 | form + preview checks 6/6 in route =1 (s53); run not wired | not started | pending |
+| 04 | form, preview, Run family, Stop 10/10 in route =1 (s54) | not started | pending |
 | 05-13 | not started | | |
 
 ## Decisions
@@ -143,6 +143,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Decisions (s53)
 - Screen 04 lives in the Limit search panel behind Search: Study family (reuses bracket, event, worker limits as outer limits).
 
+## Decisions (s54)
+- Run family shares the Search controller id/Stop but keeps familyResult apart; the single-search monitor stays hidden for a family job.
+
 ## Decisions (s52)
 - Span steps are computed only when extents exist (no extents, no span fields). Family schema kept under the
   3072-byte drift budget by trimming inherited descriptions and the tool description; detail lives in the limit-search guide.
@@ -216,3 +219,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   Step b1: family form + preview callout in limitsearchpanel (route =1 64/65 -> 70/70, default 563/563).
   Run family visible but disabled until LimitFamilyJob dispatch (decision: one panel with a Search combo,
   not a 6th sweep mode; Private engines shown read-only from the budget). bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
+- 54: Run family dispatch + Stop (route =1 before 70+2 FAIL, after 74/74; default 567/567); degree-sign byte fixed.
+  bin/ evolver-gui, evolver-gui-unit updated (cmp ok).

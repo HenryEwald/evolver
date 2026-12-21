@@ -203,6 +203,10 @@ public:
     Mcp::JobManager jobs;
     QString id, message;
     QJsonObject result, interval, live;
+    // Screen 04: a family job shares id and Stop but keeps its own result,
+    // since its rows are cases, not one search's probes.
+    bool family = false;
+    QJsonObject familyResult;
     QJsonArray attempts;
     // Worker events as this window observed them (screen 02 timeline).
     QJsonArray timeline;
@@ -252,7 +256,18 @@ public:
         auto job=jobs.status(id);
         if(!job)return;
         message=QString("%1  %2 attempts recorded. %3").arg(job->state).arg(int(job->progress)).arg(job->message);
+        if(family)message=QString("%1  %2").arg(job->state,job->message);
         if(!Mcp::jobTerminal(job->state))return;
+        if(family){
+            familyResult=job->result;
+            familyResult["job_state"]=job->state;
+            if(familyResult["reason"].toString().isEmpty()&&job->state!="done")
+                familyResult["reason"]=familyResult["error"].toString(job->message);
+            id.clear();
+            family=false;
+            ++revision;
+            return;
+        }
         result=job->result;
         id.clear();
         auto search=result.value("search_id").toString();
@@ -477,6 +492,46 @@ bool Shell::dispatch(const LimitSearchJob &request) {
     return !c->id.isEmpty();
 }
 
+bool Shell::dispatch(const LimitFamilyJob &request) {
+    auto c=controller(*this);
+    if(!c->id.isEmpty()||!engine)return false;
+    auto args=request.arguments;
+    args["design"]=design.toJson();
+    c->familyResult={};
+    c->attempts={};
+    c->interval={};
+    c->timeline={};
+    c->seen.clear();
+    ++c->revision;
+    if(!QDir().mkpath(c->sessions.project)) {
+        c->familyResult={{"job_state","failed"},{"reason","Cannot create the private run directory"}};
+        return false;
+    }
+    Mcp::findLimitFamily(c->tools,c->sessions,c->pool,c->jobs,args,{},[c](Mcp::ToolResult r){
+        c->id=r.structured["id"].toString();
+        c->family=!c->id.isEmpty();
+        c->message=r.summary;
+        if(r.isError)c->familyResult={{"job_state","failed"},{"reason",r.structured["error"].toString(r.summary)}};
+    });
+    return !c->id.isEmpty();
+}
+
+QJsonObject limitFamilyRecord(Shell &s) {
+    auto c=controller(s);
+    return {{"running",c->family},{"status",c->message},{"result",c->familyResult}};
+}
+
+// One line per family outcome for the status note: state and case counts.
+static QString familySummary(const QJsonObject &r) {
+    const auto rows=r["rows"].toArray();
+    int done=0;
+    for(const auto &v:rows)done+=v.toObject()["status"].toString()=="done";
+    QString text=QString("Family %1").arg(r["job_state"].toString(r["state"].toString()));
+    if(!rows.isEmpty())text+=QString(": %1 of %2 cases qualified").arg(done).arg(rows.size());
+    if(!r["reason"].toString().isEmpty())text+=" - "+r["reason"].toString();
+    return text;
+}
+
 bool loadLimitSearchVerificationRecord(Shell &s,const QString &file,const QString &digest) {
     QFile source(file);
     if(digest.isEmpty()||!source.open(QIODevice::ReadOnly)
@@ -657,7 +712,7 @@ QWidget *limitSearchPanel(Shell &s) {
     geometry->setAccessibleName("Geometry");
     geometry->addItem("Current design","design");
     familyRows->addRow("Geometry",geometry);
-    auto orientations=familyEdit("family_angles","Orientation (°)","0, 15, 30, 45, 60, 75, 90");
+    auto orientations=familyEdit("family_angles","Orientation (Â°)","0, 15, 30, 45, 60, 75, 90");
     auto trace=new QComboBox;
     trace->setObjectName("limit_family_traces");
     trace->setAccessibleName("Trace");
@@ -1066,7 +1121,7 @@ QWidget *limitSearchPanel(Shell &s) {
         if(!panel->isVisible()||panel->objectName().isEmpty()){monitor->hide();return;}
         c->refresh();
         bool busy=!c->id.isEmpty();
-        display(busy&&s.designMode&&s.designStudyDock&&s.designStudyDock->property("designPanelExposed").toBool());
+        display(busy&&!c->family&&s.designMode&&s.designStudyDock&&s.designStudyDock->property("designPanelExposed").toBool());
         focusStudyForm(panel,busy);
         inputs->setVisible(!busy);
         inputs->setEnabled(!busy);
@@ -1132,18 +1187,22 @@ QWidget *limitSearchPanel(Shell &s) {
                 familyPreview->setText(text);
             }
             callout(familyPreview);
-            familyWhy=familyPreview->property("ready").toBool()?QString("Run family is not wired yet; use Copy as JSON with limit_family_find."):familyPreview->text();
+            familyWhy=familyPreview->property("ready").toBool()?QString():familyPreview->text();
         }
-        run->setEnabled(!busy&&why.isEmpty()&&!isFamily);
+        run->setEnabled(!busy&&why.isEmpty()&&(!isFamily||familyWhy.isEmpty()));
         copySpec->setEnabled(isFamily?!familyArgs().isEmpty():!args().isEmpty());
         if(isFamily&&why.isEmpty())why=familyWhy;
         stop->setEnabled(busy);
         view->setVisible(!c->result.isEmpty());
         QString text=busy?QString():why;
+        if(!busy&&isFamily&&!c->familyResult.isEmpty())text+="\n"+familySummary(c->familyResult);
         if(!busy&&!c->result.isEmpty())text+="\nSelected result\n"+summary(c->result);
         status->setText(text.trimmed());
     };
-    QObject::connect(run,&QPushButton::clicked,panel,[=,&s]{if(!familyMode())s.dispatch(LimitSearchJob{args()});update();});
+    QObject::connect(run,&QPushButton::clicked,panel,[=,&s]{
+        if(familyMode()){const auto fa=familyArgs();if(!fa.isEmpty())s.dispatch(LimitFamilyJob{fa});}
+        else s.dispatch(LimitSearchJob{args()});
+        update();});
     QObject::connect(stop,&QPushButton::clicked,panel,[c]{c->jobs.cancel(c->id);});
     QObject::connect(copySpec,&QPushButton::clicked,panel,[=,&s]{
         auto spec=familyMode()?familyArgs():args();
