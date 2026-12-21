@@ -21,22 +21,19 @@ about 85% of the context budget). Next is session 43.
 - Default limit-search route PASS 514/514 at DPR 1 (build-gui/fit42/prec).
 - Agent visual verdicts for 01-03 recorded in se-fit-1a/screens.md
   ("Session 42 agent verdicts"): all Partial, with the open gaps listed.
-- bin/: evolver-gui = 9cac0cd6 build (cmp ok); evolver-gui-unit s41
-  (e8413990; no unit change since); evolver-mcp s36; engine and CLI s35.
+- bin/: evolver-gui = 9cac0cd6 build (cmp ok); evolver-gui-unit 6251cd6b
+  (gui-unit PASS); evolver-mcp s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next
-1. Run gui-unit on HEAD (`ctest --test-dir build-gui -R gui-unit`, ~7 min)
-   since limitsearchpanel.cpp changed; if PASS, rebuild/copy
-   evolver-gui-unit to bin/ (cmp) and note it in the ledger.
-2. Run the retry route (`EVOLVER_VERIFY_LIMIT_RETRY=1`) on HEAD to confirm
+1. Run the retry route (`EVOLVER_VERIFY_LIMIT_RETRY=1`) on HEAD to confirm
    02 still passes 60/60 (02 code untouched, but shared panel file).
-3. Work the remaining 03 gaps from screens.md (b) centre Search history
+2. Work the remaining 03 gaps from screens.md (b) centre Search history
    summary (accepted probes, worker exits, retries, link to retried probe),
    (d) success-tone interpretation callout, (c) dock clutter above facts.
    Then 01 gaps: pin Copy as JSON / Run at the dock foot, Frame and
    Orientation rows, check boxes for convergence/retry.
-4. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
+3. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
 
 ## Needs the user
 - Final visual approval of screens 01-03, including the kept 330 px Design
