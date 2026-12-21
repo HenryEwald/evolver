@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-SE-FIT session 44 (2026-12-21): screen 03 centre tabs Endpoints | All probes | Attempts | Worker log as in the reference (Worker log shows the verified log of the selected attempt; before 454/458, after 538/538 default; retry 60/60, finish 57/57); gui-unit PASS. [Evidence](validation/se-fit-1a/checks.txt).
+SE-FIT session 44 (2026-12-21): screen 03 centre tabs Endpoints | All probes | Attempts | Worker log as in the reference (Worker log shows the verified log of the selected attempt; before 454/458, after 538/538 default; retry 60/60, finish 57/57); gui-unit PASS; dock endpoint buttons hide while the centre report is open (before 538/546, after 546/546). [Evidence](validation/se-fit-1a/checks.txt).
 
 SE-FIT session 43 (2026-12-21): retry route 60/60 on HEAD; screen 03 centre Search history line (accepted probes, worker exits, successful retries, link to the retried probe's first attempt) and success-tone interpretation callout (before 514/522, after 522/522 default; finish route 57/57). [Evidence](validation/se-fit-1a/checks.txt).
 

@@ -254,9 +254,21 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             }
         };
         QSet<QString> viewed;
+        // Reference 03 dock starts at the facts: with the centre report open,
+        // the centre Endpoints rows (not dock buttons) select the bounds.
+        for(auto key:{"lower","upper"}){
+            auto dockButton=button(QString("limit_")+key+"_run");
+            check(dockButton&&!dockButton->isVisible(),name+" dock omits "+key+" endpoint button");
+        }
         for(auto key:{"upper","lower","upper"}) {
-            if(!click(QString("limit_")+key+"_run"))continue;
             const auto id=bracket[QString(key)+"_run"].toString();
+            QModelIndex row;
+            for(int i=0;grid&&i<grid->model()->rowCount();++i)
+                if(grid->model()->index(i,0).data(Qt::UserRole).toString()==id)row=grid->model()->index(i,1);
+            if(!check(row.isValid()&&!grid->isRowHidden(row.row())&&grid->viewport()->rect().contains(
+                          grid->visualRect(row).center()),name+" centre endpoint row "+key))continue;
+            QTest::mouseClick(grid->viewport(),Qt::LeftButton,Qt::NoModifier,grid->visualRect(row).center());
+            QTest::qWait(100);
             verifyDetails(id);
             if(!viewed.contains(id)){
                 viewed.insert(id);

@@ -27,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
 | 02 | PASS 60/60 (retry, s41) | Partial | pending |
-| 03 | PASS 538/538 default DPR 1, retry 60/60, finish 57/57 (s44) | Partial | pending |
+| 03 | PASS 546/546 default DPR 1, retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -127,5 +127,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   (before 514/522, after 522/522 default; finish 57/57). bin/ evolver-gui updated (cmp ok).
 - 44: 03 centre tabs Endpoints | All probes | Attempts | Worker log (before
   454/458, after 538/538; retry 60/60; finish 57/57); gui-unit PASS. bin/
-  evolver-gui, evolver-gui-unit updated (cmp ok).
+  evolver-gui, evolver-gui-unit updated (cmp ok). Dock endpoint buttons hide
+  with the centre report open (before 538/546, after 546/546); bin/ evolver-gui
+  updated again (cmp ok).
 - 35+: see STATUS.md and checks.txt.

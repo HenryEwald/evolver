@@ -1356,7 +1356,10 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             auto button=boundButtons.value(key);
             auto b=r["bracket"].toObject();
             auto id=b[QString(key)+"_run"].toString();
-            button->setVisible(r["qualified"].toBool()&&!id.isEmpty());
+            // Shown only while the centre report, whose Endpoints rows select
+            // the same runs, is closed (reference 03 dock starts at the facts).
+            button->setProperty("available",r["qualified"].toBool()&&!id.isEmpty());
+            button->setVisible(button->property("available").toBool()&&report->isHidden());
             button->setEnabled(indexes.contains(id));
             button->setProperty("probeRow",indexes.value(id,-1));
             button->setText(QString("%1 Bo %2   /   %3").arg(key,b[key].toString(),id));
@@ -1415,6 +1418,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             report->raise();
         }
         ordinaryReport->setVisible(!show);
+        for(auto button:boundButtons)button->setVisible(button->property("available").toBool()&&!show);
         table->setVisible(!show);
         title->setVisible(!show);
         event->setVisible(!show);

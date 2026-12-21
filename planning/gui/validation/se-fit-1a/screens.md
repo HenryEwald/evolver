@@ -72,3 +72,5 @@ themes match each other in structure).
   (c) dock clutter above facts, (e) Worker log as a centre tab, (f) step 2.
 - 03 gap (e) closed in s44: centre tabs Endpoints | All probes | Attempts |
   Worker log (verified log of the selected attempt). Still open: (c), (f).
+- 03 gap (c) part 1 in s44: dock endpoint buttons hidden with the report open;
+  history combo, Return to viewport and Report/Sweep tabs remain.

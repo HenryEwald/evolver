@@ -1780,3 +1780,10 @@ The unqualified "stopped replacement counts and filter" branch (now expects
 All probes (5) / Attempts (6)) is not reached by these three modes.
 gui-unit PASS (366 s). bin/evolver-gui.exe and bin/evolver-gui-unit.exe
 updated (cmp ok).
+Screen 03 gap (c) part 1: dock lower/upper endpoint buttons hide while the
+centre report is open (reference dock starts at the facts); the route now
+selects bounds by clicking the centre Endpoints rows. Before (panel reverted,
+fit44/c-before): FAIL 538/546, only the eight "dock omits lower/upper
+endpoint button" checks. After (fit44/c-after): PASS 546/546, 484 s, DPR 1.
+bin/evolver-gui.exe updated (cmp ok). Retry/finish routes not rerun (no
+change on those paths; they never open the dock buttons).
