@@ -95,6 +95,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 03 gap (c): Return to viewport and the Search history chooser move into
   the centre report header while it is open (chooser only with >1 search),
   rather than removing them; Report/Sweep dock tabs kept as shared chrome.
+- 01: no "Require schedule convergence" box (no backing setting); Frame and
+  Orientation rows wait for step 2 cases (orientation is a case key, A3).
 
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
@@ -138,5 +140,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 45: 03 header holds Return to viewport and chooser (before 547/552,
   after 552/552). bin/ evolver-gui updated (cmp ok).
   Retry 60/60. Stopped-replacement branch reached via a saved stopped
-  record from the =1 run (PASS 31/31; recipe in checks.txt).
+  record from the =1 run (PASS 31/31; recipe in checks.txt). Finish 57/57.
+  01 retry check box (before 22/23, after 60/60; default 552/552);
+  gui-unit PASS. bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

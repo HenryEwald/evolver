@@ -23555,15 +23555,15 @@
       "id": "design.limit_retries",
       "object": "limit_retries",
       "workspace": "design",
-      "title": "Retries per probe",
-      "short": "Choose zero or one replacement per failed probe.",
+      "title": "Retry once from verified input",
+      "short": "Allow one replacement per failed probe.",
       "what": "One allows a fresh worker after an exit or silent timeout. The replacement must match the original engine, model and commands.",
       "sources": [
         "gui/user-guide.html#limit-search",
         "gui/fluid/limitsearchpanel.cpp:limit_retries"
       ],
       "manual": "../gui/user-guide.html#limit-search",
-      "act": "select",
+      "act": "toggle",
       "how": "Open Limit search in Study. Choose before starting the search.",
       "effects": [
         "none"

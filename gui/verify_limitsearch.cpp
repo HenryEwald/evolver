@@ -14,6 +14,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFile>
@@ -644,7 +645,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         return pass?0:1;
     }
     if(retryMode=="1"||finishedRetry){
-        auto retries=shell.findChild<QComboBox *>("limit_retries");
+        auto retries=shell.findChild<QCheckBox *>("limit_retries");
         auto table=shell.findChild<QTableWidget *>("limitAttempts");
         auto transcript=shell.findChild<QPlainTextEdit *>("limitWorkerLog");
         auto details=shell.findChild<QLabel *>("limitLiveDetails");
@@ -652,8 +653,9 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         auto liveTitle=shell.findChild<QLabel *>("limitLiveTitle");
         auto liveSubtitle=shell.findChild<QLabel *>("limitLiveSubtitle");
         auto fact=[&](QString name){auto l=shell.findChild<QLabel *>(name);return l&&l->isVisible()?l->text():QString();};
-        if(!check(retries&&table&&transcript&&details&&interval&&retries->currentText()=="0","replacement disabled by default"))return 1;
-        retries->setCurrentIndex(1);
+        if(!check(retries&&table&&transcript&&details&&interval&&!retries->isChecked()
+                  &&retries->text()=="Retry once from verified input","replacement disabled by default"))return 1;
+        retries->setChecked(true);
         button("limitRun")->click();
         auto index=[&](QString id){
             for(int i=0;i<table->rowCount();++i)if(table->item(i,0)->text()==id)return i;

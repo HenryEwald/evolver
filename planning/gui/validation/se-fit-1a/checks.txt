@@ -1814,3 +1814,13 @@ fit45/stopped: PASS 31/31, 6 s, including "verified saved report and
 artifacts", "stopped replacement counts and filter" (All probes (5) /
 Attempts (6), Endpoints disabled), p03.a1 attempt-log.txt and p03.a2
 transcript.txt verified before and after reload, "distinct probe 03 runs".
+Finished retry on 20ce4cf8 (=finish, fit45/finish): PASS 57/57, 389 s.
+Screen 01 gap: the Worker limits "Retries per probe" 0/1 combo is now the
+reference check box "Retry once from verified input" (limit_retries,
+QCheckBox, off by default; spec retries 0 or 1 unchanged). "Require
+schedule convergence" is not added: no such setting exists to back it.
+Before (panel reverted, new checks, =1, fit45/r-before): FAIL 22/23,
+"replacement disabled by default" (expects the check box). After (=1,
+fit45/r-after): PASS 60/60, 205 s. Default (fit45/r-default): PASS
+552/552, 484 s, DPR 1.
+gui-unit PASS (369 s). bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).

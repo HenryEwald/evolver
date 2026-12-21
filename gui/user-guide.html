@@ -2053,7 +2053,7 @@ band and the upper probe strictly above it. Falling reverses these sides.
 Equality or a measurement inside the band is indeterminate. Keep the tolerance fixed.</p>
 <p>Run starts private cold <code>fluid_solve</code> probes with one midpoint per round.
 Set the attempt count, silence timeout and deadline in seconds. Stop cancels the job.
-  Retries per probe defaults to zero. Choose one to allow a single replacement
+  <strong>Retry once from verified input</strong> is off by default. Check it to allow a single replacement
   after worker exit or silent timeout. A replacement counts toward the attempt
   budget. Stop and hard deadlines never trigger a retry.</p>
   <p>The project budget counts each attempt once, including failures and

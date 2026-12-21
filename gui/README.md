@@ -2420,7 +2420,7 @@ the inline result retains the count and a resource link.
 Study > Limit search runs the same signed Bond job as `limit_search_find`.
 Each settled probe records its own elapsed time, including failures and Stop.
 The parent adds zero engine hours. D-228 recovery still applies after a host crash.
-Retries per probe defaults to zero. Select one to allow a verified replacement.
+Retry once from verified input is off by default. Check it to allow a verified replacement.
 During a search the central table shows active and completed attempts. The view heads it with the event, the supported interval graphic and Open folder and Copy as JSON actions;
 the dock shows labelled Search in progress and Selected probe rows.
 The interval uses accepted measurements from the job. Select a recorded

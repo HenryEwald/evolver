@@ -14,6 +14,7 @@
 #include "../mcp/sessions.h"
 #include "../mcp/runstore.h"
 #include "../mcp/tools_limitsearch.h"
+#include <QCheckBox>
 #include <QComboBox>
 #include <QCryptographicHash>
 #include <QFile>
@@ -592,7 +593,13 @@ QWidget *limitSearchPanel(Shell &s) {
     number("max_attempts","Attempts","16");
     number("silence_s","Silence (s)","600");
     number("attempt_s","Deadline (s)","3600");
-    auto retries=choice("retries","Retries per probe",{"0","1"});
+    // Reference 01: one check box for the single verified replacement (0 or 1).
+    auto retries=new QCheckBox("Retry once from verified input");
+    retries->setObjectName("limit_retries");
+    retries->setAccessibleName("Retry once from verified input");
+    retries->setChecked(c->fields.value("retries")=="1");
+    QObject::connect(retries,&QCheckBox::toggled,panel,[c](bool on){c->fields["retries"]=on?"1":"0";});
+    rows->addRow(retries);
     auto run=new QPushButton("Run limit search");
     run->setObjectName("limitRun");
     auto stop=new QPushButton("Stop");
@@ -664,7 +671,7 @@ QWidget *limitSearchPanel(Shell &s) {
             if(!ok||!std::isfinite(v))return QJsonObject{};
             a[it.key()]=v;
         }
-        a["retries"]=retries->currentData().toInt();
+        a["retries"]=retries->isChecked()?1:0;
         auto lower=a.take("lower"), upper=a.take("upper");
         a["bracket"]=QJsonArray{lower,upper};
         return a;
