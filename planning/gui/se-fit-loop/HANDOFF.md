@@ -52,8 +52,8 @@ Session 39 (2026-12-20) was the last worked session. Next is session 40.
   is the one that exercises 03 details, keyboard focus at 1280/1000/1440.
 - Runner: `planning/gui/validation/regressions.ps1 -Build build-gui -Out
   build-gui/fit<N>/routes -Parallel 1 -Retry 0 -Routes limit-search`. Fresh
-  -Out per run. PATH needs `C:\Qt\Tools\mingw1310_64in` and
-  `C:\Qt.8.3\mingw_64in`. Never build while a route runs (exe locked).
+  -Out per run. PATH needs `C:\Qt\Tools\mingw1310_64\bin` and
+  `C:\Qt\6.8.3\mingw_64\bin`. Never build while a route runs (exe locked).
   gui-unit: `ctest --test-dir build-gui -R gui-unit` (about 6 minutes).
 - New dock controls need gui/help/controls.json entries.
 
