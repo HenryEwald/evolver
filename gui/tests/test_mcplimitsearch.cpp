@@ -6,6 +6,8 @@
 #include "fluid/limitadapter.h"
 #include <QDir>
 #include <QEventLoop>
+#include <QFileInfo>
+#include <QUrl>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -348,4 +350,33 @@ UNIT_SUITE(mcpLimitFamily)
     u.check(refused([](QJsonObject &a) { a["max_widenings"] = 1.5; }, "max_widenings"), "family spec: fractional widenings refused");
     u.check(refused([](QJsonObject &a) { a["bogus"] = 1; }, "bogus"), "family spec: unknown argument refused");
     u.check(refused([](QJsonObject &a) { auto d = bubble(); d.gravity.direction = {"0", "0", "-g"}; a["design"] = d.toJson(); }, ""), "family spec: expression direction refused");
+
+    // Registration, schema and budget refusal before engines start.
+    QTemporaryDir tmp; Policy policy; policy.addRoot(tmp.path(), true); EnginePool pool(policy, []() -> HeadlessWorkspace * { return nullptr; });
+    SessionManager sessions(pool, policy, tmp.path()); JobManager jobs; ToolRegistry tools; registerLimitSearchTools(tools, sessions, pool, jobs);
+    const auto *tool = tools.find("limit_family_find");
+    u.check(tool && tool->toolset == "jobs" && tool->destructive, "family tool: registered in jobs toolset as destructive");
+    if (!tool) return;
+    auto registered = tool->inputSchema; auto properties = registered.value("properties").toObject(); properties.remove("plan_id"); registered["properties"] = properties;
+    u.check(registered == limitFamilySchema(), "family tool: registered schema is the parser's schema");
+    ToolResult r; policy.budget.engines = 0; tool->handler(familyArgs(), {}, [&](ToolResult v) { r = v; });
+    u.check(r.isError && r.structured.value("needs_confirmation").toBool() && !r.structured.contains("id"), "family tool: engine budget asks before launching");
+    policy.budget.engines = 4; auto longRun = familyArgs(); longRun["total_s"] = policy.budget.jobHours * 3600 + 1; tool->handler(longRun, {}, [&](ToolResult v) { r = v; });
+    u.check(r.isError && r.structured.value("needs_confirmation").toBool(), "family tool: total_s above the job budget asks before launching");
+    auto bad = familyArgs(); bad["angles"] = QJsonArray{5, 5}; tool->handler(bad, {}, [&](ToolResult v) { r = v; });
+    u.check(r.isError && !r.structured.contains("id"), "family tool: invalid angles fail before scheduling engines");
+
+    // Null launcher: every window fails to start, rows stay gaps and the family still settles with its files.
+    auto nullArgs = familyArgs(); nullArgs["traces"] = "forward"; nullArgs["angles"] = QJsonArray{0, 10};
+    tool->handler(nullArgs, {}, [&](ToolResult v) { r = v; });
+    const auto id = r.structured["id"].toString(); QEventLoop loop; JobRecord settled;
+    jobs.wait(id, 60000, [&](JobRecord record) { settled = record; loop.quit(); });
+    if (settled.id.isEmpty() && !id.isEmpty()) loop.exec();
+    const auto nullRows = settled.result.value("rows").toArray(); int gaps = 0;
+    for (const auto &v : nullRows) gaps += v.toObject().value("status") == "unresolved" && v.toObject().value("lower").isNull() && !v.toObject().value("reason").toString().isEmpty();
+    u.check(!id.isEmpty() && jobTerminal(settled.state) && nullRows.size() == 2 && gaps == 2,
+            QString("family null launcher: two gap rows with reasons, job settles (%1, %2 rows, %3 gaps)").arg(settled.state).arg(nullRows.size()).arg(gaps));
+    const auto csvUrl = settled.result.value("csv").toString();
+    u.check(!csvUrl.isEmpty() && QFileInfo::exists(QUrl(csvUrl).toLocalFile()) && QFileInfo::exists(QFileInfo(QUrl(csvUrl).toLocalFile()).dir().filePath("family-spec.json")),
+            "family null launcher: family.csv and family-spec.json written");
 }

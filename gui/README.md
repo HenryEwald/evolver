@@ -2422,6 +2422,9 @@ Each settled probe records its own elapsed time, including failures and Stop.
 The parent adds zero engine hours. D-228 recovery still applies after a host crash.
 Retry once from verified input is off by default. Check it to allow a verified replacement.
 Copy as JSON (the job specification) and Run search stay pinned at the Study dock foot.
+`limit_family_find` (MCP only so far, SE-FIT A5) repeats the search over gravity
+orientation angles, one window at a time, and writes `family.json` and `family.csv`;
+a case that cannot run stays a gap with its reason.
 During a search the central table shows active and completed attempts. The view heads it with the event, the supported interval graphic and Open folder and Copy as JSON actions;
 the dock shows labelled Search in progress and Selected probe rows.
 The interval uses accepted measurements from the job. Select a recorded

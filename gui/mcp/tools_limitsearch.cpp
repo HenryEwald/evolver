@@ -563,17 +563,22 @@ QJsonValue exactOrNull(double v) { return std::isfinite(v) ? QJsonValue(exactDec
 QJsonObject limitFamilySchema()
 {
     auto schema = limitSearchSchema(); auto p = schema.value("properties").toObject();
-    p["bracket"] = prop("array", "[lo,hi] outer signed Bond limits; every window stays inside");
-    p["geometry"] = prop("string", "Geometry key for rows and CSV, default design");
-    p["angles"] = prop("array", "Strictly increasing orientation angles, degrees");
-    p["rotation_axis"] = enumProp({"x", "y", "z"}, "Model axis the gravity direction turns about, default y");
+    // Terser inherited descriptions keep the listed tool within the catalog byte budget; the guide has the detail.
+    const auto terse = [&p](const QString &k, const QString &d) { auto o = p.value(k).toObject(); o["description"] = d; p[k] = o; };
+    terse("design", "Dimensionless design"); terse("gas", "Gas feature"); terse("plane", "Plane on axis"); terse("tolerance", "Plane band, default 0");
+    terse("sense", "Default rising"); terse("schedule", "Command or procedure"); terse("max_attempts", "Per window, default 16");
+    terse("retries", "0 or 1, default 0"); terse("silence_s", "Default 600"); terse("attempt_s", "Default 3600");
+    p["bracket"] = prop("array", "Outer [lo,hi] signed Bond");
+    p["geometry"] = prop("string", "Default design");
+    p["angles"] = prop("array", "Increasing angles, degrees");
+    p["rotation_axis"] = enumProp({"x", "y", "z"}, "Gravity turn axis, default y");
     p["traces"] = enumProp({"forward", "reverse", "both"}, "Default forward");
-    p["predict"] = prop("boolean", "Predict windows from the previous qualified interval, default true");
-    p["margin"] = prop("number", "Window pad as a fraction of the previous width, default 1");
-    p["min_pad"] = prop("number", "Smallest window pad in Bo, default width");
-    p["widen_factor"] = prop("number", "Pad growth per widening, default 2");
-    p["max_widenings"] = prop("integer", "Widenings before cold fallback, default 2");
-    p["total_s"] = prop("number", "No new search starts after this many seconds, default 3600");
+    p["predict"] = prop("boolean", "Default true");
+    p["margin"] = prop("number", "Default 1");
+    p["min_pad"] = prop("number", "Default width");
+    p["widen_factor"] = prop("number", "Default 2");
+    p["max_widenings"] = prop("integer", "Default 2");
+    p["total_s"] = prop("number", "Default 3600");
     schema["properties"] = p;
     auto required = schema.value("required").toArray(); required.append("angles"); schema["required"] = required;
     return schema;
@@ -798,5 +803,10 @@ void registerLimitSearchTools(ToolRegistry &tools, SessionManager &sessions, Eng
     t.inputSchema = limitSearchSchema(); t.outputSchema = jobSchema();
     t.handler = [&tools, &sessions, &pool, &jobs](const QJsonObject &a, ToolContext ctx, ToolReply reply) { findLimitSearch(tools, sessions, pool, jobs, a, ctx, reply); };
     tools.add(t);
+    ToolSpec f; f.name = "limit_family_find"; f.title = "Find limit family"; f.toolset = "jobs"; f.destructive = true;
+    f.description = "Find the signed Bond limit at each gravity angle, one limit search window at a time. Failed cases stay gaps in family.csv.";
+    f.inputSchema = limitFamilySchema(); f.outputSchema = jobSchema();
+    f.handler = [&tools, &sessions, &pool, &jobs](const QJsonObject &a, ToolContext ctx, ToolReply reply) { findLimitFamily(tools, sessions, pool, jobs, a, ctx, reply); };
+    tools.add(f);
 }
 }
