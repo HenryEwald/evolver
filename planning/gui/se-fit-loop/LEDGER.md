@@ -75,6 +75,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 03 Export CSV writes recorded result fields (not table display text); the
   route checks the CSV via limitSearchCsv and never opens the save dialog.
 
+## Decisions (s42)
+- Restored reference dock order (endpoint, solver, files) over the s40 swap:
+  with the outcome lines hidden, all fit and keyboard checks pass at 1000x768.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
