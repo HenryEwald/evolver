@@ -65,3 +65,5 @@ themes match each other in structure).
   subtitle, attempt table, worker log and dock "Search in progress" /
   "Selected probe" groups match in order; the waiting interval graphic is an
   empty axis where the reference shows ticks and bounds.
+- 03 gap (a) closed in s42 (commit 9cac0cd6): lengths at event-tolerance
+  precision, recorded value on hover (checks.txt).
