@@ -148,4 +148,38 @@ Delivery recordFailure(Search &, const std::string &attemptId, const std::string
 void cancel(Search &);
 void exhaust(Search &, const std::string &reason);   // e.g. total time budget
 
+// ------------------------------------------------- A3 family span changes
+// One accepted state of a family series: the engine extremes of the observed
+// body along the search axis, in model units, with its continuity keys.
+struct SpanState {
+    std::string id, geometry, branch;   // accepted run/state ID and case keys
+    bool solved = true;                 // false: failed solve, breaks continuity
+    double min = std::numeric_limits<double>::quiet_NaN();
+    double max = std::numeric_limits<double>::quiet_NaN();
+    double span() const { return max - min; }
+};
+// Each threshold is enabled when set. Absolute is in model units; relative is
+// a fraction of max(|previous span|, floor). Reaching a threshold flags it.
+struct SpanThresholds {
+    std::optional<double> absolute, relative;
+    double floor = 0;                   // must be positive and finite
+};
+// Empty when valid; otherwise the reason the thresholds cannot be applied.
+std::string validate(const SpanThresholds &);
+// One comparison between consecutive states. Raw spans and the signed change
+// are kept even when continuity breaks; flags are set only for a valid pair.
+struct SpanStep {
+    std::string fromId, toId;
+    double previousSpan = std::numeric_limits<double>::quiet_NaN();
+    double span = std::numeric_limits<double>::quiet_NaN();
+    double change = std::numeric_limits<double>::quiet_NaN();          // span - previousSpan
+    double relativeChange = std::numeric_limits<double>::quiet_NaN();  // |change| / max(|previousSpan|, floor)
+    bool absoluteFlag = false, relativeFlag = false;
+    std::string breakReason;            // non-empty: continuity broken, no flags
+    bool flagged() const { return absoluteFlag || relativeFlag; }
+};
+// One step per consecutive pair, in series order. Returns no steps when the
+// thresholds are invalid (check validate() first).
+std::vector<SpanStep> spanSteps(const std::vector<SpanState> &, const SpanThresholds &);
+
 } // namespace Fluid::Limit

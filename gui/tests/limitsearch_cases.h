@@ -263,5 +263,52 @@ void run(Check check)
         id = silence.reserve("case3"); silence.fail(*id, verdictName(verdict), retryableVerdict(verdict), 10);
         check(silence.canRetry("case3") && silence.reserve("case3").value_or("") == "case3.a2", "R: silent worker earns one replacement");
     }
+    // ---- A3: span = max - min across consecutive accepted states.
+    {
+        auto st = [](const char *id, double lo, double hi, const char *branch = "fwd", const char *geometry = "tank") {
+            SpanState s; s.id = id; s.min = lo; s.max = hi; s.branch = branch; s.geometry = geometry; return s;
+        };
+        SpanThresholds ten; ten.relative = 0.1; ten.absolute = 2; ten.floor = 1e-3;
+        check(validate(ten).empty(), "A3: thresholds with a positive floor are valid");
+        auto steps = spanSteps({st("a", 2, 10), st("b", 5, 13)}, ten);
+        auto at = [&steps](std::size_t i) { return i < steps.size() ? steps[i] : SpanStep{}; };
+        check(steps.size() == 1 && at(0).change == 0 && at(0).relativeChange == 0 && !at(0).flagged() && at(0).breakReason.empty(),
+              "A3: rigid translation leaves the span unchanged and unflagged");
+        steps = spanSteps({st("a", 0, 8), st("b", 0, 9.2)}, ten);
+        check(steps.size() == 1 && at(0).relativeFlag && !at(0).absoluteFlag && std::fabs(at(0).relativeChange - 0.15) < 1e-12,
+              "A3: expansion 8 to 9.2 triggers the 10% threshold only");
+        check(at(0).fromId == "a" && at(0).toId == "b" && at(0).previousSpan == 8 && at(0).span == 9.2,
+              "A3: step keeps both raw spans and both state IDs");
+        SpanThresholds edge; edge.relative = 0.25; edge.absolute = 2; edge.floor = 1;
+        steps = spanSteps({st("a", 0, 8), st("b", 0, 10), st("c", 0, 8), st("d", 0, 9.9375)}, edge);
+        check(steps.size() == 3 && at(0).relativeChange == 0.25 && at(0).relativeFlag && at(0).absoluteFlag,
+              "A3: equality at both exact boundaries is triggered");
+        check(at(1).change == -2 && at(1).absoluteFlag && !at(1).relativeFlag,
+              "A3: contraction uses |change| and the previous span as denominator");
+        check(!at(2).flagged() && at(2).relativeChange == 0.2421875, "A3: just below both boundaries stays unflagged");
+        SpanThresholds zero; zero.relative = 0.25; zero.floor = 1;
+        steps = spanSteps({st("a", 3, 3), st("b", 4, 4), st("c", 4, 4.5)}, zero);
+        check(steps.size() == 2 && at(0).change == 0 && !at(0).flagged() && at(1).relativeChange == 0.5 && at(1).relativeFlag,
+              "A3: zero span is unflagged; the floor replaces a zero previous span");
+        auto failed = st("b", 0, 9); failed.solved = false;
+        steps = spanSteps({st("a", 0, 8), failed, st("c", 0, 9.2)}, ten);
+        check(steps.size() == 2 && at(0).breakReason == "failed solve" && at(1).breakReason == "failed solve" && !at(0).flagged() && !at(1).flagged(),
+              "A3: a failed solve breaks continuity on both sides");
+        steps = spanSteps({st("a", 0, 8), st("b", 0, 9.2, "rev"), st("c", 0, 12, "rev", "box")}, ten);
+        check(steps.size() == 2 && at(0).breakReason == "new branch" && at(1).breakReason == "geometry changed" && !at(0).flagged()
+              && at(0).previousSpan == 8 && at(0).span == 9.2,
+              "A3: new branch or geometry breaks continuity and keeps raw spans");
+        steps = spanSteps({st("a", 0, 8), st("b", std::nan(""), 9)}, ten);
+        check(steps.size() == 1 && at(0).breakReason == "missing extreme", "A3: missing extreme breaks continuity");
+        SpanThresholds bad = ten; bad.floor = 0;
+        check(!validate(bad).empty() && spanSteps({st("a", 0, 8), st("b", 0, 9.2)}, bad).empty(), "A3: zero floor rejected");
+        bad = ten; bad.relative = -0.1;
+        check(!validate(bad).empty(), "A3: negative threshold rejected");
+        bad = ten; bad.absolute = std::nan("");
+        check(!validate(bad).empty(), "A3: non-finite threshold rejected");
+        SpanThresholds none; none.floor = 1;
+        steps = spanSteps({st("a", 0, 8), st("b", 0, 100)}, none);
+        check(validate(none).empty() && steps.size() == 1 && !at(0).flagged() && at(0).change == 92, "A3: disabled thresholds never flag");
+    }
 }
 } // namespace LimitCases

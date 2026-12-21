@@ -333,4 +333,41 @@ void cancel(Search &s)
 }
 void exhaust(Search &s, const std::string &reason) { stop(s, "budget_exhausted", reason); }
 
+// ------------------------------------------------- A3 family span changes
+std::string validate(const SpanThresholds &t)
+{
+    if (!std::isfinite(t.floor) || t.floor <= 0) return "span floor must be positive and finite";
+    if (t.absolute && (!std::isfinite(*t.absolute) || *t.absolute <= 0)) return "absolute span threshold must be positive and finite";
+    if (t.relative && (!std::isfinite(*t.relative) || *t.relative <= 0)) return "relative span threshold must be positive and finite";
+    return {};
+}
+static std::string spanBreak(const SpanState &a, const SpanState &b)
+{
+    if (!a.solved || !b.solved) return "failed solve";
+    if (!std::isfinite(a.min) || !std::isfinite(a.max) || !std::isfinite(b.min) || !std::isfinite(b.max)) return "missing extreme";
+    if (a.min > a.max || b.min > b.max) return "inverted extremes";
+    if (a.geometry != b.geometry) return "geometry changed";
+    if (a.branch != b.branch) return "new branch";
+    return {};
+}
+std::vector<SpanStep> spanSteps(const std::vector<SpanState> &states, const SpanThresholds &t)
+{
+    std::vector<SpanStep> steps;
+    if (!validate(t).empty()) return steps;
+    for (std::size_t i = 1; i < states.size(); ++i) {
+        const auto &a = states[i - 1], &b = states[i];
+        SpanStep s; s.fromId = a.id; s.toId = b.id;
+        s.previousSpan = a.span(); s.span = b.span(); s.change = s.span - s.previousSpan;
+        s.breakReason = spanBreak(a, b);
+        if (s.breakReason.empty()) {
+            const double magnitude = std::fabs(s.change);
+            s.relativeChange = magnitude / std::max(std::fabs(s.previousSpan), t.floor);
+            s.absoluteFlag = t.absolute && magnitude >= *t.absolute;
+            s.relativeFlag = t.relative && s.relativeChange >= *t.relative;
+        }
+        steps.push_back(s);
+    }
+    return steps;
+}
+
 } // namespace Fluid::Limit

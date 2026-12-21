@@ -1,0 +1,19 @@
+SE-FIT step 2 checks (planning/gui/SE-FIT-PLAN.md delivery row 2: A3, A4,
+B3, A5, B4, B5 audit; screens 04-07). Raw evidence stays under build-gui/fit<N>/.
+
+Session 47 (2026-12-21). Step 0 inventory for A3: no span-change logic
+existed; the series states A3 needs come from A1 extremes per accepted run
+(limitsearch.h SpanState). Added the pure A3 core to gui/fluid/limitsearch.h
+(SpanState, SpanThresholds, validate, SpanStep, spanSteps): span = max - min
+per consecutive pair; |change| against an absolute threshold and
+|change| / max(|previous span|, floor) against a relative threshold;
+equality triggers; raw spans, signed change and both IDs kept; failed solve,
+missing or inverted extremes, geometry change and new branch break
+continuity (no flags). 15 checks in gui/tests/limitsearch_cases.h, shared by
+evolver-gui-unit (suite limitSearch) and the portable harness.
+Before (spanSteps stubbed to return no steps, fit47/a3/stub.txt): FAIL
+75/86, 11 A3 checks fail. After (fit47/a3/after.txt): PASS 86/86, 0 warnings
+with -Wall -Wextra -Wpedantic. Covers: rigid translation unchanged; 8 -> 9.2
+flags 10% only; exact 0.25 and |2| boundaries trigger; 0.2421875 below stays
+clear; zero span and floor; failed solve, new branch, geometry, missing
+extreme break; invalid floor/threshold rejected.
