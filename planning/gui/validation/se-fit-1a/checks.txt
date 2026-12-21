@@ -1758,3 +1758,25 @@ PASS 57/57; "7 accepted probes · 1 worker exit · 1 successful retry ·
 Inspect both attempts at probe p03", link selects p03.a1. No separate
 fail-before for the two finish-route checks (the default fail-before shows
 the label absent). bin/evolver-gui.exe updated (cmp ok).
+
+Session 44 (2026-12-21): screen 03 gap (e), centre tabs as reference
+Endpoints | All probes (N) | Attempts (M) | Worker log. All probes lists one
+row per probe (accepted attempt, else latest); Attempts lists every attempt;
+Worker log replaces the grid with the SHA-256-verified last 64 KiB of the
+selected attempt's log (objectName limitReportLog) and follows selection.
+The dock Worker log button stays (opens the separate read-only preview).
+Before (panel reverted, new checks, fit44/before): FAIL 454/458; the four
+failures are "probe tabs visible" (03 dark/light, fresh and reopened), which
+end that review early.
+After default route (fit44/after): PASS 538/538, 485 s, DPR 1; new checks
+"all probes list accepted attempts", "attempts retain upper run", "worker log
+tab shows verified <run>" (tail equals transcript.txt on disk), "worker log
+follows selection", "attempts grid returns after worker log".
+Retry case (EVOLVER_VERIFY_LIMIT_RETRY=1, fit44/retry-1): PASS 60/60 (runner
+marked MIXED binaries because evolver-gui-unit relinked during the run; the
+evolver-gui exe was unchanged). Finished retry (=finish, fit44/retry-finish):
+PASS 57/57; the Search history link now lands on the Attempts tab (index 2).
+The unqualified "stopped replacement counts and filter" branch (now expects
+All probes (5) / Attempts (6)) is not reached by these three modes.
+gui-unit PASS (366 s). bin/evolver-gui.exe and bin/evolver-gui-unit.exe
+updated (cmp ok).

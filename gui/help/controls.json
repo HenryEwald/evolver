@@ -23800,6 +23800,25 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitReportLog",
+      "object": "limitReportLog",
+      "workspace": "design",
+      "title": "Worker log tab",
+      "short": "Read the selected attempt's worker log in the centre report.",
+      "what": "The tab checks the entire file against its recorded SHA-256 before displaying the last 64 KiB. It follows the attempt selected in the Results table.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitReportLog"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open the probe table in the centre and choose the Worker log tab.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.critical_fill",
       "object": "design.critical_fill",
       "workspace": "design",

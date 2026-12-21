@@ -1046,10 +1046,21 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     tabs->setAccessibleName("Probe filter");
     tabs->setFocusPolicy(Qt::StrongFocus);
     tabs->setExpanding(false);
+    // Reference 03 tabs: Endpoints | All probes | Attempts | Worker log.
+    // All probes lists one row per probe (its accepted attempt, else its
+    // latest); Attempts lists every recorded attempt.
     tabs->addTab("Endpoints");
-    tabs->addTab("All attempts");
+    tabs->addTab("All probes");
+    tabs->addTab("Attempts");
+    tabs->addTab("Worker log");
     reportLayout->addWidget(tabs);
     reportLayout->addWidget(grid,1);
+    auto reportLog=new QPlainTextEdit;
+    reportLog->setObjectName("limitReportLog");
+    reportLog->setAccessibleName("Selected attempt worker log");
+    reportLog->setReadOnly(true);
+    reportLog->hide();
+    reportLayout->addWidget(reportLog,0);
     auto interpretation=note();
     interpretation->setObjectName("limitInterpretation");
     reportLayout->addWidget(interpretation);
@@ -1066,29 +1077,56 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         if(row>=0&&row<table->rowCount())table->selectRow(row);
     });
     reportLayout->addStretch();
+    // Verified tail of the selected attempt's worker log (Worker log tab).
+    auto showLog=[=]{
+        const int row=table->currentRow();
+        const auto p=c->result["probes"].toArray().at(row).toObject();
+        const auto key=row<0?QString():p["run_id"].toString();
+        if(reportLog->property("source").toString()==key&&!key.isEmpty())return;
+        reportLog->setProperty("source",key);
+        reportLog->setPlainText(key.isEmpty()?QString("Select an attempt to view its worker log."):workerLog(c,p));
+    };
     auto filter=[=]{
         const auto bracket=c->result.value("bracket").toObject();
         const auto lower=bracket["lower_run"].toString();
         const auto upper=bracket["upper_run"].toString();
+        const auto rows=c->result["probes"].toArray();
+        QMap<QString,int> shown;
+        for(int i=0;i<rows.size();++i){
+            const auto p=rows[i].toObject();
+            const auto probe=p["probe"].toString();
+            if(!shown.contains(probe)||!p["side"].toString().isEmpty()
+               ||rows[shown[probe]].toObject()["side"].toString().isEmpty())shown[probe]=i;
+        }
+        const int mode=tabs->currentIndex();
         int fallback=-1;
         for(int i=0;i<table->rowCount();++i){
             const auto id=table->item(i,0)->data(Qt::UserRole).toString();
-            grid->setRowHidden(i,tabs->currentIndex()==0&&id!=lower&&id!=upper);
+            const auto probe=rows.at(i).toObject()["probe"].toString();
+            grid->setRowHidden(i,(mode==0&&id!=lower&&id!=upper)||(mode==1&&shown.value(probe,-1)!=i));
             if(id==lower)fallback=i;
         }
-        if(table->currentRow()>=0&&grid->isRowHidden(table->currentRow()))
+        const int current=table->currentRow();
+        if(current>=0&&mode==1&&grid->isRowHidden(current))
+            fallback=shown.value(rows.at(current).toObject()["probe"].toString(),fallback);
+        if(current>=0&&mode<=1&&grid->isRowHidden(current))
             table->selectRow(fallback);
-        const bool endpoints=tabs->currentIndex()==0;
+        const bool endpoints=mode==0,log=mode==3;
+        grid->setVisible(!log);
+        reportLog->setVisible(log);
+        if(log)showLog();
         grid->setSizeAdjustPolicy(endpoints?QAbstractScrollArea::AdjustToContents:
                                             QAbstractScrollArea::AdjustIgnored);
-        reportLayout->setStretchFactor(grid,endpoints?0:1);
+        reportLayout->setStretchFactor(grid,endpoints||log?0:1);
+        reportLayout->setStretchFactor(reportLog,log?1:0);
         reportLayout->setStretch(reportLayout->count()-1,endpoints?1:0);
         grid->scrollTo(grid->currentIndex());
     };
     QObject::connect(tabs,&QTabBar::currentChanged,panel,filter);
     // The dock always lists every attempt, including interior probes.
     QObject::connect(table,&QTableWidget::currentCellChanged,panel,[=](int row,int){
-        if(row>=0&&grid->isRowHidden(row))tabs->setCurrentIndex(1);
+        if(tabs->currentIndex()==3)showLog();
+        else if(row>=0&&grid->isRowHidden(row))tabs->setCurrentIndex(2);
     });
     auto toggle=new QPushButton("Show probe table in centre");
     toggle->setObjectName("limitToggleReport");
@@ -1305,7 +1343,9 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             }
             table->item(i,0)->setData(Qt::UserRole,p["run_id"].toString());
         }
-        tabs->setTabText(1,QString("All attempts (%1)   /   Probes (%2)").arg(rows.size()).arg(probes.size()));
+        tabs->setTabText(1,QString("All probes (%1)").arg(probes.size()));
+        tabs->setTabText(2,QString("Attempts (%1)").arg(rows.size()));
+        reportLog->setProperty("source",QVariant());
         table->resizeColumnsToContents();
         interval->load(r,indexes);
         const auto target=r["spec"].toObject()["parameter"].toObject()["width"].toString();
@@ -1330,7 +1370,7 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         const bool bounds=!interval->isHidden();
         QSignalBlocker block(tabs);
         tabs->setTabEnabled(0,bounds);
-        if(!bounds||!restore)tabs->setCurrentIndex(bounds?0:1);
+        if(!bounds||!restore)tabs->setCurrentIndex(bounds?0:2);
         filter();
         if(!rows.isEmpty())table->selectRow(restore?indexes[selected]:
             bounds?indexes.value(r["bracket"].toObject()["lower_run"].toString()):0);

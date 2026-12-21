@@ -2446,8 +2446,9 @@ reload. Earlier searches without this field remain readable with View dump
 disabled. View input and View dump hash the entire selected artifact and
 show the first 256 KiB of that same snapshot as read-only text.
 The Results interval shows both signed Bo endpoints and marks the selected bound.
-Endpoints filters the table by the two linked run IDs. All attempts counts distinct probes separately. A replacement adds a row
-with its own run and log under the same probe ID. Verified reload retains the selected run and tab.
+The centre tabs are Endpoints, All probes, Attempts and Worker log. Endpoints filters the table by the two linked run IDs.
+All probes shows one row per probe (its accepted attempt). Attempts shows every attempt: a replacement adds a row
+with its own run and log under the same probe ID. Worker log shows the verified last 64 KiB of the selected attempt's log. Verified reload retains the selected run and tab.
 The compact endpoint view compares the recorded interval width with the
 saved target. Selecting a row updates energy and solver convergence below
 the table. Mesh resolution and Hessian stability remain untested.

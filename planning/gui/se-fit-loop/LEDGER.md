@@ -27,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
 | 02 | PASS 60/60 (retry, s41) | Partial | pending |
-| 03 | PASS 522/522 default DPR 1, finish 57/57 (s43) | Partial | pending |
+| 03 | PASS 538/538 default DPR 1, retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -87,6 +87,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - Search history link selects the retried probe's first attempt in the
   dock table rather than navigating to screen 02 (no live search then).
 
+## Decisions (s44)
+- 03 All probes shows each probe's accepted attempt (else latest); the dock
+  Worker log button stays as the separate preview beside the new centre tab.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -121,4 +125,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   gui-unit PASS on 6251cd6b; unit exe not relinked, bin/ copy already matches (cmp ok).
 - 43: retry 60/60 on HEAD. 03 Search history line + success-tone callout
   (before 514/522, after 522/522 default; finish 57/57). bin/ evolver-gui updated (cmp ok).
+- 44: 03 centre tabs Endpoints | All probes | Attempts | Worker log (before
+  454/458, after 538/538; retry 60/60; finish 57/57); gui-unit PASS. bin/
+  evolver-gui, evolver-gui-unit updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

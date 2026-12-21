@@ -285,7 +285,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             }
         }
         auto tabs=report?report->findChild<QTabBar *>("limitProbeTabs"):nullptr;
-        if(!check(grid&&tabs&&tabs->isVisible()&&tabs->count()==2,name+" probe tabs visible"))return;
+        if(!check(grid&&tabs&&tabs->isVisible()&&tabs->count()==4
+                  &&tabs->tabText(3)=="Worker log",name+" probe tabs visible"))return;
         auto visible=[&]{
             QStringList ids;
             for(int i=0;i<grid->model()->rowCount();++i)
@@ -301,15 +302,46 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         const auto bounds=visible();
         check(tabs->currentIndex()==0&&bounds.size()==2&&bounds.contains(lower)&&bounds.contains(upperId),
               name+" only linked endpoints");
+        // Reference 03 tabs. All probes: one row per probe, its accepted attempt.
         tab(1);
-        QStringList ids;
-        for(auto p:limitSearchEvidence(shell)["probes"].toArray())ids<<p.toObject()["run_id"].toString();
+        QStringList ids,accepted;
+        for(auto p:limitSearchEvidence(shell)["probes"].toArray()){
+            ids<<p.toObject()["run_id"].toString();
+            if(!p.toObject()["side"].toString().isEmpty())accepted<<p.toObject()["run_id"].toString();
+        }
         const int count=finishedRetry?8:7;
-        check(tabs->tabText(1)==QString("All attempts (%1)   /   Probes (7)").arg(count)
-              &&ids.size()==count&&visible()==ids&&selected()==upperId,name+" all attempts retain upper run");
+        check(tabs->tabText(1)=="All probes (7)"&&accepted.size()==7&&visible()==accepted&&selected()==upperId,
+              name+" all probes list accepted attempts [shown: "+tabs->tabText(1)+"]");
+        tab(2);
+        check(tabs->tabText(2)==QString("Attempts (%1)").arg(count)
+              &&ids.size()==count&&visible()==ids&&selected()==upperId,name+" attempts retain upper run");
         tab(0);
         check(selected()==upperId&&visible()==bounds,name+" endpoints retain upper run");
-        tab(1);
+        // Worker log tab: verified tail of the selected attempt replaces the grid.
+        tab(3);
+        {
+            auto log=report->findChild<QPlainTextEdit *>("limitReportLog");
+            QString path;
+            QDirIterator files(directory,{"transcript.txt"},QDir::Files,QDirIterator::Subdirectories);
+            while(files.hasNext()){
+                const auto next=files.next();
+                if(QFileInfo(next).dir().dirName()==upperId)path=next;
+            }
+            QFile source(path);
+            const auto tail=!path.isEmpty()&&source.open(QIODevice::ReadOnly)?
+                QString::fromUtf8(source.readAll().right(65536)).replace("\r\n","\n"):QString();
+            check(log&&log->isVisible()&&log->isReadOnly()&&!grid->isVisible()&&selected()==upperId
+                  &&!tail.isEmpty()&&log->toPlainText().startsWith("SHA-256 verified")
+                  &&log->toPlainText().section('\n',1)==tail&&!log->accessibleName().isEmpty(),
+                  name+" worker log tab shows verified "+upperId);
+            grid->selectRow(ids.indexOf(lower));
+            QTest::qWait(100);
+            check(log&&log->isVisible()&&tabs->currentIndex()==3&&log->property("source").toString()==lower
+                  &&log->toPlainText().startsWith("SHA-256 verified"),name+" worker log follows selection "+lower);
+            grid->selectRow(ids.indexOf(upperId));
+        }
+        tab(2);
+        check(grid->isVisible()&&visible()==ids,name+" attempts grid returns after worker log");
         grid->selectRow(0);
         QTest::qWait(100);
         verifyDetails(ids.value(0));
@@ -460,9 +492,9 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             if(!check(grid&&grid->isVisible()&&tabs&&details&&status,"replacement report visible"))return 1;
             if(qualified){
                 if(!check(tabs->currentIndex()==0&&tabs->isTabEnabled(0),"replacement endpoints active"))return 1;
-                QTest::mouseClick(tabs,Qt::LeftButton,Qt::NoModifier,tabs->tabRect(1).center());
-            }else if(!check(tabs->currentIndex()==1&&!tabs->isTabEnabled(0)
-                            &&tabs->tabText(1)=="All attempts (6)   /   Probes (5)",
+                QTest::mouseClick(tabs,Qt::LeftButton,Qt::NoModifier,tabs->tabRect(2).center());
+            }else if(!check(tabs->currentIndex()==2&&!tabs->isTabEnabled(0)
+                            &&tabs->tabText(1)=="All probes (5)"&&tabs->tabText(2)=="Attempts (6)",
                             "stopped replacement counts and filter"))return 1;
             const auto rows=record["probes"].toArray();
             QSet<QString> runs;
@@ -488,7 +520,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     auto index=grid->currentIndex().siblingAtColumn(0);
                     auto heading=shell.findChild<QLabel *>("limitRunEndpoint_heading");
                     auto attemptFact=shell.findChild<QLabel *>("limitRunEndpoint_attempt");
-                    check(index.data()==attempt&&index.data(Qt::UserRole)==id&&tabs->currentIndex()==1
+                    check(index.data()==attempt&&index.data(Qt::UserRole)==id&&tabs->currentIndex()==2
                           &&heading&&heading->text().endsWith("   /   "+id)&&attemptFact&&attemptFact->text()==attempt,
                           attempt+" selected "+id);
                     auto action=button("limitLog");
@@ -782,7 +814,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 if(history)emit history->linkActivated("#p03");
                 QTest::qWait(100);
                 const auto first=probesTable?probesTable->currentRow():-1;
-                check(history&&tabs&&tabs->currentIndex()==1&&first>=0
+                check(history&&tabs&&tabs->currentIndex()==2&&first>=0
                       &&rows.at(first).toObject()["attempt_id"]=="p03.a1",
                       "search history link selects the first p03 attempt");
             }
