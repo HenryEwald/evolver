@@ -21,20 +21,18 @@ soft context wind-down). Next is session 53.
   mcpLimitSearch 37/37, mcpDrift 1021/1021 (family schema now just under
   3072 bytes: any new family argument needs a byte cut elsewhere).
 - Full gui-unit ctest PASS on the s52 tree (353.8 s, recorded).
-- Real-engine smoke started at wind-down: angles [0, 10], forward, CG
-  design, span thresholds 0.005 / 0.02 / floor 0.1. Log
-  build-gui/fit52/smoke.log, job.json in build-gui/fit52/smoke/. Expect
-  about 10-20 min. Record row bounds, decision steps (10 deg should be
-  predicted) and the span / span_step fields; this is the first real
-  extent-to-span evidence and also covers queue item 1.
+- Real-engine span smoke done (990 s, recorded in se-fit-2/checks.txt):
+  both angles [0.375, 0.4375]; 10 deg predicted window fell back to cold-1,
+  so its span_step broke as "new branch" (change 2.4e-4, no flags). Open
+  question for later: why the predicted window at 10 deg fell back
+  (decisions in build-gui/fit52/smoke/job.json).
 - bin/: evolver-gui, evolver-gui-unit, evolver-mcp = s52 builds (cmp ok).
   Engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
 
 ## Next
-1. Read smoke.log results; record them (checks.txt, ledger).
-   If the smoke shows no span on done rows, debug limitRowExtent against a
-   real limit-search.json probe row (extent.min/max hold strings by axis).
+1. Optional: inspect the 10 deg predicted -> fallback decisions in
+   build-gui/fit52/smoke/job.json (a predicted case was expected).
 2. Screen 04 (Set up a family), GATES.md row 04; reference
    build-gui/fit50/04-dark-small.png. Gate: 14 independent trace positions
    (0-90 by 15, both traces), two cold starts, refusal of an invalid floor

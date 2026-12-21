@@ -153,3 +153,10 @@ After: mcpLimitFamily 34/34, mcpLimitSearch 37/37, mcpDrift 1021/1021 (family
 schema first 3228 bytes > 3072; trimmed inherited and tool descriptions).
 Catalog 1.59.0 (optional fields). Not yet run on the real engine.
 Full gui-unit ctest PASS (1/1, 353.8 s) on the s52 tree; build-gui/fit52/ctest.log.
+Real-engine span smoke (s52, bin/ s52 evolver-mcp, s35 engine, CG design,
+angles [0,10] forward, span 0.005/0.02/floor 0.1): done in 990 s.
+  0 deg done [0.375,0.4375] cold-0, span z [-0.34752, 0.41065] = 0.758171.
+  10 deg done [0.375,0.4375] cold-1 after predicted -> fallback (2 searches);
+    span 0.758410, span_step change 2.38e-4, break "new branch", no flags,
+    relative_change null. Real extents reach the rows. Raw:
+    build-gui/fit52/smoke.log, smoke/job.json.
