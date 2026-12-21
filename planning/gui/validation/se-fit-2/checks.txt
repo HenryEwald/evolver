@@ -132,3 +132,7 @@ plane 0.413 after CG). Recorded as FIX-184. Raw: build-gui/fit51/cg*.log,
 mz-*.log, win-*.log. A 10 deg family rerun with study conjugate_gradient on
 was started in the background (build-gui/fit51/smoke.log, smoke/job.json);
 its result was not read this session.
+CG rerun result (read at session end): limit_family_find, angles [10],
+forward, study conjugate_gradient on: done in 423 s, row fixture|forward|10
+done [0.375, 0.4375] cold-0, 1 search ['cold','accepted']. Raw:
+build-gui/fit51/smoke.log, smoke/project/runs/20261221-124540-1/family.csv.

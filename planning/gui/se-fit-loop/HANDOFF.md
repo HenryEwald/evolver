@@ -20,11 +20,11 @@ soft context wind-down). Next is session 52.
   the plain-gradient single-step energy stop certified a creeping tilted
   bubble; CG continuation lowers E by 5.9e-3 and moves the gas x moment
   0.034 -> 0.158. Bracket still held. Not physics.
-- A 10 deg family rerun with study conjugate_gradient on was started in
-  the background: build-gui/fit51/smoke.log and smoke/job.json (design
+- A 10 deg family rerun with study conjugate_gradient on resolved
+  the case (done [0.375, 0.4375]): build-gui/fit51/smoke.log and smoke/job.json (design
   build-gui/fit51/design.json, script fit51/family_smoke.py; run with
   `py -3 build-gui/fit51/family_smoke.py ROOT ROOT/build-gui/fit51/smoke
-  ROOT/bin/evolver-mcp.exe ROOT/bin/evolver-engine.exe`). Result unread.
+  ROOT/bin/evolver-mcp.exe ROOT/bin/evolver-engine.exe`).
 - A3 span wiring drafted but unbuilt/untested, shelved at
   build-gui/fit51/span-wiring-wip.patch (git apply). Decisions in LEDGER
   s51. It adds span_absolute/span_relative/span_floor (familyOnly, schema,
@@ -38,10 +38,9 @@ soft context wind-down). Next is session 52.
 - Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
 
 ## Next
-1. Read build-gui/fit51/smoke.log: if the CG 10 deg case is done, record
-   it in se-fit-2/checks.txt (A5 real-engine evidence with CG approach).
-   If it is still unresolved, compare its probe transcripts with fit51
-   cg.log before anything else.
+1. Done in s51: the CG 10 deg rerun resolved [0.375, 0.4375] in 423 s
+   (se-fit-2/checks.txt). Optional: rerun angles [0, 10] with CG to get
+   a predicted-window case on the real engine.
 2. Apply span-wiring-wip.patch, add mcpLimitFamily checks (span parse,
    refusal, frozen span, limitRowExtent on a synthetic row, smooth family
    with an extents map: flags on a jump, break on a gap / new branch,
