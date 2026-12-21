@@ -9,8 +9,8 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 42 (2026-12-21) was the last worked session (handoff written at
-about 85% of the context budget). Next is session 43.
+Session 42 (2026-12-21) was the last worked session (soft wind-down at
+34% context after gui-unit PASS). Next is session 43.
 
 ## Where things stand
 - Screen 03: dock hides the outcome/event lines while the centre report is
