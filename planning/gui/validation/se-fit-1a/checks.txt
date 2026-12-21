@@ -1699,3 +1699,15 @@ gui-unit on e8413990: PASS (420 s); bin/evolver-gui-unit.exe updated (cmp ok).
 Shelved (not built, not committed): hide the dock's duplicated outcome and
 event lines (limitDockSummary / limitDockEvent) while the centre report is
 open, with route checks; patch build-gui/fit41/dock-summary-wip.patch.
+
+Session 42 (2026-12-21) · 03 dock omits the duplicated outcome and event
+Change: the dock's outcome (limitDockSummary) and event (limitDockEvent)
+labels hide while the centre report is open; the centre header already
+shows both. They return with "Return to viewport".
+Before (fix lines removed, fit42/before, DPR 1): limit-search FAIL 486/490;
+"dock omits the outcome and event the centre header shows" fails in
+03-dark/light and 03-reopened-dark/light.
+After (fit42/after, DPR 1): limit-search PASS 490/490, 575 s, including
+"viewport return shows outcome and event in the dock". Landmarks unchanged
+(content top 165, dock x 1110, status top 868). bin/evolver-gui.exe updated
+(cmp ok). No gui-unit change.

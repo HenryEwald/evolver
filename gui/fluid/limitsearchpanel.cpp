@@ -902,6 +902,10 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     auto layout=new QVBoxLayout(panel);
     layout->setContentsMargins(0,0,0,0);
     auto title=note(), event=note();
+    // The centre report heads with the same outcome and event (screen 03),
+    // so the dock shows them only while that report is closed.
+    title->setObjectName("limitDockSummary");
+    event->setObjectName("limitDockEvent");
     auto history=new QComboBox;
     history->setObjectName("limitHistory");
     history->setAccessibleName("Search history");
@@ -1301,6 +1305,8 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         }
         ordinaryReport->setVisible(!show);
         table->setVisible(!show);
+        title->setVisible(!show);
+        event->setVisible(!show);
         toggle->setText(show?"Return to viewport":"Show probe table in centre");
     });
     timer->start(250);

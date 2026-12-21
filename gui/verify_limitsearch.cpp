@@ -104,6 +104,13 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         auto table=shell.findChild<QWidget *>("fluidResultsTable");
         check(report&&report->isVisible()&&table&&!table->isVisible(),
               name+" centre report hides ordinary Results table");
+        {
+            auto summary=shell.findChild<QLabel *>("limitDockSummary");
+            auto event=shell.findChild<QLabel *>("limitDockEvent");
+            check(summary&&event&&!summary->isVisible()&&!event->isVisible()
+                  &&summary->text().contains("Geometric crossing"),
+                  name+" dock omits the outcome and event the centre header shows");
+        }
         auto grid=report?report->findChild<QTableView *>():nullptr;
         auto interval=report?report->findChild<QWidget *>("limitInterval"):nullptr;
         auto precision=report?report->findChild<QLabel *>("limitPrecision"):nullptr;
@@ -754,6 +761,13 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     auto centre=shell.findChild<QWidget *>("limitReport");
     check(ordinary&&ordinary->isVisible()&&centre&&!centre->isVisible(),
           "viewport return restores ordinary Results table");
+    {
+        auto summary=shell.findChild<QLabel *>("limitDockSummary");
+        auto event=shell.findChild<QLabel *>("limitDockEvent");
+        check(summary&&event&&summary->isVisible()&&event->isVisible()
+              &&summary->text().contains("Geometric crossing")&&event->text().contains("Model frame"),
+              "viewport return shows outcome and event in the dock");
+    }
     // Results covers Study. Re-expose its model-frame preview before orbit.
     shell.showDesignPanel("Study");
     QTest::qWait(600);
