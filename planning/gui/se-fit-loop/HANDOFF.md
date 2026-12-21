@@ -9,34 +9,36 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 44 (2026-12-21) was the last worked session (handed off at the soft
-context wind-down). Next is session 45.
+Session 45 (2026-12-21) was the last worked session (handed off before the
+context wind-down). Next is session 46.
 
 ## Where things stand
-- 03 gap (e) closed (c8f314f3): centre tabs Endpoints | All probes (N) |
-  Attempts (M) | Worker log; Worker log tab (objectName limitReportLog) shows
-  the verified log of the selected attempt. Default 538/538 (before 454/458),
-  retry 60/60, finish 57/57, gui-unit PASS.
-- 03 gap (c) part 1 (this session's last commit): dock lower/upper endpoint
-  buttons hide while the centre report is open; the route selects bounds by
-  clicking the centre Endpoints rows. Before 538/546 (fit44/c-before), after
-  see checks.txt and the commit message.
-- bin/: evolver-gui = s44 last build (cmp ok); evolver-gui-unit s44 (cmp ok);
+- 03 gap (c) closed (20ce4cf8): with the centre report open, Return to
+  viewport and the Search history chooser (only with >1 search) sit in the
+  report header; dock starts at Report/Sweep tabs (kept, shared chrome) and
+  the facts. Default 552/552, retry 60/60, finish 57/57.
+- Stopped-replacement branch is live: reached only via
+  EVOLVER_VERIFY_LIMIT_RECORD with a saved stopped record (recipe in
+  se-fit-1a/checks.txt, s45); PASS 31/31. Fixture at
+  build-gui/fit45/stopped-fixture (untracked).
+- 01: Retries combo is now the reference check box "Retry once from
+  verified input" (182d69f5); gui-unit PASS.
+- bin/: evolver-gui and evolver-gui-unit = s45 builds (cmp ok);
   evolver-mcp s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
+- Screen 03 agent verdict: structure matches except step 2 family actions
+  (screens.md); still Partial.
 
 ## Next
-1. 03 gap (c) rest: the dock still shows Report/Sweep tabs (shared Results
-   dock chrome, probably keep as explained), the Search history combo and
-   Return to viewport above the facts. Decide (record in ledger): e.g. move
-   the combo/toggle into the centre header or keep as explained chrome. Then
-   re-record the 03 agent verdict in screens.md.
-2. The unqualified "stopped replacement counts and filter" branch in
-   verify_limitsearch.cpp is not reached by default, =1 or =finish modes;
-   find which mode reaches it or record that it is dead.
-3. 01 gaps: pin Copy as JSON / Run at the dock foot, Frame and Orientation
-   rows, check boxes for convergence/retry.
-4. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
+1. 01 remaining gap: pin Run limit search / Stop (and a Copy as JSON) at
+   the Study dock foot. Docks are QScrollArea widgets built in
+   Shell::designPanelDock (gui/fluid/designpanels.cpp:64) and cast with
+   static_cast<QScrollArea*>(dock->widget()) in several places; a footer
+   needs a container widget or a per-panel footer slot. Decide and record.
+   Frame / Orientation rows wait for step 2 (ledger s45 decision).
+2. 02: waiting interval graphic is an empty axis; reference shows ticks
+   and bounds (screens.md 02 note).
+3. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
 
 ## Needs the user
 - Final visual approval of screens 01-03, including the kept 330 px Design
