@@ -1,3 +1,4 @@
+#include "fluid/limitfamilytable.h"
 #include "shell.h"
 #include "engine.h"
 #include "theme.h"
@@ -755,6 +756,46 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 check(exact,"05 selected evidence follows both traces exactly and clears on deselection");
                 check(started&&!record["running"].toBool()&&r["job_state"]=="cancelled"&&run->isVisible()&&run->isEnabled()&&!stop->isEnabled(),
                       "04 Stop cancels the family job and restores Run family ("+r["job_state"].toString()+", "+r["reason"].toString()+")");
+                // Presentation fixture only. Keep the real job and family.json untouched.
+                auto table=view?dynamic_cast<Fluid::LimitFamilyTable *>(view->model()):nullptr;
+                auto chart=shell.findChild<QWidget *>("limitFamilyPlot");
+                bool qualified=false;
+                if(table&&chart&&evidence){
+                    QJsonArray sample;
+                    for(int i=0;i<14;++i){
+                        const bool reverse=i>=7;
+                        const int step=reverse?13-i:i;
+                        const int lo=10+step+(reverse?4:0);
+                        const QString id="fixture-"+QString::number(i);
+                        sample.append(QJsonObject{{"case",id},{"geometry","fixture"},{"angle",QString::number(step*15)},
+                            {"trace",reverse?"reverse":"forward"},{"branch",reverse?"r":"f"},{"status","done"},
+                            {"lower",QString::number(lo)},{"upper",QString::number(lo+1)},
+                            {"lower_run",id+"-lo"},{"upper_run",id+"-hi"}});
+                    }
+                    table->setRows(sample);
+                    view->selectRow(2);
+                    const auto plain=chart->grab().toImage();
+                    auto flagged=sample.at(2).toObject();
+                    flagged["span_step"]=QJsonObject{{"from_run","fixture-1-lo"},{"previous","2"},
+                        {"change","1"},{"flags",QJsonArray{"absolute"}}};
+                    sample[2]=flagged;
+                    table->setRows(sample);
+                    qualified=true;
+                    for(int index:{2,11}){
+                        view->selectRow(index);
+                        const auto image=chart->grab().toImage();
+                        const auto row=sample.at(index).toObject();
+                        const auto prefix=QDir(directory).filePath("05-fixture-"+row["trace"].toString());
+                        qualified&=image.save(prefix+"-plot.png")&&view->grab().save(prefix+"-table.png")
+                            &&evidence->grab().save(prefix+"-evidence.png")
+                            &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==row
+                            &&table->index(index,Fluid::LimitFamilyTable::Lower).data().toString()==(index==2?"12":"16")
+                            &&(index!=2||image!=plain);
+                    }
+                    table->setRows(rows);
+                    view->clearSelection();
+                }
+                check(qualified,"05 qualified fixture distinguishes both 30 degree intervals and renders flagged pair");
             }
             set("span_relative","");set("span_floor","");
             scope->setCurrentIndex(scope->findData("single"));

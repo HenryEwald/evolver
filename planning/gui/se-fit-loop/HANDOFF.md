@@ -9,9 +9,13 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 64 (2026-12-21) was the last worked session. Next is session 65.
+Session 65 (2026-12-21) was the last worked session. Next is session 66.
 
 ## Where things stand
+- s65 added synthetic 14-row display fixture in verify_limitsearch.cpp.
+  Six widget grabs under build-gui/fit65/cap/limit-search/05-fixture-*.
+  Plot now follows table reset. No solver qualification or fallback test.
+  Use explicit UTF-8 with Python read_text on Windows.
 - s64 verified family.json reload after cancellation (22 rows, 11 per trace).
 - s63 verified A5 CSV reconstruction in mcpLimitFamily (49/49).
 - s62 added limitFamilyPlot in limitsearchpanel.cpp. Left/Right follow table order.
@@ -35,13 +39,14 @@ Session 64 (2026-12-21) was the last worked session. Next is session 65.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s64 (cmp passed), evolver-gui-unit s63 (cmp passed), evolver-mcp
+- bin/ evolver-gui s65 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5: build a qualified
-   two-trace visual fixture with disagreement and flagged pair before screen 06.
+1. Screen 05 A5: extend the qualified fixture to full comparison captures
+   in both themes and sizes per GATES.md. Check layout against approved 05
+   before screen 06. Keep synthetic data isolated from real job records.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
@@ -61,8 +66,8 @@ Session 64 (2026-12-21) was the last worked session. Next is session 65.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit65/cap, EVOLVER_VERIFY_NO_FOCUS=1,
-  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 86 checks).
+  with -Build build-gui -Out build-gui/fit66/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises the family in 21 s but has FIX-185 failures after the family checks.
   Do not relink evolver-gui-unit during a route.

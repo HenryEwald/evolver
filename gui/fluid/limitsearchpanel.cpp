@@ -978,6 +978,9 @@ QWidget *limitSearchPanel(Shell &s) {
     auto familyTable=new Fluid::LimitFamilyTable(results);
     results->setModel(familyTable);
     auto plot=new FamilyPlotView(results);
+    QObject::connect(familyTable,&QAbstractItemModel::modelReset,plot,[familyTable,plot]{
+        plot->setRows(familyTable->sourceRows());
+    });
     plot->hide();
     form->addRow(plot);
     results->hide();
@@ -1308,10 +1311,8 @@ QWidget *limitSearchPanel(Shell &s) {
         const bool isFamily=familyMode();
         family->setVisible(isFamily);
         const auto sourceRows=c->familyResult.value("rows").toArray();
-        if(results->property("sourceRows").toJsonArray()!=sourceRows){
-            results->setProperty("sourceRows",sourceRows);
+        if(familyTable->sourceRows()!=sourceRows){
             familyTable->setRows(sourceRows);
-            plot->setRows(sourceRows);
             if(!sourceRows.isEmpty())results->selectRow(0);
         }
         results->setVisible(isFamily&&!busy&&!sourceRows.isEmpty());

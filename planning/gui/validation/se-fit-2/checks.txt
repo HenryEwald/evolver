@@ -267,3 +267,13 @@ Kept 14-position preview. Cancelled 22-position job exceeds inline limit. Revers
 failed reload (55/59). Correct expectations passed rows_in_file, 11 angles each way, refresh,
 keyboard and JSON evidence (56/59). Both retain three FIX-185 visible-reason failures.
 No qualified visual verdict. GUI copied and cmp passed. build-gui/fit64/{red,green}. Close FIX-059.
+
+s65 Screen 05, off-desktop limit-search setup, retry 0, build-gui/fit65.
+before 56/60: table reset left plot unchanged when adding a flag.
+after 56/60: fixture passed, transient source encoding error broke degree label.
+cap 57/60 after restoring UTF-8. Only FIX-185 visible reasons failed.
+14 synthetic done rows. Forward 30 deg [12,13], reverse [16,17].
+Same selection with and without forward flag yields different plot pixels.
+Both exact evidence objects matched. Six widget captures. mcpLimitFamily 49/49.
+Both GUI binaries copied to bin and cmp passed.
+Closeout consistency blocked by existing FIX-059 status.

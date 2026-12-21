@@ -61,3 +61,9 @@ Disagreement, flagged spans, plot, keyboard linkage and CSV still need coverage.
 
 ## Screen 05 - session 61
 Partial. Plot data only. No widget or visual verdict yet.
+
+## Screen 05 - session 65
+Partial. Synthetic presentation fixture only. Forward plot crop shows two
+separate traces and a selection ring at 30 degrees. Dashes hard to distinguish
+at reduced size. Review full layout, flag visibility and fallback evidence
+in both themes and required sizes before a visual verdict.

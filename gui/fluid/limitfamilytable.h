@@ -13,6 +13,7 @@ public:
     enum Column { Angle, Trace, Lower, Upper, Status, Flags, Branch, LowerRun, UpperRun, Reason, Count };
     explicit LimitFamilyTable(QObject *parent = nullptr) : QAbstractTableModel(parent) {}
 
+    const QJsonArray &sourceRows() const { return rows; }
     void setRows(const QJsonArray &source)
     {
         beginResetModel();
