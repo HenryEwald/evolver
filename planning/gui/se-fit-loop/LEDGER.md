@@ -183,3 +183,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   bin/ evolver-gui updated (cmp ok).
 - 56: screen 04 gap (c) inline units implemented. Source checks 0/4 to 4/4. Real-window approval failed before launch. bin/ evolver-gui updated (cmp ok).
 - 57: Screen 04 gap (c) verified, retry 81/82 before and 82/82 after. Six dock comparisons in se-fit-2/screens.md. Updated bin/evolver-gui.exe (cmp passed). Session close still flags FIX-059.
+- 58: Screen 05 LimitFamilyTable model only, mcpLimitFamily 40/43 -> 43/43. Updated bin/evolver-gui-unit.exe (cmp passed). Panel and plot pending.

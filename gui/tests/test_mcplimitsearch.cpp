@@ -1,3 +1,4 @@
+#include "fluid/limitfamilytable.h"
 #include "unit.h"
 #include "mcp/tools_limitsearch.h"
 #include "mcp/jobs.h"
@@ -300,11 +301,21 @@ UNIT_SUITE(mcpLimitFamily)
 
     // Smooth family: both traces, first case cold, later cases predicted, one search at a time.
     auto smooth = driveFamily(*req, [](double a) { return 0.1 + a / 1000; });
+    using Table = Fluid::LimitFamilyTable;
+    Table model;
+    auto cell = [&](int row, Table::Column col) { return model.index(row, col).data().toString(); };
     auto result = limitFamilyResult(smooth.run, *req); auto rows = result.value("rows").toArray(); QJsonObject h;
     int done = 0; for (const auto &v : rows) done += v.toObject().value("status") == "done";
     u.check(smooth.terminal && smooth.run.state == "done" && rows.size() == 6 && done == 6, "family run: six qualified rows over two traces");
     u.check(smooth.order.size() == 6 && smooth.order.value(0) == "bubble|forward|0@cold-0:cold" && smooth.order.value(1) == "bubble|reverse|20@cold-0:cold"
                 && smooth.order.value(2) == "bubble|forward|10@cold-0:warm", "family run: traces alternate, each starts cold then predicts");
+    model.setRows(rows);
+    u.check(model.rowCount() == 6 && cell(0, Table::Angle) == cell(5, Table::Angle)
+            && cell(0, Table::Trace) == "forward" && cell(5, Table::Trace) == "reverse"
+            && cell(0, Table::Lower) == rows.first().toObject()["lower"].toString()
+            && cell(5, Table::Upper) == rows.last().toObject()["upper"].toString()
+            && model.index(5, Table::Trace).data(Qt::UserRole).toJsonObject() == rows.last().toObject(),
+            "family table: separate trace positions, exact bounds and full evidence");
     rowAt(rows, 1, h);
     u.check(h.value("decisions").toArray().first().toObject().value("step") == "predicted" && h.value("lower").toString().toDouble() <= 0.11
                 && h.value("upper").toString().toDouble() >= 0.11 && h.value("attempts").toArray().first().toString().startsWith("search-"),
@@ -322,6 +333,10 @@ UNIT_SUITE(mcpLimitFamily)
     // A case whose search cannot run stays as a gap with its reason; the trace continues cold.
     auto gap = driveFamily(*req, [](double) { return 0.1; }, [](double a) { return a == 10; });
     rows = limitFamilyResult(gap.run, *req).value("rows").toArray(); rowAt(rows, 1, h);
+    model.setRows(rows);
+    u.check(cell(1, Table::Status) == "unresolved" && cell(1, Table::Lower).isEmpty()
+            && cell(1, Table::Upper).isEmpty() && cell(1, Table::Reason).contains("Engine launch failed")
+            && cell(2, Table::Status) == "done", "family table: explicit gap without substituted bounds");
     QJsonObject after; rowAt(rows, 2, after);
     u.check(gap.run.state == "done" && h.value("status") == "unresolved" && h.value("lower").isNull() && h.value("reason").toString().contains("Engine launch failed")
                 && after.value("status") == "done", "family gap: failed case keeps empty bounds and reason; later case still runs");
@@ -378,6 +393,11 @@ UNIT_SUITE(mcpLimitFamily)
         extents[run] = {0, o.value("trace") == "forward" && o.value("angle") == "20" ? 1.5 : 1.0};
     }
     spanRows = limitFamilyResult(spanRun.run, *spanReq, extents).value("rows").toArray();
+    model.setRows(spanRows);
+    u.check(cell(2, Table::Flags) == "absolute, relative" && cell(3, Table::Flags).isEmpty(),
+            "family table: span flags stay on their own trace");
+    model.setRows({});
+    u.check(model.rowCount() == 0, "family table: reset clears previous results");
     int flagged = 0, quiet = 0, firsts = 0; QString jumpFlags;
     for (const auto &v : spanRows) {
         const auto o = v.toObject(); const auto step = o.value("span_step").toObject(); QStringList f;

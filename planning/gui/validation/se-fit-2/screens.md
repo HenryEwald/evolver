@@ -46,3 +46,6 @@ Absolute change shows Off with L0, relative change 10 with %, scale floor
 the values. The reference places units beside the number and uses mm.
 The accent preview remains visible above the compact action bar.
 Gap (c) closed. Overall agent verdict **Partial** for (a), (b) and (e).
+
+## Screen 05 - session 58
+Table model tested with two traces, a gap and span flags. No panel wiring or visual comparison yet.

@@ -223,3 +223,8 @@ before/ 20261221-172154-cb1a8690 81/82 exit 1. Only limitsearchpanel.cpp from
 after/ 20261221-172738-059eba28 82/82 exit 0. Restored panel, same assertion.
 Both GUI builds and bin/evolver-gui.exe cmp passed. Final SHA256 prefix 0e680106.
 Session close wrote local handoff then failed on existing FIX-059 status.
+
+Session 58 (2026-12-21) screen 05 table model, build-gui/fit58/.
+Pinned GUI unit build passed twice. mcpLimitFamily before.log (empty model) 40/43,
+failed trace/evidence, gap and span flags. after.log 43/43 with LimitFamilyTable.
+Reset clears results. Unit scope only. No window route or visual verdict.
