@@ -9,7 +9,7 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 55 (2026-12-21) was the last worked session. Next is session 56.
+Session 56 (2026-12-21) was the last worked session. Next is session 57.
 
 ## Where things stand
 - Screen 04 Run family wired (s54): LimitFamilyJob + Shell::dispatch
@@ -24,16 +24,20 @@ Session 55 (2026-12-21) was the last worked session. Next is session 56.
   light at 1440, 1280, 1000); default 567/567 before the capture change.
 - Screen 04 agent verdict Partial: planning/gui/validation/se-fit-2/screens.md
   (gaps a-e).
-- bin/: evolver-gui (s55, 74c77861), evolver-gui-unit (s54),
+- bin/: evolver-gui (s56, cmp passed), evolver-gui-unit (s54),
   evolver-mcp (s53). Engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
 
+- s56 implemented gap (c) with child labels and reserved margins. Numeric text
+  and accessible names unchanged. Source checks 0/4 to 4/4. GUI built.
+  Real-window approval request failed twice before launch.
+
 ## Next
-1. Optional run of the default limit-search route on HEAD (capture change
-   landed after the 567/567 run; =1 80/80 covers it).
-2. Screen 04 gap (c) units in values (needs a fail-before check; route
-   set() helpers write plain numbers into the QLineEdits, so keep parsing
-   tolerant of a unit suffix if you add one).
+1. Verify gap (c) with inherited limit-search assertion. Save current panel,
+   use git show 8d8c5f14:gui/fluid/limitsearchpanel.cpp for the before panel
+   only, rebuild and run retry mode, restore panel, rebuild, cmp and rerun.
+   Review captures in both themes and update Partial verdict. Use fit57 outputs.
+2. Optional default limit-search run.
 3. Screen 05 (family results view; see GATES.md row 05 and SE-FIT-PLAN.md
    step 2) using limitFamilyRecord(...)["result"]["rows"]; then 06.
 4. Optional: why the 10 deg predicted window fell back

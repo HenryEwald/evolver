@@ -181,3 +181,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   Screen 04 captures (dark/light, 1440/1280/1000) + agent verdict Partial; route =1 80/80. bin/ evolver-gui updated again (cmp ok).
 - 55: screen 04 gap (d) preview callout accent tone (route =1 before 80/81, after 81/81).
   bin/ evolver-gui updated (cmp ok).
+- 56: screen 04 gap (c) inline units implemented. Source checks 0/4 to 4/4. Real-window approval failed before launch. bin/ evolver-gui updated (cmp ok).

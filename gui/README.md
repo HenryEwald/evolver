@@ -2487,7 +2487,8 @@ design marks the report historical.
 Search: Study family (screen 04) sets up a `limit_family_find` job: orientations,
 traces, prediction, span-change thresholds and total time, with a preview of
 searches, cold starts or the refusal reason from the tool's own validation and
-budget check. Copy as JSON gives the arguments; Run family starts the job in
+budget check. Enter numbers alone in the span and time fields. Each field
+displays its unit separately. Copy as JSON gives the arguments. Run family starts the job in
 private engines once the preview is ready, Stop cancels it, and the status line
 reports the family state and qualified cases
 ([Study family](user-guide.html#limit-family)).

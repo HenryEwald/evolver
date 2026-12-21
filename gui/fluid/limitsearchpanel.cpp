@@ -695,10 +695,20 @@ QWidget *limitSearchPanel(Shell &s) {
         familyRows->addRow(label);
         return label;
     };
-    auto familyEdit=[&](QString key,QString label,QString initial){
+    auto familyEdit=[&](QString key,QString label,QString initial,QString unit=QString()){
         auto e=new QLineEdit(c->fields.value(key,initial));
         e->setObjectName("limit_"+key);
-        e->setAccessibleName(label);
+        e->setAccessibleName(unit.isEmpty()?label:label+" ("+unit+")");
+        if(!unit.isEmpty()){
+            auto suffix=new QLabel(unit,e);
+            suffix->setObjectName("unit");
+            suffix->setAttribute(Qt::WA_TransparentForMouseEvents);
+            auto layout=new QHBoxLayout(e);
+            layout->setContentsMargins(0,0,6,0);
+            layout->addWidget(suffix,0,Qt::AlignRight|Qt::AlignVCenter);
+            e->setTextMargins(0,0,suffix->sizeHint().width()+10,0);
+            e->setToolTip("Enter a number without the displayed unit.");
+        }
         familyRows->addRow(label,e);
         QObject::connect(e,&QLineEdit::textChanged,panel,[c,key](QString v){c->fields[key]=v;});
         return e;
@@ -730,9 +740,9 @@ QWidget *limitSearchPanel(Shell &s) {
     familyRows->addRow(predict);
     familyNote("Recheck both bounds. Widen within the search range, then fall back to a cold search.");
     auto spanHeading=familySection("Flag changes in Z span");
-    auto spanAbsolute=familyEdit("span_absolute","Absolute change (L0)","");
-    auto spanRelative=familyEdit("span_relative","Relative change (%)","");
-    auto spanFloor=familyEdit("span_floor","Scale floor (L0)","");
+    auto spanAbsolute=familyEdit("span_absolute","Absolute change","","L0");
+    auto spanRelative=familyEdit("span_relative","Relative change","","%");
+    auto spanFloor=familyEdit("span_floor","Scale floor","","L0");
     for(auto e:{spanAbsolute,spanRelative,spanFloor})e->setPlaceholderText("Off");
     familyNote("A failed solve breaks the series.");
     familySection("Family limits");
@@ -740,7 +750,7 @@ QWidget *limitSearchPanel(Shell &s) {
     engines->setObjectName("limit_family_engines");
     engines->setToolTip("Private engines allowed by the project budget (Automation preferences)");
     familyRows->addRow("Private engines",engines);
-    auto totalTime=familyEdit("family_total_min","Total time (min)","60");
+    auto totalTime=familyEdit("family_total_min","Total time","60","min");
     auto familyPreview=note();
     familyPreview->setObjectName("limitFamilyPreview");
     familyPreview->setWordWrap(true);

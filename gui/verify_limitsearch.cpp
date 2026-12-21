@@ -663,6 +663,16 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 const auto &tk=Theme::tokens(Theme::current());
                 check(note->styleSheet().contains("solid "+tk.accent.name())&&!note->styleSheet().contains("solid "+tk.finish.name()),
                       "04 preview callout uses the accent bar, not the success tone");
+                // Gap (c): units sit in the values, not in the row labels.
+                QStringList bad;
+                for(auto [key,unit]:{std::pair{"span_absolute","L0"},{"span_relative","%"},{"span_floor","L0"},{"family_total_min","min"}}) {
+                    auto e=shell.findChild<QLineEdit *>(QString("limit_")+key);
+                    auto u=e?e->findChild<QLabel *>("unit"):nullptr;
+                    if(!u||u->text()!=unit||!u->isVisible()||e->textMargins().right()<u->width())bad<<key;
+                }
+                for(auto l:familyBox->findChildren<QLabel *>())
+                    if(l->text().endsWith("(L0)")||l->text().endsWith("(%)")||l->text().endsWith("(min)"))bad<<l->text();
+                check(bad.isEmpty(),"04 span and time units shown in the values, not the labels ("+bad.join(", ")+")");
             }
             set("span_relative","10");set("span_floor","0");
             QTest::qWait(450);

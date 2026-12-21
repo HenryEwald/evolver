@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 56 (2026-12-21). Screen 04 gap (c) implemented. Span and time fields display units separately from editable numbers. Build and cmp passed. Real-window validation pending. [Evidence](validation/se-fit-2/checks.txt).
+
 SE-FIT session 55 (2026-12-21): screen 04 gap (d) closed: family preview callout on the accent bar, not the success tone. Route =1 before 80/81 (new check FAIL), after 81/81. bin/ evolver-gui updated (cmp ok). [Evidence](validation/se-fit-2/checks.txt).
 
 SE-FIT session 54 (2026-12-21): screen 04 Run family wired (typed LimitFamilyJob -> limit_family_find on the panel controller; Stop cancels; family state in the status line); Orientation degree-sign encoding fixed. Route =1 before 70 PASS/2 FAIL, after 74/74; default 567/567. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). [Evidence](validation/se-fit-2/checks.txt).

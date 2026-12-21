@@ -23,7 +23,8 @@ Open differences:
   (decision s53: family lives in the Limit search panel).
 - (b) "Family limits" with Private engines read-only from the budget; the
   reference says "Worker limits" with an editable engine count.
-- (c) Units sit in labels (L0, %, min); the reference shows them in values
+- (c) Session 56 moved L0, %, min into fields. Visual check pending. Previous captures follow.
+  Units sit in labels (L0, %, min); the reference shows them in values
   (1.00 mm, 10%, 60 min). The route leaves Absolute change blank (Off).
 - (d) Closed s55: the preview callout uses the accent bar (route check
   "04 preview callout uses the accent bar").
