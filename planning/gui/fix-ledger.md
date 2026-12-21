@@ -2556,3 +2556,20 @@ main used the same numbers for stabilization entries. Before the merge on
 - Workaround: None.
 - Evidence: [Session 34](validation/se-fit-1a/screens.md), fit34/k100 01-dark.png and 01-light.png.
 - Status: Reproduced
+
+### FIX-184: fluid_solve plain-gradient energy-change stop certifies a creeping tilted bubble as converged
+
+- Date: 2026-12-21
+- Build: bin/evolver-mcp.exe and bin/evolver.exe (s50 MCP host, s35 CLI)
+- Kind: broken
+- Class: numerical
+- Origin: generator default schedule (evolve.converge single-step stop after plain gradient)
+- Session: SE-FIT 51
+- Card: SE-FIT A5 (limit_family_find real-engine smoke)
+- Tried: limit_family_find smoke (build-gui/fit50/family_smoke.py), domed tank radius 1 with gas sphere 0.4, gravity rotated 10 deg about y, plane 0.413, bracket probes Bo 0.3125 (p00) and 0.5 (p01). Continued each solved.dmp in the CLI with `U` and a 1e-10 per-step stop (build-gui/fit51/cg.cmd, mz.cmd).
+- Observed: p00 stopped after 1222 steps with |dE| < 1e-7 and was recorded converged at E 2.05805091735014, gas moment_x 0.0342. Conjugate-gradient continuation reaches E 2.05214806640255, moment_x 0.1582 (energy 5.9e-3 lower; the bubble climbs the tilted dome). p01 hit the 5000-step cap at |dE| 1.7e-7 (E 2.05285151779552); CG reaches 2.04554219918533. Max z moved 7.2e-4 (p00) and 1.2e-3 (p01): both stayed on their side of the plane, so the bracket held here, but the convergence flag was wrong for p00. The generator's 11-energy window (span <= 1e-7, plain gradient) did not pass in 2000 steps on either dump, so it stays honest but does not finish.
+- Expected: a probe marked converged is at equilibrium within the stated tolerance; a slow sliding mode must not pass the certificate (SE-FIT-PLAN common contracts: converged means solver convergence, reported honestly).
+- Workaround: study conjugate_gradient on (CG approach, plain certificate) for tilted families; check with a CG continuation of the solved dump.
+- Evidence: build-gui/fit51/cg.log, cg00.log, mz-p00.log, mz-p01.log, win-p00.log, win-p01.log.
+- Triage: reproduced
+- Status: open
