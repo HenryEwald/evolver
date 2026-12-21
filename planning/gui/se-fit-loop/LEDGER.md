@@ -19,7 +19,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3 | pure core + 15 checks (s47); UI/job and screens 04-06 not started | se-fit-2/checks.txt |
 | A4 | pure core + 17 checks (s47); job wiring not started | se-fit-2/checks.txt |
-| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP job/UI not started | se-fit-2/checks.txt |
+| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); tool registration, engine run and UI not started | se-fit-2/checks.txt |
 | B3-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
@@ -120,6 +120,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - FamilyRun: one case at a time per trace; a cold fallback opens branch cold-<n> on that trace; the
   MCP family job will run windows one at a time (engines field later); A3 span flags not yet wired.
 
+## Decisions (s49)
+- limit_family_find runs windows one at a time; affordable() only gates search starts (a running
+  search keeps its own attempt limits). min_pad defaults to the search width (WindowPolicy needs > 0).
+- A window that cannot run or publish becomes a gap (failJob) with its reason; the family continues.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -174,3 +179,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 35+: see STATUS.md and checks.txt.
 - 48: rebuilt gui + gui-unit with s47 cores; FamilyRun core (portable 125/125, stub 116/125);
   withOrientation + familyOrientation suite. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.
+- 49: MCP family job layer (parse, case request, driver, result; stub 9/18, real 18/18; mcpLimitSearch
+  37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
