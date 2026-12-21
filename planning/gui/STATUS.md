@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 61 (2026-12-21). Screen 05 plot data preserves separate intervals, gap and branch breaks and flagged pairs. mcpLimitFamily 46/46. Widget pending. [Checks](validation/se-fit-2/checks.txt).
+
 SE-FIT session 60 (2026-12-21). Screen 05 shows the selected trace record and clears it on deselection. Retry passed 84/84. Setup 54/57, see FIX-185. Plot and CSV pending. [Checks](validation/se-fit-2/checks.txt).
 
 SE-FIT session 59 (2026-12-21). Screen 05 read-only family table retains selection across refresh. Limit-search passed 83/83. Evidence view, plot, CSV and visual gate remain open. [Checks](validation/se-fit-2/checks.txt).

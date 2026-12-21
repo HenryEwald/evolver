@@ -1,4 +1,5 @@
 #include "fluid/limitfamilytable.h"
+#include "fluid/limitfamilyplot.h"
 #include "unit.h"
 #include "mcp/tools_limitsearch.h"
 #include "mcp/jobs.h"
@@ -330,6 +331,10 @@ UNIT_SUITE(mcpLimitFamily)
     u.check(jump.run.state == "done" && h.value("status") == "done" && h.value("branch") == "cold-1" && steps.contains("fallback") && h.value("searches").toInt() == 2,
             "family fallback: jump forces a cold search on branch cold-1 (" + steps.join(",") + ")");
 
+    const auto restart = Fluid::familyPlot(rows);
+    u.check(restart.size() == 3 && restart[2].bounds && restart[2].previousRow == -1,
+            "family plot: fallback starts a new segment");
+
     // A case whose search cannot run stays as a gap with its reason; the trace continues cold.
     auto gap = driveFamily(*req, [](double) { return 0.1; }, [](double a) { return a == 10; });
     rows = limitFamilyResult(gap.run, *req).value("rows").toArray(); rowAt(rows, 1, h);
@@ -337,6 +342,14 @@ UNIT_SUITE(mcpLimitFamily)
     u.check(cell(1, Table::Status) == "unresolved" && cell(1, Table::Lower).isEmpty()
             && cell(1, Table::Upper).isEmpty() && cell(1, Table::Reason).contains("Engine launch failed")
             && cell(2, Table::Status) == "done", "family table: explicit gap without substituted bounds");
+    // The failure fixture rejects both directions. Keep the smooth reverse trace.
+    const auto smoothRows = limitFamilyResult(smooth.run, *req).value("rows").toArray();
+    auto oneGap = rows;
+    for (int i = 3; i < rows.size() && i < smoothRows.size(); ++i) oneGap[i] = smoothRows.at(i);
+    const auto broken = Fluid::familyPlot(oneGap);
+    u.check(broken.size() == 6 && !broken[1].bounds && broken[1].angle == 10 && broken[2].bounds
+            && broken[2].previousRow == -1 && broken[5].previousRow == 4,
+            "family plot: middle gap breaks only forward");
     QJsonObject after; rowAt(rows, 2, after);
     u.check(gap.run.state == "done" && h.value("status") == "unresolved" && h.value("lower").isNull() && h.value("reason").toString().contains("Engine launch failed")
                 && after.value("status") == "done", "family gap: failed case keeps empty bounds and reason; later case still runs");
@@ -394,6 +407,13 @@ UNIT_SUITE(mcpLimitFamily)
     }
     spanRows = limitFamilyResult(spanRun.run, *spanReq, extents).value("rows").toArray();
     model.setRows(spanRows);
+    const auto plot = Fluid::familyPlot(spanRows);
+    u.check(plot.size() == 6 && plot[2].angle == plot[3].angle && plot[2].previousRow == 1
+            && plot[2].flagged && !plot[3].flagged && plot[3].previousRow == -1
+            && plot[3].row == 3 && plot[3].caseKey == spanRows[3].toObject()["case"].toString()
+            && plot[2].bounds && plot[2].bounds->lower == cell(2, Table::Lower).toDouble()
+            && plot[2].bounds->upper == cell(2, Table::Upper).toDouble(),
+            "family plot: coincident angles retain exact cases, intervals and flagged pair");
     u.check(cell(2, Table::Flags) == "absolute, relative" && cell(3, Table::Flags).isEmpty(),
             "family table: span flags stay on their own trace");
     model.setRows({});

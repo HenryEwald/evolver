@@ -58,3 +58,6 @@ No visual verdict. Two-trace disagreement, plot, keyboard linkage, evidence and 
 Partial. The selected case appears as read-only JSON below the table. Switching
 traces and clearing selection passed on a cancelled family. No visual verdict.
 Disagreement, flagged spans, plot, keyboard linkage and CSV still need coverage.
+
+## Screen 05 - session 61
+Partial. Plot data only. No widget or visual verdict yet.

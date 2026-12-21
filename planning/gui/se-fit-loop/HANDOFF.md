@@ -9,9 +9,12 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 60 (2026-12-21) was the last worked session. Next is session 61.
+Session 61 (2026-12-21) was the last worked session. Next is session 62.
 
 ## Where things stand
+- s61 added Fluid::familyPlot(rows) in gui/fluid/limitfamilyplot.h.
+  previousRow and row index the scheduled source array. Rebuild on reset.
+  Missing bounds mark gaps. Only linked pairs can carry flags. Unit 46/46.
 - s60 added limitFamilyEvidence, the full selected row as read-only JSON.
   Both traces and deselection verified. FIX-185 tracks three pre-existing
   setup-mode visible-reason failures (53/57 before, 54/57 after).
@@ -28,15 +31,14 @@ Session 60 (2026-12-21) was the last worked session. Next is session 61.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s60 (cmp passed), evolver-gui-unit s58 (cmp passed), evolver-mcp
+- bin/ evolver-gui s60 (cmp passed), evolver-gui-unit s61 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 plot. Read GATES row 05 and A5. Start with a tested
-   plot data model for separate traces, exact source row identity, gaps
-   and flagged spans. Follow with plot and keyboard linkage to
-   limitFamilyResults, CSV, >20 row check and visual gate before screen 06.
+1. Screen 05 plot widget using familyPlot. Read GATES row 05 and A5.
+   Link keyboard selection to limitFamilyResults. Follow with CSV,
+   >20 row check and visual gate before screen 06.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
@@ -56,7 +58,7 @@ Session 60 (2026-12-21) was the last worked session. Next is session 61.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit61/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit62/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 84 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises the family in 21 s but has FIX-185 failures after the family checks.

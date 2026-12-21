@@ -248,3 +248,9 @@ FIX-185 in both setup runs: finite fields, bracket order and worker limits visib
 LIMIT_RETRY=1 retry/ 20261221-181424-14e217bc 84/84 exit 0 in 214 s.
 Help JSON, unique evidence object and guide anchor checked. No focus routes, full suite or visual review.
 Session close wrote local handoff then failed on existing FIX-059 status.
+
+Session 61 (2026-12-21) Screen 05 plot model
+mcpLimitFamily 43/46 with empty projection, 45/46 with two-direction failure fixture,
+46/46 after pairing the forward gap with smooth reverse rows. Coincident angles,
+flagged pair and fallback break covered. Unit exe copied and cmp passed.
+Plan inspected. No live GUI change. Logs build-gui/fit61. Close failed on FIX-059.
