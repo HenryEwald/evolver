@@ -1711,3 +1711,13 @@ After (fit42/after, DPR 1): limit-search PASS 490/490, 575 s, including
 "viewport return shows outcome and event in the dock". Landmarks unchanged
 (content top 165, dock x 1110, status top 868). bin/evolver-gui.exe updated
 (cmp ok). No gui-unit change.
+
+Session 42 · 03 dock groups in reference order
+Change: selected-run groups now run endpoint, Solver evidence, Retained
+files (approved 03 order), reverting the s40 swap now that the dock omits
+the outcome lines while the centre report is open.
+Before (old order, fit42/order-before, DPR 1): FAIL 490/510; the only
+failures are "dock groups in reference order" (20 run selections).
+After (fit42/order, DPR 1): PASS 510/510, 571 s, with every "details fit
+dock" and keyboard check at 1440, 1280 and 1000x768. bin/evolver-gui.exe
+updated from the same source (cmp ok).

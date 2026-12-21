@@ -1049,9 +1049,10 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
     solver->heading->setText("Solver evidence");
     auto files=new Facts("limitRunFiles",{});
     files->heading->setText("Retained files");
-    // Retained files and their actions sit above the solver group so the
-    // keyboard path through them stays inside the dock at 1000x768.
-    for(auto group:{endpoint,files,solver})detailsLayout->addWidget(group);
+    // Reference 03 order: endpoint, solver evidence, retained files. The dock
+    // omits the outcome lines while the centre report is open, which leaves
+    // room for the files actions at 1000x768.
+    for(auto group:{endpoint,solver,files})detailsLayout->addWidget(group);
     layout->addWidget(details);
     // Files actions, reload and its status stay visible with no run selected.
     auto actionsBox=new QWidget;

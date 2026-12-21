@@ -193,6 +193,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             for(auto value:label?label->findChildren<QLabel *>():QList<QLabel *>{})
                 if(value->isVisible()&&value->hasHeightForWidth())fits=fits&&value->heightForWidth(value->width())<=value->height();
             check(fits,name+" details fit dock "+id);
+            {
+                auto endpointGroup=shell.findChild<QWidget *>("limitRunEndpoint");
+                auto solverGroup=shell.findChild<QWidget *>("limitRunSolver");
+                auto filesGroup=shell.findChild<QWidget *>("limitRunFiles");
+                check(endpointGroup&&solverGroup&&filesGroup&&endpointGroup->isVisible()&&solverGroup->isVisible()
+                      &&endpointGroup->y()<solverGroup->y()&&solverGroup->y()<filesGroup->y(),
+                      name+" dock groups in reference order "+id);
+            }
         };
         QSet<QString> viewed;
         for(auto key:{"upper","lower","upper"}) {

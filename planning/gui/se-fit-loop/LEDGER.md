@@ -27,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
 | 02 | PASS 60/60 (retry, s41) | Partial | pending |
-| 03 | PASS 490/490 default DPR 1 (s42, dock summary hidden) | Partial | pending |
+| 03 | PASS 510/510 default DPR 1 (s42, dock summary hidden, reference group order) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -102,5 +102,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   gui-unit PASS; bin/ evolver-gui-unit updated (cmp ok). Dock-summary hide shelved
   at wind-down: build-gui/fit41/dock-summary-wip.patch (unbuilt).
 - 42: 03 dock hides outcome/event while centre report open (before 486/490,
-  after 490/490 DPR 1). bin/ evolver-gui updated (cmp ok).
+  after 490/490 DPR 1). Dock groups in reference order (before 490/510, after
+  510/510). bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.
