@@ -90,3 +90,16 @@ runner: stub driver (done at once) 9/18, real 18/18; mcpLimitSearch 37/37
 (fit49/suite-family*.log). Covers trace alternation, cold-then-predicted,
 fallback to branch cold-1, gap row with empty CSV bounds, stop, exhausted,
 repeated callback and refusals.
+
+Session 50 (2026-12-21), A5 tool registration. limit_family_find registered
+in the jobs toolset (destructive), tools.csv row "Study Limit family",
+engine effect set, limit-search guide, doc/agent/index.md; catalog 1.58.0.
+mcpLimitFamily adds registration, registered schema == limitFamilySchema(),
+engine-budget and total_s refusals, invalid angles refused before
+scheduling, and a null-launcher run (two forward cases -> two gap rows with
+reasons, job settles, family.csv and family-spec.json written). Stub (HEAD
+tools_limitsearch.cpp) 18/19, real 25/25 (fit50/stub.log, real.log).
+mcpDrift 1021/1021 after terse family descriptions (first 3748 then 3330
+bytes over 3072). mcpLimitSearch 37/37. Real-engine smoke (angles 0,10,
+forward, s35 fixture design, plane 0.413) started via evolver-mcp
+(fit50/family_smoke.py, smoke.log); result not recorded this session.

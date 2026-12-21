@@ -19,7 +19,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3 | pure core + 15 checks (s47); UI/job and screens 04-06 not started | se-fit-2/checks.txt |
 | A4 | pure core + 17 checks (s47); job wiring not started | se-fit-2/checks.txt |
-| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); tool registration, engine run and UI not started | se-fit-2/checks.txt |
+| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); limit_family_find registered, catalog 1.58.0, suite 25/25 (s50); engine smoke and UI pending | se-fit-2/checks.txt |
 | B3-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
@@ -125,6 +125,13 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   search keeps its own attempt limits). min_pad defaults to the search width (WindowPolicy needs > 0).
 - A window that cannot run or publish becomes a gap (failJob) with its reason; the family continues.
 
+## Decisions (s50)
+- A family whose every case is a gap still ends job state done (rows say unresolved); the rows and
+  CSV are the record. Family schema uses terse inherited descriptions (drift byte budget 3072).
+- A3 span wiring plan: min/max on the axis from the accepted lower run's recorded attempt row
+  (Execution rows carry run_id and extent), spanSteps per trace, span fields on rows; optional
+  span_absolute / span_relative / span_floor arguments.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -181,3 +188,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   withOrientation + familyOrientation suite. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.
 - 49: MCP family job layer (parse, case request, driver, result; stub 9/18, real 18/18; mcpLimitSearch
   37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
+- 50: limit_family_find registered (stub 18/19, real 25/25; mcpDrift 1021/1021; mcpLimitSearch 37/37).
+  bin/ evolver-gui, evolver-mcp updated (cmp ok). Full gui-unit ctest and real-engine smoke
+  (build-gui/fit50/smoke.log) still running at wind-down; evolver-gui-unit not copied to bin/.

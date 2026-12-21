@@ -9,64 +9,76 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 49 (2026-12-21) was the last worked session (handed off at the
-soft context wind-down). Next is session 50.
+Session 50 (2026-12-21) was the last worked session (handed off at the
+soft context wind-down). Next is session 51.
 
 ## Where things stand
-- Step 2 Qt-free cores in gui/fluid/limitsearch.h/.cpp (A3 spanSteps, A4
-  planWindow/afterSearch, A5 schedule/CSV/segments and the FamilyRun state
-  machine) with portable harness 125/125; withOrientation in limitadapter.h.
-- s49 MCP family layer in gui/mcp/tools_limitsearch.{h,cpp}:
-  limitFamilySchema, parseLimitFamily, familyCaseRequest, driveLimitFamily
-  (JobManager first arg; LimitWindowDone(Search, ref, failure)),
-  limitFamilyResult. Suite mcpLimitFamily 18/18 (fake runner), mcpLimitSearch
-  37/37. Real runner: Execution::onEnd/baseSeconds hand the Search back;
-  FamilyExecution (anonymous namespace) writes family-spec.json, family.json,
-  family.csv under a "limit_family" run; findLimitFamily (budget refusal like
-  limit_search_find) exists but is NOT registered and has never run an engine.
-- bin/: evolver-gui-unit = s49 build (cmp ok); evolver-gui = s48 build (no
-  GUI source change since); evolver-mcp s36; engine and CLI s35.
-- Full gui-unit not rerun since s47 cores (only single suites).
+- limit_family_find is registered (jobs, destructive; catalog 1.58.0;
+  tools.csv "Study Limit family"; engine effect set; limit-search guide;
+  doc/agent/index.md; gui/README.md note). Family schema reuses
+  limitSearchSchema with terse descriptions to stay under the 3072-byte
+  mcpDrift budget (little headroom: new arguments need short text).
+- mcpLimitFamily 25/25 (adds registration, schema, budget refusals, null
+  launcher -> two gap rows, family.csv + family-spec.json). Fail-before
+  stub 18/19. mcpDrift 1021/1021, mcpLimitSearch 37/37.
+- At wind-down two runs were still going, launched by session 50:
+  a) full gui-unit: `ctest -R gui-unit` in build-gui, log
+     build-gui/fit50/ctest.log;
+  b) real-engine family smoke via build-mcp-gui evolver-mcp + bin engine:
+     build-gui/fit50/family_smoke.py (run with `py -3`, NOT -I: the mcp
+     SDK 1.27.1 is in user site-packages), log build-gui/fit50/smoke.log,
+     job.json and project/ under build-gui/fit50/smoke/. Args: s35 fixture
+     design (build-gui/fit50/design.json), gas "gas", axis z, plane 0.413,
+     tolerance 0.001, bracket [-1,1], width 0.0625, angles [0,10], forward.
+- bin/: evolver-gui and evolver-mcp = s50 builds (cmp ok). evolver-gui-unit
+  in bin/ is the s49 build; build-gui has the s50 unit exe (copy + cmp once
+  ctest has finished). Engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next
-1. Register limit_family_find: ToolSpec in registerLimitSearchTools (jobs,
-   destructive, two-sentence description, inputSchema limitFamilySchema(),
-   outputSchema jobSchema()); row in gui/mcp/tools.csv (Study Limit family);
-   add to the engine effect set in gui/mcp/toolregistry.cpp:23; extend the
-   "limit-search" guide text in gui/mcp/hosttools.cpp:108 and
-   doc/agent/index.md; bump catalogVersion (gui/mcp/version.cpp, 1.57.0 ->
-   1.58.0). Run suite mcpDrift (listed JSON per tool must be <= 3072 bytes;
-   shorten family schema descriptions if over). Add registration/schema/
-   budget-refusal checks to mcpLimitFamily like limit_search_find's
-   (test_mcplimitsearch.cpp, after "Registration, schema and budget
-   refusal"), plus a null-launcher run: every window fails launch -> rows
-   are gaps, family run settles, family.csv exists.
-2. Rebuild evolver-gui, evolver-gui-unit and evolver-mcp (build-mcp-gui),
-   run full gui-unit (ctest ~6 min), copy to bin/ (cmp).
-3. A real-engine family smoke (two angles, forward) through evolver-mcp or a
-   verify route; record in se-fit-2/checks.txt.
-4. Screen 04 (Set up a family) in the Study dock, then 05/06 per GATES.md
-   (read approved/04-*.png crops first). New controls need controls.json.
-   A3 span flags still need wiring from A1 extremes.
+1. Read fit50/ctest.log and fit50/smoke.log. If ctest PASS, copy
+   build-gui/gui/bin/evolver-gui-unit.exe to bin/ (cmp). Record the smoke
+   (rows, bounds, branch, decisions, elapsed, family.csv) in
+   se-fit-2/checks.txt; if the logs are incomplete (process killed by the
+   session end), rerun: `cd build-gui && py -3 fit50/family_smoke.py
+   "$(cd .. && pwd -W)" "$(pwd -W)/fit50/smoke2" "$(pwd -W)/../bin/evolver-mcp.exe"
+   "$(pwd -W)/../bin/evolver-engine.exe"` in the background (one search
+   is several minutes) and rerun ctest (~6+ min). Commit, update ledger.
+2. A3 span wiring in the family job (plan in LEDGER Decisions s50):
+   optional span_absolute / span_relative / span_floor in
+   limitFamilySchema (check mcpDrift bytes), LimitFamilyRequest gets
+   L::SpanThresholds (validate(); floor required with span_relative);
+   FamilyExecution onEnd reads the lower-run row (Execution::rows,
+   run_id, extent.min/max on req.axis) into a run_id -> (min,max) map;
+   limitFamilyResult builds SpanState per trace in schedule order and
+   attaches spanSteps fields to rows. Fail-before stub + unit checks.
+3. Screen 04 (Set up a family) in the Study dock per GATES.md row 04:
+   "Study family" (Geometry, Orientation list, Trace, Predict + note),
+   "Flag changes in <axis> span" (Absolute, Relative, Scale floor, note),
+   "Worker limits" (Private engines, Total time), summary callout (N
+   searches, each direction cold), Copy as JSON / Run family. Panel is
+   gui/fluid/limitsearchpanel.cpp (form rows ~600-735). Reference
+   downscaled copy: build-gui/fit50/04-dark-small.png. New controls need
+   controls.json entries; route checks per GATES "How to compare".
+4. Then 05/06.
 
 ## Needs the user
 - Final visual approval of screens 01-03, including the kept 330 px Design
   dock width (+64 px vs reference) and Stop shown disabled before a search.
 
 ## Facts the next session needs
-- Python: build-tools/Scripts/python.exe -I with a heredoc on stdin. Edit
-  CRLF files by normalizing to LF in Python and writing back CRLF; Git-bash
-  `sed -i` strips the CRs (check with `file`).
+- Python: build-tools/Scripts/python.exe -I with a heredoc on stdin for
+  file edits; build-gui/fit50/rep.py FILE < JSON [[old,new],...] does
+  CRLF-safe exact replacements. MCP SDK scripts need `py -3` (no -I).
 - Build: PATH=/c/Qt/6.8.3/mingw_64/bin:/c/Qt/Tools/mingw1310_64/bin:
   /c/Qt/Tools/CMake_64/bin, `cmake --build build-gui --target
   evolver-gui-unit -j 8`; one suite: build-gui/gui/bin/evolver-gui-unit.exe
-  <suite> (seconds). Log to build-gui/fit<n>/.
-- Fail-before for new job code: stub in the real .cpp (keep a copy in the
-  build tree), build, run the suite, restore (s49 used this).
+  <suite>. evolver-mcp: `cmake --build build-mcp-gui --target evolver-mcp`.
+- Fail-before for job code: copy the real .cpp to the build tree, put HEAD's
+  version in place (git show HEAD:path), build, run the suite, restore.
 - Portable harness (no Qt): g++ -std=c++17 -Igui -Igui/fluid
   gui/fluid/limitsearch.cpp gui/tests/portable/limitsearch_check.cpp.
-- No PIL; composites via build-gui/fit42/tools/pair.ps1. Canonical DPR 1:
+- No PIL; downscale with PowerShell System.Drawing. Canonical DPR 1:
   QT_SCALE_FACTOR=0.6666666667. Route wrapper build-gui/fit47/route.sh.
 - Rich-text QLabels collapse spaces: use &nbsp;.
 
@@ -76,3 +88,4 @@ soft context wind-down). Next is session 50.
   Export CSV in a route (Explorer / modal dialog).
 - FamilyExecution's cancel handler reaches only the current window's live
   attempts; verify Stop on a real run before claiming B-style evidence.
+- Do not rebuild evolver-gui-unit while ctest is running (exe locked).

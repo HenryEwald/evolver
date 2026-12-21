@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 50 (2026-12-21): limit_family_find registered (catalog 1.58.0; mcpLimitFamily stub 18/19, real 25/25; mcpDrift 1021/1021). Real-engine family smoke and full gui-unit started, not yet recorded. [Evidence](validation/se-fit-2/checks.txt).
+
 SE-FIT session 49 (2026-12-21): MCP limit family job layer (parseLimitFamily, familyCaseRequest, one-at-a-time driveLimitFamily, limitFamilyResult; suite mcpLimitFamily stub 9/18, real 18/18; mcpLimitSearch 37/37) and real FamilyExecution writing family.json/family.csv (compiled, not registered, no engine run yet). [Evidence](validation/se-fit-2/checks.txt).
 
 SE-FIT session 48 (2026-12-21): gui-unit PASS on the s47-core build (366 s); A5 family run orchestration (one case at a time per trace, A4 windows, cold fallback opens branch cold-<n>, rows with gaps; stub 116/125, real 125/125) and withOrientation gravity-direction adapter (suite familyOrientation 8/8, limitSearch 131/131, signedBond 27/27). MCP family job not started. [Evidence](validation/se-fit-2/checks.txt).
