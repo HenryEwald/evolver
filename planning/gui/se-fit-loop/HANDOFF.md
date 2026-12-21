@@ -54,8 +54,8 @@ Session 43 (2026-12-21) was the last worked session (handed off near the
   checks there). The default route (~8 min) captures 01, early 02 and 03.
 - Runner: `planning/gui/validation/regressions.ps1 -Build build-gui -Out
   build-gui/fit<N>/routes -Parallel 1 -Retry 0 -Routes limit-search`. Fresh
-  -Out per run. PATH needs `C:\Qt\Tools\mingw1310_64in` and
-  `C:\Qt.8.3\mingw_64in`. Never build while a route runs (exe locked).
+  -Out per run. PATH needs `C:\Qt\Tools\mingw1310_64\bin` and
+  `C:\Qt\6.8.3\mingw_64\bin`. Never build while a route runs (exe locked).
   Clear EVOLVER_VERIFY_LIMIT_RETRY for the default route. Per-check lines are
   in <out>/limit-search/checks.txt.
 - Wait for a background route with a Bash `until grep -q "^exit" <output>`
