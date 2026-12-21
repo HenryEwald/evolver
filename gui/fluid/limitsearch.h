@@ -245,4 +245,40 @@ std::vector<FamilyRow> parseFamilyCsv(const std::string &text, std::string &erro
 // on one branch. Any other row, or a branch change, breaks the segment.
 std::vector<std::vector<FamilyRow>> familySegments(const std::vector<FamilyRow> &, const std::string &geometry, const std::string &trace);
 
+// --------------------------------------------- A5 family run orchestration
+// Runs the schedule one case at a time per trace (traces are independent and
+// may run concurrently). Each case plans an A4 window (predicted from the last
+// qualified interval of its own trace and branch, or cold), runs one Search per
+// window and records every decision. Each trace starts on branch "cold-0"; a
+// cold fallback opens branch "cold-<n>" on that trace. Rows keep schedule order.
+struct FamilyCaseState {
+    FamilyCase scheduled; WindowPlan plan; bool inFlight = false;
+    int searches = 0, probes = 0;                 // Search runs and probes charged, all windows
+    std::vector<std::string> attempts;            // every attempt ID in launch order
+    std::string loRun, hiRun, endReason;          // accepted bracket runs; reason for a non-done end
+    std::string status = "pending";               // pending, done, unresolved, cancelled
+};
+struct FamilyRun {
+    FamilySpec family; WindowPolicy window; bool predict = true;
+    std::string event, parameter, parameterUnit;
+    std::vector<FamilyCaseState> cases; std::string state = "running", reason;
+    bool terminal() const { return state != "running"; }
+};
+// One Search the caller must run: copy its template Spec and set lo, hi, branch.
+struct FamilyJob { std::size_t index = 0; std::string caseKey, trace, branch; double lo = 0, hi = 0; bool cold = false; int search = 0; };
+// Refuses (state "invalid", reason) an invalid schedule or window policy.
+FamilyRun startFamily(const FamilySpec &, const WindowPolicy &, bool predict, const std::string &event,
+                      const std::string &parameter, const std::string &parameterUnit);
+// The next window per trace that is not already running, in schedule order.
+std::vector<FamilyJob> readyJobs(FamilyRun &);
+// Record a terminated Search for the job's case. coldAffordable is the
+// caller's budget answer for a fallback. Ignores a job that is not in flight.
+void finishJob(FamilyRun &, const FamilyJob &, const Search &, bool coldAffordable);
+// Record a job that could not run at all (launch refused); the case is unresolved.
+void failJob(FamilyRun &, const FamilyJob &, const std::string &reason);
+// Cancel or exhaust: every unfinished case keeps a row with this status and reason.
+void stopFamily(FamilyRun &, const std::string &status, const std::string &reason);
+// One row per scheduled case, in schedule order; gaps keep empty bounds.
+std::vector<FamilyRow> familyRows(const FamilyRun &);
+
 } // namespace Fluid::Limit

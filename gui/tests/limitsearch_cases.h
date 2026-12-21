@@ -442,5 +442,101 @@ void run(Check check)
         parseFamilyCsv(text, error);
         check(!error.empty(), "A5: bad number rejected");
     }
+    // ---- A5 family run with a fake runner: window searches per trace.
+    {
+        WindowPolicy policy; policy.domain = {"unit", 0, 1}; policy.lo = 0; policy.hi = 1; policy.margin = 1; policy.minPad = 0.01;
+        FamilySpec f; f.geometry = "tank"; f.forward = f.reverse = true;
+        for (int a = 0; a <= 90; a += 15) f.angles.push_back(a);
+        using Threshold = std::function<double(double)>;
+        // Runs every ready job (later trace first) until the family ends; returns the job order.
+        auto runFamily = [](FamilyRun &r, const Threshold &threshold, bool coldAffordable, std::size_t stopAfter = 1000) {
+            std::vector<std::string> order;
+            while (!r.terminal()) {
+                const auto jobs = readyJobs(r);
+                if (jobs.empty()) break;
+                for (auto it = jobs.rbegin(); it != jobs.rend(); ++it) {
+                    if (order.size() >= stopAfter) return order;
+                    order.push_back(it->caseKey);
+                    Spec spec = unitSpec(); spec.lo = it->lo; spec.hi = it->hi; spec.branch = it->branch;
+                    auto s = start(spec);
+                    const double angle = r.cases[it->index].scheduled.angle;
+                    drive(s, [&](double x) { return booleanAbove(x, threshold(angle)); });
+                    finishJob(r, *it, s, coldAffordable);
+                }
+            }
+            return order;
+        };
+        auto contains = [](const FamilyCaseState &c, double t) { return c.status == "done" && c.plan.lo < t && t <= c.plan.hi; };
+        const Threshold smooth = [](double a) { return 0.3 + 0.0002 * a; };   // steps inside the pad
+        auto predicted = startFamily(f, policy, true, "geometric_crossing", "signed_bond", "1");
+        auto cold = startFamily(f, policy, false, "geometric_crossing", "signed_bond", "1");
+        const auto first = readyJobs(predicted);
+        check(first.size() == 2 && first[0].caseKey == "tank|forward|0" && first[1].caseKey == "tank|reverse|90" && first[0].cold && first[1].cold
+                  && readyJobs(predicted).empty(),
+              "A5 run: both traces start cold at their first angle; a running trace offers no second job");
+        for (const auto &j : first) finishJob(predicted, j, [&] { Spec sp = unitSpec(); sp.branch = j.branch; auto s = start(sp);
+            drive(s, [&](double x) { return booleanAbove(x, smooth(predicted.cases[j.index].scheduled.angle)); }); return s; }(), true);
+        const auto order = runFamily(predicted, smooth, true);
+        runFamily(cold, smooth, false);
+        int pProbes = 0, cProbes = 0, colds = 0; bool allDone = predicted.state == "done" && cold.state == "done", overlap = true, ordered = true;
+        for (std::size_t i = 0; i < predicted.cases.size() && i < cold.cases.size(); ++i) {
+            const auto &p = predicted.cases[i], &c = cold.cases[i]; const double t = smooth(p.scheduled.angle);
+            pProbes += p.probes; cProbes += c.probes; colds += p.plan.cold;
+            allDone = allDone && contains(p, t) && contains(c, t) && p.searches == 1;
+            overlap = overlap && p.plan.lo < c.plan.hi && c.plan.lo < p.plan.hi;
+        }
+        for (std::size_t i = 1; i < order.size(); ++i) {
+            const auto a = order[i - 1], b = order[i];
+            if (a.rfind("tank|forward|", 0) == 0 && b.rfind("tank|forward|", 0) == 0) ordered = ordered && std::stod(a.substr(13)) < std::stod(b.substr(13));
+        }
+        check(allDone && predicted.cases.size() == 14 && colds == 2, "A5 run: smooth family qualifies all 14 cases with exactly two cold starts");
+        check(pProbes > 0 && pProbes < cProbes && overlap, "A5 run: prediction uses fewer total probes than identical cold inputs and the intervals overlap");
+        check(order.size() == 12 && ordered, "A5 run: each trace runs its cases in schedule order");
+        // Discontinuity at 45 deg: the predicted window widens, then falls back cold on a new branch.
+        const Threshold jump = [](double a) { return a < 45 ? 0.3 : 0.8; };
+        auto d = startFamily(f, policy, true, "geometric_crossing", "signed_bond", "1");
+        runFamily(d, jump, true);
+        const FamilyCaseState *c45 = nullptr, *c60 = nullptr;
+        for (const auto &c : d.cases) { if (c.scheduled.key == "tank|forward|45") c45 = &c; if (c.scheduled.key == "tank|forward|60") c60 = &c; }
+        bool widened = false, fellBack = false;
+        if (c45) for (const auto &x : c45->plan.decisions) { widened = widened || x.step == WindowStep::Widened; fellBack = fellBack || x.step == WindowStep::Fallback; }
+        check(c45 && widened && fellBack && contains(*c45, 0.8) && c45->plan.branch == "cold-1" && c45->searches == 4,
+              "A5 run: a discontinuity widens twice, then falls back to a visible cold search on branch cold-1");
+        check(c60 && !c60->plan.cold && c60->plan.branch == "cold-1" && contains(*c60, 0.8), "A5 run: the next case predicts from the fallback branch");
+        const auto drows = familyRows(d);
+        const auto dseg = familySegments(drows, "tank", "forward");
+        check(dseg.size() == 2 && dseg[0].size() == 3 && dseg[1].size() == 4, "A5 run: the forward plot breaks where the branch changes");
+        // No budget for a fallback: the case stays unresolved with its reason and attempts.
+        auto u = startFamily(f, policy, true, "geometric_crossing", "signed_bond", "1");
+        runFamily(u, jump, false);
+        std::string error; const auto urows = parseFamilyCsv(familyCsv(familyRows(u)), error);
+        bool kept = false;
+        for (const auto &row : urows)
+            if (row.trace == "forward" && row.angle == 45)
+                kept = row.status == "unresolved" && std::isnan(row.lo) && std::isnan(row.hi) && row.reason.find("budget") != std::string::npos && !row.attempts.empty();
+        check(error.empty() && urows.size() == 14 && kept, "A5 run: an unaffordable fallback leaves an unresolved row with reason and attempts in CSV");
+        // Cancel mid-run: every case keeps a row; a late result is ignored.
+        auto x = startFamily(f, policy, true, "geometric_crossing", "signed_bond", "1");
+        runFamily(x, smooth, true, 5);
+        const auto late = readyJobs(x);
+        stopFamily(x, "cancelled", "Stopped by user");
+        bool rows14 = familyRows(x).size() == 14; int cancelled = 0;
+        for (const auto &c : x.cases) cancelled += c.status == "cancelled";
+        if (!late.empty()) { auto s = start(unitSpec()); drive(s, [](double v) { return booleanAbove(v, 0.3); }); finishJob(x, late[0], s, true); }
+        bool ignored = true;
+        for (const auto &c : x.cases) ignored = ignored && c.status != "pending";
+        check(x.state == "cancelled" && rows14 && cancelled >= 7 && ignored && readyJobs(x).empty(), "A5 run: cancel keeps every row as a gap and ignores late results");
+        // A refused launch is unresolved; invalid inputs never start.
+        auto g = startFamily(f, policy, true, "geometric_crossing", "signed_bond", "1");
+        const auto j0 = readyJobs(g);
+        if (!j0.empty()) failJob(g, j0[0], "Launch refused: no private engine");
+        check(!j0.empty() && g.cases[j0[0].index].status == "unresolved" && g.cases[j0[0].index].endReason == "Launch refused: no private engine",
+              "A5 run: a refused launch leaves the case unresolved with the reason");
+        WindowPolicy badPolicy = policy; badPolicy.minPad = 0;
+        FamilySpec badFamily = f; badFamily.angles.push_back(0);
+        check(startFamily(f, badPolicy, true, "e", "p", "1").state == "invalid" && startFamily(badFamily, policy, true, "e", "p", "1").state == "invalid"
+                  && readyJobs(g).size() <= 2,
+              "A5 run: an invalid policy or schedule never starts");
+    }
 }
 } // namespace LimitCases

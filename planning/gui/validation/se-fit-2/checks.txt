@@ -49,3 +49,22 @@ gap never zero, segment break). After (fit47/a5/after.txt): PASS 114/114.
 Screen 04 schedule: 0-90 deg by 15 deg both directions gives 14 trace
 positions and two cold starts. Missing middle case and branch change break
 the forward plot segments; coincident traces keep both rows.
+
+## A5 family run orchestration (session 48)
+Qt-free in gui/fluid/limitsearch.h/.cpp: FamilyRun, startFamily, readyJobs,
+finishJob, failJob, stopFamily, familyRows. One case at a time per trace
+(traces independent), an A4 window per case (predicted from the last
+qualified interval on the same trace and branch, else cold), one Search per
+window; a cold fallback opens branch cold-<n> on that trace. Checks in
+gui/tests/limitsearch_cases.h use a fake runner (Boolean oracle per angle).
+Before (readyJobs stubbed to return nothing, fit48/a5run-stub.txt): FAIL
+116/125, 9 new checks fail. After (fit48/a5run-after.txt): PASS 125/125.
+Covered: both traces start cold, one job per running trace; smooth family
+(threshold 0.3 + 0.0002 a) qualifies 14/14 with two cold starts and fewer
+total attempts than identical cold inputs, overlapping intervals; schedule
+order per trace; a 0.3 -> 0.8 jump at 45 deg widens twice, then falls back
+cold on branch cold-1 and the next case predicts from that branch; plot
+segments break at the branch change; an unaffordable fallback leaves an
+unresolved row with reason and attempts that survive CSV; cancel keeps all
+14 rows and ignores a late result; a refused launch is unresolved with its
+reason; invalid policy or schedule never starts.

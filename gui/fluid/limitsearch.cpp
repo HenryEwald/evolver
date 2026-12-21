@@ -557,4 +557,104 @@ std::vector<std::vector<FamilyRow>> familySegments(const std::vector<FamilyRow> 
     return out;
 }
 
+// --------------------------------------------- A5 family run orchestration
+FamilyRun startFamily(const FamilySpec &f, const WindowPolicy &policy, bool predict, const std::string &event,
+                      const std::string &parameter, const std::string &parameterUnit)
+{
+    FamilyRun r; r.family = f; r.window = policy; r.predict = predict; r.event = event; r.parameter = parameter; r.parameterUnit = parameterUnit;
+    auto why = validate(f);
+    if (why.empty()) why = validate(policy);
+    if (!why.empty()) { r.state = "invalid"; r.reason = why; return r; }
+    for (const auto &c : schedule(f)) { FamilyCaseState s; s.scheduled = c; r.cases.push_back(s); }
+    return r;
+}
+static bool caseOpen(const FamilyCaseState &c) { return c.status == "pending"; }
+static int fallbacks(const FamilyCaseState &c)
+{
+    int n = 0;
+    for (const auto &d : c.plan.decisions) n += d.step == WindowStep::Fallback;
+    return n;
+}
+static void settleIfComplete(FamilyRun &r)
+{
+    if (r.terminal()) return;
+    int done = 0, unresolved = 0;
+    for (const auto &c : r.cases) { if (caseOpen(c)) return; done += c.status == "done"; unresolved += c.status != "done"; }
+    r.state = "done"; r.reason = std::to_string(done) + " qualified, " + std::to_string(unresolved) + " unresolved";
+}
+std::vector<FamilyJob> readyJobs(FamilyRun &r)
+{
+    std::vector<FamilyJob> out;
+    if (r.terminal()) return out;
+    for (const Trace t : {Trace::Forward, Trace::Reverse}) {
+        std::optional<QualifiedInterval> previous; std::string branch = "cold-0";
+        for (std::size_t i = 0; i < r.cases.size(); ++i) {
+            auto &c = r.cases[i];
+            if (c.scheduled.trace != t) continue;
+            if (!caseOpen(c)) {
+                if (!c.plan.branch.empty()) branch = c.plan.branch;
+                if (c.status == "done" && r.predict)
+                    previous = QualifiedInterval{c.scheduled.key, traceName(t), c.plan.branch, c.loRun, c.hiRun, c.plan.lo, c.plan.hi};
+                continue;
+            }
+            if (c.inFlight) break;
+            if (c.plan.caseKey.empty()) {
+                c.plan = planWindow(r.window, c.scheduled.key, traceName(t), branch, previous);
+                if (!r.predict && !c.plan.decisions.empty()) c.plan.decisions.back().reason = "Prediction off: independent cold search";
+            }
+            if (c.plan.state != "search") { c.status = "unresolved"; c.endReason = c.plan.decisions.empty() ? "unresolved" : c.plan.decisions.back().reason; continue; }
+            c.inFlight = true;
+            out.push_back({i, c.scheduled.key, traceName(t), c.plan.branch, c.plan.lo, c.plan.hi, c.plan.cold, c.searches + 1});
+            break;
+        }
+    }
+    settleIfComplete(r);
+    return out;
+}
+void finishJob(FamilyRun &r, const FamilyJob &job, const Search &s, bool coldAffordable)
+{
+    if (job.index >= r.cases.size()) return;
+    auto &c = r.cases[job.index];
+    if (!c.inFlight || c.scheduled.key != job.caseKey || c.searches + 1 != job.search) return;
+    c.inFlight = false; ++c.searches;
+    for (const auto &a : s.ledger.attempts()) { ++c.probes; c.attempts.push_back("s" + std::to_string(job.search) + "/" + a.attemptId); }
+    afterSearch(c.plan, s, coldAffordable && !r.terminal());
+    if (c.plan.state == "search" && c.plan.decisions.back().step == WindowStep::Fallback) {
+        int n = 0;   // every fallback on this trace opens a new cold branch
+        for (const auto &o : r.cases) if (o.scheduled.trace == c.scheduled.trace) n += fallbacks(o);
+        c.plan.branch = "cold-" + std::to_string(n);
+    }
+    if (c.plan.state == "done") { c.status = "done"; c.loRun = s.loRun; c.hiRun = s.hiRun; }
+    else if (c.plan.state == "unresolved") { c.status = "unresolved"; c.endReason = c.plan.decisions.back().reason; }
+    settleIfComplete(r);
+}
+void failJob(FamilyRun &r, const FamilyJob &job, const std::string &reason)
+{
+    if (job.index >= r.cases.size()) return;
+    auto &c = r.cases[job.index];
+    if (!c.inFlight || c.scheduled.key != job.caseKey) return;
+    c.inFlight = false; c.status = "unresolved"; c.endReason = reason;
+    c.plan.decisions.push_back({WindowStep::Unresolved, c.plan.lo, c.plan.hi, reason});
+    settleIfComplete(r);
+}
+void stopFamily(FamilyRun &r, const std::string &status, const std::string &reason)
+{
+    if (r.terminal()) return;
+    for (auto &c : r.cases) if (caseOpen(c)) { c.status = status; c.endReason = reason; c.inFlight = false; }
+    r.state = status; r.reason = reason;
+}
+std::vector<FamilyRow> familyRows(const FamilyRun &r)
+{
+    std::vector<FamilyRow> out;
+    for (const auto &c : r.cases) {
+        FamilyRow row; row.geometry = c.scheduled.geometry; row.angle = c.scheduled.angle; row.angleUnit = r.family.angleUnit;
+        row.trace = traceName(c.scheduled.trace); row.branch = c.plan.branch; row.event = r.event; row.parameter = r.parameter;
+        row.parameterUnit = r.parameterUnit; row.status = c.status; row.attempts = c.attempts;
+        if (c.status == "done") { row.lo = c.plan.lo; row.hi = c.plan.hi; row.loRun = c.loRun; row.hiRun = c.hiRun; }
+        else row.reason = c.endReason;
+        out.push_back(row);
+    }
+    return out;
+}
+
 } // namespace Fluid::Limit
