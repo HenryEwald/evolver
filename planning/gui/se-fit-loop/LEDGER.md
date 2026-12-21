@@ -19,7 +19,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3 | pure core + 15 checks (s47); UI/job and screens 04-06 not started | se-fit-2/checks.txt |
 | A4 | pure core + 17 checks (s47); job wiring not started | se-fit-2/checks.txt |
-| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); limit_family_find registered, catalog 1.58.0, suite 25/25 (s50); engine smoke and UI pending | se-fit-2/checks.txt |
+| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); limit_family_find registered, catalog 1.58.0, suite 25/25, real-engine smoke ran (10 deg probes unconverged) (s50); UI pending | se-fit-2/checks.txt |
 | B3-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
@@ -190,4 +190,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
 - 50: limit_family_find registered (stub 18/19, real 25/25; mcpDrift 1021/1021; mcpLimitSearch 37/37).
   bin/ evolver-gui, evolver-mcp updated (cmp ok). Full gui-unit PASS (ctest 353 s); bin/ evolver-gui-unit
-  updated (cmp ok). Real-engine smoke (build-gui/fit50/smoke.log) still running at wind-down.
+  updated (cmp ok). Real-engine smoke done: 0 deg [0.375,0.4375], 10 deg
+  predicted -> fallback -> unresolved (convergence_missing), gap kept in CSV.

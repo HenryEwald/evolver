@@ -103,3 +103,15 @@ mcpDrift 1021/1021 after terse family descriptions (first 3748 then 3330
 bytes over 3072). mcpLimitSearch 37/37. Real-engine smoke (angles 0,10,
 forward, s35 fixture design, plane 0.413) started via evolver-mcp
 (fit50/family_smoke.py, smoke.log); result not recorded this session.
+Real-engine smoke result (evolver-mcp s50, bin engine s35, 1031 s, job done):
+row 0 deg done [0.375, 0.4375] cold-0, runs 20261221-122201-1 /
+20261221-122311-1 (matches the s35 fixture bracket width 0.0625). Row 10 deg
+predicted window [0.3125, 0.5] (pad 0.0625) ended convergence_missing at p01
+-> fallback cold search on cold-1 over [-1, 1] ended convergence_missing at
+p00 -> unresolved gap with reason; family.csv keeps the gap empty with four
+attempt references. Pipeline (register, frozen spec, window hand-back,
+prediction, fallback, gap, CSV) works on the real engine. Open: why the
+10 deg tilted-gravity probes do not meet the schedule convergence criterion
+(investigate before screen 04 evidence; try require_convergence false or a
+longer schedule to separate physics from schedule). Raw: fit50/smoke.log,
+fit50/smoke/job.json.

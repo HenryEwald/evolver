@@ -22,25 +22,20 @@ soft context wind-down). Next is session 51.
   launcher -> two gap rows, family.csv + family-spec.json). Fail-before
   stub 18/19. mcpDrift 1021/1021, mcpLimitSearch 37/37.
 - Full gui-unit PASS on the s50 tree (ctest 353 s, fit50/ctest.log).
-- At wind-down one run was still going, launched by session 50: the
-  real-engine family smoke via build-mcp-gui evolver-mcp + bin engine:
-     build-gui/fit50/family_smoke.py (run with `py -3`, NOT -I: the mcp
-     SDK 1.27.1 is in user site-packages), log build-gui/fit50/smoke.log,
-     job.json and project/ under build-gui/fit50/smoke/. Args: s35 fixture
-     design (build-gui/fit50/design.json), gas "gas", axis z, plane 0.413,
-     tolerance 0.001, bracket [-1,1], width 0.0625, angles [0,10], forward.
+- Real-engine family smoke (build-gui/fit50/family_smoke.py, run with
+  `py -3`, not -I; SDK in user site): 0 deg done [0.375, 0.4375]; 10 deg
+  predicted [0.3125, 0.5] -> convergence_missing -> cold fallback cold-1
+  -> convergence_missing -> unresolved gap. Recorded in se-fit-2/checks.txt.
 - bin/: evolver-gui, evolver-gui-unit and evolver-mcp = s50 builds (cmp ok).
   Engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
 
 ## Next
-1. Read fit50/smoke.log and fit50/smoke/job.json. Record the smoke
-   (rows, bounds, branch, decisions, elapsed, family.csv) in
-   se-fit-2/checks.txt; if the logs are incomplete (process killed by the
-   session end), rerun: `cd build-gui && py -3 fit50/family_smoke.py
-   "$(cd .. && pwd -W)" "$(pwd -W)/fit50/smoke2" "$(pwd -W)/../bin/evolver-mcp.exe"
-   "$(pwd -W)/../bin/evolver-engine.exe"` in the background (one search
-   is several minutes). Commit, update ledger.
+1. Find why the 10 deg tilted-gravity probes miss the schedule
+   convergence criterion (transcripts under build-gui/fit50/smoke/project/
+   runs/20261221-122420-1 and -122945-1): rerun one angle-10 limit search
+   with require_convergence false or a longer schedule to separate physics
+   from schedule; fix-ledger entry if it is a generator/schedule defect.
 2. A3 span wiring in the family job (plan in LEDGER Decisions s50):
    optional span_absolute / span_relative / span_floor in
    limitFamilySchema (check mcpDrift bytes), LimitFamilyRequest gets
