@@ -789,6 +789,17 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         {"change","1"},{"flags",QJsonArray{"absolute"}}};
                     sample[2]=flagged;
                     table->setRows(sample);
+                    auto warning=shell.findChild<QLabel *>("limitTraceWarning");
+                    check(warning && warning->isVisible(),"05 disjoint traces show warning");
+                    auto coincident=sample;
+                    for(int i=0;i<7;++i){
+                        auto reverse=sample.at(13-i).toObject();
+                        for(auto key:{"lower","upper"}) reverse[key]=sample.at(i).toObject().value(key);
+                        coincident[13-i]=reverse;
+                    }
+                    table->setRows(coincident);
+                    check(warning && warning->isHidden(),"05 coincident traces clear warning");
+                    table->setRows(sample);
                     qualified=true;
                     for(int index:{2,11}){
                         view->selectRow(index);

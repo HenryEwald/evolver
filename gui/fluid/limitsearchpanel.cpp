@@ -71,6 +71,20 @@ public:
         points=Fluid::familyPlot(rows);
         update();
     }
+    bool hasDisagreement() const {
+        using Key = QPair<QString,double>;
+        QMap<Key,Fluid::FamilyPlotPoint::Bounds> forward;
+        for(const auto &point:points)
+            if(point.bounds && point.trace=="forward")
+                forward.insert({point.geometry,point.angle},*point.bounds);
+        for(const auto &point:points){
+            if(!point.bounds || point.trace!="reverse") continue;
+            const auto match=forward.constFind({point.geometry,point.angle});
+            if(match!=forward.cend() && (match->upper<point.bounds->lower
+                                      || point.bounds->upper<match->lower)) return true;
+        }
+        return false;
+    }
     void keyPressEvent(QKeyEvent *event) override {
         int step=event->key()==Qt::Key_Left?-1:event->key()==Qt::Key_Right?1:0;
         if(!step) return QWidget::keyPressEvent(event);
@@ -978,8 +992,13 @@ QWidget *limitSearchPanel(Shell &s) {
     auto familyTable=new Fluid::LimitFamilyTable(results);
     results->setModel(familyTable);
     auto plot=new FamilyPlotView(results);
-    QObject::connect(familyTable,&QAbstractItemModel::modelReset,plot,[familyTable,plot]{
+    auto warning=new QLabel("Trace disagreement: forward and reverse bounds do not overlap at one or more angles.");
+    warning->setObjectName("limitTraceWarning");
+    warning->setWordWrap(true);
+    warning->hide();
+    QObject::connect(familyTable,&QAbstractItemModel::modelReset,plot,[familyTable,plot,warning]{
         plot->setRows(familyTable->sourceRows());
+        warning->setVisible(plot->hasDisagreement());
     });
     plot->hide();
     auto compare=new QPushButton("Compare traces");
@@ -992,6 +1011,7 @@ QWidget *limitSearchPanel(Shell &s) {
     comparison->hide();
     QObject::connect(panel,&QObject::destroyed,comparison,&QWidget::deleteLater);
     auto layout=new QVBoxLayout(comparison);
+    layout->addWidget(warning);
     layout->addWidget(plot);
     auto familyHeader=results->horizontalHeader();
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::LowerRun),4);

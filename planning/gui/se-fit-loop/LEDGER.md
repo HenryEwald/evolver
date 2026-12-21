@@ -32,7 +32,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
-| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65), centre comparison (s67) | pending | pending |
+| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65), centre comparison (s67), disjoint warning (s68, setup 75/75, bin/evolver-gui.exe copied and cmp passed) | pending | pending |
 | 06-13 | not started | | |
 
 ## Decisions

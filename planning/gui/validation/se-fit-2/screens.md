@@ -93,3 +93,6 @@ Both show distinct traces, a ring on the selected 30 degree interval, both run I
 beside bounds, and JSON in Study. The fixture replaces cancelled rows for painting
 only. The cancellation summary belongs to the real job. No visual sign-off.
 Disagreement warning, flagged pair inspection, fallback and CSV controls pending.
+
+### Session 68 - Screen 05 partial
+The compact dark forward 1000 crop in fit68/after shows the full disagreement warning above the legend. The synthetic coincident reset hides it. Flagged pair inspection, fallback and CSV controls remain pending.
