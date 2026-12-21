@@ -356,6 +356,33 @@ UNIT_SUITE(mcpLimitFamily)
     const auto csv = L::familyCsv(L::familyRows(gap.run)); std::string error; const auto back = L::parseFamilyCsv(csv, error);
     u.check(error.empty() && back.size() == 6 && std::isnan(back[1].lo) && back[1].status == "unresolved", "family gap: CSV keeps the gap empty and reloads");
 
+    // Reconstruct from CSV alone. Compare against the scheduled cases, independently of familyRows.
+    if (gap.run.cases.size() == 6 && smooth.run.cases.size() == 6) {
+        auto mixed = gap.run;
+        for (int i = 3; i < 6; ++i) mixed.cases[i] = smooth.run.cases[i];
+        const auto exported = L::familyCsv(L::familyRows(mixed));
+        const auto restored = L::parseFamilyCsv(exported, error);
+        bool metadata = error.empty() && restored.size() == 6;
+        bool intervals = metadata, missing = metadata;
+        for (int i = 0; i < 6 && restored.size() == 6; ++i) {
+            const auto &r = restored[i];
+            const auto &c = mixed.cases[i];
+            metadata &= r.geometry == "bubble" && r.angle == c.scheduled.angle && r.angleUnit == mixed.family.angleUnit
+                && r.trace == (i < 3 ? "forward" : "reverse") && r.branch == c.plan.branch
+                && r.event == mixed.event && r.parameter == mixed.parameter && r.parameterUnit == mixed.parameterUnit
+                && r.attempts == c.attempts;
+            if (i == 1)
+                missing &= r.status == "unresolved" && !r.reason.empty() && r.reason == c.endReason
+                    && std::isnan(r.lo) && std::isnan(r.hi) && r.loRun.empty() && r.hiRun.empty();
+            else
+                intervals &= r.status == "done" && r.reason.empty() && r.lo == c.plan.lo && r.hi == c.plan.hi
+                    && !r.loRun.empty() && r.loRun == c.loRun && !r.hiRun.empty() && r.hiRun == c.hiRun;
+        }
+        u.check(metadata, "family CSV: schedule, directions, branches, event, units and attempt references");
+        u.check(intervals, "family CSV: exact intervals and both run IDs including reverse opposite the gap");
+        u.check(missing, "family CSV: forward gap retains reason without endpoints or run IDs");
+    } else u.check(false, "family CSV: expected two three-case traces");
+
     // Stop during the first search cancels the family; no further search starts.
     auto stop = driveFamily(*req, [](double) { return 0.1; }, {}, {}, 0);
     int cancelled = 0; for (const auto &c : stop.run.cases) cancelled += c.status == "cancelled";

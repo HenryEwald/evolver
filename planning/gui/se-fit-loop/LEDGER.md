@@ -32,7 +32,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
-| 05 | Table, evidence and keyboard plot partial (s62) | pending | pending |
+| 05 | Table, evidence and keyboard plot partial (s62), CSV reconstruction checked (s63) | pending | pending |
 | 06-13 | not started | | |
 
 ## Decisions
@@ -191,3 +191,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 61: Screen 05 plot model, mcpLimitFamily 43/46 -> 46/46. Updated bin/evolver-gui-unit.exe (cmp passed). FIX-059 persists.
 
 - 62: Screen 05 plot and keyboard. Setup 54/58 -> 55/58 (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+
+- 63: A5 six-row CSV reconstruction, mcpLimitFamily 49/49. Updated bin/evolver-gui-unit.exe (cmp passed). Close FIX-059.
