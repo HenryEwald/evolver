@@ -488,6 +488,17 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                    <<" ribbon "<<height(shell.ribbon)<<" ribbon top "<<top(shell.ribbon)<<'\n';
                 log.flush();
             }
+            if(screen=="04")
+                for(auto size:{QSize(1280,800),QSize(1000,768)}){
+                    shell.setFixedSize(size);
+                    QTest::qWait(450);
+                    auto tag=name+"-"+QString::number(size.width());
+                    auto note=shell.findChild<QLabel *>("limitFamilyPreview");
+                    check(shell.size()==size&&note&&note->isVisible()&&shell.screen()->grabWindow(shell.winId()).save(
+                        directory+"/"+tag+".png"),tag+" small client");
+                    shell.setFixedSize(client);
+                    QTest::qWait(450);
+                }
             if(screen=="01")capturePreview(name);
             check(image.save(directory+"/"+name+".png")&&shell.size()==client
                   &&image.size()==client*shell.devicePixelRatioF(),
@@ -667,6 +678,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                       &&spec["span_floor"].toDouble()==0.1&&spec["total_s"].toDouble()==3600&&spec["design"].toObject()==shell.design.toJson(),
                       "04 Copy as JSON gives the limit_family_find arguments");
             } else check(false,"04 Copy as JSON enabled for a valid family");
+            capture("04");
             auto angles=shell.findChild<QLineEdit *>("limit_family_angles");
             check(angles&&angles->accessibleName()==QString("Orientation (")+QChar(0x00B0)+")",
                   "04 orientation label carries the degree sign");

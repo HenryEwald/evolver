@@ -203,3 +203,4 @@ Session 54 screen 04 step b2: Run family dispatch.
   attempt leaves its own log in the same private root (assertion kept).
   mcpLimitFamily 39/39. Raw build-gui/fit54/{before,after2,default}.
   Default route 567/567 PASS (exit 0) on the final exe. bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
+  Screen 04 captures added to route (capture("04") before Run): =1 80/80; agent verdict in se-fit-2/screens.md. bin/ evolver-gui updated (cmp ok).

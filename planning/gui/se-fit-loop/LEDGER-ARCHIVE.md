@@ -1,0 +1,49 @@
+# SE-FIT relay ledger archive
+
+Closed items moved out of LEDGER.md.
+
+## Sessions 35-45 (moved s54)
+- 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
+  evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
+- 36: gui-unit PASS; fixture R PASS all lanes; screen 02 heading, interval
+  graphic, labelled dock rows. bin/ evolver-mcp, evolver-gui updated (cmp ok).
+  evolver-gui-unit in bin/ is the s35 build (gui-unit not rebuilt; no unit change).
+- 37: dock Facts rows side by side (compactNumericRows); limit-search 45/45.
+  Header Open folder / Copy as JSON; gui-unit PASS; dock focus during search.
+  Timeline WIP reverted at wind-down (check "exit before verified restart"
+  failed 51/52); patch kept untracked at build-gui/fit37/timeline-wip.patch. bin/ evolver-gui,
+  evolver-gui-unit updated (cmp ok).
+- 38: screen 02 worker event timeline + Show log; live rows carry
+  retry_verified (retry 52/52, default 475/475, gui-unit PASS). bin/ evolver-gui,
+  evolver-gui-unit updated (cmp ok). Dock per-probe attempt table, retention
+  note, Open run beside Stop (retry 58/58, gui-unit PASS; default route not
+  rerun). Open: wider Facts row pitch in the 02 capture. bin/ evolver-gui,
+  evolver-gui-unit updated again (cmp ok).
+- 39: default limit-search 475/475 on s38 HEAD; 02 capture-time pitch check
+  (retry 60/60). 03 Facts port failed default route, shelved in
+  build-gui/fit39/03-facts-wip.patch. bin/ evolver-gui updated (cmp ok).
+- 40: 03 dock Facts groups landed; default limit-search 477/477, =finish
+  55/55. bin/ evolver-gui updated (cmp ok).
+- 41: retry 60/60 on s40 HEAD; landmark INFO logging; 03 one-line header with
+  Open folder / Export CSV, default 485/485 DPR 1. bin/ evolver-gui updated (cmp ok).
+  gui-unit PASS; bin/ evolver-gui-unit updated (cmp ok). Dock-summary hide shelved
+  at wind-down: build-gui/fit41/dock-summary-wip.patch (unbuilt).
+- 42: 03 dock hides outcome/event while centre report open (before 486/490,
+  after 490/490 DPR 1). Dock groups in reference order (before 490/510, after
+  510/510). bin/ evolver-gui updated (cmp ok). Agent verdicts 01-03 recorded
+  (Partial; open gaps in se-fit-1a/screens.md). 03 lengths at tolerance
+  precision (before 490/514, after 514/514); bin/ evolver-gui updated (cmp ok).
+  gui-unit PASS on 6251cd6b; unit exe not relinked, bin/ copy already matches (cmp ok).
+- 43: retry 60/60 on HEAD. 03 Search history line + success-tone callout
+  (before 514/522, after 522/522 default; finish 57/57). bin/ evolver-gui updated (cmp ok).
+- 44: 03 centre tabs Endpoints | All probes | Attempts | Worker log (before
+  454/458, after 538/538; retry 60/60; finish 57/57); gui-unit PASS. bin/
+  evolver-gui, evolver-gui-unit updated (cmp ok). Dock endpoint buttons hide
+  with the centre report open (before 538/546, after 546/546); bin/ evolver-gui
+  updated again (cmp ok).
+- 45: 03 header holds Return to viewport and chooser (before 547/552,
+  after 552/552). bin/ evolver-gui updated (cmp ok).
+  Retry 60/60. Stopped-replacement branch reached via a saved stopped
+  record from the =1 run (PASS 31/31; recipe in checks.txt). Finish 57/57.
+  01 retry check box (before 22/23, after 60/60; default 552/552);
+  gui-unit PASS. bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
