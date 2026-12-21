@@ -132,6 +132,13 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   (Execution rows carry run_id and extent), spanSteps per trace, span fields on rows; optional
   span_absolute / span_relative / span_floor arguments.
 
+## Decisions (s51)
+- 10 deg unresolved case = schedule defect (FIX-184), not physics: keep the generated schedule and the honest
+  convergence flag; tilted family evidence should use study conjugate_gradient on (CG approach, plain
+  certificate). A certificate fix (stricter stop) is a numerical change: needs a known-solution gate first.
+- Span extents come from Execution.endRows (set in stop) via limitRowExtent(rows, run_id, axis); span fields
+  only on done rows; relative_change only when span_relative is set; floor defaults to 1 for absolute-only.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -192,3 +199,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   bin/ evolver-gui, evolver-mcp updated (cmp ok). Full gui-unit PASS (ctest 353 s); bin/ evolver-gui-unit
   updated (cmp ok). Real-engine smoke done: 0 deg [0.375,0.4375], 10 deg
   predicted -> fallback -> unresolved (convergence_missing), gap kept in CSV.
+- 51: FIX-184 (plain-gradient stop certifies creeping tilted bubble; CG continuation evidence). A3 span
+  wiring drafted, shelved unbuilt at build-gui/fit51/span-wiring-wip.patch. No builds; bin/ unchanged.

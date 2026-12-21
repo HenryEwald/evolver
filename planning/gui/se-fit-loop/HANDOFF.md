@@ -9,59 +9,64 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 50 (2026-12-21) was the last worked session (handed off at the
-soft context wind-down). Next is session 51.
+Session 51 (2026-12-21) was the last worked session (handed off at the
+soft context wind-down). Next is session 52.
 
 ## Where things stand
-- limit_family_find is registered (jobs, destructive; catalog 1.58.0;
-  tools.csv "Study Limit family"; engine effect set; limit-search guide;
-  doc/agent/index.md; gui/README.md note). Family schema reuses
-  limitSearchSchema with terse descriptions to stay under the 3072-byte
-  mcpDrift budget (little headroom: new arguments need short text).
-- mcpLimitFamily 25/25 (adds registration, schema, budget refusals, null
-  launcher -> two gap rows, family.csv + family-spec.json). Fail-before
-  stub 18/19. mcpDrift 1021/1021, mcpLimitSearch 37/37.
-- Full gui-unit PASS on the s50 tree (ctest 353 s, fit50/ctest.log).
-- Real-engine family smoke (build-gui/fit50/family_smoke.py, run with
-  `py -3`, not -I; SDK in user site): 0 deg done [0.375, 0.4375]; 10 deg
-  predicted [0.3125, 0.5] -> convergence_missing -> cold fallback cold-1
-  -> convergence_missing -> unresolved gap. Recorded in se-fit-2/checks.txt.
-- bin/: evolver-gui, evolver-gui-unit and evolver-mcp = s50 builds (cmp ok).
-  Engine and CLI s35.
-- Open ledger items: FIX-180, FIX-182, FIX-183.
+- limit_family_find registered (catalog 1.58.0); mcpLimitFamily 25/25,
+  full gui-unit PASS on s50 tree. Family schema is near the 3072-byte
+  mcpDrift budget: new arguments need very short descriptions.
+- 10 deg unresolved case explained (FIX-184, se-fit-2/checks.txt s51):
+  the plain-gradient single-step energy stop certified a creeping tilted
+  bubble; CG continuation lowers E by 5.9e-3 and moves the gas x moment
+  0.034 -> 0.158. Bracket still held. Not physics.
+- A 10 deg family rerun with study conjugate_gradient on was started in
+  the background: build-gui/fit51/smoke.log and smoke/job.json (design
+  build-gui/fit51/design.json, script fit51/family_smoke.py; run with
+  `py -3 build-gui/fit51/family_smoke.py ROOT ROOT/build-gui/fit51/smoke
+  ROOT/bin/evolver-mcp.exe ROOT/bin/evolver-engine.exe`). Result unread.
+- A3 span wiring drafted but unbuilt/untested, shelved at
+  build-gui/fit51/span-wiring-wip.patch (git apply). Decisions in LEDGER
+  s51. It adds span_absolute/span_relative/span_floor (familyOnly, schema,
+  parse with refusal "span_floor is required with span_relative", frozen
+  "span"), limitRowExtent(rows, run_id, axis), Execution::endRows set in
+  stop(), FamilyExecution::extents filled in onEnd, limitFamilyResult(run,
+  req, extents) adding row "span" {run,min,max,value} and "span_step"
+  {from_run, previous, change, flags, relative_change?, break?}.
+- bin/: evolver-gui, evolver-gui-unit, evolver-mcp = s50 builds. Engine
+  and CLI s35. Nothing rebuilt in s51.
+- Open ledger items: FIX-180, FIX-182, FIX-183, FIX-184.
 
 ## Next
-1. Find why the 10 deg tilted-gravity probes miss the schedule
-   convergence criterion (transcripts under build-gui/fit50/smoke/project/
-   runs/20261221-122420-1 and -122945-1): rerun one angle-10 limit search
-   with require_convergence false or a longer schedule to separate physics
-   from schedule; fix-ledger entry if it is a generator/schedule defect.
-2. A3 span wiring in the family job (plan in LEDGER Decisions s50):
-   optional span_absolute / span_relative / span_floor in
-   limitFamilySchema (check mcpDrift bytes), LimitFamilyRequest gets
-   L::SpanThresholds (validate(); floor required with span_relative);
-   FamilyExecution onEnd reads the lower-run row (Execution::rows,
-   run_id, extent.min/max on req.axis) into a run_id -> (min,max) map;
-   limitFamilyResult builds SpanState per trace in schedule order and
-   attaches spanSteps fields to rows. Fail-before stub + unit checks.
-3. Screen 04 (Set up a family) in the Study dock per GATES.md row 04:
-   "Study family" (Geometry, Orientation list, Trace, Predict + note),
-   "Flag changes in <axis> span" (Absolute, Relative, Scale floor, note),
-   "Worker limits" (Private engines, Total time), summary callout (N
-   searches, each direction cold), Copy as JSON / Run family. Panel is
-   gui/fluid/limitsearchpanel.cpp (form rows ~600-735). Reference
-   downscaled copy: build-gui/fit50/04-dark-small.png. New controls need
-   controls.json entries; route checks per GATES "How to compare".
+1. Read build-gui/fit51/smoke.log: if the CG 10 deg case is done, record
+   it in se-fit-2/checks.txt (A5 real-engine evidence with CG approach).
+   If it is still unresolved, compare its probe transcripts with fit51
+   cg.log before anything else.
+2. Apply span-wiring-wip.patch, add mcpLimitFamily checks (span parse,
+   refusal, frozen span, limitRowExtent on a synthetic row, smooth family
+   with an extents map: flags on a jump, break on a gap / new branch,
+   no span fields without extents), check mcpDrift bytes, fail-before
+   with HEAD's tools_limitsearch.cpp, build gui-unit and evolver-mcp,
+   copy to bin/ (cmp), commit. Add the arguments to the limit-search
+   guide and gui/README.md note.
+3. Screen 04 (Set up a family) in the Study dock per GATES.md row 04
+   (panel gui/fluid/limitsearchpanel.cpp, reference
+   build-gui/fit50/04-dark-small.png; controls.json entries).
 4. Then 05/06.
 
 ## Needs the user
 - Final visual approval of screens 01-03, including the kept 330 px Design
   dock width (+64 px vs reference) and Stop shown disabled before a search.
+- FIX-184 direction: whether the default fluid_solve certificate should
+  get a stricter stop (numerical change, needs a known-solution gate) or
+  whether CG approach should be the default for tilted gravity.
 
 ## Facts the next session needs
 - Python: build-tools/Scripts/python.exe -I with a heredoc on stdin for
   file edits; build-gui/fit50/rep.py FILE < JSON [[old,new],...] does
   CRLF-safe exact replacements. MCP SDK scripts need `py -3` (no -I).
+- CLI scripts: `n` and `prev` are not usable as variable names in the
+  command language (syntax error); use longer names.
 - Build: PATH=/c/Qt/6.8.3/mingw_64/bin:/c/Qt/Tools/mingw1310_64/bin:
   /c/Qt/Tools/CMake_64/bin, `cmake --build build-gui --target
   evolver-gui-unit -j 8`; one suite: build-gui/gui/bin/evolver-gui-unit.exe
@@ -80,4 +85,6 @@ soft context wind-down). Next is session 51.
   Export CSV in a route (Explorer / modal dialog).
 - FamilyExecution's cancel handler reaches only the current window's live
   attempts; verify Stop on a real run before claiming B-style evidence.
+- Do not rebuild evolver-mcp while the fit51 background smoke may still be
+  running (exe locked); check for a live evolver-mcp.exe first.
 - Do not rebuild evolver-gui-unit while ctest is running (exe locked).

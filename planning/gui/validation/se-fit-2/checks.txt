@@ -115,3 +115,20 @@ prediction, fallback, gap, CSV) works on the real engine. Open: why the
 (investigate before screen 04 evidence; try require_convergence false or a
 longer schedule to separate physics from schedule). Raw: fit50/smoke.log,
 fit50/smoke/job.json.
+
+Session 51 (2026-12-21) - 10 deg convergence investigation (FIX-184)
+CLI continuation of the s50 10 deg probe dumps (bin/evolver.exe, s35):
+  p00 Bo 0.3125 recorded converged (1222 steps, |dE|<1e-7) E 2.05805091735014,
+    moment_x 0.0342, max z 0.403943661679341. CG continuation (U, 1e-10 stop,
+    1488 steps): E 2.05214806640255, moment_x 0.1582, max z 0.404667798520472.
+  p01 Bo 0.5 hit the 5000-step cap at |dE| 1.7e-7, E 2.05285151779552, max z
+    0.419416393526802. CG: E 2.04554219918533, max z 0.420636987139751.
+  Generator 11-energy window (span <= 1e-7, plain gradient, 2000 steps): no
+    pass on either dump (honest, unfinished).
+Verdict: schedule defect, not physics. The domed tank has a tilted
+equilibrium; plain gradient creeps toward it and the single-step energy stop
+certified p00 early. The bracket still held (both probes on their side of
+plane 0.413 after CG). Recorded as FIX-184. Raw: build-gui/fit51/cg*.log,
+mz-*.log, win-*.log. A 10 deg family rerun with study conjugate_gradient on
+was started in the background (build-gui/fit51/smoke.log, smoke/job.json);
+its result was not read this session.
