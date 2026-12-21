@@ -26,6 +26,7 @@
 #include <QScreen>
 #include <QStatusBar>
 #include <QScopedValueRollback>
+#include <cmath>
 #include <QTableWidget>
 #include <QTabBar>
 #include <QTextStream>
@@ -163,6 +164,23 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         }
         // Selected run Facts (reference 03): endpoint, solver evidence, retained files.
         auto runFact=[&](QString name){auto l=shell.findChild<QLabel *>(name);return l&&l->isVisible()?l->text():QString();};
+        auto runTip=[&](QString name){auto l=shell.findChild<QLabel *>(name);return l?l->toolTip():QString();};
+        // Displayed lengths are one decimal finer than the recorded event
+        // tolerance (reference 03); the recorded decimal stays in the tooltip.
+        const double tolerance=limitSearchEvidence(shell)["spec"].toObject()["tolerance"].toString().toDouble();
+        auto shown=[&](QString decimal){
+            return QString::number(decimal.toDouble(),'f',int(std::ceil(-std::log10(tolerance)-1e-9))+1);
+        };
+        {
+            auto attempts=shell.findChild<QTableWidget *>("limitProbes");
+            bool precise=attempts&&attempts->rowCount()==probes.size()&&tolerance>0;
+            for(int i=0;precise&&i<probes.size();++i){
+                const auto extreme=probes[i].toObject()["extreme"].toString();
+                auto item=attempts->item(i,2);
+                precise=item&&item->text()==shown(extreme)&&item->toolTip().startsWith(extreme+" L0");
+            }
+            check(precise,name+" extreme shown at tolerance precision, recorded value in tooltip");
+        }
         auto verifyDetails=[&](QString id){
             auto label=shell.findChild<QWidget *>("limitRunDetails");
             QJsonObject p;
@@ -183,8 +201,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                   &&runFact("limitRunSolver_convergence")=="Met"
                   &&runFact("limitRunSolver_energy")==p["energy"].toString()
                   &&runFact("limitRunSolver_mesh")=="Not requested"&&runFact("limitRunSolver_hessian")=="Not run"
-                  &&runFact("limitRunEndpoint_distance")==p["signed_distance"].toString()+" L0"
-                  &&runFact("limitRunEndpoint_extreme")==p["extreme"].toString()+" L0"
+                  &&runFact("limitRunEndpoint_distance")==shown(p["signed_distance"].toString())+" L0"
+                  &&runFact("limitRunEndpoint_extreme")==shown(p["extreme"].toString())+" L0"
+                  &&runTip("limitRunEndpoint_distance")==p["signed_distance"].toString()+" L0"
+                  &&runTip("limitRunEndpoint_extreme")==p["extreme"].toString()+" L0"
                   &&runFact("limitRunEndpoint_bond")==p["bond"].toString()
                   &&runFact("limitRunEndpoint_event")==side.left(1).toUpper()+side.mid(1)+" plane"
                   &&runFact("limitRunFiles_heading")=="Retained files",

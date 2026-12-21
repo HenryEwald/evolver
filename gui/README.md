@@ -2458,7 +2458,9 @@ The Results dock groups the selected run as labelled facts: the endpoint
 (lower, upper or probe) with its run ID, attempt, cold independent start, Bo,
 event side, extreme and distance to plane; Solver evidence (energy test, energy,
 mesh target, Hessian); and Retained files (View input, View dump, Worker log,
-Run folder).
+Run folder). Extreme and distance show one decimal finer than the event
+tolerance; hover for the recorded value (CSV keeps the recorded value). The
+dock omits the outcome lines while the centre report shows them.
 The centre report heading is one line (the outcome; hover for the recorded
 interval) with Open folder (private search folder) and Export CSV (one row per
 recorded attempt: search, attempt, probe, signed Bo, extreme, side, solver

@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-SE-FIT session 42 (2026-12-21): screen 03 dock hides the outcome and event lines while the centre report (which heads with them) is open (before 486/490, after 490/490); dock groups back in reference order endpoint, Solver evidence, Retained files (before 490/510, after 510/510); default route at DPR 1. [Evidence](validation/se-fit-1a/checks.txt).
+SE-FIT session 42 (2026-12-21): screen 03 dock hides the outcome and event lines while the centre report (which heads with them) is open (before 486/490, after 490/490); dock groups back in reference order endpoint, Solver evidence, Retained files (before 490/510, after 510/510); 03 lengths at event-tolerance precision with recorded value on hover (before 490/514, after 514/514); agent verdicts 01-03 recorded (Partial); default route at DPR 1. [Evidence](validation/se-fit-1a/checks.txt).
 
 SE-FIT session 41 (2026-12-21): retry route 60/60 on s40 HEAD; limit-search route logs GATES landmarks (content top 165 = reference, status -4, dock +64 = shared Design 330 px dock, explained and kept); screen 03 heading is one title row with Open folder and Export CSV (default route 485/485 at DPR 1). [Evidence](validation/se-fit-1a/checks.txt).
 

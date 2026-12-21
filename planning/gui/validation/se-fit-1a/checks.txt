@@ -1721,3 +1721,15 @@ failures are "dock groups in reference order" (20 run selections).
 After (fit42/order, DPR 1): PASS 510/510, 571 s, with every "details fit
 dock" and keyboard check at 1440, 1280 and 1000x768. bin/evolver-gui.exe
 updated from the same source (cmp ok).
+
+Session 42 · 03 lengths at event-tolerance precision (screens.md gap a)
+Change: the 03 Extreme column (and so the interval marker labels, which read
+the same model) and the dock Extreme / Distance to plane facts show one
+decimal finer than the recorded event tolerance (0.001 L0 -> 4 places, as the
+reference's 0.01 mm -> 11.987 mm). Tooltips and accessible descriptions keep
+the recorded decimal; CSV and JSON still use the recorded fields.
+Before (formatter pass-through, fit42/prec-before): FAIL 490/514; failures
+only "extreme shown at tolerance precision" and "recorded details" (03 both
+themes, fresh and reopened).
+After (fit42/prec): PASS 514/514, 554 s, DPR 1, including details-fit and
+keyboard checks at 1280 and 1000x768. bin/evolver-gui.exe updated (cmp ok).

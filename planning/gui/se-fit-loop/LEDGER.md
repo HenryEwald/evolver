@@ -27,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
 | 02 | PASS 60/60 (retry, s41) | Partial | pending |
-| 03 | PASS 510/510 default DPR 1 (s42, dock summary hidden, reference group order) | Partial | pending |
+| 03 | PASS 514/514 default DPR 1 (s42) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -78,6 +78,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Decisions (s42)
 - Restored reference dock order (endpoint, solver, files) over the s40 swap:
   with the outcome lines hidden, all fit and keyboard checks pass at 1000x768.
+- 03 display precision = event tolerance decimals + 1 (reference 0.01 mm ->
+  11.987 mm); recorded decimal kept in tooltip, CSV and JSON.
 
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
@@ -108,5 +110,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 42: 03 dock hides outcome/event while centre report open (before 486/490,
   after 490/490 DPR 1). Dock groups in reference order (before 490/510, after
   510/510). bin/ evolver-gui updated (cmp ok). Agent verdicts 01-03 recorded
-  (Partial; open gaps in se-fit-1a/screens.md).
+  (Partial; open gaps in se-fit-1a/screens.md). 03 lengths at tolerance
+  precision (before 490/514, after 514/514); bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

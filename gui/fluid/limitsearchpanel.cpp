@@ -2,6 +2,7 @@
 #include "evaluator.h"
 #include "../theme.h"
 #include <QDockWidget>
+#include <cmath>
 #include <QPainter>
 #include <QJsonDocument>
 #include <QPointer>
@@ -258,10 +259,12 @@ public:
             values.insert(row.first,value);
         }
     }
-    void set(const QString &key,const QString &text) {
+    void set(const QString &key,const QString &text,const QString &full=QString()) {
         auto label=values.value(key);
         if(!label)return;
         if(label->text()!=text)label->setText(text);
+        label->setToolTip(full);
+        label->setAccessibleDescription(full);
         form->setRowVisible(label,!text.isEmpty());
     }
     void clear() { for(auto it=values.begin();it!=values.end();++it)set(it.key(),{}); }
@@ -305,6 +308,17 @@ QString shortest(const QString &decimal) {
     bool ok=false;
     const double v=decimal.toDouble(&ok);
     return ok?QString::number(v,'g',QLocale::FloatingPointShortest):decimal;
+}
+
+// Screen 03 shows a recorded length one decimal finer than the event
+// tolerance (reference: 0.01 mm tolerance, 11.987 mm). Callers keep the full
+// recorded decimal in the tooltip; CSV and JSON use the recorded field.
+QString atTolerance(const QString &decimal,const QString &tolerance) {
+    bool ok=false,known=false;
+    const double v=decimal.toDouble(&ok),t=tolerance.toDouble(&known);
+    if(!ok||!known||!(t>0)||!std::isfinite(t))return decimal;
+    const int places=qBound(0,int(std::ceil(-std::log10(t)-1e-9))+1,15);
+    return QString::number(v,'f',places);
 }
 
 QString eventSubtitle(const Shell &s,const QJsonObject &spec,bool historical) {
@@ -1155,8 +1169,10 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         endpoint->set("start",spec["start"].toString()=="cold"?"Cold   /   independent":spec["start"].toString());
         endpoint->set("bond",p["bond"].toString("unknown"));
         endpoint->set("event",side.isEmpty()?QString("Unresolved"):side.left(1).toUpper()+side.mid(1)+" plane");
-        endpoint->set("extreme",p.contains("extreme")?p["extreme"].toString()+units:QString());
-        endpoint->set("distance",p.contains("signed_distance")?p["signed_distance"].toString()+units:QString());
+        const auto tolerance=spec["tolerance"].toString();
+        for(auto [key,field]:{std::pair<const char *,const char *>{"extreme","extreme"},{"distance","signed_distance"}})
+            endpoint->set(key,p.contains(field)?atTolerance(p[field].toString(),tolerance)+units:QString(),
+                          p.contains(field)?p[field].toString()+units:QString());
         endpoint->set("failure",p["failure"].toString());
         solver->set("convergence",probeConvergence(p));
         solver->set("energy",p["energy"].toString());
@@ -1224,13 +1240,14 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
             indexes[p["run_id"].toString()]=i;
             probes.insert(p["probe"].toString());
             QString convergence=probeConvergence(p);
-            QStringList cells{p["attempt_id"].toString(),p["bond"].toString(),p["extreme"].toString(),
+            QStringList cells{p["attempt_id"].toString(),p["bond"].toString(),
+                atTolerance(p["extreme"].toString(),r["spec"].toObject()["tolerance"].toString()),
                 p["side"].toString("Unresolved"),convergence,
                 r["hessian"].toString().startsWith("not_evaluated")?"Not run":r["hessian"].toString("Unknown"),
                 p["run_id"].toString()};
             for(int j=0;j<cells.size();++j){
                 auto item=new QTableWidgetItem(cells[j]);
-                item->setToolTip(cells[j]);
+                item->setToolTip(j==2?p["extreme"].toString()+" L0 (recorded)":cells[j]);
                 table->setItem(i,j,item);
             }
             table->item(i,0)->setData(Qt::UserRole,p["run_id"].toString());
