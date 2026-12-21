@@ -232,3 +232,120 @@ UNIT_SUITE(mcpLimitSearch)
     }
     u.near(reopened.recordedSeconds(), total, 1e-12, "FIX-178: reopened project charges only attempts");
 }
+
+// SE-FIT A5 family job: parse, per-case request, and the one-at-a-time driver
+// with a fake window runner that resolves each Search without an engine.
+namespace {
+struct FamilyOutcome { L::FamilyRun run; QStringList order; int calls = 0; bool terminal = false; };
+// threshold(angle) places the event; fail(angle) refuses that case's search.
+FamilyOutcome driveFamily(const LimitFamilyRequest &req, std::function<double(double)> threshold, std::function<bool(double)> fail = {},
+                          std::function<bool(int)> affordable = {}, int cancelAt = -1, bool repeat = false)
+{
+    JobManager jobs; QEventLoop loop; FamilyOutcome out; QString id;
+    const auto run = L::startFamily(req.family, req.window, req.predict, "geometric_crossing", "signed_bond", "1");
+    id = jobs.start("test", {}, [&](JobHandle &job) {
+        driveLimitFamily(jobs, job, run, req, [&](const L::FamilyJob &j, const LimitSearchRequest &c, LimitWindowDone done) {
+            const double angle = req.family.angles[std::size_t(j.index) % req.family.angles.size()];
+            const int call = out.calls++;
+            out.order << QString::fromStdString(j.caseKey + "@" + j.branch + (j.cold ? ":cold" : ":warm"));
+            if (call == cancelAt) jobs.cancel(id);
+            QTimer::singleShot(1, &jobs, [&, c, angle, done, call] {
+                if (fail && fail(angle)) { done({}, {}, "Engine launch failed"); return; }
+                auto s = L::start(c.spec);
+                if (cancelAt == call) L::cancel(s);
+                for (auto batch = L::reserve(s); !batch.empty(); batch = L::reserve(s))
+                    for (const auto &r : batch) {
+                        L::Sample x; x.attemptId = r.attemptId; x.runId = "run-" + r.attemptId; x.parameter = r.parameter; x.branch = c.spec.branch; x.specDigest = c.spec.specDigest;
+                        x.side = r.parameter >= threshold(angle) ? L::Side::Above : L::Side::Below; x.convergenceKnown = x.converged = true;
+                        L::record(s, x, 1);
+                    }
+                done(s, QString("search-%1").arg(call), {});
+                if (repeat) done(s, QString("again-%1").arg(call), {});
+            });
+        }, [&] { return !affordable || affordable(out.calls); },
+        [&](L::FamilyRun r) { out.run = r; job.finish({}); loop.quit(); });
+    });
+    QTimer::singleShot(10000, &loop, &QEventLoop::quit); loop.exec();
+    const auto status = jobs.status(id); out.terminal = status && jobTerminal(status->state);
+    return out;
+}
+QJsonObject familyArgs()
+{
+    return {{"design", bubble().toJson()}, {"gas", "Gas"}, {"axis", "z"}, {"plane", 0.1}, {"bracket", QJsonArray{-1, 1}}, {"width", 0.01},
+            {"angles", QJsonArray{0, 10, 20}}, {"traces", "both"}, {"geometry", "bubble"}};
+}
+const QJsonObject *rowAt(const QJsonArray &rows, int i, QJsonObject &holder) { holder = i < rows.size() ? rows[i].toObject() : QJsonObject{}; return &holder; }
+}
+
+UNIT_SUITE(mcpLimitFamily)
+{
+    QString why; const auto req = parseLimitFamily(familyArgs(), &why);
+    u.check(req.has_value(), "family: valid request parses (" + why + ")");
+    if (!req) return;
+    u.check(req->family.angles.size() == 3 && req->family.forward && req->family.reverse && req->rotationAxis == 1 && req->window.lo == -1 && req->window.hi == 1
+                && !req->args.contains("angles") && !req->digest.isEmpty(), "family: traces, axis default y, outer bracket, family keys split off");
+
+    // Per-case request: window bracket, trace branch, rotated gravity, own digest.
+    L::FamilyJob j0{0, "bubble|forward|0", "forward", "cold-0", -1, 1, true, 1}, j1{1, "bubble|forward|10", "forward", "cold-2", -0.25, 0.5, false, 1};
+    const auto c0 = familyCaseRequest(*req, j0, 0, &why), c1 = familyCaseRequest(*req, j1, 90, &why);
+    u.check(c0 && c1 && c1->spec.lo == -0.25 && c1->spec.hi == 0.5 && c1->spec.branch == "cold-2" && c1->frozen.value("branch") == "cold-2"
+                && c1->frozen.value("family").toObject().value("angle") == "90" && c1->frozen.value("family").toObject().value("family_sha256") == req->digest,
+            "family case: window bracket, branch and case keys frozen");
+    u.check(c0 && c1 && c0->spec.specDigest != c1->spec.specDigest && c1->design.gravity.direction.x == "-1" && c1->design.gravity.direction.z == "0",
+            "family case: 90 deg about y turns -z gravity to -x with its own digest");
+
+    // Smooth family: both traces, first case cold, later cases predicted, one search at a time.
+    auto smooth = driveFamily(*req, [](double a) { return 0.1 + a / 1000; });
+    auto result = limitFamilyResult(smooth.run, *req); auto rows = result.value("rows").toArray(); QJsonObject h;
+    int done = 0; for (const auto &v : rows) done += v.toObject().value("status") == "done";
+    u.check(smooth.terminal && smooth.run.state == "done" && rows.size() == 6 && done == 6, "family run: six qualified rows over two traces");
+    u.check(smooth.order.size() == 6 && smooth.order.value(0) == "bubble|forward|0@cold-0:cold" && smooth.order.value(1) == "bubble|reverse|20@cold-0:cold"
+                && smooth.order.value(2) == "bubble|forward|10@cold-0:warm", "family run: traces alternate, each starts cold then predicts");
+    rowAt(rows, 1, h);
+    u.check(h.value("decisions").toArray().first().toObject().value("step") == "predicted" && h.value("lower").toString().toDouble() <= 0.11
+                && h.value("upper").toString().toDouble() >= 0.11 && h.value("attempts").toArray().first().toString().startsWith("search-"),
+            "family row: predicted window brackets the event; attempts carry the search reference");
+
+    // A jump outside the predicted window with no widening opens a new cold branch.
+    auto args = familyArgs(); args["traces"] = "forward"; args["max_widenings"] = 0;
+    const auto jumpReq = parseLimitFamily(args, &why);
+    auto jump = jumpReq ? driveFamily(*jumpReq, [](double a) { return a >= 20 ? 0.8 : 0.1; }) : FamilyOutcome{};
+    rows = jumpReq ? limitFamilyResult(jump.run, *jumpReq).value("rows").toArray() : QJsonArray{}; rowAt(rows, 2, h);
+    QStringList steps; for (const auto &d : h.value("decisions").toArray()) steps << d.toObject().value("step").toString();
+    u.check(jump.run.state == "done" && h.value("status") == "done" && h.value("branch") == "cold-1" && steps.contains("fallback") && h.value("searches").toInt() == 2,
+            "family fallback: jump forces a cold search on branch cold-1 (" + steps.join(",") + ")");
+
+    // A case whose search cannot run stays as a gap with its reason; the trace continues cold.
+    auto gap = driveFamily(*req, [](double) { return 0.1; }, [](double a) { return a == 10; });
+    rows = limitFamilyResult(gap.run, *req).value("rows").toArray(); rowAt(rows, 1, h);
+    QJsonObject after; rowAt(rows, 2, after);
+    u.check(gap.run.state == "done" && h.value("status") == "unresolved" && h.value("lower").isNull() && h.value("reason").toString().contains("Engine launch failed")
+                && after.value("status") == "done", "family gap: failed case keeps empty bounds and reason; later case still runs");
+    const auto csv = L::familyCsv(L::familyRows(gap.run)); std::string error; const auto back = L::parseFamilyCsv(csv, error);
+    u.check(error.empty() && back.size() == 6 && std::isnan(back[1].lo) && back[1].status == "unresolved", "family gap: CSV keeps the gap empty and reloads");
+
+    // Stop during the first search cancels the family; no further search starts.
+    auto stop = driveFamily(*req, [](double) { return 0.1; }, {}, {}, 0);
+    int cancelled = 0; for (const auto &c : stop.run.cases) cancelled += c.status == "cancelled";
+    u.check(stop.terminal && stop.run.state == "cancelled" && stop.calls == 1 && cancelled == 5, "family stop: one search, five cases cancelled");
+
+    // Time limit: no search starts once affordable() is false.
+    auto spent = driveFamily(*req, [](double) { return 0.1; }, {}, [](int calls) { return calls < 2; });
+    int exhausted = 0; for (const auto &c : spent.run.cases) exhausted += c.status == "exhausted";
+    u.check(spent.run.state == "exhausted" && spent.calls == 2 && exhausted == 4, "family budget: exhausted after two searches, rows kept");
+
+    // A repeated completion callback is ignored.
+    auto twice = driveFamily(*req, [](double) { return 0.1; }, {}, {}, -1, true);
+    int searches = 0; for (const auto &c : twice.run.cases) searches += c.searches;
+    u.check(twice.run.state == "done" && twice.calls == 6 && searches == 6, "family driver: repeated callback ignored");
+
+    // Refusals before any engine starts.
+    const auto refused = [&](std::function<void(QJsonObject &)> edit, const QString &needle) {
+        auto a = familyArgs(); edit(a); QString w; const bool ok = !parseLimitFamily(a, &w) && w.contains(needle, Qt::CaseInsensitive);
+        if (!ok) u.check(false, "refusal text: " + w); return ok; };
+    u.check(refused([](QJsonObject &a) { a["angles"] = QJsonArray{10, 0}; }, "increasing"), "family spec: decreasing angles refused");
+    u.check(refused([](QJsonObject &a) { a["angles"] = QJsonArray{}; }, "angle"), "family spec: empty angle list refused");
+    u.check(refused([](QJsonObject &a) { a["max_widenings"] = 1.5; }, "max_widenings"), "family spec: fractional widenings refused");
+    u.check(refused([](QJsonObject &a) { a["bogus"] = 1; }, "bogus"), "family spec: unknown argument refused");
+    u.check(refused([](QJsonObject &a) { auto d = bubble(); d.gravity.direction = {"0", "0", "-g"}; a["design"] = d.toJson(); }, ""), "family spec: expression direction refused");
+}

@@ -548,6 +548,149 @@ std::optional<LimitSearchRequest> parseLimitSearch(const QJsonObject &a, QString
     return r;
 }
 
+// ------------------------------------------------------- A5 family request
+namespace {
+const QStringList familyOnly{"geometry", "angles", "rotation_axis", "traces", "predict", "margin", "min_pad", "widen_factor", "max_widenings", "total_s"};
+QJsonArray exactArray(const std::vector<double> &values) { QJsonArray out; for (double v : values) out.append(exactDecimal(v)); return out; }
+QJsonValue exactOrNull(double v) { return std::isfinite(v) ? QJsonValue(exactDecimal(v)) : QJsonValue(QJsonValue::Null); }
+}
+
+QJsonObject limitFamilySchema()
+{
+    auto schema = limitSearchSchema(); auto p = schema.value("properties").toObject();
+    p["bracket"] = prop("array", "[lo,hi] outer signed Bond limits; every window stays inside");
+    p["geometry"] = prop("string", "Geometry key for rows and CSV, default design");
+    p["angles"] = prop("array", "Strictly increasing orientation angles, degrees");
+    p["rotation_axis"] = enumProp({"x", "y", "z"}, "Model axis the gravity direction turns about, default y");
+    p["traces"] = enumProp({"forward", "reverse", "both"}, "Default forward");
+    p["predict"] = prop("boolean", "Predict windows from the previous qualified interval, default true");
+    p["margin"] = prop("number", "Window pad as a fraction of the previous width, default 1");
+    p["min_pad"] = prop("number", "Smallest window pad in Bo, default width");
+    p["widen_factor"] = prop("number", "Pad growth per widening, default 2");
+    p["max_widenings"] = prop("integer", "Widenings before cold fallback, default 2");
+    p["total_s"] = prop("number", "No new search starts after this many seconds, default 3600");
+    schema["properties"] = p;
+    auto required = schema.value("required").toArray(); required.append("angles"); schema["required"] = required;
+    return schema;
+}
+
+std::optional<LimitFamilyRequest> parseLimitFamily(const QJsonObject &a, QString *why)
+{
+    const auto refuse = [why](const QString &reason) { if (why) *why = reason; return std::optional<LimitFamilyRequest>(); };
+    QString error; if (!validateArgs(limitFamilySchema(), a, &error)) return refuse(error);
+    LimitFamilyRequest r; r.args = a; for (const auto &k : familyOnly) r.args.remove(k);
+    auto &f = r.family; f.geometry = a.value("geometry").toString("design").toStdString();
+    for (const auto &v : a.value("angles").toArray()) { if (!v.isDouble()) return refuse("Angles must be numbers"); f.angles.push_back(v.toDouble()); }
+    const auto traces = a.value("traces").toString("forward"); f.forward = traces != "reverse"; f.reverse = traces != "forward";
+    r.rotationAxis = a.value("rotation_axis").toString("y") == "x" ? 0 : a.value("rotation_axis").toString("y") == "y" ? 1 : 2;
+    r.predict = a.value("predict").toBool(true);
+    const auto invalid = L::validate(f); if (!invalid.empty()) return refuse(QString::fromStdString(invalid));
+    // Every orientation must apply before any engine starts.
+    const auto design = FluidDesign::fromJson(a.value("design").toObject(), &error); if (!design) return refuse(error);
+    for (double angle : f.angles) if (!withOrientation(*design, r.rotationAxis, angle, &error)) return refuse(error);
+    auto first = r.args; first["design"] = withOrientation(*design, r.rotationAxis, f.angles.front(), &error)->toJson();
+    auto parsed = parseLimitSearch(first, &error); if (!parsed) return refuse(error);
+    r.first = *parsed;
+    auto &w = r.window; w.domain = L::Domain::signedBond(); w.lo = parsed->spec.lo; w.hi = parsed->spec.hi;
+    w.margin = a.value("margin").toDouble(w.margin); w.minPad = a.value("min_pad").toDouble(parsed->spec.width);
+    w.widenFactor = a.value("widen_factor").toDouble(w.widenFactor); w.maxWidenings = a.value("max_widenings").toInt(w.maxWidenings);
+    if (a.contains("max_widenings") && a.value("max_widenings").toDouble() != w.maxWidenings) return refuse("Integer budgets required");
+    const auto window = L::validate(w); if (!window.empty()) return refuse(QString::fromStdString(window));
+    r.totalSeconds = a.value("total_s").toDouble(3600);
+    if (!std::isfinite(r.totalSeconds) || r.totalSeconds <= 0) return refuse("total_s must be positive");
+    auto search = parsed->frozen; search.remove("design_sha256"); search.remove("branch"); search.remove("start");
+    r.frozen = {{"schema_version", 1}, {"kind", "evolver-limit-family"}, {"design_sha256", design->sha256Hex()}, {"search", search},
+        {"geometry", QString::fromStdString(f.geometry)}, {"angles", exactArray(f.angles)}, {"angle_unit", "deg"},
+        {"orientation", QJsonObject{{"rotation_axis", axisName(r.rotationAxis)}, {"rule", "authored gravity direction rotated right-handed about the axis; Bo unchanged"}}},
+        {"traces", traces}, {"predict", r.predict}, {"total_s", r.totalSeconds},
+        {"window", QJsonObject{{"lower", exactDecimal(w.lo)}, {"upper", exactDecimal(w.hi)}, {"margin", exactDecimal(w.margin)}, {"min_pad", exactDecimal(w.minPad)},
+                               {"widen_factor", exactDecimal(w.widenFactor)}, {"max_widenings", w.maxWidenings}}}};
+    r.digest = sha256(QJsonDocument(r.frozen).toJson(QJsonDocument::Compact));
+    return r;
+}
+
+std::optional<LimitSearchRequest> familyCaseRequest(const LimitFamilyRequest &r, const L::FamilyJob &job, double angle, QString *why)
+{
+    QString error;
+    const auto design = FluidDesign::fromJson(r.args.value("design").toObject(), &error);
+    const auto oriented = design ? withOrientation(*design, r.rotationAxis, angle, &error) : std::nullopt;
+    if (!oriented) { if (why) *why = error; return std::nullopt; }
+    auto args = r.args; args["design"] = oriented->toJson(); args["bracket"] = QJsonArray{job.lo, job.hi};
+    auto c = parseLimitSearch(args, why); if (!c) return c;
+    c->spec.branch = job.branch;
+    c->frozen["branch"] = QString::fromStdString(job.branch);
+    c->frozen["family"] = QJsonObject{{"family_sha256", r.digest}, {"case", QString::fromStdString(job.caseKey)}, {"trace", QString::fromStdString(job.trace)},
+        {"angle", exactDecimal(angle)}, {"angle_unit", "deg"}, {"rotation_axis", axisName(r.rotationAxis)}, {"search", job.search},
+        {"window", job.cold ? "cold" : "predicted"}};
+    c->spec.specDigest = sha256(QJsonDocument(c->frozen).toJson(QJsonDocument::Compact)).toStdString();
+    return c;
+}
+
+namespace {
+struct FamilyDriver : std::enable_shared_from_this<FamilyDriver> {
+    QPointer<JobManager> manager; JobHandle &job; L::FamilyRun run; LimitFamilyRequest req; LimitWindowRunner runner;
+    std::function<bool()> affordable; std::function<void(L::FamilyRun)> done;
+    std::vector<L::FamilyJob> queue; bool busy = false, finished = false;
+    explicit FamilyDriver(JobHandle &h) : job(h) {}
+    void later() { auto self = shared_from_this(); QTimer::singleShot(0, manager.data(), [self] { self->next(); }); }
+    void progress()
+    {
+        if (job.cancelled()) return;
+        int ended = 0; for (const auto &c : run.cases) ended += c.status != "pending";
+        job.setProgress(ended, double(run.cases.size()), QString("%1 of %2 family cases ended").arg(ended).arg(run.cases.size()));
+    }
+    void next()
+    {
+        if (!manager || finished || busy) return;
+        if (!run.terminal() && job.cancelled()) L::stopFamily(run, "cancelled", "Stopped by user");
+        if (!run.terminal() && queue.empty()) queue = L::readyJobs(run);
+        if (!run.terminal() && queue.empty()) L::stopFamily(run, "failed", "No runnable family case");
+        if (run.terminal()) { finished = true; progress(); done(run); return; }
+        if (!affordable()) { L::stopFamily(run, "exhausted", "Family time limit reached before the next search"); later(); return; }
+        const auto j = queue.front(); queue.erase(queue.begin());
+        QString why; const auto c = familyCaseRequest(req, j, run.cases[j.index].scheduled.angle, &why);
+        if (!c) { L::failJob(run, j, why.toStdString()); progress(); later(); return; }
+        busy = true; auto self = shared_from_this(); auto once = std::make_shared<bool>(false);
+        runner(j, *c, [self, j, once](L::Search s, QString ref, QString failure) {
+            if (*once || !self->manager || self->finished) return;   // repeated or late callback
+            *once = true; self->busy = false;
+            if (!failure.isEmpty()) L::failJob(self->run, j, failure.toStdString());
+            else L::finishJob(self->run, j, s, !self->job.cancelled() && self->affordable(), ref.toStdString());
+            self->progress(); self->later();
+        });
+    }
+};
+}
+
+void driveLimitFamily(JobManager &manager, JobHandle &job, L::FamilyRun run, const LimitFamilyRequest &req, LimitWindowRunner runner,
+                      std::function<bool()> affordable, std::function<void(L::FamilyRun)> done)
+{
+    auto d = std::make_shared<FamilyDriver>(job); d->manager = &manager; d->run = std::move(run); d->req = req;
+    d->runner = std::move(runner); d->affordable = std::move(affordable); d->done = std::move(done); d->next();
+}
+
+QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest &req)
+{
+    QJsonArray rows; const auto table = L::familyRows(run);
+    for (std::size_t i = 0; i < table.size() && i < run.cases.size(); ++i) {
+        const auto &t = table[i]; const auto &c = run.cases[i];
+        QJsonArray attempts, decisions;
+        for (const auto &a : t.attempts) attempts.append(QString::fromStdString(a));
+        for (const auto &d : c.plan.decisions)
+            decisions.append(QJsonObject{{"step", L::windowStepName(d.step)}, {"lower", exactOrNull(d.lo)}, {"upper", exactOrNull(d.hi)}, {"reason", QString::fromStdString(d.reason)}});
+        QJsonObject row{{"case", QString::fromStdString(c.scheduled.key)}, {"geometry", QString::fromStdString(t.geometry)}, {"angle", exactDecimal(t.angle)},
+            {"trace", QString::fromStdString(t.trace)}, {"branch", QString::fromStdString(t.branch)}, {"status", QString::fromStdString(t.status)},
+            {"lower", exactOrNull(t.lo)}, {"upper", exactOrNull(t.hi)}, {"searches", c.searches}, {"probes", c.probes}, {"attempts", attempts}, {"decisions", decisions}};
+        if (t.status == "done") { row["lower_run"] = QString::fromStdString(t.loRun); row["upper_run"] = QString::fromStdString(t.hiRun); }
+        else row["reason"] = QString::fromStdString(t.reason);
+        rows.append(row);
+    }
+    return {{"state", QString::fromStdString(run.state)}, {"reason", QString::fromStdString(run.reason)}, {"event", QString::fromStdString(run.event)},
+        {"parameter", QString::fromStdString(run.parameter)}, {"units", QJsonObject{{"angle", "deg"}, {"bond", "1"}}}, {"rows", rows},
+        {"spec", req.frozen}, {"family_sha256", req.digest},
+        {"mesh_resolution", "not_evaluated (SE-FIT C1)"}, {"hessian", "not_evaluated (SE-FIT C4)"}};
+}
+
 void findLimitSearch(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply, LimitProgress progress)
 {
     QString why; auto request = parseLimitSearch(a, &why);

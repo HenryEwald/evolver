@@ -40,6 +40,37 @@ void driveLimitSearch(JobManager &, JobHandle &, Fluid::Limit::Search, LimitProb
 // links only for a qualified pair, separate convergence fields, every attempt.
 QJsonObject limitSearchResult(const Fluid::Limit::Search &, const QJsonArray &rows, const LimitSearchRequest &);
 
+// SE-FIT A5 family job (planning/gui/SE-FIT-PLAN.md A4, A5): one geometry,
+// an ordered orientation list and independent forward/reverse traces. Each
+// case rotates the authored gravity direction (withOrientation) and runs one
+// limit Search per A4 window through the same cold private-worker path.
+struct LimitFamilyRequest {
+    QJsonObject args;                 // limit_search_find arguments; bracket = outer family limits
+    LimitSearchRequest first;         // parsed at the first angle (validation and units)
+    Fluid::Limit::FamilySpec family; Fluid::Limit::WindowPolicy window; bool predict = true;
+    int rotationAxis = 1; double totalSeconds = 3600;
+    QJsonObject frozen; QString digest;
+};
+QJsonObject limitFamilySchema();
+std::optional<LimitFamilyRequest> parseLimitFamily(const QJsonObject &, QString *why);
+// The window search of one case: oriented design, window bracket, trace branch.
+std::optional<LimitSearchRequest> familyCaseRequest(const LimitFamilyRequest &, const Fluid::Limit::FamilyJob &, double angle, QString *why);
+// Runs one window Search and reports it with a stable reference (search run
+// ID). A non-empty failure means the Search could not run or publish; the
+// case is then unresolved with that reason.
+using LimitWindowDone = std::function<void(Fluid::Limit::Search, QString searchRef, QString failure)>;
+using LimitWindowRunner = std::function<void(const Fluid::Limit::FamilyJob &, const LimitSearchRequest &, LimitWindowDone)>;
+// Runs ready windows one at a time until the family ends. affordable() answers
+// "may another search start" (total time); Stop on the job cancels the family
+// and the case in flight keeps its own cancelled Search. Each callback is
+// accepted once; done runs once after the last search returned.
+void driveLimitFamily(JobManager &, JobHandle &, Fluid::Limit::FamilyRun, const LimitFamilyRequest &, LimitWindowRunner,
+                      std::function<bool()> affordable, std::function<void(Fluid::Limit::FamilyRun)> done);
+// Ordered rows (one per scheduled case, gaps keep empty bounds), every window
+// decision and attempt reference, the frozen family spec and its digest.
+QJsonObject limitFamilyResult(const Fluid::Limit::FamilyRun &, const LimitFamilyRequest &);
+
+void findLimitFamily(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply);
 void findLimitSearch(ToolRegistry &, SessionManager &, EnginePool &, JobManager &, const QJsonObject &, ToolContext, ToolReply, LimitProgress progress = {});
 void registerLimitSearchTools(ToolRegistry &, SessionManager &, EnginePool &, JobManager &);
 }

@@ -76,3 +76,17 @@ direction generates; refuses non-finite angle, bad axis, expression
 direction and disabled gravity. Suite familyOrientation 8/8 (new suite; did
 not compile before the adapter); limitSearch 131/131 and signedBond 27/27
 on the s48 build (fit48/suite-*.log).
+
+Session 49 (2026-12-21): A5 family job layer (gui/mcp/tools_limitsearch).
+parseLimitFamily (limit_search_find args + geometry, angles, rotation_axis,
+traces, predict, margin, min_pad (default = width), widen_factor,
+max_widenings, total_s; every angle's orientation checked before launch),
+familyCaseRequest (oriented design, window bracket, trace branch, family keys
+frozen with their own digest), driveLimitFamily (one Search at a time, Stop
+cancels the rest, affordable() gates each start, one callback per search,
+launch failure -> gap), limitFamilyResult (rows in schedule order with
+decisions and attempt references). Suite mcpLimitFamily with a fake window
+runner: stub driver (done at once) 9/18, real 18/18; mcpLimitSearch 37/37
+(fit49/suite-family*.log). Covers trace alternation, cold-then-predicted,
+fallback to branch cold-1, gap row with empty CSV bounds, stop, exhausted,
+repeated callback and refusals.
