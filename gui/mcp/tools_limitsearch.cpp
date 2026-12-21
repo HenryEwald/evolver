@@ -112,6 +112,9 @@ struct Execution : std::enable_shared_from_this<Execution> {
     SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
     QPointer<SessionManager> owner; QPointer<JobManager> manager; LimitSearchRequest req; ToolContext ctx; QString root;
     QVector<std::shared_ptr<Attempt>> live; double savedSeconds = 0;
+    // A5 family mode: the finished Search goes back to the family driver
+    // instead of ending the job; baseSeconds carries earlier searches' charge.
+    std::function<void(L::Search, QString, QString)> onEnd; double baseSeconds = 0;
     struct Frozen { QString model, commands, engine; };
     QMap<QString, Frozen> first;   // B2: identity of each probe's first attempt
     Execution(SessionManager &s, EnginePool &p, JobManager &j, JobHandle &h) : sessions(s), pool(p), jobs(j), job(h), store(s.project), owner(&s), manager(&j) {}
@@ -164,10 +167,10 @@ struct Execution : std::enable_shared_from_this<Execution> {
         std::weak_ptr<Execution> weak = shared_from_this();
         job.engineSeconds = [weak] {
             const auto self = weak.lock(); if (!self) return 0.0;
-            double total = self->savedSeconds; for (const auto &a : self->live) total += self->job.elapsedSeconds() - a->began; return total;
+            double total = self->baseSeconds + self->savedSeconds; for (const auto &a : self->live) total += self->job.elapsedSeconds() - a->began; return total;
         };
         store.diskGb = sessions.policy.budget.diskGb; QString folder; root = store.create("limit_search", &folder);
-        if (root.isEmpty()) { job.fail(store.error(), failure(store.error()).structured); return; }
+        if (root.isEmpty()) { if (onEnd) onEnd({}, {}, "storage: " + store.error()); else job.fail(store.error(), failure(store.error()).structured); return; }
         // Durability: persist the frozen spec before any attempt is reserved.
         if (!store.writeArtifact(root, "spec.json", QJsonDocument(req.frozen).toJson())) { failPublication(store.error()); return; }
         auto self = shared_from_this();
@@ -388,6 +391,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
     {
         const auto error = settle(root, "failed", 0);
         if (!error.isEmpty()) why += "; " + error;
+        if (onEnd) { onEnd({}, root, "storage: " + why); return; }
         job.fail(why, failure(why).structured);
     }
     void finish(const std::shared_ptr<Attempt> &a, const QString &why, bool retryable)
@@ -450,6 +454,7 @@ struct Execution : std::enable_shared_from_this<Execution> {
         if (!store.writeArtifact(root, "limit-search.json", QJsonDocument(result).toJson())) { failPublication(store.error()); return; }
         // Probe records carry the full charge, including failed replacements.
         const auto error = settle(root, s.state == "done" ? "ok" : s.state == "cancelled" ? "cancelled" : "failed", 0);
+        if (onEnd) { onEnd(s, root, error.isEmpty() ? QString() : "storage: " + error); return; }
         if (!error.isEmpty()) { job.fail(error, failure(error).structured); return; }
         result["artifacts"] = QJsonArray{link(store.artifactPath(root, "limit-search.json"), "Limit search"), link(store.artifactPath(root, "spec.json"), "Frozen limit-search spec")};
         if (rows.size() > 20) { result["probes"] = QJsonArray{}; result["probes_in_file"] = true; }
@@ -689,6 +694,86 @@ QJsonObject limitFamilyResult(const L::FamilyRun &run, const LimitFamilyRequest 
         {"parameter", QString::fromStdString(run.parameter)}, {"units", QJsonObject{{"angle", "deg"}, {"bond", "1"}}}, {"rows", rows},
         {"spec", req.frozen}, {"family_sha256", req.digest},
         {"mesh_resolution", "not_evaluated (SE-FIT C1)"}, {"hessian", "not_evaluated (SE-FIT C4)"}};
+}
+
+namespace {
+// The real family job: one "limit_family" run holds the frozen family spec,
+// family.json and family.csv; each window is an ordinary limit_search run.
+struct FamilyExecution : std::enable_shared_from_this<FamilyExecution> {
+    SessionManager &sessions; EnginePool &pool; JobManager &jobs; JobHandle &job; RunStore store;
+    LimitFamilyRequest req; ToolContext ctx; QString root; std::weak_ptr<Execution> current; double spent = 0;
+    std::function<double()> familySeconds;
+    FamilyExecution(SessionManager &s, EnginePool &p, JobManager &j, JobHandle &h) : sessions(s), pool(p), jobs(j), job(h), store(s.project) {}
+    QString settle(const QString &state)
+    {
+        auto status = store.readJson(root, "status.json"); if (!status) return store.error();
+        if (status->value("status") != "queued") return "Unexpected limit family status for " + root;
+        (*status)["status"] = state; (*status)["elapsed_s"] = 0;
+        return store.writeArtifact(root, "status.json", QJsonDocument(*status).toJson(), true) ? QString() : store.error();
+    }
+    bool affordable() const { return job.elapsedSeconds() < req.totalSeconds && jobs.runtimeSeconds() < sessions.policy.budget.jobHours * 3600; }
+    void start()
+    {
+        std::weak_ptr<FamilyExecution> weak = shared_from_this();
+        familySeconds = [weak] { const auto self = weak.lock(); return self ? self->spent : 0.0; };
+        job.engineSeconds = familySeconds;   // each window's Execution adds its live attempts on top
+        job.setCancelHandler([weak] {
+            const auto self = weak.lock(); const auto e = self ? self->current.lock() : nullptr;
+            if (e) for (const auto &attempt : e->live) if (attempt->w) attempt->w->cancel();
+        });
+        store.diskGb = sessions.policy.budget.diskGb; QString folder; root = store.create("limit_family", &folder);
+        if (root.isEmpty()) { job.fail(store.error(), failure(store.error()).structured); return; }
+        if (!store.writeArtifact(root, "family-spec.json", QJsonDocument(req.frozen).toJson())) {
+            QString why = store.error(); const auto e = settle("failed"); if (!e.isEmpty()) why += "; " + e;
+            job.fail(why, failure(why).structured); return;
+        }
+        auto self = shared_from_this();
+        driveLimitFamily(jobs, job, L::startFamily(req.family, req.window, req.predict, "geometric_crossing", "signed_bond", "1"), req,
+            [self](const L::FamilyJob &, const LimitSearchRequest &c, LimitWindowDone done) {
+                auto e = std::make_shared<Execution>(self->sessions, self->pool, self->jobs, self->job);
+                e->req = c; e->ctx = self->ctx; e->baseSeconds = self->spent;
+                std::weak_ptr<Execution> weakE = e;
+                e->ctx.cancelled = [weakE] { const auto e = weakE.lock(); return !e || !e->alive() || e->job.cancelled(); };
+                e->onEnd = [self, weakE, done](L::Search s, QString ref, QString why) {
+                    if (const auto e = weakE.lock()) self->spent = e->baseSeconds + e->savedSeconds;
+                    self->job.engineSeconds = self->familySeconds;
+                    done(s, ref, why);
+                };
+                self->current = e; e->start();
+            },
+            [self] { return self->affordable(); }, [self](L::FamilyRun run) { self->end(run); });
+    }
+    void end(const L::FamilyRun &run)
+    {
+        auto result = limitFamilyResult(run, req); result["family_id"] = root;
+        const QByteArray csv = QByteArray::fromStdString(L::familyCsv(L::familyRows(run)));
+        QString why;
+        if (!store.writeArtifact(root, "family.json", QJsonDocument(result).toJson()) || !store.writeArtifact(root, "family.csv", csv)) why = "storage: " + store.error();
+        const auto error = settle(why.isEmpty() && run.state == "done" ? "ok" : run.state == "cancelled" ? "cancelled" : "failed");
+        if (!error.isEmpty()) why += (why.isEmpty() ? "" : "; ") + error;
+        result["artifacts"] = QJsonArray{link(store.artifactPath(root, "family.json"), "Limit family"), link(store.artifactPath(root, "family-spec.json"), "Frozen family spec")};
+        result["csv"] = QUrl::fromLocalFile(store.artifactPath(root, "family.csv")).toString();
+        if (result.value("rows").toArray().size() > 20) { result["rows"] = QJsonArray{}; result["rows_in_file"] = true; }
+        if (why.isEmpty() && run.state == "done") { job.finish(result); return; }
+        if (why.isEmpty()) why = QString::fromStdString(run.reason.empty() ? run.state : run.reason);
+        auto details = failure(why).structured; for (auto it = details.begin(); it != details.end(); ++it) result[it.key()] = it.value();
+        job.fail(why, result);
+    }
+};
+}
+
+void findLimitFamily(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply)
+{
+    QString why; auto request = parseLimitFamily(a, &why);
+    if (!request) { reply(failure(why)); return; }
+    const auto &b = sessions.policy.budget; const double limit = b.jobHours * 3600;
+    if (b.engines < 1 || request->first.spec.maxAttempts > b.sweepPoints || request->first.hardSeconds > limit || request->totalSeconds > limit || jobs.runtimeSeconds() >= limit) {
+        reply(failure("over_budget")); return;
+    }
+    const auto id = jobs.start("limit_family_find", {}, [&sessions, &pool, &jobs, request, ctx](JobHandle &h) {
+        auto f = std::make_shared<FamilyExecution>(sessions, pool, jobs, h); f->req = *request; f->ctx = ctx; f->start();
+    });
+    reply({jobJson(*jobs.status(id), true), "Limit family queued", {}, false});
 }
 
 void findLimitSearch(ToolRegistry &, SessionManager &sessions, EnginePool &pool, JobManager &jobs, const QJsonObject &a, ToolContext ctx, ToolReply reply, LimitProgress progress)
