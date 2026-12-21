@@ -9,39 +9,36 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 45 (2026-12-21) was the last worked session (handed off before the
-context wind-down). Next is session 46.
+Session 46 (2026-12-21) was the last worked session (handed off at the
+soft context wind-down). Next is session 47.
 
 ## Where things stand
-- 03 gap (c) closed (20ce4cf8): with the centre report open, Return to
-  viewport and the Search history chooser (only with >1 search) sit in the
-  report header; dock starts at Report/Sweep tabs (kept, shared chrome) and
-  the facts. Default 552/552, retry 60/60, finish 57/57.
-- Stopped-replacement branch is live: reached only via
-  EVOLVER_VERIFY_LIMIT_RECORD with a saved stopped record (recipe in
-  se-fit-1a/checks.txt, s45); PASS 31/31. Fixture at
-  build-gui/fit45/stopped-fixture (untracked).
-- 01: Retries combo is now the reference check box "Retry once from
-  verified input" (182d69f5); gui-unit PASS.
-- bin/: evolver-gui and evolver-gui-unit = s45 builds (cmp ok);
+- 8ca76c2a: Study dock has a pinned footer (gui/fluid/designdockscroll.h,
+  DesignDockScroll: QScrollArea subclass, footer under the viewport
+  margins, rows follow their owner panel). Limit search puts Open run |
+  Copy as JSON (limitCopySpec, job spec + design; hidden while busy) |
+  Stop | Run search (renamed from "Run limit search", icons dropped to fit
+  330 px) there. 02 waiting axis spans the bracket with labelled end ticks
+  (property limitAxisPainted); live interval drawn at its values.
+- limit-search default PASS 557/557 DPR 1 (fit46/axisafter2). Retry (=1)
+  and finish (=finish) routes NOT rerun on 8ca76c2a; gui-unit NOT rerun
+  (controls.json gained design.limitCopySpec).
+- bin/: evolver-gui = s46 build (cmp ok); evolver-gui-unit s45;
   evolver-mcp s36; engine and CLI s35.
 - Open ledger items: FIX-180, FIX-182, FIX-183.
-- Screen 03 agent verdict: structure matches except step 2 family actions
-  (screens.md); still Partial.
+- Screens 01-03 agent verdicts still Partial (screens.md lists the rest:
+  01 Sweep mode/Parameter/Frame/Orientation rows wait for step 2; 03 step 2
+  family actions).
 
 ## Next
-1. 01 remaining gap: pin Run limit search / Stop (and a Copy as JSON) at
-   the Study dock foot. Docks are QScrollArea widgets built in
-   Shell::designPanelDock (gui/fluid/designpanels.cpp:64) and cast with
-   static_cast<QScrollArea*>(dock->widget()) in several places; a footer
-   needs a container widget or a per-panel footer slot. Decide and record.
-   Frame / Orientation rows wait for step 2 (ledger s45 decision).
-2. 02: waiting interval graphic is an empty axis. Reference 02 axis has
-   end ticks labelled with the search range (-0.50 / 0.50) plus the
-   supported interval with Below/Above above it and its bounds below.
-   Code: BondInterval::paintEvent in gui/fluid/limitsearchpanel.cpp:96
-   returns early in live mode before any bound; draw the spec range ends
-   (the spec bracket, not mockup numbers) always. Add a route check.
+1. Run gui-unit (`ctest --test-dir build-gui -R gui-unit`, ~6 min; it
+   relinks the unit exe) and copy evolver-gui-unit to bin/ (cmp). Then the
+   retry (=1, ~200 s) and finish (=finish, ~390 s) limit-search routes on
+   HEAD; record in se-fit-1a/checks.txt.
+2. Look at the s46 01 and 02 captures (fit46/axisafter2/limit-search,
+   01-dark.png dock foot crop x1030-1440 y560-900; 02 axis) against the
+   approved references and record an agent note in screens.md. If the
+   footer row still truncates, trim further rather than widen the dock.
 3. Then step 2 (A3, A4, B3...) per SE-FIT-PLAN.md delivery table.
 
 ## Needs the user
