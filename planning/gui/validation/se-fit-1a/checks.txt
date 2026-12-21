@@ -1801,3 +1801,16 @@ and 03-reopened dark/light, "two-search chooser in report header"); the
 guard "viewport return moves toggle and chooser back to the dock" passed.
 After (fit45/c2-after): PASS 552/552, 483 s, DPR 1. bin/evolver-gui.exe
 updated (cmp ok, SHA-256 d421029c9be24d34...).
+Retry case on 20ce4cf8 (EVOLVER_VERIFY_LIMIT_RETRY=1, fit45/retry1): PASS
+60/60, 200 s.
+Stopped-replacement branch (queue item from s44): reachable, not dead. It
+runs only with EVOLVER_VERIFY_LIMIT_RECORD set to a saved unqualified
+record (as in session 31, whose fit15 fixture no longer exists). Recipe:
+run the =1 retry route (it stops at p04 after the p03 replacement), copy
+its limit-search-<id> folder aside (fit45/stopped-fixture), then run the
+default route with EVOLVER_VERIFY_LIMIT_RECORD=<copy>/runs/<run>/limit-search.json
+and EVOLVER_VERIFY_LIMIT_SHA256 of that file (here 76ac7c8c...8360ea).
+fit45/stopped: PASS 31/31, 6 s, including "verified saved report and
+artifacts", "stopped replacement counts and filter" (All probes (5) /
+Attempts (6), Endpoints disabled), p03.a1 attempt-log.txt and p03.a2
+transcript.txt verified before and after reload, "distinct probe 03 runs".

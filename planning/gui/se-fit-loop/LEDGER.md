@@ -137,4 +137,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   updated again (cmp ok).
 - 45: 03 header holds Return to viewport and chooser (before 547/552,
   after 552/552). bin/ evolver-gui updated (cmp ok).
+  Retry 60/60. Stopped-replacement branch reached via a saved stopped
+  record from the =1 run (PASS 31/31; recipe in checks.txt).
 - 35+: see STATUS.md and checks.txt.
