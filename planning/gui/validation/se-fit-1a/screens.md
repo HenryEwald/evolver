@@ -26,3 +26,42 @@ for the user's visual review.
 Next visual work: structured dock evidence for 02 and 03, a 02 heading and
 interval graphic shared with 03, then review the top and dock offsets with the
 shared Design layout owner.
+
+## Session 42 agent verdicts (GATES record)
+
+```text
+A1 A2 B1 B2 / 01, 02, 03 / dark and light / limit search; family actions (step 2) deferred
+Commit 10bcdb8d / evolver-gui 4fc159ad..., evolver-engine 781923e8... / Qt 6.8.3 / 150% desktop, QT_SCALE_FACTOR 0.6667 (DPR 1) / 1440x900 / hardware GL
+Route limit-search default (fit42/order), cold fixture, retry 0
+Approved 01-dark E9FF3C12 / 01-light BBAF0AF8 / 02-dark 864DC06D / 02-light 9DD44D78 / 03-dark A2D40031 / 03-light 95166012
+Captures 01-dark 85cc8e71 / 01-light df03f587 / 02-dark 55cc220e / 02-light c2e2c01a / 03-dark 1cf0711d / 03-light 7e20fcfc
+Content top 165 (0) / dock x 1110 (+64, shared 330 px Design dock, explained) / status top 868 (-4)
+Compact: 03 at 1280x800 and 1000x768 pass details-fit and keyboard checks; 150% covered by s34 h150
+Visual verdict: Partial (01, 02, 03) / functional PASS 510/510 / numerical n/a (no physics change) / agent / 2026-12-21
+```
+
+Side-by-side review (fit42/p01-dark, p02-dark, p03-dark, p03-light; both
+themes match each other in structure).
+
+- 03: matches title row with header actions, event subtitle, interval
+  graphic with endpoint markers, Endpoints table columns, separate selected
+  evidence, dock order endpoint / Solver evidence / Retained files, no
+  duplicated outcome in the dock. Open: (a) extreme and distance values print
+  17 significant digits (centre markers, Extreme column, dock) where the
+  reference shows the event-tolerance precision with units; (b) the
+  reference's centre Search history summary (accepted probes, worker exits,
+  retries, link to the retried probe) is a dock combo here; (c) the dock keeps
+  Report/Sweep tabs, history combo, endpoint buttons and Return to viewport
+  above the facts; (d) interpretation callout is neutral, not the success
+  tone; (e) Worker log is a dock button, not a centre tab; (f) family
+  actions (Set up family, Compare angles) are step 2.
+- 01: Run limit search is in the form with Study detach and Solver settings
+  below it (dock scrolls); the reference pins Copy as JSON / Run search at
+  the dock foot, shows Sweep mode, Parameter, Frame and Orientation rows,
+  check boxes for convergence and retry, and the tank outline in the
+  viewport (FIX-183 area).
+- 02: the default route captures the early waiting state only; the retry
+  state is captured by the retry route (s41 fit41/retry1, 60/60). Header,
+  subtitle, attempt table, worker log and dock "Search in progress" /
+  "Selected probe" groups match in order; the waiting interval graphic is an
+  empty axis where the reference shows ticks and bounds.

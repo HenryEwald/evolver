@@ -107,5 +107,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   at wind-down: build-gui/fit41/dock-summary-wip.patch (unbuilt).
 - 42: 03 dock hides outcome/event while centre report open (before 486/490,
   after 490/490 DPR 1). Dock groups in reference order (before 490/510, after
-  510/510). bin/ evolver-gui updated (cmp ok).
+  510/510). bin/ evolver-gui updated (cmp ok). Agent verdicts 01-03 recorded
+  (Partial; open gaps in se-fit-1a/screens.md).
 - 35+: see STATUS.md and checks.txt.
