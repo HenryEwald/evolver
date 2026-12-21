@@ -382,5 +382,65 @@ void run(Check check)
         bad = policy; bad.widenFactor = 1;
         check(!validate(bad).empty(), "A4: widening factor must exceed 1");
     }
+    // ---- A5: family schedule, CSV records and gap-broken segments.
+    {
+        FamilySpec f; f.geometry = "tank"; f.forward = f.reverse = true;
+        for (int a = 0; a <= 90; a += 15) f.angles.push_back(a);
+        const auto cases = schedule(f);
+        int cold = 0; bool keysUnique = true, order = cases.size() == 14;
+        for (std::size_t i = 0; i < cases.size(); ++i) {
+            cold += cases[i].coldStart;
+            for (std::size_t j = 0; j < i; ++j) keysUnique = keysUnique && cases[i].key != cases[j].key;
+        }
+        if (order) order = cases[0].angle == 0 && cases[6].angle == 90 && cases[7].angle == 90 && cases[13].angle == 0
+                           && cases[7].trace == Trace::Reverse && cases[7].coldStart && cases[0].coldStart && cases[7].key == "tank|reverse|90";
+        check(validate(f).empty() && order && keysUnique && cold == 2, "A5: 0-90 deg in 15 deg steps, both directions: 14 trace positions, two cold starts");
+        FamilySpec bad = f; bad.angles = {0, 30, 30};
+        check(!validate(bad).empty() && schedule(bad).empty(), "A5: repeated angle rejected");
+        bad = f; bad.forward = bad.reverse = false;
+        check(!validate(bad).empty(), "A5: no direction rejected");
+        bad = f; bad.angles = {0, std::nan("")};
+        check(!validate(bad).empty(), "A5: non-finite angle rejected");
+        auto row = [](const char *trace, double angle, double lo, double hi, const char *status, const char *branch = "cold-0") {
+            FamilyRow r; r.geometry = "tank"; r.angle = angle; r.trace = trace; r.branch = branch; r.event = "max Z rising through 12 mm";
+            r.parameter = "signed_bond"; r.parameterUnit = "1"; r.lo = lo; r.hi = hi; r.status = status;
+            if (std::isfinite(lo)) { r.loRun = std::string("lo-") + trace + std::to_string(int(angle)); r.hiRun = std::string("hi-") + trace + std::to_string(int(angle)); }
+            r.attempts = {std::string(trace) + "-" + std::to_string(int(angle)) + ".a1"}; return r;
+        };
+        const double nan = std::nan("");
+        std::vector<FamilyRow> rows = {row("forward", 0, 0.1 + 0.2, 0.30048828125, "done"), row("forward", 15, 0.31, 0.3109765625, "done"),
+                                       row("forward", 30, nan, nan, "unresolved"), row("forward", 45, 0.33, 0.331, "done"),
+                                       row("forward", 60, 0.34, 0.341, "done", "cold-1"), row("reverse", 90, 0.36, 0.361, "done"),
+                                       row("reverse", 60, 0.34, 0.341, "done"), row("reverse", 45, 0.33, 0.331, "done")};
+        rows[2].reason = "Upper probe failed twice, \"worker exit\"\ncode 1"; rows[2].attempts = {"forward-30.a1", "forward-30.a2"};
+        std::string error;
+        const auto back = parseFamilyCsv(familyCsv(rows), error);
+        bool same = error.empty() && back.size() == rows.size();
+        for (std::size_t i = 0; same && i < rows.size(); ++i) {
+            const auto &a = rows[i], &b = back[i];
+            auto eq = [](double x, double y) { return x == y || (std::isnan(x) && std::isnan(y)); };
+            same = a.geometry == b.geometry && a.angle == b.angle && a.angleUnit == b.angleUnit && a.trace == b.trace && a.branch == b.branch
+                   && a.event == b.event && a.parameter == b.parameter && a.parameterUnit == b.parameterUnit && eq(a.lo, b.lo) && eq(a.hi, b.hi)
+                   && a.loRun == b.loRun && a.hiRun == b.hiRun && a.status == b.status && a.reason == b.reason && a.attempts == b.attempts;
+        }
+        check(same, "A5: every interval, unresolved row, reason and attempt list reconstructs from CSV alone");
+        check(same && back[0].lo == 0.30000000000000004 && std::isnan(back[2].lo) && back[2].attempts.size() == 2,
+              "A5: full precision kept; a gap stays empty, never zero");
+        const auto fwd = familySegments(back, "tank", "forward");
+        check(fwd.size() == 3 && fwd[0].size() == 2 && fwd[1].size() == 1 && fwd[1][0].angle == 45 && fwd[2][0].branch == "cold-1",
+              "A5: forward trace breaks at the missing middle case and at the new branch");
+        const auto rev = familySegments(back, "tank", "reverse");
+        check(rev.size() == 1 && rev[0].size() == 3 && rev[0][0].angle == 90 && rev[0][2].angle == 45, "A5: reverse trace is separate and in descending order");
+        check(back.size() == 8 && back[4].lo == back[6].lo && back[4].trace != back[6].trace && rev.size() == 1 && rev[0].size() == 3 && rev[0][1].angle == 60,
+              "A5: coincident traces keep both rows (no averaging)");
+        parseFamilyCsv("geometry,angle\r\ntank,0\r\n", error);
+        check(!error.empty(), "A5: wrong header rejected");
+        auto text = familyCsv({rows[0]}); text += "tank,15\r\n";
+        parseFamilyCsv(text, error);
+        check(!error.empty(), "A5: ragged row rejected");
+        text = familyCsv({rows[0]}); text.replace(text.find("0.30000000000000004"), 19, "0.3x");
+        parseFamilyCsv(text, error);
+        check(!error.empty(), "A5: bad number rejected");
+    }
 }
 } // namespace LimitCases

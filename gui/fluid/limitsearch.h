@@ -217,4 +217,32 @@ WindowPlan planWindow(const WindowPolicy &, const std::string &caseKey, const st
 // fresh cold search when coldAffordable, else the case stays unresolved.
 void afterSearch(WindowPlan &, const Search &finished, bool coldAffordable);
 
+// ------------------------------------------- A5 family schedule and records
+// One geometry, an ordered angle list, and independent forward (ascending)
+// and reverse (descending) traces. Each trace starts cold at its first angle.
+enum class Trace { Forward, Reverse };
+const char *traceName(Trace);
+struct FamilySpec {
+    std::string geometry, angleUnit = "deg"; std::vector<double> angles;
+    bool forward = true, reverse = false;
+};
+std::string validate(const FamilySpec &);
+// key is "<geometry>|<trace>|<angle>", stable regardless of completion order.
+struct FamilyCase { std::string key, geometry; double angle = 0; Trace trace = Trace::Forward; int position = 0; bool coldStart = false; };
+std::vector<FamilyCase> schedule(const FamilySpec &);
+// One exported row: an interval, an unresolved case or a gap. Bounds stay NaN
+// (empty in CSV) when no qualified interval exists; never a fabricated zero.
+struct FamilyRow {
+    std::string geometry; double angle = 0; std::string angleUnit = "deg", trace, branch, event, parameter, parameterUnit;
+    double lo = std::numeric_limits<double>::quiet_NaN(), hi = std::numeric_limits<double>::quiet_NaN();
+    std::string loRun, hiRun, status, reason; std::vector<std::string> attempts;
+};
+// RFC 4180 CSV with a fixed header; numbers at %.17g so reload is exact.
+std::string familyCsv(const std::vector<FamilyRow> &);
+// Empty error on success. Rejects a wrong header, ragged rows and bad numbers.
+std::vector<FamilyRow> parseFamilyCsv(const std::string &text, std::string &error);
+// Plot segments of one geometry and trace in trace order: runs of "done" rows
+// on one branch. Any other row, or a branch change, breaks the segment.
+std::vector<std::vector<FamilyRow>> familySegments(const std::vector<FamilyRow> &, const std::string &geometry, const std::string &trace);
+
 } // namespace Fluid::Limit

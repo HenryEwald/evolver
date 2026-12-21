@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 namespace Fluid::Limit {
 namespace {
@@ -441,6 +442,119 @@ void afterSearch(WindowPlan &w, const Search &s, bool coldAffordable)
     w.pad *= w.policy.widenFactor; ++w.widenings;
     if (up) w.hi = std::min(w.hi + w.pad, w.policy.hi); else w.lo = std::max(w.lo - w.pad, w.policy.lo);
     decide(w, WindowStep::Widened, std::string("Both endpoints ") + sideName(*side) + "; widened " + (up ? "upward" : "downward") + " by " + number(w.pad));
+}
+
+// ------------------------------------------- A5 family schedule and records
+const char *traceName(Trace t) { return t == Trace::Forward ? "forward" : "reverse"; }
+std::string validate(const FamilySpec &f)
+{
+    if (f.geometry.empty() || f.geometry.find('|') != std::string::npos) return "Geometry key required (no '|')";
+    if (f.angleUnit.empty()) return "Angle unit required";
+    if (f.angles.empty()) return "At least one angle required";
+    for (std::size_t i = 0; i < f.angles.size(); ++i) {
+        if (!std::isfinite(f.angles[i])) return "Angles must be finite";
+        if (i && !(f.angles[i] > f.angles[i - 1])) return "Angles must be strictly increasing";
+    }
+    if (!f.forward && !f.reverse) return "Choose at least one trace direction";
+    return {};
+}
+std::vector<FamilyCase> schedule(const FamilySpec &f)
+{
+    std::vector<FamilyCase> out;
+    if (!validate(f).empty()) return out;
+    auto add = [&](Trace t, double angle, int position) {
+        FamilyCase c; c.geometry = f.geometry; c.angle = angle; c.trace = t; c.position = position; c.coldStart = position == 0;
+        c.key = f.geometry + "|" + traceName(t) + "|" + number(angle); out.push_back(c);
+    };
+    if (f.forward) for (std::size_t i = 0; i < f.angles.size(); ++i) add(Trace::Forward, f.angles[i], int(i));
+    if (f.reverse) for (std::size_t i = 0; i < f.angles.size(); ++i) add(Trace::Reverse, f.angles[f.angles.size() - 1 - i], int(i));
+    return out;
+}
+static const char *const familyHeader =
+    "geometry,angle,angle_unit,trace,branch,event,parameter,parameter_unit,lower,upper,lower_run,upper_run,status,reason,attempts";
+static std::string csvField(const std::string &v)
+{
+    if (v.find_first_of(",\"\r\n") == std::string::npos) return v;
+    std::string q = "\"";
+    for (char c : v) { if (c == '"') q += '"'; q += c; }
+    return q + "\"";
+}
+static std::string csvNumber(double x) { return std::isfinite(x) ? number(x) : std::string(); }
+std::string familyCsv(const std::vector<FamilyRow> &rows)
+{
+    std::string out = std::string(familyHeader) + "\r\n";
+    for (const auto &r : rows) {
+        std::string attempts;
+        for (const auto &a : r.attempts) attempts += (attempts.empty() ? "" : ";") + a;
+        const std::string fields[] = {r.geometry, csvNumber(r.angle), r.angleUnit, r.trace, r.branch, r.event, r.parameter, r.parameterUnit,
+                                      csvNumber(r.lo), csvNumber(r.hi), r.loRun, r.hiRun, r.status, r.reason, attempts};
+        bool first = true;
+        for (const auto &f : fields) { out += (first ? "" : ",") + csvField(f); first = false; }
+        out += "\r\n";
+    }
+    return out;
+}
+static bool csvRecords(const std::string &text, std::vector<std::vector<std::string>> &records)
+{
+    std::vector<std::string> record; std::string field; bool quoted = false, any = false;
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (quoted) {
+            if (c != '"') field += c;
+            else if (i + 1 < text.size() && text[i + 1] == '"') { field += '"'; ++i; }
+            else quoted = false;
+        } else if (c == '"') { if (!field.empty()) return false; quoted = true; any = true; }
+        else if (c == ',') { record.push_back(field); field.clear(); any = true; }
+        else if (c == '\r' || c == '\n') {
+            if (c == '\r' && i + 1 < text.size() && text[i + 1] == '\n') ++i;
+            if (any || !field.empty()) { record.push_back(field); records.push_back(record); }
+            record.clear(); field.clear(); any = false;
+        } else { field += c; any = true; }
+    }
+    if (quoted) return false;
+    if (any || !field.empty()) { record.push_back(field); records.push_back(record); }
+    return true;
+}
+static bool csvParse(const std::string &v, double &x, bool optional)
+{
+    if (v.empty()) { x = std::numeric_limits<double>::quiet_NaN(); return optional; }
+    char *end = nullptr; x = std::strtod(v.c_str(), &end);
+    return end && *end == 0 && std::isfinite(x);
+}
+std::vector<FamilyRow> parseFamilyCsv(const std::string &text, std::string &error)
+{
+    std::vector<FamilyRow> rows; std::vector<std::vector<std::string>> records; error.clear();
+    if (!csvRecords(text, records)) { error = "Unterminated quoted field"; return {}; }
+    std::vector<std::vector<std::string>> header;
+    if (records.empty() || !csvRecords(familyHeader, header) || records[0] != header[0]) { error = "Unexpected family CSV header"; return {}; }
+    for (std::size_t i = 1; i < records.size(); ++i) {
+        const auto &f = records[i];
+        if (f.size() != header[0].size()) { error = "Row " + std::to_string(i) + " has " + std::to_string(f.size()) + " fields"; return {}; }
+        FamilyRow r; r.geometry = f[0]; r.angleUnit = f[2]; r.trace = f[3]; r.branch = f[4]; r.event = f[5]; r.parameter = f[6]; r.parameterUnit = f[7];
+        r.loRun = f[10]; r.hiRun = f[11]; r.status = f[12]; r.reason = f[13];
+        if (!csvParse(f[1], r.angle, false) || !csvParse(f[8], r.lo, true) || !csvParse(f[9], r.hi, true)) { error = "Row " + std::to_string(i) + " has a bad number"; return {}; }
+        for (std::size_t a = 0, b; a < f[14].size(); a = b + 1) {
+            b = f[14].find(';', a); if (b == std::string::npos) b = f[14].size();
+            r.attempts.push_back(f[14].substr(a, b - a));
+        }
+        rows.push_back(r);
+    }
+    return rows;
+}
+std::vector<std::vector<FamilyRow>> familySegments(const std::vector<FamilyRow> &rows, const std::string &geometry, const std::string &trace)
+{
+    std::vector<FamilyRow> ordered;
+    for (const auto &r : rows) if (r.geometry == geometry && r.trace == trace) ordered.push_back(r);
+    const bool reverse = trace == traceName(Trace::Reverse);
+    std::stable_sort(ordered.begin(), ordered.end(), [reverse](const FamilyRow &a, const FamilyRow &b) { return reverse ? a.angle > b.angle : a.angle < b.angle; });
+    std::vector<std::vector<FamilyRow>> out; std::vector<FamilyRow> run;
+    for (const auto &r : ordered) {
+        const bool usable = r.status == "done" && std::isfinite(r.lo) && std::isfinite(r.hi);
+        if (!usable || (!run.empty() && run.back().branch != r.branch)) { if (!run.empty()) out.push_back(run); run.clear(); }
+        if (usable) run.push_back(r);
+    }
+    if (!run.empty()) out.push_back(run);
+    return out;
 }
 
 } // namespace Fluid::Limit

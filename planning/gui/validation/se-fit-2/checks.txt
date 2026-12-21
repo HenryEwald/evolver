@@ -35,3 +35,17 @@ fail. After (fit47/a4/after.txt): PASS 102/102, no warnings. Smooth family
 cold 84 including endpoint verification, every warm interval overlaps its
 cold interval. Discontinuity (0.32 -> 0.7): predicted, widened twice,
 fallback, accepted cold. Event below the window widens downward.
+
+A5 pure core (same session): FamilySpec (one geometry, strictly increasing
+finite angles, forward and/or reverse), schedule (forward ascending, reverse
+descending, cold start at each trace's first angle, stable key
+geometry|trace|angle), FamilyRow, familyCsv / parseFamilyCsv (RFC 4180,
+%.17g, empty bounds for gaps, attempts joined by ';'; wrong header, ragged
+row and bad number rejected), familySegments (runs of done rows on one
+branch in trace order).
+Before (gaps written as 0 and every row treated as plottable,
+fit47/a5/stub.txt): FAIL 111/114, 3 A5 checks fail (CSV reconstruction,
+gap never zero, segment break). After (fit47/a5/after.txt): PASS 114/114.
+Screen 04 schedule: 0-90 deg by 15 deg both directions gives 14 trace
+positions and two cold starts. Missing middle case and branch change break
+the forward plot segments; coincident traces keep both rows.
