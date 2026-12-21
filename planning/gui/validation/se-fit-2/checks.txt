@@ -277,3 +277,12 @@ Same selection with and without forward flag yields different plot pixels.
 Both exact evidence objects matched. Six widget captures. mcpLimitFamily 49/49.
 Both GUI binaries copied to bin and cmp passed.
 Closeout consistency blocked by existing FIX-059 status.
+
+Session 66, 2026-12-21. Base 4c059ad4, fixture source Git blob 2b4fc9b7d39b1ffa2dbf15da5afd2503f3251434.
+Qt 6.8.3, limit-search setup, NO_FOCUS, parallel 1 retry 0, build-gui/fit66.
+cap and review failed all 12 new captures. Bottom scroll hid plot and pending
+refresh replaced synthetic selection with cancelled rows. Anchor on plot and
+paint synchronously. final 96 dpi and native 144 dpi both PASS 72/72.
+GUI SHA256 F95761E485264B6FBB6C77741104D6410D61CDBFBF68672A55935BAA2EE6C28D
+Engine SHA256 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+GUI copied and cmp passed. Close consistency fails on existing FIX-059.

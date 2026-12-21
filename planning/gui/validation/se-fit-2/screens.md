@@ -67,3 +67,22 @@ Partial. Synthetic presentation fixture only. Forward plot crop shows two
 separate traces and a selection ring at 30 degrees. Dashes hard to distinguish
 at reduced size. Review full layout, flag visibility and fallback evidence
 in both themes and required sizes before a visual verdict.
+
+## Screen 05 - session 66
+Agent verdict partial. Raw clients in build-gui/fit66/{final,native}/limit-search/
+05-fixture-{forward,reverse}-{dark,light}-{1440,1280,1000}.png. Default Tank
+Design camera after cancellation. Only display rows are synthetic. No solver claim.
+Compared approved dark/light reductions and Qt crops with numeric probes.
+At 100% both traces and themes share these logical boundaries (top, Study
+dock after 6 px splitter, status start): 1440x900 (165,1110,868),
+1280x800 (165,950,768), 1000x768 (165,670,736). Native chrome accounts
+for the 4 px status difference. The retained 330 px Design dock shifts
+the boundary 64 px right. At 150% canonical client is 2160x1350 physical.
+The 3D view still dominates where Results should show comparison. The
+Study dock stacks plot, table and raw JSON. Circle and square legend,
+selection ring and selected 30 degree rows distinguish forward 12-13
+and reverse 16-17. Upper bound and run IDs require horizontal scroll.
+JSON lacks the reference's prominent disagreement and prediction summary.
+No clear flagged-pair callout, fallback inspection or comparison toolbar.
+Full gate pending these changes, gap and accessibility checks and interactive
+wipe review. FIX-185 did not reproduce in these runs.

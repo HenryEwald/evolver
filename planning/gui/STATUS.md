@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 66 (2026-12-21). Screen 05 full client fixture captures passed at both scales. Comparison layout remains partial. [Review](validation/se-fit-2/screens.md).
+
 SE-FIT session 65 (2026-12-21). Screen 05 synthetic comparison fixture passed. Setup 57/60 (FIX-185), mcpLimitFamily 49/49. [Checks](validation/se-fit-2/checks.txt).
 
 SE-FIT session 64 (2026-12-21). Screen 05 reload passed for 22 cancelled-family positions. Setup 56/59 (FIX-185). Qualified visual fixture pending. [Checks](validation/se-fit-2/checks.txt).

@@ -792,6 +792,36 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                             &&table->index(index,Fluid::LimitFamilyTable::Lower).data().toString()==(index==2?"12":"16")
                             &&(index!=2||image!=plain);
                     }
+                    auto area=qobject_cast<QScrollArea *>(shell.designStudyDock->widget());
+                    for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}){
+                        Theme::setOverride(scheme);
+                        Theme::apply(*qApp);
+                        for(auto size:{QSize(1000,768),QSize(1280,800),client}){
+                            shell.setFixedSize(size);
+                            QApplication::processEvents();
+                            for(int index:{2,11}){
+                                // Pending panel refreshes restore the cancelled job. Install the
+                                // display rows only for synchronous selection, paint and capture.
+                                table->setRows(sample);
+                                view->selectRow(index);
+                                QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
+                                if(area)area->verticalScrollBar()->setValue(chart->mapTo(area->widget(),QPoint()).y());
+                                const auto row=sample.at(index).toObject();
+                                const auto tag=QString("05-fixture-%1-%2-%3").arg(row["trace"].toString(),
+                                    scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
+                                shell.repaint();
+                                QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
+                                const auto frame=shell.screen()->grabWindow(shell.winId());
+                                check(frame.save(directory+"/"+tag+".png")&&frame.size()==size*shell.devicePixelRatioF()
+                                      &&shell.size()==size&&view->currentIndex().row()==index
+                                      &&!chart->visibleRegion().isEmpty()&&!view->visibleRegion().isEmpty()
+                                      &&!evidence->visibleRegion().isEmpty()
+                                      &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==row,
+                                      tag+" client with selected interval and evidence");
+                            }
+                        }
+                    }
                     table->setRows(rows);
                     view->clearSelection();
                 }

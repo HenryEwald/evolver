@@ -197,3 +197,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 64: A5 file-backed reload, 22 positions in trace order. Setup 55/59 negative control, 56/59 correct (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 
 - 65: Screen 05 plot follows table reset. Setup 56/60 -> 57/60 (FIX-185). mcpLimitFamily 49/49. Updated bin/evolver-gui.exe and bin/evolver-gui-unit.exe (cmp passed).
+
+- 66: Screen 05 full clients, setup 60/72 -> 72/72 at 100% and 150%. Partial layout. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
