@@ -14,6 +14,7 @@
 #include <QScrollBar>
 #include <QFormLayout>
 #include <QApplication>
+#include <QKeyEvent>
 #include <QDir>
 #include <QDirIterator>
 #include <QCheckBox>
@@ -733,6 +734,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     exact=matches(1)&&rows.at(1)["trace"]!=rows.at(last)["trace"];
                     view->selectRow(last);
                     exact=exact&&matches(last);
+                    auto plot=shell.findChild<QWidget *>("limitFamilyPlot");
+                    bool linked=plot&&plot->isVisible()&&plot->focusPolicy()==Qt::StrongFocus;
+                    if(linked){
+                        QKeyEvent key(QEvent::KeyPress,Qt::Key_Left,Qt::NoModifier);
+                        QApplication::sendEvent(plot,&key);
+                        linked=matches(last-1)&&view->currentIndex().row()==last-1;
+                    }
+                    check(linked,"05 plot keyboard follows table selection and updates evidence");
                     view->clearSelection();
                     exact=exact&&evidence->toPlainText().isEmpty();
                 }

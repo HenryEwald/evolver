@@ -254,3 +254,8 @@ mcpLimitFamily 43/46 with empty projection, 45/46 with two-direction failure fix
 46/46 after pairing the forward gap with smooth reverse rows. Coincident angles,
 flagged pair and fallback break covered. Unit exe copied and cmp passed.
 Plan inspected. No live GUI change. Logs build-gui/fit61. Close failed on FIX-059.
+
+Session 62 (2026-12-21) Screen 05. Off-desktop limit-search SETUP=1, no focus, retry 0.
+54/58 before, 55/58 after. Left from final row selects previous row and exact JSON.
+Both runs fail three visible reasons (FIX-185). Cancellation fixture does not prove qualified rendering.
+GUI built and copied, cmp passed. Logs build-gui/fit62. Close failed on FIX-059.

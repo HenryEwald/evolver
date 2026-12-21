@@ -2484,6 +2484,8 @@ report header. Return to viewport restores them to the dock.
 Search history lists recorded searches in this window, newest first. Switching
 reports verifies the saved JSON and linked model and command hashes. A changed
 design marks the report historical.
+The Study family plot shows interval midpoints and bounds. Left and Right select scheduled rows and their JSON evidence.
+
 Search: Study family (screen 04) sets up a `limit_family_find` job: orientations,
 traces, prediction, span-change thresholds and total time, with a preview of
 searches, cold starts or the refusal reason from the tool's own validation and

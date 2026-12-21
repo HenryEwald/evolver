@@ -19,7 +19,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | B2 | fixture R 6/6 lanes PASS s36; other fault cases cite check-grid lanes; screen verdicts pending | sessions 20-36 |
 | A3 | pure core + 15 checks (s47); family job span fields + span_* arguments, mcpLimitFamily 34/34, catalog 1.59.0 (s52); previewLimitFamily core 39/39, family form + preview in panel, route =1 70/70 (s53); Run family dispatch + Stop, route =1 74/74, default 567/567 (s54); captures, screens 05-06 not started | se-fit-2/checks.txt |
 | A4 | pure core + 17 checks (s47); job wiring not started | se-fit-2/checks.txt |
-| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); limit_family_find registered, catalog 1.58.0, suite 25/25, real-engine smoke ran (10 deg probes unconverged) (s50); UI pending | se-fit-2/checks.txt |
+| A5 | pure core (schedule, CSV, segments) + 12 checks (s47); family run orchestration + 11 fake-runner checks, withOrientation adapter (s48); MCP family job layer + fake-runner suite 18/18, real FamilyExecution compiled (s49); limit_family_find registered, catalog 1.58.0, suite 25/25, real-engine smoke ran (10 deg probes unconverged) (s50); UI partial (s59-62) | se-fit-2/checks.txt |
 | B3-B5 | not started | |
 | C1-C5 | not started | |
 | D1-D4 | not started | |
@@ -32,7 +32,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
-| 05-13 | not started | | |
+| 05 | Table, evidence and keyboard plot partial (s62) | pending | pending |
+| 06-13 | not started | | |
 
 ## Decisions
 - 2026-12-20: relay seeded in the main checkout (not a worktree) because
@@ -188,3 +189,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 60: Screen 05 selected JSON evidence, setup 53/57 -> 54/57 (FIX-185), retry 84/84. Updated bin/evolver-gui.exe (cmp passed). Closeout FIX-059 persists.
 
 - 61: Screen 05 plot model, mcpLimitFamily 43/46 -> 46/46. Updated bin/evolver-gui-unit.exe (cmp passed). FIX-059 persists.
+
+- 62: Screen 05 plot and keyboard. Setup 54/58 -> 55/58 (FIX-185). Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

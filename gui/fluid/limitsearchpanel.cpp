@@ -1,5 +1,8 @@
 #include "limitsearchpanel.h"
 #include "limitfamilytable.h"
+#include "limitfamilyplot.h"
+#include <QKeyEvent>
+#include <QTableView>
 #include "designdockscroll.h"
 #include "evaluator.h"
 #include "../theme.h"
@@ -51,6 +54,88 @@
 #include <cmath>
 
 namespace {
+class FamilyPlotView final : public QWidget {
+    QTableView *table;
+    QList<Fluid::FamilyPlotPoint> points;
+public:
+    explicit FamilyPlotView(QTableView *view):table(view) {
+        setObjectName("limitFamilyPlot");
+        setAccessibleName("Family intervals by angle");
+        setToolTip("Left and Right select scheduled cases. Dashed segments mark flagged changes.");
+        setAccessibleDescription(toolTip());
+        setFocusPolicy(Qt::StrongFocus);
+        setFixedHeight(190);
+        connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,[this]{ update(); });
+    }
+    void setRows(const QJsonArray &rows) {
+        points=Fluid::familyPlot(rows);
+        update();
+    }
+    void keyPressEvent(QKeyEvent *event) override {
+        int step=event->key()==Qt::Key_Left?-1:event->key()==Qt::Key_Right?1:0;
+        if(!step) return QWidget::keyPressEvent(event);
+        int row=table->currentIndex().row()+step;
+        if(row>=0&&row<table->model()->rowCount())table->selectRow(row);
+    }
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const auto ink=palette().text().color(), accent=palette().highlight().color();
+        p.setPen(hasFocus()?accent:palette().mid().color());
+        p.drawRect(rect().adjusted(1,1,-2,-2));
+        if(points.isEmpty())return;
+        double left=points.first().angle,right=left,low=0,high=0;
+        bool valid=false;
+        for(const auto &v:points){
+            left=qMin(left,v.angle);
+            right=qMax(right,v.angle);
+            if(!v.bounds)continue;
+            low=valid?qMin(low,v.bounds->lower):v.bounds->lower;
+            high=valid?qMax(high,v.bounds->upper):v.bounds->upper;
+            valid=true;
+        }
+        const QRectF area(66,38,qMax(1,width()-92),98);
+        p.setPen(ink);
+        p.drawText(10,20,QStringLiteral("\u25cb Forward    \u25a1 Reverse    \u00d7 Gap"));
+        p.drawText(8,181,QString("%1 to %2 deg").arg(left).arg(right));
+        if(valid){
+            p.drawText(4,42,QString::number(high,'g',4));
+            if(low!=high)p.drawText(4,140,QString::number(low,'g',4));
+        }
+        auto y=[&](double value){
+            return high==low?area.center().y():area.bottom()-area.height()*((value-low)/(high-low));
+        };
+        QMap<int,QPointF> positions;
+        const auto selected=table->selectionModel()->selectedRows();
+        for(const auto &v:points){
+            const bool reverse=v.trace=="reverse";
+            const double x=left==right?area.center().x():area.left()+area.width()*((v.angle-left)/(right-left));
+            QPointF mark(x,154);
+            const QColor color=reverse?ink:accent;
+            p.setPen(QPen(color,1.6));
+            if(v.bounds){
+                const double a=y(v.bounds->lower),b=y(v.bounds->upper);
+                mark.setY((a+b)/2);
+                positions.insert(v.row,mark);
+                if(v.previousRow>=0){
+                    p.setPen(QPen(color,1.6,v.flagged?Qt::DashLine:Qt::SolidLine));
+                    p.drawLine(positions.value(v.previousRow),mark);
+                }
+                p.setPen(QPen(color,1.6));
+                p.drawLine(QPointF(x,a),QPointF(x,b));
+                if(reverse)p.drawRect(QRectF(mark-QPointF(5,5),QSizeF(10,10)));
+                else p.drawEllipse(mark,3,3);
+            }else{
+                p.drawLine(mark-QPointF(3,3),mark+QPointF(3,3));
+                p.drawLine(mark-QPointF(3,-3),mark+QPointF(3,-3));
+            }
+            if(!selected.isEmpty()&&selected.first().row()==v.row){
+                p.setPen(QPen(ink,2));
+                p.drawEllipse(mark,9,9);
+            }
+        }
+    }
+};
 QString shortest(const QString &decimal);
 // Report mode reads endpoint labels from the probe grid. Live mode takes the
 // supported interval JSON and the attempt rows the search has recorded.
@@ -892,6 +977,9 @@ QWidget *limitSearchPanel(Shell &s) {
     results->setMinimumHeight(180);
     auto familyTable=new Fluid::LimitFamilyTable(results);
     results->setModel(familyTable);
+    auto plot=new FamilyPlotView(results);
+    plot->hide();
+    form->addRow(plot);
     results->hide();
     form->addRow(results);
     auto evidence=new QPlainTextEdit;
@@ -1223,9 +1311,11 @@ QWidget *limitSearchPanel(Shell &s) {
         if(results->property("sourceRows").toJsonArray()!=sourceRows){
             results->setProperty("sourceRows",sourceRows);
             familyTable->setRows(sourceRows);
+            plot->setRows(sourceRows);
             if(!sourceRows.isEmpty())results->selectRow(0);
         }
         results->setVisible(isFamily&&!busy&&!sourceRows.isEmpty());
+        plot->setVisible(!results->isHidden());
         evidence->setVisible(!results->isHidden()&&!evidence->document()->isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
         run->setText(isFamily?"Run family":"Run search");
