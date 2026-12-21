@@ -55,16 +55,15 @@ themes match each other in structure).
   above the facts; (d) interpretation callout is neutral, not the success
   tone; (e) Worker log is a dock button, not a centre tab; (f) family
   actions (Set up family, Compare angles) are step 2.
-- 01: Run limit search is in the form with Study detach and Solver settings
-  below it (dock scrolls); the reference pins Copy as JSON / Run search at
-  the dock foot, shows Sweep mode, Parameter, Frame and Orientation rows,
+- 01: Copy as JSON / Run search pinned at the dock foot (s46). The reference
+  also shows Sweep mode, Parameter, Frame and Orientation rows,
   check boxes for convergence and retry, and the tank outline in the
   viewport (FIX-183 area).
 - 02: the default route captures the early waiting state only; the retry
   state is captured by the retry route (s41 fit41/retry1, 60/60). Header,
   subtitle, attempt table, worker log and dock "Search in progress" /
-  "Selected probe" groups match in order; the waiting interval graphic is an
-  empty axis where the reference shows ticks and bounds.
+  "Selected probe" groups match in order; the waiting interval axis now
+  labels the bracket ends and places the interval at its values (s46).
 - 03 gap (a) closed in s42 (commit 9cac0cd6): lengths at event-tolerance
   precision, recorded value on hover (checks.txt).
 - 03 gaps (b) and (d) closed in s43: centre Search history line with the

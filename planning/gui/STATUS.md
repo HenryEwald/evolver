@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 46 (2026-12-21): screen 01 Copy as JSON and Run search pinned at the Study dock foot (before 552/556, after 556/556); screen 02 waiting interval axis labels the search bracket ends and places the interval at its values (before 556/557, after 557/557). gui-unit not rerun. [Evidence](validation/se-fit-1a/checks.txt).
+
 SE-FIT session 45 (2026-12-21): screen 03 gap (c) closed: Return to viewport and the Search history chooser move into the centre report header while it is open, so the dock starts at the facts (before 547/552, after 552/552 default). Screen 01 retry allowance is the reference check box Retry once from verified input (before 22/23, after 60/60 retry; default 552/552; gui-unit PASS). [Evidence](validation/se-fit-1a/checks.txt).
 
 SE-FIT session 44 (2026-12-21): screen 03 centre tabs Endpoints | All probes | Attempts | Worker log as in the reference (Worker log shows the verified log of the selected attempt; before 454/458, after 538/538 default; retry 60/60, finish 57/57); gui-unit PASS; dock endpoint buttons hide while the centre report is open (before 538/546, after 546/546). [Evidence](validation/se-fit-1a/checks.txt).

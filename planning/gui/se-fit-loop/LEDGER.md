@@ -25,7 +25,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Screens
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
-| 01 | PASS 33/33 | Partial | pending |
+| 01 | PASS 557/557 default (s46) | Partial | pending |
 | 02 | PASS 60/60 (retry, s41) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04-13 | not started | | |
@@ -98,6 +98,13 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 01: no "Require schedule convergence" box (no backing setting); Frame and
   Orientation rows wait for step 2 cases (orientation is a case key, A3).
 
+## Decisions (s46)
+- Dock footer: DesignDockScroll (QScrollArea subclass, footer under the
+  viewport margins) instead of a container widget, so the ~15 casts of a
+  design dock's widget() to QScrollArea stay valid.
+- Pinned row uses reference labels (Run search, no icons) to fit 330 px;
+  setup Copy as JSON hides during a search (the monitor header copies the live record).
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -143,4 +150,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   record from the =1 run (PASS 31/31; recipe in checks.txt). Finish 57/57.
   01 retry check box (before 22/23, after 60/60; default 552/552);
   gui-unit PASS. bin/ evolver-gui, evolver-gui-unit updated (cmp ok).
+- 46: 01 pinned Copy as JSON / Run search (before 552/556, after 556/556);
+  02 axis bracket ends (before 556/557, after 557/557). gui-unit not rerun.
+  bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

@@ -1,4 +1,5 @@
 #include "limitsearchpanel.h"
+#include "designdockscroll.h"
 #include "evaluator.h"
 #include "../theme.h"
 #include <QDockWidget>
@@ -56,6 +57,7 @@ class BondInterval final : public QWidget {
     QTableView *grid=nullptr;
     int endpoints[2]={-1,-1};
     QStringList live[2];
+    QString range[2];
     QString corner;
 public:
     explicit BondInterval(QTableView *view):grid(view) {
@@ -64,7 +66,10 @@ public:
         if(grid)connect(grid->selectionModel(),&QItemSelectionModel::currentRowChanged,this,
                 [this]{update();});
     }
-    void loadLive(const QJsonObject &bounds,const QJsonArray &rows,const QString &target) {
+    void loadLive(const QJsonObject &bounds,const QJsonArray &rows,const QString &target,
+                  const QString &lower,const QString &upper) {
+        range[0]=lower;
+        range[1]=upper;
         setAccessibleName(tr("Supported interval / signed Bond number"));
         for(int i=0;i<2;++i) {
             const auto value=bounds[i?"upper":"lower"].toString();
@@ -104,21 +109,74 @@ protected:
             p.drawText(rect().adjusted(8,0,-8,0),Qt::AlignTop|Qt::AlignLeft,accessibleName());
             p.drawText(rect().adjusted(8,0,-8,0),Qt::AlignTop|Qt::AlignRight,corner);
         } else p.drawText(rect(),Qt::AlignTop|Qt::AlignHCenter,accessibleName());
+        const int x0=a/3,x1=width()-a/3;
         p.setPen(palette().mid().color());
-        p.drawLine(a/3,y,width()-a/3,y);
-        if(!grid&&live[0][1].isEmpty())return;
+        p.drawLine(x0,y,x1,y);
+        // Reference 02: the live axis spans the search bracket with labelled
+        // end ticks, and the supported interval sits at its signed Bond values.
+        bool okLow=false,okHigh=false;
+        const double low=range[0].toDouble(&okLow),high=range[1].toDouble(&okHigh);
+        const bool scaled=!grid&&okLow&&okHigh&&std::isfinite(low)&&std::isfinite(high)&&high>low;
+        auto at=[&](const QString &value,int fallback){
+            bool ok=false;
+            const double v=value.toDouble(&ok);
+            if(!scaled||!ok||!std::isfinite(v))return fallback;
+            return x0+int(std::lround((qBound(low,v,high)-low)/(high-low)*(x1-x0)));
+        };
+        // Only live mode carries live[] rows; the 03 grid keeps fixed quarters.
+        const bool hasLive=!grid&&live[0].size()>1&&live[1].size()>1;
+        const bool bounded=grid||(hasLive&&!live[0][1].isEmpty());
+        const int xs[2]={hasLive?at(live[0][1],a):a,hasLive?at(live[1][1],b):b};
+        QStringList painted;
+        if(scaled) {
+            for(int i=0;i<2;++i) {
+                const int x=i?x1:x0;
+                const auto text=shortest(range[i]);
+                p.setPen(palette().mid().color());
+                p.drawLine(x,y-6,x,y+6);
+                // A bound at (or beside) the end already names the value there.
+                const int half=fontMetrics().horizontalAdvance(text)/2+4;
+                if(hasLive&&bounded&&qAbs(xs[i]-x)<half+fontMetrics().horizontalAdvance(live[i][1])/2+8)continue;
+                p.setPen(t.text);
+                QRect box(x-half,y+12,2*half,h);
+                if(box.left()<0)box.moveLeft(0);
+                if(box.right()>=width())box.moveRight(width()-1);
+                p.drawText(box,Qt::AlignCenter,text);
+                painted<<text;
+            }
+        }
+        setProperty("limitAxisPainted",painted);
+        if(!bounded)return;
         p.setPen(QPen(t.accent,4));
-        p.drawLine(a,y,b,y);
+        p.drawLine(xs[0],y,xs[1],y);
+        // Label boxes: centred on each bound, pushed apart when they would meet.
+        QRect boxes[2];
         for(int i=0;i<2;++i) {
-            const int x=i?b:a,row=endpoints[i];
+            int w=0;
+            for(const auto &text:grid?QStringList{}:QStringList{live[i][0],live[i][1],live[i][2]})
+                w=qMax(w,fontMetrics().horizontalAdvance(text)+8);
+            w=grid||!scaled?qMax(0,2*a-10):qMin(w,qMax(0,2*a-10));
+            boxes[i]=QRect(xs[i]-w/2,0,w,h);
+        }
+        if(scaled&&boxes[0].right()+8>boxes[1].left()) {
+            const int mid=(xs[0]+xs[1])/2;
+            boxes[0].moveRight(mid-4);
+            boxes[1].moveLeft(mid+4);
+        }
+        for(auto &box:boxes) {
+            if(box.left()<0)box.moveLeft(0);
+            if(box.right()>=width())box.moveRight(width()-1);
+        }
+        for(int i=0;i<2;++i) {
+            const int x=xs[i],row=endpoints[i];
             auto cell=[&](int col){
                 if(!grid)return live[i].value(col==3?0:col==1?1:2);
                 return grid->model()->index(row,col).data().toString();
             };
             auto label=[&](int top,const QString &text){
-                const int w=qMax(0,2*a-10);
-                p.drawText(QRect(x-w/2,top,w,h),Qt::AlignCenter,
-                           fontMetrics().elidedText(text,Qt::ElideMiddle,w));
+                const auto box=boxes[i].translated(0,top);
+                p.drawText(box,Qt::AlignCenter,
+                           fontMetrics().elidedText(text,Qt::ElideMiddle,box.width()));
             };
             p.setPen(QPen(t.accent,3));
             p.drawLine(x,y-9,x,y+9);
@@ -600,11 +658,12 @@ QWidget *limitSearchPanel(Shell &s) {
     retries->setChecked(c->fields.value("retries")=="1");
     QObject::connect(retries,&QCheckBox::toggled,panel,[c](bool on){c->fields["retries"]=on?"1":"0";});
     rows->addRow(retries);
-    auto run=new QPushButton("Run limit search");
+    // Reference 01 labels, without icons, so the pinned row fits the dock.
+    auto run=new QPushButton("Run search");
     run->setObjectName("limitRun");
     auto stop=new QPushButton("Stop");
     stop->setObjectName("limitStop");
-    Theme::setRole(run,"primary","play");
+    Theme::setRole(run,"primary");
     run->setEnabled(false);stop->setEnabled(false);
     auto activity=new Facts("limitActivity",{{"probe","Current probe"},{"stage","Stage"},
         {"progress","Last progress"},{"budget","Elapsed / budget"},{"state","Search"}});
@@ -642,13 +701,25 @@ QWidget *limitSearchPanel(Shell &s) {
     openRun->setToolTip("Open the selected attempt's run folder");
     openRun->setEnabled(false);
     openRun->hide();
+    // Reference 01: Copy as JSON and Run stay pinned at the Study dock foot
+    // while the form scrolls. Copy as JSON gives the exact job specification
+    // (setup fields plus design) and makes way for Open run during a search.
+    auto copySpec=new QPushButton("Copy as JSON");
+    copySpec->setObjectName("limitCopySpec");
+    copySpec->setToolTip("Copy this search's job specification (setup and design) as JSON");
+    Theme::setRole(copySpec,"command");
     auto actions=new QWidget;
+    actions->setObjectName("limitFooter");
     auto actionRow=new QHBoxLayout(actions);
     actionRow->setContentsMargins(0,0,0,0);
-    actionRow->addStretch(1);
     actionRow->addWidget(openRun);
+    actionRow->addStretch(1);
+    actionRow->addWidget(copySpec);
     actionRow->addWidget(stop);
-    form->addRow(run,actions);
+    actionRow->addWidget(run);
+    if(auto pinned=s.designStudyDock?dynamic_cast<DesignDockScroll *>(s.designStudyDock->widget()):nullptr)
+        pinned->addFooter(actions,panel);
+    else form->addRow(actions);
     QObject::connect(openRun,&QPushButton::clicked,panel,[c,openRun]{
         const auto path=openRun->property("folder").toString();
         QString why;
@@ -851,7 +922,8 @@ QWidget *limitSearchPanel(Shell &s) {
             }
             timeline->scrollToBottom();
         }
-        interval->loadLive(c->interval,c->attempts,numbers["width"]->text());
+        interval->loadLive(c->interval,c->attempts,numbers["width"]->text(),
+                          numbers["lower"]->text(),numbers["upper"]->text());
         QSignalBlocker block(attempts);
         const auto current=attempts->item(attempts->currentRow(),0);
         const auto selected=current?current->text():QString();
@@ -897,6 +969,7 @@ QWidget *limitSearchPanel(Shell &s) {
         inputs->setVisible(!busy);
         inputs->setEnabled(!busy);
         run->setVisible(!busy);
+        copySpec->setVisible(!busy);
         activity->setVisible(busy);
         selection->setVisible(busy);
         openRun->setVisible(busy);
@@ -932,6 +1005,7 @@ QWidget *limitSearchPanel(Shell &s) {
                 a["attempt_s"].toDouble()>c->jobs.hourBudget*3600)
             why="Check the attempt budget and worker limits. Silence must fit within the deadline.";
         run->setEnabled(!busy&&why.isEmpty());
+        copySpec->setEnabled(!args().isEmpty());
         stop->setEnabled(busy);
         view->setVisible(!c->result.isEmpty());
         QString text=busy?QString():why;
@@ -940,6 +1014,12 @@ QWidget *limitSearchPanel(Shell &s) {
     };
     QObject::connect(run,&QPushButton::clicked,panel,[=,&s]{s.dispatch(LimitSearchJob{args()});update();});
     QObject::connect(stop,&QPushButton::clicked,panel,[c]{c->jobs.cancel(c->id);});
+    QObject::connect(copySpec,&QPushButton::clicked,panel,[=,&s]{
+        auto spec=args();
+        if(spec.isEmpty())return;
+        spec["design"]=s.design.toJson();
+        QGuiApplication::clipboard()->setText(QString::fromUtf8(QJsonDocument(spec).toJson()));
+    });
     QObject::connect(view,&QPushButton::clicked,panel,[&s]{s.setProperty("limitReportOpen",true);s.fluidResultsTab=0;s.showDesignPanel("Results");});
     auto timer=new QTimer(panel);
     QObject::connect(timer,&QTimer::timeout,panel,update);

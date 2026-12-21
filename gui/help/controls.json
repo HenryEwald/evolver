@@ -23610,6 +23610,25 @@
       "since": "SE-FIT 1b"
     },
     {
+      "id": "design.limitCopySpec",
+      "object": "limitCopySpec",
+      "workspace": "design",
+      "title": "Copy as JSON",
+      "short": "Copy the limit search job specification as JSON.",
+      "what": "Copies the setup fields (bracket, width, gas, axis, extreme, plane, tolerance, crossing, worker limits, retry) and the design, exactly as Run search would submit them. Pinned at the Study dock foot beside Run search; hidden during a search.",
+      "sources": [
+        "gui/user-guide.html#limit-search",
+        "gui/fluid/limitsearchpanel.cpp:limitCopySpec"
+      ],
+      "manual": "../gui/user-guide.html#limit-search",
+      "how": "Open Limit search in Study and enter a valid setup.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "SE-FIT 1b"
+    },
+    {
       "id": "design.limitOpenFolder",
       "object": "limitOpenFolder",
       "workspace": "design",

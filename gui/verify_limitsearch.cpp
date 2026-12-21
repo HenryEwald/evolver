@@ -10,6 +10,8 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QClipboard>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QFormLayout>
 #include <QApplication>
 #include <QDir>
@@ -21,6 +23,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLineEdit>
+#include <QLocale>
 #include <QLabel>
 #include <QPushButton>
 #include <QPlainTextEdit>
@@ -489,7 +492,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                   &&image.size()==client*shell.devicePixelRatioF(),
                   name+" client capture "+QString::number(image.width())+"x"+QString::number(image.height()));
             if(screen=="01"){
-                for(auto id:{"limit_gas","limit_axis","limit_plane","limitRun","limitStop"}){
+                for(auto id:{"limit_gas","limit_axis","limit_plane","limitCopySpec","limitRun","limitStop"}){
                     auto control=shell.findChild<QWidget *>(id);
                     check(control&&control->isVisible()&&control->visibleRegion().contains(control->rect().adjusted(2,2,-2,-2))
                           &&shell.childAt(control->mapTo(&shell,control->rect().center()))==control,
@@ -596,6 +599,41 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     set("plane","0.413");
     QTest::qWait(450);
     capture("01");
+    {
+        // Reference 01: Copy as JSON and Run are pinned at the dock foot, out
+        // of the scrolling form, and stay in view at either scroll end.
+        auto scroll=shell.designStudyDock?qobject_cast<QScrollArea *>(shell.designStudyDock->widget()):nullptr;
+        auto copy=button("limitCopySpec"),run=button("limitRun");
+        auto inView=[&](QPushButton *b){
+            return b&&b->isVisible()&&b->visibleRegion().contains(b->rect().adjusted(2,2,-2,-2))
+                &&shell.childAt(b->mapTo(&shell,b->rect().center()))==b;
+        };
+        bool pinned=scroll&&copy&&run&&!scroll->viewport()->isAncestorOf(run)&&!scroll->viewport()->isAncestorOf(copy)
+            &&scroll->isAncestorOf(run)&&run->mapTo(scroll,QPoint(0,0)).y()>=scroll->viewport()->geometry().bottom()
+            &&copy->geometry().right()<run->geometry().left();
+        if(pinned){
+            auto bar=scroll->verticalScrollBar();
+            const int saved=bar->value();
+            for(int value:{bar->minimum(),bar->maximum()}){
+                bar->setValue(value);
+                QTest::qWait(50);
+                pinned=pinned&&inView(copy)&&inView(run);
+            }
+            bar->setValue(saved);
+            QTest::qWait(50);
+        }
+        check(pinned,"01 Copy as JSON and Run pinned at the Study dock foot");
+        if(copy&&copy->isEnabled()){
+            auto clipboard=QGuiApplication::clipboard();
+            const auto saved=clipboard->text();
+            copy->click();
+            const auto spec=QJsonDocument::fromJson(clipboard->text().toUtf8()).object();
+            clipboard->setText(saved);
+            check(spec["design"].toObject()==shell.design.toJson()&&spec["gas"]==QJsonValue("gas")
+                  &&spec["plane"].toDouble()==0.413&&spec["bracket"].toArray().size()==2,
+                  "01 Copy as JSON gives the job specification");
+        } else check(false,"01 Copy as JSON enabled for a valid setup");
+    }
     const auto initialPreview=preview();
     check(shell.designStudyDock&&shell.designStudyDock->property("designPanelExposed").toBool()
           &&initialPreview.value("axis").toString()=="z"&&initialPreview.value("gas").toString()=="gas"
@@ -877,7 +915,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
         auto b=button("limitRun");
         if(!check(b&&b->isEnabled(),"valid job enabled"))return QJsonObject{};
         b->click();
-        if(captureLive)capture("02");
+        if(captureLive){
+            capture("02");
+            // Reference 02: the waiting axis is the search bracket with
+            // labelled end ticks, not an empty line.
+            auto graphic=shell.findChild<QWidget *>("limitLiveGraphic");
+            auto field=[&](QString key){auto e=shell.findChild<QLineEdit *>("limit_"+key);return e?e->text():QString();};
+            const auto ends=QStringList{QString::number(field("lower").toDouble(),'g',QLocale::FloatingPointShortest),
+                                        QString::number(field("upper").toDouble(),'g',QLocale::FloatingPointShortest)};
+            if(graphic)graphic->repaint();
+            check(graphic&&graphic->isVisible()&&graphic->property("limitAxisPainted").toStringList()==ends,
+                  "02 interval axis labels the search bracket ends "+ends.join(" / "));
+        }
         QElapsedTimer clock;clock.start();
         while(clock.elapsed()<1200000&&limitSearchEvidence(shell).isEmpty())QTest::qWait(100);
         const auto result=limitSearchEvidence(shell);

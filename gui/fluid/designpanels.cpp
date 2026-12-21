@@ -4,6 +4,7 @@
 #include "criticalfillpanel.h"
 #include "limitsearchpanel.h"
 #include "regimepanel.h"
+#include "designdockscroll.h"
 #include <QStackedWidget>
 #include "../docktitle.h"
 #include "../theme.h"
@@ -66,7 +67,7 @@ QDockWidget *Shell::designPanelDock(const QString &title, const QString &objectN
 {
     auto dock = new QDockWidget(title, this);
     dock->setObjectName(objectName);
-    auto scroll = new QScrollArea;
+    auto scroll = new DesignDockScroll;
     Responsive::makeVerticalScroll(scroll);
     dock->setWidget(scroll);
     DockTitle::install(dock);
@@ -199,6 +200,7 @@ void Shell::renderDesignPanels()
         // Attach the finished form once, rather than laying out the visible
         // scroll area again for each control added during a sweep refresh.
         scroll->setWidget(page);
+        if (auto pinned = dynamic_cast<DesignDockScroll *>(scroll)) pinned->sync();
         page->setProperty("designDraftDocument", design.id);
         for (auto *field : page->findChildren<QLineEdit *>()) {
             field->setProperty("designDraftBase", field->text());

@@ -1824,3 +1824,21 @@ Before (panel reverted, new checks, =1, fit45/r-before): FAIL 22/23,
 fit45/r-after): PASS 60/60, 205 s. Default (fit45/r-default): PASS
 552/552, 484 s, DPR 1.
 gui-unit PASS (369 s). bin/evolver-gui.exe and bin/evolver-gui-unit.exe updated (cmp ok).
+
+Session 46 (2026-12-21). Screen 01 gap: Copy as JSON (limitCopySpec, the
+job spec = setup fields + design) and Run search pinned at the Study dock
+foot (DesignDockScroll footer via viewport margins; dock widget is still a
+QScrollArea). Stop and Open run share the footer row (Open run beside Stop
+kept); Copy as JSON hides during a search. Labels follow the reference
+("Run search", no icons) so the row fits the 330 px dock.
+Before (panel sources reverted, new checks, fit46/before): FAIL 552/556
+(01-dark/light unobstructed limitCopySpec, pinned at dock foot, Copy as
+JSON enabled). After (fit46/after): PASS 556/556, 484 s, DPR 1.
+Screen 02 gap: waiting interval graphic now spans the search bracket with
+labelled end ticks; supported interval drawn at its signed Bond values,
+labels pushed apart when close; end label dropped where a bound names it.
+Before (axis paint reverted, fit46/axisbefore): FAIL 556/557, "02 interval
+axis labels the search bracket ends -1 / 1". First after build crashed in
+03 grid mode (empty live rows indexed); guarded. After (fit46/axisafter2):
+PASS 557/557, 484 s, DPR 1. gui-unit not rerun (controls.json gained
+design.limitCopySpec). bin/evolver-gui.exe updated (cmp ok).
