@@ -1787,3 +1787,17 @@ fit44/c-before): FAIL 538/546, only the eight "dock omits lower/upper
 endpoint button" checks. After (fit44/c-after): PASS 546/546, 484 s, DPR 1.
 bin/evolver-gui.exe updated (cmp ok). Retry/finish routes not rerun (no
 change on those paths; they never open the dock buttons).
+
+Session 45 | 2026-12-21 | bf30c08c plus local edits | build-gui/fit45
+Screen 03 gap (c) rest: while the centre report is open, Return to viewport
+(limitToggleReport) and the Search history chooser (limitHistory, shown
+only with more than one recorded search) move into the centre report header
+before Open folder / Export CSV; Return to viewport moves both back to the
+dock. The dock now starts at Report/Sweep tabs and the selected-run facts.
+Report/Sweep tabs kept: shared Results dock chrome (Sweep is another page).
+Before (panel reverted, new checks, fit45/c2-before): FAIL 547/552, exactly
+the five new checks ("report header holds viewport return and chooser" 03
+and 03-reopened dark/light, "two-search chooser in report header"); the
+guard "viewport return moves toggle and chooser back to the dock" passed.
+After (fit45/c2-after): PASS 552/552, 483 s, DPR 1. bin/evolver-gui.exe
+updated (cmp ok, SHA-256 d421029c9be24d34...).

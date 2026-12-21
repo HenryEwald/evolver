@@ -2471,7 +2471,9 @@ interval) with Open folder (private search folder) and Export CSV (one row per
 recorded attempt: search, attempt, probe, signed Bo, extreme, side, solver
 convergence, Hessian, run ID).
 While the centre report is open, the dock hides the ordinary Results table
-and controls. Return to viewport restores them.
+and controls and starts at the selected-run facts; Return to viewport and,
+with more than one recorded search, the Search history chooser move into the
+report header. Return to viewport restores them to the dock.
 Search history lists recorded searches in this window, newest first. Switching
 reports verifies the saved JSON and linked model and command hashes. A changed
 design marks the report historical.

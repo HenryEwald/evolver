@@ -27,7 +27,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|---|
 | 01 | PASS 33/33 | Partial | pending |
 | 02 | PASS 60/60 (retry, s41) | Partial | pending |
-| 03 | PASS 546/546 default DPR 1, retry 60/60, finish 57/57 (s44) | Partial | pending |
+| 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04-13 | not started | | |
 
 ## Decisions
@@ -91,6 +91,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 03 All probes shows each probe's accepted attempt (else latest); the dock
   Worker log button stays as the separate preview beside the new centre tab.
 
+## Decisions (s45)
+- 03 gap (c): Return to viewport and the Search history chooser move into
+  the centre report header while it is open (chooser only with >1 search),
+  rather than removing them; Report/Sweep dock tabs kept as shared chrome.
+
 ## Sessions
 - 35: merged tree rebuilt; 5 sweep/limit routes PASS; bin/ evolver-engine,
   evolver, evolver-gui, evolver-gui-unit updated (cmp ok).
@@ -130,4 +135,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   evolver-gui, evolver-gui-unit updated (cmp ok). Dock endpoint buttons hide
   with the centre report open (before 538/546, after 546/546); bin/ evolver-gui
   updated again (cmp ok).
+- 45: 03 header holds Return to viewport and chooser (before 547/552,
+  after 552/552). bin/ evolver-gui updated (cmp ok).
 - 35+: see STATUS.md and checks.txt.

@@ -260,6 +260,17 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
             auto dockButton=button(QString("limit_")+key+"_run");
             check(dockButton&&!dockButton->isVisible(),name+" dock omits "+key+" endpoint button");
         }
+        {
+            // Nor the viewport return or a one-entry search chooser: those
+            // sit in the centre report header.
+            auto report=shell.findChild<QWidget *>("limitReport");
+            auto results=shell.findChild<QWidget *>("limitResults");
+            auto toggle=button("limitToggleReport");
+            auto history=shell.findChild<QComboBox *>("limitHistory");
+            check(report&&results&&toggle&&history&&report->isAncestorOf(toggle)&&toggle->isVisible()
+                  &&toggle->text()=="Return to viewport"&&report->isAncestorOf(history)&&!results->isAncestorOf(history)
+                  &&history->isVisible()==(history->count()>1),name+" report header holds viewport return and chooser");
+        }
         for(auto key:{"upper","lower","upper"}) {
             const auto id=bracket[QString(key)+"_run"].toString();
             QModelIndex row;
@@ -889,6 +900,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     check(ordinary&&ordinary->isVisible()&&centre&&!centre->isVisible(),
           "viewport return restores ordinary Results table");
     {
+        auto results=shell.findChild<QWidget *>("limitResults");
+        auto toggle=button("limitToggleReport");
+        auto history=shell.findChild<QComboBox *>("limitHistory");
+        check(results&&toggle&&history&&results->isAncestorOf(toggle)&&results->isAncestorOf(history)
+              &&toggle->isVisible()&&history->isVisible()&&toggle->text()=="Show probe table in centre",
+              "viewport return moves toggle and chooser back to the dock");
+    }
+    {
         auto summary=shell.findChild<QLabel *>("limitDockSummary");
         auto event=shell.findChild<QLabel *>("limitDockEvent");
         check(summary&&event&&summary->isVisible()&&event->isVisible()
@@ -928,6 +947,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
     if(!check(history&&history->isVisible()&&status&&heading&&history->count()==2
               &&history->currentData().toString()==repeat["search_id"].toString()
               &&history->itemData(1).toString()==first,"history lists replay then original"))return 1;
+    {
+        auto report=shell.findChild<QWidget *>("limitReport");
+        check(report&&report->isVisible()&&report->isAncestorOf(history),"two-search chooser in report header");
+    }
     // Change only private artifacts generated inside this verification directory.
     QDirIterator roots(directory,QStringList{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
     QString runs;

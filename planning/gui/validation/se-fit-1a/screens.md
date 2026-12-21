@@ -74,3 +74,8 @@ themes match each other in structure).
   Worker log (verified log of the selected attempt). Still open: (c), (f).
 - 03 gap (c) part 1 in s44: dock endpoint buttons hidden with the report open;
   history combo, Return to viewport and Report/Sweep tabs remain.
+- 03 gap (c) closed in s45: Return to viewport and (with several searches)
+  the Search history chooser sit in the centre report header; the dock
+  starts at Report/Sweep tabs (kept as shared Results chrome) and the
+  facts. Agent verdict 03: structure matches the reference except step 2
+  family actions (f) and the shared dock tabs; still Partial until step 2.

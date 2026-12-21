@@ -1401,6 +1401,22 @@ QWidget *limitSearchResults(Shell &s, QWidget *ordinaryReport) {
         callout(interpretation);
         bool show=panel->isVisible()&&s.designMode&&s.designResultsDock&&
                   s.designResultsDock->property("designPanelExposed").toBool()&&s.property("limitReportOpen").toBool();
+        // Reference 03 dock starts at the selected-run facts: while the centre
+        // report is open, the viewport return and the search chooser sit in
+        // its header (the chooser only when there is more than one search).
+        // Move them before the focus chain is set; reparenting edits it.
+        if(show!=toggle->property("inReportHeader").toBool()){
+            if(show){
+                reportHeader->insertWidget(1,history);
+                reportHeader->insertWidget(2,toggle);
+            }else{
+                layout->insertWidget(0,history);
+                layout->insertWidget(layout->indexOf(table)+1,toggle);
+            }
+            toggle->setProperty("inReportHeader",show);
+            toggle->show();
+        }
+        history->setVisible(!show||history->count()>1);
         // The Results page is reparented into the dock after construction.
         // Connect the two focus chains only once they share a window.
         if(show&&report->isHidden()&&toggle->window()==report->window()){
