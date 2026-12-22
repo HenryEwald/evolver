@@ -1006,6 +1006,21 @@ sent `transforms` or `transform_expr`.
 - The sidecar gains a `transform` object: operation, matrices, copies,
   skipped copies, mirrored count, weld tolerance and seam counts.
 
+Viewport preview (D-EXP-5, D-EXP-6; `gui/export/stlpreview.cpp`,
+`stlpreviewchip.cpp`): while the Export STL tab is visible and the plan can
+be written, the viewport draws the plan instead of the live surface, in model
+units: the original in the theme's front tint, copies in the finish colour,
+merged seams as accent lines and open boundary loops as constraint-edge lines,
+with a wireframe up to 50,000 triangles. A chip names the source and the
+triangle count ("STL preview / file", plus "Source changed: read again" when
+the source is stale).
+Text labels (Original, Reflected copy or Copy k, Open loop k, Merged seam)
+mark each part, so nothing relies on colour alone; overlapping labels are
+dropped rather than stacked. In Evolve the engine camera is kept; in Design
+the preview is fitted to the current orientation at paint time, the design
+camera is not changed, and design overlays and the start card are hidden.
+Switching tabs or the workspace restores the normal view.
+
 Torus and symmetry-group (quotient) models, strings, simplices and
 `sdim != 3` are refused: a torus cell or quotient needs periodic or group
 copies this export does not build. Checks: unit suites `stlExport*`

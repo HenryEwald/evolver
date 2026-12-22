@@ -16,12 +16,13 @@
 - s9: E2 help (4 entries), docs (README subsection, user-guide paragraphs + symmetry lesson note).
 - s9: viewport STL preview (D-EXP-5): gui/export/stlpreview.{h,cpp}, stlpreviewchip.cpp.
 - s11: Design-workspace preview + labels (D-EXP-6): exportPreviewCamera, previewCopyNames/previewLoops/previewLabels.
+- s12: Screen 12 evidence (planning/gui/validation/se-fit-export/screens.md); route evolves halfcat (g 20), folds the Browser; preview docs.
 
 ## Shared files modified
 - src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.
 - gui/help/controls.json: 9 (s6) + 4 (s9, E2) entries appended before the closing `]` (design.stlExport_*).
-- gui/README.md: new section "STL export (SE-FIT E1)" inserted before "Checkpoints and recovery (phase 20)"; s9 adds its "### Transformed copies (SE-FIT E2)" subsection.
-- gui/user-guide.html: new `<h2 id="stl-export">` inserted before `<h2 id="fluid-commands">`; s9 appends two `<p>` (transformed copies, symmetry lesson) inside it.
+- gui/README.md: new section "STL export (SE-FIT E1)" inserted before "Checkpoints and recovery (phase 20)"; s9 adds its "### Transformed copies (SE-FIT E2)" subsection. s12 adds one "Viewport preview" paragraph after the sidecar `transform` bullet.
+- gui/user-guide.html: new `<h2 id="stl-export">` inserted before `<h2 id="fluid-commands">`; s9 appends two `<p>` (transformed copies, symmetry lesson) inside it; s12 appends one `<p>` (viewport preview) after the transformed-copies paragraph.
 - gui/CMakeLists.txt: lines appended at the end only (stlexport.cpp, stlexportpanel.cpp, verify_stlexport.cpp + qt6_wrap_cpp EVOLVER_EXPORT_MOC, test_stlexport.cpp).
 - gui/shell.h: +4 lines after `agentQueryInFlight` (exportStateChanged, exportQueryInFlight);
   +1 line after `int verifyFluidVanes(...)` (verifyStlExport declaration).
