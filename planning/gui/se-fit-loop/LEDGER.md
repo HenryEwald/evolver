@@ -217,3 +217,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 77: Screen 05 selected angle gap label. Setup 126/126 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 78: Screen 05 amber reverse trace and legend. Setup 126/130 -> 130/130 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 79: A4 saved 10 deg midpoint inside tolerance, cold qualified. See se-fit-2/checks.txt. No bin changes. Close FIX-059.
+- 80: Default limit-search 650/650 in 502 s. No bin changes. Close rejected regression ID, then FIX-059.

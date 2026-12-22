@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 79 (2026-12-21) was the last worked session. Next is session 80.
+Session 80 (2026-12-21) was the last worked session. Next is session 81.
 
 ## Where things stand
+- s80 default limit-search passed 650/650 in 502 s. No bin changes. Close FIX-059.
 - s79 traced the s52 fallback to an indeterminate midpoint. See se-fit-2/checks.txt. No binary changes. Close FIX-059.
 - s78 reverse squares, lines and legend use amber. Screen 05 partial.
   Setup contrast checks cover 1440 in both themes. V14 still has 22 errors.
@@ -69,7 +70,7 @@ Session 79 (2026-12-21) was the last worked session. Next is session 80.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Optional. Run default limit-search off desktop without SETUP or RETRY. Record results.
+1. Review Screen 05 amber legend and gap labels against approved references in both themes and sizes using build-gui/fit80/cap/limit-search/05-*.png. Record agent verdict in se-fit-2/screens.md.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -86,7 +87,7 @@ Session 79 (2026-12-21) was the last worked session. Next is session 80.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit80/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit81/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.

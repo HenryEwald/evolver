@@ -375,3 +375,10 @@ Line 432 reserves widening for not_bracketed, so remaining budget allowed cold.
 20261221-130914-1 started at [-1, 1] and qualified [0.375, 0.4375] after
 7 probes without sampling 0.40625. Width met 0.0625. Prediction cost 3 extra
 probes here. No fresh solve or smooth-family performance verdict.
+
+Session 80 (2026-12-21), 35715041, existing build-gui, real window off desktop.
+regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
+EVOLVER_VERIFY_NO_FOCUS=1 QT_SCALE_FACTOR=0.6666666667
+EVOLVER_VERIFY_LIMIT_SETUP and EVOLVER_VERIFY_LIMIT_RETRY unset.
+20261221-192533-e1886cc4 PASS 650/650 exit 0 in 502 s. No live model
+revision change. Raw build-gui/fit80/cap/limit-search. Single route only.
