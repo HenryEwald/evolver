@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 156 (2026-12-22) was the last worked session. Next is session 157.
+Session 157 (2026-12-22) was the last worked session. Next is session 158.
 
 ## Where things stand
+- s157 Screen 05 marker review passed 12 saved clients. See se-fit-2/screens.md. No bin changes.
 - s156 Screen 05 partial. Study marks the selected direction with >. See se-fit-2/checks.txt.
 - s155 Compact Study layout recommendation in se-fit-2/screens.md. Partial. No bin changes.
 - s154 Screen 05 grouping audit in se-fit-2/screens.md. Partial. No bin changes.
@@ -94,10 +95,9 @@ Session 156 (2026-12-22) was the last worked session. Next is session 157.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 review the new Study selection marker in fit156/after/limit-search
-   forward and reverse 30 deg client crops, both themes and three widths.
-   Check wrapping and visibility of both log buttons. Long bounds remain
-   unverified. Keep keyboard and CSV order. Never open Export CSV.
+1. Screen 05 test long, full-precision bounds in the compact Study pair
+   with both selections. Check wrapping, exact values and visibility of
+   Lower log and Upper log. Preserve keyboard and CSV order. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

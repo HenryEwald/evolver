@@ -997,3 +997,6 @@ s156 Screen 05 partial. Off-desktop limit-search setup, no focus, scale
 after 927/927 exit 0. Touching and disjoint 30 deg pairs mark Forward or
 Reverse with > on the existing line. Keyboard return and gap clearing pass.
 No Export CSV. Visual review pending. bin/evolver-gui.exe cmp passed.
+s157 Screen 05 agent review passed 12 saved fit156 Study crops. See screens.md.
+Plan selected limit-search explicitly. No build, route rerun or Export CSV.
+Session close exited 1 on existing invalid FIX-059 status.

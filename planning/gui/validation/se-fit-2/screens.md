@@ -1047,3 +1047,15 @@ Reuse the existing label and leave table, plot traversal and CSV order
 unchanged. Check wrapping with long bounds before claiming compact fit.
 This addresses selection context only. The other run IDs and status
 still require switching rows, unlike the approved adjacent table rows.
+
+## Session 157 - Screen 05 Study selection (partial)
+
+Agent review passed for the short intervals in all 12 saved clients.
+Reviewed the rightmost 330 px at y=244..559 in build-gui/fit156/after/limit-search
+for 05-fixture-forward and 05-reverse-flag, dark and light, at widths
+1000, 1280 and 1440. The three lines show disagreement at 30 deg,
+Forward f [12, 13] and Reverse r [16, 17] in that order without wrapping.
+Only the selected line carries >, matching the JSON branch f (fixture-2)
+or r (fixture-11). Lower log and Upper log remain fully visible side by
+side below JSON. Long bounds and the approved adjacent table layout
+remain unresolved. No user approval implied.
