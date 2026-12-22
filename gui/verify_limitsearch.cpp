@@ -1281,6 +1281,16 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           && bounds->grab().save(directory+"/"+tag+"-prediction.png")
                                           && fallbackNote->grab().save(directory+"/"+tag+"-reason.png"),
                                           tag+" qualified 30 source and fallback visible together");
+                                    const auto top=bounds->mapTo(area->viewport(),QPoint()).y();
+                                    const auto inClient=[&shell](QLabel *label){
+                                        return shell.rect().contains(QRect(label->mapTo(&shell,QPoint()),label->size()));
+                                    };
+                                    // The fallback lives in the comparison panel, beside the Study dock.
+                                    const auto clientFrame=shell.grab();
+                                    check(top>=0 && top<=4 && inClient(bounds) && inClient(fallbackNote)
+                                          && clientFrame.size()==size*shell.devicePixelRatioF()
+                                          && clientFrame.save(directory+"/"+tag+"-study.png"),
+                                          tag+" qualified Study viewport bounds at top y="+QString::number(top));
                                 }
                             }
                         }

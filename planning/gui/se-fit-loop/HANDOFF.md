@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 123 (2026-12-22) was the last worked session. Next is session 124.
+Session 124 (2026-12-22) was the last worked session. Next is session 125.
 
 ## Where things stand
+- s124 Compact client shows fallback above table and bounds in Study together. Setup 580/580 twice. Screen 05 partial.
 - s123 Qualified compact midpoint fallback and bounds passed agent review on both traces. Setup 576/576 twice. Screen 05 partial.
 - s122 Audit only. Qualified compact fixture has impossible ranges and reason. Saved fit52 midpoint fallback verified. Screen 05 partial. No bin changes.
 - s121 Screen 05 compact initial sides, source and fallback passed agent review for both traces. Setup 576/576 twice. Screen partial.
@@ -57,14 +58,14 @@ Session 123 (2026-12-22) was the last worked session. Next is session 124.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s123, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s124, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A4/A5. Verify qualified bounds and full midpoint fallback
-   together in one compact Study viewport capture per trace, theme and
-   scale using s123 fixture. Check scroll position and surrounding
-   controls against the approved layout. Record remaining differences.
+1. Screen 05 A4/A5. Extend qualified midpoint fallback client captures
+   to 1440x900 and 1280x800 for both traces and themes. Compare with
+   approved 05. Keep gap navigation and compact checks intact. The
+   fallback belongs to the central comparison panel outside Study.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -81,7 +82,7 @@ Session 123 (2026-12-22) was the last worked session. Next is session 124.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit124/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit125/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

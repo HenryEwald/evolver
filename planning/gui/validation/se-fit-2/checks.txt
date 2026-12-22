@@ -792,3 +792,12 @@ Matched fit52 probe bonds and sides (3 predicted, 7 cold). Synthetic IDs.
 Checked both visible regions together, exact reason, bounds and runs,
 initial sides, source and selected JSON. Unresolved navigation unchanged.
 GUI built and copied to bin/evolver-gui.exe, cmp passed. Close FIX-059.
+
+s124 Screen 05, base ef2c83fc. Qt 6.8.3 limit-search setup off desktop,
+NO_FOCUS=1, retry 0. Dock-only trial 580/580 twice omitted central panel.
+Final build-gui/fit124/client/{0.6666666667,1}/limit-search 580/580 each.
+Bounds y=4 logical in Study and both labels inside client in all eight.
+GUI rebuilt, bin/evolver-gui.exe cmp OK. Close blocked by existing FIX-059.
+SHA256 GUI FCEF81A3E269190EEBD798C20A10DD9F688D61F85D17B3AF2933F72B2418AB7B
+engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+fixture source verify_limitsearch.cpp FCC1D0254923DE4EED1DD34947FF504F75EDFC613AF3A2DD7B605C69292D0183

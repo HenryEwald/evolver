@@ -641,3 +641,19 @@ Agent pass for 16 widget crops in build-gui/fit123/review.png at scales
 45 deg, and below/above. The cold [-1, 1] explanation fits one line
 through "inside the tolerance band". Synthetic display evidence only.
 Surrounding Study layout and user approval remain open.
+
+## Session 124 compact qualified comparison
+
+Agent pass for simultaneous visibility only. Reviewed eight *-1000-study.png
+client captures (checks above), 1000x768 logical at 100% and 150%, both
+themes. In each synthetic 30 deg case the ring and highlighted row match
+the Study trace. The full cold [-1, 1] midpoint reason fits between plot
+and table. With Study scrolled to bounds, [0.375, 0.4375], both run IDs,
+15 deg forward or 45 deg reverse source and below/above precede JSON.
+Both log buttons and Study detach fit above solver settings.
+
+Approved 05 groups prediction and fallback in Results. Here the warning
+and fallback sit centrally, with raw evidence and solver controls in Study.
+History and CSV sit below the table. Run family replaces the reference
+Inspect bracket action in the dock footer. No flagged pair detail in this
+state. Screen remains partial pending wider comparison and user review.
