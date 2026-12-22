@@ -1540,6 +1540,23 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                                              && (reverse ? showsBounds(trace,"16   fixture-11-lo","17   fixture-11-hi")
                                                                          : showsBounds(trace,"12   fixture-2-lo","13   fixture-2-hi")),
                                                       stepTag+" pair, bounds and fallback");
+                                                if(previewCsv && !previewCsv->isChecked())previewCsv->click();
+                                                std::string csvError;
+                                                const auto preview=Limit::parseFamilyCsv(csvView?csvView->toPlainText().toStdString():"",csvError);
+                                                bool refreshed=csvError.empty() && preview.size()==size_t(rows.size());
+                                                if(refreshed){
+                                                    const auto &item=preview[adjacent];
+                                                    const auto target=rows.at(adjacent).toObject();
+                                                    refreshed=item.angle==30 && item.trace==trace.toStdString()
+                                                        && item.branch==target["branch"].toString().toStdString()
+                                                        && item.lo==target["lower"].toString().toDouble()
+                                                        && item.hi==target["upper"].toString().toDouble()
+                                                        && item.loRun==target["lower_run"].toString().toStdString()
+                                                        && item.hiRun==target["upper_run"].toString().toStdString();
+                                                }
+                                                check(refreshed && csvView && csvView->isVisible() && view->currentIndex().row()==adjacent,
+                                                      stepTag+" CSV preview refresh "+QString::fromStdString(csvError));
+                                                if(previewCsv && previewCsv->isChecked())previewCsv->click();
                                             }
                                         }
                                         check(recall(combined) && table->sourceRows()==interrupted,tag+" restore gap history");

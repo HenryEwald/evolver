@@ -1045,3 +1045,10 @@ restore retained old timestamp and reused injected binary. Recompiled
 panel and relinked GUI, cmp OK. clean 20261222-155456-c6970c9d passed
 979/979. Study exact comparison passed flagged / cold / flagged in both
 directions and themes at widths 1000, 1280 and 1440. Export unopened.
+
+s168 Screen 05 partial. Off-desktop limit-search setup, no focus,
+scale 0.6666666667, parallel 1, retry 0. build-gui/fit168/before
+991/1015 with cold CSV injected on 24 flagged visits, all 24 detected.
+after 20261222-160130-e0ae9c81 passed 1015/1015. Preview parsed on
+36 visits at 30 degrees across both directions, themes and three sizes.
+Selection, trace, branch, bounds and endpoint IDs matched. Export unopened.
