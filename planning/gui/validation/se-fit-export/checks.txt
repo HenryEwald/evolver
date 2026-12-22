@@ -169,3 +169,8 @@ s14 E3 help and docs: 8 help entries design.sequence_{choose,filter,order,lockCa
   play,next} (manual anchor user-guide.html#sequence, new section; README section "Saved sequence
   review (SE-FIT E3)"). evolver-gui-unit controlHelpLint 12 PASS, controlHelp 32 PASS, mcpDrift
   1021 PASS; --verify-sequence rerun on the final exe 56 PASS (r6).
+s16 E5 core: reviewoverlay.cpp in both targets; evolver-gui-unit reviewOverlay 40 PASS (parse,
+  command, cube sign convention both normal directions, open rim unsupported, quadratic/string
+  refused, moved/missing vertex refused, perpendicular normal unsupported, triangleValues vs
+  hand index field over StlExport::plan, shifted centroid, engine-volume note, back facets,
+  open body, density-weighted mass center 2.75 vs plain 2.0, ramp, colourScene).

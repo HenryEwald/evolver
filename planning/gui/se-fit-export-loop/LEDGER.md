@@ -15,7 +15,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
 | E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures next | checks.txt s13, s14 |
 | E4 | not started | |
-| E5 | D-EXP-8 + core `gui/export/reviewoverlay.{h,cpp}` committed, NOT built (s15); bubble fixture | |
+| E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS (s16) | checks.txt s16 |
 
 ## Screens
 | Screen | Functional | Agent visual | User approval |
