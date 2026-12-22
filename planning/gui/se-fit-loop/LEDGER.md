@@ -155,8 +155,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 35-46: archived in LEDGER-ARCHIVE.md.
 - 47: archived in LEDGER-ARCHIVE.md.
 - 35+: see STATUS.md and checks.txt.
-- 48: rebuilt gui + gui-unit with s47 cores; FamilyRun core (portable 125/125, stub 116/125);
-  withOrientation + familyOrientation suite. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.
+- 48: FamilyRun core (archive).
 - 49: MCP family job layer (parse, case request, driver, result; stub 9/18, real 18/18; mcpLimitSearch
   37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
 - 50: limit_family_find registered (stub 18/19, real 25/25; mcpDrift 1021/1021; mcpLimitSearch 37/37).
@@ -241,3 +240,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 106: Combined visual subset passed (archive).
 - 107: A5 IDs display only. See screens.md s107. No bin changes.
 - 108: A5 endpoint logs. bin/evolver-gui.exe cmp OK. See checks s108.
+- 109: FIX-186 endpoint tabs. bin/evolver-gui.exe cmp OK. See checks s109.

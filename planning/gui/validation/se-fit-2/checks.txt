@@ -672,3 +672,16 @@ in private RunStore, both endpoints, gap with IDs, deselection and missing
 history target. Existing setup verifies single search stays empty.
 bin/evolver-gui.exe cmp passed. V14 coverage still fails on 22 existing
 authoring rows. Discarded unrelated generated authoring changes.
+
+Session 109 (2026-12-22) | Screen 05 A5 FIX-186
+6815a3db + inspectEndpoints checks. Off-desktop limit-search setup,
+NO_FOCUS, Qt 6.8.3, QT_SCALE_FACTOR 0.6666666667 and 1.
+build-gui/fit109/{base,scaled} then review/{base,scaled} failed 547/551
+each. Cursor scroll clipped the transcript, then region-based scrolling
+clipped buttons. One relink denied while scaled ran, retried after exit.
+bounds/base 547/551 with all controls visible but wrong tab successors.
+fixed/{base,scaled} 551/551 each exit 0 after explicit tab order.
+bin/evolver-gui.exe cmp passed. SHA-256
+GUI 95343C241B2E27111CFF71FD5EEC03D078EB2D0543E9B4AD126BA422C2BB009E
+engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+fixture source gui/verify_limitsearch.cpp C275FCA95D998C2255A6FAAB6F25430805A001261BF813F3AEF7CCBB99877DF2

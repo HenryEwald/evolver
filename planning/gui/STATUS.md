@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 109 (2026-12-22). Screen 05 A5 fixed endpoint tab order (FIX-186). Compact setup passed 551/551 at both scales. Screen partial.
+
 SE-FIT session 108 (2026-12-22). Screen 05 A5 adds verified lower and upper worker log previews. Setup passed 547/547 at each scale. Compact visual review pending.
 
 SE-FIT session 107 (2026-12-22). Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial.

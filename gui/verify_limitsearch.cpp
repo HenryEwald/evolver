@@ -1233,7 +1233,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 const auto a=fixture("history-a",12),b=fixture("history-b",26);
                 const auto empty=recordLimitFamilyFixture(shell,{},QByteArray::fromStdString(Limit::familyCsv({})));
                 QTest::qWait(450);
-                auto inspectEndpoints=[&]{
+                auto inspectEndpoints=[&, &routeLog=log]{
                     auto low=button("limitFamilyLower"),high=button("limitFamilyUpper");
                     auto log=shell.findChild<QPlainTextEdit *>("limitFamilyLog");
                     if(!low||!high||!log||!log->isReadOnly())return false;
@@ -1265,6 +1265,46 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     if(!log->isVisible()||!log->toPlainText().endsWith("low transcript"))return false;
                     high->click();
                     if(!log->toPlainText().endsWith("high transcript"))return false;
+                    auto area=qobject_cast<QScrollArea *>(shell.designStudyDock->widget());
+                    if(!area||!evidence)return false;
+                    auto nextTab=[](QWidget *from){
+                        auto w=from;
+                        do w=w->nextInFocusChain();
+                        while(w!=from&&(!w->isVisible()||!w->isEnabled()||!(w->focusPolicy()&Qt::TabFocus)));
+                        return w;
+                    };
+                    shell.setFixedSize(1000,768);
+                    for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}){
+                        Theme::setOverride(scheme);
+                        Theme::apply(*qApp);
+                        view->selectRow(1);
+                        view->selectRow(0);
+                        for(auto target:{low,high}){
+                            const QString tag=QString("05-endpoint-%1-%2").arg(scheme==Theme::Scheme::Dark?"dark":"light",
+                                target==low?"lower":"upper");
+                            QTest::keyClick(target,Qt::Key_Space);
+                            QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                            auto visible=[&](QWidget *w){
+                                auto port=area->viewport();
+                                return w->isVisible()&&port->rect().contains(QRect(w->mapTo(port,QPoint()),w->size()));
+                            };
+                            auto bar=area->verticalScrollBar();
+                            while(!visible(log)&&bar->value()<bar->maximum()){
+                                const int before=bar->value();
+                                QTest::keyClick(bar,Qt::Key_Down);
+                                if(bar->value()<=before)break;
+                            }
+                            routeLog<<tag<<" tab successors "<<nextTab(evidence)->objectName()<<" "
+                                    <<nextTab(low)->objectName()<<" "<<nextTab(high)->objectName()
+                                    <<" visible "<<visible(low)<<visible(high)<<visible(log)<<"\n";
+                            const auto capture=area->viewport()->grab();
+                            check(capture.save(directory+"/"+tag+".png")&&shell.size()==QSize(1000,768)
+                                &&nextTab(evidence)==low&&nextTab(low)==high&&nextTab(high)==log
+                                &&visible(low)&&visible(high)&&visible(log)
+                                &&log->toPlainText().endsWith(target==low?"low transcript":"high transcript"),
+                                tag+" compact JSON tab order, Space and visible worker log");
+                        }
+                    }
                     auto cleared=[&]{return log->isHidden()&&log->toPlainText().isEmpty()&&!low->isEnabled()&&!high->isEnabled();};
                     view->selectRow(1);
                     if(!cleared())return false;

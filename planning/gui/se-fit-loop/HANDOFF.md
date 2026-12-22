@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 108 (2026-12-22) was the last worked session. Next is session 109.
+Session 109 (2026-12-22) was the last worked session. Next is session 110.
 
 ## Where things stand
+- s109 Screen 05 A5 fixed endpoint tab order (FIX-186). Compact setup passed 551/551 at both scales. Screen partial.
 - s108 Screen 05 Lower log and Upper log inspect the selected qualified case through private search probes and workerLog. Synthetic records in setup. Screen partial.
 - s107 Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial. No bin changes.
 - s106 Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial. See se-fit-2/screens.md. No bin changes.
@@ -56,16 +57,16 @@ Session 108 (2026-12-22) was the last worked session. Next is session 109.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s108 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s109 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5. Verify compact keyboard access and visual layout for
-   Lower log and Upper log below the case JSON in both themes and scales.
-   Extend inspectEndpoints in gui/verify_limitsearch.cpp. Capture the
-   revealed transcript and check reachability without focus or folder
-   launches. Failure links remain for Screen 06.
+1. Screen 05 A5. Verify long endpoint transcripts in inspectEndpoints.
+   Use distinct start and end markers to check the 64 KiB tail and
+   keyboard reachability of the final line in compact Study. Confirm
+   switching endpoints resets stale text. Keep failure links for Screen 06.
+   Use local widget events only. No focus or folder launches.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -82,7 +83,7 @@ Session 108 (2026-12-22) was the last worked session. Next is session 109.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit109/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit110/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

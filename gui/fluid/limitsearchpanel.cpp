@@ -1253,6 +1253,7 @@ QWidget *limitSearchPanel(Shell &s) {
             }
         });
     }
+    QWidget::setTabOrder({evidence,lowerLog,upperLog,endpointLog});
     auto showCase=[=]{
         endpointLog->clear();
         endpointLog->hide();

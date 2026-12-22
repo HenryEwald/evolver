@@ -512,3 +512,14 @@ Lower log and Upper log follow the selected qualified case below its JSON.
 The route uses synthetic private search records and distinct worker transcripts.
 It checks both previews, a failed row retaining IDs, deselection and history
 switch to a missing record. No folder launch, visual verdict or solver claim.
+
+### Session 109. Screen 05 compact endpoint logs (partial)
+
+Agent review of build-gui/fit109/fixed/{base,scaled}/limit-search/05-endpoint-*.png.
+Eight Study viewport grabs at 1000 x 768, dark and light, 100% and 150%.
+Synthetic forward 30 degree case. Bounds 12 and 13 with run IDs remain
+above JSON. Equal-width Lower log and Upper log buttons fit below JSON.
+Each preview shows the corresponding ID, SHA-256 verification and distinct
+low or high transcript without clipping. Local Space and scrollbar Down
+events plus tab-chain inspection only. No foreground focus or focus-ring
+verdict. This covers the evidence dock subset, not full Screen 05 approval.

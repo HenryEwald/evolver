@@ -2588,3 +2588,18 @@ main used the same numbers for stabilization entries. Before the merge on
 - Expected: Invalid inputs disable Run and show the complete reason.
 - Evidence: [Session 60 checks](validation/se-fit-2/checks.txt), build-gui/fit60/red and green.
 - Status: Reproduced
+
+### FIX-186: Revealed family log precedes its controls in keyboard order
+
+- Date: 2026-12-22
+- Build: 6815a3db with session 109 limit-search assertions
+- Kind: broken
+- Class: application
+- Origin: feature
+- Session: SE-FIT 109
+- Card: SE-FIT A5
+- Tried: Open a qualified endpoint preview in compact Compare traces.
+- Observed: The focus chain led from JSON to the transcript and from Upper log to Detach.
+- Expected: JSON, Lower log, Upper log, transcript.
+- Evidence: [Session 109 checks](validation/se-fit-2/checks.txt), bounds/base then fixed/base and fixed/scaled with explicit QWidget tab order.
+- Status: Verified

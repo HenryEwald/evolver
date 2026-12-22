@@ -111,3 +111,6 @@ Closed items moved out of LEDGER.md.
 - 105: Screen 05 history returned from reverse 60 via the cancelled family to forward 0 with matching bounds, JSON and CSV. Setup 546/546 each scale. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 
 - 106: Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial. No bin changes.
+
+- 48: rebuilt gui + gui-unit with s47 cores; FamilyRun core (portable 125/125, stub 116/125);
+  withOrientation + familyOrientation suite. bin/ evolver-gui, evolver-gui-unit updated (cmp ok). MCP header WIP shelved at build-gui/fit48/family-mcp-header-wip.patch.
