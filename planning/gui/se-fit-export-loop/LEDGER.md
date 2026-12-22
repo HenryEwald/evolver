@@ -11,7 +11,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Card status
 | Card | State | Evidence |
 |---|---|---|
-| E1 | not started | |
+| E1 | core coded + unit-tested (s2): live reader, dock, route pending | checks.txt s2 |
 | E2 | not started | |
 | E3 | not started | |
 | E4 | not started | |
@@ -58,7 +58,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 
 ## Decisions
 - 2026-12-22: parallel worktree authorized by the user for Phase 5.
-- D-EXP-1 (s1, planned, not yet coded): E1 core in new `gui/export/stlexport.{h,cpp}`
+- D-EXP-1 (s1 planned, s2 coded): E1 core in new `gui/export/stlexport.{h,cpp}`
   (pure: pages -> Source, plan(selection, scale, digits, ascii/binary) ->
   triangles + diagnostics: degenerate, boundary edges, open loops, nonmanifold,
   inconsistent winding, signed volume, bounds; writers; `<file>.stl.json`
@@ -80,3 +80,28 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - s1 2026-12-22: builds started (native done: smoke pass, `bin/evolver.exe`
   and `bin/evolver-engine.exe` rebuilt in place by CMake output dir, headless
   CLI); GUI built, `bin/evolver-gui.exe` and `bin/evolver-gui-unit.exe` updated (cmp); inventory + E1 design recorded.
+- s2 2026-12-22: unit baseline PASS; E1 core `gui/export/stlexport.{h,cpp}` and
+  `gui/tests/test_stlexport.cpp` (57 PASS) registered at the gui/CMakeLists.txt
+  tail (additive). `bin/evolver-gui-unit.exe` updated (cmp). `evolver-gui` NOT
+  rebuilt this session (its source list now includes stlexport.cpp, unused yet);
+  `bin/evolver-gui.exe` is still the s1 build.
+  Degenerate rule: doubled area <= 1e-12 x squared bbox diagonal, omitted and
+  counted (sidecar). Topology uses engine vertex identity, not welded coords.
+  Selections: Body (front as-is, back reversed), FreeFacets, AllFacets (engine
+  orientation, for comparison with CLI `fe/stl.cmd`).
+- Live-reader design (s2, for s3): the Results dock form is rebuilt on every
+  render (`gui/fluid/designpanels.cpp:123`; old children are disconnected and
+  renamed), so the Export STL tab must be a view rebuilt from a persistent
+  controller (`StlExportController`, QObject child of Shell, new files in
+  `gui/export/`) holding Source, plan, options, ack and status; connect widgets
+  to the controller, not Shell. Add the tab in `resultspanel.cpp:228`
+  (`tabs->addTab(...,"Export STL")`). Hook: shell.h `exportStateChanged` +
+  `exportQueryInFlight`, called beside `agentStateChanged` (`shell.cpp:1487`);
+  `pumpElementQueries` (`inspector.cpp:168`) also waits on the flag. Reply
+  match as `shellworkspace.cpp:34`: `engine->stateRequest==req &&
+  engine->elementPageRequest==req`; page has `elements`, `more`,
+  `next_offset`; identity `engine->stateGeneration/stateRevision`; start a page
+  only when `engine->ready && !engine->busy() && !engine->readPending()` and no
+  inspector/agent/binding read is pending; afterwards clear the flag and
+  `pumpElementQueries()`. Save: `TestWritePolicy::writeRefused` first, then
+  `StlExport::save` with the live identity. Retained mesh (step 5) is not wired.

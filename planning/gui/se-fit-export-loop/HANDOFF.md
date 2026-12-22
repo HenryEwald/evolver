@@ -7,43 +7,46 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 1 (2026-12-22) ended at the soft context wind-down. Next is session 2.
+Session 2 (2026-12-22) ended at the soft context wind-down. Next is session 3.
 
 ## Where things stand
 - Worktree `evolver-se-fit-export`, branch `claude/se-fit-export`.
-- `build-native` configured and built (TDM-GCC 10.3, headless + engine);
-  smoke check passed. CMake writes `evolver.exe`/`evolver-engine.exe`
-  straight into repo `bin/` (EVOLVER_OUTPUT_DIRECTORY), so they are current.
-- `build-gui` built cleanly at 1d502d10 (session 1, after the commit);
-  `evolver-gui.exe` and `evolver-gui-unit.exe` copied to `bin/` and
-  `cmp`-verified. This configuration builds no `evolver-mcp.exe`, so
-  `bin/evolver-mcp.exe` is still the seeded copy. The unit baseline has not
-  run yet.
-- Inventory done and in LEDGER.md "Inventory". E1 design recorded as
-  D-EXP-1 / D-EXP-2 in LEDGER.md "Decisions" (not yet coded; move them to
-  `DECISIONS-EXPORT.md` when the code lands).
-- E1-E5 code: not started. Screens 12, 13: not started.
+- `build-native` built (s1); `bin/evolver.exe`, `bin/evolver-engine.exe` current.
+- gui-unit baseline PASS (361 s) before any E1 code (checks.txt s2).
+- E1 core DONE and unit-tested: `gui/export/stlexport.{h,cpp}` (pages ->
+  Source, `plan()`, ASCII/binary writers, sidecar, `save()` with identity,
+  acknowledgement and AtomicWrite guards) + `gui/tests/test_stlexport.cpp`
+  (six suites, 57 PASS). Registered at the tail of `gui/CMakeLists.txt`.
+- `bin/evolver-gui-unit.exe` updated (cmp). `evolver-gui` NOT rebuilt since
+  s1: its source list now includes stlexport.cpp (nothing calls it yet), so
+  `bin/evolver-gui.exe` is the s1 build. Rebuild it with the next GUI change.
+- E1 live reader, Results "Export STL" tab and route: not started (design
+  in LEDGER.md s2 entry). E2-E5, Screens 12/13: not started.
 - Uncommitted work: none.
 
 ## Next
-1. Run `ctest --test-dir build-gui -R gui-unit` as the baseline (Qt kit on
-   PATH); record the result in checks.txt.
-2. E1 core: `gui/export/stlexport.{h,cpp}` per D-EXP-1 plus
-   `gui/tests/test_stlexport.cpp` (fixture pages for a unit cube: 24
-   triangles, volume 1; reversed body; open film loops; degenerate; stale
-   identity; failed write keeps destination via AtomicWrite writer hook;
-   read back with `Cad::readStl`). Register in `gui/CMakeLists.txt`.
-3. Live paging hook (D-EXP-2) and the Results "Export STL" tab matching the
-   Screen 12 dock (Source, Selection, Scale, Precision, Output preview:
-   triangles, open boundaries, walls; open-film warning + acknowledgement
-   checkbox; Cancel, Save STL...).
-4. `--verify-stl-export DIR` route: cube.fe -> 24, `r` -> 96 triangles,
-   parse back with an independent stdlib Python reader (write it under
-   `planning/gui/validation/se-fit-export/`, tolerances fixed first), compare
-   with CLI `fe/stl.cmd` output; cat.fe open film acknowledgement; stale
-   source; failed write. Register route in CMake, main.cpp,
-   regression-routes.txt; update INTEGRATION.md for shared files.
-5. Then retained mesh (HeadlessWorkspace on a .dmp), E2, E3-E5.
+1. Live reader + dock per the LEDGER s2 design: new
+   `gui/export/stlexportpanel.{h,cpp}` with a persistent
+   `StlExportController` (QObject child of Shell) and a view rebuilt into a
+   third Results tab "Export STL" (`gui/fluid/resultspanel.cpp:228`). Screen 12
+   layout (`build-gui/sefx/12-dock.png`): Source, Selection (bodies, Free
+   facets, All facets), Scale (+ unit label), Precision (ASCII 6-17 digits /
+   binary), Output preview (triangles, open boundaries, walls, winding, signed
+   volume, bounds), open-film warning + "Export as an open film" checkbox,
+   Cancel, Save STL... (disabled with reason until acknowledged or when
+   stale). Shell hook: `exportStateChanged`, `exportQueryInFlight`
+   (shell.h, shell.cpp:1487, inspector.cpp:168). Save path hook overridable
+   for routes; `TestWritePolicy::writeRefused` first.
+2. `--verify-stl-export DIR` route (new `gui/export/verify_stlexport.cpp`):
+   cube.fe -> 24, `r` -> 96 triangles, body 1 volume 1; independent stdlib
+   Python reader under `planning/gui/validation/se-fit-export/` (tolerances
+   fixed first); compare with CLI `fe/stl.cmd`; cat.fe open-film
+   acknowledgement; stale source after `g 1`; failed write keeps destination;
+   cancel. Register in CMake, main.cpp, regression-routes.txt;
+   update INTEGRATION.md. Off-desktop windows, `-j 4`.
+3. Rebuild evolver-gui and evolver-gui-unit, copy both to `bin/` with cmp.
+4. Retained mesh (HeadlessWorkspace on a .dmp, sha256 identity), then E2,
+   then E3-E5 (verify first).
 
 ## Needs the user
 - Final visual approval of Screens 12 and 13 later.
@@ -51,12 +54,15 @@ Session 1 (2026-12-22) ended at the soft context wind-down. Next is session 2.
 ## Facts the next session needs
 - Canonical DPR 1 on this 150% desktop uses `QT_SCALE_FACTOR=0.6666666667`.
 - Codex works concurrently in the main checkout: `-j 4`, off-desktop windows.
-- Facet page fields: `corners[].vertex.id`, `front_body.id`/`back_body.id`
+- ctest gui-unit needs `C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin`
+  on PATH; full run ~6 min. A single suite: `evolver-gui-unit.exe SuiteName`.
+- Facet page: `corners[].vertex.ordinal`, `front_body`/`back_body` refs
   (`null: true` when none); vertex `coordinates` decimal strings
-  (`src/bridge.c:1020-1135`). State values: `representation`, `model_type`,
-  `space_dimension`; torus/symmetry in `capabilities.torus/symmetry_group`.
-- Screen 12 mockup crop: `build-gui/sefx/12-dock.png` (untracked).
+  (`src/bridge.c:1020-1135`). StlExport keys vertices by ordinal.
+- Orientation: bridge `front_body` = get_facet_body(f), the body the facet
+  normal points out of (cube.fe face 1: normal -y, body interior +y).
 - numpy-stl and trimesh are not installed; use a stdlib Python reader.
+- In Git Bash never run `python -` (hangs on stdin); use `py -3`.
 
 ## Warnings
 - Never touch the main checkout or the original se-fit relay.

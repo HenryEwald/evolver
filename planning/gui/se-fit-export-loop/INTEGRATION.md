@@ -4,10 +4,10 @@
 - Branch: `claude/se-fit-export`
 
 ## Completed commits and features
-(none yet)
+- s2: E1 STL export core (gui/export/stlexport.{h,cpp}) + unit suite (gui/tests/test_stlexport.cpp); not yet wired to the UI.
 
 ## Shared files modified
-(none yet; list file, nature of change, and whether purely additive)
+- gui/CMakeLists.txt: 3 lines appended at the end (stlexport.cpp to evolver-gui and evolver-gui-unit, test_stlexport.cpp). Purely additive.
 
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,

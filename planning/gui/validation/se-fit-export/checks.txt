@@ -1,0 +1,14 @@
+# SE-FIT-EXPORT compact validation record (raw logs untracked under build-gui/sefx/)
+
+s2 2026-12-22 base 39319ece
+- gui-unit baseline (build-gui at 1d502d10, before E1 code): ctest -R gui-unit PASS, 361 s.
+- E1 core unit suites (gui/tests/test_stlexport.cpp), evolver-gui-unit sha256 709731cfaf78caf6...:
+  stlExportCube 17/17, stlExportReversedBody 4/4, stlExportOpenFilm 7/7,
+  stlExportDegenerateAndModels 11/11, stlExportWritersReadBack 9/9, stlExportSaveGuards 9/9 (57 PASS, 0 FAIL).
+  Tolerances fixed before first run: volume 1e-12 (ASCII exact fixture), 1e-11 (12-digit read-back),
+  1e-6 (float32 binary). Read-back by Cad::readStl (no shared code with the writer).
+  Covers: 24-triangle cube body/all, signed volume +1, reversed body (24 reversed, +1; facets -1),
+  flipped triangle -> 3 inconsistent edges, open tube 8 boundary edges / 2 loops / 4 wall edges,
+  acknowledgement gate, degenerate omitted, quad fan, quadratic note, string/simplex/4-D/torus/symmetry
+  refused, stale revision/generation/unavailable/retained sha refused with destination kept,
+  short write keeps destination and leaves no temp file, sidecar fields.
