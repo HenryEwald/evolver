@@ -523,3 +523,10 @@ Each preview shows the corresponding ID, SHA-256 verification and distinct
 low or high transcript without clipping. Local Space and scrollbar Down
 events plus tab-chain inspection only. No foreground focus or focus-ring
 verdict. This covers the evidence dock subset, not full Screen 05 approval.
+
+### Session 110 | Screen 05 partial
+Compact Study 1000 x 768, dark and light at both scales. Synthetic
+lower and upper logs matched the selected run header and exact last
+65,536 ASCII bytes. Switching reset scroll and cursor to the start.
+Local Page Down events brought the end marker into view for each.
+Functional checks only. No foreground focus or new visual verdict.

@@ -1243,9 +1243,12 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     QString folder;
                     const auto search=store.create("limit_search",&folder);
                     QJsonArray probes,refs;
+                    auto transcriptBytes=[](const QByteArray &key){
+                        return key+" start\n"+(key+" worker output\n").repeated(4200)+key+" transcript";
+                    };
                     for(QString key:{"low","high"}){
                         const auto id=store.create("limit_probe",&folder);
-                        const auto bytes=key.toUtf8()+" transcript";
+                        const auto bytes=transcriptBytes(key.toUtf8());
                         if(!store.writeArtifact(id,"transcript.txt",bytes))return false;
                         probes.append(QJsonObject{{"attempt_id",key},{"run_id",id},
                             {"transcript_sha256",QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex())}});
@@ -1303,6 +1306,25 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 &&visible(low)&&visible(high)&&visible(log)
                                 &&log->toPlainText().endsWith(target==low?"low transcript":"high transcript"),
                                 tag+" compact JSON tab order, Space and visible worker log");
+                            const auto bytes=transcriptBytes(target==low?"low":"high");
+                            const auto id=row[target==low?"lower_run":"upper_run"].toString();
+                            check(log->toPlainText()==id+" | SHA-256 verified (last 64 KiB)\n"
+                                +QString::fromUtf8(bytes.right(65536))&&log->textCursor().atStart(),
+                                tag+" exact verified tail replaces previous endpoint and resets cursor");
+                            // Read-only navigation can scroll without moving the insertion cursor.
+                            QTextCursor last(log->document());
+                            last.movePosition(QTextCursor::End);
+                            auto scroll=log->verticalScrollBar();
+                            auto finalVisible=[&]{return log->viewport()->rect().contains(log->cursorRect(last));};
+                            const int start=scroll->value();
+                            while(!finalVisible()&&scroll->value()<scroll->maximum()){
+                                const int before=scroll->value();
+                                QKeyEvent down(QEvent::KeyPress,Qt::Key_PageDown,Qt::NoModifier);
+                                QApplication::sendEvent(log,&down);
+                                if(scroll->value()<=before)break;
+                            }
+                            check(start==0&&scroll->value()>0&&finalVisible()&&visible(log),
+                                tag+" Page Down reaches visible final line");
                         }
                     }
                     auto cleared=[&]{return log->isHidden()&&log->toPlainText().isEmpty()&&!low->isEnabled()&&!high->isEnabled();};

@@ -685,3 +685,14 @@ bin/evolver-gui.exe cmp passed. SHA-256
 GUI 95343C241B2E27111CFF71FD5EEC03D078EB2D0543E9B4AD126BA422C2BB009E
 engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 fixture source gui/verify_limitsearch.cpp C275FCA95D998C2255A6FAAB6F25430805A001261BF813F3AEF7CCBB99877DF2
+
+Session 110 (2026-12-22) | Screen 05 A5
+9c783685 + verify_limitsearch.cpp. Off-desktop limit-search setup only,
+NO_FOCUS, Qt 6.8.3, QT_SCALE_FACTOR 1 and 0.6666666667, retry 0.
+build-gui/fit110/cap* 555/559 each. Four Ctrl+End assertions failed
+per scale. They required insertion cursor movement in a read-only view.
+page* 559/559 each exit 0. Page Down checks final document position
+inside viewport independently of insertion cursor. Ctrl+End unverified.
+bin/evolver-gui.exe cmp passed. SHA-256
+GUI 2E82009255705415B975CF4613FB4D706FF34203291A7B1E66680B52FFDF9953
+fixture source 70C4BB04124B48B0203BDD3319C4E023C24ACB3D73B30F1FB8B8CC0EB1939F3B
