@@ -1485,6 +1485,7 @@ void Shell::attachEngine(Engine *controller)
         if(editorWorkspace) editorWorkspace->sessionChanged();   // D-238 Task 27 (IDE-6)
         observeHandoff();   // D-244 stage 5: the state the load published
         if(agentStateChanged) agentStateChanged();
+        if(exportStateChanged) exportStateChanged();   // SE-FIT E1 (D-EXP-2)
         QTimer::singleShot(0,this,[this,session] { if(currentEngineSession(session)) requestDisplay(); });
     };
     engine->executionStarted=[this] {

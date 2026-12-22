@@ -725,5 +725,6 @@ target_sources(evolver-gui PRIVATE tutorial/runprogress.cpp)
 target_sources(evolver-gui-unit PRIVATE tutorial/runprogress.cpp tests/test_runprogress.cpp)
 
 # SE-FIT-EXPORT E1 (D-EXP-1): validated STL export core.
-target_sources(evolver-gui PRIVATE export/stlexport.cpp)
+qt6_wrap_cpp(EVOLVER_EXPORT_MOC export/stlexportpanel.h)
+target_sources(evolver-gui PRIVATE export/stlexport.cpp export/stlexportpanel.cpp ${EVOLVER_EXPORT_MOC})
 target_sources(evolver-gui-unit PRIVATE export/stlexport.cpp tests/test_stlexport.cpp)

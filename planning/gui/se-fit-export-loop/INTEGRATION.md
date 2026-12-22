@@ -5,9 +5,14 @@
 
 ## Completed commits and features
 - s2: E1 STL export core (gui/export/stlexport.{h,cpp}) + unit suite (gui/tests/test_stlexport.cpp); not yet wired to the UI.
+- s3: E1 live reader + Results "Export STL" tab (gui/export/stlexportpanel.{h,cpp}); route pending.
 
 ## Shared files modified
-- gui/CMakeLists.txt: 3 lines appended at the end (stlexport.cpp to evolver-gui and evolver-gui-unit, test_stlexport.cpp). Purely additive.
+- gui/CMakeLists.txt: lines appended at the end only (stlexport.cpp, stlexportpanel.cpp + qt6_wrap_cpp EVOLVER_EXPORT_MOC, test_stlexport.cpp).
+- gui/shell.h: +4 lines after `agentQueryInFlight` (exportStateChanged, exportQueryInFlight).
+- gui/shell.cpp: +1 line after `if(agentStateChanged) agentStateChanged();`.
+- gui/inspector.cpp: pumpElementQueries guard gains `|| exportQueryInFlight`.
+- gui/fluid/resultspanel.cpp: +1 include, +1 addTab line ("Export STL").
 
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,

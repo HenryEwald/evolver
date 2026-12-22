@@ -11,7 +11,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Card status
 | Card | State | Evidence |
 |---|---|---|
-| E1 | core coded + unit-tested (s2): live reader, dock, route pending | checks.txt s2 |
+| E1 | core + unit (s2); reader + dock built (s3); route pending | checks.txt s2 |
 | E2 | not started | |
 | E3 | not started | |
 | E4 | not started | |
@@ -105,3 +105,20 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   inspector/agent/binding read is pending; afterwards clear the flag and
   `pumpElementQueries()`. Save: `TestWritePolicy::writeRefused` first, then
   `StlExport::save` with the live identity. Retained mesh (step 5) is not wired.
+- s3 2026-12-22: E1 live reader + dock coded and built, NOT yet route-verified.
+  New `gui/export/stlexportpanel.{h,cpp}`: `StlExportController::of(shell)`
+  (lazy QObject child of Shell; Phase Empty/Reading/Ready/Failed; pages
+  vertex then facet, 200/page, 10 s page deadline, 30 s ready wait; rejects
+  generation/revision drift between pages and a facet total different from
+  published `counts.facets`; ack resets on selection change; `saveBlocked()`
+  order: reading, unread, plan problem, no triangles, stale, unacknowledged
+  open film; `saveTo(path)` = `TestWritePolicy::writeRefused` then
+  `StlExport::save`; `choosePath`/`writer` hooks for routes; first view
+  auto-reads once). View objectNames `stlExport_{source,selection,scale,unit,
+  precision,read,triangles,boundaries,walls,winding,volume,bounds,warning,
+  warningText,ack,status,cancel,save}`; Save tooltip and `unavailable`
+  property carry the reason. Scale = spin box + unit combo (model length, mm,
+  cm, m, in) so dock rebuilds lose no draft. Shell hooks `exportStateChanged`,
+  `exportQueryInFlight`. moc via `qt6_wrap_cpp(EVOLVER_EXPORT_MOC)` (gui has
+  no AUTOMOC). Only the "Current" source is offered (retained = later step).
+  `bin/evolver-gui.exe` updated (cmp); gui-unit unaffected.
