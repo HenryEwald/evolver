@@ -1029,6 +1029,23 @@ copies this export does not build. Checks: unit suites `stlExport*`
 `planning/gui/validation/se-fit-export/fixtures/halfcat.fe`), and the
 independent stdlib reader `planning/gui/validation/se-fit-export/stl_reader.py`.
 
+## Saved sequence review (SE-FIT E3)
+
+Design > Results > **Sequence** (`gui/export/sequence.{h,cpp}` pure listing and
+playback, `gui/export/sequencepanel.{h,cpp}` controller and tab, D-EXP-7) lists
+a folder's `.fe`/`.dmp` files as read-only frames. Each frame is read in turn by
+one disposable sandboxed `HeadlessWorkspace` (read root: the folder; write root:
+a scratch temp folder) and closed afterwards; a refused file is Malformed and
+the next frame gets a fresh reader. The live engine is never queried. Order
+*Number in name* uses the last number in the base name; with at least three
+keyed frames on a regular step, skipped keys become Missing frames (at most
+256). Playback has no clock: one tick is one equilibrium; it waits on a frame
+being read and pauses on a Missing or Malformed frame. The preview uses the STL
+export preview path (all facets, scale 1); a gap keeps the last Ready frame on
+screen with a chip note. Locked camera bounds are the union of the Ready
+frames' engine coordinates. Checks: unit suite `sequenceCore`, route
+`--verify-sequence` (fixture `planning/gui/validation/se-fit-export/fixtures/sequence/`).
+
 ## Checkpoints and recovery (phase 20)
 
 A checkpoint is not an Undo. It is a labelled pair of files in the checkpoint

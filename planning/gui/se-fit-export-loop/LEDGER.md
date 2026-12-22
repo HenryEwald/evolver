@@ -13,7 +13,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
-| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed (s14); help + Screen 13 next | checks.txt s13, s14 |
+| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures next | checks.txt s13, s14 |
 | E4 | not started | |
 | E5 | not started | |
 
@@ -169,3 +169,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   prev/Play/next, folder label shows the folder name (full path tooltip). Decision: keep the
   app-wide Responsive form stacking (Filter/Order labels above fields in a narrow dock) rather
   than override it per panel. `bin/evolver-gui.exe` updated (cmp).
+- s14 step 2: 8 `design.sequence_*` help entries, user-guide `#sequence`, README section; help
+  suites pass. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp). Soft wind-down.

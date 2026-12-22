@@ -38716,6 +38716,174 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#stl-export",
       "since": "SE-FIT E2"
+    },
+    {
+      "id": "design.sequence_choose",
+      "object": "sequence_choose",
+      "workspace": "design",
+      "title": "Choose sequence folder",
+      "short": "Lists a folder's saved meshes as frames.",
+      "what": "Opens a folder of saved .fe and .dmp files and lists them as frames of a read-only sequence.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_choose",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Lists regular files in the folder (not subfolders) and reads each frame in turn in one disposable sandboxed engine whose policy reads only that folder. A file the engine refuses is marked Malformed and the next frame gets a fresh reader. The reader closes when every frame is read.",
+      "when": "Use it to review saved equilibria, for example a contact-angle sweep, without loading any of them into the open model.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_filter",
+      "object": "sequence_filter",
+      "workspace": "design",
+      "title": "Sequence filter",
+      "short": "Which file types are frames.",
+      "what": "Chooses whether .fe and .dmp files, only .fe or only .dmp files are listed as frames.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_filter",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "select",
+      "how": "Changing the filter relists the folder. Frames already read keep their state; only unread frames are read.",
+      "when": "Use .dmp when a folder holds both the source datafile and its dumps.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_order",
+      "object": "sequence_order",
+      "workspace": "design",
+      "title": "Sequence order",
+      "short": "Orders the frames and finds gaps.",
+      "what": "Orders frames by the last number in each file name, by natural name order or by modification time.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_order",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "select",
+      "how": "Number in name takes the last number in the base name (a15.dmp is 15). With at least three numbered frames on a regular step, each skipped number becomes a Missing frame named after its neighbours. Name and Modified insert no gaps. The frame number is an equilibrium index, not a time.",
+      "when": "Keep Number in name for a parameter sweep so a missing run is visible.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_lockCamera",
+      "object": "sequence_lockCamera",
+      "workspace": "design",
+      "title": "Lock camera across frames",
+      "short": "Frames every ready frame in one fixed view.",
+      "what": "When on, the preview camera fits the union of the bounds of all ready frames; when off, it fits the shown frame alone.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_lockCamera",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "toggle",
+      "how": "Bounds come from the engine's vertex coordinates of each frame, read by the separate engine; nothing is taken from the viewport.",
+      "when": "Leave it on to see the surface move or grow between frames; turn it off to inspect one frame closely.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_table",
+      "object": "sequence_table",
+      "workspace": "design",
+      "title": "Sequence frames",
+      "short": "Frame, number, source file and state.",
+      "what": "Lists every frame with its index, the number in its name, its file and its state (Unread, Reading, Ready, Missing or Malformed).",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_table",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "select",
+      "how": "Selecting a row shows that frame and pauses playback. A Missing or Malformed frame keeps the last ready frame before it on screen, and the preview chip says so. Hover a Missing or Malformed state for the reason.",
+      "when": "Use it to jump to a frame or to find why a frame is unavailable.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_prev",
+      "object": "sequence_prev",
+      "workspace": "design",
+      "title": "Previous frame",
+      "short": "Steps back one frame.",
+      "what": "Selects the frame before the current one and pauses playback.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_prev",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Steps by one index, including into a Missing or Malformed frame.",
+      "when": "Use it to compare neighbouring equilibria.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_play",
+      "object": "sequence_play",
+      "workspace": "design",
+      "title": "Play or pause the sequence",
+      "short": "Advances one equilibrium per step.",
+      "what": "Plays the frames in order, one frame per step, and toggles to Pause while playing.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_play",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Playback waits on a frame still being read, pauses with the frame selected when it reaches a Missing or Malformed frame, and stops at the last frame. Play at the last frame starts again from the first. There is no physical clock: a step is one equilibrium.",
+      "when": "Use it to watch how the surface changes across a sweep.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
+    },
+    {
+      "id": "design.sequence_next",
+      "object": "sequence_next",
+      "workspace": "design",
+      "title": "Next frame",
+      "short": "Steps forward one frame.",
+      "what": "Selects the frame after the current one and pauses playback.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_next",
+        "gui/export/sequence.cpp"
+      ],
+      "act": "trigger",
+      "how": "Steps by one index, including into a Missing or Malformed frame; disabled on the last frame.",
+      "when": "Use it to step past a gap after playback paused there.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E3"
     }
   ]
 }

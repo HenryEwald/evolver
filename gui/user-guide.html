@@ -1142,6 +1142,21 @@ model's view transforms for the full group), keep Merge coincident edges so
 the seam closes, and check that the preview shows no open boundary on the
 mirror plane and that the triangle count doubles less the removed seam
 faces.</p>
+<h2 id="sequence">Review a saved sequence</h2>
+<p>Design &gt; Results &gt; <strong>Sequence</strong> plays a folder of saved
+meshes (<code>.fe</code> and <code>.dmp</code>, one equilibrium per file) as
+read-only frames. <strong>Choose folder...</strong> lists the files; a
+separate, sandboxed engine reads each frame in turn and closes when it is
+done, so the open model, its revision, History and document never change.
+<strong>Order</strong> by <em>Number in name</em> uses the last number in each
+file name: with at least three frames on a regular step, a skipped number
+shows as a <em>Missing</em> frame, and a file the engine cannot read is
+<em>Malformed</em> (hover its state for the reason). <strong>Play</strong>
+advances one equilibrium per step, waits for a frame still being read, and
+pauses with the gap selected; the viewport keeps the last ready frame and its
+chip says which frame is shown. <strong>Lock camera across frames</strong>
+fits the view to all ready frames together. Frame numbers are equilibrium
+indices, not times.</p>
 <h2 id="fluid-commands">Command dialogs</h2>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
 Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,

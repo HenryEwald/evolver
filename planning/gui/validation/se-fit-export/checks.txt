@@ -165,3 +165,7 @@ s14 2026-12-22 E3 Sequence tab route (D-EXP-7)
   elide, compact buttons, table sized to rows, folder name + full-path tooltip) and three
   layout checks added (State column inside the viewport, folder label, one-line position).
   Malformed reason text is the HeadlessWorkspace failure ("Model load failed: error").
+s14 E3 help and docs: 8 help entries design.sequence_{choose,filter,order,lockCamera,table,prev,
+  play,next} (manual anchor user-guide.html#sequence, new section; README section "Saved sequence
+  review (SE-FIT E3)"). evolver-gui-unit controlHelpLint 12 PASS, controlHelp 32 PASS, mcpDrift
+  1021 PASS; --verify-sequence rerun on the final exe 56 PASS (r6).
