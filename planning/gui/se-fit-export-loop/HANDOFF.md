@@ -7,82 +7,81 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 3 (2026-12-22) ended at the soft context wind-down. Next is session 4.
+Session 4 (2026-12-22) ended at the soft context wind-down. Next is session 5.
 
 ## Where things stand
-- Worktree `evolver-se-fit-export`, branch `claude/se-fit-export`.
-- E1 core + unit suite DONE (s2, `gui/tests/test_stlexport.cpp`, 57 PASS).
-- E1 live reader + Results dock tab CODED AND BUILT, NOT VERIFIED (s3):
-  `gui/export/stlexportpanel.{h,cpp}` (`StlExportController::of(shell)`,
-  `read()`, `cancel()`, `setOptions()`, `setAcknowledged()`,
-  `saveBlocked()`, `saveTo(path,&why)`, `saveInteractive()`, hooks
-  `choosePath` and `writer`, `buildView()`); Shell hooks
-  `exportStateChanged`/`exportQueryInFlight`; tab "Export STL" in
-  `fluid/resultspanel.cpp`. Widget objectNames are in the LEDGER s3 entry.
-  It has never run: the first route run may expose bugs (for example whether
-  `stateRevision` stays fixed while paging, or Shell's own handler reacting
-  to the export's element page).
-- `bin/evolver-gui.exe` = s3 build (cmp). `bin/evolver-gui-unit.exe` = s2
-  build, still current (unit target compiles none of the s3 files).
+- Worktree `evolver-se-fit-export`, branch `claude/se-fit-export`, last commit
+  46caa6a3 (s4).
+- E1 current-revision export DONE and verified (s4): `--verify-stl-export`
+  (`gui/export/verify_stlexport.cpp`) 55 PASS; independent reader
+  `planning/gui/validation/se-fit-export/stl_reader.py` (`check DIR`,
+  `compare GUI CLI`, `report FILE`) 66 PASS on the route output + CLI
+  `fe/stl.cmd` comparison PASS. Evidence in checks.txt s4.
+- E1 still missing: retained mesh source (plan card E1 "current revision or
+  retained mesh"). Screen 12 visual captures not started.
+- `bin/evolver-gui.exe` = s4 build (cmp, sha256 695d10e18cb39cee...).
+  `bin/evolver-gui-unit.exe` = s2 build (unit sources unchanged since; only a
+  shell.h declaration was added, so rebuild it with the next unit change).
   `bin/evolver.exe`, `bin/evolver-engine.exe` = s1 builds.
-- E2-E5, Screens 12/13: not started.
+- E2-E5, Screen 13: not started.
 - Uncommitted work: none.
 
 ## Next
-1. `--verify-stl-export DIR` route in new `gui/export/verify_stlexport.cpp`:
-   add `int verifyStlExport(Shell&,Engine&,const QString&)` declaration
-   (pattern: shell.h:1280 list), a row `{"stl-export", verifyStlExport,
-   Parallel, Cube, Verify},` at the end of `gui/verificationroutes.inc`,
-   the source in the `evolver-gui` target (CMake tail), and the route name in
-   `planning/gui/validation/regression-routes.txt`. Launch as
-   regressions.ps1 does: `--engine bin/evolver-engine.exe --model fe/cube.fe
-   --directory . --verify-stl-export DIR -qwindowgeometry 1280x800+-4000+-4000`.
-   Open the dock with `shell.showDesignPanel("Results")`, pick the tab in
-   `QTabWidget "fluidResultsTabs"`, drive the controller and the buttons
-   programmatically (`click()`, `setChecked`, no global input). Planned
-   checks: cube.fe 24 triangles, body 1 closed, volume vs engine-published
-   `bodies[0].volume`, bounds [0,1]^3; save ASCII 17 digits, binary, scale 10
-   mm and AllFacets; cancel during read frees the slot (second read works);
-   `choosePath` returning "" writes nothing; failing `writer` keeps an
-   existing destination byte-identical; `r` -> stale, refused save keeps
-   destination, reread 96; `reverse_orientation facet[1]` -> body still +1,
-   reversed count 1, AllFacets shows inconsistent edges; `g 1` -> stale;
-   `openModel(fe/cat.fe)` -> Free facets, 2 loops, walls > 0, Save disabled
-   until ack, then saved. Write `expected.json` (engine values) beside the
-   STLs and grab the dock (`dock->grab()`) for Screen 12 evidence.
-2. Independent stdlib reader `planning/gui/validation/se-fit-export/stl_reader.py`
-   (ASCII + binary; tolerances fixed BEFORE first run: ASCII-17 coords
-   1e-12 rel, volume 1e-12 rel; binary 1e-6 abs, volume 1e-5 rel; CLI %f
-   5e-7 abs). Checks count, signed volume, bounds, boundary loops, directed
-   edge consistency, normal vs vertex winding; compares cube AllFacets with
-   CLI `fe/stl.cmd` output (bash: `printf 'read "fe/stl.cmd"\nstl >>>
-   "out.stl"\nq\nq\n' | bin/evolver.exe -x fe/cube.fe`). Record in
-   `planning/gui/validation/se-fit-export/checks.txt`, update INTEGRATION.md.
-3. Fix whatever the route finds, rebuild evolver-gui, copy to `bin/` (cmp).
-4. Retained mesh (HeadlessWorkspace on a .dmp, sha256 identity) as a second
-   Source entry; then E2; then E3-E5 (verify first).
+1. Retained mesh as a second Source entry: `stlExport_source` combo gets
+   "Saved mesh..." (pick a .dmp/.fe); read it through `Mcp::HeadlessWorkspace`
+   (`queryElements`, see `gui/mcp/tools_export.cpp:132` paging pattern) into
+   `StlExport::Source{kind="retained"}` with `sha256` of the file;
+   `StlExport::staleReason` already compares the retained sha (unit-tested,
+   s2). The live engine must stay untouched (assert revision unchanged).
+   Extend the route: dump cube after `r` (`dump "x.dmp"`), load as retained,
+   96 triangles, modify the file -> stale, save refused; rerun reader.
+2. Screen 12 captures: approved refs `planning/gui/se-fit-mockups/approved/12-{dark,light}.png`
+   (1440x900 client, 394 px right dock). In the route window the Results
+   dock is only ~120 px tall; needs a 1440x900 window with the Results dock
+   given the right-dock height (find how other Screen routes arrange docks,
+   e.g. Codex's screen routes in `gui/verify_*` — read only). Full Screen 12
+   also needs E2 (reflected copy, seam), so do it after E2.
+3. E2 transformation-aware export (plan line 126): selected transforms on an
+   export copy, determinant<0 reverses winding, bounded repetitions, seam
+   weld tolerance, no double application; route + reader (`stl_reader.py`
+   extent/normals/duplicates).
+4. Then E3-E5 (verify existing first), Screen 13, output release gate.
 
 ## Needs the user
 - Final visual approval of Screens 12 and 13 later.
 
 ## Facts the next session needs
+- Route launch (from worktree root, Git Bash): `QT_SCALE_FACTOR=0.6666666667
+  timeout 300 bin/evolver-gui.exe --engine bin/evolver-engine.exe --model
+  fe/cube.fe --directory . --verify-stl-export DIR -qwindowgeometry
+  1280x800+-4000+-4000`; result in `DIR/checks.txt` (RESULT PASS/FAIL).
+  Then `py -3 planning/gui/validation/se-fit-export/stl_reader.py check DIR`.
+- CLI baseline: `printf 'read "fe/stl.cmd"
+stl >>> "OUT.stl"
+q
+q
+' |
+  EVOLVERPATH=$PWD/fe:$PWD/doc bin/evolver.exe -x fe/cube.fe`.
+- Route-registration consistency: `powershell -NoProfile -File
+  planning/gui/validation/route-inventory.ps1` (0 errors in s4).
+- QComboBox::activated is not emitted by setCurrentIndex; routes do
+  `box->setCurrentIndex(i); emit box->activated(i);`.
+- Sidecar `encoding` is "ascii" or "binary float32".
 - gui has NO AUTOMOC: a Q_OBJECT header needs `qt6_wrap_cpp`.
 - Git Bash sed drops CRs; fine (autocrlf, repo stores LF). Never run
-  `py -3 -` (hangs on stdin even with a heredoc); write a .py file.
-- Canonical DPR 1 on this 150% desktop uses `QT_SCALE_FACTOR=0.6666666667`.
+  `py -3 -`; write a .py file.
 - Codex works concurrently in the main checkout: `-j 4`, off-desktop windows.
 - Build: `PATH=/c/Qt/Tools/mingw1310_64/bin:/c/Qt/6.8.3/mingw_64/bin:$PATH
   cmake --build build-gui --target evolver-gui -j 4 > log`; output
-  `build-gui/gui/bin/evolver-gui.exe`.
+  `build-gui/gui/bin/evolver-gui.exe`. Touching shell.h rebuilds everything
+  (~several minutes).
 - ctest gui-unit needs the same PATH; full run ~6 min; one suite:
   `evolver-gui-unit.exe SuiteName`.
 - Facet page: `corners[].vertex.ordinal`, `front_body`/`back_body`;
-  vertex `coordinates` decimal strings. Bridge `front_body` =
-  get_facet_body(f), the body the normal points out of.
-- Published values: `representation` (soapfilm/string/simplex),
-  `model_type`, `space_dimension`, `capabilities.torus`,
-  `capabilities.symmetry_group`, `counts.facets`; Shell `loadedModelPath`.
-- numpy-stl and trimesh are not installed; use a stdlib Python reader.
+  vertex `coordinates` decimal strings. Published `bodies[].volume`,
+  `counts.facets`, `representation`, `model_type`, `space_dimension`,
+  `capabilities.torus/symmetry_group`; Shell `loadedModelPath`.
+- numpy-stl and trimesh are not installed; use the stdlib reader.
 
 ## Warnings
 - Never touch the main checkout or the original se-fit relay.
