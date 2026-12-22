@@ -17,6 +17,7 @@
 - s9: viewport STL preview (D-EXP-5): gui/export/stlpreview.{h,cpp}, stlpreviewchip.cpp.
 - s11: Design-workspace preview + labels (D-EXP-6): exportPreviewCamera, previewCopyNames/previewLoops/previewLabels.
 - s12: Screen 12 evidence (planning/gui/validation/se-fit-export/screens.md); route evolves halfcat (g 20), folds the Browser; preview docs.
+- s13: E3 sequence core gui/export/sequence.{h,cpp} + unit suite sequenceCore (gui/tests/test_sequence.cpp); gui/CMakeLists.txt +3 tail lines.
 
 ## Shared files modified
 - src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.

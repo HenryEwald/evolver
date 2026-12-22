@@ -730,3 +730,6 @@ target_sources(evolver-gui PRIVATE export/stlexport.cpp export/stlexportpanel.cp
 target_sources(evolver-gui PRIVATE export/stlpreview.cpp export/stlpreviewchip.cpp)
 target_sources(evolver-gui-unit PRIVATE export/stlexport.cpp tests/test_stlexport.cpp)
 target_sources(evolver-gui-unit PRIVATE export/stlpreview.cpp)
+# SE-FIT-EXPORT E3 (D-EXP-7): saved-sequence ordering, gaps and playback.
+target_sources(evolver-gui PRIVATE export/sequence.cpp)
+target_sources(evolver-gui-unit PRIVATE export/sequence.cpp tests/test_sequence.cpp)

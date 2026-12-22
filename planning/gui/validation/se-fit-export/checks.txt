@@ -136,3 +136,11 @@ s12 2026-12-22 Screen 12 evidence (screens.md)
   Browser folded by its header button, dock scrolled to the top before each capture.
   Landmarks 1440 both themes: content top 165, dock x 1046, width 394, status top 868.
   AGENT VISUAL: PASS WITH DIFFERENCES (6 recorded in screens.md); user approval pending.
+
+s13 2026-12-22 E3 sequence core (D-EXP-7)
+  evolver-gui-unit sequenceCore: 37 PASS / 0 FAIL (new suite; the code did not exist before).
+  Covers: nameKey (sign only when not joining words, decimals, zero padding), locale-free
+  naturalLess, FE/DMP filters; ordered set 01,02,04,05 + unkeyed base.fe -> placeholder
+  tilt_03.dmp (Missing, problem names neighbours), decimal and negative grids; no inference
+  for irregular, duplicate, <3, >256 (note); play pauses on the gap (selected) and on a
+  malformed frame, end stops, step clamps and enters the gap, Reading holds; scan() regular files.
