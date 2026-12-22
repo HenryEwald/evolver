@@ -46,3 +46,14 @@ and a "STL preview / <source>" chip (+ "Source changed: read again" when stale).
 page or a failed/cleared plan restores the live surface. Display only: no measurement is
 taken from it. Reason: the approved Screen 12 shows the export, not the model, in the
 viewport; reusing SceneRenderer::paintDesign avoids a new renderer.
+
+D-EXP-6 (s11): Design-workspace preview and labels. In Design (CameraMode::Local) the export
+preview replaces the design geometry and Design overlays (origin, sketches, gizmo, limit
+preview, axis highlights) and is drawn through a paint-time copy of the design camera
+fitted to the plan bounds like Viewport::fit(QMargins) (same rotation, designFitInsets);
+the design camera is never changed. The Start a design card hides while the preview shows.
+Labels name each copy ("Original", "Reflected copy" when det < 0, else "Copy", numbered if
+several), each open loop ("Open loop k", segments joined by exact endpoints) and the
+"Merged seam"; boxes avoid the chip, sibling overlays and the view cube and never overlap
+(an unplaceable label is omitted). Reason: approved Screen 12 is the Design workspace, and
+GATES forbids colour-only distinctions.

@@ -15,6 +15,7 @@
   (opened by the route from the worktree root), route section 9, reader checks; campaign files only.
 - s9: E2 help (4 entries), docs (README subsection, user-guide paragraphs + symmetry lesson note).
 - s9: viewport STL preview (D-EXP-5): gui/export/stlpreview.{h,cpp}, stlpreviewchip.cpp.
+- s11: Design-workspace preview + labels (D-EXP-6): exportPreviewCamera, previewCopyNames/previewLoops/previewLabels.
 
 ## Shared files modified
 - src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.
@@ -30,6 +31,8 @@
 - gui/viewport.h (s9): +5 lines after setGhostScene (setExportPreview, showingExportPreview, exportPreviewScene), +2 after `designGeometry,ghostGeometry` members. gui/viewport.cpp (s9): +1 `else if (live && !exportPreview...)` before `else if (live)` in paintGL, +1 `else if(!exportPreview...)` chip line before `else if(sectionEnabled)paintSection`. gui/CMakeLists.txt (s9): +2 tail lines. s10: +1 line `exportPreviewChipText()` after `exportPreviewScene()`.
 - gui/inspector.cpp: pumpElementQueries guard gains `|| exportQueryInFlight`.
 - gui/fluid/resultspanel.cpp: +1 include, +1 addTab line ("Export STL").
+- s11 gui/viewport.cpp: paintGL Local branch gains a leading `if(Local && !exportPreview...) paintDesign(exportPreview,exportPreviewCamera(),...)`; the QPainter Local overlay line, limitPreview and designAxisHighlights conditions gain `exportPreview.triangles.isEmpty()`. gui/viewport.h: setExportPreview gains optional copyNames; +2 public lines (label texts/boxes, chip box) after exportPreviewChipText; private member line gains exportPreviewCopyNames; +1 exportPreviewCamera decl.
+- s11 gui/fluid/designworkspace.cpp (Codex area, layoutDesignOverlays): start-card visibility condition gains `&&!viewport->showingExportPreview()` (+1 line). Conflict risk if Codex edits that condition.
 
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,

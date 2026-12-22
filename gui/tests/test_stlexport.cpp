@@ -455,4 +455,36 @@ UNIT_SUITE(stlExportPreview)
     u.check(previewChip(p, "halfbox") == QString("STL preview / halfbox\n40 triangles"), "chip names source and count");
     Plan bad = p; bad.problem = "x";
     u.check(previewScene(bad, 1, Theme::tokens(Theme::Scheme::Light)).triangles.isEmpty(), "a plan with a problem previews nothing");
+
+    // D-EXP-6: labels so copies, loops and the seam are not colour-only.
+    u.check(previewCopyNames(half) == QStringList{"Original"}, "single copy: Original");
+    u.check(previewCopyNames(p) == QStringList({"Original", "Reflected copy"}), "reflect X: Original, Reflected copy");
+    const auto halfScene = previewScene(half, 1, Theme::tokens(Theme::Scheme::Dark));
+    const auto halfLoops = previewLoops(halfScene.windowLines);
+    int inLoops = 0;
+    for (const auto &l : halfLoops) inLoops += l.size();
+    u.check(halfLoops.size() == 1 && inLoops == halfScene.windowLines.size(),
+            QString("half box: its open rim is one loop of %1 segments (%2 loops)").arg(inLoops).arg(halfLoops.size()));
+    const QVector<std::array<float, 6>> two{{0, 0, 0, 1, 0, 0}, {1, 0, 0, 0, 1, 0}, {0, 1, 0, 0, 0, 0},
+                                            {0, 0, 5, 1, 0, 5}, {1, 0, 5, -0.f, 1, 5}, {0, 1, 5, 0, 0, 5}};
+    const auto twoLoops = previewLoops(two);
+    u.check(twoLoops.size() == 2 && twoLoops[0] == QVector<int>({0, 1, 2}) && twoLoops[1] == QVector<int>({3, 4, 5}),
+            "two triangles of segments: two loops in first-appearance order");
+    // Orthographic side view: x right, z up, 100 px per model unit.
+    const auto project = [](const float *q, QPointF *px) { *px = QPointF(300 + 100 * q[0], 300 - 100 * q[2]); return true; };
+    const QRectF area(0, 0, 600, 600), chip(0, 0, 150, 50);
+    const auto labels = previewLabels(scene, previewCopyNames(p), project, area, QFontMetricsF(QFont()), {chip});
+    QStringList texts;
+    bool inside = true, apart = true;
+    for (int i = 0; i < labels.size(); ++i) {
+        texts << labels[i].text;
+        inside = inside && area.contains(labels[i].box) && !labels[i].box.intersects(chip);
+        for (int j = 0; j < i; ++j) apart = apart && !labels[i].box.intersects(labels[j].box);
+    }
+    u.check(texts == QStringList({"Original", "Reflected copy", "Merged seam"}), "reflect X labels: " + texts.join(", "));
+    u.check(inside && apart, "labels inside the area, clear of the chip and of each other");
+    u.check(labels.size() == 3 && labels[0].box.center().x() > 300 && labels[1].box.center().x() < 300 && labels[0].box.top() > 300,
+            "Original is under the x > 0 half, its mirror under x < 0");
+    const auto cramped = previewLabels(scene, previewCopyNames(p), project, QRectF(0, 0, 20, 20), QFontMetricsF(QFont()));
+    u.check(cramped.isEmpty(), "no label is drawn outside a too-small area");
 }

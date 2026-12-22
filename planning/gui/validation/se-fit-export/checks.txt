@@ -121,3 +121,11 @@ s4 2026-12-22 base bce49bc5
   top -96 px). The approved 12 uses the Design workspace (Results ribbon tab, Results dock with
   Export STL full height). In Design the viewport is CameraMode::Local and does not draw the
   export preview yet: next step D-EXP-6. Unevolved halfcat (r r only) reads as a cylinder.
+
+s11 2026-12-22 D-EXP-6 Design preview + labels
+  evolver-gui-unit stlExportPreview: 15 PASS / 0 FAIL (copy names, loops, label layout).
+  --verify-stl-export build-gui/s11-route3: 143 PASS / 0 FAIL, RESULT PASS; stl_reader check PASS.
+  New: Design workspace selected; preview is the viewport content; start card hidden; Design frame
+  31015 saturated px inside [467,28]-[914,346] of 944x603; design camera unchanged by painting;
+  labels Original, Reflected copy, Open loop 1, Open loop 2, Merged seam inside and apart.
+  Failing-before: the s10 tree painted only designGeometry in Local mode (no preview, no labels).

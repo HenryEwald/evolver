@@ -618,11 +618,52 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
               "screen 12 state: retained halfcat-r.dmp, Reflect across X = 0, mm, ASCII 12 digits");
         if (auto *scale = qobject_cast<QDoubleSpinBox *>(w("stlExport_scale"))) scale->setValue(1);
         if (auto *ack = qobject_cast<QCheckBox *>(w("stlExport_ack"))) ack->setChecked(false);
+        // Approved 12 is the Design workspace: Results dock with Export STL at
+        // full height and the export preview in the (Local camera) viewport.
+        check(shell.selectWorkspace(Shell::Workspace::Design) && shell.viewport->cameraMode == CameraMode::Local,
+              "Design workspace selected (Local camera)");
+        shell.showDesignPanel("Results");
+        QTest::qWait(150);
+        check(openTab() && (QTest::qWait(80), shell.viewport->showingExportPreview()),
+              "Design: Export STL tab open, the preview is the viewport content");
+        {
+            QWidget *card = shell.findChild<QWidget *>("designStartCard");
+            check(card && !card->isVisible(), "Design: the Start a design card is hidden while the export preview shows");
+        }
         // Side view so the original (x > 0) and its mirror copy sit side by side.
         const double side[3] = {0.35, -1.0, 0.45};
         shell.viewport->standardView(side);
         check(waitFor([&] { return !shell.viewport->navigation.animating(); }, 10000), "camera turned to a side view");
         QTest::qWait(400);
+        {
+            // D-EXP-6: the Design frame draws the plan through a paint-time fit
+            // of the design camera; the design camera itself is not changed.
+            const QVector<double> designView = shell.viewport->camera.view;
+            const QImage framed = shell.viewport->grabFramebuffer().convertToFormat(QImage::Format_RGB32);
+            const auto saturated = [](QRgb q) { return std::max({qRed(q), qGreen(q), qBlue(q)}) - std::min({qRed(q), qGreen(q), qBlue(q)}) > 40; };
+            QRect box; int surface = 0;
+            for (int y = 0; y < framed.height(); ++y) {
+                const QRgb *row = reinterpret_cast<const QRgb *>(framed.constScanLine(y));
+                for (int x = 0; x < framed.width(); ++x)
+                    if (saturated(row[x])) { ++surface; box |= QRect(x, y, 1, 1); }
+            }
+            framed.save(out.filePath("viewport-design-preview.png"));
+            note(QString("design preview frame %1x%2: %3 saturated pixels in [%4,%5]-[%6,%7]").arg(framed.width()).arg(framed.height())
+                     .arg(surface).arg(box.left()).arg(box.top()).arg(box.right()).arg(box.bottom()));
+            check(surface > 1000 && box.left() > 2 && box.top() > 2 && box.right() < framed.width() - 3 && box.bottom() < framed.height() - 3,
+                  "Design frame shows the whole export preview (saturated pixels, none on the border)");
+            check(shell.viewport->camera.view == designView, "painting the preview left the design camera unchanged");
+            const auto &texts = shell.viewport->exportPreviewLabelTexts;
+            const auto &boxes = shell.viewport->exportPreviewLabelBoxes;
+            bool apart = boxes.size() == texts.size();
+            for (int i = 0; i < boxes.size(); ++i) {
+                apart = apart && QRectF(shell.viewport->rect()).contains(boxes[i]) && !boxes[i].intersects(QRectF(shell.viewport->exportPreviewChipBox));
+                for (int j = 0; j < i; ++j) apart = apart && !boxes[i].intersects(boxes[j]);
+            }
+            check(texts.contains("Original") && texts.contains("Reflected copy") && texts.contains("Open loop 1") &&
+                      texts.contains("Open loop 2") && texts.contains("Merged seam") && apart,
+                  "D-EXP-6 labels (not colour-only), inside the viewport, apart: " + texts.join(", "));
+        }
         const auto original = Theme::current();
         const QSize client(1440, 900);
         for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {
@@ -667,9 +708,9 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
                     if (!seen) unreachable << name;
                     reachable = reachable && seen;
                 }
-                check(image.size() == size && shell.viewport->showingExportPreview() && !button("stlExport_save")->isEnabled() &&
+                check(image.size() == size && shell.workspace() == Shell::Workspace::Design && shell.viewport->showingExportPreview() && !button("stlExport_save")->isEnabled() &&
                           shell.viewport->exportPreviewChipText().startsWith("STL preview / halfcat-r.dmp"),
-                      tag + ": client " + QString("%1x%2").arg(image.width()).arg(image.height()) + ", preview and chip shown, Save disabled");
+                      tag + ": client " + QString("%1x%2").arg(image.width()).arg(image.height()) + ", Design, preview and chip shown, Save disabled");
                 check(reachable, tag + ": warning, acknowledgement, Save, operation and counts reachable" +
                                      (unreachable.isEmpty() ? QString() : " (not: " + unreachable.join(", ") + ")"));
             }

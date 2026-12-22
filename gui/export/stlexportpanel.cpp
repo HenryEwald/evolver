@@ -865,13 +865,15 @@ void StlExportController::updatePreview()
     const bool want = view && view->isVisible() && state == Phase::Ready && planned.problem.isEmpty() &&
                       !planned.triangles.isEmpty();
     if (!want) {
-        if (previewOn) shell->viewport->setExportPreview({}, {});
+        if (previewOn) { shell->viewport->setExportPreview({}, {}); shell->layoutDesignOverlays(); }
         previewOn = false;
         return;
     }
     QString chip = StlExport::previewChip(planned, src.label);
     const QString stale = staleReason();
     if (!stale.isEmpty()) chip += QStringLiteral("\nSource changed: read again");
-    shell->viewport->setExportPreview(StlExport::previewScene(planned, opts.scale, Theme::tokens(Theme::current())), chip);
+    shell->viewport->setExportPreview(StlExport::previewScene(planned, opts.scale, Theme::tokens(Theme::current())), chip,
+                                     StlExport::previewCopyNames(planned));
     previewOn = true;
+    shell->layoutDesignOverlays();   // D-EXP-6: hides the Design start card
 }

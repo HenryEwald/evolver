@@ -54,10 +54,12 @@ public:
     void setGhostScene(const Fluid::DesignScene &scene) {ghostGeometry=scene;update();}
     // SE-FIT Screen 12 (D-EXP-5): the STL export plan, drawn instead of the live
     // surface while the Export STL tab shows it; an empty scene restores the surface.
-    void setExportPreview(const Fluid::DesignScene &scene,const QString &chip) {exportPreview=scene;exportPreviewChip=chip;update();}
+    void setExportPreview(const Fluid::DesignScene &scene,const QString &chip,const QStringList &copyNames={}) {exportPreview=scene;exportPreviewChip=chip;exportPreviewCopyNames=copyNames;update();}
     bool showingExportPreview() const {return !exportPreview.triangles.isEmpty();}
     const Fluid::DesignScene &exportPreviewScene() const {return exportPreview;}
     const QString &exportPreviewChipText() const {return exportPreviewChip;}
+    // D-EXP-6: what the last painted frame labelled, for the route.
+    QStringList exportPreviewLabelTexts; QVector<QRectF> exportPreviewLabelBoxes; QRect exportPreviewChipBox;
     int ghostTriangles() const {return int(ghostGeometry.triangles.size());}
     void setDesignScene(const Fluid::DesignScene &);
     const Fluid::DesignScene &designScene() const {return designGeometry;}
@@ -318,8 +320,9 @@ private:
     // Navigation adapter only; these are GUI-owned triangles, never published values.
     Snapshot localNavigation;
     Fluid::DesignScene designGeometry,ghostGeometry;
-    Fluid::DesignScene exportPreview; QString exportPreviewChip;   // D-EXP-5
+    Fluid::DesignScene exportPreview; QString exportPreviewChip; QStringList exportPreviewCopyNames;   // D-EXP-5, D-EXP-6
     void paintExportPreviewChip(QPainter &);                         // gui/export/stlpreview.cpp
+    Camera exportPreviewCamera() const;                              // D-EXP-6, paint-time fit in Design
     Fluid::DesignSection designSection;
     Camera engineCamera, localCamera;
     Camera settled;   // the camera the last commitCamera settled, for its change test

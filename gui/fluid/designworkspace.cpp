@@ -908,7 +908,8 @@ void Shell::layoutDesignOverlays()
     if(designStartCard) {
         auto chooser=viewportCentre->findChild<QWidget *>("sketchPlaneChooser");
         designStartCard->setVisible(!designStartCard->dismissed()&&!designFacts().hasContent&&design.references.isEmpty()&&sketchEditing.isEmpty()&&
-            !(chooser&&chooser->isVisible())&&!(commandDialog&&commandDialog->isVisible()));
+            !(chooser&&chooser->isVisible())&&!(commandDialog&&commandDialog->isVisible())&&
+            !viewport->showingExportPreview());   // D-EXP-6: the export preview owns the viewport
         if(designStartCard->isVisible())designStartCard->raise();
     }
     auto requested=[](QWidget *widget) {

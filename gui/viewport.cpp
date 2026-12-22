@@ -309,7 +309,8 @@ void Viewport::paintGL()
             sceneRenderer.setScene(scene, settings, presentation, highlight, highlightId);
             sceneDirty = false;
         }
-        if(cameraMode==CameraMode::Local) {
+        if(cameraMode==CameraMode::Local && !exportPreview.triangles.isEmpty()) sceneRenderer.paintDesign(exportPreview,exportPreviewCamera(),projectionMatrix());
+        else if(cameraMode==CameraMode::Local) {
             paintDesignGuideLines();
             const auto clip=Fluid::sectionPlane(designSection);
             sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix(),designSection.on?&clip:nullptr,true,devicePixelRatioF());
@@ -336,11 +337,11 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
-    if(cameraMode==CameraMode::Local){paintDesignOrigin(painter);paintDesignSketches(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
+    if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()){paintDesignOrigin(painter);paintDesignSketches(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
     else if(!exportPreview.triangles.isEmpty())paintExportPreviewChip(painter);
     else if(sectionEnabled)paintSection(painter);
-    if(cameraMode==CameraMode::Local&&property("limitPreview").isValid())paintLimitPreview(*this,painter);
-    if (cameraMode == CameraMode::Local && !designAxisHighlights.isEmpty()) {
+    if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()&&property("limitPreview").isValid())paintLimitPreview(*this,painter);
+    if (cameraMode == CameraMode::Local && exportPreview.triangles.isEmpty() && !designAxisHighlights.isEmpty()) {
         painter.save();
         painter.setPen(QPen(Theme::tokens(Theme::current()).selection, 3));
         for (const auto &line : designAxisHighlights) {
