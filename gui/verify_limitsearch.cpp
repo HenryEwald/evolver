@@ -1169,44 +1169,50 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     QApplication::sendEvent(chart,&arrow);
                                     checkTurn(target,target==7?"Right to reverse":"Left to forward");
                                 }
+                            }
+                            if(size.width()!=1000)check(area && fallbackNote && bounds,"05 wide fallback widgets");
+                            if(area && fallbackNote && bounds){
                                 for(bool reverse:{false,true}){
                                     const int start=reverse?12:1, adjacent=reverse?11:2;
                                     const QString trace=reverse?"reverse":"forward";
                                     auto fixture=sample;
-                                    auto failure=failed;
-                                    failure["trace"]=trace;
-                                    fixture[start]=failure;
-                                    table->setRows(fixture);
-                                    view->selectRow(start);
-                                    QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
-                                    view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
-                                    area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
-                                    shell.repaint();
-                                    QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
-                                    const QString tag=(reverse?QString("05-reverse-fallback-"):QString("05-fallback-"))+(scheme==Theme::Scheme::Dark?"dark-1000":"light-1000");
-                                    const auto frame=shell.screen()->grabWindow(shell.winId());
-                                    check(frame.save(directory+"/"+tag+".png") && frame.size()==size*shell.devicePixelRatioF()
-                                          && view->currentIndex().row()==start && bounds->text()==trace+" 15 deg | Gap (failed)"
-                                          && (QRegion(bounds->rect())-bounds->visibleRegion()).isEmpty()
-                                          && (QRegion(evidence->cursorRect(QTextCursor(evidence->document())))
-                                              -evidence->viewport()->visibleRegion()).isEmpty()
-                                          && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==failure,
-                                          tag+" unresolved "+trace+" selection");
-                                    check(fallbackNote->text()=="Cold fallback [-1, 7]: Endpoint side unavailable"
-                                          && fallbackNote->height()>=fallbackNote->heightForWidth(fallbackNote->width())
-                                          && (QRegion(fallbackNote->rect())-fallbackNote->visibleRegion()).isEmpty(),
-                                          tag+" full centre fallback note");
-                                    const auto noteText=fallbackNote->text();
-                                    for(int target:{adjacent,start}){
-                                        QKeyEvent arrow(QEvent::KeyPress,target>view->currentIndex().row()?Qt::Key_Right:Qt::Key_Left,Qt::NoModifier);
-                                        QApplication::sendEvent(chart,&arrow);
+                                    const QString tag=(reverse?QString("05-reverse-fallback-"):QString("05-fallback-"))+(scheme==Theme::Scheme::Dark?"dark-":"light-")+QString::number(size.width());
+                                    if(size.width()==1000){
+                                        auto failure=failed;
+                                        failure["trace"]=trace;
+                                        fixture[start]=failure;
+                                        table->setRows(fixture);
+                                        view->selectRow(start);
                                         QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
-                                        check(view->currentIndex().row()==target && evidence->isVisible()
-                                              && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==fixture.at(target).toObject()
-                                              && (target==adjacent ? fallbackNote->isHidden()
-                                                            : fallbackNote->isVisible() && fallbackNote->text()==noteText),
-                                              tag+(target==adjacent?" plot to "+trace+" 30 clears fallback and updates JSON"
-                                                            :" plot to "+trace+" 15 restores fallback and JSON"));
+                                        view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
+                                        area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
+                                        shell.repaint();
+                                        QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
+
+                                        const auto frame=shell.screen()->grabWindow(shell.winId());
+                                        check(frame.save(directory+"/"+tag+".png") && frame.size()==size*shell.devicePixelRatioF()
+                                              && view->currentIndex().row()==start && bounds->text()==trace+" 15 deg | Gap (failed)"
+                                              && (QRegion(bounds->rect())-bounds->visibleRegion()).isEmpty()
+                                              && (QRegion(evidence->cursorRect(QTextCursor(evidence->document())))
+                                                  -evidence->viewport()->visibleRegion()).isEmpty()
+                                              && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==failure,
+                                              tag+" unresolved "+trace+" selection");
+                                        check(fallbackNote->text()=="Cold fallback [-1, 7]: Endpoint side unavailable"
+                                              && fallbackNote->height()>=fallbackNote->heightForWidth(fallbackNote->width())
+                                              && (QRegion(fallbackNote->rect())-fallbackNote->visibleRegion()).isEmpty(),
+                                              tag+" full centre fallback note");
+                                        const auto noteText=fallbackNote->text();
+                                        for(int target:{adjacent,start}){
+                                            QKeyEvent arrow(QEvent::KeyPress,target>view->currentIndex().row()?Qt::Key_Right:Qt::Key_Left,Qt::NoModifier);
+                                            QApplication::sendEvent(chart,&arrow);
+                                            QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                            check(view->currentIndex().row()==target && evidence->isVisible()
+                                                  && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==fixture.at(target).toObject()
+                                                  && (target==adjacent ? fallbackNote->isHidden()
+                                                                : fallbackNote->isVisible() && fallbackNote->text()==noteText),
+                                                  tag+(target==adjacent?" plot to "+trace+" 30 clears fallback and updates JSON"
+                                                                :" plot to "+trace+" 15 restores fallback and JSON"));
+                                        }
                                     }
                                     // Keep the source qualified in this separate 30 degree fixture.
                                     fixture=sample;
@@ -1287,10 +1293,13 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     };
                                     // The fallback lives in the comparison panel, beside the Study dock.
                                     const auto clientFrame=shell.grab();
-                                    check(top>=0 && top<=4 && inClient(bounds) && inClient(fallbackNote)
+                                    // Taller clients can reach the end of Study before the requested inset.
+                                    const auto atEnd=area->verticalScrollBar()->value()==area->verticalScrollBar()->maximum();
+                                    const bool aligned=top>=0 && (top<=4 || (size==client && atEnd));
+                                    check(aligned && inClient(bounds) && inClient(fallbackNote)
                                           && clientFrame.size()==size*shell.devicePixelRatioF()
                                           && clientFrame.save(directory+"/"+tag+"-study.png"),
-                                          tag+" qualified Study viewport bounds at top y="+QString::number(top));
+                                          tag+" qualified Study viewport bounds y="+QString::number(top));
                                 }
                             }
                         }

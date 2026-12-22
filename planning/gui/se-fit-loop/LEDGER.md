@@ -244,8 +244,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 117: Prediction crops (archive).
 - 118: Saved sides (archive).
 - 119: Sides unit (archive).
-- 120: Study initial sides. Setup 572/572. bin/evolver-gui.exe cmp OK. Close FIX-059.
-- 121: Compact prediction sides reviewed. Setup 576/576 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
-- 122: Compact fallback audit (screens.md). No bin changes.
-- 123: Compact midpoint fallback reviewed. Setup 576/576 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 120: Initial sides (archive).
+- 121: Compact sides (archive).
+- 122: Fallback audit (archive).
+- 123: Midpoint fixture (archive).
 - 124: Compact client fallback reviewed. Setup 580/580 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 125: Wider fallback clients reviewed. Setup 608/608 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.

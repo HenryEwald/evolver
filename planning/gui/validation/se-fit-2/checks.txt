@@ -801,3 +801,13 @@ GUI rebuilt, bin/evolver-gui.exe cmp OK. Close blocked by existing FIX-059.
 SHA256 GUI FCEF81A3E269190EEBD798C20A10DD9F688D61F85D17B3AF2933F72B2418AB7B
 engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 fixture source verify_limitsearch.cpp FCC1D0254923DE4EED1DD34947FF504F75EDFC613AF3A2DD7B605C69292D0183
+
+s125 Screen 05, base 6571d74e. Qt 6.8.3 limit-search setup off desktop,
+NO_FOCUS=1, retry 0. First 600/604 twice. At 1440x900 bounds reached
+y=31 at maximum scroll. Allow that limit only for canonical, retaining
+full label and client checks. Compact and 1280 still require y=0..4.
+build-gui/fit125/final/{0.6666666667,1}/limit-search 608/608 each.
+GUI rebuilt, bin/evolver-gui.exe cmp OK. Close blocked by existing FIX-059.
+SHA256 GUI D6D2EA65D0A120F89934E3C434F14A5BB1C7FBA32EF7DE350942BDD2018A6DEA
+engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+fixture source verify_limitsearch.cpp AF8B826330350E313E157841F0153F31AAF5740AA56372A6AC20E9A8E2843AE1

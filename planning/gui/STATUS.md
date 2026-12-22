@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 125 (2026-12-22). Screen 05 partial. Wider midpoint fallback and Study bounds visible together. Setup 608/608 twice.
+
 SE-FIT session 124 (2026-12-22). Screen 05 partial. Compact bounds and full fallback visible together in eight client captures. Setup 580/580 twice.
 
 SE-FIT session 123 (2026-12-22). Screen 05 partial. Qualified compact fixture now models midpoint failure and cold recovery. Setup 576/576 twice. Agent review passed for bounds and reason labels.

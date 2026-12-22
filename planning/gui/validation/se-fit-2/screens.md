@@ -657,3 +657,21 @@ and fallback sit centrally, with raw evidence and solver controls in Study.
 History and CSV sit below the table. Run family replaces the reference
 Inspect bracket action in the dock footer. No flagged pair detail in this
 state. Screen remains partial pending wider comparison and user review.
+
+## Session 125 wider qualified comparison
+
+Agent pass for simultaneous visibility only. Compared downscaled sheets
+of 16 client grabs (*-1280-study.png and *-1440-study.png in s125 final
+routes) with approved 05 dark and light. At 1280x800 and 1440x900,
+100% and 150%, the ring and selected 30 deg row follow the forward
+circle or reverse square. Reverse sits near the bottom at 1280.
+The cold [-1, 1] midpoint reason fits above the table while Study shows
+[0.375, 0.4375], run IDs, source (15 or 45 deg) and below/above over JSON.
+At 1440 the Compare traces heading also fits above the bounds.
+
+Approved Results groups fallback with prediction. Here disagreement
+sits above the plot, fallback below it and logs beside Study evidence.
+History and CSV remain below the table. Run family occupies the dock
+footer. No flagged pair detail visible. The synthetic fixture retains
+sample row 2 span_step despite changed intervals. Exclude span semantics
+from this verdict. Screen 05 partial, user approval pending.
