@@ -582,3 +582,24 @@ showed Cold fallback [-1, 7] and Endpoint side unavailable without
 clipping. See build-gui/fit117/{final,native}/limit-search/*-1000-{prediction,reason}.png.
 Separate widget crops verify text fit. Screen 05 remains partial pending
 endpoint evidence and the remaining layout work.
+
+## Screen 05 initial prediction through fallback (s118, partial)
+
+Saved fit52 fixture|forward|10 proves fallback alone cannot establish
+"Both below". Search 1 (predicted, cold-0) had accepted, converged
+p00.a1 at 0.3125 below and p01.a1 at 0.5 above. Their runs were
+20261221-130651-2 and 20261221-130651-3. The midpoint p02.a1 at
+0.40625 was indeterminate inside the tolerance band. Both endpoint
+sides survived in limit-search.json despite the indeterminate search.
+
+Search 2 (cold, cold-1) restarted on [-1, 1]. Even 0.5 recurs as
+p03.a1. The row's lower_run and upper_run belong to cold p05.a1
+and p06.a1 at 0.375 and 0.4375. Neither identifies a predicted probe.
+The row alone lacks sides. This older record also lacks source_case.
+No widening or same-side pair was exercised here.
+
+For initial sides, require the first predicted search and a unique
+accepted, successful probe at each original bound within that search.
+Keep missing, inconsistent, ambiguous or indeterminate evidence unknown.
+Do not match the initial branch against the final branch or infer
+endpoint failure from a later probe. See s118 checks for identity fields.

@@ -746,3 +746,12 @@ limit-search setup off desktop NO_FOCUS retry 0. build-gui/fit117/cap
 571/571 before splitting label captures. Final build final (0.6666666667)
 and native (1) 571/571 each exit 0. Both labels fully visible and tall
 enough for width, selected JSON intact. Session close failed on FIX-059.
+
+s118 Screen 05 saved JSON audit only. build-gui/fit52/smoke/project/runs
+20261221-125943-1/family.json rows[1], fixture|forward|10.
+20261221-130651-1 and 20261221-130914-1 matched limit-search.json
+search_id and embedded spec to spec.json. Checked family_sha256,
+case, angle, trace, search ordinal and parameter bounds against decisions.
+Windows predicted then cold. All 10 search_id/attempt_id pairs present
+in row attempts. Initial below/above, midpoint indeterminate, cold done.
+Static plan only. Close failed on existing FIX-059 status.
