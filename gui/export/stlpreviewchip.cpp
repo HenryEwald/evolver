@@ -17,6 +17,7 @@ void Viewport::paintExportPreviewChip(QPainter &painter)
     exportPreviewLabelTexts.clear();
     exportPreviewLabelBoxes.clear();
     exportPreviewChipBox = QRect();
+    exportPreviewLegendBox = QRectF();
     if (exportPreviewChip.isEmpty()) return;
     const auto &t = Theme::tokens(Theme::current());
     painter.save();
@@ -88,6 +89,10 @@ void Viewport::paintExportPreviewChip(QPainter &painter)
             exportPreviewLabelTexts << l.text;
             exportPreviewLabelBoxes << l.box;
         }
+        // D-EXP-8: sequence overlays, through the same projection.
+        for (const auto &b : exportPreviewLabelBoxes) avoid << b;
+        exportPreviewLegendBox = StlExport::paintPreviewOverlay(painter, exportPreviewOverlay, project,
+                                                                QRectF(rect()).adjusted(12, 12, -12, -12), avoid, t);
     }
     painter.restore();
 }

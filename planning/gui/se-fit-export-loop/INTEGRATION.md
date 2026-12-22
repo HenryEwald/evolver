@@ -36,6 +36,7 @@
 - gui/fluid/resultspanel.cpp: +1 include, +1 addTab line ("Export STL").
 - s11 gui/viewport.cpp: paintGL Local branch gains a leading `if(Local && !exportPreview...) paintDesign(exportPreview,exportPreviewCamera(),...)`; the QPainter Local overlay line, limitPreview and designAxisHighlights conditions gain `exportPreview.triangles.isEmpty()`. gui/viewport.h: setExportPreview gains optional copyNames; +2 public lines (label texts/boxes, chip box) after exportPreviewChipText; private member line gains exportPreviewCopyNames; +1 exportPreviewCamera decl.
 - s11 gui/fluid/designworkspace.cpp (Codex area, layoutDesignOverlays): start-card visibility condition gains `&&!viewport->showingExportPreview()` (+1 line). Conflict risk if Codex edits that condition.
+- s16 gui/viewport.h (D-EXP-8): `#include "export/previewoverlay.h"` after designsection.h; setExportPreview also clears `exportPreviewOverlay`; +3 lines after it (comment, setExportPreviewOverlay, exportPreviewOverlayState); +1 public `exportPreviewLegendBox` after the chip box line; +1 private `exportPreviewOverlay` member after the exportPreview line. gui/CMakeLists.txt +3 E5 tail lines (reviewoverlay, previewoverlay, test_reviewoverlay). New files gui/export/previewoverlay.{h,cpp}, gui/tests/test_reviewoverlay.cpp.
 
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,

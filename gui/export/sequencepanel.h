@@ -7,6 +7,7 @@
 // The frame index is an equilibrium index; there is no physical clock.
 #include "sequence.h"
 #include "stlexport.h"
+#include "reviewoverlay.h"
 #include <QHash>
 #include <QObject>
 #include <QPointer>
@@ -17,7 +18,7 @@
 class Shell;
 class QWidget;
 class QTemporaryDir;
-namespace Mcp { class HeadlessWorkspace; class Policy; }
+namespace Mcp { class HeadlessWorkspace; class Policy; struct CommandOutcome; }
 
 class SequenceController : public QObject
 {
@@ -56,6 +57,25 @@ public:
     // frames when the camera is locked, else the shown frame's own.
     bool previewBounds(double low[3], double high[3]) const;
 
+    // SE-FIT E5 (D-EXP-8): overlays from the reader engine's own numbers.
+    void setCurvatureColour(bool on);
+    void setFixedScale(bool on);       // one range over all Ready frames, else per frame
+    void setShowCentroid(bool on);
+    bool curvatureColour() const { return colourOn; }
+    bool fixedScale() const { return fixedOn; }
+    bool showCentroid() const { return centroidOn; }
+    // Overlay results of a Ready frame; nullptr otherwise.
+    const ReviewOverlay::Curvature *curvatureOf(int frame) const;
+    const QVector<ReviewOverlay::Centroid> *centroidsOf(int frame) const;
+    const ReviewOverlay::MassCenter *massCenterOf(int frame) const;
+    QString overlayProblemOf(int frame) const;   // why the overlay read failed ("" when read)
+    // The legend range the preview uses for frame (fixed or per frame); false when none.
+    bool curvatureRange(int frame, double *low, double *high) const;
+    // The panel's text for the shown frame (curvature, centroid, mass center).
+    QString curvatureText() const;
+    QString centroidText() const;
+    QString massCenterText() const;
+
     std::function<QString()> chooseFolder;   // route hook; empty string on cancel
     int tickMs = 700;                        // one equilibrium per tick
 
@@ -75,7 +95,15 @@ private:
         QString problem;
         StlExport::Plan plan;
         double low[3] = {0, 0, 0}, high[3] = {0, 0, 0};
+        QString overlayProblem;                       // the overlay read failed (frame still Ready)
+        ReviewOverlay::Curvature curvature;
+        QVector<double> values;                       // per plan triangle, NaN = no data
+        QVector<ReviewOverlay::Centroid> centroids;
+        ReviewOverlay::MassCenter mass;
     };
+    const Cached *readyCache(int frame) const;
+    void readOverlay();
+    void overlayDone(const QString &path, const Mcp::CommandOutcome &r);
     void relist();
     void readNext();
     void pumpReader();
@@ -93,6 +121,9 @@ private:
     Sequence::Filter filt = Sequence::Filter::FeAndDmp;
     Sequence::Order ord = Sequence::Order::Key;
     bool locked = true;
+    bool colourOn = true, fixedOn = true, centroidOn = true;
+    ReviewOverlay::FrameRead overlay;   // the frame being read
+    QString overlayNote;
     Sequence::Listing frames;
     Sequence::Playback pb;
     QHash<QString, Cached> cache;    // by file name, kept across filter and order changes

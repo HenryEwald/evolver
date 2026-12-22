@@ -15,7 +15,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
 | E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures next | checks.txt s13, s14 |
 | E4 | not started | |
-| E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS (s16) | checks.txt s16 |
+| E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS; panel + viewport wiring (s16); route checks next | checks.txt s16 |
 
 ## Screens
 | Screen | Functional | Agent visual | User approval |
@@ -179,3 +179,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   is `>>>` (overwrite); `>` is a comparison. Core `reviewoverlay.{h,cpp}` committed (43ad691b),
   not in CMake and not compiled. Fixture `fixtures/bubble/` (cube.fe `r; g 40` 0/1/3 times, `g 100`,
   key 2 missing, frame 3 `set body density 1`). Soft wind-down at 34% context. bin/ unchanged.
+- s16 2026-12-22: E5 core in CMake + unit reviewOverlay 40 PASS (d95a3f50). E5 wiring: overlay read
+  after the facet pages, Overlays group, PreviewOverlay legend/centroid/mass markers painted in
+  stlpreviewchip.cpp through the preview projection; defaults colour = Mean curvature, scale = Fixed,
+  centroid on (match the Screen 13 mockup state). Decision: unsupported field colours all facets with
+  the no-data colour (mutedText) and shows the reason as the legend text, never a ramp. Mass center
+  marker (ring) shown whenever available. --verify-sequence still 56 PASS. bin/evolver-gui.exe and
+  bin/evolver-gui-unit.exe updated (cmp). Soft wind-down at 35% context.

@@ -736,5 +736,5 @@ target_sources(evolver-gui-unit PRIVATE export/sequence.cpp tests/test_sequence.
 qt6_wrap_cpp(EVOLVER_SEQUENCE_MOC export/sequencepanel.h)
 target_sources(evolver-gui PRIVATE export/sequencepanel.cpp export/verify_sequence.cpp ${EVOLVER_SEQUENCE_MOC})
 # SE-FIT-EXPORT E5 (D-EXP-8): curvature, centroid and mass-center overlays.
-target_sources(evolver-gui PRIVATE export/reviewoverlay.cpp)
+target_sources(evolver-gui PRIVATE export/reviewoverlay.cpp export/previewoverlay.cpp)
 target_sources(evolver-gui-unit PRIVATE export/reviewoverlay.cpp tests/test_reviewoverlay.cpp)

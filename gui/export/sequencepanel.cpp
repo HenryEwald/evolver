@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QEvent>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -22,6 +23,8 @@
 #include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 using Sequence::State;
 
@@ -35,6 +38,10 @@ qint64 count(const QJsonValue &v)
     return qint64(v.toDouble(-1));
 }
 QString grouped(qint64 n) { return QLocale(QLocale::English, QLocale::UnitedStates).toString(n); }
+QString point(const StlExport::Vec3 &p)
+{
+    return QString("(%1, %2, %3)").arg(p[0], 0, 'g', 7).arg(p[1], 0, 'g', 7).arg(p[2], 0, 'g', 7);
+}
 }
 
 SequenceController *SequenceController::of(Shell *shell)
@@ -214,6 +221,8 @@ void SequenceController::readNext()
     readName = frames.frames[next].name;
     frames.frames[next].state = State::Reading;
     source = StlExport::Source{};
+    overlay = ReviewOverlay::FrameRead{};
+    overlayNote.clear();
     source.kind = "retained";
     source.label = readName;
     pageType = "load";
@@ -282,9 +291,41 @@ void SequenceController::readerPage(const QJsonObject &page, const QString &erro
     if (more && (!ok || next <= offset)) { finishFrame("An element page failed to advance"); return; }
     if (more) offset = next;
     else if (pageType == "vertex") { pageType = "facet"; offset = 0; }
-    else { finishFrame({}); return; }
+    else { readOverlay(); return; }
     waits = 0;
     pumpReader();
+}
+
+// D-EXP-8: after the element pages, the reader engine writes its own vertex
+// mean curvature, normals, coordinates and body volume and density to a file
+// in its scratch folder. A failure here leaves the frame Ready without overlays.
+void SequenceController::readOverlay()
+{
+    pageType = "overlay";
+    if (!scratch || !headless) { overlayNote = "Overlays unavailable: the reader has no scratch folder"; finishFrame({}); return; }
+    const QString path = QDir(scratch->path()).filePath(QString("frame-%1.txt").arg(attempt));
+    QFile::remove(path);
+    const quint64 a = attempt;
+    headless->submit(ReviewOverlay::overlayCommand(path), "sequence overlay", [this, a, path](Mcp::CommandOutcome r) {
+        if (a == attempt) QTimer::singleShot(0, this, [this, a, path, r] { if (a == attempt) overlayDone(path, r); });
+    });
+}
+
+void SequenceController::overlayDone(const QString &path, const Mcp::CommandOutcome &r)
+{
+    if (!r.ok) {
+        overlayNote = "Overlays unavailable: the reader refused the overlay command" + (r.error.isEmpty() ? QString() : ": " + r.error);
+    } else {
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) overlayNote = "Overlays unavailable: the reader wrote no overlay file";
+        else {
+            const QString why = ReviewOverlay::parseFrameRead(f.readAll(), &overlay);
+            if (!why.isEmpty()) overlayNote = "Overlays unavailable: " + why;
+        }
+        f.close();
+        QFile::remove(path);
+    }
+    finishFrame({});
 }
 
 void SequenceController::finishFrame(const QString &problem)
@@ -300,12 +341,25 @@ void SequenceController::finishFrame(const QString &problem)
         } else {
             c.state = State::Ready;
             for (int i = 0; i < 3; ++i) { c.low[i] = c.plan.d.lo[i]; c.high[i] = c.plan.d.hi[i]; }
+            if (!overlayNote.isEmpty()) {
+                c.overlayProblem = overlayNote;
+                c.curvature.problem = overlayNote;
+                c.mass.problem = overlayNote;
+                c.values = QVector<double>(c.plan.triangles.size(), std::numeric_limits<double>::quiet_NaN());
+            } else {
+                c.curvature = ReviewOverlay::curvature(source, overlay);
+                c.values = ReviewOverlay::triangleValues(c.plan, source, c.curvature);
+                c.centroids = ReviewOverlay::volumeCentroids(source, overlay);
+                c.mass = ReviewOverlay::massCenter(c.centroids);
+            }
         }
     } else {
         c.state = State::Malformed;
         c.problem = problem;
         closeReader();   // a refused load leaves the reader's failure set
     }
+    overlay = ReviewOverlay::FrameRead{};
+    overlayNote.clear();
     cache.insert(readName, c);
     if (readIndex >= 0 && readIndex < frames.frames.size() && frames.frames[readIndex].name == readName) {
         frames.frames[readIndex].state = c.state;
@@ -370,6 +424,91 @@ bool SequenceController::previewBounds(double low[3], double high[3]) const
     return any;
 }
 
+// ---- overlays (D-EXP-8) --------------------------------------------------------
+
+const SequenceController::Cached *SequenceController::readyCache(int frame) const
+{
+    if (frame < 0 || frame >= frames.frames.size()) return nullptr;
+    const auto it = cache.constFind(frames.frames[frame].name);
+    return it != cache.constEnd() && it->state == State::Ready ? &*it : nullptr;
+}
+const ReviewOverlay::Curvature *SequenceController::curvatureOf(int frame) const
+{
+    const Cached *c = readyCache(frame);
+    return c ? &c->curvature : nullptr;
+}
+const QVector<ReviewOverlay::Centroid> *SequenceController::centroidsOf(int frame) const
+{
+    const Cached *c = readyCache(frame);
+    return c ? &c->centroids : nullptr;
+}
+const ReviewOverlay::MassCenter *SequenceController::massCenterOf(int frame) const
+{
+    const Cached *c = readyCache(frame);
+    return c ? &c->mass : nullptr;
+}
+QString SequenceController::overlayProblemOf(int frame) const
+{
+    const Cached *c = readyCache(frame);
+    return c ? c->overlayProblem : QString("Not ready");
+}
+
+bool SequenceController::curvatureRange(int frame, double *low, double *high) const
+{
+    const Cached *own = readyCache(frame);
+    if (!own || !own->curvature.problem.isEmpty()) return false;
+    *low = own->curvature.low;
+    *high = own->curvature.high;
+    if (!fixedOn) return true;
+    for (int i = 0; i < frames.frames.size(); ++i) {
+        const Cached *c = readyCache(i);
+        if (!c || !c->curvature.problem.isEmpty()) continue;
+        *low = std::min(*low, c->curvature.low);
+        *high = std::max(*high, c->curvature.high);
+    }
+    return true;
+}
+
+void SequenceController::setCurvatureColour(bool on) { colourOn = on; updatePreview(); emit changed(); }
+void SequenceController::setFixedScale(bool on) { fixedOn = on; updatePreview(); emit changed(); }
+void SequenceController::setShowCentroid(bool on) { centroidOn = on; updatePreview(); emit changed(); }
+
+QString SequenceController::curvatureText() const
+{
+    const int shown = shownFrame();
+    const Cached *c = readyCache(shown);
+    if (!c) return "No frame shown";
+    if (!c->curvature.problem.isEmpty()) return c->curvature.problem;
+    const auto &k = c->curvature;
+    QString text = QString("Mean curvature %1 (1/model length) over %2 vertices").arg(k.mean, 0, 'g', 6).arg(k.vertex.size());
+    if (k.mean != 0) text += QString(", relative spread %1%").arg(100 * k.rmsDeviation / std::abs(k.mean), 0, 'f', 2);
+    if (k.unsupported > 0) text += QString("; %1 vertices unsupported (no value, drawn grey)").arg(k.unsupported);
+    return text;
+}
+
+QString SequenceController::centroidText() const
+{
+    const Cached *c = readyCache(shownFrame());
+    if (!c) return "No frame shown";
+    if (!c->overlayProblem.isEmpty()) return c->overlayProblem;
+    if (c->centroids.isEmpty()) return "Unavailable - the frame has no bodies";
+    QStringList lines;
+    for (const auto &b : c->centroids) {
+        QString l = QString("Body %1: ").arg(b.body) + (b.available ? point(b.c) : b.problem);
+        if (!b.note.isEmpty()) l += " (" + b.note + ")";
+        lines << l;
+    }
+    return lines.join('\n');
+}
+
+QString SequenceController::massCenterText() const
+{
+    const Cached *c = readyCache(shownFrame());
+    if (!c) return "No frame shown";
+    if (!c->mass.available) return c->mass.problem;
+    return QString("%1, mass %2").arg(point(c->mass.c)).arg(c->mass.mass, 0, 'g', 7);
+}
+
 bool SequenceController::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == view && (event->type() == QEvent::Show || event->type() == QEvent::Hide ||
@@ -394,7 +533,34 @@ void SequenceController::updatePreview()
     if (shown != pb.current && pb.current >= 0)
         chip += QString("\nFrame %1 is %2; showing frame %3").arg(pb.current + 1)
                     .arg(QString(Sequence::stateLabel(frames.frames[pb.current].state)).toLower()).arg(shown + 1);
+    // D-EXP-8: colours and markers come only from this shown frame's cache.
+    StlExport::PreviewOverlay po;
+    const auto &tk = Theme::tokens(Theme::current());
+    if (colourOn) {
+        double lo = 0, hi = 0;
+        if (c.curvature.problem.isEmpty() && curvatureRange(shown, &lo, &hi) &&
+            ReviewOverlay::colourScene(scene, c.values, lo, hi, tk.mutedText)) {
+            po.legend = true;
+            po.legendTitle = "Mean curvature (1/model length)";
+            po.low = lo;
+            po.high = hi;
+            int used = 0;
+            for (int i = 0; i < frames.frames.size(); ++i)
+                if (const Cached *r = readyCache(i)) used += r->curvature.problem.isEmpty();
+            po.legendNote = fixedOn ? QString("Fixed across %1 frames").arg(used) : QString("Per frame");
+            if (c.curvature.unsupported > 0) po.legendNote += QString(" · %1 unsupported").arg(c.curvature.unsupported);
+        } else {
+            ReviewOverlay::colourScene(scene, QVector<double>(scene.triangles.size(), std::numeric_limits<double>::quiet_NaN()), 0, 1,
+                                       tk.mutedText);
+            po.text = c.curvature.problem.isEmpty() ? QString("Unsupported: no curvature field") : c.curvature.problem;
+        }
+    }
+    if (centroidOn)
+        for (const auto &b : c.centroids)
+            if (b.available) po.centroids.append(b.c);
+    if (c.mass.available) { po.massCenter = true; po.massPoint = c.mass.c; }
     shell->viewport->setExportPreview(scene, chip);
+    shell->viewport->setExportPreviewOverlay(po);
     previewOn = true;
     shell->layoutDesignOverlays();
 }
@@ -469,6 +635,59 @@ QWidget *SequenceController::buildView()
     outer->addWidget(gaps);
     auto *status = new QLabel; status->setObjectName("sequence_status"); status->setWordWrap(true);
     outer->addWidget(status);
+    // D-EXP-8 Overlays group (Screen 13).
+    auto *overlayHeading = new QLabel("Overlays");
+    overlayHeading->setFont(bold);
+    outer->addWidget(overlayHeading);
+    auto *overlayForm = new QFormLayout;
+    overlayForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *colourBox = new QComboBox; colourBox->setObjectName("sequence_facetColour");
+    colourBox->addItem("None", false);
+    colourBox->addItem("Mean curvature", true);
+    colourBox->setToolTip("Colour facets by the engine's vertex mean curvature (1/model length), positive where the surface "
+                          "bends away from its facet normals. A facet takes the mean of its supported corners.");
+    auto *scaleBox = new QComboBox; scaleBox->setObjectName("sequence_scale");
+    scaleBox->addItem("Fixed across frames", true);
+    scaleBox->addItem("Per frame", false);
+    scaleBox->setToolTip("Fixed: one colour range over all ready frames, so colours compare between frames.");
+    overlayForm->addRow("Facet colour", colourBox);
+    overlayForm->addRow("Scale", scaleBox);
+    outer->addLayout(overlayForm);
+    auto *curvatureNote = new QLabel; curvatureNote->setObjectName("sequence_curvature"); curvatureNote->setWordWrap(true);
+    outer->addWidget(curvatureNote);
+    auto *centroidBox = new QCheckBox("Volume centroid"); centroidBox->setObjectName("sequence_centroid");
+    centroidBox->setToolTip("Mark the centroid of each closed body's facet volume. Open bodies (closed by a wall or "
+                            "constraint) have none.");
+    outer->addWidget(centroidBox);
+    auto *centroidNote = new QLabel; centroidNote->setObjectName("sequence_centroidText"); centroidNote->setWordWrap(true);
+    outer->addWidget(centroidNote);
+    auto *massRow = new QFormLayout;
+    auto *massText = new QLabel; massText->setObjectName("sequence_massCenter"); massText->setWordWrap(true);
+    massText->setToolTip("Density-weighted center of the closed bodies, sum(rho V c) / sum(rho V); unavailable when a body "
+                         "has no density.");
+    massRow->addRow("Mass center", massText);
+    outer->addLayout(massRow);
+    auto overlayRefresh = [this, colourBox, scaleBox, curvatureNote, centroidBox, centroidNote, massText] {
+        const QSignalBlocker b1(colourBox), b2(scaleBox), b3(centroidBox);
+        const auto &t = Theme::tokens(Theme::current());
+        colourBox->setCurrentIndex(colourOn ? 1 : 0);
+        scaleBox->setCurrentIndex(fixedOn ? 0 : 1);
+        scaleBox->setEnabled(colourOn);
+        centroidBox->setChecked(centroidOn);
+        curvatureNote->setText(colourOn ? curvatureText() : QString());
+        curvatureNote->setVisible(colourOn);
+        centroidNote->setText(centroidOn ? centroidText() : QString());
+        centroidNote->setVisible(centroidOn);
+        massText->setText(massCenterText());
+        for (QLabel *l : {curvatureNote, centroidNote, massText})
+            l->setStyleSheet(QString("color: %1;").arg(t.mutedText.name()));
+    };
+    overlayRefresh();
+    connect(this, &SequenceController::changed, page, overlayRefresh);
+    connect(colourBox, &QComboBox::activated, this, [this, colourBox](int) { setCurvatureColour(colourBox->currentData().toBool()); });
+    connect(scaleBox, &QComboBox::activated, this, [this, scaleBox](int) { setFixedScale(scaleBox->currentData().toBool()); });
+    connect(centroidBox, &QCheckBox::toggled, this, [this](bool on) { setShowCentroid(on); });
+
     auto *trust = new QLabel("Frames are read by a separate sandboxed engine; a datafile's own commands run only there. "
                              "Preview leaves the live session unchanged.");
     trust->setObjectName("sequence_trust"); trust->setWordWrap(true);

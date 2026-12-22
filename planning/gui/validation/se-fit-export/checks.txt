@@ -174,3 +174,8 @@ s16 E5 core: reviewoverlay.cpp in both targets; evolver-gui-unit reviewOverlay 4
   refused, moved/missing vertex refused, perpendicular normal unsupported, triangleValues vs
   hand index field over StlExport::plan, shifted centroid, engine-volume note, back facets,
   open body, density-weighted mass center 2.75 vs plain 2.0, ramp, colourScene).
+s16 E5 wiring: Sequence reader runs ReviewOverlay::overlayCommand after the facet pages (scratch file,
+  parsed; failure leaves the frame Ready with an overlay note); Overlays group (Facet colour, Scale,
+  Volume centroid, Mass center) and viewport legend/markers (PreviewOverlay, cleared by every
+  setExportPreview). Regression: --verify-sequence on the new exe 56 PASS (build-gui/s16/r1);
+  reviewOverlay 40 PASS. Overlay route checks (bubble fixture) not yet written.
