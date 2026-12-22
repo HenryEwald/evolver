@@ -316,6 +316,7 @@ void Viewport::paintGL()
             if(designSection.on)sceneRenderer.paintSection(clip,designGeometry.low,designGeometry.high,camera,projectionMatrix());
             paintDesignPlanes();
         }
+        else if (live && !exportPreview.triangles.isEmpty()) sceneRenderer.paintDesign(exportPreview,camera,projectionMatrix());
         else if (live) {
             sceneRenderer.setSectionPreview(sectionClipping,sectionCurrent);
             sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
@@ -336,6 +337,7 @@ void Viewport::paintGL()
     }
     QPainter painter(this);
     if(cameraMode==CameraMode::Local){paintDesignOrigin(painter);paintDesignSketches(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
+    else if(!exportPreview.triangles.isEmpty())paintExportPreviewChip(painter);
     else if(sectionEnabled)paintSection(painter);
     if(cameraMode==CameraMode::Local&&property("limitPreview").isValid())paintLimitPreview(*this,painter);
     if (cameraMode == CameraMode::Local && !designAxisHighlights.isEmpty()) {

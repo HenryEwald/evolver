@@ -131,6 +131,10 @@ struct Plan {
     QString problem;            // non-empty: nothing can be written
     QVector<std::array<Vec3, 3>> triangles;   // output units, written winding
     QVector<Matrix> copyMatrices;              // matrix of each written copy
+    // Viewport preview data (SE-FIT Screen 12, D-EXP-5), output units like triangles.
+    QVector<int> triangleCopy;                 // copy index of each written triangle (0 = original)
+    QVector<std::array<Vec3, 2>> boundarySegments;   // edges used by one written triangle
+    QVector<std::array<Vec3, 2>> seamSegments;       // edges shared by triangles of different copies
     Diagnostics d;
     QStringList notes;
     bool needsAcknowledgement() const { return problem.isEmpty() && !d.closed(); }

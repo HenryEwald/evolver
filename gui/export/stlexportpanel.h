@@ -71,6 +71,14 @@ public:
     std::function<QString()> chooseMesh;
 
     QWidget *buildView();
+    // SE-FIT Screen 12 (D-EXP-5): while a built Export STL page is visible and
+    // the plan is writable, the viewport draws the plan instead of the live
+    // surface; hiding the page, a failed plan or a cleared preview restores it.
+    bool previewShown() const { return previewOn; }
+    void updatePreview();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 signals:
     void changed();
@@ -88,6 +96,8 @@ private:
     StlExport::Identity retainedIdentity(bool fresh) const;
 
     QPointer<Shell> shell;
+    QPointer<QWidget> view;    // the most recently built page
+    bool previewOn = false;
     QPointer<Engine> readEngine;
     Phase state = Phase::Empty;
     StlExport::Source src, reading;

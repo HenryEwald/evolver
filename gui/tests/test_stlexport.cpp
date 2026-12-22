@@ -429,3 +429,30 @@ UNIT_SUITE(stlExportViewTransforms)
     u.near(determinant(diag(2, 3, 4)), 24.0, 1e-15, "determinant of diag(2,3,4)");
     u.near(determinant(reflection(2)), -1.0, 1e-15, "determinant of a reflection");
 }
+
+// SE-FIT Screen 12 (D-EXP-5): viewport preview data comes from the plan itself.
+#include "export/stlpreview.h"
+UNIT_SUITE(stlExportPreview)
+{
+    const Source s = source(halfBox());
+    Options o; o.selection = Selection::Body; o.body = "1";
+    const Plan half = plan(s, o);
+    u.check(half.boundarySegments.size() == half.d.boundaryEdges && half.boundarySegments.size() > 0 && half.seamSegments.isEmpty(),
+            QString("half box: %1 boundary segments = boundary edges, no seam").arg(half.boundarySegments.size()));
+    o.operation = Operation::ReflectX; o.scale = 10;
+    const Plan p = plan(s, o);
+    int copy1 = 0;
+    for (int c : p.triangleCopy) copy1 += c == 1;
+    u.check(p.triangleCopy.size() == p.triangles.size() && copy1 == 20, QString("reflect X: copy index per triangle, 20 in the copy (%1)").arg(copy1));
+    bool onMirror = p.seamSegments.size() == 4;
+    for (const auto &seg : p.seamSegments) onMirror = onMirror && seg[0][0] == 0 && seg[1][0] == 0;
+    u.check(onMirror && p.boundarySegments.isEmpty(), QString("reflect X: 4 seam segments on x=0, no boundary (%1)").arg(p.seamSegments.size()));
+    PreviewCounts c;
+    const auto scene = previewScene(p, o.scale, Theme::tokens(Theme::Scheme::Dark), &c);
+    u.check(scene.triangles.size() == 40 && c.original == 20 && c.copies == 20 && scene.pinnedLines.size() == 4 && scene.windowLines.isEmpty()
+                && scene.meshLines.size() == 120, "preview scene: 40 triangles by copy, 4 seam lines, wireframe");
+    u.near(scene.high[0], 1.0, 1e-12, "preview scene in model units (scale 10 divided out)");
+    u.check(previewChip(p, "halfbox") == QString("STL preview / halfbox\n40 triangles"), "chip names source and count");
+    Plan bad = p; bad.problem = "x";
+    u.check(previewScene(bad, 1, Theme::tokens(Theme::Scheme::Light)).triangles.isEmpty(), "a plan with a problem previews nothing");
+}

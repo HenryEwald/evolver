@@ -4,12 +4,15 @@
 #include "../theme.h"
 #include "../testwritepolicy.h"
 #include "../mcp/headlessworkspace.h"
+#include "../viewport.h"
+#include "stlpreview.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -70,6 +73,7 @@ StlExportController::StlExportController(Shell *s) : QObject(s), shell(s)
 {
     setObjectName("stlExportController");
     shell->exportStateChanged = [this] { published(); };
+    connect(this, &StlExportController::changed, this, &StlExportController::updatePreview);
     choosePath = [this](const QString &suggested) {
         return QFileDialog::getSaveFileName(shell, "Save STL", suggested, "STL files (*.stl)");
     };
@@ -556,6 +560,9 @@ QWidget *StlExportController::buildView()
     const auto &t = Theme::tokens(Theme::current());
     auto *page = new QWidget;
     page->setObjectName("stlExportPage");
+    view = page;
+    page->installEventFilter(this);
+    connect(page, &QObject::destroyed, this, [this] { QTimer::singleShot(0, this, &StlExportController::updatePreview); });
     auto *outer = new QVBoxLayout(page);
     auto heading = [&](const QString &text) {
         auto *l = new QLabel(text);
@@ -841,4 +848,28 @@ QWidget *StlExportController::buildView()
     if (state == Phase::Empty && message.isEmpty())
         QTimer::singleShot(0, this, [this] { if (state == Phase::Empty && message.isEmpty() && identity().available) read(); });
     return page;
+}
+
+bool StlExportController::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == view && (event->type() == QEvent::Show || event->type() == QEvent::Hide))
+        QTimer::singleShot(0, this, &StlExportController::updatePreview);
+    return QObject::eventFilter(watched, event);
+}
+
+void StlExportController::updatePreview()
+{
+    if (!shell || !shell->viewport) return;
+    const bool want = view && view->isVisible() && state == Phase::Ready && planned.problem.isEmpty() &&
+                      !planned.triangles.isEmpty();
+    if (!want) {
+        if (previewOn) shell->viewport->setExportPreview({}, {});
+        previewOn = false;
+        return;
+    }
+    QString chip = StlExport::previewChip(planned, src.label);
+    const QString stale = staleReason();
+    if (!stale.isEmpty()) chip += QStringLiteral("\nSource changed: read again");
+    shell->viewport->setExportPreview(StlExport::previewScene(planned, opts.scale, Theme::tokens(Theme::current())), chip);
+    previewOn = true;
 }

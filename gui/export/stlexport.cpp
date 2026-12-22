@@ -428,7 +428,7 @@ Plan plan(const Source &source, const Options &options)
     }
 
     // Edge use, keyed by the unordered vertex pair; direction counts winding.
-    struct Use { int forward = 0, backward = 0; };
+    struct Use { int forward = 0, backward = 0; int copy = -1; bool seam = false; };
     QHash<quint64, Use> edges;
     auto key = [](int a, int b) { return (quint64(quint32(std::min(a, b))) << 32) | quint32(std::max(a, b)); };
     for (int n = 0; n < kept.size(); ++n) {
@@ -436,11 +436,14 @@ Plan plan(const Source &source, const Options &options)
         const auto &t = kept[n];
         std::array<Vec3, 3> p{points[t[0]], points[t[1]], points[t[2]]};
         out.triangles.append(p);
+        out.triangleCopy.append(keptCopy[n]);
         out.d.signedVolume += dot(p[0], cross(p[1], p[2])) / 6.0;
         for (int i = 0; i < 3; ++i) {
             const int a = t[i], b = t[(i + 1) % 3];
             Use &u = edges[key(a, b)];
             (a < b ? u.forward : u.backward) += 1;
+            if (u.copy >= 0 && u.copy != keptCopy[n]) u.seam = true;
+            u.copy = keptCopy[n];
         }
     }
     out.d.triangles = out.triangles.size();
@@ -465,9 +468,11 @@ Plan plan(const Source &source, const Options &options)
         const int uses = it->forward + it->backward;
         if (uses > 2) ++out.d.nonManifoldEdges;
         if (uses == 2 && (it->forward == 2 || it->backward == 2)) ++out.d.inconsistentEdges;
+        const int a = int(it.key() >> 32), b = int(it.key() & 0xffffffffu);
+        if (it->seam) out.seamSegments.append({points[a], points[b]});
         if (uses == 1) {
             ++out.d.boundaryEdges;
-            const int a = int(it.key() >> 32), b = int(it.key() & 0xffffffffu);
+            out.boundarySegments.append({points[a], points[b]});
             if (pointConstraint[a] && pointConstraint[b]) ++out.d.wallEdges;
             boundaryVertices.insert(a);
             boundaryVertices.insert(b);

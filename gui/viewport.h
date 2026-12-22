@@ -52,6 +52,11 @@ public:
     CameraMode cameraMode=CameraMode::Engine;
     void setCameraMode(CameraMode);
     void setGhostScene(const Fluid::DesignScene &scene) {ghostGeometry=scene;update();}
+    // SE-FIT Screen 12 (D-EXP-5): the STL export plan, drawn instead of the live
+    // surface while the Export STL tab shows it; an empty scene restores the surface.
+    void setExportPreview(const Fluid::DesignScene &scene,const QString &chip) {exportPreview=scene;exportPreviewChip=chip;update();}
+    bool showingExportPreview() const {return !exportPreview.triangles.isEmpty();}
+    const Fluid::DesignScene &exportPreviewScene() const {return exportPreview;}
     int ghostTriangles() const {return int(ghostGeometry.triangles.size());}
     void setDesignScene(const Fluid::DesignScene &);
     const Fluid::DesignScene &designScene() const {return designGeometry;}
@@ -312,6 +317,8 @@ private:
     // Navigation adapter only; these are GUI-owned triangles, never published values.
     Snapshot localNavigation;
     Fluid::DesignScene designGeometry,ghostGeometry;
+    Fluid::DesignScene exportPreview; QString exportPreviewChip;   // D-EXP-5
+    void paintExportPreviewChip(QPainter &);                         // gui/export/stlpreview.cpp
     Fluid::DesignSection designSection;
     Camera engineCamera, localCamera;
     Camera settled;   // the camera the last commitCamera settled, for its change test
