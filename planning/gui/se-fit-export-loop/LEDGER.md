@@ -125,3 +125,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   because the fixed table-top display facet is flat (engine H is geometric, unprojected force): honest,
   not changed. E5 help (4 entries) + README/user-guide overlay docs; help suites pass.
   `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s17 E4 inventory (no code yet): no viewer or read-only entry point exists in gui/ (grep). The approved
+  Screen 13 puts "Open read-only viewer..." at the foot of the Sequence tab. Finding: a second `Viewport`
+  in CameraMode::Local with `setExportPreview(scene)` paints through the shared renderer with the
+  paint-time fitted camera (viewport.cpp paintGL line ~312) and skips design overlays (line ~340), so it
+  can be the read-only viewer. Readers already run with `--sandbox` (Mcp::Policy::sandbox defaults true).
+  Soft wind-down at 34% context before the D-EXP-9 decision.

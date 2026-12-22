@@ -7,85 +7,81 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 16 (2026-12-22) ended at the soft context wind-down. Next is session 17.
+Session 17 (2026-12-22) ended at the soft context wind-down. Next is session 18.
 
 ## Where things stand
-- Commits s16: d95a3f50 (E5 core in CMake + `gui/tests/test_reviewoverlay.cpp`, unit reviewOverlay
-  40 PASS), dfb16a38 (E5 wiring: Sequence reader overlay read, Overlays group, viewport legend and
-  centroid/mass markers via new `gui/export/previewoverlay.{h,cpp}`; viewport.h additive, recorded in
-  INTEGRATION.md). `--verify-sequence` on the new exe still 56 PASS (build-gui/s16/r1).
-- The overlay path has NOT been checked end to end: nobody has yet confirmed that the reader engine
-  accepts the `>>>` overlay command and that Ready frames get a curvature field. First thing in s17.
-- E1, E2 complete. E3 complete except Screen 13 captures (after E4/E5, s15 decision).
-- bin/: `evolver-gui.exe`, `evolver-gui-unit.exe` updated s16 (cmp). Engine s6, CLI s1 unchanged.
-- LEDGER.md is 15.3k chars: archive the s2-s10 session paragraphs to LEDGER-ARCHIVE.md first.
+- Commits s17: 1b534880 (ledger s6-s12 archived), 3da55653 (E5 route checks: `--verify-sequence`
+  sections 8 mound overlays + 9 bubble numerics, 92 PASS), 2c6293db (4 E5 help entries, README
+  "### Sequence overlays and centroid (SE-FIT E5)", user-guide #sequence paragraph), 2a9d6536 + this
+  commit (ledger).
+- E1, E2, E5 complete (E5 scientific review is the user's). E3 complete except Screen 13 captures.
+  E4 not started in code; inventory done (ledger s17 E4 line).
+- bin/: `evolver-gui.exe`, `evolver-gui-unit.exe` updated s17 (cmp). Engine s6, CLI s1 unchanged.
 - Uncommitted work: none.
 
 ## Next
-1. Extend `gui/export/verify_sequence.cpp` with E5 checks (fixtures in
-   `planning/gui/validation/se-fit-export/fixtures/bubble/`; build its folder under `DIR/bubble`
-   like `DIR/frames`). Check on the existing mound frames first: `overlayProblemOf(i)` is empty for
-   Ready frames (if not, debug the reader: `headless->submit` origin/policy, the `>>>` path, the
-   scratch file) ; curvature contact-line vertices unsupported (`curvatureOf(i)->unsupported > 0`,
-   field present), centroid unavailable (open body), legend present in
-   `viewport->exportPreviewOverlayState()` and `exportPreviewLegendBox` non-empty and inside the
-   viewport; switching frames changes the scene colours to the new frame's (no stale colours);
-   Facet colour None -> no legend; Per frame scale changes the range. Bubble: frames 0,1,3 Ready, 2
-   Missing; finest frame mean H within 1% of 1/R_eq (R_eq = cbrt(3V/4pi), V engine volume 1.0);
-   |mean*R-1| frame 3 < frame 0 (CLI probe 1.0136 -> 1.0009); relative sd < 1% each frame;
-   centroid (0.5,0.5,0.5) within 1e-6; frame 1 mass center "Unavailable - no density", frame 3
-   available. Tolerances above are fixed; do not loosen them.
-2. Help entries for `design.sequence_facetColour`, `_scale`, `_centroid`, `_massCenter` (pattern of
-   the s14 entries; run controlHelpLint, controlHelp, mcpDrift), README "Saved sequence review"
-   overlay paragraph with the D-EXP-8 sign/interpolation/centroid assumptions, user-guide `#sequence`.
-3. E4 read-only viewer ("Open read-only viewer..."), then Screen 13 captures (both themes,
-   1440x900/1280x800/1000x700, compare with approved/13-*.png, record in screens.md), then the
-   output release gate.
+1. E4 read-only viewer. Record D-EXP-9 in DECISIONS-EXPORT.md first. Proposed design (from the s17
+   inventory): a "Open read-only viewer..." button at the foot of the Sequence tab (object name
+   `sequence_openViewer`, enabled when a Ready frame is shown) opens a non-modal top-level window
+   (new files `gui/export/readonlyviewer.{h,cpp}`, add to CMake for both targets) holding a second
+   `Viewport` with `setCameraMode(CameraMode::Local)`, `setExportPreview(scene, chip)` and
+   `setExportPreviewOverlay(po)` copied from the shown frame (a snapshot; later sequence changes do
+   not alter it), a line naming file + triangles + "Read-only: no edits, scripts, autosave or study
+   launch", and Close. No engine, no document, no History; mouse rotate uses the viewport's own Local
+   camera. Check first that the standalone Viewport's std::function callbacks (picks, designDragged,
+   cameraChanged ...) are null-checked, else set no-op ones. No packaged/installed entry point
+   (packaging is user-only; record as gap). Route: extend `--verify-sequence` (open viewer on
+   frame 4, viewer window exposed off-desktop, scene triangle count == frameTriangles, rotate by
+   changing its camera programmatically and confirm repaint, no extra engine/reader, live revision,
+   History, document unchanged, closing destroys it). Help entry + README/user-guide line.
+2. Screen 13 captures (both themes, 1440x900/1280x800/1000x700, compare with approved/13-*.png;
+   mockup state: frame 2 selected, 3rd missing, camera locked, fixed scale, centroid, mass center
+   unavailable), record in `validation/se-fit-export/screens.md` (GATES format as Screen 12).
+   The bubble fixture (frames 0,1,3; 3rd missing; sphere) matches the mockup well.
+3. Output release gate (GOAL.md definition of done), final integration report, INTEGRATION.md.
 4. Small: the Malformed reason reads "The engine refused the file: Model load failed: error".
 
 ## Needs the user
 - Final visual approval of Screens 12 and 13 later; decision on the Results ribbon
   Export/Review groups and a sticky Cancel/Save footer (shared Codex areas).
 - Scientific review of E5 interpretations (D-EXP-8 sign convention, flat-per-facet mean of supported
-  corners, centroid from closed facet surfaces only, mass center needs every closed body's density).
+  corners, centroid from closed facet surfaces only, mass center needs every closed body's density;
+  the mound legend range includes the flat fixed table-top facet, H = 0 there).
 
 ## Facts the next session needs
 - Route launch must use `bin/evolver-gui.exe` (build-gui/gui/bin has no Qt DLLs): copy first,
   then (Git Bash, worktree root) `QT_SCALE_FACTOR=0.6666666667 timeout 500 bin/evolver-gui.exe
   --engine bin/evolver-engine.exe --model fe/cube.fe --directory . --verify-sequence DIR
-  -qwindowgeometry 1280x800+-4000+-4000`; result `DIR/checks.txt`. Same for
-  `--verify-stl-export` (~2.5 min). The 0.667 scale gives DPR 1 (exact client pixels).
-- The sequence route builds its folder under `DIR/frames` from `fixtures/sequence/` and must
-  `shell.selectWorkspace(Shell::Workspace::Design)` (showDesignPanel alone does not switch).
-- Build check messages AFTER the action (`bool acted = click(...); check(acted && ..., msg)`):
-  C++ argument order is unspecified, so a message built in the same call can be stale.
+  -qwindowgeometry 1280x800+-4000+-4000`; result `DIR/checks.txt` (s17: 92 PASS, ~1 min).
+- The sequence route builds `DIR/frames` (mound) and `DIR/bubble` folders; sections 0-7 E3,
+  8-9 E5, 10 isolation. `painted()` lambda = update + wait 150 ms, returns exportPreviewLegendBox.
+- Bubble numbers (s17): V 1, R_eq 0.62035049, |H R - 1| 0.05718/0.01364/0.0009021, rel sd < 0.4%.
+- Readers run the engine with `--sandbox` (Mcp::Policy::sandbox defaults true); datafile commands
+  run only in that engine.
+- Build check messages AFTER the action (`bool acted = click(...); check(acted && ..., msg)`).
 - A file reading `shell.historyRecords` must include `../commandhistory.h`.
-- `gui/responsive.cpp` stacks QFormLayout rows below Responsive::StackWidth app-wide; do not
-  override per panel (s14 decision).
-- SequenceController E5 API (s16): curvatureOf/centroidsOf/massCenterOf/overlayProblemOf(frame), curvatureRange,
-  setCurvatureColour/setFixedScale/setShowCentroid, curvatureText/centroidText/massCenterText. Object names
-  sequence_facetColour, sequence_scale, sequence_curvature, sequence_centroid, sequence_centroidText, sequence_massCenter.
+- `gui/responsive.cpp` stacks QFormLayout rows below Responsive::StackWidth app-wide (s14 decision).
 - GUI build: `PATH=/c/Qt/Tools/mingw1310_64/bin:/c/Qt/6.8.3/mingw_64/bin:$PATH
   cmake --build build-gui --target evolver-gui evolver-gui-unit -j 4 > log`.
   Unit suites: `PATH=/c/Qt/6.8.3/mingw_64/bin:$PATH build-gui/gui/bin/evolver-gui-unit.exe <suite>`.
-- Engine build: `PATH=/c/TDM-GCC-64/bin:$PATH cmake --build build-native --target evolver-engine -j 4`
-  writes `bin/evolver-engine.exe` directly.
-- Theme switch: `Theme::setOverride(s); Theme::apply(*qApp)`. Captures via grabWindow (QWidget::grab
-  omits GL painter overlays).
+  Help suites: controlHelpLint, controlHelp, mcpDrift. Help entries: copy `build-gui/s17/help.py`
+  (header + entries list + tail from s14) and run `timeout 60 py -3 file.py . < /dev/null`.
+- Engine build: `PATH=/c/TDM-GCC-64/bin:$PATH cmake --build build-native --target evolver-engine -j 4`.
+- Theme switch: `Theme::setOverride(s); Theme::apply(*qApp)`. Captures via grabWindow.
 - Shell quoting: never put backticks or `&&` inside `py -3 -c "..."`. Write a .py under build-gui/
-  and run `py -3 file.py . < /dev/null`. NEVER run `py -3 -` (hangs). /tmp is invisible to Windows Python.
+  and run `py -3 file.py . < /dev/null`. NEVER run `py -3 -` (hangs).
 - Patching: `py -3 build-gui/s14/patch.py . SPEC.py < /dev/null` (SPEC defines EDITS=[(path, old,
   new)], APPEND=[(path, text)]; keeps CRLF). Crop/downscale: `build-gui/s14/crop.py SRC DST x0 y0 x1 y1 scale`.
-- `dump` bumps the live revision; take revision baselines after it. A dump's line 1 names the file.
-- gui has NO AUTOMOC (`qt6_wrap_cpp`). Codex works concurrently in the main checkout: `-j 4`,
-  off-desktop windows.
+  Mockup downscale: `build-gui/s14/m13-small.png` (viewer button bottom right of the Sequence tab).
+- `dump` bumps the live revision; take revision baselines after it.
+- gui has NO AUTOMOC (`qt6_wrap_cpp`): a new Q_OBJECT header needs adding to that list.
+  Codex works concurrently in the main checkout: `-j 4`, off-desktop windows.
 
 ## Warnings
 - Never touch the main checkout or the original se-fit relay.
 - gui/fluid/designworkspace.cpp is Codex territory: s11 added one condition only.
-- Fixture dumps contain trailing blanks; `fixtures/sequence/.gitattributes` sets `*.dmp -whitespace`.
-- Fixture regeneration: `printf 'angle := 75\nr\ng 20\nr\ng 20\ndump "DIR/mound_075.dmp"\nq\nq\n'
-  | bin/evolver.exe -x fe/mound.fe` with EVOLVERPATH set (energies 3.290, 3.853, 4.584).
-- Never run `py -3 -` even with `< /dev/null` (s15 hung again). Write spec files with the Write
-  tool (bash heredocs drop backslashes) and run `timeout 60 py -3 file.py ...`.
+- Fixture dumps contain trailing blanks; fixture `.gitattributes` set `*.dmp -whitespace`.
+- Never run `py -3 -` even with `< /dev/null`. Write spec files with the Write tool (bash
+  heredocs drop backslashes) and run `timeout 60 py -3 file.py ...`.
 - Engine redirection: `>>>` overwrites, `>>` appends; `>` is a comparison (syntax error).
+- viewport.h is shared: keep additions to one-liners and record them in INTEGRATION.md.
