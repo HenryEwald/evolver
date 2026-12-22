@@ -179,3 +179,13 @@ s16 E5 wiring: Sequence reader runs ReviewOverlay::overlayCommand after the face
   Volume centroid, Mass center) and viewport legend/markers (PreviewOverlay, cleared by every
   setExportPreview). Regression: --verify-sequence on the new exe 56 PASS (build-gui/s16/r1);
   reviewOverlay 40 PASS. Overlay route checks (bubble fixture) not yet written.
+s17 E5 route: --verify-sequence sections 8-9, 92 PASS 0 FAIL (build-gui/s17/r1). Mound (open body):
+  every Ready frame overlay read by its reader engine; 154 supported, 20 unsupported vertices (16
+  contact line + 4 open table-top corners); centroid and mass center unavailable with reason;
+  legend "Mean curvature (1/model length)" Fixed across 4 frames, plate inside the viewport; scene
+  colours follow the frame (150 == 120, 090 differs); Per frame = frame's own range != fixed; None
+  = no legend/plate, uniform base colour. Range low 0 is genuine: flat fixed table-top centre
+  (vertex_mean_curvature uses the unprojected geometric force). Bubble (V = 1, R_eq 0.62035049):
+  |H R - 1| 0.05718 / 0.01364 / 0.0009021 (frames 1, 2, 4; limit 1% on the finest, converging),
+  rel sd 9e-12 / 7.6e-6 / 0.0036 (< 1%), centroid (0.5,0.5,0.5) within 1.4e-15, unsupported 0;
+  frame 2 mass center "no density", frame 4 mass 1 at (0.5,0.5,0.5). Isolation section unchanged.

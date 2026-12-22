@@ -7,9 +7,12 @@
 // Checks listing order and states, that every frame is read in a separate
 // engine that is closed afterwards, playback pauses at the gap and at the
 // malformed frame, the read-only preview and its camera bounds (locked =
-// union of ready frames, unlocked = the shown frame), and that the live
-// session (revision, generation, History, loaded file, dumped surface) is
-// unchanged.
+// union of ready frames, unlocked = the shown frame), the E5 overlays
+// (D-EXP-8: mound contact line unsupported, open body without centroid,
+// legend, colours per frame, Per frame and None; bubble fixture numerics:
+// mean H vs 1/R_eq, convergence, spread, centroid, mass center), and that the
+// live session (revision, generation, History, loaded file, dumped surface)
+// is unchanged.
 #include "sequencepanel.h"
 #include "../shell.h"
 #include "../engine.h"
@@ -297,7 +300,150 @@ int verifySequence(Shell &shell, Engine &, const QString &directory)
     check(openTab("Sequence") && (QTest::qWait(100), vp->showingExportPreview()) && chip().startsWith("Read-only preview · mound_120.dmp"),
           "Sequence tab again: the preview returns");
 
-    // ---- 8. isolation: the live session is unchanged ----
+    // ---- 8. E5 overlays on the mound frames (D-EXP-8) ----
+    // The mound is a sessile drop: its body is closed by the wall constraint,
+    // so the contact-line vertices carry no curvature and no centroid exists.
+    auto painted = [&] { vp->update(); QTest::qWait(150); return vp->exportPreviewLegendBox; };
+    auto colours = [&] {
+        QVector<QRgb> v;
+        for (const auto &t : vp->exportPreviewScene().triangles)
+            v << qRgba(int(t.rgba[0] * 255 + 0.5f), int(t.rgba[1] * 255 + 0.5f), int(t.rgba[2] * 255 + 0.5f), int(t.rgba[3] * 255 + 0.5f));
+        return v;
+    };
+    check(c->curvatureColour() && c->fixedScale() && c->showCentroid(), "overlay defaults: Mean curvature, Fixed scale, centroid on");
+    bool overlaysRead = true, contact = true, noCentroid = true;
+    for (int i : {0, 1, 3, 5}) {
+        const auto *k = c->curvatureOf(i);
+        const auto *cs = c->centroidsOf(i);
+        const auto *m = c->massCenterOf(i);
+        overlaysRead = overlaysRead && c->overlayProblemOf(i).isEmpty() && k && k->problem.isEmpty() && !k->vertex.isEmpty();
+        contact = contact && k && k->unsupported > 0 && k->low < k->high;
+        bool none = cs && !cs->isEmpty() && m && !m->available && !m->problem.isEmpty();
+        for (int j = 0; none && j < cs->size(); ++j) none = !(*cs)[j].available && !(*cs)[j].problem.isEmpty();
+        noCentroid = noCentroid && none;
+        if (k) note(QString("frame %1: H mean %2 range [%3, %4], %5 supported, %6 unsupported; overlay problem '%7'; centroid: %8")
+                        .arg(i + 1).arg(k->mean, 0, 'g', 6).arg(k->low, 0, 'g', 6).arg(k->high, 0, 'g', 6).arg(k->vertex.size())
+                        .arg(k->unsupported).arg(c->overlayProblemOf(i)).arg(cs && !cs->isEmpty() ? (*cs)[0].problem : QString("none")));
+    }
+    check(overlaysRead, "every Ready frame has an overlay read by its reader engine and a curvature field");
+    check(contact, "contact-line vertices are unsupported (no value), the field has a range");
+    check(noCentroid, "open body: volume centroid and mass center unavailable with a reason");
+    check(c->overlayProblemOf(2) == "Not ready" && !c->curvatureOf(2) && !c->curvatureOf(4), "no overlay for the gap or the malformed frame");
+    c->select(3);
+    const QRectF legend3 = painted();
+    const auto &po = vp->exportPreviewOverlayState();
+    double flo = 0, fhi = 0;
+    const bool haveFixed = c->curvatureRange(3, &flo, &fhi);
+    check(po.legend && po.legendTitle == "Mean curvature (1/model length)" && po.text.isEmpty() && haveFixed && po.low == flo &&
+              po.high == fhi && po.legendNote.startsWith("Fixed across 4 frames") && po.legendNote.contains("unsupported"),
+          QString("legend: %1 [%2, %3] %4").arg(po.legendTitle).arg(po.low, 0, 'g', 6).arg(po.high, 0, 'g', 6).arg(po.legendNote));
+    check(!legend3.isEmpty() && QRectF(vp->rect()).contains(legend3), QString("legend plate painted inside the viewport (%1,%2 %3x%4)")
+              .arg(legend3.x()).arg(legend3.y()).arg(legend3.width()).arg(legend3.height()));
+    check(po.centroids.isEmpty() && !po.massCenter, "no centroid or mass marker for the open body");
+    check(label("sequence_curvature").contains("unsupported") && label("sequence_massCenter") == c->massCenterOf(3)->problem,
+          "panel: " + label("sequence_curvature") + " / " + label("sequence_massCenter"));
+    // Colours follow the shown frame: 150 is a copy of 120 (same colours), 090 differs.
+    const QVector<QRgb> col3 = colours();
+    c->select(1);
+    QTest::qWait(30);
+    const QVector<QRgb> col1 = colours();
+    c->select(5);
+    QTest::qWait(30);
+    const QVector<QRgb> col5 = colours();
+    check(!col3.isEmpty() && col5 == col3 && col1 != col3 && col1.size() == c->frameTriangles(1),
+          QString("scene colours follow the frame: 150 == 120 (%1 triangles), 090 differs (%2)").arg(col3.size()).arg(col1.size()));
+    bool ramped = false;
+    for (QRgb q : col3) ramped |= q != col3[0];
+    check(ramped, "the curvature field varies across the frame's facets");
+    // Per frame: the range is the frame's own and differs from the fixed one.
+    bool acted8 = activate("sequence_scale", 0);
+    double plo = 0, phi = 0;
+    const bool havePer = c->curvatureRange(1, &plo, &phi);
+    c->select(1);
+    painted();
+    const auto &po1 = vp->exportPreviewOverlayState();
+    double f1lo = 0, f1hi = 0;
+    c->setFixedScale(true);
+    c->curvatureRange(1, &f1lo, &f1hi);
+    c->setFixedScale(false);
+    c->select(1);
+    check(acted8 && !c->fixedScale() && havePer && plo == c->curvatureOf(1)->low && phi == c->curvatureOf(1)->high &&
+              (plo != f1lo || phi != f1hi) && po1.legendNote.startsWith("Per frame") && po1.low == plo && po1.high == phi,
+          QString("Per frame: frame 2 range [%1, %2] vs fixed [%3, %4]").arg(plo, 0, 'g', 6).arg(phi, 0, 'g', 6).arg(f1lo, 0, 'g', 6).arg(f1hi, 0, 'g', 6));
+    acted8 = activate("sequence_scale", 1);
+    check(acted8 && c->fixedScale(), "Scale back to Fixed across frames");
+    // None: no legend, no plate, base colours.
+    acted8 = activate("sequence_facetColour", 0);
+    const QRectF legendNone = painted();
+    check(acted8 && !c->curvatureColour() && !vp->exportPreviewOverlayState().legend && vp->exportPreviewOverlayState().text.isEmpty() &&
+              legendNone.isEmpty() && !w("sequence_curvature")->isVisible() && !w("sequence_scale")->isEnabled(),
+          "Facet colour None: no legend, no plate, curvature note hidden, Scale disabled");
+    const QVector<QRgb> plain = colours();
+    bool uniform = !plain.isEmpty();
+    for (QRgb q : plain) uniform = uniform && q == plain[0];
+    check(uniform && plain != col1, "Facet colour None: the frame is drawn in the single base colour");
+    acted8 = activate("sequence_facetColour", 1);
+    check(acted8 && c->curvatureColour() && vp->exportPreviewOverlayState().legend, "Mean curvature again: legend back");
+    {
+        c->select(3);
+        QTest::qWait(150);
+        shell.screen()->grabWindow(shell.winId()).save(out.filePath("window-overlay-mound.png"));
+    }
+
+    // ---- 9. E5 numerics on the bubble (cube.fe relaxed to a sphere, V = 1) ----
+    const QString bubbleFix = QDir(shell.engine->workingDirectory()).filePath("planning/gui/validation/se-fit-export/fixtures/bubble");
+    const QString bub = out.filePath("bubble");
+    QDir(bub).removeRecursively();
+    QDir().mkpath(bub);
+    bool bcopied = true;
+    for (const char *n : {"bubble_0.dmp", "bubble_1.dmp", "bubble_3.dmp"})
+        bcopied &= QFile::copy(QDir(bubbleFix).filePath(n), QDir(bub).filePath(n));
+    check(bcopied, "bubble folder built: frames 0, 1, 3");
+    chosen = bub;
+    acted = click("sequence_choose");
+    check(acted && QFileInfo(c->folder()) == QFileInfo(bub), "bubble folder chosen");
+    const bool bubbleRead = waitFor([&] { return !c->reading(); }, 300000) && waitFor([&] { return c->readerEngines() == 0; }, 30000);
+    const auto &bf = c->listing().frames;
+    check(bubbleRead && bf.size() == 4 && bf[0].state == S::Ready && bf[1].state == S::Ready && bf[2].state == S::Missing && bf[3].state == S::Ready,
+          "bubble frames Ready Ready Missing Ready: " + c->status());
+    const double pi = 3.14159265358979323846;
+    double err[4] = {0, 0, 0, 0};
+    bool bubbleOk = bubbleRead && bf.size() == 4;
+    for (int i : {0, 1, 3}) {
+        const auto *k = bubbleOk ? c->curvatureOf(i) : nullptr;
+        const auto *cs = bubbleOk ? c->centroidsOf(i) : nullptr;
+        if (!k || !cs || cs->size() != 1 || !k->problem.isEmpty()) { bubbleOk = false; break; }
+        const auto &b = (*cs)[0];
+        const double r = std::cbrt(3 * b.engineVolume / (4 * pi));
+        err[i] = std::abs(k->mean * r - 1);
+        const double sd = k->rmsDeviation / std::abs(k->mean);
+        const double dc = std::max({std::abs(b.c[0] - 0.5), std::abs(b.c[1] - 0.5), std::abs(b.c[2] - 0.5)});
+        note(QString("bubble frame %1: V %2, R_eq %3, mean H %4, |H R - 1| %5, rel sd %6, unsupported %7, centroid (%8, %9, %10), |c - 0.5| %11")
+                 .arg(i + 1).arg(b.engineVolume, 0, 'g', 10).arg(r, 0, 'g', 8).arg(k->mean, 0, 'g', 8).arg(err[i], 0, 'g', 4)
+                 .arg(sd, 0, 'g', 4).arg(k->unsupported).arg(b.c[0], 0, 'g', 10).arg(b.c[1], 0, 'g', 10).arg(b.c[2], 0, 'g', 10).arg(dc, 0, 'g', 3));
+        check(k->unsupported == 0 && std::abs(b.engineVolume - 1.0) < 1e-6, QString("frame %1: closed surface, every vertex supported, V = 1").arg(i + 1));
+        check(sd < 0.01, QString("frame %1: relative sd of H %2 < 1%").arg(i + 1).arg(sd, 0, 'g', 4));
+        check(b.available && dc < 1e-6, QString("frame %1: volume centroid at (0.5, 0.5, 0.5) within 1e-6 (%2)").arg(i + 1).arg(dc, 0, 'g', 3));
+    }
+    check(bubbleOk, "bubble overlays read for frames 1, 2 and 4");
+    check(bubbleOk && err[3] < 0.01, QString("finest frame: mean H within 1% of 1/R_eq (|H R - 1| = %1)").arg(err[3], 0, 'g', 4));
+    check(bubbleOk && err[3] < err[0], QString("refinement converges: |H R - 1| %1 (frame 4) < %2 (frame 1)").arg(err[3], 0, 'g', 4).arg(err[0], 0, 'g', 4));
+    const auto *m1 = bubbleOk ? c->massCenterOf(1) : nullptr;
+    const auto *m3 = bubbleOk ? c->massCenterOf(3) : nullptr;
+    check(m1 && !m1->available && m1->problem.contains("density"), "frame 2 mass center unavailable: " + (m1 ? m1->problem : QString("none")));
+    check(m3 && m3->available && std::max({std::abs(m3->c[0] - 0.5), std::abs(m3->c[1] - 0.5), std::abs(m3->c[2] - 0.5)}) < 1e-6,
+          "frame 4 (density 1) mass center at (0.5, 0.5, 0.5)");
+    c->select(1);
+    painted();
+    check(label("sequence_massCenter").contains("density") && vp->exportPreviewOverlayState().centroids.size() == 1 &&
+              !vp->exportPreviewOverlayState().massCenter, "frame 2: centroid marker, no mass marker; panel: " + label("sequence_massCenter"));
+    c->select(3);
+    painted();
+    check(vp->exportPreviewOverlayState().massCenter && vp->exportPreviewOverlayState().centroids.size() == 1 &&
+              label("sequence_massCenter").contains("mass 1"), "frame 4: centroid and mass markers; panel: " + label("sequence_massCenter"));
+    shell.screen()->grabWindow(shell.winId()).save(out.filePath("window-overlay-bubble.png"));
+
+    // ---- 10. isolation: the live session is unchanged ----
     check(shell.engine->stateRevision == rev0 && shell.engine->stateGeneration == gen0,
           QString("live revision %1 and generation %2 unchanged").arg(shell.engine->stateRevision).arg(shell.engine->stateGeneration));
     check(shell.historyRecords.size() == history0, QString("History unchanged (%1 records)").arg(shell.historyRecords.size()));
