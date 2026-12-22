@@ -143,3 +143,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   124 PASS; agent verdict PASS WITH DIFFERENCES in screens.md. Decision: keep the D-EXP-6 box fit for
   the locked camera (sphere smaller than the mockup) rather than tune to the picture; recorded as
   difference 1. `bin/evolver-gui.exe` updated (cmp).
+- s19 step 2: Malformed reason fixed in shared gui/mcp/headlessworkspace.cpp (first engine ERROR line,
+  else diagnostic): "Model load failed: SYNTAX ERROR 1106: Illegal token 'this'." New route check fails
+  before (r3 "...: error", r4 generic diagnostic) and passes after: --verify-sequence 125 PASS (r5);
+  mcpCoreTools 36, mcpExport 19 PASS. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).

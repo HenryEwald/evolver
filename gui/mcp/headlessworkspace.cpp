@@ -73,7 +73,13 @@ void HeadlessWorkspace::finishCommand(const QString &outcome,const QString &erro
     if(operation!="command" && operation!="load") return;
     CommandOutcome r; r.ok=outcome=="ok" && error.isEmpty(); r.outcome=outcome; r.error=error;
     r.collect(*capture); capture.reset(); engine.capture.reset(); r.revision=static_cast<qint64>(engine.stateRevision);
-    if(operation=="load" && !r.ok) failure=error.isEmpty()?"Model load failed: "+outcome:error;
+    if(operation=="load" && !r.ok) {
+        // Name the engine's own reason (its first ERROR line, else its diagnostic) rather than the bare outcome.
+        QString why;
+        for(const QString &line:r.stderrText.split('\n')) if(line.contains("ERROR")) { why=line.trimmed(); break; }
+        if(why.isEmpty()) why=r.error;
+        failure=!error.isEmpty()?error:"Model load failed: "+(why.isEmpty()?outcome:why);
+    }
     operation.clear(); cancelPending=false; auto done=std::move(commandDone); commandDone=nullptr;
     if(done) done(r);
 }

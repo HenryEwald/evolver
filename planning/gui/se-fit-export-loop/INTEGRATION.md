@@ -38,6 +38,7 @@
 - s11 gui/fluid/designworkspace.cpp (Codex area, layoutDesignOverlays): start-card visibility condition gains `&&!viewport->showingExportPreview()` (+1 line). Conflict risk if Codex edits that condition.
 - s16 gui/viewport.h (D-EXP-8): `#include "export/previewoverlay.h"` after designsection.h; setExportPreview also clears `exportPreviewOverlay`; +3 lines after it (comment, setExportPreviewOverlay, exportPreviewOverlayState); +1 public `exportPreviewLegendBox` after the chip box line; +1 private `exportPreviewOverlay` member after the exportPreview line. gui/CMakeLists.txt +3 E5 tail lines (reviewoverlay, previewoverlay, test_reviewoverlay). New files gui/export/previewoverlay.{h,cpp}, gui/tests/test_reviewoverlay.cpp.
 - s18 E4 (D-EXP-9): new gui/export/readonlyviewer.{h,cpp} (no Q_OBJECT); gui/CMakeLists.txt +2 lines after the E3 sequencepanel line; sequencepanel.{h,cpp} gain openViewer/framePreview and the `sequence_openViewer` button; gui/help/controls.json +2 entries (design.sequence_openViewer, design.readonlyViewer_close). No shared viewport.h change.
+- s19 gui/mcp/headlessworkspace.cpp (shared MCP): a failed load names the engine's first ERROR line from stderr (else its diagnostic) instead of "Model load failed: error"; +5 lines in finishCommand. Affects MCP load-failure text only; mcpCoreTools 36, mcpExport 19 PASS.
 
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,

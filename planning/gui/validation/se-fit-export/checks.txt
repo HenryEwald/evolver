@@ -215,3 +215,6 @@ s19 Screen 13 captures: --verify-sequence section 9c, 124 PASS 0 FAIL (build-gui
   868/768/736. Evidence and agent verdict (PASS WITH DIFFERENCES) in screens.md. Finding: the
   sequence table widget is rebuilt between section 9b and the captures (a stale pointer crashed the
   first run, r1); the route now looks widgets up by name each time.
+s19 Malformed reason: --verify-sequence 125 PASS 0 FAIL (build-gui/s19/r5). New check "the Malformed
+  reason names the engine's error": before "Model load failed: error" (r3), after "Model load failed:
+  SYNTAX ERROR 1106: Illegal token 'this'." Shared headlessworkspace.cpp: mcpCoreTools 36, mcpExport 19 PASS.

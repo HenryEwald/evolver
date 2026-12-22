@@ -186,6 +186,8 @@ int verifySequence(Shell &shell, Engine &, const QString &directory)
           "states Ready Ready Missing Ready Malformed Ready");
     note("malformed problem: " + fs[4].problem);
     check(!fs[4].problem.isEmpty() && !fs[2].problem.isEmpty(), "Missing and Malformed frames carry a reason");
+    check(fs.size() == 6 && fs[4].problem.contains("ERROR") && !fs[4].problem.endsWith(": error"),
+          "the Malformed reason names the engine's error, not a bare outcome: " + (fs.size() == 6 ? fs[4].problem : QString()));
     check(c->status().startsWith("4 ready, 1 missing, 1 malformed"), "summary status: " + c->status());
     bool rows = table->rowCount() == 6;
     for (int i = 0; rows && i < 6; ++i)
