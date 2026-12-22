@@ -240,3 +240,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 105: History return passed (archive).
 - 106: Combined visual subset passed (archive).
 - 107: A5 IDs display only. See screens.md s107. No bin changes.
+- 108: A5 endpoint logs. bin/evolver-gui.exe cmp OK. See checks s108.

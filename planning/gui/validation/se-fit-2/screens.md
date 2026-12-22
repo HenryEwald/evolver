@@ -505,3 +505,10 @@ Source audit for the session 94 records gap. Sessions 104-105 establish selectio
 - Review in Results depends on c->result and switches panels. Open run follows the selected single-search attempt. Results previews and Run folder use the single-search probe table. Open folder targets the shared project. None identifies the selected family endpoint, even when both histories exist.
 - gui/mcp/tools_limitsearch.cpp emits endpoint IDs only for done rows. gui/fluid/limitsearch.cpp records search/attempt references. For failure inspection, match an available search's limit-search.json probes by attempt_id to obtain run_id. The attempts summary alone lacks run_id. Handle missing records and unstarted cases explicitly. The synthetic forward 60 degree failure in gui/verify_limitsearch.cpp has only a reason and no attempt references.
 - Next verify read-only lower and upper inspection against private RunStore artifacts, including history changes and clearing on gaps. Keep failure links for Screen 06 separate. No visual verdict or folder launch.
+
+### Session 108. Screen 05 endpoint inspection (partial)
+
+Lower log and Upper log follow the selected qualified case below its JSON.
+The route uses synthetic private search records and distinct worker transcripts.
+It checks both previews, a failed row retaining IDs, deselection and history
+switch to a missing record. No folder launch, visual verdict or solver claim.

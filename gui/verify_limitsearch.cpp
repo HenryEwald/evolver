@@ -1,4 +1,6 @@
 #include <QAccessible>
+#include "mcp/runstore.h"
+#include <QCryptographicHash>
 #include "fluid/limitfamilytable.h"
 #include "fluid/limitfamilyplot.h"
 #include "shell.h"
@@ -1231,6 +1233,52 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 const auto a=fixture("history-a",12),b=fixture("history-b",26);
                 const auto empty=recordLimitFamilyFixture(shell,{},QByteArray::fromStdString(Limit::familyCsv({})));
                 QTest::qWait(450);
+                auto inspectEndpoints=[&]{
+                    auto low=button("limitFamilyLower"),high=button("limitFamilyUpper");
+                    auto log=shell.findChild<QPlainTextEdit *>("limitFamilyLog");
+                    if(!low||!high||!log||!log->isReadOnly())return false;
+                    QDirIterator roots(directory,{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
+                    if(!roots.hasNext())return false;
+                    Mcp::RunStore store(roots.next());
+                    QString folder;
+                    const auto search=store.create("limit_search",&folder);
+                    QJsonArray probes,refs;
+                    for(QString key:{"low","high"}){
+                        const auto id=store.create("limit_probe",&folder);
+                        const auto bytes=key.toUtf8()+" transcript";
+                        if(!store.writeArtifact(id,"transcript.txt",bytes))return false;
+                        probes.append(QJsonObject{{"attempt_id",key},{"run_id",id},
+                            {"transcript_sha256",QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex())}});
+                        refs.append(search+"/"+key);
+                    }
+                    if(!store.writeArtifact(search,"limit-search.json",QJsonDocument(QJsonObject{{"probes",probes}}).toJson()))return false;
+                    auto row=a["rows"].toArray().first().toObject();
+                    row["attempts"]=refs;
+                    row["lower_run"]=probes.first().toObject()["run_id"];
+                    row["upper_run"]=probes.last().toObject()["run_id"];
+                    auto gap=row;
+                    gap["status"]="failed";
+                    auto record=recordLimitFamilyFixture(shell,{row,gap},"fixture");
+                    QTest::qWait(450);
+                    if(!recall(record))return false;
+                    low->click();
+                    if(!log->isVisible()||!log->toPlainText().endsWith("low transcript"))return false;
+                    high->click();
+                    if(!log->toPlainText().endsWith("high transcript"))return false;
+                    auto cleared=[&]{return log->isHidden()&&log->toPlainText().isEmpty()&&!low->isEnabled()&&!high->isEnabled();};
+                    view->selectRow(1);
+                    if(!cleared())return false;
+                    view->selectRow(0);
+                    low->click();
+                    view->clearSelection();
+                    if(!cleared())return false;
+                    view->selectRow(0);
+                    high->click();
+                    if(!recall(b)||!log->toPlainText().isEmpty())return false;
+                    low->click();
+                    return log->toPlainText().contains("history-b-lo")&&!log->toPlainText().contains("transcript");
+                };
+                check(inspectEndpoints(),"05 verified endpoint logs follow selection and clear on gap, deselection and history");
                 auto qualifiedRecall=[&](const QJsonObject &record,QString expected){
                     if(!recall(record))return false;
                     const auto row=record["rows"].toArray().first().toObject();

@@ -1205,7 +1205,60 @@ QWidget *limitSearchPanel(Shell &s) {
     evidence->hide();
     form->addRow(evidence);
     auto familySelection=results->selectionModel();
-    auto showCase=[familySelection,bounds,evidence,plot,pair,familyTable,fallbackNote]{
+    auto lowerLog=new QPushButton("Lower log");
+    auto upperLog=new QPushButton("Upper log");
+    lowerLog->setObjectName("limitFamilyLower");
+    upperLog->setObjectName("limitFamilyUpper");
+    auto endpointBar=new QWidget;
+    auto endpointLayout=new QHBoxLayout(endpointBar);
+    endpointLayout->setContentsMargins(0,0,0,0);
+    form->addRow(endpointBar);
+    auto endpointLog=new QPlainTextEdit;
+    endpointLog->setObjectName("limitFamilyLog");
+    endpointLog->setAccessibleName("Family endpoint worker log");
+    endpointLog->setReadOnly(true);
+    endpointLog->setMaximumHeight(180);
+    form->addRow(endpointLog);
+    endpointLog->hide();
+    endpointBar->hide();
+    for(auto button:{lowerLog,upperLog}){
+        endpointLayout->addWidget(button);
+        button->setToolTip("Inspect the selected endpoint's SHA-256 checked worker log without loading the run");
+        button->setEnabled(false);
+        QObject::connect(button,&QPushButton::clicked,endpointLog,[=]{
+            const auto selected=familySelection->selectedRows();
+            if(selected.size()!=1)return;
+            const auto row=selected.first().data(Qt::UserRole).toJsonObject();
+            const auto id=row[button==lowerLog?"lower_run":"upper_run"].toString();
+            if(row["status"]!="done"||id.isEmpty())return;
+            Mcp::RunStore store(c->sessions.project);
+            QHash<QString,QJsonArray> searches;
+            endpointLog->setPlainText(id+" | Worker log unavailable.");
+            endpointLog->show();
+            for(const auto &ref:row["attempts"].toArray()){
+                const auto parts=ref.toString().split('/');
+                if(parts.size()!=2||parts.first().isEmpty()||parts.last().isEmpty())continue;
+                const auto search=parts.first();
+                if(!searches.contains(search)){
+                    const auto record=store.readJson(search,"limit-search.json");
+                    searches.insert(search,record?record->value("probes").toArray():QJsonArray());
+                }
+                for(const auto &entry:searches.value(search)){
+                    const auto probe=entry.toObject();
+                    if(probe["attempt_id"]==parts.last()&&probe["run_id"]==id){
+                        endpointLog->setPlainText(id+" | "+workerLog(c,probe));
+                        return;
+                    }
+                }
+            }
+        });
+    }
+    auto showCase=[=]{
+        endpointLog->clear();
+        endpointLog->hide();
+        lowerLog->setEnabled(false);
+        upperLog->setEnabled(false);
+        endpointBar->hide();
         fallbackNote->hide();
         const auto selected=familySelection->selectedRows();
         pair->setText(selected.isEmpty()?QString():plot->flaggedPair(selected.first().row(),familyTable->sourceRows()));
@@ -1229,6 +1282,9 @@ QWidget *limitSearchPanel(Shell &s) {
         }
         const QString position=row["trace"].toString()+" "+row["angle"].toString()+" deg | ";
         if(row["status"]=="done" && row["lower"].isString() && row["upper"].isString()){
+            lowerLog->setEnabled(!row["lower_run"].toString().isEmpty());
+            upperLog->setEnabled(!row["upper_run"].toString().isEmpty());
+            endpointBar->show();
             bounds->setText(position+"Bo (dimensionless)\nLower "+row["lower"].toString()
                 +"   "+row["lower_run"].toString()+"\nUpper "+row["upper"].toString()
                 +"   "+row["upper_run"].toString());
@@ -1575,6 +1631,8 @@ QWidget *limitSearchPanel(Shell &s) {
         plot->setVisible(!results->isHidden());
         evidence->setVisible(!results->isHidden()&&!evidence->document()->isEmpty());
         bounds->setVisible(!evidence->isHidden());
+        endpointBar->setVisible(comparing&&(lowerLog->isEnabled()||upperLog->isEnabled()));
+        endpointLog->setVisible(comparing&&!endpointLog->document()->isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
         run->setText(isFamily?"Run family":"Run search");
         QString familyWhy;

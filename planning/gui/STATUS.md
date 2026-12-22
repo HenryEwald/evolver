@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 108 (2026-12-22). Screen 05 A5 adds verified lower and upper worker log previews. Setup passed 547/547 at each scale. Compact visual review pending.
+
 SE-FIT session 107 (2026-12-22). Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial.
 
 SE-FIT session 106 (2026-12-22). Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial.

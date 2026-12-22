@@ -662,3 +662,13 @@ C5D2CCD252F3654E2AD23DC96A576F162C6895E9273B4D4B8F7F14DF2C3BDD71 cap1/limit-sear
 9ED5FCF78A8FD2B74186E73234F5CA7E42889CC9161C170BB8B69215B2F9ACCB cap1/limit-search/05-fixture-forward-light-1440.png
 
 Session 107 (2026-12-22) | Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial. See screens.md session 107. Source inspection only. No build, GUI route or folder launch.
+
+Session 108 (2026-12-22) | Screen 05 A5 endpoint logs, partial
+build-gui/fit108 off-desktop limit-search setup, NO_FOCUS, retry 0.
+before 546/547, only new endpoint log check failed. First relink denied
+while route held executable. Rebuilt after exit. fixed (QT_SCALE_FACTOR
+0.6666666667) and scaled (1) both 547/547 exit 0. Synthetic transcripts
+in private RunStore, both endpoints, gap with IDs, deselection and missing
+history target. Existing setup verifies single search stays empty.
+bin/evolver-gui.exe cmp passed. V14 coverage still fails on 22 existing
+authoring rows. Discarded unrelated generated authoring changes.
