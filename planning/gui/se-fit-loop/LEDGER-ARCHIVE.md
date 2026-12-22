@@ -128,3 +128,8 @@ Closed items moved out of LEDGER.md.
   predicted -> fallback -> unresolved (convergence_missing), gap kept in CSV.
 - 51: FIX-184 (plain-gradient stop certifies creeping tilted bubble; CG continuation evidence). A3 span
   wiring drafted, shelved unbuilt at build-gui/fit51/span-wiring-wip.patch. No builds; bin/ unchanged.
+
+## Decisions (s36)
+- Live interval endpoints derive side and run from the recorded attempt rows
+  (matching bond decimal) instead of adding fields to the MCP progress bounds.
+- Fixture R runs with build-tools/Scripts/python.exe -I (psutil installed there).

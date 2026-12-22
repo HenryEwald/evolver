@@ -755,3 +755,9 @@ case, angle, trace, search ordinal and parameter bounds against decisions.
 Windows predicted then cold. All 10 search_id/attempt_id pairs present
 in row attempts. Initial below/above, midpoint indeterminate, cold done.
 Static plan only. Close failed on existing FIX-059 status.
+
+s119 Screen 05 pure saved-record lookup. build-gui/fit119 stub 6/8,
+mcpLimitFamilyPrediction 8/8, mcpLimitFamily 55/55. Synthetic opposite
+sides with indeterminate midpoint, both below, wrong ordinal, digest or
+search ID, indeterminate, missing and duplicate endpoints. Plan reviewed.
+No UI or physics change. Session close failed on existing FIX-059.

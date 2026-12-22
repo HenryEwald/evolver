@@ -1,3 +1,4 @@
+#include "fluid/limitprediction.h"
 #include "fluid/limitfamilytable.h"
 #include "fluid/limitfamilyplot.h"
 #include "unit.h"
@@ -281,6 +282,51 @@ QJsonObject familyArgs()
             {"angles", QJsonArray{0, 10, 20}}, {"traces", "both"}, {"geometry", "bubble"}};
 }
 const QJsonObject *rowAt(const QJsonArray &rows, int i, QJsonObject &holder) { holder = i < rows.size() ? rows[i].toObject() : QJsonObject{}; return &holder; }
+}
+
+UNIT_SUITE(mcpLimitFamilyPrediction)
+{
+    QJsonObject family{{"case","a"}, {"trace","forward"}, {"angle","10"},
+                       {"family_sha256","digest"}, {"search",1}, {"window","predicted"}};
+    const QJsonObject bounds{{"lower","0"}, {"upper","1"}, {"step","predicted"}};
+    QJsonObject row{{"case","a"}, {"trace","forward"}, {"angle","10"}, {"branch","cold-1"},
+                    {"decisions",QJsonArray{bounds, QJsonObject{{"step","fallback"}}}},
+                    {"attempts",QJsonArray{"first/l","first/h","first/m","cold/h"}}};
+    auto probe = [](QString id, QString bond, QString side) {
+        return QJsonObject{{"attempt_id",id}, {"run_id",id}, {"bond",bond}, {"side",side},
+                           {"delivery","accepted"}, {"converged",true}, {"convergence_known",true}};
+    };
+    const auto low = probe("l","0.0","below"), high = probe("h","1","above");
+    QJsonArray probes{low, high, probe("m","0.5","indeterminate")};
+    QJsonObject search{{"search_id","first"}, {"state","indeterminate"},
+                       {"attempts",QJsonArray{QJsonObject{{"attempt_id","l"},{"status","completed"}},
+                                              QJsonObject{{"attempt_id","h"},{"status","completed"}}}}};
+    auto lookup = [&] {
+        search["spec"] = QJsonObject{{"family",family}, {"parameter",bounds}, {"branch","cold-0"}};
+        search["probes"] = probes;
+        return Fluid::initialPredictionSides("digest", row, search);
+    };
+    const auto pair = lookup();
+    u.check(pair && pair->lower == "below" && pair->upper == "above", "prediction survives indeterminate midpoint");
+    probes[1] = probe("h","1","below");
+    const auto both = lookup();
+    u.check(both && both->lower == "below" && both->upper == "below", "both below from original endpoints");
+    family["search"] = 2;
+    u.check(!lookup(), "reject later search");
+    family["search"] = 1;
+    family["family_sha256"] = "other";
+    u.check(!lookup(), "reject foreign family");
+    family["family_sha256"] = "digest";
+    search["search_id"] = "cold";
+    u.check(!lookup(), "reject reused attempt in cold search");
+    search["search_id"] = "first";
+    probes[1] = probe("h","1","indeterminate");
+    u.check(!lookup(), "unknown endpoint");
+    probes.removeAt(1);
+    u.check(!lookup(), "missing upper");
+    probes.append(high);
+    probes.append(high);
+    u.check(!lookup(), "ambiguous upper");
 }
 
 UNIT_SUITE(mcpLimitFamily)

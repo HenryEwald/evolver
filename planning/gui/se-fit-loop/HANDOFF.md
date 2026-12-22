@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 118 (2026-12-22) was the last worked session. Next is session 119.
+Session 119 (2026-12-22) was the last worked session. Next is session 120.
 
 ## Where things stand
+- s119 Fluid::initialPredictionSides in gui/fluid/limitprediction.h takes family digest, row and saved search. Pure lookup tested. No UI yet.
 - s118 Saved fit52 initial endpoints below/above survived cold fallback. Audit only. No bin changes.
 - s117 Compact 30 deg prediction and fallback labels passed agent review. Setup 571/571 twice. Screen 05 partial.
 
@@ -52,14 +53,14 @@ Session 118 (2026-12-22) was the last worked session. Next is session 119.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s117, evolver-gui-unit and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s117, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A4/A5. Implement and unit-test initial predicted endpoint
-   side lookup from saved records (see screens.md s118). Cover opposite
-   sides with indeterminate midpoint, both below, wrong search or family,
-   missing and ambiguous probes. Keep UI wiring for a later step.
+1. Screen 05 A4/A5. Wire initialPredictionSides into Study for selected
+   predicted rows. Read first private search safely, verify embedded spec
+   against spec.json and omit sides when unknown. Cover fallback and
+   missing evidence in limit-search setup. See s118 screens and checks.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -76,7 +77,7 @@ Session 118 (2026-12-22) was the last worked session. Next is session 119.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit119/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit120/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

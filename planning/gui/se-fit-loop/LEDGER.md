@@ -45,10 +45,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - s35: fixture R as a separate script (check-fixture-r.py) instead of more
   lanes in check-grid.py, to keep the five-case assertions readable.
 
-## Decisions (s36)
-- Live interval endpoints derive side and run from the recorded attempt rows
-  (matching bond decimal) instead of adding fields to the MCP progress bounds.
-- Fixture R runs with build-tools/Scripts/python.exe -I (psutil installed there).
+- s36: Live interval and fixture R decisions archived.
 
 ## Decisions (s37)
 - Open folder targets the controller's private search directory (holds runs/)
@@ -246,3 +243,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 116: Screen 05 prediction source angle in Study. Setup 567/567. bin/evolver-gui.exe cmp OK. V14 22 existing failures. Close FIX-059.
 - 117: Compact prediction and fallback crops passed. Setup 571/571 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 118: Initial sides survived fallback (screens.md). No bin changes. Close FIX-059.
+- 119: Initial prediction sides 8/8. bin/evolver-gui-unit.exe cmp OK. Close FIX-059.
