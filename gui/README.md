@@ -1080,6 +1080,20 @@ bubble fixture `fixtures/bubble/`: finest-frame mean H within 1% of 1/R_eq,
 relative spread below 1%, centroid and mass center at (0.5, 0.5, 0.5) within
 1e-6). Scientific interpretation awaits user review.
 
+### Read-only viewer (SE-FIT E4)
+
+**Open read-only viewer...** at the foot of the Sequence tab
+(`gui/export/readonlyviewer.{h,cpp}`, D-EXP-9) opens a separate window with
+a snapshot of the shown frame: the same preview scene, chip, colours and
+markers, painted by a second `Viewport` in Local camera mode through the
+shared renderer. It has no engine, document, History, command input or save;
+its camera is its own and never reaches the live engine. Changing frames
+does not alter it; pressing the button again shows the current frame in the
+same window. There is no command-line or packaged viewer entry point.
+Checks: route `--verify-sequence` section 9b (frame 4 of the bubble: triangle
+count, overlay, rotation repaints, snapshot kept, Close destroys it, live
+revision, History and main camera unchanged).
+
 ## Checkpoints and recovery (phase 20)
 
 A checkpoint is not an Undo. It is a labelled pair of files in the checkpoint

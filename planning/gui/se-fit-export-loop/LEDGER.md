@@ -14,7 +14,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
 | E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures next | checks.txt s13, s14 |
-| E4 | not started | |
+| E4 | D-EXP-9, viewer window + Sequence button, route section 9b (104 PASS), 2 help entries + docs (s18); no packaged entry (user) | checks.txt s18 |
 | E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS; panel + viewport wiring (s16); route sections 8-9 (92 PASS), 4 help entries + docs (s17); scientific review pending (user) | checks.txt s16, s17 |
 
 ## Screens
@@ -131,3 +131,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   paint-time fitted camera (viewport.cpp paintGL line ~312) and skips design overlays (line ~340), so it
   can be the read-only viewer. Readers already run with `--sandbox` (Mcp::Policy::sandbox defaults true).
   Soft wind-down at 34% context before the D-EXP-9 decision.
+- s18 2026-12-22: D-EXP-9 recorded. E4 built: gui/export/readonlyviewer.{h,cpp}, Sequence tab
+  "Open read-only viewer..." (snapshot of the shown frame, parentless window placed over the main
+  window, WA_QuitOnClose off, deleted by the controller). updatePreview refactored through
+  framePreview (shared by the viewer). Route section 9b, 104 PASS; 2 help entries, README "### Read-only
+  viewer (SE-FIT E4)", user-guide #sequence paragraph. Decision: no command-line or packaged viewer
+  entry (packaging is the user's; recorded gap). `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe`
+  updated (cmp).

@@ -105,3 +105,20 @@ GATES forbids colour-only distinctions.
   a saved frame (no acceleration field is stored); recorded, not drawn.
 - Reason: the engine owns the numbers (curvature, coordinates, volume, density); the GUI
   only applies a declared sign and the exact polyhedral centroid of the engine coordinates.
+
+## D-EXP-9 (s18): E4 read-only viewer
+- Entry point: no installed or packaged viewer entry exists (s17 grep of gui/ and
+  packaging/). The viewer opens from "Open read-only viewer..." at the foot of the Sequence
+  tab (Screen 13), enabled while a Ready frame is shown. No command-line or packaged entry
+  is added (packaging is the user's; recorded as a gap).
+- What it is: a separate top-level window (`gui/export/readonlyviewer.{h,cpp}`) holding a
+  second `Viewport` in CameraMode::Local that shows a snapshot of the shown frame: the same
+  preview scene, chip and E5 overlay the main viewport paints, copied at open time. Later
+  sequence changes do not alter it; pressing the button again replaces the snapshot.
+- Read-only: the window has no engine, no document, no History, no command input and no
+  save; Local navigation never submits a command (MD-7, commitCamera). The frame was read by
+  the sandboxed reader engine (D-EXP-3/D-EXP-7), so no datafile command runs in the live
+  engine and nothing runs on opening the viewer. No autosave or study launch path exists in it.
+- The window is parentless with WA_QuitOnClose off (its viewport's action object names must
+  not appear twice under the main window); the SequenceController deletes it on exit.
+- Reason: reuses the one renderer (no second rendering path) and the existing trust boundary.

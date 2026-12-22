@@ -8,6 +8,7 @@
 #include "sequence.h"
 #include "stlexport.h"
 #include "reviewoverlay.h"
+#include "previewoverlay.h"
 #include <QHash>
 #include <QObject>
 #include <QPointer>
@@ -18,6 +19,8 @@
 class Shell;
 class QWidget;
 class QTemporaryDir;
+class ReadonlyViewer;
+namespace Fluid { struct DesignScene; }
 namespace Mcp { class HeadlessWorkspace; class Policy; struct CommandOutcome; }
 
 class SequenceController : public QObject
@@ -82,6 +85,10 @@ public:
     QWidget *buildView();
     bool previewShown() const { return previewOn; }
     void updatePreview();
+    // SE-FIT E4 (D-EXP-9): opens (or refreshes) the read-only viewer window with
+    // a snapshot of the shown frame's preview; nullptr when no frame is shown.
+    ReadonlyViewer *openViewer();
+    ReadonlyViewer *viewerWindow() const;
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -102,6 +109,9 @@ private:
         ReviewOverlay::MassCenter mass;
     };
     const Cached *readyCache(int frame) const;
+    // The preview of the shown frame (scene, chip, overlay); false when none.
+    bool framePreview(Fluid::DesignScene *scene, QString *chip, StlExport::PreviewOverlay *po) const;
+    QPointer<QWidget> viewer;   // a ReadonlyViewer (incomplete type here)
     void readOverlay();
     void overlayDone(const QString &path, const Mcp::CommandOutcome &r);
     void relist();

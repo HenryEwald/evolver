@@ -5,6 +5,7 @@
 #include "../mcp/headlessworkspace.h"
 #include "../viewport.h"
 #include "stlpreview.h"
+#include "readonlyviewer.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -60,6 +61,7 @@ SequenceController::~SequenceController()
 {
     ++attempt;
     closeReader();
+    delete viewer.data();
 }
 
 // ---- listing ----------------------------------------------------------------
@@ -517,24 +519,24 @@ bool SequenceController::eventFilter(QObject *watched, QEvent *event)
     return QObject::eventFilter(watched, event);
 }
 
-void SequenceController::updatePreview()
+bool SequenceController::framePreview(Fluid::DesignScene *sceneOut, QString *chipOut, StlExport::PreviewOverlay *poOut) const
 {
-    if (!shell || !shell->viewport) return;
     const int shown = shownFrame();
-    if (!(view && view->isVisible()) || shown < 0) {
-        if (previewOn) { shell->viewport->setExportPreview({}, {}); shell->layoutDesignOverlays(); }
-        previewOn = false;
-        return;
-    }
-    const Cached &c = cache[frames.frames[shown].name];
-    Fluid::DesignScene scene = StlExport::previewScene(c.plan, 1.0, Theme::tokens(Theme::current()));
+    if (shown < 0) return false;
+    const Cached *cp = readyCache(shown);
+    if (!cp) return false;
+    const Cached &c = *cp;
+    *sceneOut = StlExport::previewScene(c.plan, 1.0, Theme::tokens(Theme::current()));
+    Fluid::DesignScene &scene = *sceneOut;
     previewBounds(scene.low, scene.high);
-    QString chip = QString("Read-only preview · %1\n%2 triangles").arg(frames.frames[shown].name, grouped(c.plan.triangles.size()));
+    QString &chip = *chipOut;
+    chip = QString("Read-only preview · %1\n%2 triangles").arg(frames.frames[shown].name, grouped(c.plan.triangles.size()));
     if (shown != pb.current && pb.current >= 0)
         chip += QString("\nFrame %1 is %2; showing frame %3").arg(pb.current + 1)
                     .arg(QString(Sequence::stateLabel(frames.frames[pb.current].state)).toLower()).arg(shown + 1);
     // D-EXP-8: colours and markers come only from this shown frame's cache.
-    StlExport::PreviewOverlay po;
+    StlExport::PreviewOverlay &po = *poOut;
+    po = {};
     const auto &tk = Theme::tokens(Theme::current());
     if (colourOn) {
         double lo = 0, hi = 0;
@@ -559,11 +561,46 @@ void SequenceController::updatePreview()
         for (const auto &b : c.centroids)
             if (b.available) po.centroids.append(b.c);
     if (c.mass.available) { po.massCenter = true; po.massPoint = c.mass.c; }
+    return true;
+}
+
+void SequenceController::updatePreview()
+{
+    if (!shell || !shell->viewport) return;
+    Fluid::DesignScene scene;
+    QString chip;
+    StlExport::PreviewOverlay po;
+    if (!(view && view->isVisible()) || !framePreview(&scene, &chip, &po)) {
+        if (previewOn) { shell->viewport->setExportPreview({}, {}); shell->layoutDesignOverlays(); }
+        previewOn = false;
+        return;
+    }
     shell->viewport->setExportPreview(scene, chip);
     shell->viewport->setExportPreviewOverlay(po);
     previewOn = true;
     shell->layoutDesignOverlays();
 }
+
+ReadonlyViewer *SequenceController::openViewer()
+{
+    Fluid::DesignScene scene;
+    QString chip;
+    StlExport::PreviewOverlay po;
+    if (!framePreview(&scene, &chip, &po)) return nullptr;
+    const int shown = shownFrame();
+    if (!viewer) {
+        // Opened over the main window, so it lands where that window is.
+        auto *v = new ReadonlyViewer;
+        if (shell) v->move(shell->window()->geometry().topLeft() + QPoint(48, 48));
+        viewer = v;
+    }
+    auto *v = viewerWindow();
+    v->showFrame(scene, chip, po, frames.frames[shown].name, frameTriangles(shown));
+    v->show();
+    return v;
+}
+
+ReadonlyViewer *SequenceController::viewerWindow() const { return static_cast<ReadonlyViewer *>(viewer.data()); }
 
 // ---- view -------------------------------------------------------------------
 
@@ -693,8 +730,19 @@ QWidget *SequenceController::buildView()
     trust->setObjectName("sequence_trust"); trust->setWordWrap(true);
     outer->addWidget(trust);
     outer->addStretch(1);
+    // D-EXP-9 (Screen 13): the read-only viewer, a separate window showing a
+    // snapshot of the shown frame.
+    auto *viewerRow = new QHBoxLayout;
+    auto *viewerButton = new QPushButton("Open read-only viewer...");
+    viewerButton->setObjectName("sequence_openViewer");
+    viewerButton->setToolTip("Open the shown frame in a separate read-only window to rotate and inspect it. "
+                             "No edits, scripts, autosave or study launch; the live session is unchanged.");
+    viewerRow->addStretch(1);
+    viewerRow->addWidget(viewerButton);
+    outer->addLayout(viewerRow);
+    connect(viewerButton, &QPushButton::clicked, this, [this] { openViewer(); });
 
-    auto refresh = [this, folderLabel, table, prev, next, playButton, position, gaps, status, lock] {
+    auto refresh = [this, folderLabel, table, prev, next, playButton, position, gaps, status, lock, viewerButton] {
         const QSignalBlocker block(table);   // rebuilding rows must not select a frame
         const auto &t = Theme::tokens(Theme::current());
         // The folder's own name; the full path is the tooltip (a dock is narrow).
@@ -728,6 +776,7 @@ QWidget *SequenceController::buildView()
         next->setEnabled(pb.current >= 0 && pb.current < fs.size() - 1);
         playButton->setText(pb.playing ? "Pause" : "Play");
         playButton->setEnabled(!fs.isEmpty());
+        viewerButton->setEnabled(shownFrame() >= 0);
         position->setText(pb.position(int(fs.size())));
         gaps->setText(frames.note);
         gaps->setStyleSheet(QString("color: %1;").arg(t.mutedText.name()));

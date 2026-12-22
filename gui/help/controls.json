@@ -38967,6 +38967,48 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#sequence",
       "since": "SE-FIT E5"
+    },
+    {
+      "id": "design.sequence_openViewer",
+      "object": "sequence_openViewer",
+      "workspace": "design",
+      "title": "Open read-only viewer",
+      "short": "Opens the shown frame in a separate read-only window.",
+      "what": "Opens a separate window showing a snapshot of the frame the Sequence preview shows, with the same colours and markers, to rotate and inspect.",
+      "sources": [
+        "gui/export/sequencepanel.cpp:sequence_openViewer",
+        "gui/export/readonlyviewer.cpp"
+      ],
+      "act": "trigger",
+      "how": "Copies the shown frame's preview (already read by the separate sandboxed reader engine) into a second viewport with its own camera. Nothing is read or run when the viewer opens. The window has no engine, no command input, no save and no History; rotating it never reaches the live engine. Later frame changes do not alter it; pressing the button again shows the current frame in the same window.",
+      "when": "Use it to look at one saved equilibrium from other angles while the main view keeps its own camera.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E4"
+    },
+    {
+      "id": "design.readonlyViewer_close",
+      "object": "readonlyViewer_close",
+      "workspace": "design",
+      "title": "Close read-only viewer",
+      "short": "Closes the read-only viewer window.",
+      "what": "Closes the read-only viewer window and discards its snapshot.",
+      "sources": [
+        "gui/export/readonlyviewer.cpp:readonlyViewer_close",
+        "gui/export/sequencepanel.cpp"
+      ],
+      "act": "trigger",
+      "how": "Destroys the viewer window and its viewport. The sequence, the main view and the live session are unchanged.",
+      "when": "Use it when you have finished inspecting the frame.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#sequence",
+      "since": "SE-FIT E4"
     }
   ]
 }

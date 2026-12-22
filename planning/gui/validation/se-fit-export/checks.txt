@@ -193,3 +193,15 @@ s17 E5 docs/help: 4 help entries (design.sequence_facetColour, _scale, _centroid
   README "### Sequence overlays and centroid (SE-FIT E5)" with the D-EXP-8 assumptions, user-guide
   #sequence Overlays paragraph. evolver-gui-unit controlHelpLint 12, controlHelp 32, mcpDrift 1021,
   reviewOverlay 40, sequenceCore 37 PASS, 0 FAIL.
+s18 E4 read-only viewer (D-EXP-9): --verify-sequence section 9b, 104 PASS 0 FAIL (build-gui/s18/r1).
+  Bubble frame 4: button enabled, viewer is a parentless top-level window over the main window,
+  exposed and painted in Local camera mode, 1536 triangles == frameTriangles, same chip, overlay
+  (centroid, mass center, legend), chip 199x46 and legend 191x118 painted, read-only text; no
+  QProcess child, one button, no reader started, main-window GL widgets unchanged. orbit(140, 60)
+  repaints a different framebuffer; main camera, live revision, History unchanged. Selecting frame 2
+  keeps the viewer on bubble_3 (snapshot); pressing again refreshes the same window to bubble_1;
+  Close destroys it. Section 10 isolation (revision, History, model, dump SHA-256) still passes.
+  Fails before: no `sequence_openViewer` button. Note: QWidget::grab of the viewer omits the
+  QOpenGLWidget QPainter layer; captures use screen grabWindow. Help: controlHelpLint 12,
+  controlHelp 32, mcpDrift 1021 PASS. Not covered: packaged/installed entry point (none added),
+  real mouse drag (global input; programmatic orbit used instead).

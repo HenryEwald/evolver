@@ -19,6 +19,10 @@
 #include "../commandhistory.h"
 #include "../viewport.h"
 #include "../theme.h"
+#include "readonlyviewer.h"
+#include <QPointer>
+#include <QProcess>
+#include <QOpenGLWidget>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -442,6 +446,67 @@ int verifySequence(Shell &shell, Engine &, const QString &directory)
     check(vp->exportPreviewOverlayState().massCenter && vp->exportPreviewOverlayState().centroids.size() == 1 &&
               label("sequence_massCenter").contains("mass 1"), "frame 4: centroid and mass markers; panel: " + label("sequence_massCenter"));
     shell.screen()->grabWindow(shell.winId()).save(out.filePath("window-overlay-bubble.png"));
+
+    // ---- 9b. E4 read-only viewer (D-EXP-9) ----
+    const int viewports0 = int(shell.findChildren<QOpenGLWidget *>().size());
+    const Camera mainCamera0 = vp->camera;
+    check(button("sequence_openViewer") && button("sequence_openViewer")->isEnabled() && !c->viewerWindow(),
+          "Open read-only viewer... enabled with frame 4 shown; no viewer yet");
+    acted = click("sequence_openViewer");
+    ReadonlyViewer *rv = c->viewerWindow();
+    Viewport *rvp = rv ? rv->viewport() : nullptr;
+    check(acted && rv && rvp && rv->isWindow() && !rv->parent() && rv->isVisible() &&
+              rv->frameGeometry().intersects(shell.frameGeometry().adjusted(-100, -100, 100, 100)),
+          "the viewer opens as a separate top-level window over the main window");
+    const bool exposed = rv && waitFor([&] { return rv->windowHandle() && rv->windowHandle()->isExposed() && rvp->frames > 0; }, 10000);
+    check(exposed && rvp->failure.isEmpty() && rvp->cameraMode == CameraMode::Local,
+          QString("viewer viewport exposed and painted (%1 frames, Local camera)").arg(rvp ? rvp->frames : -1));
+    const int t3 = c->frameTriangles(3);
+    check(rvp && rv->sourceName() == "bubble_3.dmp" && rvp->showingExportPreview() && int(rvp->exportPreviewScene().triangles.size()) == t3 &&
+              rvp->exportPreviewChipText() == vp->exportPreviewChipText(),
+          QString("viewer shows frame 4: %1 triangles == frameTriangles %2, same chip").arg(rvp ? rvp->exportPreviewScene().triangles.size() : -1).arg(t3));
+    check(rvp && rvp->exportPreviewOverlayState().centroids.size() == 1 && rvp->exportPreviewOverlayState().massCenter &&
+              rvp->exportPreviewOverlayState().legend == vp->exportPreviewOverlayState().legend,
+          "viewer carries the frame's overlay (centroid, mass center, legend)");
+    check(rv && rv->infoText().contains("Read-only: no edits, scripts, autosave or study launch") && rv->infoText().contains("bubble_3.dmp"),
+          "viewer states read-only: " + (rv ? rv->infoText().section(QChar(10), 0, 0) : QString()));
+    check(rv && !rv->findChild<QProcess *>() && rv->findChildren<QPushButton *>().size() == 1 && c->readerEngines() == 0 &&
+              int(shell.findChildren<QOpenGLWidget *>().size()) == viewports0,
+          "viewer has no engine process, only a Close button; no reader started; main window viewports unchanged");
+    if (rv) shell.screen()->grabWindow(rv->winId()).save(out.filePath("viewer-frame4.png"));
+    // Rotate the viewer's own Local camera: it repaints, the picture changes,
+    // the main viewport camera does not move and nothing reaches the engine.
+    QImage before = rvp ? rvp->grabFramebuffer() : QImage();
+    const Camera viewerCamera0 = rvp ? rvp->camera : Camera();
+    const int frames0 = rvp ? rvp->frames : 0;
+    if (rvp) rvp->orbit(140, 60);
+    const bool repainted = rvp && waitFor([&] { return rvp->frames > frames0; }, 5000);
+    QImage after = rvp ? rvp->grabFramebuffer() : QImage();
+    check(repainted && rvp->camera.differsFrom(viewerCamera0, 1e-9) && !before.isNull() && before != after,
+          "rotating the viewer repaints a different picture");
+    if (rv) shell.screen()->grabWindow(rv->winId()).save(out.filePath("viewer-rotated.png"));
+    check(!vp->camera.differsFrom(mainCamera0, 0) && shell.engine->stateRevision == rev0 && shell.historyRecords.size() == history0,
+          "rotation left the main camera, live revision and History unchanged");
+    check(rvp && !rvp->exportPreviewChipBox.isEmpty() && !rvp->exportPreviewLegendBox.isEmpty(),
+          QString("viewer paints the chip (%1x%2) and the legend (%3x%4)").arg(rvp ? rvp->exportPreviewChipBox.width() : 0)
+              .arg(rvp ? rvp->exportPreviewChipBox.height() : 0).arg(rvp ? rvp->exportPreviewLegendBox.width() : 0, 0, 'f', 0)
+              .arg(rvp ? rvp->exportPreviewLegendBox.height() : 0, 0, 'f', 0));
+    // A snapshot: changing the sequence frame leaves the viewer as it was.
+    c->select(1);
+    painted();
+    check(rv && rv->sourceName() == "bubble_3.dmp" && int(rvp->exportPreviewScene().triangles.size()) == t3 &&
+              vp->exportPreviewChipText().contains("bubble_1.dmp"),
+          "selecting frame 2 leaves the viewer on frame 4 (a snapshot)");
+    acted = click("sequence_openViewer");
+    check(acted && c->viewerWindow() == rv && rv->sourceName() == "bubble_1.dmp" &&
+              int(rvp->exportPreviewScene().triangles.size()) == c->frameTriangles(1),
+          "opening again refreshes the same window to frame 2");
+    QPointer<ReadonlyViewer> watch(rv);
+    acted = rv && (rv->findChild<QPushButton *>("readonlyViewer_close")->click(), true);
+    check(acted && waitFor([&] { return watch.isNull(); }, 5000) && !c->viewerWindow() && shell.isVisible(),
+          "Close destroys the viewer; the main window stays");
+    c->select(3);
+    painted();
 
     // ---- 10. isolation: the live session is unchanged ----
     check(shell.engine->stateRevision == rev0 && shell.engine->stateGeneration == gen0,
