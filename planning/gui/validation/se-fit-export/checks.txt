@@ -129,3 +129,10 @@ s11 2026-12-22 D-EXP-6 Design preview + labels
   31015 saturated px inside [467,28]-[914,346] of 944x603; design camera unchanged by painting;
   labels Original, Reflected copy, Open loop 1, Open loop 2, Merged seam inside and apart.
   Failing-before: the s10 tree painted only designGeometry in Local mode (no preview, no labels).
+
+s12 2026-12-22 Screen 12 evidence (screens.md)
+  --verify-stl-export build-gui/s12/route1: 145 PASS / 0 FAIL, RESULT PASS; stl_reader check PASS.
+  New: halfcat g 20 after r r (catenoid shape; counts and exact asserts unchanged), Design
+  Browser folded by its header button, dock scrolled to the top before each capture.
+  Landmarks 1440 both themes: content top 165, dock x 1046, width 394, status top 868.
+  AGENT VISUAL: PASS WITH DIFFERENCES (6 recorded in screens.md); user approval pending.

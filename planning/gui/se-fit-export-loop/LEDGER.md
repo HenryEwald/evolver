@@ -20,7 +20,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Screens
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
-| 12 | route PASS both themes, 3 sizes (s10-s11) | s11 Design capture + labels; verdict pending screens.md | pending |
+| 12 | route 145 PASS both themes, 3 sizes (s12) | PASS WITH DIFFERENCES, validation/se-fit-export/screens.md (s12) | pending |
 | 13 | not started | | |
 
 ## Inventory (session 1, 2026-12-22)
@@ -141,3 +141,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   Viewport::fit(insets) similarity branch), skip design overlays while previewing; then
   capture in the Design workspace. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` (cmp).
 - s11: D-EXP-6 Design-workspace preview (paint-time fitted camera; design overlays and start card hidden) and labels (Original / Reflected copy / Open loop k / Merged seam; pure previewLabels, unit-tested). Route section 10 captures in Design: 143 PASS, reader PASS; stlExportPreview unit 15/15. Chip moves right of the Design Browser. Captures build-gui/s11-route3. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s12 2026-12-22: Screen 12 evidence `validation/se-fit-export/screens.md` (GATES format, 6 captures
+  hashed, landmarks, 6 recorded differences, agent verdict PASS WITH DIFFERENCES). Route: halfcat
+  `g 20` (reads as a catenoid), Browser folded, dock at top per capture; 145 PASS, reader PASS.
+  Light-theme dark viewport is the Design default (viewport.cpp designGuideColours), not export.
+  Not changed (shared Codex areas, recorded for the user): Results ribbon Export/Review groups,
+  sticky Cancel/Save footer in the dock scroll area. `bin/evolver-gui.exe` updated (cmp).
