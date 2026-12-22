@@ -1556,6 +1556,15 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                                 }
                                                 check(refreshed && csvView && csvView->isVisible() && view->currentIndex().row()==adjacent,
                                                       stepTag+" CSV preview refresh "+QString::fromStdString(csvError));
+                                                const auto expectedRefs=rows.at(adjacent).toObject()["attempts"].toArray();
+                                                bool ordered=csvError.empty() && preview.size()==size_t(rows.size());
+                                                if(ordered){
+                                                    const auto &actual=preview[adjacent].attempts;
+                                                    ordered=actual.size()==size_t(expectedRefs.size());
+                                                    for(int i=0;ordered && i<expectedRefs.size();++i)
+                                                        ordered=actual[i]==expectedRefs.at(i).toString().toStdString();
+                                                }
+                                                check(ordered,stepTag+" CSV ordered attempt references");
                                                 if(previewCsv && previewCsv->isChecked())previewCsv->click();
                                             }
                                         }

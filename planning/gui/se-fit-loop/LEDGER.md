@@ -287,3 +287,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 166: Screen 05 fallback audit (screens.md). Study comparison recall pending. No bin changes.
 - 167: Study recall 36/36, setup 979/979. bin/evolver-gui.exe cmp OK. Screen 05 partial.
 - 168: CSV recall 36/36, setup 1015/1015. bin/evolver-gui.exe cmp OK. Screen 05 partial.
+- 169: CSV attempts 36/36, setup 1051/1051. bin/evolver-gui.exe cmp OK. Screen 05 partial.

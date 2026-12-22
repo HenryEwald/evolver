@@ -1052,3 +1052,11 @@ scale 0.6666666667, parallel 1, retry 0. build-gui/fit168/before
 after 20261222-160130-e0ae9c81 passed 1015/1015. Preview parsed on
 36 visits at 30 degrees across both directions, themes and three sizes.
 Selection, trace, branch, bounds and endpoint IDs matched. Export unopened.
+
+s169 Screen 05 partial. Off-desktop limit-search setup, no focus,
+scale 0.6666666667, parallel 1, retry 0. build-gui/fit169/before
+1039/1051. Appending cold refs to parsed CSV on flagged return
+triggered all 12 expected failures. after reused that binary due to
+restored source timestamp and failed again. final recompiled and linked,
+20261222-161005-c980d3ab passed 1051/1051. Ordered references matched
+36/36 visits across both directions, themes and three sizes. Export unopened.
