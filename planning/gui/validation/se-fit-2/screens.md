@@ -632,3 +632,12 @@ predicted, fallback and accepted decisions, cold branch, matching attempt
 IDs and midpoint evidence. Keep trace-specific keys and angles. Assert
 the full longer reason independently of noteText and recheck wrapping.
 The s121 verdict covers only the shorter synthetic label.
+
+### s123 Screen 05 qualified compact fallback (partial)
+
+Agent pass for 16 widget crops in build-gui/fit123/review.png at scales
+0.6666666667 and 1, dark and light. At 1000 px both 30 deg traces show
+[0.375, 0.4375] with distinct run IDs, forward source 15 deg or reverse
+45 deg, and below/above. The cold [-1, 1] explanation fits one line
+through "inside the tolerance band". Synthetic display evidence only.
+Surrounding Study layout and user approval remain open.

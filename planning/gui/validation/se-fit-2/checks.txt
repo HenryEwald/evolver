@@ -785,3 +785,10 @@ cold-1 done. p05 0.375 below 20261221-131350-1 and p06 0.4375 above
 20261221-131459-1 match both accepted bounds and family run IDs.
 Bare plan had no changes. Explicit plan selected limit-search. No GUI run.
 Session close blocked by existing FIX-059 status.
+
+s123 Screen 05 qualified compact fallback. build-gui/fit123/0.6666666667
+and /1 limit-search setup off desktop, NO_FOCUS=1, retry 0, 576/576 each.
+Matched fit52 probe bonds and sides (3 predicted, 7 cold). Synthetic IDs.
+Checked both visible regions together, exact reason, bounds and runs,
+initial sides, source and selected JSON. Unresolved navigation unchanged.
+GUI built and copied to bin/evolver-gui.exe, cmp passed. Close FIX-059.

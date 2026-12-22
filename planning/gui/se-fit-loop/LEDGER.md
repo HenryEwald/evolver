@@ -240,10 +240,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
 - 114: Prediction audit in screens.md. No bin changes.
 - 115: Prediction source_case (archive).
-- 116: Screen 05 prediction source angle in Study. Setup 567/567. bin/evolver-gui.exe cmp OK. V14 22 existing failures. Close FIX-059.
-- 117: Compact prediction and fallback crops passed. Setup 571/571 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
-- 118: Initial sides survived fallback (screens.md). No bin changes. Close FIX-059.
-- 119: Initial prediction sides 8/8. bin/evolver-gui-unit.exe cmp OK. Close FIX-059.
+- 116: Source angle (archive).
+- 117: Prediction crops (archive).
+- 118: Saved sides (archive).
+- 119: Sides unit (archive).
 - 120: Study initial sides. Setup 572/572. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 121: Compact prediction sides reviewed. Setup 576/576 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 122: Compact fallback audit (screens.md). No bin changes.
+- 123: Compact midpoint fallback reviewed. Setup 576/576 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.

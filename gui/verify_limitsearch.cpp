@@ -1211,24 +1211,56 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     // Keep the source qualified in this separate 30 degree fixture.
                                     fixture=sample;
                                     auto selected=fixture.at(adjacent).toObject();
-                                    auto decisions=failed["decisions"].toArray();
-                                    decisions.removeLast();
-                                    auto prediction=decisions.first().toObject();
-                                    prediction["source_case"]=reverse?"fixture-10":"fixture-1";
-                                    decisions[0]=prediction;
-                                    selected["decisions"]=decisions;
+                                    const int sourceIndex=reverse?10:1;
+                                    auto source=fixture.at(sourceIndex).toObject();
+                                    for(auto row:{&source,&selected}){
+                                        (*row)["lower"]="0.375";
+                                        (*row)["upper"]="0.4375";
+                                    }
+                                    source["branch"]="cold-0";
+                                    fixture[sourceIndex]=source;
+                                    selected["branch"]="cold-1";
+                                    const QJsonObject prediction{{"step","predicted"},{"source_case",source["case"]},
+                                        {"lower","0.3125"},{"upper","0.5"}};
+                                    const QJsonObject fallback{{"step","fallback"},{"lower","-1"},{"upper","1"},
+                                        {"reason","Window search ended indeterminate: Probe p02 extreme lies inside the tolerance band"}};
+                                    selected["decisions"]=QJsonArray{prediction,fallback,QJsonObject{{"step","accepted"},
+                                        {"lower","0.375"},{"upper","0.4375"},{"reason","Bracket qualified"}}};
                                     QDirIterator roots(directory,{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
                                     if(!roots.hasNext()){check(false,tag+" private root");continue;}
                                     Mcp::RunStore store(roots.next());
-                                    QString folder;
-                                    const auto id=store.create("limit_search",&folder);
-                                    QJsonObject family{{"family_sha256","fixture-digest"},{"search",1},{"window","predicted"}};
-                                    for(auto field:{"case","angle","trace"})family[field]=selected.value(field);
-                                    QJsonObject spec{{"family",family},{"parameter",prediction}};
-                                    check(savePrediction(store,id,spec)
-                                          && store.writeArtifact(id,"spec.json",QJsonDocument(spec).toJson()),
-                                          tag+" save initial probes");
-                                    selected["attempts"]=QJsonArray{id+"/2",id+"/3","cold/0"};
+                                    QJsonArray refs;
+                                    auto saveWindow=[&](QJsonObject window,QStringList bonds,QStringList sides){
+                                        QString folder;
+                                        const auto id=store.create("limit_search",&folder);
+                                        const bool cold=window["step"]=="fallback";
+                                        QJsonObject family{{"family_sha256","fixture-digest"},{"search",cold?2:1},
+                                            {"window",cold?"cold":"predicted"}};
+                                        for(auto field:{"case","angle","trace"})family[field]=selected.value(field);
+                                        QJsonObject spec{{"family",family},{"parameter",window}};
+                                        QJsonArray probes,attempts;
+                                        for(int i=0;i<bonds.size();++i){
+                                            const auto probe=QString("p0%1").arg(i);
+                                            const auto attempt=probe+".a1";
+                                            refs.append(id+"/"+attempt);
+                                            const auto run=cold && i>=5 ? selected[i==5?"lower_run":"upper_run"].toString()
+                                                : id+"-"+probe;
+                                            attempts.append(QJsonObject{{"attempt_id",attempt},{"status","completed"}});
+                                            probes.append(QJsonObject{{"probe",probe},{"attempt_id",attempt},{"run_id",run},
+                                                {"bond",bonds[i]},{"side",sides[i]},{"delivery","accepted"},
+                                                {"convergence_known",true},{"converged",true}});
+                                        }
+                                        QJsonObject search{{"search_id",id},{"spec",spec},{"probes",probes},{"attempts",attempts}};
+                                        return store.writeArtifact(id,"limit-search.json",QJsonDocument(search).toJson())
+                                            && store.writeArtifact(id,"spec.json",QJsonDocument(spec).toJson());
+                                    };
+                                    check(saveWindow(prediction,{"0.3125","0.5","0.40625"},{"below","above","indeterminate"})
+                                          && saveWindow(fallback,{"-1","1","0","0.5","0.25","0.375","0.4375"},
+                                              {"below","above","below","above","below","below","above"}),
+                                          tag+" save midpoint failure and cold probes");
+                                    selected["attempts"]=refs;
+                                    selected["searches"]=2;
+                                    selected["probes"]=refs.size();
                                     fixture[adjacent]=selected;
                                     table->setRows(fixture);
                                     view->selectRow(adjacent);
@@ -1240,7 +1272,11 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     };
                                     check(bounds->text().endsWith(QString(reverse?"Predicted from 45 deg":"Predicted from 15 deg")
                                           +"\nInitial sides (low/high): below/above")
-                                          && fallbackNote->text()==noteText && fullLabel(bounds) && fullLabel(fallbackNote)
+                                          && bounds->text().contains("Lower 0.375   "+selected["lower_run"].toString())
+                                          && bounds->text().contains("Upper 0.4375   "+selected["upper_run"].toString())
+                                          && fallbackNote->text()=="Cold fallback [-1, 1]: Window search ended indeterminate: "
+                                              "Probe p02 extreme lies inside the tolerance band"
+                                          && fullLabel(bounds) && fullLabel(fallbackNote)
                                           && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==selected
                                           && bounds->grab().save(directory+"/"+tag+"-prediction.png")
                                           && fallbackNote->grab().save(directory+"/"+tag+"-reason.png"),
