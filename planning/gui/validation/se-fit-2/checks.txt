@@ -988,3 +988,7 @@ under build-gui/fit152 and fit153 cap/limit-search against both approved
 05 references. Crops in build-gui/fit154. See screens.md. No Export CSV,
 build or route run. Explicit limit-search plan passed after empty change
 selection. Session close failed on existing FIX-059 status.
+s155 Screen 05 layout audit. Two saved fit153 clients and approved 05 dark
+reviewed against limitTraceComparison in gui/fluid/limitsearchpanel.cpp.
+See screens.md. No build, route or Export CSV. Empty plan retried with
+screens.md (static only). Close blocked by existing FIX-059 status.

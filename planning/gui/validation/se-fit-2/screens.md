@@ -1027,3 +1027,23 @@ Consider a two-row comparison above the scheduled table using
 selectedTracePair. Keep keyboard and CSV order intact. First check
 compact space and whether extending the existing Study comparison
 would avoid clipping the scheduled table.
+
+### Session 155 - Screen 05 compact layout recommendation (partial)
+
+Compared approved/05-dark.png with downscaled fit153/cap/limit-search
+05-fixture-forward-dark-1000.png and 05-reverse-flag-light-1000.png
+(1000x768 logical, 150%, copies in build-gui/fit155). Approved 05
+puts both 30 degree rows together and highlights Forward. In the saved
+clients the table shows eight and seven complete rows respectively.
+The flagged span explanation sits immediately above its header.
+Two additional rows at the existing height would leave about six
+and five full rows before any new header or spacing.
+
+Keep the pair in Study. In both selections limitTraceComparison already
+fits the verdict and two branch intervals in three lines above JSON,
+with both log buttons visible. Mark the selected direction on its own
+line within that pair, keeping Forward first and Reverse second.
+Reuse the existing label and leave table, plot traversal and CSV order
+unchanged. Check wrapping with long bounds before claiming compact fit.
+This addresses selection context only. The other run IDs and status
+still require switching rows, unlike the approved adjacent table rows.

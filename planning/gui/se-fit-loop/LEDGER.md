@@ -273,3 +273,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 152: Screen 05 solid angle guide. Setup 927/927. bin/evolver-gui.exe updated (cmp OK).
 - 153: Screen 05 guide and ring passed 24 plot views (se-fit-2/screens.md). Partial. No bin changes.
 - 154: Screen 05 grouping audit. Both rows fully visible in 2/12 views. Partial. No bin changes.
+- 155: Screen 05 compact audit recommends marking selection in Study. Partial. No bin changes.

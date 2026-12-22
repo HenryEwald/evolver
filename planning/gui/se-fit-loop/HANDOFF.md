@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 154 (2026-12-22) was the last worked session. Next is session 155.
+Session 155 (2026-12-22) was the last worked session. Next is session 156.
 
 ## Where things stand
+- s155 Compact Study layout recommendation in se-fit-2/screens.md. Partial. No bin changes.
 - s154 Screen 05 grouping audit in se-fit-2/screens.md. Partial. No bin changes.
 - s153 Screen 05 guide review in se-fit-2/screens.md. Partial. No bin changes.
 - s152 Screen 05 partial. Added a muted vertical guide behind both traces. See se-fit-2/checks.txt.
@@ -92,10 +93,9 @@ Session 154 (2026-12-22) was the last worked session. Next is session 155.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 check compact space for paired rows in Study versus above
-   the scheduled table using fit153 crops and the existing comparison
-   widget. Record a bounded layout recommendation against approved 05.
-   Preserve scheduled keyboard and CSV order. Never open Export CSV.
+1. Screen 05 mark the selected direction in limitTraceComparison
+   without adding a line. Test forward and reverse selection in setup.
+   Keep scheduled keyboard and CSV order. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

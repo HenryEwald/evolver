@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 155 (2026-12-22). Screen 05 partial. Compact review recommends keeping paired bounds in Study to preserve visible table rows.
+
 SE-FIT session 154 (2026-12-22). Screen 05 partial. Both 30 degree rows fully visible together in 2 of 12 views. Scheduled order drives navigation and CSV.
 
 SE-FIT session 153 (2026-12-22). Screen 05 partial. Angle guide and ring passed agent review in 24 plot views across both themes.
