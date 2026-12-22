@@ -56,3 +56,16 @@ s4 2026-12-22 base bce49bc5
   cube_r_retained_body1: 96, closed, volume rel 6.7e-16, bounds). `compare` retained body 1 vs the
   live refined body 1 export: 96 = 96, every triangle matches with the same winding (worst 0),
   volume equal.
+
+## s6 2026-12-22 E1 docs, help entries, route race fix
+- Docs: `gui/README.md` "STL export (SE-FIT E1)" (assumptions: orientation, units,
+  signed volume only when closed, degenerate rule, atomic save), `gui/user-guide.html`
+  `#stl-export`. Help: 9 `design.stlExport_*` entries appended to `gui/help/controls.json`.
+- Unit (rebuilt gui-unit): controlHelpLint 12 PASS (manual anchor + sources resolve),
+  controlHelp 32 PASS, mcpDrift 1021 PASS, operationJoins 5 PASS.
+- `--verify-stl-export` first run on the rebuilt GUI: 72 PASS, 5 FAIL. Cause: the reread after
+  `reverse_orientation facet[1]` ran before the command's revision settled; Save then
+  correctly refused with "The surface changed after the preview" (stale protection worked).
+  Fix in the route only: `settled(before)` waits for idle, a revision change and 400 ms
+  without a further revision, for `reverse_orientation` and `g 1`. Rerun 78 PASS, 0 FAIL.
+- Independent reader `check` on the rerun output: all PASS, 0 FAIL.

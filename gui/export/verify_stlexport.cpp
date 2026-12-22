@@ -52,6 +52,18 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
         return waitFor([&] { Engine *e = shell.engine; return e && (e->failed || (e->ready && !e->busy())); }, 60000) &&
                shell.engine && !shell.engine->failed;
     };
+    // After a model-changing command: idle, the revision moved past `before`, and it stayed
+    // unchanged for 400 ms (a command can publish more than one revision).
+    auto settled = [&](quint64 before) {
+        if (!idle() || !waitFor([&] { return shell.engine->stateRevision != before; }, 30000)) return false;
+        quint64 seen = shell.engine->stateRevision; QElapsedTimer quiet; quiet.start();
+        while (quiet.elapsed() < 400) {
+            QTest::qWait(20);
+            if (!idle()) return false;
+            if (shell.engine->stateRevision != seen) { seen = shell.engine->stateRevision; quiet.restart(); }
+        }
+        return true;
+    };
     auto bytes = [&](const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
     auto rel = [](double a, double b) { return std::abs(a - b) / std::max(std::abs(b), 1e-300); };
     auto num = [](const QJsonValue &v) { return v.isString() ? v.toString().toDouble() : v.toDouble(); };
@@ -291,7 +303,8 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
     }
 
     // ---- 6. reverse one facet: body export still outward, all-facets inconsistent ----
-    check(shell.dispatch("reverse_orientation facet[1]", "Console") && idle(), "reverse_orientation facet[1]");
+    const quint64 beforeReverse = shell.engine->stateRevision;
+    check(shell.dispatch("reverse_orientation facet[1]", "Console") && settled(beforeReverse), "reverse_orientation facet[1]");
     QTest::qWait(50);
     check(!c->staleReason().isEmpty(), "reverse makes the preview stale");
     check(clickRead(), "reread after reverse");
@@ -312,7 +325,8 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
     expected["cube_r_reversed_all"] = QJsonObject{{"file", "cube-r-reversed-all.stl"}, {"triangles", 96}, {"inconsistent_edges", 3}, {"boundary_edges", 0}};
 
     // ---- 7. g 1: stale ----
-    check(shell.dispatch("g 1", "Console") && idle(), "g 1");
+    const quint64 beforeStep = shell.engine->stateRevision;
+    check(shell.dispatch("g 1", "Console") && settled(beforeStep), "g 1");
     QTest::qWait(50);
     check(!c->staleReason().isEmpty() && !button("stlExport_save")->isEnabled(), "after g 1 the preview is stale: " + c->staleReason());
 

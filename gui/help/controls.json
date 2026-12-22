@@ -38443,6 +38443,196 @@
       "undo": "none",
       "manual": "../gui/user-guide.html#tutorials",
       "since": "D-258"
+    },
+    {
+      "id": "design.stlExport_source",
+      "object": "stlExport_source",
+      "workspace": "design",
+      "title": "STL source",
+      "short": "Current revision or a saved mesh read by a separate engine.",
+      "what": "Chooses what the STL is made from: the current revision of the open model, or a saved .dmp/.fe mesh.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_source",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Current pages the live engine's exact vertex and facet data at an idle boundary. Saved mesh... asks for a file, hashes it (SHA-256) and reads it in a disposable sandboxed engine; the live engine is not queried.",
+      "when": "Use a saved mesh to export a retained state without changing the open document, its revision or History.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_selection",
+      "object": "stlExport_selection",
+      "workspace": "design",
+      "title": "STL selection",
+      "short": "One body, the free facets or all facets.",
+      "what": "Chooses which facets are written: one body, facets on no body, or every facet.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_selection",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "Body normals point out of the body (facets with the body behind them are reversed); free and all-facet selections keep engine facet orientation, as fe/stl.cmd does. Changing it clears the open-film acknowledgement.",
+      "when": "Pick a body for a closed solid; free facets for a film.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_scale",
+      "object": "stlExport_scale",
+      "workspace": "design",
+      "title": "STL scale",
+      "short": "Output length per model length.",
+      "what": "Multiplies every exported coordinate by this factor.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_scale",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "set",
+      "how": "Only the export changes; the model is untouched. The factor is recorded in the .stl.json sidecar.",
+      "when": "Use when the target program expects millimetres or another length.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_unit",
+      "object": "stlExport_unit",
+      "workspace": "design",
+      "title": "STL unit",
+      "short": "What one output length means; recorded in the sidecar.",
+      "what": "Names the unit of the exported coordinates (model length, mm, cm, m, in).",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_unit",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "STL stores no unit, so the unit is written only to the .stl.json sidecar. It does not rescale; set Scale for that.",
+      "when": "Set it so a reader of the sidecar knows the length unit.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_precision",
+      "object": "stlExport_precision",
+      "workspace": "design",
+      "title": "STL precision",
+      "short": "ASCII with 6-17 significant digits or binary float32.",
+      "what": "Chooses the STL encoding and number precision.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_precision",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "select",
+      "how": "ASCII writes each coordinate with the chosen significant digits; binary writes IEEE float32 (about 7 digits).",
+      "when": "Binary for small files; ASCII 17 digits to keep engine precision.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_read",
+      "object": "stlExport_read",
+      "workspace": "design",
+      "title": "Read surface",
+      "short": "Read the exact surface for the preview.",
+      "what": "Reads the selected source and computes the preview diagnostics.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_read",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "trigger",
+      "how": "For Current it pages vertex and facet data from the engine and records generation and revision; for a saved mesh it rereads the file in a separate engine. It sends no command that changes the model.",
+      "when": "Use after the surface changed, or to refresh a stale preview.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_ack",
+      "object": "stlExport_ack",
+      "workspace": "design",
+      "title": "Export as an open film",
+      "short": "Confirm that an open selection is written as a film.",
+      "what": "Acknowledges that the selection has boundary edges and is not a closed volume.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_ack",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "toggle",
+      "how": "Save stays unavailable for an open selection until this is checked. It resets when the selection or source changes.",
+      "when": "Check only if an open film is what you want to write.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_cancel",
+      "object": "stlExport_cancel",
+      "workspace": "design",
+      "title": "Cancel STL export",
+      "short": "Stop a read or clear the preview; nothing is written.",
+      "what": "Stops a running read or clears the preview.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_cancel",
+        "gui/export/stlexport.cpp"
+      ],
+      "act": "trigger",
+      "how": "Never writes a file. A cancelled read leaves the engine and the model unchanged.",
+      "when": "Use to abandon a read or a preview.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
+    },
+    {
+      "id": "design.stlExport_save",
+      "object": "stlExport_save",
+      "workspace": "design",
+      "title": "Save STL",
+      "short": "Write the STL and its .json sidecar atomically.",
+      "what": "Writes the previewed triangles to an STL file plus a .stl.json sidecar.",
+      "sources": [
+        "gui/export/stlexportpanel.cpp:stlExport_save",
+        "gui/export/stlexport.cpp",
+        "gui/atomicwrite.h"
+      ],
+      "act": "trigger",
+      "how": "Rechecks that the source is unchanged (revision, or file SHA-256 for a saved mesh) and writes both files atomically; a refused, cancelled or failed write leaves an existing file unchanged. Unavailable while reading, with a preview problem, a stale source or an unacknowledged open film; the tooltip names the reason.",
+      "when": "Use after the preview shows the expected triangles and diagnostics.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#stl-export",
+      "since": "SE-FIT E1"
     }
   ]
 }

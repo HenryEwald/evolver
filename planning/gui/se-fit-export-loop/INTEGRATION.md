@@ -8,8 +8,13 @@
 - s3: E1 live reader + Results "Export STL" tab (gui/export/stlexportpanel.{h,cpp}); route pending.
 - s4: `--verify-stl-export` route (gui/export/verify_stlexport.cpp, 55 PASS), independent reader
   planning/gui/validation/se-fit-export/stl_reader.py; new model resets the export selection.
+- s5: retained mesh source (HeadlessWorkspace, D-EXP-3).
+- s6: E1 docs + help catalog entries; route waits for a settled revision.
 
 ## Shared files modified
+- gui/help/controls.json: 9 entries appended before the closing `]` (design.stlExport_*).
+- gui/README.md: new section "STL export (SE-FIT E1)" inserted before "Checkpoints and recovery (phase 20)".
+- gui/user-guide.html: new `<h2 id="stl-export">` inserted before `<h2 id="fluid-commands">`.
 - gui/CMakeLists.txt: lines appended at the end only (stlexport.cpp, stlexportpanel.cpp, verify_stlexport.cpp + qt6_wrap_cpp EVOLVER_EXPORT_MOC, test_stlexport.cpp).
 - gui/shell.h: +4 lines after `agentQueryInFlight` (exportStateChanged, exportQueryInFlight);
   +1 line after `int verifyFluidVanes(...)` (verifyStlExport declaration).

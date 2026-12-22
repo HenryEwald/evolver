@@ -1071,6 +1071,38 @@ With a gap energy and rigid-mode pins, the probe relaxes briefly with the gap
 off; the surface is saved first and put back exactly afterwards. No restart or
 solve runs automatically. Both actions appear in History
 and are unavailable while the engine is running.</p>
+<h2 id="stl-export">Export STL</h2>
+<p>Design &gt; Results &gt; <strong>Export STL</strong> writes a triangle mesh
+of the surface for CAD, printing or another viewer. It reads the exact vertex
+coordinates and facets from the engine; the drawn picture, the camera and
+rounded labels are never used. <strong>Source</strong> is the current
+revision of the open model, or <strong>Saved mesh...</strong>, a
+<code>.dmp</code> or <code>.fe</code> file that a separate, disposable engine
+reads, so the open document, its revision and History stay unchanged.
+<strong>Read surface</strong> takes the snapshot; the first view of the tab
+reads the current revision once.</p>
+<p><strong>Selection</strong> is one body, the free facets (facets on no body)
+or all facets. A body's normals point out of the body: facets with the body on
+their back side are reversed. Free and all-facet selections keep the engine's
+facet orientation, the same as <code>fe/stl.cmd</code>. <strong>Scale</strong>
+multiplies every coordinate, and <strong>Unit</strong> names what one output
+length means. STL stores no unit, so the unit, scale, source identity and
+diagnostics go into a <code>.stl.json</code> sidecar beside the file.
+<strong>Precision</strong> is ASCII with 6 to 17 significant digits or binary
+float32.</p>
+<p>The preview counts triangles and lists boundary edges, open loops, edges on
+walls or constraints, winding problems and degenerate facets that are left
+out. Signed volume is shown only for a closed selection. An open film needs
+<strong>Export as an open film</strong> before Save. Save is refused while a
+read is running, when the preview has a problem, or when the source changed
+after the read: a new revision, a restart or a different model for the current
+source, or different file contents (SHA-256) for a saved mesh. Reread to
+continue. The STL and its sidecar are written atomically, so a cancelled or
+failed save leaves an existing file unchanged. <strong>Cancel</strong> stops a
+read or clears the preview; it never writes. Torus and symmetry models,
+strings, simplices and space dimensions other than 3 are refused. Quadratic
+and Lagrange models export their corner triangles and say so in the
+sidecar.</p>
 <h2 id="fluid-commands">Command dialogs</h2>
 <p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
 Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,

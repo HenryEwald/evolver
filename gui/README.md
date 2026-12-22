@@ -947,6 +947,38 @@ them return to about 1e-15 relative, because a dumped coordinate has 15
 significant digits and a double needs 17. Run the real-window gate with
 `--verify-files <directory>`.
 
+## STL export (SE-FIT E1)
+
+Results > Export STL (`gui/export/stlexportpanel.cpp`, core
+`gui/export/stlexport.cpp`) writes an STL of one body, the free facets or all
+facets. Geometry comes from the engine's element pages (vertex coordinates as
+exact decimal strings, facet corners in facet orientation), never from the
+display snapshot. The current source pages the live engine at an idle
+boundary and records generation and revision; a saved mesh (`.dmp`/`.fe`) is
+hashed (SHA-256) and read by a sandboxed disposable `HeadlessWorkspace`, so the
+live engine is not queried (D-EXP-3 in
+`planning/gui/se-fit-export-loop/DECISIONS-EXPORT.md`).
+
+Assumptions recorded in the `<file>.stl.json` sidecar:
+
+- Orientation: right-hand-rule normals. Body selections point out of the body
+  (`back_body` facets reversed); free and all-facet selections keep engine
+  facet orientation, matching `fe/stl.cmd`.
+- Units: output = model coordinate x scale; the unit label is metadata only.
+- Signed volume (divergence theorem over the written triangles) is reported
+  only when the selection is closed (no boundary edges, consistent winding,
+  manifold). Topology uses engine vertex identity, not welded coordinates.
+- Degenerate facets (doubled area <= 1e-12 x squared bounding-box diagonal)
+  are omitted and counted. Quadratic and Lagrange models export corner
+  triangles; midpoints are listed as omitted.
+- Save rechecks the source identity (revision or file hash), requires the
+  open-film acknowledgement for open selections and writes through
+  `AtomicWrite`; a refused, cancelled or failed write keeps the destination.
+
+Torus and symmetry models (E2), strings, simplices and `sdim != 3` are
+refused. Checks: unit suite `stlExport`, route `--verify-stl-export`, and the
+independent stdlib reader `planning/gui/validation/se-fit-export/stl_reader.py`.
+
 ## Checkpoints and recovery (phase 20)
 
 A checkpoint is not an Undo. It is a labelled pair of files in the checkpoint

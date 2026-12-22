@@ -11,7 +11,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Card status
 | Card | State | Evidence |
 |---|---|---|
-| E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs/help entries pending | checks.txt s2, s4, s5 |
+| E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
 | E2 | not started | |
 | E3 | not started | |
 | E4 | not started | |
@@ -147,3 +147,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   Route 78 PASS, reader 80 PASS + retained-vs-live compare. `bin/evolver-gui.exe`
   updated (cmp). Docs (gui/README.md, user-guide.html) and help catalog entries
   for the stlExport_* controls are still missing for all of E1 (next session).
+- s6 2026-12-22: E1 docs (gui/README.md section, user-guide `#stl-export`) and 9
+  `design.stlExport_*` help entries; controlHelpLint/controlHelp/mcpDrift pass. Route
+  race: reread after `reverse_orientation` raced the revision (Save refused as stale,
+  correctly); route now waits for a settled revision (`settled(before)`), 78 PASS.
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
