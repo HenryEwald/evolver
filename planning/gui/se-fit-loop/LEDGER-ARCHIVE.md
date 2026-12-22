@@ -89,3 +89,11 @@ Closed items moved out of LEDGER.md.
 - 83: Screen 05 selected bounds and run IDs. Setup 154/157 -> 157/157 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 84: Screen 05 Study review partial across 48 clients. Compact capture scroll hides lower bound. No bin changes. Close FIX-059.
 - 85: Screen 05 Study capture scroll. Setup 191/205 -> 205/205 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 86: Screen 05 flagged pair visible with bounds. Updated bin/evolver-gui.exe (cmp passed).
+- 87: Screen 05 compact JSON keyboard traversal. Updated bin/evolver-gui.exe (cmp passed).
+- 88: Screen 05 Ctrl+End/Home ignored. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 89: Screen 05 JSON external Tab stops both ways. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 90: Screen 05 compact fallback visible. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 91: Screen 05 forward fallback plot keys. Setup 271/271 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 92: Screen 05 reverse fallback keys. Setup 279/279 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 93: Screen 05 compact 90 deg turn passed both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

@@ -1128,17 +1128,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 };
                 check(second["family_id"]!=r["family_id"]&&second["rows"].toArray().size()==6&&recall(r)&&recall(second),
                       "05 family history restores overlapping cases, evidence and CSV A then B");
-                auto fixture=[&](QString tag,int lo){
+                auto fixture=[&](QString tag,int lo,int width=1){
                     const auto lower=tag+"-lo",upper=tag+"-hi";
                     Limit::FamilyRow item{"fixture",30,"deg","forward","f","plane","Bo","dimensionless",
-                        double(lo),double(lo+1),lower.toStdString(),upper.toStdString(),"done","",
+                        double(lo),double(lo+width),lower.toStdString(),upper.toStdString(),"done","",
                         {lower.toStdString(),upper.toStdString()}};
                     QJsonObject row{{"case","same-case"},{"geometry","fixture"},{"angle","30"},
                         {"trace","forward"},{"branch","f"},{"status","done"},
-                        {"lower",QString::number(lo)},{"upper",QString::number(lo+1)},
+                        {"lower",QString::number(lo)},{"upper",QString::number(lo+width)},
                         {"lower_run",lower},{"upper_run",upper}};
                     return recordLimitFamilyFixture(shell,row,QByteArray::fromStdString(Limit::familyCsv({item})));
                 };
+                const auto negative=fixture("negative",-13),crossing=fixture("cross",-1,2);
                 const auto a=fixture("history-a",12),b=fixture("history-b",26);
                 const auto empty=recordLimitFamilyFixture(shell,{},QByteArray::fromStdString(Limit::familyCsv({})));
                 QTest::qWait(450);
@@ -1177,6 +1178,22 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                               tag+" qualified history A restores 30 degree bounds, run IDs, JSON and CSV");
                         check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi")&&shell.size()==size&&captureHistory(tag+"-B"),
                               tag+" qualified history B restores 30 degree bounds, run IDs, JSON and CSV");
+                        auto signedInterval=[&](const QJsonObject &record,int lo,int hi,QString id){
+                            const auto expected=QString("Lower %1   %3-lo\nUpper %2   %3-hi").arg(lo).arg(hi).arg(id);
+                            if(!qualifiedRecall(record,expected))return false;
+                            std::string error;
+                            const auto rows=Limit::parseFamilyCsv(csvView->toPlainText().toStdString(),error);
+                            auto plot=shell.findChild<QWidget *>("limitFamilyPlot");
+                            auto bounds=shell.findChild<QLabel *>("limitSelectedBounds");
+                            return error.empty()&&rows.size()==1&&rows.front().lo==lo&&rows.front().hi==hi
+                                &&plot&&plot->isVisible()&&captureHistory(tag+"-"+id)
+                                &&QRegion(bounds->contentsRect()).subtracted(bounds->visibleRegion()).isEmpty()
+                                &&bounds->height()>=bounds->heightForWidth(bounds->width())
+                                &&bounds->contentsRect().width()>=bounds->fontMetrics().horizontalAdvance(expected.section('\n',0,0))
+                                &&bounds->contentsRect().width()>=bounds->fontMetrics().horizontalAdvance(expected.section('\n',1,1));
+                        };
+                        check(signedInterval(negative,-13,-12,"negative"),tag+" negative Bo interval");
+                        check(signedInterval(crossing,-1,1,"cross"),tag+" Bo interval across zero");
                     }
                     auto plot=shell.findChild<QWidget *>("limitFamilyPlot");
                     auto bounds=shell.findChild<QLabel *>("limitSelectedBounds");

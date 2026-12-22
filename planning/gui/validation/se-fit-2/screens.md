@@ -389,3 +389,14 @@ at all three sizes and both scales. Compared cropped clients with approved
   focus test or user approval. Session 94 remaining layout and edge cases stand.
 
 Session 98. Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial. Synthetic zero-row history entry after B with Preview CSV open at 1440x900. Preview and export disabled. History also hides with comparison. Programmatic reset only, no claim of user recovery or pixel review.
+
+### Session 99. Screen 05 signed values (partial)
+
+Agent review of 24 synthetic forward 30 deg clients, dark and light,
+1000x768, 1280x800 and 1440x900 at 100% and 150%. See checks.txt for hashes.
+Plot ticks show -12 above -13 or 1 above -1. Both table columns keep
+the signs without clipping. Compact Study shows both endpoints and run IDs
+above the action bar. CSV values fit even at 1000 wide. Scroll for JSON.
+The route checks full bounds visibility and line fit, compares JSON with
+the selected row and parses both endpoints from the CSV preview in each
+state. No file dialog, solver qualification or full screen approval.

@@ -541,3 +541,36 @@ bdbc86cdaa8030fa23fae315a18580e30d2659d4535d271e87255b8672f0e2aa  05-history-lig
 
 Session 98. Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial.
 Off-desktop limit-search setup, QT_SCALE_FACTOR=0.6666666667, retry 0. build-gui/fit98/cap failed 7 light checks after dark hid history. Reset fixture between themes via chooser index. fit98/final exit 0, 38s. No dialogs.
+
+Session 99 (2026-12-22). Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales. Setup 312/312 each. Screen partial.
+Base 865c1a43, Qt 6.8.3, off-desktop limit-search setup, retry 0. Initial cap/native 312/312 each. Rechecked after tightening bounds visibility and line measurements.
+SHA-256
+be6fe47be6cea4f9c68781bf5d79d6d8d0aec419e554f77637db0318cd8e6c21  bin/evolver-gui.exe
+781923e88d8b4f9977680c00a21a47ffa0a89561111234e40fdd4702e79d4615  bin/evolver-engine.exe
+1baff6f71fc01d9a1d3edb9f5e68608eda6553292519e00534a6565271c7c1fb  gui/verify_limitsearch.cpp
+build-gui/fit99/final/limit-search QT_SCALE_FACTOR=0.6666666667
+2fc94e52766fecb3c10ab1234cc2429dbcbdf0867072e9106fbcc1bd58ab3335  05-history-dark-1000-cross.png
+eb4f2b7f1063c886c6212978f6ef05878c02edd0179a0be7d854bb519a3f500f  05-history-dark-1000-negative.png
+427400a72294fb3bbf09bbf05054a7a6d0d0e3ad2f1b7b5e6dbafc2efecb408d  05-history-dark-1280-cross.png
+d22680febca384e5f366ba88fe33103afa32e37fd6bb95ca22d73c40300a0e5d  05-history-dark-1280-negative.png
+1fbeb5ad59c117eb74a2ac0a826b7bd38a568d8309be41af4c29b35fcefb8685  05-history-dark-1440-cross.png
+72998319022c16bb24566924a1e791d67c0ccf09bfc59857df76e91a97a21750  05-history-dark-1440-negative.png
+aac0653e34a5c9676a1d7cee4e80892141c8822573cea068dac12cefa0de98e4  05-history-light-1000-cross.png
+c0651622372eebe0dcfdd1441e805bda6c5e30cfe19567aca7d2d8090062c1f0  05-history-light-1000-negative.png
+bd6290321a8eae2eb680c3105e043158f428a42de844d15371b142506cfec7e5  05-history-light-1280-cross.png
+b63eec1a20a5035348ec7b0c3de5d289539e2df0c8fb9ee65b54f2606672bc72  05-history-light-1280-negative.png
+b324eb1706573f8cd6c19c37d15c7e4ff60f8e4a3a67c0c8983d1c19e424fab1  05-history-light-1440-cross.png
+1abc95cacdd5184afd753bc921786540cb31d7c13076923398c0bae66d3500dc  05-history-light-1440-negative.png
+build-gui/fit99/scaled/limit-search QT_SCALE_FACTOR=1
+ce0e6631bee989a3909e0fe3ab22cd019d798a7ef7c17a7de86c69801a4e7ccc  05-history-dark-1000-cross.png
+45d27f9ea3143f29890f3578513d61478305869ca8478fe4226713c09e952a61  05-history-dark-1000-negative.png
+2232567b38e917148eecdb9c00b3e4208fc0f06259ba2c9b7f796829a0a4103d  05-history-dark-1280-cross.png
+badc54e11394c2d50e369df892b3c016966941929f5be188282561c9b465b656  05-history-dark-1280-negative.png
+4ddba994453c71a2facb6c12e3cfe1012baa72b3610c5ff9a820c859fd245d78  05-history-dark-1440-cross.png
+e6d2e9a05368a31cd3ec97d521ffd0b9d02371dfaacea8e24440dba0aafacec7  05-history-dark-1440-negative.png
+c6c7094ec8708f7e215d87619b095e65708d90478905716d6fc98e1d146d1571  05-history-light-1000-cross.png
+5ea63827490aa99012ce7555d9eca89091d56ac2b4aa1fbd30e57392b7ba1fff  05-history-light-1000-negative.png
+4e6f2eea791b40075df12f4e3fe39d5769d66ddc592b381718603c0789d4e643  05-history-light-1280-cross.png
+f458fe8b7947d8514dc2aecb3f991e14b654d2689a77dc4e9d4e8b9621ddbc80  05-history-light-1280-negative.png
+83253fd7f7f98bf5a434ff2335922eeb0c89f05aa60d558da5c8f91d51f65939  05-history-light-1440-cross.png
+90b7bf94e5123346bf803c45fd26258095eb6f8dcabbd2aa143f65ad1291fed6  05-history-light-1440-negative.png

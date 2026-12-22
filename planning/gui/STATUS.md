@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 99 (2026-12-22). Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales. Setup 312/312 each. Screen partial.
+
 SE-FIT session 98 (2026-12-22). Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial.
 
 SE-FIT session 97 (2026-12-22). [Screen 05](validation/se-fit-2/screens.md) Family history visual review passed both scales. Setup 298/298 each. Empty results next.
