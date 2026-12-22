@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 140 (2026-12-22) was the last worked session. Next is session 141.
+Session 141 (2026-12-22) was the last worked session. Next is session 142.
 
 ## Where things stand
+- s141 Screen 05 comparison audit only. See se-fit-2/screens.md. No bin changes.
 - s140 Screen 05 partial. Forward 30 history switches passed across six layouts. Setup 830/830.
 - s139 Screen 05 partial. Reverse 30 history switches passed across six layouts. Setup 776/776.
 - s138 Reverse 30 flag and midpoint fallback require separate histories. See se-fit-2/screens.md. Screen 05 partial. No bin changes.
@@ -78,11 +79,9 @@ Session 140 (2026-12-22) was the last worked session. Next is session 141.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 selected trace comparison audit. Check the approved 05
-   comparison and s136 gaps against limitTraceWarning and the current
-   selection handler. Identify how to show both exact intervals for a
-   selected angle without pairing unrelated branches or filling gaps.
-   Record a bounded test proposal in screens.md. Never open Export CSV.
+1. Screen 05 implement and unit-test the pure selected trace pair lookup
+   proposed in s141 of validation/se-fit-2/screens.md. Verify saved row
+   fields first. Keep UI wiring for a later step. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -99,7 +98,7 @@ Session 140 (2026-12-22) was the last worked session. Next is session 141.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit141/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit142/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

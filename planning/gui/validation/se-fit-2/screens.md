@@ -832,3 +832,40 @@ showed the flagged 15 to 30 pair and [12,13] with matching run IDs, and
 hid fallback. Saved history broke the link, hid the pair and restored
 the midpoint bounds and fallback text. Functional checks only. The s136
 layout gaps remain open.
+
+### Session 141 - Screen 05 selected trace comparison audit (partial)
+
+Approved 05-dark at half size places forward 30 and reverse 30 in adjacent
+rows with separate branch names and exact Bo intervals. Results identifies
+the selected trace and says both intervals are retained. In s136 the compact
+schedule separates those rows. No new client capture or visual verdict.
+
+In gui/fluid/limitsearchpanel.cpp, modelReset updates limitTraceWarning
+from hasDisagreement(). It reports any strict separation in the family.
+Its geometry/angle map replaces earlier forward entries on duplicate keys.
+An overlapping selection may still have a family warning. Keep that scope
+explicit. showCase already handles selectionChanged and modelReset, reads
+the selected JSON and updates the flagged pair. Add a separate plain-text
+comparison above the plot there. Keep endpoint actions on the selected row.
+
+Proposed first check in gui/tests/limitsearch_cases.h for a pure lookup
+beside familyPlot in gui/fluid/limitfamilyplot.h, before UI work:
+
+- Use only current sourceRows and selected source index. Require one row
+  per direction at the same geometry and finite numeric angle (30 equals
+  30.0). Reject duplicates before filtering gaps, missing branch identity
+  and conflicting event, parameter or units. Branch names are local to a
+  trace (limitsearch.cpp opens cold branches independently). Preserve both
+  labels. Equal suffixes neither establish nor disprove a match.
+- Select fixture indices 2 and 11 in turn. Expect the same ordered pair
+  forward f [12,13], reverse r [16,17]. Preserve original decimal strings.
+  Use familyPlot bounds validity and strict separation. Touching and
+  coincident intervals retain both rows without a disagreement claim.
+- Add another reverse branch at 30, change geometry, fail one row, invert
+  bounds and clear selection in independent cases. Expect no pair in each.
+  Keep the surviving row available. Never interpolate or reuse prior data.
+
+Later extend verify_limitsearch.cpp setup to switch via plot keys, reset
+to the 60 forward gap and deselect. Check comparison clears, reverse evidence
+survives selection of reverse 60 and the global warning remains independent.
+Review compact height in both themes. No CSV dialog needed.

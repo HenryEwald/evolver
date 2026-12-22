@@ -259,3 +259,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 138: (archive).
 - 139: Reverse 30 history round trip, setup 776/776. bin/evolver-gui.exe updated (cmp OK).
 - 140: Forward 30 history round trip, setup 830/830. bin/evolver-gui.exe updated (cmp OK).
+- 141: Screen 05 selected comparison audit and test proposal in se-fit-2/screens.md. No bin changes.
