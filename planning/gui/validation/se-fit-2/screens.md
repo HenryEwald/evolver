@@ -297,3 +297,11 @@ enabled Tab stops outside the read-only JSON editor. The chain permits
 Shift+Tab to limitCompareTraces and Tab to designStudy_detach. Read-only
 mode prevents Tab insertion even with tabChangesFocus off. No focus
 transfer or global input was exercised.
+
+### Session 90 (2026-12-21) Screen 05 compact fallback, partial
+
+Agent review of four 1000x768 clients, dark and light at both scales.
+The selected forward 15 degree gap matches the failed row. The full cold
+fallback interval [-1, 7] and reason Endpoint side unavailable fit between
+plot and table. Study shows the failed gap and start of the decisions JSON.
+The full history requires scrolling. Synthetic display evidence only.

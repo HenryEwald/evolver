@@ -456,3 +456,10 @@ Off-desktop no-focus setup, retry 0, 261/261 each (27 s, 26 s).
 16/16 previous limitCompareTraces, next designStudy_detach, readOnly=1,
 tabChangesFocus=0. Ctrl probes diagnostic only. GUI cmp passed.
 Session close failed on existing FIX-059 status.
+
+Session 90 (2026-12-21) limit-search setup, off-desktop no-focus, retry 0
+Initial 265/265 both scales. Corrected note location to centre comparison.
+Final 267/267 each at QT_SCALE_FACTOR 0.6666666667 (26 s) and 1 (27 s).
+build-gui/fit90/final/{cap,native}/limit-search/05-fallback-{dark,light}-1000.png
+Checked full note, Study gap, JSON start and selected object. GUI cmp passed.
+Session close failed on existing FIX-059 status.

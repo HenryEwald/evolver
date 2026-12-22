@@ -1032,6 +1032,30 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                       &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==row,
                                       tag+(index==4?" client with selected gap and evidence":" client with selected interval and evidence"));
                             }
+                            if(size.width()==1000){
+                                check(area && fallbackNote && bounds,"05 compact fallback widgets");
+                                if(!area || !fallbackNote || !bounds)continue;
+                                table->setRows(gap);
+                                view->selectRow(1);
+                                QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
+                                area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
+                                shell.repaint();
+                                QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
+                                const QString tag=scheme==Theme::Scheme::Dark?"05-fallback-dark-1000":"05-fallback-light-1000";
+                                const auto frame=shell.screen()->grabWindow(shell.winId());
+                                check(frame.save(directory+"/"+tag+".png") && frame.size()==size*shell.devicePixelRatioF()
+                                      && view->currentIndex().row()==1 && bounds->text()=="forward 15 deg | Gap (failed)"
+                                      && (QRegion(bounds->rect())-bounds->visibleRegion()).isEmpty()
+                                      && (QRegion(evidence->cursorRect(QTextCursor(evidence->document())))
+                                          -evidence->viewport()->visibleRegion()).isEmpty()
+                                      && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==failed,
+                                      tag+" unresolved forward selection");
+                                check(fallbackNote->text()=="Cold fallback [-1, 7]: Endpoint side unavailable"
+                                      && fallbackNote->height()>=fallbackNote->heightForWidth(fallbackNote->width())
+                                      && (QRegion(fallbackNote->rect())-fallbackNote->visibleRegion()).isEmpty(),
+                                      tag+" full centre fallback note");
+                            }
                         }
                     }
                     table->setRows(rows);
