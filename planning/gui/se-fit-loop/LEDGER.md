@@ -195,11 +195,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 
 - 64: A5 file-backed reload (archive).
 
-- 65: Screen 05 plot follows table reset. Setup 56/60 -> 57/60 (FIX-185). mcpLimitFamily 49/49. Updated bin/evolver-gui.exe and bin/evolver-gui-unit.exe (cmp passed).
+- 65: Screen 05 plot follows table reset (archive).
 
-- 66: Screen 05 full clients, setup 60/72 -> 72/72 at 100% and 150%. Partial layout. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 66: Screen 05 full clients, setup 60/72 -> 72/72 at 100% and 150% (archive).
 
-- 67: Screen 05 centre comparison and viewport toggle. Setup 60/72 -> 73/73 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 authoring still fails.
+- 67: Screen 05 centre comparison and viewport toggle (archive).
 
 - 69: Screen 05 flagged span pair inspection. Setup 75/78 -> 78/78. Updated bin/evolver-gui.exe (cmp passed). V14 authoring and FIX-059 remain open.
 
@@ -219,3 +219,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 79: A4 saved 10 deg midpoint inside tolerance, cold qualified. See se-fit-2/checks.txt. No bin changes. Close FIX-059.
 - 80: Default limit-search 650/650 in 502 s. No bin changes. Close rejected regression ID, then FIX-059.
 - 81: Screen 05 legend and gap labels reviewed across 24 clients. Partial. No bin changes. Close FIX-059.
+- 82: Screen 05 orientation ticks. Setup 118/154 -> 154/154 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.

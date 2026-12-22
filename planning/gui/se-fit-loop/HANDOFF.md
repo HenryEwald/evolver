@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 81 (2026-12-21) was the last worked session. Next is session 82.
+Session 82 (2026-12-21) was the last worked session. Next is session 83.
 
 ## Where things stand
+- s82 scheduled orientation ticks added. Screen 05 partial. See se-fit-2/checks.txt.
 - s81 amber legend and gap labels passed agent review across 24 saved clients. Screen 05 partial. No bin changes. Close FIX-059.
 - s80 default limit-search passed 650/650 in 502 s. No bin changes. Close FIX-059.
 - s79 traced the s52 fallback to an indeterminate midpoint. See se-fit-2/checks.txt. No binary changes. Close FIX-059.
@@ -66,12 +67,12 @@ Session 81 (2026-12-21) was the last worked session. Next is session 82.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s78 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s82 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Add data-derived orientation ticks to Screen 05 family plot. Check compact spacing and gap label clearance in both themes with limit-search setup. See se-fit-2/screens.md s81.
+1. Group selected bounds, units and linked run IDs in Screen 05 Study above the retained JSON. Check both traces and gap selection with limit-search setup. See se-fit-2/screens.md s81.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -88,7 +89,7 @@ Session 81 (2026-12-21) was the last worked session. Next is session 82.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit82/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit83/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.

@@ -911,10 +911,22 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                         }
                                     check(legendPixels>=10 && tracePixels>=50,tag+" amber legend 4.5 and trace 3.0 contrast");
                                 }
+                                const auto ticks=chart->grab().toImage();
+                                const auto scale=ticks.devicePixelRatio();
+                                bool readable=true;
+                                for(int k=0;k<=6;++k){
+                                    const int x=qRound((66+(chart->width()-92)*k/6.)*scale);
+                                    int pixels=0;
+                                    for(int xx=x-qRound(10*scale);xx<=x+qRound(10*scale);++xx)
+                                        for(int yy=qRound(172*scale);yy<qRound(188*scale);++yy)
+                                            if(Theme::contrast(ticks.pixelColor(xx,yy),ticks.pixelColor(qRound(4*scale),yy))>=3.0)++pixels;
+                                    readable &= pixels>=5;
+                                }
+                                check(readable,tag+" seven orientation labels below markers");
                                 auto gapLabel=chart->findChild<QLabel *>("limitGapLabel");
                                 check(gapLabel && (atGap
                                       ? gapLabel->isVisible() && gapLabel->text()=="Forward gap at 60 deg"
-                                        && gapLabel->y()>=164 && chart->rect().contains(gapLabel->geometry())
+                                        && gapLabel->y()>=188 && chart->rect().contains(gapLabel->geometry())
                                         && gapLabel->width()>=gapLabel->sizeHint().width()
                                       : gapLabel->isHidden()),tag+" gap label below both traces only at affected angle");
                                 if(atGap && size.width()==1000){

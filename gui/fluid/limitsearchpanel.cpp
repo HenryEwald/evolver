@@ -63,10 +63,10 @@ public:
     explicit FamilyPlotView(QTableView *view):table(view) {
         setObjectName("limitFamilyPlot");
         setAccessibleName("Family intervals by angle");
-        setToolTip("Circles mark forward intervals. Amber squares mark reverse intervals. Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
+        setToolTip("Ticks show scheduled angles in degrees. Closely spaced labels are omitted. Circles mark forward intervals. Amber squares mark reverse intervals. Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
         setAccessibleDescription(toolTip());
         setFocusPolicy(Qt::StrongFocus);
-        setFixedHeight(190);
+        setFixedHeight(214);
         gapLabel->setObjectName("limitGapLabel");
         gapLabel->hide();
         connect(table->selectionModel(),&QItemSelectionModel::selectionChanged,this,[this]{ refreshGap(); });
@@ -76,7 +76,7 @@ public:
         refreshGap();
     }
     void resizeEvent(QResizeEvent *) override {
-        gapLabel->setGeometry(width()/3,164,width()-width()/3-8,24);
+        gapLabel->setGeometry(width()/3,188,width()-width()/3-8,24);
     }
     void refreshGap() {
         update();
@@ -168,7 +168,23 @@ public:
         p.drawText(reverseX,20,reverseKey);
         p.setPen(ink);
         p.drawText(reverseX+p.fontMetrics().horizontalAdvance(reverseKey),20,QStringLiteral("\u00d7 Gap"));
-        p.drawText(8,181,QString("%1 to %2 deg").arg(left).arg(right));
+        auto angleX=[&](double angle){
+            return left==right?area.center().x():area.left()+area.width()*((angle-left)/(right-left));
+        };
+        QMap<double,QString> labels;
+        for(const auto &point:points)
+            labels.insert(point.angle,QString::number(point.angle,'g',15));
+        int next=4;
+        for(auto it=labels.cbegin();it!=labels.cend();++it){
+            const int x=qRound(angleX(it.key()));
+            p.drawLine(x,165,x,169);
+            const int w=p.fontMetrics().horizontalAdvance(it.value())+4;
+            const int start=x-w/2;
+            if(start<next || start+w>width()-4)continue;
+            p.drawText(QRect(start,169,w,20),Qt::AlignCenter,it.value());
+            next=start+w+6;
+        }
+        p.drawText(8,205,QString("%1 to %2 deg").arg(left).arg(right));
         if(valid){
             p.drawText(4,42,QString::number(high,'g',4));
             if(low!=high)p.drawText(4,140,QString::number(low,'g',4));
@@ -180,7 +196,7 @@ public:
         const auto selected=table->selectionModel()->selectedRows();
         for(const auto &v:points){
             const bool reverse=v.trace=="reverse";
-            const double x=left==right?area.center().x():area.left()+area.width()*((v.angle-left)/(right-left));
+            const double x=angleX(v.angle);
             QPointF mark(x,154);
             const QColor color=reverse?amber:accent;
             p.setPen(QPen(color,1.6));

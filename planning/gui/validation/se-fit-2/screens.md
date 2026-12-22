@@ -220,3 +220,13 @@ The range alone cannot locate intermediate orientations like the reference
 ticks. The reference also groups linked runs and bounds in Results where
 Study still exposes JSON. Full comparison remains partial. Synthetic display
 only. No new DPI run, live solver verdict or user approval.
+
+### Session 82 - Screen 05 orientation ticks, partial
+
+Agent review of fit82/cap compact forward gap crops at 100% in both themes
+shows 0 through 90 in 15 degree steps. Labels are about 92 px apart.
+The selected cross sits above 60 and the gap wording has its own row.
+The two directions share tick positions. Dense schedules may omit labels.
+Final setup checks sample ink under all seven positions at 1000, 1280 and
+1440 in both themes and both directions with and without the synthetic gap.
+Grouped evidence in Study remains open. No user approval.
