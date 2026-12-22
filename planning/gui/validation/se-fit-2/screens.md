@@ -353,3 +353,9 @@ remain partial. No new captures, numerical verdict or user approval.
   results for clipping, accessible text and stale evidence.
 - Synthetic rows establish presentation only. Keep the real A4 cold versus
   predicted comparison separate (FIX-184). B3 recovery belongs to 06-07.
+
+### Session 95. Screen 05 partial
+
+Family history switched between two cancelled results with overlapping angles.
+Preview closed on switch and reopened with the selected CSV. Functional check
+only. Qualified run IDs and visual comparison remain open.

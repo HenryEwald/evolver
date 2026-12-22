@@ -1101,6 +1101,31 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     view->clearSelection();
                 }
                 check(qualified,"05 qualified fixture distinguishes both 30 degree intervals and renders flagged pair");
+                set("family_angles","0, 45, 90");
+                QTest::qWait(450);
+                run->click();
+                QTest::qWait(400);
+                if(stop->isEnabled())stop->click();
+                waited.restart();
+                while(limitFamilyRecord(shell)["running"].toBool()&&waited.elapsed()<120000)QTest::qWait(200);
+                QTest::qWait(450);
+                const auto second=limitFamilyRecord(shell)["result"].toObject();
+                auto history=shell.findChild<QComboBox *>("limitFamilyHistory");
+                auto recall=[&](const QJsonObject &expected){
+                    if(!history||!history->isVisible()||!table||!evidence||!previewCsv||!csvView)return false;
+                    history->setCurrentIndex(history->findData(expected["family_id"].toString()));
+                    QTest::qWait(450);
+                    const auto cases=expected["rows"].toArray();
+                    if(cases.isEmpty()||table->sourceRows()!=cases||previewCsv->isChecked())return false;
+                    view->selectRow(0);
+                    QFile csv(QUrl(expected["csv"].toString()).toLocalFile());
+                    previewCsv->click();
+                    return csvView->isVisible()&&csv.open(QIODevice::ReadOnly)&&csv.size()>0
+                        &&csvView->toPlainText()==QString::fromUtf8(csv.readAll()).replace("\r\n","\n")
+                        &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==cases.first().toObject();
+                };
+                check(second["family_id"]!=r["family_id"]&&second["rows"].toArray().size()==6&&recall(r)&&recall(second),
+                      "05 family history restores overlapping cases, evidence and CSV A then B");
             }
             set("span_relative","");set("span_floor","");
             scope->setCurrentIndex(scope->findData("single"));

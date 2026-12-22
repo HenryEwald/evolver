@@ -380,6 +380,7 @@ public:
     // since its rows are cases, not one search's probes.
     bool family = false;
     QJsonObject familyResult;
+    QList<QJsonObject> familyHistory;
     QJsonArray attempts;
     // Worker events as this window observed them (screen 02 timeline).
     QJsonArray timeline;
@@ -445,6 +446,8 @@ public:
             familyResult["job_state"]=job->state;
             if(familyResult["reason"].toString().isEmpty()&&job->state!="done")
                 familyResult["reason"]=familyResult["error"].toString(job->message);
+            if(!familyResult["family_id"].toString().isEmpty()&&!familyResult["rows"].toArray().isEmpty())
+                familyHistory.prepend(familyResult);
             id.clear();
             family=false;
             ++revision;
@@ -1118,6 +1121,13 @@ QWidget *limitSearchPanel(Shell &s) {
     results->hide();
     layout->addWidget(results);
     auto csvBar=new QHBoxLayout;
+    auto familyHistory=new QComboBox;
+    familyHistory->setObjectName("limitFamilyHistory");
+    familyHistory->setAccessibleName("Family history");
+    familyHistory->setToolTip("Select a recorded family from this session, newest first");
+    familyHistory->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    familyHistory->setMinimumContentsLength(16);
+    csvBar->addWidget(familyHistory,1);
     auto previewCsv=new QPushButton("Preview CSV");
     auto saveCsv=new QPushButton("Export CSV");
     previewCsv->setObjectName("limitFamilyPreviewCsv");
@@ -1520,7 +1530,21 @@ QWidget *limitSearchPanel(Shell &s) {
         const bool isFamily=familyMode();
         family->setVisible(isFamily);
         const auto sourceRows=c->familyResult.value("rows").toArray();
-        if(familyTable->sourceRows()!=sourceRows){
+        const auto familyId=c->familyResult["family_id"].toString();
+        {
+            QSignalBlocker block(familyHistory);
+            if(familyHistory->count()!=c->familyHistory.size()){
+                familyHistory->clear();
+                for(const auto &record:c->familyHistory){
+                    const auto key=record["family_id"].toString();
+                    familyHistory->addItem("Family history / "+key,key);
+                }
+            }
+            familyHistory->setCurrentIndex(familyHistory->findData(familyId));
+            familyHistory->setVisible(c->familyHistory.size()>1);
+        }
+        if(familyTable->property("familyId").toString()!=familyId||familyTable->sourceRows()!=sourceRows){
+            familyTable->setProperty("familyId",familyId);
             familyTable->setRows(sourceRows);
             if(!sourceRows.isEmpty())results->selectRow(0);
         }
@@ -1586,6 +1610,15 @@ QWidget *limitSearchPanel(Shell &s) {
     QObject::connect(view,&QPushButton::clicked,panel,[&s]{s.setProperty("limitReportOpen",true);s.fluidResultsTab=0;s.showDesignPanel("Results");});
     auto timer=new QTimer(panel);
     QObject::connect(compare,&QPushButton::clicked,panel,update);
+    QObject::connect(familyHistory,&QComboBox::currentIndexChanged,panel,[=](int index){
+        if(!c->id.isEmpty()||index<0)return;
+        for(const auto &record:c->familyHistory){
+            if(record["family_id"].toString()!=familyHistory->itemData(index).toString())continue;
+            c->familyResult=record;
+            update();
+            break;
+        }
+    });
     QObject::connect(timer,&QTimer::timeout,panel,update);
     timer->start(250);
     QObject::connect(panel,&QObject::destroyed,s.viewport,[v=s.viewport]{v->setProperty("limitPreview",QVariant());v->update();});

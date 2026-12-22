@@ -227,3 +227,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 92: Screen 05 reverse fallback keys. Setup 279/279 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 93: Screen 05 compact 90 deg turn passed both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 94: Screen 05 gate audit partial. Historical family selection next. No bin changes.
+- 95: A5 session history for cancelled families passed. Qualified IDs pending. Updated bin/evolver-gui.exe (cmp passed). FIX-185 and close FIX-059.

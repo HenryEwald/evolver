@@ -487,3 +487,11 @@ loads oversized rows for the finishing family and guards CSV by current ID
 and source rows. Session 64 only refreshes one result. Use distinct family
 IDs with overlapping angles. Verify A's row, bounds, run IDs, JSON and CSV
 preview together, then return to B. No build or route execution.
+
+Session 95 (2026-12-21) A5 session history. GUI built and copied (cmp).
+Off-desktop limit-search setup, no focus, scale 0.6666666667, retry 0.
+build-gui/fit95/before and after. New history assertion FAIL then PASS.
+After 283/286. Both runs fail the same three FIX-185 visible reasons.
+Cancelled A (22 rows from disk) and B (6 inline) share 0, 45 and 90 deg.
+B to A to B compares complete table source, first JSON and recorded CSV.
+No qualified bound run IDs proven. No native dialogs. Close failed FIX-059.
