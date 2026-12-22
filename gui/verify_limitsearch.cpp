@@ -902,6 +902,20 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 const auto row=display.at(index).toObject();
                                 const auto tag=QString(atGap?"05-gap-%1-%2-%3":"05-fixture-%1-%2-%3").arg(row["trace"].toString(),
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
+                                auto jsonScroll=evidence->verticalScrollBar();
+                                jsonScroll->setValue(jsonScroll->maximum());
+                                QTextCursor end(evidence->document());
+                                end.movePosition(QTextCursor::End);
+                                const auto visibleCursor=[&](const QTextCursor &cursor){
+                                    return (QRegion(evidence->cursorRect(cursor))-evidence->viewport()->visibleRegion()).isEmpty();
+                                };
+                                check(visibleCursor(end),tag+" JSON end reachable");
+                                jsonScroll->setValue(jsonScroll->minimum());
+                                // Leave a small margin above the summary for the capture.
+                                if(area && bounds)area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
+                                check(bounds && bounds->isVisible() && (QRegion(bounds->rect())-bounds->visibleRegion()).isEmpty()
+                                      && visibleCursor(QTextCursor(evidence->document())),
+                                      tag+" full bounds and JSON start visible");
                                 shell.repaint();
                                 QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
                                 if(!atGap && size.width()==1440){

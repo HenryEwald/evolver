@@ -222,3 +222,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 82: Screen 05 orientation ticks. Setup 118/154 -> 154/154 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 83: Screen 05 selected bounds and run IDs. Setup 154/157 -> 157/157 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 84: Screen 05 Study review partial across 48 clients. Compact capture scroll hides lower bound. No bin changes. Close FIX-059.
+- 85: Screen 05 Study capture scroll. Setup 191/205 -> 205/205 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

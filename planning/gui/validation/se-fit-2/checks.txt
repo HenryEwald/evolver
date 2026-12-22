@@ -412,3 +412,12 @@ verify_limitsearch.cpp F681AF29DDFAEDC59008B432E4CE65886CDB27B1CB62019649D590E77
 GUI 15BBC823D14E75E1372E6233314C70205363827DEBDA3C070EEF9F53BBAF34EA
 engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 Clean-tree plan needed -Files, then static only. No rerun. Close failed FIX-059.
+
+Session 85 (2026-12-21) Screen 05 synthetic Study captures, build-gui/fit85/
+Off-desktop limit-search setup, no focus, retry 0. Initial before 205/205
+accepted partial overlap. Full region subtraction red 191/205 at 100%,
+8 failures at 1000 and 6 at 1280. final-0.6666666667 and final-1 each
+205/205 including JSON end cursor and restored start with full summary
+in all 24 clients per scale. No solver or keyboard traversal claim.
+GUI SHA256 924B239AFCB1FDC63725CAC6CF43E98BA32580F5D425EF35907E56BE1E0F4075
+bin/evolver-gui.exe cmp passed. Close failed on existing FIX-059 status.

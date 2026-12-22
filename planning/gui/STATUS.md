@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 85 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) captures show full Study summary and JSON start. Setup 205/205 both scales. Partial.
+
 SE-FIT session 84 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) review partial. Compact captures scroll past the lower bound.
 
 SE-FIT session 83 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) groups selected bounds and run IDs above Study JSON. Visual review pending.

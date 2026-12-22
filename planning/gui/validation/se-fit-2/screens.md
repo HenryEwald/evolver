@@ -254,3 +254,12 @@ the last JSON field remain unverified. Capture positioning alone does not
 establish a production defect. The approved Results dock groups linked runs,
 disagreement, prediction and flagged span actions. Study shows plain IDs
 and raw JSON alongside solver controls. No user approval.
+
+### Session 85 - Screen 05 Study capture correction, partial
+
+Agent review of 16 fresh 1000 x 768 Study crops in both themes at 100%
+and 150% confirms full headings, lower and upper run IDs and JSON start.
+At 30 degrees forward shows 12-13 and reverse 16-17. At 60 degrees forward
+shows Gap (failed) while reverse retains 18-19. The route scrolls back to
+the summary after reaching the JSON end. Production behavior unchanged.
+Flagged pair visibility and keyboard traversal remain unverified. No user approval.
