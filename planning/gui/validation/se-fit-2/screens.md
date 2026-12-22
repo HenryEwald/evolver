@@ -955,3 +955,15 @@ three dashes before Flagged span, clear of Gap and the signed Bo key.
 Dashes still identify flagged spans on either trace. Reverse keeps its
 amber squares. No change to selection or flag calculation. Compact
 150% and wider visual comparison pending. No Export CSV interaction.
+
+### Session 150 - Screen 05 flagged span comparison (partial)
+
+Agent review passed all 12 plot crops from 05-fixture-forward and
+05-reverse-flag in both themes. Compared build-gui/fit150/cap/limit-search
+at 1000x768 (1500x1152 physical) with fit149/cap/limit-search at
+1280x800 and 1440x900 (100%). Three dashes precede Flagged span
+with space on both sides between Gap and the signed Bo caption.
+Blue dashes connect 15 to 30 degrees. The reverse fixture retains
+those dashes and adds amber dashes from 45 to 30 degrees. Adjacent
+segments stay solid. The ring follows the selected trace at 30.
+The reference vertical guide remains absent. No Export CSV interaction.

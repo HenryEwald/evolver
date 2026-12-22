@@ -960,3 +960,7 @@ build-gui/fit149/before 896/926. Only the 30 new legend checks failed.
 cap PASS 926/926, 127s, retry 0. Both themes at 1000, 1280 and 1440.
 GUI copied to bin and cmp passed. V14 passed with s120 R7 tally.
 Session close failed on existing FIX-059 status.
+
+Session 150. Off-desktop limit-search setup, NO_FOCUS=1, QT_SCALE_FACTOR=1.
+build-gui/fit150/cap PASS 926/926 in 129s, retry 0. Visual review in screens.md.
+Explicit route plan passed after empty clean-tree plan. Close failed on existing FIX-059 status.

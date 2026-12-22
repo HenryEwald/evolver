@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 150 (2026-12-22). Screen 05 partial. Flagged span legend and both trace directions passed review across 12 plot crops.
+
 SE-FIT session 149 (2026-12-22). Screen 05 partial. A dashed Flagged span sample explains changes on either trace beside the signed Bo key.
 
 SE-FIT session 148 (2026-12-22). Screen 05 partial. Signed Bo key cleared compact 150% and wider 100% plot review in both themes.
