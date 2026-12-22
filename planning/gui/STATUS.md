@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 176 (2026-12-22). Screen 06 partial. Family history checks clear endpoint logs on failure. Links to both failed attempts remain unverified.
+
 SE-FIT session 175 (2026-12-22). Screen 05 partial. Opposite status and selected gap or bounds visible in 12/12 saved clients.
 
 SE-FIT session 174 (2026-12-22). Screen 05 partial. Study identifies the opposite row at gaps. Setup passed 1117/1117. Saved-client review pending.

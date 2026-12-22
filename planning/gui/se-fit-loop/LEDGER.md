@@ -291,3 +291,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 173: Screen 05 paired status visible 12/12 (se-fit-2/screens.md). Partial. No bin changes.
 - 174: Gap status setup 1117/1117. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK. Screen 05 partial.
 - 175: Gap display 12/12 (se-fit-2/screens.md). No bin changes.
+- 176: Screen 06 audit (se-fit-2/screens.md). No bin changes.

@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 175 (2026-12-22) was the last worked session. Next is session 176.
+Session 176 (2026-12-22) was the last worked session. Next is session 177.
 
 ## Where things stand
+- s176 Screen 06 failure links audited. See se-fit-2/screens.md. No bin changes.
 - s175 Screen 05 gap display passed 12/12 saved clients. No bin changes.
 - s174 Screen 05 partial. Study shows opposite status at a gap. See se-fit-2/checks.txt.
 - s173 Screen 05 paired status passed 12/12 saved clients. No bin changes.
@@ -63,10 +64,10 @@ Session 175 (2026-12-22) was the last worked session. Next is session 176.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Audit Screen 06 failure links in limitsearchpanel.cpp and the
-   limit-search route against A5 and GATES.md. Compare a failed row with
-   attempt references to the s174 synthetic gap without them. Record
-   coverage and first missing check in se-fit-2/screens.md.
+1. Add verified failed-attempt log selection in Study for a recalled
+   family gap. Start with the Screen 06 two-upper-failure limit-search
+   check in se-fit-2/screens.md (s176). Keep endpoint controls disabled
+   and clear failure links and text on the reference-free gap.
 
 ## Needs the user
 - Screen 05 layout review of trace-order table with paired status in Study

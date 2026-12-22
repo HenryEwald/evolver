@@ -1230,3 +1230,30 @@ in s173. Both status lines fit in every client.
 Screen 05 remains partial pending layout review. This synthetic fixture
 shows no forward attempt references. It cannot verify Screen 06 failure
 links, solver behavior or qualification.
+
+### Session 176 - Screen 06 failure links (A5, partial)
+
+Source audit only. The limit-search route was planned but not rerun.
+
+- In gui/verify_limitsearch.cpp:957-1000 the s174 forward 60 deg row
+  states "Upper probe failed twice" without any attempts. The plot check
+  covers a broken forward segment and retained reverse continuity. The
+  reason alone cannot identify either worker log.
+- At lines 1694-1711 and 1802-1815 the history fixture copies a qualified
+  row, including both run IDs and search/attempt references, then changes
+  only its status to failed. Selecting it must clear the transcript and
+  disable both endpoint buttons. Those references still describe the
+  successful probes. The separate single-search retry checks exercise
+  a different selection path.
+- In gui/fluid/limitsearchpanel.cpp:1300-1317, 1331-1333 and 1389-1418
+  Study retains the selected row JSON, but only a done row with bounds
+  exposes endpoint controls. The handler also rejects failed rows.
+  Neither fixture demonstrates accessible family failure links.
+
+First missing check for Screen 06: recall a forward 60 deg gap without
+bounds or endpoint IDs, with two distinct failed upper attempts backed
+by saved probe records and different transcripts. Select each failure
+and assert the matching run ID and verified text. Keep endpoint controls
+disabled. Switch to the reference-free gap and require both failure
+links and stale text to clear. Preserve reverse data. B3 warm blocking
+and cold branch restart remain separate checks.
