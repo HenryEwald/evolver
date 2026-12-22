@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 137 (2026-12-22) was the last worked session. Next is session 138.
+Session 138 (2026-12-22) was the last worked session. Next is session 139.
 
 ## Where things stand
+- s138 Reverse 30 flag and midpoint fallback require separate histories. See se-fit-2/screens.md. Screen 05 partial. No bin changes.
 - s137 Reverse 30 at 150% matched s136. Setup 722/722. Screen 05 partial. No bin changes.
 - s136 Reverse 30 audit in se-fit-2/screens.md. Six clients reviewed. Screen 05 partial. No bin changes.
 - s135 FIX-189 verified across six layouts. Setup 722/722. Screen 05 partial.
@@ -75,10 +76,11 @@ Session 137 (2026-12-22) was the last worked session. Next is session 138.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Audit whether the Screen 05 reverse flagged 30 fixture can also show
-   genuine prediction fallback for that selected case. Compare reverseFlagged
-   and combined in gui/verify_limitsearch.cpp with Study rendering and Gate 05.
-   Record missing evidence and specify a bounded test. Never open Export CSV.
+1. Add a reverse-only history round trip in verify_limitsearch.cpp inside
+   the midpoint recall block after closing Preview CSV, before recall(combined).
+   Follow s138 in se-fit-2/screens.md. Check reverseRecord -> saved -> reverseRecord
+   at row 11 via plot Right x11 after each reset. Run limit-search setup
+   off desktop. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -95,7 +97,7 @@ Session 137 (2026-12-22) was the last worked session. Next is session 138.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit138/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit139/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

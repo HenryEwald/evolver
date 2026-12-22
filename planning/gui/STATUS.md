@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 138 (2026-12-22). Screen 05 partial. Reverse 30 audit found a branch break between prediction source and cold result. History switch test specified.
+
 SE-FIT session 137 (2026-12-22). Screen 05 partial. Reverse 30 at 150% matched s136 across six layouts. Setup 722/722.
 
 SE-FIT session 136 (2026-12-22). Screen 05 partial. Reverse selection reviewed across six clients. Evidence grouping remains open.

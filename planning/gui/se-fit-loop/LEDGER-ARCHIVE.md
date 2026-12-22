@@ -158,3 +158,4 @@ Closed items moved out of LEDGER.md.
 - 134: FIX-189 reproduced 6/6. bin/evolver-gui.exe restored, cmp OK.
 - 135: FIX-189 verified 722/722. bin/evolver-gui.exe cmp OK.
 - 136: Reverse 30 visual audit, six clients. Screen 05 partial. No bin changes.
+- 137: Reverse 150% matched s136. Setup 722/722. No bin changes.

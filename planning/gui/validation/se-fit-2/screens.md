@@ -784,3 +784,33 @@ for plot and Study crops. Row containment checked separately by the route.
 - Scale comparison passes for these landmarks. The s136 evidence grouping
   difference remains. No combined fallback verdict, Wipe, foreground focus
   test or user approval.
+
+## Session 138 ? Screen 05 reverse 30? evidence audit
+
+Gate 05 requires inspection of both states. A4 starts a fresh cold branch
+after prediction failure. A5 keeps the two histories distinct.
+
+- In gui/verify_limitsearch.cpp, reverseRecord saves reverseFlagged with
+  the absolute flag from row 10 to 11 and no prediction decisions. The
+  combined record saves interrupted with the forward flag and 60? gap.
+  Neither supplies reverse 30? fallback. checkSource tests a label alone.
+- The separate saved midpoint fixture already records reverse 45? on
+  cold-0, a predicted window with an indeterminate midpoint, then a cold
+  retry on cold-1. Study reads the fallback decision and earlier source.
+  Initial sides require matching private probes (gui/fluid/limitprediction.h).
+  Preview CSV checks the accepted interval and ten attempt references.
+  These are synthetic records. They cannot establish real solver fallback.
+- gui/fluid/limitsearch.cpp reports a new branch break. A span_step can
+  describe a break without flags. gui/fluid/limitfamilyplot.h links only
+  same-branch neighbors. Study derives the pair from that link. Carrying
+  the original flag across the restart would misrepresent the comparison.
+
+Missing check for Gate 05: switch histories at the same reverse angle.
+In reverse midpoint setup after closing Preview CSV, recall reverseRecord,
+saved, then reverseRecord again before restoring combined. Verify reset to
+row 0 and use eleven plot Right keys each time. Check row 11 and exact
+selected JSON. Both flagged visits must show the 45? pair and [16,17]
+with no fallback, source or initial sides. The middle visit must hide the
+pair, break the plot link, show [0.375,0.4375], source 45?, below/above
+and the full cold reason. Preserve the existing CSV checks. No Export CSV.
+Screen remains partial. No new captures or visual verdict.

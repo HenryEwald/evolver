@@ -261,4 +261,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 134: (archive).
 - 135: FIX-189 (archive).
 - 136: Reverse audit (archive).
-- 137: Reverse 150% matched s136. Setup 722/722. No bin changes.
+- 137: Reverse scale (archive).
+- 138: Reverse 30 fallback breaks the flagged link. Test specified in se-fit-2/screens.md. No bin changes.
