@@ -18,6 +18,7 @@
 - s11: Design-workspace preview + labels (D-EXP-6): exportPreviewCamera, previewCopyNames/previewLoops/previewLabels.
 - s12: Screen 12 evidence (planning/gui/validation/se-fit-export/screens.md); route evolves halfcat (g 20), folds the Browser; preview docs.
 - s13: E3 sequence core gui/export/sequence.{h,cpp} + unit suite sequenceCore (gui/tests/test_sequence.cpp); gui/CMakeLists.txt +3 tail lines.
+- s13: E3 Sequence tab (gui/export/sequencepanel.{h,cpp}), fixture planning/gui/validation/se-fit-export/fixtures/sequence/ (mound_075/090/120.dmp, 105 missing); gui/fluid/resultspanel.cpp +2 lines (include, addTab "Sequence" after Export STL; Results tab index 3); gui/CMakeLists.txt +2 tail lines. Route not yet written.
 
 ## Shared files modified
 - src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.

@@ -25,6 +25,7 @@
 #include <QSaveFile>
 #include "../testwritepolicy.h"
 #include "../export/stlexportpanel.h"
+#include "../export/sequencepanel.h"
 #include <QStatusBar>
 #include <QUuid>
 #include <QVBoxLayout>
@@ -228,6 +229,7 @@ QWidget *Shell::buildFluidResults() {
     auto tabs=new QTabWidget;tabs->setObjectName("fluidResultsTabs");
     tabs->addTab(page,"Report");tabs->addTab(buildSweepPanel(),"Sweep");
     tabs->addTab(StlExportController::of(this)->buildView(),"Export STL");   // SE-FIT E1 (D-EXP-2)
+    tabs->addTab(SequenceController::of(this)->buildView(),"Sequence");   // SE-FIT E3 (D-EXP-7)
     tabs->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tabs->setMinimumWidth(0);
     tabs->setCurrentIndex(fluidResultsTab);

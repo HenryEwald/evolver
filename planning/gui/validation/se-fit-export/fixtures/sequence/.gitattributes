@@ -1,0 +1,2 @@
+# Engine dump output: trailing blanks are part of the dump format.
+*.dmp -whitespace

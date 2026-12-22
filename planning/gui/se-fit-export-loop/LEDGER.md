@@ -13,7 +13,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
-| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); panel next | checks.txt s13 |
+| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built, compiles, NOT route-verified (s13); route + Screen 13 next | checks.txt s13 |
 | E4 | not started | |
 | E5 | not started | |
 
@@ -150,3 +150,14 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - s12 step 3: preview docs (README paragraph, user-guide `<p>`). E3 started: D-EXP-7 recorded
   (DECISIONS-EXPORT.md); `gui/export/sequence.h` committed as the spec, NOT built yet (no .cpp,
   no CMake line). Stopped at the soft context wind-down.
+- s13 2026-12-22: E3 core `gui/export/sequence.cpp` + unit `sequenceCore` 37 PASS (commit 940260fa).
+  Sequence tab `gui/export/sequencepanel.{h,cpp}` (SequenceController, Results dock tab 3): folder
+  scan, Filter/Order/Lock camera, frame table, prev/Play/next, position, gap note, trust note; frames
+  read one by one in a disposable HeadlessWorkspace (D-EXP-3 pattern); a refused load = Malformed and
+  the reader is replaced (HeadlessWorkspace failure is sticky); plan(AllFacets) -> previewScene; a
+  gap keeps the last Ready frame drawn with a chip note; locked camera = union of Ready bounds via
+  scene.low/high (Design paint-time fit). Fixture `fixtures/sequence/` mound.fe dumps (angle 75, 90,
+  120; 105 missing) made with bin/evolver.exe (`angle := a; r; g 20; r; g 20; dump`). Decision: Missing
+  or Malformed frame keeps the previous Ready geometry visible (honest chip) rather than reverting
+  the viewport to the live surface. Builds only; route not written (soft wind-down).
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
