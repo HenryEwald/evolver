@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 104 (2026-12-22) was the last worked session. Next is session 105.
+Session 105 (2026-12-22) was the last worked session. Next is session 106.
 
 ## Where things stand
+- s105 Screen 05 history returned from reverse 60 via the cancelled family to forward 0 with matching bounds, JSON and CSV. Setup 546/546 each scale. Screen partial.
 - s104 Screen 05 Right keys selected the failed forward and qualified reverse 60 degree rows with unchanged family and CSV. Setup 522/522 each scale. Screen partial.
 - s103 Screen 05 reverse 30 degree selection and nine Left keys back to forward passed on one recorded family. Setup 456/456 at each scale. Screen partial.
 - s102 Screen 05 combined forward 30 degree selection, flagged pair, forward gap, intact reverse and matching CSV passed both themes and scales. Setup 326/326 each. Screen partial.
@@ -52,15 +53,15 @@ Session 104 (2026-12-22) was the last worked session. Next is session 105.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s104 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s105 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 combined history record. Verify switching away and back
-   after selecting reverse 60 degrees. Check restored selection against
-   documented history behavior, bounds, JSON, gap label and CSV in both
-   themes. Keep dialogs closed.
+1. Screen 05 combined fixture visual review. Compare forward 30 degree
+   captures from build-gui/fit105/cap*/limit-search against approved 05
+   in both themes at canonical and compact sizes. Record shell deltas,
+   hashes, gap legend, bounds, evidence and CSV placement per GATES.md.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -77,7 +78,7 @@ Session 104 (2026-12-22) was the last worked session. Next is session 105.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit105/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit106/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.

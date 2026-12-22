@@ -459,3 +459,11 @@ light at both scales. Seven Right presses from forward 30 traverse rows
 3 through 9. Forward 60 shows Gap (failed), reverse 60 shows Bo [18,19]
 with fixture-9-lo and fixture-9-hi. Both retain the forward gap label,
 exact selected JSON and unchanged CSV. No new visual approval or Wipe.
+
+## Session 105 - Screen 05 history return (partial)
+
+Automated checks in both themes at 1000x768, 1280x800 and 1440x900.
+Preview opens on reverse 60 without moving selection. Switching to the
+cancelled family closes it. Returning selects forward 0, Bo [10,11],
+fixture-0-lo and fixture-0-hi. The gap label hides, JSON matches row 0
+and the closed preview contains the original CSV. Visual review pending.

@@ -1091,6 +1091,28 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                       &&!evidence->visibleRegion().isEmpty()
                                       &&QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==row,
                                       tag+(index==4?" client with selected gap and evidence":" client with selected interval and evidence"));
+                                if(index==9){
+                                    check(chooser && chooser->isVisible() && previewCsv && csvView,tag+" history controls");
+                                    if(!chooser || !previewCsv || !csvView)continue;
+                                    previewCsv->click();
+                                    check(csvView->isVisible() && view->currentIndex().row()==9,
+                                          tag+" preview on reverse 60");
+                                    chooser->setCurrentIndex(chooser->findData(r["family_id"].toString()));
+                                    QTest::qWait(450);
+                                    check(limitFamilyRecord(shell)["result"].toObject()==r
+                                          && !previewCsv->isChecked() && csvView->isHidden(),
+                                          tag+" switching to cancelled family closes preview");
+                                    chooser->setCurrentIndex(chooser->findData(combined["family_id"].toString()));
+                                    QTest::qWait(450);
+                                    check(limitFamilyRecord(shell)["result"].toObject()==combined
+                                          && table->sourceRows()==interrupted && view->currentIndex().row()==0
+                                          && bounds && bounds->text()=="forward 0 deg | Bo (dimensionless)\nLower 10   fixture-0-lo\nUpper 11   fixture-0-hi"
+                                          && gapLabel && gapLabel->isHidden()
+                                          && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==interrupted.first().toObject()
+                                          && !previewCsv->isChecked() && csvView->isHidden()
+                                          && csvView->toPlainText()==expected,
+                                          tag+" history returns to first forward case with matching CSV and evidence");
+                                }
                             }
                             if(size.width()==1000){
                                 check(area && fallbackNote && bounds,"05 compact fallback widgets");

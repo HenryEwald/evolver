@@ -632,3 +632,11 @@ warning and CSV through both 60 degree selections. No dialog or solve.
 SHA256
 83A35AB12F3EFE48D16FCC3AC4A8B8767C88B2CC445EF1833B8A87DC392CF9FD bin/evolver-gui.exe
 F9B796C1CCE85C5CE8B7F34F4CB2360CC21AC11B943BFE056B465D87D90E710D gui/verify_limitsearch.cpp
+
+Session 105 (2026-12-22) Screen 05 history return
+Base 03c18a55, Qt 6.8.3. limit-search setup off desktop, no focus, retry 0.
+build-gui/fit105/cap0.6666666667 and cap1 (QT_SCALE_FACTOR suffix)
+546/546 each including 24 history checks per scale. Synthetic combined
+record to cancelled family and back. No file dialog. SHA256
+EAC74324EE2E1867203CF8CD3CF6659E74EE3CB451E2663F19F73FC58141AF0D bin/evolver-gui.exe
+4BB54BE186359599F7F63503CED93A9611AD54C9682DD98F0AE5A770E46B31D6 gui/verify_limitsearch.cpp
