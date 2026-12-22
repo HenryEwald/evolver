@@ -10,6 +10,7 @@
 #include <cstring>
 #include <limits>
 #include <numeric>
+#include <unordered_map>
 
 namespace StlExport {
 namespace {
@@ -55,6 +56,101 @@ const char *selectionWord(Selection s)
 // Degenerate when the doubled area is below this fraction of the squared
 // bounding-box diagonal of the selection (scale invariant).
 constexpr double kDegenerateRelative = 1e-12;
+// Copy vertices from different copies closer than this fraction of the
+// bounding-box diagonal are welded (Seam::Merge).
+constexpr double kWeldRelative = 1e-9;
+constexpr double kMatrixTolerance = 1e-12;
+Matrix multiply(const Matrix &a, const Matrix &b)
+{
+    Matrix r{};
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j) {
+            double s = 0;
+            for (int k = 0; k < 4; ++k) s += a[i * 4 + k] * b[k * 4 + j];
+            r[i * 4 + j] = s;
+        }
+    return r;
+}
+Vec3 transformPoint(const Matrix &m, const Vec3 &p)
+{
+    double h[4];
+    for (int i = 0; i < 4; ++i) h[i] = m[i * 4] * p[0] + m[i * 4 + 1] * p[1] + m[i * 4 + 2] * p[2] + m[i * 4 + 3];
+    return {h[0] / h[3], h[1] / h[3], h[2] / h[3]};
+}
+QJsonArray matrixJson(const Matrix &m) { QJsonArray a; for (double v : m) a.append(v); return a; }
+}
+
+const char *operationWord(Operation op)
+{
+    switch (op) {
+    case Operation::None: return "none";
+    case Operation::ReflectX: return "reflect_x";
+    case Operation::ReflectY: return "reflect_y";
+    case Operation::ReflectZ: return "reflect_z";
+    case Operation::ViewTransform: return "view_transform";
+    case Operation::AllViewTransforms: return "all_view_transforms";
+    }
+    return "none";
+}
+
+Matrix identity()
+{
+    Matrix m{};
+    m[0] = m[5] = m[10] = m[15] = 1;
+    return m;
+}
+
+Matrix reflection(int axis)
+{
+    Matrix m = identity();
+    m[axis * 5] = -1;
+    return m;
+}
+
+double determinant(const Matrix &m)
+{
+    // Laplace expansion of the 4x4 by 2x2 minors of the first two rows.
+    const double s0 = m[0] * m[5] - m[4] * m[1], s1 = m[0] * m[6] - m[4] * m[2], s2 = m[0] * m[7] - m[4] * m[3];
+    const double s3 = m[1] * m[6] - m[5] * m[2], s4 = m[1] * m[7] - m[5] * m[3], s5 = m[2] * m[7] - m[6] * m[3];
+    const double c5 = m[10] * m[15] - m[14] * m[11], c4 = m[9] * m[15] - m[13] * m[11], c3 = m[9] * m[14] - m[13] * m[10];
+    const double c2 = m[8] * m[15] - m[12] * m[11], c1 = m[8] * m[14] - m[12] * m[10], c0 = m[8] * m[13] - m[12] * m[9];
+    return s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0;
+}
+
+QString matrixProblem(const Matrix &m)
+{
+    for (double v : m)
+        if (!std::isfinite(v)) return "The transform has a non-finite entry";
+    if (m[12] != 0 || m[13] != 0 || m[14] != 0 || m[15] == 0)
+        return "The transform is not affine (its last row must be 0 0 0 w with w nonzero)";
+    if (!(std::fabs(determinant(m)) > kMatrixTolerance)) return "The transform is singular";
+    return {};
+}
+
+bool sameMatrix(const Matrix &a, const Matrix &b)
+{
+    for (int i = 0; i < 16; ++i) {
+        const double x = a[i] / a[15], y = b[i] / b[15];
+        if (std::fabs(x - y) > kMatrixTolerance * std::max(1.0, std::max(std::fabs(x), std::fabs(y)))) return false;
+    }
+    return true;
+}
+
+QString addTransforms(Source &source, const QJsonObject &display)
+{
+    source.transforms.clear();
+    source.transformCount = display.value("view_transform_matrix_count").toVariant().toInt();
+    source.transformsTruncated = display.value("view_transform_matrices_truncated").toBool();
+    for (const auto &row : display.value("view_transform_matrices").toArray()) {
+        const auto a = row.toArray();
+        if (a.size() != 16) return QString("View transform %1 has %2 entries; STL export needs 4x4 (3-D) matrices").arg(source.transforms.size()).arg(a.size());
+        Matrix m{};
+        for (int i = 0; i < 16; ++i)
+            if (!parseReal(a[i], &m[i])) return QString("View transform %1 has an unreadable entry").arg(source.transforms.size());
+        source.transforms.append(m);
+    }
+    if (source.transforms.size() < source.transformCount) source.transformsTruncated = true;
+    return {};
 }
 
 QString addVertexPage(Source &source, const QJsonObject &page)
@@ -91,6 +187,7 @@ QString addFacetPage(Source &source, const QJsonObject &page)
         if (f.vertices.size() < 3) return QString("Facet %1 has %2 corners").arg(f.ordinal).arg(f.vertices.size());
         f.front = refOrdinal(e.value("front_body"));
         f.back = refOrdinal(e.value("back_body"));
+        f.noTransform = e.value("no_transform").toBool();
         for (const auto &b : {f.front, f.back})
             if (!b.isEmpty() && !source.bodies.contains(b)) source.bodies.append(b);
         source.facets.append(f);
@@ -142,29 +239,100 @@ Plan plan(const Source &source, const Options &options)
     out.d.sourceFacets = picks.size();
     if (picks.isEmpty()) { out.problem = options.selection == Selection::FreeFacets ? "There are no free facets" : "Nothing is selected"; return out; }
 
-    // Triangles with vertex identities (fan triangulation for polygons).
-    QHash<QString, int> index;
+    // Copies (D-EXP-4): each has a matrix, the facets it carries, and whether
+    // its determinant reverses the winding (graphgen.c view_transform_det).
+    enum class Carry { All, Transformable, Fixed };
+    struct Copy { Matrix m; Carry carry; bool reverse; };
+    QVector<Copy> copies;
+    const bool viewOp = options.operation == Operation::ViewTransform || options.operation == Operation::AllViewTransforms;
+    if (options.operation != Operation::None && (options.copies < 1 || options.copies > kMaxCopies)) {
+        out.problem = QString("Copies must be 1 to %1").arg(kMaxCopies);
+        return out;
+    }
+    if (viewOp && source.transforms.isEmpty()) { out.problem = "This model has no view transforms, or the engine does not publish them"; return out; }
+    if (viewOp && source.transformsTruncated) { out.problem = "The engine published only part of the view transform list; it is too large to export"; return out; }
+    auto addCopy = [&](const Matrix &m, Carry carry, const QString &what) {
+        if (const QString why = matrixProblem(m); !why.isEmpty()) { out.problem = what + ": " + why; return; }
+        if (carry != Carry::Fixed)
+            for (const auto &c : copies)
+                if (c.carry != Carry::Fixed && sameMatrix(c.m, m)) { ++out.d.skippedCopies; return; }
+        copies.append({m, carry, determinant(m) < 0});
+    };
+    switch (options.operation) {
+    case Operation::None: addCopy(identity(), Carry::All, "Original"); break;
+    case Operation::ReflectX: case Operation::ReflectY: case Operation::ReflectZ: {
+        const Matrix r = reflection(int(options.operation) - int(Operation::ReflectX));
+        Matrix m = identity();
+        addCopy(m, Carry::All, "Original");
+        for (int j = 1; j <= options.copies && out.problem.isEmpty(); ++j) { m = multiply(r, m); addCopy(m, Carry::All, QString("Copy %1").arg(j)); }
+        break;
+    }
+    case Operation::ViewTransform: {
+        if (options.transformIndex < 0 || options.transformIndex >= source.transforms.size()) {
+            out.problem = QString("View transform %1 does not exist (the model has %2)").arg(options.transformIndex).arg(source.transforms.size());
+            return out;
+        }
+        const Matrix t = source.transforms[options.transformIndex];
+        Matrix m = identity();
+        addCopy(m, Carry::All, "Original");
+        for (int j = 1; j <= options.copies && out.problem.isEmpty(); ++j) {
+            m = multiply(t, m);
+            addCopy(m, Carry::Transformable, QString("View transform %1 applied %2 time(s)").arg(options.transformIndex).arg(j));
+        }
+        break;
+    }
+    case Operation::AllViewTransforms:
+        for (int i = 0; i < source.transforms.size() && out.problem.isEmpty(); ++i)
+            addCopy(source.transforms[i], Carry::Transformable, QString("View transform %1").arg(i));
+        if (std::any_of(picks.begin(), picks.end(), [](const Pick &p) { return p.f->noTransform; }))
+            addCopy(identity(), Carry::Fixed, "Original");
+        break;
+    }
+    if (!out.problem.isEmpty()) return out;
+    auto carries = [](const Copy &c, const Facet &f) {
+        return c.carry == Carry::All || (c.carry == Carry::Transformable) != f.noTransform;
+    };
+    qint64 expected = 0;
+    for (const auto &c : copies)
+        for (const auto &pick : picks)
+            if (carries(c, *pick.f)) expected += pick.f->vertices.size() - 2;
+    if (expected > kMaxTriangles) {
+        out.problem = QString("%1 triangles exceed the export limit of %2; use fewer copies").arg(expected).arg(kMaxTriangles);
+        return out;
+    }
+
+    // Triangles with vertex identities (copy, engine ordinal); fan
+    // triangulation for polygons.
+    QVector<QHash<QString, int>> index(copies.size());
     QVector<Vec3> points;
-    auto vertexIndex = [&](const QString &ordinal, bool *ok) {
-        if (auto it = index.constFind(ordinal); it != index.constEnd()) return *it;
+    QVector<int> pointCopy;
+    QVector<bool> pointConstraint;
+    auto vertexIndex = [&](int c, const QString &ordinal, bool *ok) {
+        if (auto it = index[c].constFind(ordinal); it != index[c].constEnd()) return *it;
         const auto p = source.vertices.constFind(ordinal);
         if (p == source.vertices.constEnd()) { *ok = false; return -1; }
-        const Vec3 &c = *p;
-        points.append({c[0] * options.scale, c[1] * options.scale, c[2] * options.scale});
-        index.insert(ordinal, points.size() - 1);
+        const Vec3 q = c == 0 && copies[c].carry == Carry::All ? *p : transformPoint(copies[c].m, *p);
+        points.append({q[0] * options.scale, q[1] * options.scale, q[2] * options.scale});
+        pointCopy.append(c);
+        pointConstraint.append(source.onConstraint.value(ordinal));
+        index[c].insert(ordinal, points.size() - 1);
         return int(points.size() - 1);
     };
     QVector<std::array<int, 3>> tris;
-    for (const auto &pick : picks) {
-        QVector<int> ring;
-        bool ok = true;
-        for (const auto &v : pick.f->vertices) ring.append(vertexIndex(v, &ok));
-        if (!ok) { out.problem = "Facet " + pick.f->ordinal + " refers to a vertex that was not read"; return out; }
-        if (pick.reverse) std::reverse(ring.begin(), ring.end());
-        if (ring.size() > 3) ++out.d.fanned;
-        if (pick.reverse) ++out.d.reversed;
-        for (int i = 1; i + 1 < ring.size(); ++i) tris.append({ring[0], ring[i], ring[i + 1]});
-    }
+    QVector<int> triCopy;
+    for (int c = 0; c < copies.size(); ++c)
+        for (const auto &pick : picks) {
+            if (!carries(copies[c], *pick.f)) continue;
+            QVector<int> ring;
+            bool ok = true;
+            for (const auto &v : pick.f->vertices) ring.append(vertexIndex(c, v, &ok));
+            if (!ok) { out.problem = "Facet " + pick.f->ordinal + " refers to a vertex that was not read"; return out; }
+            const bool reverse = pick.reverse != copies[c].reverse;
+            if (reverse) std::reverse(ring.begin(), ring.end());
+            if (ring.size() > 3) ++out.d.fanned;
+            if (reverse) ++out.d.reversed;
+            for (int i = 1; i + 1 < ring.size(); ++i) { tris.append({ring[0], ring[i], ring[i + 1]}); triCopy.append(c); }
+        }
     Vec3 lo{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()};
     Vec3 hi{-lo[0], -lo[1], -lo[2]};
     for (const auto &t : tris)
@@ -173,14 +341,100 @@ Plan plan(const Source &source, const Options &options)
     const Vec3 span = sub(hi, lo);
     const double floor = kDegenerateRelative * dot(span, span);
 
+    // Seam weld (Seam::Merge): a vertex of a later copy within the tolerance
+    // of an earlier copy's vertex takes that vertex's identity and coordinates.
+    QVector<int> rep(points.size());
+    std::iota(rep.begin(), rep.end(), 0);
+    const double diagonal = std::sqrt(dot(span, span));
+    const bool merge = options.seam == Seam::Merge && copies.size() > 1;
+    if (merge && diagonal > 0) {
+        const double tol = kWeldRelative * diagonal;
+        out.d.weldTolerance = tol;
+        using Cell = std::array<qint64, 3>;
+        struct CellHash { size_t operator()(const Cell &k) const { return size_t(qHashMulti(0, k[0], k[1], k[2])); } };
+        std::unordered_map<Cell, QVector<int>, CellHash> grid;
+        for (int i = 0; i < points.size(); ++i) {
+            const Cell cell{qint64(std::floor(points[i][0] / tol)), qint64(std::floor(points[i][1] / tol)), qint64(std::floor(points[i][2] / tol))};
+            int found = -1;
+            for (int dx = -1; dx <= 1 && found < 0; ++dx)
+                for (int dy = -1; dy <= 1 && found < 0; ++dy)
+                    for (int dz = -1; dz <= 1 && found < 0; ++dz) {
+                        const auto it = grid.find({cell[0] + dx, cell[1] + dy, cell[2] + dz});
+                        if (it == grid.end()) continue;
+                        for (int j : it->second) {
+                            const Vec3 e = sub(points[i], points[j]);
+                            if (pointCopy[j] != pointCopy[i] && std::sqrt(dot(e, e)) <= tol) { found = j; break; }
+                        }
+                    }
+            if (found >= 0) {
+                rep[i] = found;
+                points[i] = points[found];
+                pointConstraint[found] = pointConstraint[found] || pointConstraint[i];
+                ++out.d.weldedVertices;
+            } else {
+                grid[cell].append(i);
+            }
+        }
+        for (auto &t : tris) for (int &k : t) k = rep[k];
+    }
+
+    // Degenerate triangles, then coincident faces from different copies.
+    QVector<std::array<int, 3>> kept;
+    QVector<int> keptCopy;
+    for (int n = 0; n < tris.size(); ++n) {
+        const auto &t = tris[n];
+        const Vec3 nrm = cross(sub(points[t[1]], points[t[0]]), sub(points[t[2]], points[t[0]]));
+        if (!(std::sqrt(dot(nrm, nrm)) > floor) || t[0] == t[1] || t[1] == t[2] || t[0] == t[2]) { ++out.d.degenerate; continue; }
+        kept.append(t);
+        keptCopy.append(triCopy[n]);
+    }
+    out.d.trianglesBeforeSeam = kept.size();
+    QVector<int> perCopy(copies.size(), 0);
+    for (int c : keptCopy) ++perCopy[c];
+    out.d.trianglesPerCopy = std::all_of(perCopy.begin(), perCopy.end(), [&](int n) { return n == perCopy.first(); }) ? perCopy.first() : -1;
+    QVector<bool> removed(kept.size(), false);
+    if (merge) {
+        using Key = std::array<int, 3>;
+        struct KeyHash { size_t operator()(const Key &k) const { return size_t(qHashMulti(0, k[0], k[1], k[2])); } };
+        std::unordered_map<Key, QVector<int>, KeyHash> faces;
+        for (int n = 0; n < kept.size(); ++n) {
+            Key k = kept[n];
+            std::sort(k.begin(), k.end());
+            faces[k].append(n);
+        }
+        // Positive when the written order is a rotation of the sorted order.
+        auto positive = [&](int n) {
+            const auto &t = kept[n];
+            const int m = int(std::min_element(t.begin(), t.end()) - t.begin());
+            return t[(m + 1) % 3] < t[(m + 2) % 3];
+        };
+        for (const auto &[key, group] : faces) {
+            if (group.size() < 2) continue;
+            // Opposite orientations from different copies: an interior wall, both removed.
+            for (int a : group)
+                for (int b : group)
+                    if (!removed[a] && !removed[b] && keptCopy[a] != keptCopy[b] && positive(a) != positive(b)) {
+                        removed[a] = removed[b] = true;
+                        out.d.seamFacesRemoved += 2;
+                    }
+            // Same orientation from different copies: keep the first.
+            int first = -1;
+            for (int a : group) {
+                if (removed[a]) continue;
+                if (first < 0) first = a;
+                else if (keptCopy[a] != keptCopy[first]) { removed[a] = true; ++out.d.seamFacesRemoved; }
+            }
+        }
+    }
+
     // Edge use, keyed by the unordered vertex pair; direction counts winding.
     struct Use { int forward = 0, backward = 0; };
     QHash<quint64, Use> edges;
     auto key = [](int a, int b) { return (quint64(quint32(std::min(a, b))) << 32) | quint32(std::max(a, b)); };
-    for (const auto &t : tris) {
+    for (int n = 0; n < kept.size(); ++n) {
+        if (removed[n]) continue;
+        const auto &t = kept[n];
         std::array<Vec3, 3> p{points[t[0]], points[t[1]], points[t[2]]};
-        const Vec3 n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
-        if (!(std::sqrt(dot(n, n)) > floor) || t[0] == t[1] || t[1] == t[2] || t[0] == t[2]) { ++out.d.degenerate; continue; }
         out.triangles.append(p);
         out.d.signedVolume += dot(p[0], cross(p[1], p[2])) / 6.0;
         for (int i = 0; i < 3; ++i) {
@@ -190,7 +444,15 @@ Plan plan(const Source &source, const Options &options)
         }
     }
     out.d.triangles = out.triangles.size();
-    if (out.d.triangles == 0) { out.problem = "Every selected facet is degenerate"; return out; }
+    out.d.copies = copies.size();
+    for (const auto &c : copies) {
+        out.copyMatrices.append(c.m);
+        if (c.reverse) ++out.d.reflectedCopies;
+    }
+    if (out.d.triangles == 0) {
+        out.problem = out.d.seamFacesRemoved ? "Every face is an interior seam wall between copies" : "Every selected facet is degenerate";
+        return out;
+    }
     out.d.lo = lo;
     out.d.hi = hi;
 
@@ -199,8 +461,6 @@ Plan plan(const Source &source, const Options &options)
     std::iota(parent.begin(), parent.end(), 0);
     std::function<int(int)> find = [&](int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; };
     QSet<int> boundaryVertices;
-    QHash<int, QString> ordinalOf;
-    for (auto it = index.constBegin(); it != index.constEnd(); ++it) ordinalOf.insert(it.value(), it.key());
     for (auto it = edges.constBegin(); it != edges.constEnd(); ++it) {
         const int uses = it->forward + it->backward;
         if (uses > 2) ++out.d.nonManifoldEdges;
@@ -208,7 +468,7 @@ Plan plan(const Source &source, const Options &options)
         if (uses == 1) {
             ++out.d.boundaryEdges;
             const int a = int(it.key() >> 32), b = int(it.key() & 0xffffffffu);
-            if (source.onConstraint.value(ordinalOf.value(a)) && source.onConstraint.value(ordinalOf.value(b))) ++out.d.wallEdges;
+            if (pointConstraint[a] && pointConstraint[b]) ++out.d.wallEdges;
             boundaryVertices.insert(a);
             boundaryVertices.insert(b);
             parent[find(a)] = find(b);
@@ -217,6 +477,10 @@ Plan plan(const Source &source, const Options &options)
     QSet<int> roots;
     for (int v : boundaryVertices) roots.insert(find(v));
     out.d.openLoops = roots.size();
+    if (out.d.skippedCopies) out.notes << QString("%1 copy(ies) repeat an earlier copy's transform and were skipped").arg(out.d.skippedCopies);
+    if (out.d.reflectedCopies) out.notes << QString("%1 copy(ies) have a negative determinant; their winding was reversed so normals stay outward").arg(out.d.reflectedCopies);
+    if (out.d.weldedVertices) out.notes << QString("%1 seam vertex(es) welded within %2").arg(out.d.weldedVertices).arg(out.d.weldTolerance, 0, 'g', 3);
+    if (out.d.seamFacesRemoved) out.notes << QString("%1 coincident seam face(s) removed").arg(out.d.seamFacesRemoved);
     if (out.d.degenerate) out.notes << QString("%1 degenerate triangle(s) omitted").arg(out.d.degenerate);
     if (out.d.fanned) out.notes << QString("%1 polygon facet(s) fan-triangulated").arg(out.d.fanned);
     if (out.d.inconsistentEdges) out.notes << QString("%1 edge(s) have inconsistent winding").arg(out.d.inconsistentEdges);
@@ -264,6 +528,21 @@ QByteArray binary(const Plan &plan, const QString &header)
 QJsonObject sidecar(const Source &source, const Options &options, const Plan &plan)
 {
     const auto &d = plan.d;
+    // SE-FIT E2 (D-EXP-4): what was copied and how the seams were treated.
+    QJsonArray matrices, determinants;
+    for (const auto &m : plan.copyMatrices) { matrices.append(matrixJson(m)); determinants.append(determinant(m)); }
+    QJsonObject transformJson{
+        {"operation", operationWord(options.operation)},
+        {"view_transform_index", options.operation == Operation::ViewTransform ? QJsonValue(options.transformIndex) : QJsonValue()},
+        {"copies_requested", options.operation == Operation::None ? 0 : options.copies},
+        {"copies_written", d.copies}, {"copies_skipped", d.skippedCopies}, {"reflected_copies", d.reflectedCopies},
+        {"matrix_convention", "row-major 4x4 homogeneous, applied to (x, y, z, 1) in model units before scaling, normalised by the last component; a negative determinant reverses the winding"},
+        {"matrices", matrices}, {"determinants", determinants},
+        {"seam", options.seam == Seam::Merge ? "merge" : "keep"},
+        {"weld_rule", QString("vertices of different copies within %1 x bounding-box diagonal welded onto the earlier copy; coincident faces from different copies: same orientation keeps one, opposite orientation removes both").arg(kWeldRelative)},
+        {"weld_tolerance", d.weldTolerance}, {"welded_vertices", d.weldedVertices},
+        {"seam_faces_removed", d.seamFacesRemoved}, {"triangles_before_seam", d.trianglesBeforeSeam},
+        {"triangles_per_copy", d.trianglesPerCopy}};
     QJsonObject identity{{"kind", source.kind}, {"label", source.label}};
     if (source.kind == "retained") identity["sha256"] = QString::fromLatin1(source.sha256.toHex());
     else { identity["generation"] = QString::number(source.generation); identity["revision"] = QString::number(source.revision); }
@@ -284,6 +563,7 @@ QJsonObject sidecar(const Source &source, const Options &options, const Plan &pl
             {"nonmanifold_edges", d.nonManifoldEdges}, {"inconsistent_edges", d.inconsistentEdges},
             {"closed", d.closed()}, {"signed_volume", d.closed() ? QJsonValue(d.signedVolume) : QJsonValue()},
             {"bounds_min", vec(d.lo)}, {"bounds_max", vec(d.hi)}}},
+        {"transform", transformJson},
         {"notes", QJsonArray::fromStringList(source.notes + plan.notes)}};
 }
 

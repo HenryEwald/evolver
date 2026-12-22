@@ -28,11 +28,16 @@
 namespace StlExport {
 
 using Vec3 = std::array<double, 3>;
+// SE-FIT E2 (D-EXP-4): a homogeneous 4x4 matrix, row-major, applied to the
+// column vector (x, y, z, 1) and normalised by the last component, exactly as
+// graphgen.c applies view_transforms.
+using Matrix = std::array<double, 16>;
 
 struct Facet {
     QString ordinal;            // engine facet ordinal (1-based, as text)
     QStringList vertices;       // vertex ordinals in facet orientation
     QString front, back;        // body ordinals, empty when none
+    bool noTransform = false;   // engine no_transform attribute: never copied by view transforms
 };
 
 // What the export was taken from. Identity is rechecked on save.
@@ -49,7 +54,16 @@ struct Source {
     QVector<Facet> facets;
     QStringList bodies;                      // body ordinals referenced by facets, sorted
     QStringList notes;                       // reading notes (for example omitted midpoints)
+    // Engine view transforms (display.view_transform_matrices), index 0
+    // normally the identity. Empty when the model has none or the engine
+    // does not publish them.
+    QVector<Matrix> transforms;
+    int transformCount = 0;                  // display.view_transform_matrix_count
+    bool transformsTruncated = false;        // the published list was cut by the detail budget
 };
+// Reads display.view_transform_* from a state "display" object into source.
+// Returns an empty string or the reason a matrix was refused.
+QString addTransforms(Source &source, const QJsonObject &display);
 
 // Element pages exactly as the bridge publishes them (src/bridge.c,
 // protocol D-042). Each returns an empty string or the reason it refused.
@@ -60,6 +74,14 @@ QString addFacetPage(Source &source, const QJsonObject &page);
 QString unsupported(const Source &source);
 
 enum class Selection { Body, FreeFacets, AllFacets };
+// Transformed copies (D-EXP-4). Reflections are export defined; view
+// transforms are the engine's own matrices. The original is always copy 0,
+// except for AllViewTransforms, which writes exactly the engine's list (as the
+// display does) plus the no_transform facets once, untransformed.
+enum class Operation { None, ReflectX, ReflectY, ReflectZ, ViewTransform, AllViewTransforms };
+enum class Seam { Merge, Keep };
+constexpr int kMaxCopies = 64;
+constexpr int kMaxTriangles = 2000000;
 struct Options {
     Selection selection = Selection::AllFacets;
     QString body;               // body ordinal for Selection::Body
@@ -67,7 +89,18 @@ struct Options {
     QString unit = "model length";   // what one output length means, for the sidecar
     int digits = 12;            // significant digits of ASCII coordinates (6..17)
     bool binary = false;        // binary STL stores float32 whatever digits says
+    Operation operation = Operation::None;
+    int transformIndex = 1;     // engine view transform for Operation::ViewTransform
+    int copies = 1;             // apply the operation 1..copies times (1..kMaxCopies)
+    Seam seam = Seam::Merge;
 };
+const char *operationWord(Operation op);
+Matrix identity();
+Matrix reflection(int axis);    // 0 = x, 1 = y, 2 = z
+double determinant(const Matrix &m);
+// Empty, or why the matrix cannot be used (not affine, singular, not finite).
+QString matrixProblem(const Matrix &m);
+bool sameMatrix(const Matrix &a, const Matrix &b);   // after normalising by w, within 1e-12
 
 struct Diagnostics {
     int sourceFacets = 0;       // facets selected before degenerate removal
@@ -82,12 +115,22 @@ struct Diagnostics {
     int wallEdges = 0;          // boundary edges with both ends on a constraint or boundary
     double signedVolume = 0;    // output units^3; meaningful when closed
     Vec3 lo{0, 0, 0}, hi{0, 0, 0};   // bounds in output units
+    // Transformed copies (D-EXP-4).
+    int copies = 1;             // copies written, the original included
+    int skippedCopies = 0;      // copies whose matrix repeats an earlier one
+    int reflectedCopies = 0;    // copies with a negative determinant (winding reversed)
+    int trianglesPerCopy = 0;   // triangles of copy 0 before seam removal; -1 when copies differ
+    int trianglesBeforeSeam = 0;
+    int seamFacesRemoved = 0;   // coincident faces from different copies removed
+    int weldedVertices = 0;     // copy vertices snapped onto an earlier copy's vertex
+    double weldTolerance = 0;   // output units; 0 when nothing is welded
     bool closed() const { return triangles > 0 && boundaryEdges == 0 && nonManifoldEdges == 0; }
 };
 
 struct Plan {
     QString problem;            // non-empty: nothing can be written
     QVector<std::array<Vec3, 3>> triangles;   // output units, written winding
+    QVector<Matrix> copyMatrices;              // matrix of each written copy
     Diagnostics d;
     QStringList notes;
     bool needsAcknowledgement() const { return problem.isEmpty() && !d.closed(); }

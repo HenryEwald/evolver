@@ -257,3 +257,175 @@ UNIT_SUITE(stlExportSaveGuards)
             "sidecar records version, triangles, revision and body");
     u.near(j.value("diagnostics").toObject().value("signed_volume").toDouble(), 1.0, 1e-12, "sidecar signed volume");
 }
+
+// SE-FIT E2 (D-EXP-4): transformed copies.
+namespace {
+// cube() without its x=0 face: an open box whose missing wall lies on the
+// mirror plane, so its X reflection closes it.
+Mesh halfBox()
+{
+    Mesh m = cube();
+    m.f.remove(12, 4);
+    return m;
+}
+QStringList facetsText(const Plan &p)
+{
+    QStringList out;
+    for (const auto &t : p.triangles) {
+        QStringList c;
+        for (const auto &v : t) c << QString("%1 %2 %3").arg(v[0], 0, 'g', 15).arg(v[1], 0, 'g', 15).arg(v[2], 0, 'g', 15);
+        out << c.join(" | ");
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+Vec3 cross(const Vec3 &a, const Vec3 &b) { return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]}; }
+Matrix diag(double x, double y, double z) { Matrix m = identity(); m[0] = x; m[5] = y; m[10] = z; return m; }
+QJsonObject display(const QVector<Matrix> &ms, bool truncated = false)
+{
+    QJsonArray rows;
+    for (const auto &m : ms) { QJsonArray r; for (double v : m) r.append(QString::number(v, 'g', 17)); rows.append(r); }
+    return {{"view_transform_matrix_count", ms.size()}, {"view_transform_matrices", rows}, {"view_transform_matrices_truncated", truncated}};
+}
+}
+
+UNIT_SUITE(stlExportReflectedHalfBox)
+{
+    const Source s = source(halfBox());
+    Options o; o.selection = Selection::Body; o.body = "1";
+    const Plan half = plan(s, o);
+    u.check(half.d.triangles == 20 && half.d.openLoops == 1 && half.d.copies == 1 && half.d.weldedVertices == 0, "half box alone: 20 triangles, one open loop, one copy");
+    o.operation = Operation::ReflectX;
+    const Plan p = plan(s, o);
+    u.check(p.problem.isEmpty() && p.d.copies == 2 && p.d.reflectedCopies == 1 && p.d.trianglesPerCopy == 20, "reflect X: 2 copies, one reflected, 20 triangles each: " + p.problem);
+    u.check(p.d.triangles == 40 && p.d.closed() && p.d.inconsistentEdges == 0 && p.d.weldedVertices == 4 && p.d.seamFacesRemoved == 0,
+            QString("reflect X: seam welded at 4 vertices, closed, consistent winding (%1 triangles, %2 boundary, %3 welded)").arg(p.d.triangles).arg(p.d.boundaryEdges).arg(p.d.weldedVertices));
+    u.near(p.d.signedVolume, 2.0, 1e-12, "reflect X: volume doubles to 2 (normals outward)");
+    u.check(p.d.lo == Vec3{-1, 0, 0} && p.d.hi == Vec3{1, 1, 1}, "reflect X: extent -1..1 in x");
+    QString why;
+    const auto back = readBack(ascii(p, o, "halfbox"), &why);
+    u.check(back && back->t.size() == 40, "reflect X: second reader parses 40 triangles: " + why);
+    if (back) u.near(volume(*back), 2.0, 1e-9, "reflect X: second reader volume 2");
+    // Every reflected triangle's normal points away from the box centre.
+    int inward = 0;
+    for (const auto &t : p.triangles) {
+        const Vec3 n = cross(Vec3{t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]}, Vec3{t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]});
+        const Vec3 c{(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3 - 0.5, (t[0][2] + t[1][2] + t[2][2]) / 3 - 0.5};
+        if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] <= 0) ++inward;
+    }
+    u.check(inward == 0, QString("reflect X: no inward normals (%1)").arg(inward));
+    const QJsonObject tj = sidecar(s, o, p).value("transform").toObject();
+    u.check(tj.value("operation") == "reflect_x" && tj.value("copies_written") == 2 && tj.value("matrices").toArray().size() == 2
+            && tj.value("determinants").toArray().at(1).toDouble() == -1 && tj.value("welded_vertices") == 4 && tj.value("seam") == "merge",
+            "sidecar records operation, matrices, determinants, weld count and seam policy");
+
+    o.copies = 3;
+    const Plan repeated = plan(s, o);
+    u.check(repeated.d.copies == 2 && repeated.d.skippedCopies == 2 && repeated.d.triangles == 40 && !repeated.notes.filter("skipped").isEmpty(),
+            QString("reflect X three times: the repeats are skipped and reported (%1 copies, %2 skipped)").arg(repeated.d.copies).arg(repeated.d.skippedCopies));
+    o.copies = 1;
+    o.seam = Seam::Keep;
+    const Plan kept = plan(s, o);
+    u.check(kept.d.triangles == 40 && kept.d.weldedVertices == 0 && kept.d.boundaryEdges == 8 && kept.d.openLoops == 2 && kept.needsAcknowledgement(),
+            QString("keep copies separate: nothing welded, both seams stay open (%1 loops)").arg(kept.d.openLoops));
+    o.seam = Seam::Merge;
+    for (int bad : {0, kMaxCopies + 1}) { o.copies = bad; u.check(!plan(s, o).problem.isEmpty(), QString("%1 copies refused").arg(bad)); }
+    o.copies = 1;
+    o.operation = Operation::ReflectY;
+    const Plan apart = plan(s, o);
+    // The y=0 face lies on this mirror: an interior wall removed from both
+    // copies; the two x=0 holes join into one rectangle.
+    u.check(apart.d.copies == 2 && apart.d.weldedVertices == 5 && apart.d.seamFacesRemoved == 8 && apart.d.triangles == 32
+            && apart.d.boundaryEdges == 6 && apart.d.openLoops == 1,
+            QString("reflect Y: wall on the mirror removed, holes joined (%1 welded, %2 removed, %3 boundary edges, %4 loops)")
+                .arg(apart.d.weldedVertices).arg(apart.d.seamFacesRemoved).arg(apart.d.boundaryEdges).arg(apart.d.openLoops));
+}
+
+UNIT_SUITE(stlExportCoincidentSeams)
+{
+    const Source s = source(cube());
+    Options o; o.selection = Selection::Body; o.body = "1"; o.operation = Operation::ReflectX;
+    const Plan p = plan(s, o);
+    u.check(p.d.trianglesBeforeSeam == 48 && p.d.seamFacesRemoved == 8 && p.d.triangles == 40 && p.d.closed(),
+            QString("reflected closed cube: the shared x=0 wall (opposite orientations) is removed from both copies (%1 removed, %2 left)").arg(p.d.seamFacesRemoved).arg(p.d.triangles));
+    u.near(p.d.signedVolume, 2.0, 1e-12, "reflected closed cube: volume 2");
+    o.seam = Seam::Keep;
+    const Plan kept = plan(s, o);
+    u.check(kept.d.triangles == 48 && kept.d.seamFacesRemoved == 0, "keep policy keeps both walls");
+
+    // Same orientation: a square film in z=0 rotated half a turn about z
+    // lands on itself; one of each coincident pair is kept.
+    Mesh sq;
+    sq.v = {{-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 0, 0}};
+    for (int i = 0; i < 4; ++i) sq.f.append({{4, i, (i + 1) % 4}, "", ""});
+    Source film = source(sq);
+    addTransforms(film, display({identity(), diag(-1, -1, 1)}));
+    Options f; f.operation = Operation::ViewTransform; f.transformIndex = 1;
+    const Plan turned = plan(film, f);
+    u.check(turned.d.trianglesBeforeSeam == 8 && turned.d.seamFacesRemoved == 4 && turned.d.triangles == 4 && turned.d.openLoops == 1,
+            QString("half turn onto itself: duplicate faces kept once (%1 removed)").arg(turned.d.seamFacesRemoved));
+}
+
+UNIT_SUITE(stlExportViewTransforms)
+{
+    Source s = source(halfBox());
+    Options o; o.selection = Selection::Body; o.body = "1";
+    o.operation = Operation::ViewTransform;
+    u.check(plan(s, o).problem.contains("no view transforms"), "view transform without published matrices refused");
+    u.check(addTransforms(s, display({identity(), diag(-1, 1, 1)})).isEmpty() && s.transforms.size() == 2 && s.transformCount == 2 && !s.transformsTruncated,
+            "two published matrices read");
+    Options r = o; r.operation = Operation::ReflectX;
+    const QStringList reflect = facetsText(plan(s, r));
+    const Plan view = plan(s, o);
+    o.operation = Operation::AllViewTransforms;
+    const Plan all = plan(s, o);
+    u.check(view.problem.isEmpty() && facetsText(view) == reflect && facetsText(all) == reflect && all.d.copies == 2,
+            "reflect X, view transform 1 and all view transforms write the same triangles");
+    o.copies = 5;
+    u.check(plan(s, o).d.copies == 2, "all view transforms ignore the copy count and never double the displayed copies");
+    o.copies = 1;
+
+    // no_transform facets are written once, untransformed (graphgen.c).
+    Source nt = s;
+    nt.facets[0].noTransform = true;
+    const Plan ntAll = plan(nt, o);
+    o.operation = Operation::ViewTransform;
+    const Plan ntView = plan(nt, o);
+    u.check(ntAll.d.trianglesBeforeSeam == 39 && ntView.d.trianglesBeforeSeam == 39 && ntView.d.trianglesPerCopy == -1 && ntAll.d.copies == 3,
+            QString("no_transform facet copied by neither (%1, %2 triangles)").arg(ntAll.d.trianglesBeforeSeam).arg(ntView.d.trianglesBeforeSeam));
+
+    o.transformIndex = 2;
+    u.check(plan(s, o).problem.contains("does not exist"), "missing view transform index refused");
+    o.transformIndex = 1;
+    Source bad = s;
+    bad.transforms[1] = diag(1, 0, 1);
+    u.check(plan(bad, o).problem.contains("singular"), "singular transform refused");
+    bad.transforms[1] = identity();
+    bad.transforms[1][12] = 0.5;
+    u.check(plan(bad, o).problem.contains("not affine"), "projective (non-affine) transform refused");
+    Source cut = s;
+    addTransforms(cut, display({identity()}, true));
+    u.check(cut.transformsTruncated && plan(cut, o).problem.contains("only part"), "truncated matrix list refused");
+    Source shortList = s;
+    QJsonObject d = display({identity()});
+    d["view_transform_matrix_count"] = 2;
+    addTransforms(shortList, d);
+    u.check(shortList.transformsTruncated, "fewer matrices than the published count counts as truncated");
+    u.check(!addTransforms(shortList, QJsonObject{{"view_transform_matrices", QJsonArray{QJsonArray{"1", "0", "0"}}}}).isEmpty(), "a 2-D (3x3) matrix is refused");
+
+    // Bounded repetition: translations never repeat, so the copy count and
+    // the triangle limit bound the output.
+    Matrix step = identity();
+    step[3] = 2;
+    Source line = s;
+    addTransforms(line, display({identity(), step}));
+    o.copies = kMaxCopies;
+    const Plan many = plan(line, o);
+    u.check(many.problem.isEmpty() && many.d.copies == kMaxCopies + 1 && many.d.triangles == 20 * (kMaxCopies + 1), QString("64 translated copies written (%1)").arg(many.d.triangles));
+    Source huge = line;
+    huge.facets.clear();
+    for (int i = 0; i < 31000; ++i) huge.facets.append({QString::number(i + 1), {"1", "2", "3"}, "1", ""});
+    u.check(plan(huge, o).problem.contains("exceed"), "more than 2,000,000 triangles refused before building");
+    u.near(determinant(diag(2, 3, 4)), 24.0, 1e-15, "determinant of diag(2,3,4)");
+    u.near(determinant(reflection(2)), -1.0, 1e-15, "determinant of a reflection");
+}

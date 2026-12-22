@@ -155,3 +155,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - s6 E2 step 1: bridge.c publishes `view_transform_matrices` (+count, truncated flag),
   facet `no_transform`, cap `transform_matrix_array`; real-engine harness 59 PASS.
   `bin/evolver-engine.exe` rebuilt. Design D-EXP-4 recorded in DECISIONS-EXPORT.md.
+- s7 2026-12-22: E2 core in `gui/export/stlexport.{h,cpp}` (D-EXP-4): Operation/copies/seam options,
+  `addTransforms`, matrix helpers, copy list with repeat skip, 2M-triangle and 64-copy bounds, weld
+  (1e-9 x diagonal, different copies only) and coincident-face removal, sidecar `transform` object.
+  3 new suites (stlExportReflectedHalfBox 14, CoincidentSeams 4, ViewTransforms 15); all 9 stlExport
+  suites 90 PASS. A test expectation (reflect Y "copies do not touch") was wrong: the half box y=0
+  face lies on that mirror and is correctly removed as an interior wall; assertion corrected.
