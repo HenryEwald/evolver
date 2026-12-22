@@ -273,3 +273,12 @@ run IDs. Scrolling Study affects the selected bounds and JSON independently.
 The setup check measures both labels at the saved position, without assuming
 that production selection automatically scrolls Study. Synthetic display
 only. Keyboard traversal and user approval remain open.
+
+### Session 87 (2026-12-21) ? Screen 05 compact keyboard evidence
+
+At 1000x768 in both themes and scales, the read-only JSON accepts Tab
+focus by policy. Widget-local Down and Up reveal the last and first
+cursor rectangles in both qualified traces and the reverse gap. The
+forward gap fits entirely. The original bounds and JSON capture position
+still passes. Study was positioned by the harness. Actual Tab traversal
+and Ctrl+Home/End remain unverified. Screen partial.

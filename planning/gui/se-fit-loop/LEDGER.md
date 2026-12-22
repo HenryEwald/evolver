@@ -152,10 +152,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   3072-byte drift budget by trimming inherited descriptions and the tool description; detail lives in the limit-search guide.
 
 ## Sessions
-- 35-45: archived in LEDGER-ARCHIVE.md.
-- 46: 01 pinned Copy as JSON / Run search (before 552/556, after 556/556);
-  02 axis bracket ends (before 556/557, after 557/557). gui-unit not rerun.
-  bin/ evolver-gui updated (cmp ok).
+- 35-46: archived in LEDGER-ARCHIVE.md.
 - 47: gui-unit PASS on s46 HEAD (364 s); bin/ evolver-gui-unit updated (cmp ok). A3, A4, A5
   pure cores (stubs 75/86, 94/102, 111/114; real 114/114 portable). gui-unit not rebuilt with
   the cores. Retry 64/64 and finish 61/61 on the s46 gui build.
@@ -224,3 +221,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 84: Screen 05 Study review partial across 48 clients. Compact capture scroll hides lower bound. No bin changes. Close FIX-059.
 - 85: Screen 05 Study capture scroll. Setup 191/205 -> 205/205 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 86: Screen 05 flagged pair visible with bounds. Updated bin/evolver-gui.exe (cmp passed).
+- 87: Screen 05 compact JSON keyboard traversal. Updated bin/evolver-gui.exe (cmp passed).

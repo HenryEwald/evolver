@@ -430,3 +430,14 @@ At the existing capture position, exact forward pair text, full region
 subtraction and wrapped height checked alongside bounds in 12 clients.
 36 reverse or gap selections hide the pair. No production changes.
 bin/evolver-gui.exe cmp passed. Close failed on existing FIX-059 status.
+
+Session 87 (2026-12-21) Screen 05 compact JSON. build-gui/fit87/
+Off-desktop limit-search setup, no focus, retry 0, scales 1 and 0.6666666667.
+run-* 237/253 each. Ctrl+End/Home acceptance plus visibility failed.
+page-* 249/253 each. Requiring scrollbar movement failed for the forward
+gap in both themes. Its maximum is zero and both endpoints are visible.
+arrow-* 253/253 each. Down/Up require movement where scrollable and
+full cursor rectangle visibility at both ends. The diagnostic value
+could be evaluated before navigation, so final-* removes it (253/253 each).
+bin/evolver-gui.exe cmp passed. No production behavior change.
+Session close failed on existing FIX-059 status.

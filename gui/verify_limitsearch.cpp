@@ -903,12 +903,29 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 const auto tag=QString(atGap?"05-gap-%1-%2-%3":"05-fixture-%1-%2-%3").arg(row["trace"].toString(),
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
                                 auto jsonScroll=evidence->verticalScrollBar();
-                                jsonScroll->setValue(jsonScroll->maximum());
                                 QTextCursor end(evidence->document());
                                 end.movePosition(QTextCursor::End);
                                 const auto visibleCursor=[&](const QTextCursor &cursor){
                                     return (QRegion(evidence->cursorRect(cursor))-evidence->viewport()->visibleRegion()).isEmpty();
                                 };
+                                if(size.width()==1000){
+                                    const auto navigate=[&](Qt::Key key,const QTextCursor &target){
+                                        if(jsonScroll->maximum()==0)return visibleCursor(target);
+                                        for(int line=0;line<=jsonScroll->maximum();++line){
+                                            const int before=jsonScroll->value();
+                                            QKeyEvent press(QEvent::KeyPress,key,Qt::NoModifier);
+                                            QApplication::sendEvent(evidence,&press);
+                                            if(jsonScroll->value()==before)break;
+                                            if(visibleCursor(target))return true;
+                                        }
+                                        return false;
+                                    };
+                                    check(evidence->focusPolicy()&Qt::TabFocus,tag+" JSON accepts Tab focus");
+                                    check(navigate(Qt::Key_Down,end),tag+" JSON end reachable with Down or already fits");
+                                    check(navigate(Qt::Key_Up,QTextCursor(evidence->document())),
+                                          tag+" JSON start reachable with Up or already fits");
+                                }
+                                jsonScroll->setValue(jsonScroll->maximum());
                                 check(visibleCursor(end),tag+" JSON end reachable");
                                 jsonScroll->setValue(jsonScroll->minimum());
                                 // Leave a small margin above the summary for the capture.
