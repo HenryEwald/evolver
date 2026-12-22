@@ -224,3 +224,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 89: Screen 05 JSON external Tab stops both ways. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 90: Screen 05 compact fallback visible. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 91: Screen 05 forward fallback plot keys. Setup 271/271 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 92: Screen 05 reverse fallback keys. Setup 279/279 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

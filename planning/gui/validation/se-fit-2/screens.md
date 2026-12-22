@@ -312,3 +312,10 @@ At 1000x768 in both themes and scales, Right on the plot selected forward
 30 degrees and hid the fallback note. Left restored forward 15 degrees
 and the original note. Study JSON matched the entire synthetic row after
 each key. Direct widget events only. No foreground focus or visual approval.
+
+### Session 92 (2026-12-21) Screen 05 reverse fallback, partial
+
+At 1000x768 in both themes and scales, the full fallback note was visible
+for synthetic reverse 15 degrees. Left selected reverse 30 and hid the note.
+Right restored the original note. Study JSON matched each complete row.
+Direct plot events only. Visual approval remains open.
