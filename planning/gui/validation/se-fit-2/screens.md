@@ -105,3 +105,29 @@ and reason on an unresolved forward case after prediction. Selecting the next
 row hides the message and retains the gap. No new visual verdict. CSV controls pending.
 
 Session 71. Screen 05 partial. Preview CSV displays the recorded schedule including gaps. Export CSV uses the same bytes. Setup verified preview and selection on 22 cancelled-family positions. Visual review pending.
+
+### Session 72 - Screen 05 CSV layout, partial agent review
+
+Compared approved 05 dark and light with downscaled client regions from
+build-gui/fit72/{cap,native}/limit-search/05-fixture-{forward,reverse}-{dark,light}-{1440,1280,1000}.png.
+See checks.txt for runs and hashes. Both scales use the session 66 logical
+landmarks as guides (content top, Study left, status top), without a fresh
+pixel measurement of each divider. At 1440x900 use 165/1110/868, at
+1280x800 use 165/950/768 and at 1000x768 use 165/670/736. The native
+330 px Study dock accounts for +64 px at canonical width and the 32 px
+status bar starts 4 px higher than the reference.
+
+Across all 24 clients Preview CSV and Export CSV appear disabled together
+at the bottom right of the centre pane, clear of the table and Study actions.
+The reference puts export above the plot. The synthetic rows have no CSV.
+The route separately verified preview on the real cancelled family.
+The native save dialog was not opened.
+
+Both themes retain the disagreement warning, legend, separate marker
+shapes and selection ring matching the highlighted 30 degree row.
+Forward selection shows the flagged pair below the chart. Reverse hides it.
+Bounds and run columns remain visible at compact width. The grey reverse
+trace differs from reference amber. Study shows scrollable JSON alongside
+solver settings instead of the grouped Results evidence. The synthetic
+plot has no forward 60 degree break. This review does not close the gap,
+run links, accessible traversal or user approval.

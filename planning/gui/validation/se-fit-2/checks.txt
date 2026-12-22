@@ -313,3 +313,12 @@ Session close wrote local handoff then failed on existing FIX-059 status.
 Session 71 - off-desktop limit-search setup, scale 0.6666666667, build-gui/fit71.
 Before 80/81 failed new preview check. After 81/81 passed. Cancelled family preview matched family.csv after newline normalization, selection unchanged, export enabled. Native dialog not opened.
 GUI cmp passed. V14 exit 1, operational 219/219, 22 existing authoring failures. Close failed on FIX-059 status.
+
+Session 72 - 453ccdcc, Qt 6.8.3, off-desktop limit-search, NO_FOCUS and LIMIT_SETUP verification flags set.
+Clean tree required explicit -Plan -Routes limit-search. Parallel 1, retry 0.
+build-gui/fit72/cap 20261221-185837-da6551ce 96 logical DPI (QT_SCALE_FACTOR=0.6666666667) PASS 81/81
+build-gui/fit72/native 20261221-185903-30172591 144 DPI PASS 81/81
+SHA256 GUI 50A72DF42B8B01CA6F1BB45BB8C65F29A2C5D8C24BDEBCA69C0161FEA24977DA
+engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+fixture source gui/verify_limitsearch.cpp 3D4A97AE83DB2AF5A9F6D50591396A18BCF7F42D313AC1DBCAFF2FEFCFE96F28
+No rebuild. Close wrote local handoff then failed on existing invalid FIX-059 status.
