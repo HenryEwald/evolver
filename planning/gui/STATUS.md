@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 122 (2026-12-22). Screen 05 partial. Saved midpoint fallback confirms initial sides can survive. Compact fixture reason and ranges inconsistent. See se-fit-2/screens.md.
+
 SE-FIT session 121 (2026-12-22). Compact Study prediction sides passed agent review with source and fallback. Setup 576/576 twice. Screen 05 partial.
 
 SE-FIT session 120 (2026-12-22). Study shows verified initial low/high sides through cold fallback. Setup 572/572. Screen 05 compact review pending.

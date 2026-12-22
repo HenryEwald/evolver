@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 121 (2026-12-22) was the last worked session. Next is session 122.
+Session 122 (2026-12-22) was the last worked session. Next is session 123.
 
 ## Where things stand
+- s122 Audit only. Qualified compact fixture has impossible ranges and reason. Saved fit52 midpoint fallback verified. Screen 05 partial. No bin changes.
 - s121 Screen 05 compact initial sides, source and fallback passed agent review for both traces. Setup 576/576 twice. Screen partial.
 - s120 Study shows initial predicted low/high sides from matching private evidence. Setup 572/572. Screen 05 partial. V14 passes with the tracked R7 tally (see checks).
 - s119 Fluid::initialPredictionSides in gui/fluid/limitprediction.h takes family digest, row and saved search. Pure lookup tested. No UI yet.
@@ -59,10 +60,10 @@ Session 121 (2026-12-22) was the last worked session. Next is session 122.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A4/A5. Audit the synthetic compact fallback against the
-   saved fit52 forward 10 case. Check whether source, sides, reason and
-   qualified bounds can occur together as modeled. Identify the smallest
-   realistic fixture change. See s118 screens and s121 checks.
+1. Screen 05 A4/A5. Correct only the qualified compact fallback fixture
+   in gui/verify_limitsearch.cpp using s122 screens and checks. Preserve
+   unresolved navigation. Verify the full midpoint reason and bounds
+   together at both setup scales on both traces. Review compact crops.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -79,7 +80,7 @@ Session 121 (2026-12-22) was the last worked session. Next is session 122.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit122/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit123/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

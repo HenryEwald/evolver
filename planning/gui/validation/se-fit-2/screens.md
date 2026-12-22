@@ -612,3 +612,23 @@ limit-search/*-1000-{prediction,reason}.png. At 30 deg, forward showed
 15 deg source and reverse 45 deg. Both showed below/above and the full
 cold fallback reason without clipping. Synthetic bounds and reason test
 layout only. Full screen comparison and user approval remain open.
+
+### s122 Screen 05 qualified fallback audit (partial)
+
+The compact 30 degree example cannot occur as written. In
+gui/verify_limitsearch.cpp the forward source is [11,12] and reverse
+source [17,18]. Neither fits the predicted [2,3]. The final [12,13]
+and [16,17] both exceed the cold maximum 7. The qualified example
+drops unresolved but inherits the failed row's Endpoint side unavailable.
+That path requires not_bracketed and no usable endpoint side in
+gui/fluid/limitsearch.cpp. The fixture supplies below/above and no p02.
+
+The combination of known initial sides and successful fallback is real.
+In fit52 the midpoint failed. The source is in predicted.reason only.
+Current gui/mcp/tools_limitsearch.cpp adds source_case on prediction.
+Keep the unresolved navigation test intact. Give only the qualified
+compact copies their own source and selected bounds using fit52 values,
+predicted, fallback and accepted decisions, cold branch, matching attempt
+IDs and midpoint evidence. Keep trace-specific keys and angles. Assert
+the full longer reason independently of noteText and recheck wrapping.
+The s121 verdict covers only the shorter synthetic label.

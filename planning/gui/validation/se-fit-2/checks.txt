@@ -776,3 +776,12 @@ build-gui/fit121/<scale>/limit-search. Four saved probe pairs per run.
 Checks both label regions and heights together after scrolling to bounds,
 source angle, sides, reason and selected JSON. Synthetic display test only.
 Session close blocked by existing FIX-059.
+
+s122 Screen 05 static audit. Reopened s118 family and both searches under
+build-gui/fit52/smoke/project/runs. Forward 10 predicted from forward 0
+[0.375,0.4375]. p00 0.3125 below, p01 0.5 above, p02 0.40625 indeterminate.
+Cold [-1,1] reason "Window search ended indeterminate: Probe p02 extreme lies inside the tolerance band".
+cold-1 done. p05 0.375 below 20261221-131350-1 and p06 0.4375 above
+20261221-131459-1 match both accepted bounds and family run IDs.
+Bare plan had no changes. Explicit plan selected limit-search. No GUI run.
+Session close blocked by existing FIX-059 status.

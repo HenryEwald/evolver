@@ -246,3 +246,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 119: Initial prediction sides 8/8. bin/evolver-gui-unit.exe cmp OK. Close FIX-059.
 - 120: Study initial sides. Setup 572/572. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 121: Compact prediction sides reviewed. Setup 576/576 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
+- 122: Compact fallback audit (screens.md). No bin changes.
