@@ -77,3 +77,31 @@ GATES forbids colour-only distinctions.
 - Reason: reuse the verified E1/E2 retained reader, plan and preview instead of a second
   renderer; mean curvature (E5) is not in element pages, only `print vertex[n].mean_curvature`,
   so E5 will need a per-frame interpreter read in the disposable engine.
+
+## D-EXP-8 (s15): E5 overlays on saved frames
+- Source: after a frame's element pages, the disposable sandboxed reader runs one interpreter
+  command that writes `v id H n1 n2 n3 x y z` per vertex (engine `mean_curvature`,
+  `vertexnormal`, coordinates) and `b id volume density` per body to a scratch file
+  (`>>>`, 17 digits). The coordinates must equal the element-page coordinates (else the
+  overlay is refused: numbering mismatch). No value is taken from the viewport.
+- Curvature sign convention (declared): H = (k1 + k2)/2 in 1/model length, positive where the
+  surface bends away from the side its written facet normals point to (sphere with outward
+  facets: +1/R). Engine H is relative to its own `vertexnormal` (teix.c: force . vnorm /
+  area * 3/2), so H_declared = H_engine * sign(vertexnormal . mesh normal), mesh normal = area
+  weighted sum of the frame's facet normals at the vertex.
+- Unsupported (no value, never zero): non-linear models (quadratic/Lagrange), vertices on an
+  open boundary or a non-manifold or inconsistently oriented edge, |cos| < 0.5 between the
+  two normals, missing/mismatched vertices. Interpolation: a facet is coloured by the mean of
+  its supported corner values (flat per facet); a facet with no supported corner is drawn in
+  the no-data colour.
+- Scale: "Fixed across frames" = min/max of supported values over all read Ready frames
+  (the legend states it); "Per frame" = the shown frame's min/max. Values are not clipped.
+- Volume centroid: per body, the closed polyhedral surface of its facets (front as-is, back
+  reversed), divergence theorem with tetrahedra from the origin; refused for an open or
+  non-manifold body surface. The engine body volume is shown beside it and a difference
+  above 1e-6 relative is reported (constraint content or volconst not in the facets).
+- Mass center: sum(rho V c)/sum(rho V) over closed bodies; "Unavailable - no density" when
+  any such body has density 0 (the engine default). Acceleration arrows: not available from
+  a saved frame (no acceleration field is stored); recorded, not drawn.
+- Reason: the engine owns the numbers (curvature, coordinates, volume, density); the GUI
+  only applies a declared sign and the exact polyhedral centroid of the engine coordinates.
