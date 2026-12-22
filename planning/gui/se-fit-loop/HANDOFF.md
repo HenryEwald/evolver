@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 165 (2026-12-22) was the last worked session. Next is session 166.
+Session 166 (2026-12-22) was the last worked session. Next is session 167.
 
 ## Where things stand
+- s166 Screen 05 fallback audit partial. See se-fit-2/screens.md. No bin changes.
 - s165 Compact span flag review passed 4/4. See se-fit-2/screens.md. No bin changes.
 - s164 Screen 05 partial. Study shows the selected flagged span change. See se-fit-2/checks.txt.
 - s163 Compact opposite IDs and logs passed 4/4. See se-fit-2/screens.md. No bin changes.
@@ -53,9 +54,10 @@ Session 165 (2026-12-22) was the last worked session. Next is session 166.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 audit fallback evidence in verify_limitsearch.cpp and Study
-   against gate 05. Identify what the fixture proves and the smallest
-   missing fallback check. Record findings in se-fit-2/screens.md.
+1. Screen 05 extend the existing qualified 30 degree recall loop in
+   gui/verify_limitsearch.cpp. Assert Study comparison refresh across
+   flagged / cold / flagged in both directions (see s166 screens.md).
+   Use setup mode off desktop. Verify sensitivity with a stale flag.
    Never open Export CSV.
 
 ## Needs the user

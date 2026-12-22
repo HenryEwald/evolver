@@ -1137,3 +1137,23 @@ Lower log and Upper log retain full labels and borders in every panel.
 
 Screen 05 remains partial. These captures do not establish fallback
 behavior. Export CSV stayed closed. User approval pending.
+
+### s166 Screen 05 fallback audit (partial)
+
+Static review against gate 05 and A4/A5. In gui/verify_limitsearch.cpp
+the unresolved 15 degree case checks the cold window [-1, 7] and reason.
+Plot keys clear and restore the note and JSON in both directions.
+The separate qualified 30 degree fixture scripts an indeterminate
+midpoint and cold restart in [-1, 1]. It checks the prediction source,
+initial sides, recovered bounds [0.375, 0.4375] and visible reason.
+Recalling flagged, cold and flagged records checks the selected JSON,
+plot break on cold-1, bounds, fallback note and flagged pair visibility.
+Synthetic records cannot prove a solver discontinuity triggers fallback.
+
+Study also renders a span summary in traceComparison in
+gui/fluid/limitsearchpanel.cpp. The recall loop checks pair but misses
+this second label. Extend that loop to check visible comparison text on
+each visit. Expect the selected cold-1 interval with no flagged span
+line on cold recall, the original flag on return, and the correct
+opposite interval and endpoint IDs throughout. Cover both directions.
+No GUI run or Export CSV interaction this session.

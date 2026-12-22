@@ -284,3 +284,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 163: Screen 05 opposite IDs, intervals and logs fit 4/4 compact captures. Partial. No bin changes.
 - 165: Screen 05 compact flag review 4/4 (se-fit-2/screens.md). No bin changes.
 - 164: Study span flag. Setup 928/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
+- 166: Screen 05 fallback audit (screens.md). Study comparison recall pending. No bin changes.
