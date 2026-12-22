@@ -7,44 +7,46 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 4 (2026-12-22) ended at the soft context wind-down. Next is session 5.
+Session 5 (2026-12-22) ended at the soft context wind-down. Next is session 6.
 
 ## Where things stand
-- Worktree `evolver-se-fit-export`, branch `claude/se-fit-export`, last commit
-  46caa6a3 (s4).
-- E1 current-revision export DONE and verified (s4): `--verify-stl-export`
-  (`gui/export/verify_stlexport.cpp`) 55 PASS; independent reader
-  `planning/gui/validation/se-fit-export/stl_reader.py` (`check DIR`,
-  `compare GUI CLI`, `report FILE`) 66 PASS on the route output + CLI
-  `fe/stl.cmd` comparison PASS. Evidence in checks.txt s4.
-- E1 still missing: retained mesh source (plan card E1 "current revision or
-  retained mesh"). Screen 12 visual captures not started.
-- `bin/evolver-gui.exe` = s4 build (cmp, sha256 695d10e18cb39cee...).
-  `bin/evolver-gui-unit.exe` = s2 build (unit sources unchanged since; only a
-  shell.h declaration was added, so rebuild it with the next unit change).
-  `bin/evolver.exe`, `bin/evolver-engine.exe` = s1 builds.
-- E2-E5, Screen 13: not started.
+- Worktree `evolver-se-fit-export`, branch `claude/se-fit-export`, last
+  commit 3e95e569 (s5) + this handoff commit.
+- E1 functionally complete: current revision (s4) and retained mesh (s5,
+  D-EXP-3 in `DECISIONS-EXPORT.md`). `--verify-stl-export` 78 PASS; reader
+  `stl_reader.py check` 80 PASS; retained-vs-live compare PASS. Evidence in
+  checks.txt s4, s5.
+- E1 still missing (required by GOAL "user-visible changes update ..."):
+  `gui/README.md` section, `gui/user-guide.html` section (near
+  `<h2 id="fluid-results">`, line ~1017), help catalog entries in
+  `gui/help/controls.json` for `stlExport_{source,selection,scale,unit,
+  precision,read,ack,cancel,save}` (entries are NOT sorted; format like
+  `design.fluidResultsUpdate` ~line 33304: id, object, workspace "design",
+  title, short, what, sources, act, how, when, effects, undo, manual, since;
+  append before the final `]`, note in INTEGRATION.md as a shared file),
+  and coverage if the coverage tooling lists dock controls (check
+  `scripts/help/seed-controls.py` and any test reading controls.json).
+- `bin/evolver-gui.exe` = s5 build (cmp OK, sha256 7066215757734b26...).
+  `bin/evolver-gui-unit.exe` = s2 build (unit sources unchanged; panel is not
+  in the unit target). `bin/evolver.exe`, `bin/evolver-engine.exe` = s1.
+- E2-E5, Screens 12/13: not started.
 - Uncommitted work: none.
 
 ## Next
-1. Retained mesh as a second Source entry: `stlExport_source` combo gets
-   "Saved mesh..." (pick a .dmp/.fe); read it through `Mcp::HeadlessWorkspace`
-   (`queryElements`, see `gui/mcp/tools_export.cpp:132` paging pattern) into
-   `StlExport::Source{kind="retained"}` with `sha256` of the file;
-   `StlExport::staleReason` already compares the retained sha (unit-tested,
-   s2). The live engine must stay untouched (assert revision unchanged).
-   Extend the route: dump cube after `r` (`dump "x.dmp"`), load as retained,
-   96 triangles, modify the file -> stale, save refused; rerun reader.
-2. Screen 12 captures: approved refs `planning/gui/se-fit-mockups/approved/12-{dark,light}.png`
-   (1440x900 client, 394 px right dock). In the route window the Results
-   dock is only ~120 px tall; needs a 1440x900 window with the Results dock
-   given the right-dock height (find how other Screen routes arrange docks,
-   e.g. Codex's screen routes in `gui/verify_*` — read only). Full Screen 12
-   also needs E2 (reflected copy, seam), so do it after E2.
-3. E2 transformation-aware export (plan line 126): selected transforms on an
+1. E1 docs + help entries (above), then rebuild gui and gui-unit (controls.json
+   is a resource in both), run the help/mcp drift suites that read
+   controls.json, copy both exes to bin/ (cmp).
+2. E2 transformation-aware export (plan line 126): selected transforms on an
    export copy, determinant<0 reverses winding, bounded repetitions, seam
    weld tolerance, no double application; route + reader (`stl_reader.py`
-   extent/normals/duplicates).
+   extent/normals/duplicates). Currently `StlExport::unsupported` refuses
+   torus/symmetry; snapshot has expanded transform copies but no generator
+   matrices (ledger inventory) - find how the engine publishes `view_transforms`
+   / transform generators before designing.
+3. Screen 12 captures (refs `planning/gui/se-fit-mockups/approved/12-{dark,light}.png`,
+   1440x900, 394 px right dock); needs E2 (reflected copy, seam) for the full
+   screen. The route window dock is ~120 px tall; find how other screen
+   routes size docks (read only).
 4. Then E3-E5 (verify existing first), Screen 13, output release gate.
 
 ## Needs the user
@@ -52,10 +54,21 @@ Session 4 (2026-12-22) ended at the soft context wind-down. Next is session 5.
 
 ## Facts the next session needs
 - Route launch (from worktree root, Git Bash): `QT_SCALE_FACTOR=0.6666666667
-  timeout 300 bin/evolver-gui.exe --engine bin/evolver-engine.exe --model
+  timeout 400 bin/evolver-gui.exe --engine bin/evolver-engine.exe --model
   fe/cube.fe --directory . --verify-stl-export DIR -qwindowgeometry
   1280x800+-4000+-4000`; result in `DIR/checks.txt` (RESULT PASS/FAIL).
-  Then `py -3 planning/gui/validation/se-fit-export/stl_reader.py check DIR`.
+  Then `py -3 planning/gui/validation/se-fit-export/stl_reader.py check DIR`
+  and `... compare A.stl B.stl`.
+- NEVER run `py -3 -` (hangs the tool for 2 min); write scripts to
+  `build-gui/tmp/*.py` and run them. Multi-line source edits: a small Python
+  script with asserted `replace` works well.
+- In route checks, evaluate the condition into a bool BEFORE building the
+  label string: GCC evaluates arguments right-to-left, so `check(act(),
+  "..." + c->status())` shows the status from before the action.
+- `Mcp::Workspace`/`HeadlessWorkspace` have no Q_OBJECT: no findChildren on
+  them (use `StlExportController::readerEngines()`).
+- HeadlessWorkspace needs a Policy that outlives it (held by reference) and
+  writes `work/runs/mcp-<id>/transcript.txt`; pass a scratch dir as work.
 - CLI baseline: `printf 'read "fe/stl.cmd"
 stl >>> "OUT.stl"
 q
@@ -63,24 +76,16 @@ q
 ' |
   EVOLVERPATH=$PWD/fe:$PWD/doc bin/evolver.exe -x fe/cube.fe`.
 - Route-registration consistency: `powershell -NoProfile -File
-  planning/gui/validation/route-inventory.ps1` (0 errors in s4).
+  planning/gui/validation/route-inventory.ps1` (0 errors in s4; no new route s5).
 - QComboBox::activated is not emitted by setCurrentIndex; routes do
   `box->setCurrentIndex(i); emit box->activated(i);`.
-- Sidecar `encoding` is "ascii" or "binary float32".
 - gui has NO AUTOMOC: a Q_OBJECT header needs `qt6_wrap_cpp`.
-- Git Bash sed drops CRs; fine (autocrlf, repo stores LF). Never run
-  `py -3 -`; write a .py file.
-- Codex works concurrently in the main checkout: `-j 4`, off-desktop windows.
 - Build: `PATH=/c/Qt/Tools/mingw1310_64/bin:/c/Qt/6.8.3/mingw_64/bin:$PATH
   cmake --build build-gui --target evolver-gui -j 4 > log`; output
-  `build-gui/gui/bin/evolver-gui.exe`. Touching shell.h rebuilds everything
-  (~several minutes).
+  `build-gui/gui/bin/evolver-gui.exe`. Touching shell.h rebuilds everything.
 - ctest gui-unit needs the same PATH; full run ~6 min; one suite:
   `evolver-gui-unit.exe SuiteName`.
-- Facet page: `corners[].vertex.ordinal`, `front_body`/`back_body`;
-  vertex `coordinates` decimal strings. Published `bodies[].volume`,
-  `counts.facets`, `representation`, `model_type`, `space_dimension`,
-  `capabilities.torus/symmetry_group`; Shell `loadedModelPath`.
+- Codex works concurrently in the main checkout: `-j 4`, off-desktop windows.
 - numpy-stl and trimesh are not installed; use the stdlib reader.
 
 ## Warnings
