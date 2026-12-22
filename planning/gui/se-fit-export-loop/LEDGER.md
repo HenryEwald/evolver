@@ -15,7 +15,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
 | E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures next | checks.txt s13, s14 |
 | E4 | not started | |
-| E5 | not started | |
+| E5 | D-EXP-8 + core `gui/export/reviewoverlay.{h,cpp}` committed, NOT built (s15); bubble fixture | |
 
 ## Screens
 | Screen | Functional | Agent visual | User approval |
@@ -171,3 +171,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   than override it per panel. `bin/evolver-gui.exe` updated (cmp).
 - s14 step 2: 8 `design.sequence_*` help entries, user-guide `#sequence`, README section; help
   suites pass. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp). Soft wind-down.
+- s15 2026-12-22: decision: E4/E5 before the Screen 13 captures (the mockup's Overlays group and
+  viewer button are E4/E5; capturing first would repeat evidence). D-EXP-8 (E5 overlays) recorded.
+  Engine probe (bin/evolver.exe, cube.fe refined): `mean_curvature` is signed by `vertexnormal`
+  (outward sphere +1/R); mean H*R = 1.0136, 1.0035, 1.0009, 1.0002 at 1-4 refinements, relative sd
+  0.0000/0.0024/0.0036/0.0019 (pointwise spread from the irregular cube-corner mesh). Redirection
+  is `>>>` (overwrite); `>` is a comparison. Core `reviewoverlay.{h,cpp}` committed (43ad691b),
+  not in CMake and not compiled. Fixture `fixtures/bubble/` (cube.fe `r; g 40` 0/1/3 times, `g 100`,
+  key 2 missing, frame 3 `set body density 1`). Soft wind-down at 34% context. bin/ unchanged.

@@ -7,38 +7,55 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 14 (2026-12-22) ended at the soft context wind-down. Next is session 15.
+Session 15 (2026-12-22) ended at the soft context wind-down. Next is session 16.
 
 ## Where things stand
-- Commits s14: c7910872 (route `--verify-sequence` 56 PASS, ~10 s; narrow-dock Sequence layout
-  fixed), 6675cfc0 (8 `design.sequence_*` help entries, user-guide `#sequence`, README section).
+- Commit s15: 43ad691b (E5 overlay core `gui/export/reviewoverlay.{h,cpp}` + D-EXP-8 + bubble
+  fixture). The core is NOT in CMake and has never been compiled.
 - E1, E2 complete. Screen 12 agent verdict PASS WITH DIFFERENCES; user approval pending.
-- E3: core + unit `sequenceCore` 37 PASS, Sequence tab route-verified (listing, gap, malformed,
-  reader closed, playback, locked/unlocked bounds, filter/order cache, isolation incl. dump
-  SHA-256), help + docs done. Remaining for E3: Screen 13 captures.
-- bin/: `evolver-gui.exe`, `evolver-gui-unit.exe` rebuilt s14 (cmp OK); `evolver-engine.exe` s6;
-  `evolver.exe` s1.
-- Uncommitted work: none (build-gui/ is untracked evidence; s14 runs in build-gui/s14/r1..r6).
+- E3 complete except Screen 13 captures. Decision s15: do E5 and E4 first, then capture Screen 13
+  once (the mockup's Overlays group and viewer button belong to E4/E5).
+- bin/: unchanged in s15 (`evolver-gui.exe`, `evolver-gui-unit.exe` from s14; engine s6; CLI s1).
+- Uncommitted work: none.
 
 ## Next
-1. Screen 13 captures: extend `gui/export/verify_sequence.cpp` with a capture block like the
-   Screen 12 one in `gui/export/verify_stlexport.cpp` (end of file: Theme::setOverride both
-   themes, shell.setFixedSize 1440x900/1280x800/1000x700, Design workspace, dock scrolled to top,
-   `shell.screen()->grabWindow(shell.winId())`, reachability of controls). Mockup state: frame 2
-   selected, the gap third, camera locked (the fixture has the gap at frame 3 already). Compare
-   with `planning/gui/se-fit-mockups/approved/13-{dark,light}.png`; record in
-   `planning/gui/validation/se-fit-export/screens.md`. The mockup's Overlays group (facet colour,
-   curvature scale, volume centroid, mass center) and "Open read-only viewer..." are E4/E5 and
-   are expected differences until then.
-2. E4 read-only viewer, then E5 overlays (curvature via `print vertex[n].mean_curvature` in the
-   disposable engine; volume centroid; mass center "Unavailable - no density"); document the
-   scientific assumptions; output release gate.
-3. Small: the Malformed reason reads "The engine refused the file: Model load failed: error"
-   (HeadlessWorkspace failure text); a clearer wording would help users.
+1. E5 build + unit: add `export/reviewoverlay.cpp` to both targets in `gui/CMakeLists.txt`
+   (beside line ~734, the sequence lines) and write `gui/tests/test_reviewoverlay.cpp`
+   (UNIT_SUITE reviewOverlay): parse good/bad text; command has `>>>`, `\n`, forward slashes;
+   closed unit cube (8 verts, quads 0231 4576 0154 2673 0462 1375 split into 2 triangles, index
+   = x+2y+4z, front body "1", representation "SOAPFILM", modelType "LINEAR") with engine normals
+   inward and h=-2 -> declared +2 everywhere; outward/h=2 -> +2; open cube (top removed) ->
+   top vertices unsupported; QUADRATIC -> problem; moved coordinate -> mismatch problem;
+   perpendicular normal -> unsupported; triangleValues vs StlExport::plan(source, Options{});
+   centroid of a cube offset (1,2,3) = (1.5,2.5,3.5), engine volume 1.1 -> note; back-body
+   facets reversed; open body -> problem; massCenter: density 0 -> "Unavailable - no density",
+   two cubes density 1 and 3 -> weighted (differs from the plain centroid mean); ramp ends;
+   colourScene NaN -> noData.
+2. E5 wiring in `gui/export/sequencepanel.cpp`: after the facet pages (readerPage, where it calls
+   finishFrame({})), `headless->submit(ReviewOverlay::overlayCommand(scratch/frame-N.txt), ...)`,
+   read the file, parseFrameRead; keep Source + FrameRead + Curvature + centroids in `Cached`;
+   an overlay failure leaves the frame Ready with an overlay note. Panel "Overlays" group (mockup
+   13): Facet colour (None / Mean curvature), Scale (Fixed across frames / Per frame), Volume
+   centroid checkbox, Mass center row, notes. updatePreview: colourScene + a legend and centroid
+   marker painted by the viewport (small additive `PreviewOverlay` struct in a new
+   gui/export header; viewport.h +1 member/setter, record in INTEGRATION.md). Unsupported
+   curvature must show "Unsupported ..." text, never zeros; switching frames must never show the
+   previous frame's colours.
+3. Route: extend `--verify-sequence` with the bubble fixture: frames 0,1,3 Ready, 2 Missing; sphere
+   check fixed now: finest frame mean H within 1% of 1/R_eq (R_eq from the engine volume, 1.0),
+   |mean*R-1| frame 3 < frame 0 (expected 1.0136 -> 1.0009 from the s15 CLI probe), relative sd
+   < 1% each frame; centroid (0.5,0.5,0.5) within 1e-6; frame 1 mass center "Unavailable - no
+   density", frame 3 available; mound frames: curvature contact-line vertices unsupported,
+   centroid unavailable (open body). Then help entries, README, user-guide.
+4. E4 read-only viewer ("Open read-only viewer..."), then Screen 13 captures (both themes,
+   1440x900/1280x800/1000x700, compare with approved/13-*.png, record in screens.md), then the
+   output release gate.
+5. Small: the Malformed reason reads "The engine refused the file: Model load failed: error".
 
 ## Needs the user
 - Final visual approval of Screens 12 and 13 later; decision on the Results ribbon
   Export/Review groups and a sticky Cancel/Save footer (shared Codex areas).
+- Scientific review of E5 interpretations (D-EXP-8 sign convention and centroid rules).
 
 ## Facts the next session needs
 - Route launch must use `bin/evolver-gui.exe` (build-gui/gui/bin has no Qt DLLs): copy first,
@@ -74,3 +91,6 @@ Session 14 (2026-12-22) ended at the soft context wind-down. Next is session 15.
 - Fixture dumps contain trailing blanks; `fixtures/sequence/.gitattributes` sets `*.dmp -whitespace`.
 - Fixture regeneration: `printf 'angle := 75\nr\ng 20\nr\ng 20\ndump "DIR/mound_075.dmp"\nq\nq\n'
   | bin/evolver.exe -x fe/mound.fe` with EVOLVERPATH set (energies 3.290, 3.853, 4.584).
+- Never run `py -3 -` even with `< /dev/null` (s15 hung again). Write spec files with the Write
+  tool (bash heredocs drop backslashes) and run `timeout 60 py -3 file.py ...`.
+- Engine redirection: `>>>` overwrites, `>>` appends; `>` is a comparison (syntax error).
