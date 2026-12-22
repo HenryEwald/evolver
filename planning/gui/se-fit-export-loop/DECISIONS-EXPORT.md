@@ -38,3 +38,11 @@ wall, both removed); "Keep copies separate" welds nothing. Sidecar records
 operation, matrices, copies, skipped copies, weld tolerance and counts.
 Reason: exact engine data, matches the engine's own display convention, and the
 mockup's export-defined reflection works for models without view transforms.
+
+D-EXP-5 (s9): Screen 12 viewport preview. While the newest Export STL page is visible and
+the plan has triangles and no problem, the viewport draws the plan (model units = output /
+scale) instead of the live surface, coloured by copy, with seam and open-boundary lines
+and a "STL preview / <source>" chip (+ "Source changed: read again" when stale). Hiding the
+page or a failed/cleared plan restores the live surface. Display only: no measurement is
+taken from it. Reason: the approved Screen 12 shows the export, not the model, in the
+viewport; reusing SceneRenderer::paintDesign avoids a new renderer.

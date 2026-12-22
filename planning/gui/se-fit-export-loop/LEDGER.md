@@ -114,3 +114,14 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   and the E2 acceptance column does not require it. Recorded as an outstanding gap
   (optional polish, final report). Ledger s1-s5 moved to LEDGER-ARCHIVE.md.
   `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s9 step 2: viewport STL preview (D-EXP-5). Reason: approved Screen 12 draws the export
+  (original vs reflected copy, merged seam, open loops, "STL preview" chip); the numeric
+  panel alone cannot show a "visible seam". Plan gains triangleCopy, boundarySegments,
+  seamSegments; `gui/export/stlpreview.{h,cpp}` builds a model-unit DesignScene (copy 0
+  frontTint, copies `finish`, seam = pinnedLines accent 3 px, open boundary = windowLines
+  edgeConstraint 2 px, wireframe <= 50k triangles); `stlpreviewchip.cpp` paints the chip.
+  Viewport draws it instead of the live surface while the latest Export STL page is
+  visible and the plan is writable (controller event filter on Show/Hide). Unit
+  stlExportPreview 7 PASS; route 112 PASS, 0 FAIL (route does not assert the preview yet).
+  Camera is the live engine camera (no refit for the doubled extent) - check in captures.
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated again (cmp).
