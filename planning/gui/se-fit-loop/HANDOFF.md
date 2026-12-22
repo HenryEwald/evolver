@@ -9,9 +9,11 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 176 (2026-12-22) was the last worked session. Next is session 177.
+Session 177 (2026-12-22) was the last worked session. Next is session 178.
 
 ## Where things stand
+- s177 Screen 06 partial. Study lists failed attempts on failed or unresolved
+  gaps. See inspectFailures in gui/verify_limitsearch.cpp and se-fit-2/checks.txt.
 - s176 Screen 06 failure links audited. See se-fit-2/screens.md. No bin changes.
 - s175 Screen 05 gap display passed 12/12 saved clients. No bin changes.
 - s174 Screen 05 partial. Study shows opposite status at a gap. See se-fit-2/checks.txt.
@@ -60,14 +62,15 @@ Session 176 (2026-12-22) was the last worked session. Next is session 177.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui and evolver-gui-unit s174 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s177, evolver-gui-unit s174 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Add verified failed-attempt log selection in Study for a recalled
-   family gap. Start with the Screen 06 two-upper-failure limit-search
-   check in se-fit-2/screens.md (s176). Keep endpoint controls disabled
-   and clear failure links and text on the reference-free gap.
+1. Extend Screen 06 inspectFailures to a recalled unresolved row (the
+   finishJob path). Mix a successful probe with failed attempts and
+   corrupt one failed log after saving. Require only failed choices,
+   verification failure without stale text, and the intact sibling log.
+   Compact visual review and B3 branch checks remain separate.
 
 ## Needs the user
 - Screen 05 layout review of trace-order table with paired status in Study

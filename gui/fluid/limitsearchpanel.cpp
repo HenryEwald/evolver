@@ -1282,9 +1282,16 @@ QWidget *limitSearchPanel(Shell &s) {
     auto endpointLayout=new QHBoxLayout(endpointBar);
     endpointLayout->setContentsMargins(0,0,0,0);
     form->addRow(endpointBar);
+    auto failures=new QComboBox;
+    failures->setObjectName("limitFamilyFailures");
+    failures->setAccessibleName("Failed attempt logs");
+    failures->setPlaceholderText("Choose failed attempt...");
+    failures->setToolTip("Select a failed attempt to verify and read its worker log");
+    form->addRow(failures);
+    failures->hide();
     auto endpointLog=new QPlainTextEdit;
     endpointLog->setObjectName("limitFamilyLog");
-    endpointLog->setAccessibleName("Family endpoint worker log");
+    endpointLog->setAccessibleName("Family worker log");
     endpointLog->setReadOnly(true);
     endpointLog->setMaximumHeight(180);
     form->addRow(endpointLog);
@@ -1324,8 +1331,16 @@ QWidget *limitSearchPanel(Shell &s) {
             }
         });
     }
-    QWidget::setTabOrder({evidence,lowerLog,upperLog,endpointLog});
+    QObject::connect(failures,&QComboBox::currentIndexChanged,endpointLog,[=](int index){
+        if(index<0)return;
+        const auto probe=failures->itemData(index).toJsonObject();
+        endpointLog->setPlainText(probe["run_id"].toString()+" | "+workerLog(c,probe));
+        endpointLog->show();
+    });
+    QWidget::setTabOrder({evidence,lowerLog,upperLog,failures,endpointLog});
     auto showCase=[=]{
+        failures->clear();
+        failures->hide();
         endpointLog->clear();
         endpointLog->hide();
         lowerLog->setEnabled(false);
@@ -1394,6 +1409,34 @@ QWidget *limitSearchPanel(Shell &s) {
                 +"   "+row["lower_run"].toString()+"\nUpper "+row["upper"].toString()
                 +"   "+row["upper_run"].toString());
         }else bounds->setText(position+"Gap ("+row["status"].toString()+")");
+        if(row["status"]=="failed"||row["status"]=="unresolved"){
+            // A gap can also reference successful probes. Join by search and attempt.
+            Mcp::RunStore store(c->sessions.project);
+            QHash<QString,QJsonObject> searches;
+            for(const auto &ref:row["attempts"].toArray()){
+                const auto parts=ref.toString().split('/');
+                if(parts.size()!=2||parts.first().isEmpty()||parts.last().isEmpty())continue;
+                const auto search=parts.first(),key=parts.last();
+                if(!searches.contains(search)){
+                    const auto saved=store.readJson(search,"limit-search.json");
+                    searches.insert(search,saved?*saved:QJsonObject{});
+                }
+                const auto record=searches.value(search);
+                bool failed=false;
+                for(const auto &entry:record["attempts"].toArray()){
+                    const auto attempt=entry.toObject();
+                    if(attempt["attempt_id"]==key&&attempt["status"]=="failed"){failed=true;break;}
+                }
+                if(!failed)continue;
+                for(const auto &entry:record["probes"].toArray()){
+                    const auto probe=entry.toObject();
+                    if(probe["attempt_id"]!=key||probe["run_id"].toString().isEmpty())continue;
+                    failures->addItem(QString("Failure %1 | %2").arg(failures->count()+1).arg(key),probe);
+                    break;
+                }
+            }
+            failures->setVisible(failures->count()>0);
+        }
         // Only an explicit link to an earlier qualified case in this family
         // can establish provenance, including after a cold fallback.
         for(const auto &entry:decisions){
@@ -1762,6 +1805,7 @@ QWidget *limitSearchPanel(Shell &s) {
         traceComparison->setVisible(!evidence->isHidden()&&!traceComparison->text().isEmpty());
         gapStatus->setVisible(!evidence->isHidden()&&!gapStatus->text().isEmpty());
         endpointBar->setVisible(comparing&&(lowerLog->isEnabled()||upperLog->isEnabled()));
+        failures->setVisible(comparing&&failures->count()>0);
         endpointLog->setVisible(comparing&&!endpointLog->document()->isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
         run->setText(isFamily?"Run family":"Run search");

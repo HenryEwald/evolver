@@ -1813,6 +1813,47 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     return log->toPlainText().contains("history-b-lo")&&!log->toPlainText().contains("transcript");
                 };
                 check(inspectEndpoints(),"05 verified endpoint logs follow selection and clear on gap, deselection and history");
+                auto inspectFailures=[&]{
+                    QDirIterator roots(directory,{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
+                    if(!roots.hasNext())return false;
+                    Mcp::RunStore store(roots.next());
+                    QString folder;
+                    const auto search=store.create("limit_search",&folder);
+                    QJsonArray probes,attempts,refs;
+                    QStringList expected;
+                    for(QString key:{"upper-1","upper-2"}){
+                        const auto id=store.create("limit_probe",&folder);
+                        const auto bytes=key.toUtf8()+" failed";
+                        if(!store.writeArtifact(id,"attempt-log.txt",bytes))return false;
+                        probes.append(QJsonObject{{"attempt_id",key},{"run_id",id},
+                            {"attempt_log_sha256",QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex())}});
+                        attempts.append(QJsonObject{{"attempt_id",key},{"probe","upper"},{"status","failed"}});
+                        refs.append(search+"/"+key);
+                        expected<<id+" | SHA-256 verified\n"+QString::fromUtf8(bytes);
+                    }
+                    if(!store.writeArtifact(search,"limit-search.json",QJsonDocument(QJsonObject{
+                        {"probes",probes},{"attempts",attempts}}).toJson()))return false;
+                    QJsonObject gap{{"case","forward60"},{"trace","forward"},{"angle","60"},{"status","failed"},{"attempts",refs}};
+                    auto reverse=a["rows"].toArray().first().toObject();
+                    reverse["trace"]="reverse";
+                    reverse["angle"]="60";
+                    const QJsonObject emptyGap{{"case","forward90"},{"trace","forward"},{"angle","90"},{"status","failed"}};
+                    const auto record=recordLimitFamilyFixture(shell,{gap,reverse,emptyGap},"fixture");
+                    QTest::qWait(450);
+                    if(!recall(record))return false;
+                    auto failures=shell.findChild<QComboBox *>("limitFamilyFailures");
+                    auto log=shell.findChild<QPlainTextEdit *>("limitFamilyLog");
+                    auto low=button("limitFamilyLower"),high=button("limitFamilyUpper");
+                    if(!failures||!failures->isVisible()||failures->count()!=2||!log||!low||!high)return false;
+                    for(int i=0;i<2;++i){
+                        failures->setCurrentIndex(i);
+                        if(!log->isVisible()||log->toPlainText()!=expected[i]||low->isEnabled()||high->isEnabled())return false;
+                    }
+                    view->selectRow(2);
+                    return failures->isHidden()&&!failures->count()&&log->isHidden()&&log->toPlainText().isEmpty()
+                        &&!low->isEnabled()&&!high->isEnabled()&&table->sourceRows().at(1).toObject()==reverse;
+                };
+                check(inspectFailures(),"06 recalled gap verifies both upper failures and clears links on unreferenced gap");
                 auto qualifiedRecall=[&](const QJsonObject &record,QString expected){
                     if(!recall(record))return false;
                     const auto row=record["rows"].toArray().first().toObject();

@@ -280,10 +280,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 162: (archive).
 - 163: (archive).
 - 165: (archive).
-- 164: Study span flag. Setup 928/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
-- 166: Screen 05 fallback audit (screens.md). Study comparison recall pending. No bin changes.
-- 167: Study recall 36/36, setup 979/979. bin/evolver-gui.exe cmp OK. Screen 05 partial.
-- 168: CSV recall 36/36, setup 1015/1015. bin/evolver-gui.exe cmp OK. Screen 05 partial.
+- 164: (archive).
+- 166: (archive).
+- 167: (archive).
+- 168: (archive).
 - 169: CSV attempts 36/36, setup 1051/1051. bin/evolver-gui.exe cmp OK. Screen 05 partial.
 - 170: CSV metadata 36/36, setup 1087/1087. bin/evolver-gui.exe cmp OK. Screen 05 partial.
 - 171: Screen 05 gate matrix partial (se-fit-2/screens.md). Opposite status missing in Study. No bin changes.
@@ -292,3 +292,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 174: Gap status setup 1117/1117. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK. Screen 05 partial.
 - 175: Gap display 12/12 (se-fit-2/screens.md). No bin changes.
 - 176: Screen 06 audit (se-fit-2/screens.md). No bin changes.
+- 177: Screen 06 failed attempt logs partial. Retry 1145/1145. bin/evolver-gui.exe cmp OK.

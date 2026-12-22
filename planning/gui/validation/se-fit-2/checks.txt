@@ -1090,3 +1090,13 @@ shows Reverse row 10 (done), reverse shows Forward row 5 (failed).
 12 visible gap statuses and 18 cleared labels. Interval verdict stays hidden
 at gaps. Synthetic display fixture only. limitTracePair 13/13.
 V14 reported 22 existing authoring failures. Session close failed on FIX-059.
+
+Session 177 - Screen 06 Study failed attempt selector
+Off-desktop limit-search, NO_FOCUS, scale 0.6666666667, LIMIT_RETRY=1.
+build-gui/fit177/before/cap 1144/1145, only new 06 assertion failed.
+build-gui/fit177/after/cap 1145/1145, exit 0, 322 s, no harness retries.
+Two synthetic upper failures with distinct saved attempt-log.txt files.
+Checked run IDs, SHA-256 verified text, disabled endpoints, cleared
+selector and preview at next gap, unchanged reverse row. Failed status
+covered. Unresolved status pending. bin/evolver-gui.exe cmp OK.
+Session close failed on existing invalid FIX-059 status.

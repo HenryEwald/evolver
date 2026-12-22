@@ -203,3 +203,7 @@ Closed items moved out of LEDGER.md.
   bin/ evolver-gui updated (cmp ok).
 - 163: Screen 05 opposite IDs, intervals and logs fit 4/4 compact captures. Partial. No bin changes.
 - 165: Screen 05 compact flag review 4/4 (se-fit-2/screens.md). No bin changes.
+- 164: Study span flag. Setup 928/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
+- 166: Screen 05 fallback audit (screens.md). Study comparison recall pending. No bin changes.
+- 167: Study recall 36/36, setup 979/979. bin/evolver-gui.exe cmp OK. Screen 05 partial.
+- 168: CSV recall 36/36, setup 1015/1015. bin/evolver-gui.exe cmp OK. Screen 05 partial.

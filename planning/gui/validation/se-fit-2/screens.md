@@ -1257,3 +1257,10 @@ and assert the matching run ID and verified text. Keep endpoint controls
 disabled. Switch to the reference-free gap and require both failure
 links and stale text to clear. Preserve reverse data. B3 warm blocking
 and cold branch restart remain separate checks.
+
+### Session 177 - Screen 06 failure selection (partial)
+
+Study joins saved family references to failed attempts and probe records.
+The recalled forward 60 degree fixture verifies both logs and clears them
+on a gap without references. Reverse data retained. No visual verdict,
+solver failure injection or B3 restart check.
