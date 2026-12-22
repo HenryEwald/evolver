@@ -844,6 +844,34 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     auto comparison=shell.findChild<QLabel *>("limitTraceComparison");
                     view->clearSelection();
                     check(comparison && comparison->isHidden() && comparison->text().isEmpty(),"05 deselection clears trace comparison");
+                    {
+                        auto touching=sample;
+                        auto forward=touching.at(2).toObject();
+                        auto reverse=touching.at(11).toObject();
+                        forward["lower"]="12.00";
+                        forward["upper"]="13.0";
+                        reverse["lower"]="13.000";
+                        reverse["upper"]="14.00";
+                        touching[2]=forward;
+                        touching[11]=reverse;
+                        table->setRows(touching);
+                        for(int row : {2,11}){
+                            view->selectRow(row);
+                            const QString tag=QString("05 touching row %1 ").arg(row);
+                            check(comparison && comparison->isVisible()
+                                  && comparison->text()=="Overlap at 30 deg\nForward f [12.00, 13.0]\nReverse r [13.000, 14.00]",
+                                  tag+"preserves both saved intervals");
+                            check(warning && warning->isVisible(),tag+"keeps disagreement at other angles visible");
+                        }
+                        reverse["case"]="fixture-extra";
+                        reverse["branch"]="r2";
+                        touching.append(reverse);
+                        table->setRows(touching);
+                        view->selectRow(2);
+                        check(view->currentIndex().row()==2 && comparison && comparison->isHidden()
+                              && comparison->text().isEmpty(),"05 ambiguous reverse clears selected comparison");
+                        table->setRows(sample);
+                    }
                     view->selectRow(11);
                     auto reverseFlagged=sample;
                     auto reverseRow=sample.at(11).toObject();

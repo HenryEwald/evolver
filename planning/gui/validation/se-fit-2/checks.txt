@@ -929,3 +929,10 @@ Plan limit-search. GUI build and bin cmp OK. Off-desktop setup, no focus,
 scale 0.6666666667, retry 0. build-gui/fit143/before failed only the 31
 new checks. cap passed 861/861 including both 30 selections, both sides
 of the 60 gap across six layouts and deselection. Synthetic data only.
+
+Session 144 (2026-12-22) Screen 05 setup only, synthetic 30 deg pair
+build-gui/fit144/cap limit-search 866/866 off desktop, no focus, scale
+0.6666666667, retry 0. Both selections show Overlap with [12.00, 13.0]
+and [13.000, 14.00] while other angles keep the global warning visible.
+Adding reverse branch r2 clears the comparison on forward selection.
+GUI build and bin cmp OK. No production changes or new visual verdict.
