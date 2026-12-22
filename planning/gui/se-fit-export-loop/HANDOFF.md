@@ -5,41 +5,44 @@ checks.txt, INTEGRATION.md and commit messages.
 STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 -->
 STATUS: CONTINUE
+STATUS: CONTINUE
 
 ## Session
-Session 12 (2026-12-22) ended at the soft context wind-down. Next is session 13.
+Session 13 (2026-12-22) ended at the soft context wind-down. Next is session 14.
 
 ## Where things stand
-- Commits s12: 559d8fe9 (route: halfcat `g 20`, Browser folded, dock top per capture),
-  63093787 (Screen 12 evidence `planning/gui/validation/se-fit-export/screens.md`),
-  7ea931ac (preview docs: README paragraph, user-guide `<p>`), plus the E3 spec commit.
-- E1 complete, E2 complete. Route `--verify-stl-export` 145 PASS / 0 FAIL
-  (build-gui/s12/route1); reader `stl_reader.py check` PASS.
-- Screen 12: agent verdict PASS WITH DIFFERENCES in screens.md (6 differences: cut
-  direction/mesh density, Results ribbon groups, dock tab row + non-sticky Cancel/Save,
-  dark Design viewport in light theme = Design default, folded Browser + timeline bar,
-  label placement). User approval pending. 150% scaling not exercised (gap).
-- E3 started: D-EXP-7 in DECISIONS-EXPORT.md. `gui/export/sequence.h` is committed as the
-  spec only: no sequence.cpp, not in CMake, not built.
-- bin/: `evolver-gui.exe` rebuilt s12 (cmp OK); `evolver-gui-unit.exe` s11 (unchanged
-  sources since); `evolver-engine.exe` s6; `evolver.exe` s1.
+- Commits s13: 940260fa (E3 core `gui/export/sequence.cpp`, unit `sequenceCore` 37 PASS),
+  1e0c2f89 (Sequence tab `gui/export/sequencepanel.{h,cpp}`, Results dock tab index 3; fixture
+  `planning/gui/validation/se-fit-export/fixtures/sequence/` mound_075/090/120.dmp, 105 missing).
+- E1, E2 complete (route `--verify-stl-export` 145 PASS s12). Screen 12 agent verdict PASS WITH
+  DIFFERENCES; user approval pending.
+- E3: core + unit done; Sequence tab compiles and links but has NEVER RUN (no route yet). Treat
+  every panel behaviour as unverified.
+- bin/: `evolver-gui.exe`, `evolver-gui-unit.exe` rebuilt s13 (cmp OK); `evolver-engine.exe` s6;
+  `evolver.exe` s1.
 - Uncommitted work: none (build-gui/ is untracked evidence).
 
 ## Next
-1. E3 core: write `gui/export/sequence.cpp` per sequence.h (QCollator numeric for
-   naturalLess; nameKey regex on the base name; list(): filter, order, regular-grid gap
-   placeholders named from the neighbours' prefix/suffix/zero padding; Playback). Add CMake
-   lines (evolver-gui and evolver-gui-unit, under the SE-FIT-EXPORT block at the file end)
-   and unit suite `sequenceCore` in a new `gui/tests/test_sequence.cpp` (ordered set with
-   a missing and a malformed middle frame, play pauses at the gap, step into the gap,
-   filters, unkeyed tail, >256 gaps -> note). Build, run, copy gui-unit to bin.
-2. E3 panel (D-EXP-7 "Panel"): Results dock "Sequence" tab, disposable HeadlessWorkspace
-   reader (copy the retained reader pattern in stlexportpanel.cpp ~315-470), viewport
-   preview via the export-preview path, locked camera; then route + Screen 13 fixture
-   (a folder of 4 dumps of one model with the third missing).
-3. E4 (read-only viewer), E5 (curvature via `print vertex[n].mean_curvature` in the
-   disposable engine, volume centroid, mass center unavailable without density), Screen
-   13 captures, output release gate.
+1. E3 route `--verify-sequence` (new `gui/export/verify_sequence.cpp`; register in CMake tail,
+   `gui/main.cpp` beside `--verify-stl-export`, `planning/gui/validation/regression-routes.txt`;
+   copy the structure of `gui/export/verify_stlexport.cpp`). Temp folder (under build-gui or a
+   QTemporaryDir): copy mound_075/090/120 + write a garbage `mound_135.dmp` + copy 120 as
+   `mound_150.dmp` -> Missing 105 and Malformed 135 in the middle. Assert: listing order and
+   states, readerEngines() returns to 0, play pauses at the gap (selected) then at the malformed
+   frame, step into the gap, preview chip and scene (Design workspace), locked bounds = union and
+   unchanged across frames, unlocked = per frame; isolation: live revision, generation,
+   `dump` SHA (take baseline after a dump, it bumps revision), History count and current file
+   unchanged before/after. Check `SequenceController::of(&shell)`, open Results tab 3.
+   Possible issues to watch: HeadlessWorkspace load of a garbage file may hang to the 120 s
+   limit (then lower loadWaits or detect `file_name` input context); QTableWidget
+   currentCellChanged re-entrancy (refresh blocks signals).
+2. Help entries `design.sequence_*` in `gui/help/controls.json` (CRLF) for sequence_choose,
+   _filter, _order, _lockCamera, _table, _prev, _play, _next; run controlHelpLint, controlHelp,
+   mcpDrift. Docs: gui/README.md section + user-guide paragraph.
+3. Screen 13 captures (both themes, 1440/1280/1000) with the fixture folder, frame 2 selected;
+   screens.md record. Then E4 read-only viewer, E5 overlays (curvature via
+   `print vertex[n].mean_curvature` in the disposable engine; volume centroid; mass center
+   "Unavailable - no density"), output release gate.
 
 ## Needs the user
 - Final visual approval of Screens 12 and 13 later; decision on the Results ribbon
@@ -76,3 +79,8 @@ Session 12 (2026-12-22) ended at the soft context wind-down. Next is session 13.
 ## Warnings
 - Never touch the main checkout or the original se-fit relay.
 - gui/fluid/designworkspace.cpp is Codex territory: s11 added one condition only.
+- s13: write python patches as files and run `py -3 build-gui/s13/patch.py . SPEC.py < /dev/null`
+  (SPEC defines EDITS=[(path, old, new)], APPEND=[(path, text)]; keeps CRLF). Fixture dumps
+  contain trailing blanks; `fixtures/sequence/.gitattributes` sets `*.dmp -whitespace`.
+- Fixture regeneration: `printf 'angle := 75\nr\ng 20\nr\ng 20\ndump "DIR/mound_075.dmp"\nq\nq\n'
+  | bin/evolver.exe -x fe/mound.fe` with EVOLVERPATH set (energies 3.290, 3.853, 4.584).
