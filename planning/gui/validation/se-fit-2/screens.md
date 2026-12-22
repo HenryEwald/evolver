@@ -327,3 +327,29 @@ selected rows 6 -> 7 -> 6 at 90 degrees. Forward bounds [16,17] and reverse
 bounds [20,21] retained their respective fixture-6 and fixture-7 low and high
 run IDs. Parsed Study JSON matched each full synthetic row. Functional check
 only. Visual approval remains open.
+
+### Session 94 (2026-12-21) Screen 05 gate audit
+
+Agent review of recorded evidence through s93. Functional and visual verdicts
+remain partial. No new captures, numerical verdict or user approval.
+
+- Selection and plot. Sessions 65-69 and 81-86 show separate 30 degree
+  intervals [12,13] and [16,17] Bo, distinct markers, ring, table and warning.
+  Coincidence clears the warning. The forward 15 to 30 degree span change
+  exposes both intervals and four IDs. Sessions 90-93 cover fallback and
+  keyboard movement across the turn. Direct events and Tab order (s87-89)
+  leave visible focus and actual traversal unverified.
+- Records. Sessions 63-64 and 71 cover CSV reconstruction, cancelled job
+  reload and preview. Historical family selection remains unproven. Verify
+  associated run links beyond displayed IDs and exported contents beyond
+  preview. Keep the native save dialog out of unattended routes.
+- Visual gaps. Sessions 72, 81 and 84-86 cover both themes and three sizes
+  across scales. The 30 degree comparison and 60 degree break were reviewed
+  separately. Still need one 30 degree selection with the forward break,
+  intact reverse, flagged pair and enabled CSV together. Compare Study
+  bounds and JSON with grouped Results, CSV placement and gap legend with
+  the approved references. Record per-state hashes and shell deltas per
+  GATES.md. Check long paths, negative values, missing capability and empty
+  results for clipping, accessible text and stale evidence.
+- Synthetic rows establish presentation only. Keep the real A4 cold versus
+  predicted comparison separate (FIX-184). B3 recovery belongs to 06-07.

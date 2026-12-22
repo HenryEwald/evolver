@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 94 (2026-12-21). [Screen 05 audit](validation/se-fit-2/screens.md) remains partial. Next verify historical family selection and CSV identity.
+
 SE-FIT session 93 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) compact 90 degree direction change passed. Setup 285/285 both scales. Partial.
 
 SE-FIT session 92 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) compact reverse fallback passed. Setup 279/279 both scales. Partial.

@@ -209,11 +209,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 74: Screen 05 synthetic gap review, 24 clients (archive).
 - 75: Screen 05 keyboard and accessible Reason (archive).
 - 76: Compact Reason fits (archive).
-- 77: Screen 05 selected angle gap label. Setup 126/126 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
-- 78: Screen 05 amber reverse trace and legend. Setup 126/130 -> 130/130 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
-- 79: A4 saved 10 deg midpoint inside tolerance, cold qualified. See se-fit-2/checks.txt. No bin changes. Close FIX-059.
-- 80: Default limit-search 650/650 in 502 s. No bin changes. Close rejected regression ID, then FIX-059.
-- 81: Screen 05 legend and gap labels reviewed across 24 clients. Partial. No bin changes. Close FIX-059.
+- 77: Screen 05 selected angle gap label (archive).
+- 78: Screen 05 amber reverse trace and legend (archive).
+- 79: A4 saved 10 deg midpoint inside tolerance, cold qualified (archive).
+- 80: Default limit-search 650/650 in 502 s (archive).
+- 81: Screen 05 legend and gap labels reviewed across 24 clients (archive).
 - 82: Screen 05 orientation ticks. Setup 118/154 -> 154/154 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 83: Screen 05 selected bounds and run IDs. Setup 154/157 -> 157/157 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 84: Screen 05 Study review partial across 48 clients. Compact capture scroll hides lower bound. No bin changes. Close FIX-059.
@@ -226,3 +226,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 91: Screen 05 forward fallback plot keys. Setup 271/271 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 92: Screen 05 reverse fallback keys. Setup 279/279 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 93: Screen 05 compact 90 deg turn passed both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 94: Screen 05 gate audit partial. Historical family selection next. No bin changes.

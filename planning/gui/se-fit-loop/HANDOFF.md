@@ -9,54 +9,12 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 93 (2026-12-21) was the last worked session. Next is session 94.
+Session 94 (2026-12-21) was the last worked session. Next is session 95.
 
 ## Where things stand
+- s94 audited Screen 05 against GATES.md. Partial. See session 94 in
+  validation/se-fit-2/screens.md and checks.txt. No bin changes.
 - s93 compact 90 degree direction switch passed both scales. Screen 05 partial. Close FIX-059.
-- s92 compact reverse fallback passed both scales. Screen 05 partial. Close FIX-059.
-- s91 compact forward fallback plot keys and Study JSON passed both scales. Screen 05 partial. Close FIX-059.
-- s90 Screen 05 compact fallback captures. Note lives in centre comparison.
-  Study contains gap and JSON. Screen partial.
-- s89 JSON Tab chain has external stops both ways. Setup 261/261 both scales. Screen 05 partial. Close FIX-059.
-- s88 Ctrl+End/Home ignored, neither scrollbar moved. Down/Up pass.
-  Screen 05 partial. Close FIX-059.
-- s87 compact JSON Down and Up passed both scales. Screen 05 partial.
-  Initial Ctrl+End/Home probe failed. See se-fit-2/checks.txt.
-- s86 Screen 05 flagged pair and bounds checked together in setup.
-  Pair is in the centre. Study scroll affects bounds only. Screen partial.
-- s85 fixed Study capture positioning. Setup 205/205 both scales.
-  All 16 compact crops show full bounds or gap and JSON start.
-  Screen 05 partial. Close still fails on FIX-059.
-- s84 reviewed 48 Study clients. Partial. See se-fit-2/screens.md. No bin changes. Close FIX-059.
-- s83 selected bounds and run IDs above Study JSON. Setup 157/157 both scales. V14 and FIX-059 persist.
-- s82 scheduled orientation ticks added. Screen 05 partial. See se-fit-2/checks.txt.
-- s81 amber legend and gap labels passed agent review across 24 saved clients. Screen 05 partial. No bin changes. Close FIX-059.
-- s80 default limit-search passed 650/650 in 502 s. No bin changes. Close FIX-059.
-- s79 traced the s52 fallback to an indeterminate midpoint. See se-fit-2/checks.txt. No binary changes. Close FIX-059.
-- s78 reverse squares, lines and legend use amber. Screen 05 partial.
-  Setup contrast checks cover 1440 in both themes. V14 still has 22 errors.
-- s77 labels gaps below the plot for either direction at the selected angle.
-  Setup 126/126 both scales. Screen 05 partial. Close FIX-059.
-- s76 fixed compact Reason visibility for both 60 degree selections. Failed
-  families move Reason beside Trace and use font-sized rows. Setup 102/102
-  both scales. Screen 05 partial. Close FIX-059.
-- s75 verified compact keyboard selection and accessible Reason at both scales.
-  Setup 98/98 each. Visual clipping remains. Close FIX-059.
-- s74 reviewed all 24 gap clients. Native setup 94/94. Screen 05 partial.
-  At 1000 wide the failed reason clips. See se-fit-2/screens.md.
-  No binary changes. Close still fails on FIX-059.
-- s73 added 05-gap-{forward,reverse} captures at 60 degrees alongside qualified
-  captures. Setup 94/94 at 100%. Dark 1440 crop confirms break. Synthetic only.
-- s72 reviewed 24 Screen 05 clients after CSV controls. Setup 81/81 both scales.
-  CSV buttons fit. Partial, see se-fit-2/screens.md. No binary changes.
-  Close wrote local handoff then failed on FIX-059. V14 last failed in s71.
-- s71 family CSV preview and export. Setup 81/81, native save dialog untested. V14 and close still blocked.
-- s67 moved comparison into the Design centre like the live monitor.
-  Compare traces toggles the view. JSON stays in Study. Bounds and both run
-  columns precede status. See se-fit-2/screens.md. Screen 05 still partial.
-- s66 captured 05 in build-gui/fit66/{final,native}/limit-search/05-fixture-*.png.
-  Setup passed 72/72 at both scales. FIX-185 did not reproduce. See screens.md.
-  Pending panel refresh restores real rows. Keep fixture paint synchronous.
 - s65 added synthetic 14-row display fixture in verify_limitsearch.cpp.
   Six widget grabs under build-gui/fit65/cap/limit-search/05-fixture-*.
   Plot now follows table reset. No solver qualification or fallback test.
@@ -89,9 +47,11 @@ Session 93 (2026-12-21) was the last worked session. Next is session 94.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Audit Screen 05 against GATES.md using se-fit-2/screens.md and checks.txt.
-   Record which functional and visual requirements remain open and name
-   the first missing check or visual correction. Avoid repeating covered cases.
+1. A5 historical selection. Add a limit-search check for selecting family A
+   after family B with overlapping angles. Verify table, JSON, run IDs and
+   Preview CSV refer to A, then B on return. Inspect familyResult and CSV
+   guards in gui/fluid/limitsearchpanel.cpp. If selection is absent, implement
+   the smallest tested history step. Keep native dialogs closed.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -108,7 +68,7 @@ Session 93 (2026-12-21) was the last worked session. Next is session 94.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit94/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit95/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.
