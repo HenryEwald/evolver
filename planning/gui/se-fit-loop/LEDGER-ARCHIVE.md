@@ -133,3 +133,5 @@ Closed items moved out of LEDGER.md.
 - Live interval endpoints derive side and run from the recorded attempt rows
   (matching bond decimal) instead of adding fields to the MCP progress bounds.
 - Fixture R runs with build-tools/Scripts/python.exe -I (psutil installed there).
+
+- 115: Screen 05 predicted source_case saved. 223 checks passed. bin/evolver-gui.exe, evolver-gui-unit.exe and evolver-mcp.exe cmp OK (MCP via build-mcp-gui). Close blocked by FIX-059.

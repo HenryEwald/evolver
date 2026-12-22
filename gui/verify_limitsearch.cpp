@@ -1275,6 +1275,45 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 const auto a=fixture("history-a",12),b=fixture("history-b",26);
                 const auto empty=recordLimitFamilyFixture(shell,{},QByteArray::fromStdString(Limit::familyCsv({})));
                 QTest::qWait(450);
+                auto inspectPrediction=[&]{
+                    auto label=shell.findChild<QLabel *>("limitSelectedBounds");
+                    QDirIterator roots(directory,{"limit-search-*"},QDir::Dirs|QDir::NoDotAndDotDot);
+                    if(!label||!roots.hasNext())return false;
+                    Mcp::RunStore store(roots.next());
+                    QString folder;
+                    const auto id=store.create("limit_search",&folder);
+                    QJsonObject window{{"lower","0"},{"upper","1"},{"step","predicted"}};
+                    QJsonObject family{{"case","same-case"},{"trace","forward"},{"angle","30"},
+                        {"family_sha256","fixture-digest"},{"search",1},{"window","predicted"}};
+                    QJsonObject spec{{"family",family},{"parameter",window}};
+                    QJsonArray probes,attempts;
+                    for(QString bond:{"0","1"}){
+                        attempts.append(QJsonObject{{"attempt_id",bond},{"status","completed"}});
+                        probes.append(QJsonObject{{"attempt_id",bond},{"run_id","initial-"+bond},{"bond",bond},
+                            {"side",bond=="0"?"below":"above"},{"delivery","accepted"},
+                            {"convergence_known",true},{"converged",true}});
+                    }
+                    QJsonObject search{{"search_id",id},{"spec",spec},{"probes",probes},{"attempts",attempts}};
+                    if(!store.writeArtifact(id,"limit-search.json",QJsonDocument(search).toJson()))return false;
+                    auto row=a["rows"].toArray().first().toObject();
+                    row["attempts"]=QJsonArray{id+"/0",id+"/1","cold/0"};
+                    row["decisions"]=QJsonArray{window,QJsonObject{{"step","fallback"}}};
+                    auto missing=row;
+                    missing["attempts"]=QJsonArray{"missing/0"};
+                    auto record=recordLimitFamilyFixture(shell,{row,missing},"fixture");
+                    QTest::qWait(450);
+                    if(!recall(record)||label->text().contains("Initial sides"))return false;
+                    auto refresh=[&](QJsonObject saved){
+                        if(!store.writeArtifact(id,"spec.json",QJsonDocument(saved).toJson(),true))return false;
+                        view->selectRow(1);
+                        if(label->text().contains("Initial sides"))return false;
+                        view->selectRow(0);
+                        return true;
+                    };
+                    return refresh(spec)&&label->text().contains("Initial sides (low/high): below/above")
+                        &&refresh(family)&&!label->text().contains("Initial sides");
+                };
+                check(inspectPrediction(),"05 initial sides survive fallback only with matching saved spec");
                 auto inspectEndpoints=[&, &routeLog=log]{
                     auto low=button("limitFamilyLower"),high=button("limitFamilyUpper");
                     auto log=shell.findChild<QPlainTextEdit *>("limitFamilyLog");

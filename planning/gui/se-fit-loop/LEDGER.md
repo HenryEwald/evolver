@@ -239,8 +239,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 112: A5 wrong run rejected. bin/evolver-gui.exe cmp OK.
 - 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
 - 114: Prediction audit in screens.md. No bin changes.
-- 115: Screen 05 predicted source_case saved. 223 checks passed. bin/evolver-gui.exe, evolver-gui-unit.exe and evolver-mcp.exe cmp OK (MCP via build-mcp-gui). Close blocked by FIX-059.
+- 115: Prediction source_case (archive).
 - 116: Screen 05 prediction source angle in Study. Setup 567/567. bin/evolver-gui.exe cmp OK. V14 22 existing failures. Close FIX-059.
 - 117: Compact prediction and fallback crops passed. Setup 571/571 twice. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 118: Initial sides survived fallback (screens.md). No bin changes. Close FIX-059.
 - 119: Initial prediction sides 8/8. bin/evolver-gui-unit.exe cmp OK. Close FIX-059.
+- 120: Study initial sides. Setup 572/572. bin/evolver-gui.exe cmp OK. Close FIX-059.

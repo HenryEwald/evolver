@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 119 (2026-12-22) was the last worked session. Next is session 120.
+Session 120 (2026-12-22) was the last worked session. Next is session 121.
 
 ## Where things stand
+- s120 Study shows initial predicted low/high sides from matching private evidence. Setup 572/572. Screen 05 partial. V14 passes with the tracked R7 tally (see checks).
 - s119 Fluid::initialPredictionSides in gui/fluid/limitprediction.h takes family digest, row and saved search. Pure lookup tested. No UI yet.
 - s118 Saved fit52 initial endpoints below/above survived cold fallback. Audit only. No bin changes.
 - s117 Compact 30 deg prediction and fallback labels passed agent review. Setup 571/571 twice. Screen 05 partial.
@@ -53,14 +54,14 @@ Session 119 (2026-12-22) was the last worked session. Next is session 120.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s117, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s120, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A4/A5. Wire initialPredictionSides into Study for selected
-   predicted rows. Read first private search safely, verify embedded spec
-   against spec.json and omit sides when unknown. Cover fallback and
-   missing evidence in limit-search setup. See s118 screens and checks.
+1. Screen 05 A4/A5. Verify compact initial sides with source angle and
+   cold fallback visible together in both themes. Extend the qualified
+   30 deg fixture in verify_limitsearch.cpp with saved evidence like
+   inspectPrediction. Check clipping and review widget crops at both scales.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -77,7 +78,7 @@ Session 119 (2026-12-22) was the last worked session. Next is session 120.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit120/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit121/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

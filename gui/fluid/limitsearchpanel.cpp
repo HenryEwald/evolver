@@ -1,6 +1,7 @@
 #include "limitsearchpanel.h"
 #include "limitfamilytable.h"
 #include "limitfamilyplot.h"
+#include "limitprediction.h"
 #include <QKeyEvent>
 #include <QTableView>
 #include "designdockscroll.h"
@@ -366,6 +367,21 @@ protected:
     }
 };
 
+std::optional<Fluid::PredictionSides> savedPredictionSides(
+    const QString &project,const QString &digest,const QJsonObject &row)
+{
+    if(digest.isEmpty()||row["decisions"].toArray().at(0).toObject()["step"]!="predicted")
+        return {};
+    const auto ref=row["attempts"].toArray().at(0).toString().split('/');
+    if(ref.size()!=2||ref.first().isEmpty()||ref.last().isEmpty())return {};
+    Mcp::RunStore store(project);
+    const auto spec=store.readJson(ref.first(),"spec.json");
+    if(!spec)return {};
+    const auto search=store.readJson(ref.first(),"limit-search.json");
+    if(!search||search->value("spec")!=*spec)return {};
+    return Fluid::initialPredictionSides(digest,row,*search);
+}
+
 // Owned by the shell so rebuilding either dock cannot lose or restart a job.
 class Search final : public QObject {
 public:
@@ -708,7 +724,7 @@ QJsonObject recordLimitFamilyFixture(Shell &s,const QJsonArray &rows,const QByte
     QString folder;
     const auto id=store.create("limit_family",&folder);
     if(id.isEmpty()||!store.writeArtifact(id,"family.csv",csv))return {};
-    QJsonObject record{{"family_id",id},{"rows",rows},{"job_state","done"},
+    QJsonObject record{{"family_id",id},{"family_sha256","fixture-digest"},{"rows",rows},{"job_state","done"},
                        {"csv",QUrl::fromLocalFile(store.artifactPath(id,"family.csv")).toString()}};
     if(!store.writeArtifact(id,"family.json",QJsonDocument(record).toJson()))return {};
     c->familyHistory.prepend(record);
@@ -1191,6 +1207,7 @@ QWidget *limitSearchPanel(Shell &s) {
     });
     auto bounds=new QLabel;
     bounds->setObjectName("limitSelectedBounds");
+    bounds->setToolTip("Initial sides refer to the predicted lower and upper probes before widening or cold fallback.");
     bounds->setTextFormat(Qt::PlainText);
     bounds->setWordWrap(true);
     bounds->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
@@ -1310,6 +1327,8 @@ QWidget *limitSearchPanel(Shell &s) {
             }
             break;
         }
+        if(const auto sides=savedPredictionSides(c->sessions.project,c->familyResult["family_sha256"].toString(),row))
+            bounds->setText(bounds->text()+"\nInitial sides (low/high): "+sides->lower+"/"+sides->upper);
         bounds->show();
         evidence->setPlainText(QString::fromUtf8(QJsonDocument(row).toJson()));
         evidence->show();

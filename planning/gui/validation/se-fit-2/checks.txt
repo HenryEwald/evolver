@@ -761,3 +761,11 @@ mcpLimitFamilyPrediction 8/8, mcpLimitFamily 55/55. Synthetic opposite
 sides with indeterminate midpoint, both below, wrong ordinal, digest or
 search ID, indeterminate, missing and duplicate endpoints. Plan reviewed.
 No UI or physics change. Session close failed on existing FIX-059.
+
+s120 Screen 05 Study initial sides. build-gui/fit120 before 571/572
+(only new assertion failed), after 572/572 limit-search setup, retry 0,
+off desktop NO_FOCUS scale 0.6666666667. Synthetic predicted below/above
+through fallback. Missing spec, missing search and changed spec hide sides.
+V14 default 22 authoring failures. Passed with published --tally
+planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv
+(no inventory diff). Session close blocked by existing FIX-059.
