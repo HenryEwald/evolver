@@ -205,3 +205,13 @@ s18 E4 read-only viewer (D-EXP-9): --verify-sequence section 9b, 104 PASS 0 FAIL
   QOpenGLWidget QPainter layer; captures use screen grabWindow. Help: controlHelpLint 12,
   controlHelp 32, mcpDrift 1021 PASS. Not covered: packaged/installed entry point (none added),
   real mouse drag (global input; programmatic orbit used instead).
+
+s19 Screen 13 captures: --verify-sequence section 9c, 124 PASS 0 FAIL (build-gui/s19/r3; r2 identical PNGs).
+  Bubble frame 2 selected, frame 3 Missing, paused, camera locked, Mean curvature, Fixed, centroid on;
+  Design workspace, Results dock on Sequence. Dark + light at 1440x900 (dock 394), 1280x800, 1000x768:
+  client size, chip bubble_1.dmp, fixed legend painted, one centroid marker, no mass marker, panel
+  reason "density"; table/playback/overlay/mass-center/viewer button reachable; table without
+  horizontal scroll, row 3 State Missing. Landmarks content top 165, dock x 1046/886/606, status top
+  868/768/736. Evidence and agent verdict (PASS WITH DIFFERENCES) in screens.md. Finding: the
+  sequence table widget is rebuilt between section 9b and the captures (a stale pointer crashed the
+  first run, r1); the route now looks widgets up by name each time.

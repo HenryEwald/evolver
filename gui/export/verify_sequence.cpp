@@ -37,6 +37,9 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScreen>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTextStream>
@@ -507,6 +510,91 @@ int verifySequence(Shell &shell, Engine &, const QString &directory)
           "Close destroys the viewer; the main window stays");
     c->select(3);
     painted();
+
+    // ---- 9c. Screen 13 captures (GATES.md row 13, approved/13-*.png) ----
+    // Bubble sequence (frames 1, 2, [3 missing], 4), frame 2 selected, camera
+    // locked, Mean curvature on a Fixed scale, volume centroid on, mass center
+    // unavailable (frame 2 has no density); Design workspace, Results dock on
+    // the Sequence tab. Both themes at 1440 x 900 with a 394 px dock, then the
+    // compact 1280 x 800 and 1000 x 768 clients.
+    {
+        auto *lock13 = qobject_cast<QCheckBox *>(w("sequence_lockCamera"));
+        if (lock13 && !lock13->isChecked()) lock13->click();
+        bool acted13 = activate("sequence_facetColour", 1) && activate("sequence_scale", 1);
+        if (auto *cb = qobject_cast<QCheckBox *>(w("sequence_centroid")); cb && !cb->isChecked()) cb->click();
+        c->select(1);
+        painted();
+        const auto &bf13 = c->listing().frames;
+        check(acted13 && c->lockCamera() && c->curvatureColour() && c->fixedScale() && c->showCentroid() && c->shownFrame() == 1 &&
+                  bf13.size() == 4 && bf13[2].state == S::Missing && !c->playback().playing,
+              "screen 13 state: bubble frame 2 selected, frame 3 missing, paused, camera locked, Mean curvature, Fixed, centroid on");
+        check(shell.selectWorkspace(Shell::Workspace::Design) && shell.showDesignPanel("Results") && openTab("Sequence") &&
+                  vp->showingExportPreview() && vp->exportPreviewChipText().contains("bubble_1.dmp"),
+              "Design workspace, Results dock on the Sequence tab, frame 2 is the viewport content");
+        const QSize size0 = shell.size();
+        const auto original = Theme::current();
+        const QSize client(1440, 900);
+        for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {
+            Theme::setOverride(scheme);
+            Theme::apply(*qApp);
+            QTest::qWait(250);
+            const QString theme = scheme == Theme::Scheme::Dark ? "dark" : "light";
+            for (const QSize &size : {client, QSize(1280, 800), QSize(1000, 768)}) {
+                shell.setFixedSize(size);
+                if (size == client) shell.resizeDocks({shell.designResultsDock}, {394}, Qt::Horizontal);
+                // Every capture starts at the top of the dock (Folder first), as approved.
+                if (QWidget *first = w("sequence_folder"))
+                    for (QWidget *p = first->parentWidget(); p; p = p->parentWidget())
+                        if (auto *area = qobject_cast<QScrollArea *>(p)) area->verticalScrollBar()->setValue(0);
+                QTest::qWait(450);
+                const QRectF legend = painted();
+                const QString tag = QString("screen13-%1-%2").arg(theme).arg(size.width());
+                // QWidget::grab omits the OpenGL painter overlays on Windows.
+                const QImage image = shell.screen()->grabWindow(shell.winId()).toImage();
+                image.save(out.filePath(tag + ".png"));
+                int dockX = -1;
+                if (shell.designResultsDock && shell.designResultsDock->isVisible()) dockX = shell.designResultsDock->mapTo(&shell, QPoint(0, 0)).x();
+                const int contentTop = shell.centralWidget() ? shell.centralWidget()->mapTo(&shell, QPoint(0, 0)).y() : -1;
+                const int statusTop = shell.statusBar() && shell.statusBar()->isVisible() ? shell.statusBar()->mapTo(&shell, QPoint(0, 0)).y() : -1;
+                note(QString("%1 landmarks content top %2 dock x %3 dock width %4 status top %5 image %6x%7")
+                         .arg(tag).arg(contentTop).arg(dockX).arg(shell.designResultsDock ? shell.designResultsDock->width() : -1)
+                         .arg(statusTop).arg(image.width()).arg(image.height()));
+                const auto &ov = vp->exportPreviewOverlayState();
+                check(image.size() == size && shell.workspace() == Shell::Workspace::Design && vp->showingExportPreview() &&
+                          vp->exportPreviewChipText().contains("bubble_1.dmp") && ov.legend && !legend.isEmpty() &&
+                          ov.legendNote.startsWith("Fixed across") && ov.centroids.size() == 1 && !ov.massCenter &&
+                          label("sequence_massCenter").contains("density"),
+                      tag + ": client " + QString("%1x%2").arg(image.width()).arg(image.height()) +
+                          ", frame 2 chip, fixed legend, centroid marker, mass center unavailable");
+                // Playback, frame table, mass-center reason and the viewer button reachable in the scrollable dock.
+                bool reachable = true;
+                QStringList unreachable;
+                for (const char *name : {"sequence_table", "sequence_play", "sequence_position", "sequence_facetColour", "sequence_scale",
+                                         "sequence_centroid", "sequence_massCenter", "sequence_openViewer"}) {
+                    QWidget *x = w(name);
+                    QScrollArea *area = nullptr;
+                    for (QWidget *p = x ? x->parentWidget() : nullptr; p && !area; p = p->parentWidget()) area = qobject_cast<QScrollArea *>(p);
+                    if (area) area->ensureWidgetVisible(x);
+                    QTest::qWait(20);
+                    const bool seen = x && x->isVisible() && !x->visibleRegion().isEmpty();
+                    if (!seen) unreachable << name;
+                    reachable = reachable && seen;
+                }
+                check(reachable, tag + ": table, playback, overlays, mass center and viewer button reachable" +
+                                     (unreachable.isEmpty() ? QString() : " (not: " + unreachable.join(", ") + ")"));
+                auto *t13 = qobject_cast<QTableWidget *>(w("sequence_table"));
+                QTableWidgetItem *state3 = t13 && t13->rowCount() > 2 ? t13->item(2, t13->columnCount() - 1) : nullptr;
+                check(t13 && t13->horizontalScrollBar()->maximum() == 0 && state3 && state3->text() == "Missing",
+                      tag + ": frame table without horizontal scroll, State column shows Missing for frame 3");
+            }
+        }
+        Theme::setOverride(original);
+        Theme::apply(*qApp);
+        shell.setMinimumSize(0, 0);
+        shell.setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+        shell.resize(size0);
+        QTest::qWait(150);
+    }
 
     // ---- 10. isolation: the live session is unchanged ----
     check(shell.engine->stateRevision == rev0 && shell.engine->stateGeneration == gen0,

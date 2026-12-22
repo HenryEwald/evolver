@@ -111,3 +111,107 @@ tall against the reference 28 px; no landmark exceeds the
   triangle counts, mirror image across x = 0 worst 3.9e-17, 0 doubled faces,
   winding, boundary loops).
 - Reviewer: agent (SE-FIT-EXPORT session 12), 2026-12-22.
+
+## Screen 13 · Review a sequence · E3 E4 E5
+
+Shared by the six captures below.
+
+```text
+Card / screen / subset: E3 E4 E5 / 13 / bubble sequence, frame 2 selected, frame 3 missing, paused,
+       camera locked, Mean curvature on a Fixed scale, volume centroid on, mass center unavailable
+Deferred controls: none required; Results ribbon Export / Review groups not added (as Screen 12)
+Commit: session 19 route section 9c (see checks.txt s19) on claude/se-fit-export
+Binaries: bin/evolver-gui.exe a8200122c830b6387aa2599c406376444dba63f40ceed73ad734fe17d5becb23
+          bin/evolver-engine.exe 74d621718cabe9937c7b0f4d9e7ce3d69d2c8aab0f1e23c5fe5cb7d468295391
+Qt 6.8.3 MinGW 13.1.0 / Windows 11 10.0.26300 / QT_SCALE_FACTOR 0.6667 (DPR 1, exact client pixels)
+Renderer: real OpenGL context, off-desktop window at -4000,-4000, grabWindow capture
+Route: bin/evolver-gui.exe --engine bin/evolver-engine.exe --model fe/cube.fe --directory .
+       --verify-sequence build-gui/s19/r3   (section 9c; 124 PASS, 0 FAIL; two runs gave identical PNGs)
+Fixture: planning/gui/validation/se-fit-export/fixtures/bubble/ (cube.fe, r; g 40 0/1/3 times, V = 1)
+       bubble_0.dmp 1e875aaba90286d44862fdd4abd25d093e5d7737b1f798a9446000fe6b832924
+       bubble_1.dmp 782cdccba1396631b53892c255309549a0724c75762f2e0b79d9cb0c354b456a
+       bubble_3.dmp 5c1d52415e01f4a9ad2eec8f0a2608254a37d3c13f3c55ecc7254e1257305614 (density 1)
+Selection / stage: Sequence tab, folder bubble, FE and DMP, Number in name, Lock camera on, frame 2
+       (bubble_1.dmp, 96 triangles) selected, Facet colour Mean curvature, Scale Fixed across frames,
+       Volume centroid on; Design workspace, Local camera (default view), Browser as opened
+Approved: approved/13-dark.png E546D9A3BC8E3C4A4196F63E0C64CABA2D4F3AE8565E8AF6E534063A5FC1DB54
+          approved/13-light.png 15FDA1E2AB23601F4D3123AEBE9191298DB288C5731EEAAB1EECD188A6AD111B
+```
+
+### Captures
+
+| Theme | Client | Capture (build-gui/s19/r3/) | SHA-256 | Content top / dock x / status top |
+|---|---|---|---|---|
+| dark | 1440x900 | screen13-dark-1440.png | 00535ad133b91a156112a9cce4822d6275422af7169b2fb69ab82bff59e8a811 | 165 / 1046 / 868 (targets 165 / 1046 / 872: deltas 0 / 0 / -4) |
+| dark | 1280x800 | screen13-dark-1280.png | b3106d175e4dcfbd5a92ac1cf9c6e17e7568fa26d2463f84edff2a85fa8e79c5 | 165 / 886 / 768 |
+| dark | 1000x768 | screen13-dark-1000.png | f635d564dabd1d82534838d7807b3bde8ff9d88d85764b9d3a3a8a3328ce2e74 | 165 / 606 / 736 |
+| light | 1440x900 | screen13-light-1440.png | 7ea576cc322d4b48b2a21a115c12256624bd63a9a7f4360320d127f183f01351 | 165 / 1046 / 868 |
+| light | 1280x800 | screen13-light-1280.png | 0b6ecb54ac4a2fa1fcebc5d7bba27a0f61b79f79a66cbc43293fde9d9a370ed3 | 165 / 886 / 768 |
+| light | 1000x768 | screen13-light-1000.png | 0c44fdb7abebf6bdceb0cb9bd555162ca89fee945e2a0728b9b89db0bb5397fd | 165 / 606 / 736 |
+
+Dock width 394 at every size. Status top 868 at 1440 (32 px status bar
+against the reference 28 px), as Screen 12; no landmark exceeds the review
+triggers at the canonical size.
+
+### Landmark record (1440, both themes)
+
+- Layout: Design workspace, Results dock right at full height on the
+  Sequence tab, frame 2 as the viewport content with the chip "Read-only
+  preview - bubble_1.dmp / 96 triangles" at the upper left, the curvature
+  legend plate ("Mean curvature (1/model length)", 1.595 to 1.704, "Fixed
+  across 3 frames", "+ Volume centroid") lower right, centroid cross at the
+  sphere centre, view cube upper right, viewport toolbar bottom centre.
+- Dock information order matches approved: "Saved sequence / Read-only",
+  Filter, Order, Lock camera across frames (checked), frame table (Frame,
+  Number, Source, State; row 02 selected; row 03 "Missing" in the warning
+  colour, text not colour-only), previous / Play / next with "Frame 2 of 4",
+  equilibrium note, Overlays (Facet colour Mean curvature, Scale Fixed across
+  frames, curvature summary, Volume centroid checked with "Body 1: (0.5, 0.5,
+  0.5)", Mass center "Unavailable - no density"), trust note, "Open read-only
+  viewer...". Ours adds the folder row, a gap/step note and a reader status
+  line, so the trust note and viewer button sit below the fold at 1440 and
+  are reached by scrolling (route asserts reachability at all six sizes).
+- Units: the legend and summary state 1/model length (engine units; the
+  fixture has no unit declaration). Approved shows mm^-1 illustrative data.
+- Functional states named in the gate row are route sections already in
+  checks.txt: step into the gap and pause at the missing file (s14 sections
+  3-4), reopen read-only (s18 section 9b), unsupported curvature on the mound
+  contact line (s17 section 8), no implicit execution (sandboxed readers,
+  trust note; s14), no live edits or document writes (section 10 isolation:
+  live revision, generation, History and the dumped surface unchanged).
+- Compact sizes: 1280x800 and 1000x768 keep the dock at 394 px; the table
+  has no horizontal scroll and the State column shows Missing (route check);
+  150% Windows scaling not exercised separately (route at DPR 1): validation gap.
+
+### Differences from the approved design
+
+1. Sphere prominence: approved fills about 60% of the viewport height, ours
+   about 30%. The locked camera frames the union bounding box of the Ready
+   frames through the shared D-EXP-6 paint-time fit (projected box corners,
+   scale 0.85), which stays fixed across frames and any orientation; a
+   tighter vertex fit would move between frames. Not tuned to the picture.
+2. Mesh: 96 triangles (one refinement) vs approved 4,096; values are the
+   fixture's measured ones (legend 1.595-1.704 vs illustrative 0.08-0.12).
+3. Results ribbon Report / Classify point / Stability vs approved Report /
+   Export / Review (shared, Codex; user decision, as Screen 12).
+4. Report / Sweep / Export STL / Sequence tab row above the form; extra
+   folder, step and reader-status rows push the viewer button below the fold.
+5. Light theme: the Design viewport background stays dark (Design default,
+   as Screen 12 difference 4).
+6. Browser shows the live cube.fe tree and the Design timeline bar shows
+   below the viewport (approved shows a design tree and feature chips): the
+   shared Design workspace for the live document, not the sequence.
+
+### Verdicts
+
+- Visual (agent): PASS WITH DIFFERENCES. Workspace, information order,
+  selection (frame 2), warning state (Missing row), playback controls, overlay
+  semantics (fixed legend, centroid, mass center unavailable with its reason)
+  and the read-only labelling match; differences 1-6 recorded, none hides a
+  blocking reason or confuses the sequence with the live model. User approval
+  pending.
+- Functional: PASS (route 124 PASS / 0 FAIL, captures at six sizes with
+  state, legend, marker and reachability asserts).
+- Numerical: PASS (bubble frame 2: V = 1, mean H 1.63399, |H R - 1| 0.01364,
+  centroid within 2.2e-16 of (0.5, 0.5, 0.5); frame 4 |H R - 1| 0.0009021).
+- Reviewer: agent (SE-FIT-EXPORT session 19), 2026-12-22.

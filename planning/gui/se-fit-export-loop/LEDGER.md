@@ -13,7 +13,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
-| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures next | checks.txt s13, s14 |
+| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures (s19) | checks.txt s13, s14 |
 | E4 | D-EXP-9, viewer window + Sequence button, route section 9b (104 PASS), 2 help entries + docs (s18); no packaged entry (user) | checks.txt s18 |
 | E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS; panel + viewport wiring (s16); route sections 8-9 (92 PASS), 4 help entries + docs (s17); scientific review pending (user) | checks.txt s16, s17 |
 
@@ -21,7 +21,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Screen | Functional | Agent visual | User approval |
 |---|---|---|---|
 | 12 | route 145 PASS both themes, 3 sizes (s12) | PASS WITH DIFFERENCES, validation/se-fit-export/screens.md (s12) | pending |
-| 13 | not started | | |
+| 13 | route section 9c 124 PASS both themes, 3 sizes (s19) | PASS WITH DIFFERENCES, validation/se-fit-export/screens.md (s19) | pending |
 
 ## Inventory (session 1, 2026-12-22)
 - STL: CLI `fe/stl.cmd` prints one ASCII `solid` of all facets, `%f` (6 dp),
@@ -138,3 +138,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   viewer (SE-FIT E4)", user-guide #sequence paragraph. Decision: no command-line or packaged viewer
   entry (packaging is the user's; recorded gap). `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe`
   updated (cmp).
+- s19 2026-12-22: Screen 13 captures as `--verify-sequence` section 9c (bubble frame 2, frame 3 missing,
+  locked camera, fixed curvature scale, centroid, mass center unavailable; both themes, 1440/1280/1000):
+  124 PASS; agent verdict PASS WITH DIFFERENCES in screens.md. Decision: keep the D-EXP-6 box fit for
+  the locked camera (sphere smaller than the mockup) rather than tune to the picture; recorded as
+  difference 1. `bin/evolver-gui.exe` updated (cmp).
