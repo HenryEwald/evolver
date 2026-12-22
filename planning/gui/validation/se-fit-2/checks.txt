@@ -1082,3 +1082,11 @@ s173 Screen 05 saved-client review 12/12. See screens.md.
 build-gui/fit172/after/limit-search/05-fixture-{forward,reverse}-{dark,light}-{1000,1280,1440}.png
 System.Drawing crops under build-gui/fit173. Forward wide log button
 bottom edges at y=565 sampled 300 px from right. No route rerun.
+
+s174 Screen 05 partial. Off-desktop limit-search setup, scale 0.6666666667, no focus, retry 0.
+build-gui/fit174/before failed all 30 new assertions, existing 1087 passed.
+after 20261222-163301-cf9be385 passed 1117/1117. At 60 deg, forward
+shows Reverse row 10 (done), reverse shows Forward row 5 (failed).
+12 visible gap statuses and 18 cleared labels. Interval verdict stays hidden
+at gaps. Synthetic display fixture only. limitTracePair 13/13.
+V14 reported 22 existing authoring failures. Session close failed on FIX-059.

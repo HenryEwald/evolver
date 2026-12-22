@@ -1260,6 +1260,12 @@ QWidget *limitSearchPanel(Shell &s) {
     traceComparison->setToolTip("The > marker identifies the selected direction. The opposite row number is followed by its recorded status. Other lower and Other upper show its run IDs. Span flags and log buttons follow the selected direction. Only strictly separated intervals disagree.");
     traceComparison->hide();
     form->addRow(traceComparison);
+    auto gapStatus=new QLabel;
+    gapStatus->setObjectName("limitGapStatus");
+    gapStatus->setTextFormat(Qt::PlainText);
+    gapStatus->setWordWrap(true);
+    gapStatus->hide();
+    form->addRow(gapStatus);
     auto evidence=new QPlainTextEdit;
     evidence->setObjectName("limitFamilyEvidence");
     evidence->setAccessibleName("Selected case evidence (JSON)");
@@ -1332,6 +1338,8 @@ QWidget *limitSearchPanel(Shell &s) {
         pair->setVisible(!pair->text().isEmpty());
         traceComparison->clear();
         traceComparison->hide();
+        gapStatus->clear();
+        gapStatus->hide();
         if(selected.isEmpty()){
             bounds->clear();
             bounds->hide();
@@ -1340,7 +1348,8 @@ QWidget *limitSearchPanel(Shell &s) {
             return;
         }
         const auto row=selected.first().data(Qt::UserRole).toJsonObject();
-        if(const auto traces=Fluid::selectedTracePair(familyTable->sourceRows(),selected.first().row())){
+        int gapOpposite=-1;
+        if(const auto traces=Fluid::selectedTracePair(familyTable->sourceRows(),selected.first().row(),&gapOpposite)){
             auto interval=[](const QJsonObject &entry){
                 return entry["branch"].toString()+" ["+entry["lower"].toString()+", "+entry["upper"].toString()+"]";
             };
@@ -1360,6 +1369,12 @@ QWidget *limitSearchPanel(Shell &s) {
                 +"\nOther upper "+runId("upper_run")
                 +(spanSummary.isEmpty()?QString():"\n"+spanSummary));
             traceComparison->show();
+        }else if(gapOpposite>=0){
+            const auto other=familyTable->sourceRows().at(gapOpposite).toObject();
+            gapStatus->setText(QString("Other: %1 row %2 (%3)")
+                .arg(other["trace"].toString()=="forward"?"Forward":"Reverse")
+                .arg(gapOpposite+1).arg(other["status"].toString()));
+            gapStatus->show();
         }
         const auto decisions=row["decisions"].toArray();
         for(const auto &entry:decisions){
@@ -1745,6 +1760,7 @@ QWidget *limitSearchPanel(Shell &s) {
         evidence->setVisible(!results->isHidden()&&!evidence->document()->isEmpty());
         bounds->setVisible(!evidence->isHidden());
         traceComparison->setVisible(!evidence->isHidden()&&!traceComparison->text().isEmpty());
+        gapStatus->setVisible(!evidence->isHidden()&&!gapStatus->text().isEmpty());
         endpointBar->setVisible(comparing&&(lowerLog->isEnabled()||upperLog->isEnabled()));
         endpointLog->setVisible(comparing&&!endpointLog->document()->isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));

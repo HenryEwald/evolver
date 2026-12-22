@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 173 (2026-12-22) was the last worked session. Next is session 174.
+Session 174 (2026-12-22) was the last worked session. Next is session 175.
 
 ## Where things stand
+- s174 Screen 05 partial. Study shows opposite status at a gap. See se-fit-2/checks.txt.
 - s173 Screen 05 paired status passed 12/12 saved clients. No bin changes.
 - s172 Screen 05 partial. Study shows opposite row status. See se-fit-2/checks.txt.
 - s171 Screen 05 partial. Gate matrix in se-fit-2/screens.md. No bin changes.
@@ -57,14 +58,14 @@ Session 173 (2026-12-22) was the last worked session. Next is session 174.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s172, evolver-gui-unit s164 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui and evolver-gui-unit s174 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 check opposite status with unequal statuses. Audit existing
-   limit-search gap fixture assertions first. If missing, prove Study reports
-   the failed opposite row when selecting the qualified 60 deg row and
-   vice versa. Keep solver evidence separate.
+1. Review the 12 saved 05-gap clients in build-gui/fit174/after/limit-search
+   for opposite status, selected bounds or gap, and evidence visibility
+   across themes and sizes. Record in se-fit-2/screens.md. Keep display
+   evidence separate from solver qualification.
 
 ## Needs the user
 - Screen 05 layout review of trace-order table with paired status in Study

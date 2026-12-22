@@ -353,6 +353,14 @@ UNIT_SUITE(limitTracePair)
     u.check(!Fluid::selectedTracePair(duplicate, 2), "ambiguous reverse branch");
     r["status"] = "failed"; duplicate[14] = r;
     u.check(!Fluid::selectedTracePair(duplicate, 11), "duplicates count before gap filtering");
+    int opposite = -1;
+    auto gap = rows;
+    gap[11] = r;
+    u.check(!Fluid::selectedTracePair(gap, 2, &opposite) && opposite == 11
+            && !Fluid::selectedTracePair(gap, 11, &opposite) && opposite == 2,
+            "a gap identifies the other row without an interval verdict");
+    u.check(!Fluid::selectedTracePair(duplicate, 2, &opposite) && opposite == -1,
+            "ambiguous gap clears the other row");
     auto changed = [&](QString key, QString value) {
         auto copy = rows;
         auto reverse = copy.at(11).toObject();

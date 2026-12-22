@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 174 (2026-12-22). Screen 05 partial. Study identifies the opposite row at gaps. Setup passed 1117/1117. Saved-client review pending.
+
 SE-FIT session 173 (2026-12-22). Screen 05 partial. Paired status and both logs visible in 12/12 saved clients. Table layout awaits review.
 
 SE-FIT session 172 (2026-12-22). Screen 05 partial. Study shows opposite row status. Setup passed 1087/1087. Full-client review pending.

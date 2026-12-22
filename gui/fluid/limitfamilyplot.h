@@ -56,8 +56,10 @@ struct TracePair {
     int oppositeRow;
 };
 
-inline std::optional<TracePair> selectedTracePair(const QJsonArray &rows, int selected)
+inline std::optional<TracePair> selectedTracePair(const QJsonArray &rows, int selected,
+                                                 int *gapOpposite = nullptr)
 {
+    if (gapOpposite) *gapOpposite = -1;
     const auto points = familyPlot(rows);
     const FamilyPlotPoint *source = nullptr, *forward = nullptr, *reverse = nullptr;
     for (const auto &point : points)
@@ -73,16 +75,22 @@ inline std::optional<TracePair> selectedTracePair(const QJsonArray &rows, int se
         if (slot) return std::nullopt;
         slot = &point;
     }
-    if (!forward || !reverse || !forward->bounds || !reverse->bounds) return std::nullopt;
+    if (!forward || !reverse) return std::nullopt;
     const auto f = rows.at(forward->row).toObject();
     const auto r = rows.at(reverse->row).toObject();
-    if (f.value("branch").toString().trimmed().isEmpty()
-        || r.value("branch").toString().trimmed().isEmpty()) return std::nullopt;
     // Current records share family metadata. Honor row overrides when present.
     for (const auto key : {"event", "parameter", "angle_unit", "parameter_unit"})
         if (f.value(key) != r.value(key)) return std::nullopt;
+    const int opposite = source == forward ? reverse->row : forward->row;
+    if (!forward->bounds || !reverse->bounds) {
+        if (gapOpposite && !rows.at(opposite).toObject().value("status").toString().isEmpty())
+            *gapOpposite = opposite;
+        return std::nullopt;
+    }
+    if (f.value("branch").toString().trimmed().isEmpty()
+        || r.value("branch").toString().trimmed().isEmpty()) return std::nullopt;
     return TracePair{f, r, forward->bounds->upper < reverse->bounds->lower
                            || reverse->bounds->upper < forward->bounds->lower,
-                     source == forward ? reverse->row : forward->row};
+                     opposite};
 }
 }

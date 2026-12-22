@@ -201,3 +201,5 @@ Closed items moved out of LEDGER.md.
   Screen 04 captures (dark/light, 1440/1280/1000) + agent verdict Partial; route =1 80/80. bin/ evolver-gui updated again (cmp ok).
 - 55: screen 04 gap (d) preview callout accent tone (route =1 before 80/81, after 81/81).
   bin/ evolver-gui updated (cmp ok).
+- 163: Screen 05 opposite IDs, intervals and logs fit 4/4 compact captures. Partial. No bin changes.
+- 165: Screen 05 compact flag review 4/4 (se-fit-2/screens.md). No bin changes.

@@ -1213,6 +1213,12 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                       : comparison->isVisible() && comparison->text()==(index==2 ? "Disagreement at 30 deg vs Reverse row 12 (done)\n> Forward f [12, 13]\nReverse r [16, 17]\nOther lower fixture-11-lo\nOther upper fixture-11-hi\nFlagged span change (absolute): 1"
                                                                                                    : "Disagreement at 30 deg vs Forward row 3 (done)\nForward f [12, 13]\n> Reverse r [16, 17]\nOther lower fixture-2-lo\nOther upper fixture-2-hi")),
                                       tag+" selected trace comparison or cleared gap");
+                                auto gapStatus=shell.findChild<QLabel *>("limitGapStatus");
+                                check(gapStatus && (atGap
+                                      ? fullyVisible(gapStatus) && gapStatus->text()==(index==4
+                                          ? "Other: Reverse row 10 (done)" : "Other: Forward row 5 (failed)")
+                                      : gapStatus->isHidden() && gapStatus->text().isEmpty()),
+                                      tag+" opposite status only at gap");
                                 if(!atGap){
                                     if(step==2)forwardPlot=ticks;
                                     check(index==2

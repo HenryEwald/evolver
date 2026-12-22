@@ -278,8 +278,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 160: (archive).
 - 161: (archive).
 - 162: (archive).
-- 163: Screen 05 opposite IDs, intervals and logs fit 4/4 compact captures. Partial. No bin changes.
-- 165: Screen 05 compact flag review 4/4 (se-fit-2/screens.md). No bin changes.
+- 163: (archive).
+- 165: (archive).
 - 164: Study span flag. Setup 928/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
 - 166: Screen 05 fallback audit (screens.md). Study comparison recall pending. No bin changes.
 - 167: Study recall 36/36, setup 979/979. bin/evolver-gui.exe cmp OK. Screen 05 partial.
@@ -289,3 +289,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 171: Screen 05 gate matrix partial (se-fit-2/screens.md). Opposite status missing in Study. No bin changes.
 - 172: Study opposite status, setup 1087/1087. bin/evolver-gui.exe cmp OK. Screen 05 partial.
 - 173: Screen 05 paired status visible 12/12 (se-fit-2/screens.md). Partial. No bin changes.
+- 174: Gap status setup 1117/1117. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK. Screen 05 partial.
