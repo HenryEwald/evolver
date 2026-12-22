@@ -1123,3 +1123,17 @@ Upper log have complete labels and borders below the scrolling JSON.
 
 Screen 05 remains partial. The forward span flag is buried in JSON.
 This review covers fixture IDs and visibility only. User approval pending.
+
+## Session 165 (2026-12-22) Screen 05 compact span flag
+
+Agent review passed 4/4 saved 330 x 545 Study panels from
+`build-gui/fit164/after/limit-search/05-precision-{dark,light}-{2,11}.png`.
+At 30 degrees in both themes, Forward row 3 shows ?Flagged span change
+(absolute): 1? above JSON. Reverse row 12 clears the line. Both exact
+17-digit intervals retain their closing brackets. Only the selected
+interval wraps. The selected and opposite lower and upper IDs swap
+between fixture-2 and fixture-11 with their lo and hi suffixes intact.
+Lower log and Upper log retain full labels and borders in every panel.
+
+Screen 05 remains partial. These captures do not establish fallback
+behavior. Export CSV stayed closed. User approval pending.
