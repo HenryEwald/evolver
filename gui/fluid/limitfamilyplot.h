@@ -49,4 +49,38 @@ inline QList<FamilyPlotPoint> familyPlot(const QJsonArray &rows)
     }
     return points;
 }
+
+struct TracePair {
+    QJsonObject forward, reverse;
+    bool disjoint;
+};
+
+inline std::optional<TracePair> selectedTracePair(const QJsonArray &rows, int selected)
+{
+    const auto points = familyPlot(rows);
+    const FamilyPlotPoint *source = nullptr, *forward = nullptr, *reverse = nullptr;
+    for (const auto &point : points)
+        if (point.row == selected) source = &point;
+    if (!source || source->geometry.trimmed().isEmpty()
+        || (source->trace != "forward" && source->trace != "reverse")) return std::nullopt;
+
+    // Count gaps too. A second branch makes this angle ambiguous.
+    for (const auto &point : points) {
+        if (point.geometry != source->geometry || point.angle != source->angle) continue;
+        if (point.trace != "forward" && point.trace != "reverse") continue;
+        auto &slot = point.trace == "forward" ? forward : reverse;
+        if (slot) return std::nullopt;
+        slot = &point;
+    }
+    if (!forward || !reverse || !forward->bounds || !reverse->bounds) return std::nullopt;
+    const auto f = rows.at(forward->row).toObject();
+    const auto r = rows.at(reverse->row).toObject();
+    if (f.value("branch").toString().trimmed().isEmpty()
+        || r.value("branch").toString().trimmed().isEmpty()) return std::nullopt;
+    // Current records share family metadata. Honor row overrides when present.
+    for (const auto key : {"event", "parameter", "angle_unit", "parameter_unit"})
+        if (f.value(key) != r.value(key)) return std::nullopt;
+    return TracePair{f, r, forward->bounds->upper < reverse->bounds->lower
+                           || reverse->bounds->upper < forward->bounds->lower};
+}
 }

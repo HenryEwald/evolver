@@ -329,6 +329,50 @@ UNIT_SUITE(mcpLimitFamilyPrediction)
     u.check(!lookup(), "ambiguous upper");
 }
 
+UNIT_SUITE(limitTracePair)
+{
+    QJsonObject f{{"geometry","fixture"}, {"angle","30"}, {"trace","forward"}, {"branch","f"},
+                  {"status","done"}, {"lower","12.00"}, {"upper","13"}};
+    auto r = f;
+    r["trace"] = "reverse"; r["branch"] = "r"; r["angle"] = "30.0";
+    r["lower"] = "16"; r["upper"] = "17";
+    QJsonArray rows;
+    for (int i = 0; i < 14; ++i) rows.append(QJsonObject{});
+    rows[2] = f; rows[11] = r;
+    for (int selected : {2, 11}) {
+        const auto pair = Fluid::selectedTracePair(rows, selected);
+        u.check(pair && pair->forward == f && pair->reverse == r && pair->disjoint,
+                "both selections preserve ordered source rows and separated bounds");
+    }
+    u.check(!Fluid::selectedTracePair(rows, -1) && !Fluid::selectedTracePair(rows, 14)
+            && !Fluid::selectedTracePair(rows, 0), "no pair without a valid selection");
+    auto duplicate = rows;
+    r["branch"] = "other";
+    duplicate.append(r);
+    u.check(!Fluid::selectedTracePair(duplicate, 2), "ambiguous reverse branch");
+    r["status"] = "failed"; duplicate[14] = r;
+    u.check(!Fluid::selectedTracePair(duplicate, 11), "duplicates count before gap filtering");
+    auto changed = [&](QString key, QString value) {
+        auto copy = rows;
+        auto reverse = copy.at(11).toObject();
+        reverse[key] = value; copy[11] = reverse;
+        return Fluid::selectedTracePair(copy, 2);
+    };
+    u.check(!changed("geometry","other") && !changed("angle","nan") && !changed("angle","31")
+            && !changed("status","failed") && !changed("branch","") && !changed("lower","18"),
+            "reject mismatches, gaps and invalid bounds");
+    for (QString key : {"event", "parameter", "angle_unit", "parameter_unit"}) {
+        f[key] = "one"; rows[2] = f;
+        u.check(!changed(key, "two"), "reject conflicting " + key);
+        f.remove(key); rows[2] = f;
+    }
+    const auto touching = changed("lower","13");
+    auto same = f; same["trace"] = "reverse"; rows[11] = same;
+    const auto coincident = Fluid::selectedTracePair(rows, 11);
+    u.check(touching && !touching->disjoint && coincident && !coincident->disjoint,
+            "touching and coincident pairs remain comparable even with equal branch labels");
+}
+
 UNIT_SUITE(mcpLimitFamily)
 {
     QString why; const auto req = parseLimitFamily(familyArgs(), &why);

@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 141 (2026-12-22) was the last worked session. Next is session 142.
+Session 142 (2026-12-22) was the last worked session. Next is session 143.
 
 ## Where things stand
+- s142 Screen 05 partial. Fluid::selectedTracePair in limitfamilyplot.h returns original forward/reverse objects and disjoint. Unit only.
 - s141 Screen 05 comparison audit only. See se-fit-2/screens.md. No bin changes.
 - s140 Screen 05 partial. Forward 30 history switches passed across six layouts. Setup 830/830.
 - s139 Screen 05 partial. Reverse 30 history switches passed across six layouts. Setup 776/776.
@@ -75,13 +76,15 @@ Session 141 (2026-12-22) was the last worked session. Next is session 142.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s140, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s140, evolver-gui-unit s142 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 implement and unit-test the pure selected trace pair lookup
-   proposed in s141 of validation/se-fit-2/screens.md. Verify saved row
-   fields first. Keep UI wiring for a later step. Never open Export CSV.
+1. Screen 05 wire selectedTracePair(sourceRows, selected source index)
+   into Study. Show both branch labels and exact intervals, mark only strict
+   separation as disagreement. Test both 30 selections and clearing on gap
+   and deselection in verify_limitsearch setup per s141 screens.md.
+   Keep global warning independent. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -98,7 +101,7 @@ Session 141 (2026-12-22) was the last worked session. Next is session 142.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit142/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit143/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.
