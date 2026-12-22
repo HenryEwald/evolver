@@ -823,3 +823,12 @@ and showed the 45 to 30 pair and [16,17] without prediction or fallback.
 The cold visit broke the link and hid the pair. Bounds [0.375,0.4375],
 source 45 deg, below/above and the full cold reason matched the midpoint
 fixture. Functional evidence only. The s136 layout gaps remain.
+
+### Session 140 - Screen 05 forward 30 history selection (partial)
+Both themes at widths 1000, 1280 and 1440 passed combined to saved to
+combined. Each reset selected row 0. Two plot Right events selected row 2
+with the exact JSON for that history. Both combined visits linked row 1,
+showed the flagged 15 to 30 pair and [12,13] with matching run IDs, and
+hid fallback. Saved history broke the link, hid the pair and restored
+the midpoint bounds and fallback text. Functional checks only. The s136
+layout gaps remain open.

@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 139 (2026-12-22) was the last worked session. Next is session 140.
+Session 140 (2026-12-22) was the last worked session. Next is session 141.
 
 ## Where things stand
+- s140 Screen 05 partial. Forward 30 history switches passed across six layouts. Setup 830/830.
 - s139 Screen 05 partial. Reverse 30 history switches passed across six layouts. Setup 776/776.
 - s138 Reverse 30 flag and midpoint fallback require separate histories. See se-fit-2/screens.md. Screen 05 partial. No bin changes.
 - s137 Reverse 30 at 150% matched s136. Setup 722/722. Screen 05 partial. No bin changes.
@@ -73,15 +74,15 @@ Session 139 (2026-12-22) was the last worked session. Next is session 140.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s139, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s140, evolver-gui-unit s119 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 forward 30 history round trip. Use combined (interrupted)
-   -> saved -> combined in the forward midpoint block, plot Right twice
-   from reset. Verify the forward pair, bounds and selected JSON clear
-   or return as appropriate. Reuse s139 checks where possible. Run
-   limit-search setup off desktop. Never open Export CSV.
+1. Screen 05 selected trace comparison audit. Check the approved 05
+   comparison and s136 gaps against limitTraceWarning and the current
+   selection handler. Identify how to show both exact intervals for a
+   selected angle without pairing unrelated branches or filling gaps.
+   Record a bounded test proposal in screens.md. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -98,7 +99,7 @@ Session 139 (2026-12-22) was the last worked session. Next is session 140.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit140/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit141/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

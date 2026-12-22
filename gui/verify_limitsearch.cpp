@@ -933,6 +933,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         return QByteArray::fromStdString(Limit::familyCsv(records));
                     };
                     const auto combinedCsv=fixtureCsv(interrupted);
+                    const QString forwardPair="Flagged span change (absolute): 1\n15 deg [11, 12]  fixture-1-lo / fixture-1-hi  to  30 deg [12, 13]  fixture-2-lo / fixture-2-hi";
                     const QString reversePair="Flagged span change (absolute): 1\n45 deg [17, 18]  fixture-10-lo / fixture-10-hi  to  30 deg [16, 17]  fixture-11-lo / fixture-11-hi";
                     const auto reverseRecord=recordLimitFamilyFixture(shell,reverseFlagged,fixtureCsv(reverseFlagged));
                     const auto combined=recordLimitFamilyFixture(shell,interrupted,combinedCsv);
@@ -1063,7 +1064,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                       && visibleCursor(QTextCursor(evidence->document())),
                                       tag+" full bounds and JSON start visible");
                                 if(index==2 && pair && bounds){
-                                    check(pair->text()=="Flagged span change (absolute): 1\n15 deg [11, 12]  fixture-1-lo / fixture-1-hi  to  30 deg [12, 13]  fixture-2-lo / fixture-2-hi"
+                                    check(pair->text()==forwardPair
                                           && fullyVisible(pair) && fullyVisible(bounds),
                                           tag+" flagged pair and bounds fully visible together");
                                 }else check(pair && pair->isHidden() && index!=2,tag+" no stale flagged pair");
@@ -1403,27 +1404,28 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                               && json["decisions"].toArray().at(0)==prediction && json["decisions"].toArray().at(1)==fallback,
                                               tag+" preview retains selection, prediction source and fallback");
                                         if(previewCsv && previewCsv->isChecked())previewCsv->click();
-                                        if(reverse && chart && pair){
+                                        if(chart && pair){
                                             for(int visit=0;visit<3;++visit){
                                                 const bool cold=visit==1;
-                                                const auto &rows=cold?fixture:reverseFlagged;
-                                                const auto stepTag=tag+" reverse history "+QString::number(visit+1);
-                                                check(recall(cold?saved:reverseRecord) && table->sourceRows()==rows
+                                                const auto &rows=cold?fixture:(reverse?reverseFlagged:interrupted);
+                                                const auto stepTag=tag+" "+trace+" history "+QString::number(visit+1);
+                                                check(recall(cold?saved:(reverse?reverseRecord:combined)) && table->sourceRows()==rows
                                                       && view->currentIndex().row()==0,stepTag+" reset");
-                                                for(int k=0;k<11;++k){
+                                                for(int k=0;k<adjacent;++k){
                                                     QKeyEvent right(QEvent::KeyPress,Qt::Key_Right,Qt::NoModifier);
                                                     QApplication::sendEvent(chart,&right);
                                                 }
                                                 QTest::qWait(100);
                                                 const auto plot=Fluid::familyPlot(table->sourceRows());
-                                                check(view->currentIndex().row()==11 && plot.size()==14
-                                                      && plot[11].previousRow==(cold?-1:10)
-                                                      && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==rows.at(11).toObject(),
+                                                check(view->currentIndex().row()==adjacent && plot.size()==14
+                                                      && plot[adjacent].previousRow==(cold?-1:adjacent-1)
+                                                      && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==rows.at(adjacent).toObject(),
                                                       stepTag+" plot link and selected evidence");
                                                 check(cold ? pair->isHidden() && bounds->isVisible() && bounds->text()==expectedBounds
                                                              && fallbackNote->isVisible() && fallbackNote->text()==expectedFallback
-                                                           : pair->isVisible() && pair->text()==reversePair && fallbackNote->isHidden()
-                                                             && showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi"),
+                                                           : pair->isVisible() && pair->text()==(reverse?reversePair:forwardPair) && fallbackNote->isHidden()
+                                                             && (reverse ? showsBounds(trace,"16   fixture-11-lo","17   fixture-11-hi")
+                                                                         : showsBounds(trace,"12   fixture-2-lo","13   fixture-2-hi")),
                                                       stepTag+" pair, bounds and fallback");
                                             }
                                         }

@@ -908,3 +908,9 @@ Plan -Files gui/verify_limitsearch.cpp selected limit-search. GUI build
 and cmp bin/evolver-gui.exe passed. Off-desktop setup, no focus, scale
 0.6666666667, retry 0. build-gui/fit139/cap/limit-search 776/776 PASS
 including 54 history assertions. Session close rejected existing FIX-059 status.
+
+Session 140 (2026-12-22) Screen 05 forward history
+Plan selected limit-search. GUI build and cmp bin/evolver-gui.exe passed.
+Off-desktop setup, no focus, scale 0.6666666667, retry 0.
+build-gui/fit140/cap/limit-search PASS 830/830 including 54 new forward
+history assertions. Session close rejected existing FIX-059 status.
