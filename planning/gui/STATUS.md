@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 111 (2026-12-22). Screen 05 A5 rejected a changed transcript prefix and reopened the intact upper log. Setup passed 561/561 at both scales. Screen partial.
+
 SE-FIT session 110 (2026-12-22). Screen 05 A5 long endpoint tails and Page Down passed 559/559 at both scales. Screen partial.
 
 SE-FIT session 109 (2026-12-22). Screen 05 A5 fixed endpoint tab order (FIX-186). Compact setup passed 551/551 at both scales. Screen partial.

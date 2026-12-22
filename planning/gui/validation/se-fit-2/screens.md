@@ -530,3 +530,8 @@ lower and upper logs matched the selected run header and exact last
 65,536 ASCII bytes. Switching reset scroll and cursor to the start.
 Local Page Down events brought the end marker into view for each.
 Functional checks only. No foreground focus or new visual verdict.
+
+### Session 111 | Screen 05 partial
+Compact light theme after both endpoint checks at 1000 x 768. Local Space
+on Lower replaced Upper with only the lower ID and verification error.
+Upper reopened with its exact verified tail. Functional evidence only.

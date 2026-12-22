@@ -242,3 +242,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 108: A5 endpoint logs. bin/evolver-gui.exe cmp OK. See checks s108.
 - 109: FIX-186 endpoint tabs. bin/evolver-gui.exe cmp OK. See checks s109.
 - 110: A5 long endpoint tails. bin/evolver-gui.exe cmp OK. See checks s110.
+- 111: A5 prefix mismatch passed. bin/evolver-gui.exe cmp OK.

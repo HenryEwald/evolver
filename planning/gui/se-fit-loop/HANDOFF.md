@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 110 (2026-12-22) was the last worked session. Next is session 111.
+Session 111 (2026-12-22) was the last worked session. Next is session 112.
 
 ## Where things stand
+- s111 Screen 05 A5 rejected a changed transcript prefix and reopened the intact upper log. Setup passed 561/561 at both scales. Screen partial.
 - s110 Screen 05 A5 long endpoint tails and Page Down passed 559/559 at both scales. Screen partial.
 - s109 Screen 05 A5 fixed endpoint tab order (FIX-186). Compact setup passed 551/551 at both scales. Screen partial.
 - s108 Screen 05 Lower log and Upper log inspect the selected qualified case through private search probes and workerLog. Synthetic records in setup. Screen partial.
@@ -58,16 +59,16 @@ Session 110 (2026-12-22) was the last worked session. Next is session 111.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s110 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s111 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5. In inspectEndpoints alter only the discarded prefix
-   of one long transcript after verification. Reopen it from the other
-   endpoint and verify the SHA-256 failure clears all prior text and
-   exposes no tail. Check the intact endpoint still works. Use local
-   widget events only. Leave failure links to Screen 06.
+1. Screen 05 A5. In inspectEndpoints test mismatched attempt and run IDs.
+   Keep a matching attempt_id but swap its run_id in limit-search.json.
+   Verify Lower shows only Worker log unavailable. Upper should still verify.
+   Restore the record before deselection checks. Local widget events only.
+   Leave failed-row links to Screen 06.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -84,7 +85,7 @@ Session 110 (2026-12-22) was the last worked session. Next is session 111.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit111/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit112/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

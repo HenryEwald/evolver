@@ -1327,6 +1327,22 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 tag+" Page Down reaches visible final line");
                         }
                     }
+                    // Change only a byte outside the displayed tail after both logs verified.
+                    const auto lowerId=row["lower_run"].toString();
+                    const auto upperId=row["upper_run"].toString();
+                    const auto original=transcriptBytes("low");
+                    if(original.size()<=65536)return false;
+                    auto changed=original;
+                    changed[0]='X';
+                    if(!store.writeArtifact(lowerId,"transcript.txt",changed,true))return false;
+                    QTest::keyClick(low,Qt::Key_Space);
+                    check(log->isVisible()&&log->toPlainText()==lowerId+" | Worker log verification failed.",
+                        "05 changed prefix rejects unchanged lower tail and clears upper log");
+                    QTest::keyClick(high,Qt::Key_Space);
+                    check(log->isVisible()&&log->toPlainText()==upperId+" | SHA-256 verified (last 64 KiB)\n"
+                        +QString::fromUtf8(transcriptBytes("high").right(65536)),
+                        "05 intact upper tail reopens after lower verification failure");
+                    if(!store.writeArtifact(lowerId,"transcript.txt",original,true))return false;
                     auto cleared=[&]{return log->isHidden()&&log->toPlainText().isEmpty()&&!low->isEnabled()&&!high->isEnabled();};
                     view->selectRow(1);
                     if(!cleared())return false;

@@ -696,3 +696,12 @@ inside viewport independently of insertion cursor. Ctrl+End unverified.
 bin/evolver-gui.exe cmp passed. SHA-256
 GUI 2E82009255705415B975CF4613FB4D706FF34203291A7B1E66680B52FFDF9953
 fixture source 70C4BB04124B48B0203BDD3319C4E023C24ACB3D73B30F1FB8B8CC0EB1939F3B
+
+Session 111 (2026-12-22) | Screen 05 A5
+build-gui/fit111/cap{1,0.6666666667} limit-search setup off desktop,
+NO_FOCUS, retry 0. Both 561/561 exit 0. Synthetic lower transcript byte
+0 changed after verification, last 65536 bytes unchanged. Exact failure
+message excluded both tails. Upper verified again before fixture restore.
+GUI build and bin/evolver-gui.exe cmp passed. SHA-256
+GUI A800E4826449DDC8B53F28FF51E70C256EDFE367E78336EEB358914529308450
+fixture source C0396ACCD72C86ED54FF856AF3C049D221EACD9E50A3779D519110BA6E7A89E4
