@@ -53,6 +53,7 @@ inline QList<FamilyPlotPoint> familyPlot(const QJsonArray &rows)
 struct TracePair {
     QJsonObject forward, reverse;
     bool disjoint;
+    int oppositeRow;
 };
 
 inline std::optional<TracePair> selectedTracePair(const QJsonArray &rows, int selected)
@@ -81,6 +82,7 @@ inline std::optional<TracePair> selectedTracePair(const QJsonArray &rows, int se
     for (const auto key : {"event", "parameter", "angle_unit", "parameter_unit"})
         if (f.value(key) != r.value(key)) return std::nullopt;
     return TracePair{f, r, forward->bounds->upper < reverse->bounds->lower
-                           || reverse->bounds->upper < forward->bounds->lower};
+                           || reverse->bounds->upper < forward->bounds->lower,
+                     source == forward ? reverse->row : forward->row};
 }
 }

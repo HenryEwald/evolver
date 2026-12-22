@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 159 (2026-12-22) was the last worked session. Next is session 160.
+Session 160 (2026-12-22) was the last worked session. Next is session 161.
 
 ## Where things stand
+- s160 Study identifies the opposite direction and one-based row. Screen 05 partial.
 - s159 Screen 05 adjacent rows audited. See se-fit-2/screens.md. No bin changes.
 - s158 Screen 05 compact 17-digit intervals and both log buttons passed both selections and themes. See se-fit-2/screens.md.
 - s157 Screen 05 marker review passed 12 saved clients. See se-fit-2/screens.md. No bin changes.
@@ -43,14 +44,15 @@ Session 159 (2026-12-22) was the last worked session. Next is session 160.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s158, evolver-gui-unit s142 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s160, evolver-gui-unit s160 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 add the opposite direction and one-based table row number
-   to the Study comparison verdict. Keep interval lines and keyboard and
-   CSV order unchanged. Check Forward row 3 and Reverse row 12 in the
-   compact precision fixture with both log buttons. Never open Export CSV.
+1. Screen 05 review Study verdict wrapping and both log buttons in the
+   four fit160/after/limit-search/05-precision-*.png dock captures and
+   the matching compact short-bound clients. Compare with approved 05.
+   Record any clipping and remaining differences in se-fit-2/screens.md.
+   Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

@@ -1007,3 +1007,12 @@ not scrolled to bounds. Flushed LayoutRequest and aligned to bounds.
 fit158b 943/943 including keyboard and CSV checks. No Export CSV.
 Both GUI builds copied to bin/evolver-gui.exe and cmp passed.
 Session close failed on existing invalid FIX-059 status.
+s160 Screen 05 Study opposite row. Explicit limit-search plan, off-desktop
+setup NO_FOCUS=1 QT_SCALE_FACTOR=0.6666666667 Parallel 1 Retry 0.
+fit160/before 919/943 (24 new verdict expectations failed).
+fit160/after 943/943 run 20261222-115714-d66589c3. Touching and disjoint
+pairs identify Reverse row 12 from Forward row 3 and vice versa. Compact
+17-digit intervals and both log buttons visible both themes. Keyboard and
+CSV checks passed. Export CSV unopened. Visual review pending.
+limitTracePair 11/11. GUI and unit copied into bin and cmp passed.
+Session close failed on existing invalid FIX-059 status.

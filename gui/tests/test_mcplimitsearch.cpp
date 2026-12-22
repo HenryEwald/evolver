@@ -341,7 +341,8 @@ UNIT_SUITE(limitTracePair)
     rows[2] = f; rows[11] = r;
     for (int selected : {2, 11}) {
         const auto pair = Fluid::selectedTracePair(rows, selected);
-        u.check(pair && pair->forward == f && pair->reverse == r && pair->disjoint,
+        u.check(pair && pair->forward == f && pair->reverse == r && pair->disjoint
+                && pair->oppositeRow == (selected == 2 ? 11 : 2),
                 "both selections preserve ordered source rows and separated bounds");
     }
     u.check(!Fluid::selectedTracePair(rows, -1) && !Fluid::selectedTracePair(rows, 14)

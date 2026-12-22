@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 160 (2026-12-22). Screen 05 partial. Study names the opposite direction and one-based table row beside the comparison verdict.
+
 SE-FIT session 159 (2026-12-22). Screen 05 partial. Compact comparison audit recommends identifying the opposite table row in Study.
 
 SE-FIT session 158 (2026-12-22). Screen 05 partial. Compact Study preserves 17-digit bounds and both log buttons for either selection in both themes.
