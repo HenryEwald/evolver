@@ -263,3 +263,13 @@ At 30 degrees forward shows 12-13 and reverse 16-17. At 60 degrees forward
 shows Gap (failed) while reverse retains 18-19. The route scrolls back to
 the summary after reaching the JSON end. Production behavior unchanged.
 Flagged pair visibility and keyboard traversal remain unverified. No user approval.
+
+### Session 86 - Screen 05 flagged pair (partial)
+
+Agent review of fit85 forward fixture crops at 1000, 1280 and 1440 in both
+themes and scales shows the absolute change of 1 below the plot.
+The centre panel lists 15 deg [11, 12] and 30 deg [12, 13] with all four
+run IDs. Scrolling Study affects the selected bounds and JSON independently.
+The setup check measures both labels at the saved position, without assuming
+that production selection automatically scrolls Study. Synthetic display
+only. Keyboard traversal and user approval remain open.

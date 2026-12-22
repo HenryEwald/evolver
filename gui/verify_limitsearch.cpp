@@ -916,6 +916,15 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 check(bounds && bounds->isVisible() && (QRegion(bounds->rect())-bounds->visibleRegion()).isEmpty()
                                       && visibleCursor(QTextCursor(evidence->document())),
                                       tag+" full bounds and JSON start visible");
+                                if(index==2 && pair && bounds){
+                                    auto fullyVisible=[](QLabel *label){
+                                        return label->isVisible() && (QRegion(label->rect())-label->visibleRegion()).isEmpty()
+                                            && label->height()>=label->heightForWidth(label->width());
+                                    };
+                                    check(pair->text()=="Flagged span change (absolute): 1\n15 deg [11, 12]  fixture-1-lo / fixture-1-hi  to  30 deg [12, 13]  fixture-2-lo / fixture-2-hi"
+                                          && fullyVisible(pair) && fullyVisible(bounds),
+                                          tag+" flagged pair and bounds fully visible together");
+                                }else check(pair && pair->isHidden() && index!=2,tag+" no stale flagged pair");
                                 shell.repaint();
                                 QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
                                 if(!atGap && size.width()==1440){

@@ -421,3 +421,12 @@ accepted partial overlap. Full region subtraction red 191/205 at 100%,
 in all 24 clients per scale. No solver or keyboard traversal claim.
 GUI SHA256 924B239AFCB1FDC63725CAC6CF43E98BA32580F5D425EF35907E56BE1E0F4075
 bin/evolver-gui.exe cmp passed. Close failed on existing FIX-059 status.
+
+Session 86 - Screen 05 flagged pair, setup only, build-gui/fit86
+Initial run-* 223/229 both scales. Invalid probe scrolled Study to a
+centre-panel label outside its hierarchy, moving bounds out of view.
+final-1 and final-0.6666666667 passed 229/229 each without retry.
+At the existing capture position, exact forward pair text, full region
+subtraction and wrapped height checked alongside bounds in 12 clients.
+36 reverse or gap selections hide the pair. No production changes.
+bin/evolver-gui.exe cmp passed. Close failed on existing FIX-059 status.

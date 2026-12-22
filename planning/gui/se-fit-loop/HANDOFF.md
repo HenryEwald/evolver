@@ -9,9 +9,11 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 85 (2026-12-21) was the last worked session. Next is session 86.
+Session 86 (2026-12-21) was the last worked session. Next is session 87.
 
 ## Where things stand
+- s86 Screen 05 flagged pair and bounds checked together in setup.
+  Pair is in the centre. Study scroll affects bounds only. Screen partial.
 - s85 fixed Study capture positioning. Setup 205/205 both scales.
   All 16 compact crops show full bounds or gap and JSON start.
   Screen 05 partial. Close still fails on FIX-059.
@@ -72,16 +74,15 @@ Session 85 (2026-12-21) was the last worked session. Next is session 86.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s85 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s86 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Check Screen 05 flagged pair visibility alongside the selected bounds.
-   Inspect limitsearchpanel.cpp and fit85/final-*/limit-search/05-fixture-*.
-   Verify the relevant pair text and actual visibility at all three widths
-   in both themes and scales. Distinguish capture scroll from production
-   behavior. Use QRegion subtraction for full containment.
+1. Check Screen 05 keyboard traversal through the selected case evidence.
+   Verify JSON start and end are reachable by keyboard at compact width
+   in both themes and scales. Current setup sets scrollbars directly.
+   Use widget-local key events only. Preserve capture position.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -98,7 +99,7 @@ Session 85 (2026-12-21) was the last worked session. Next is session 86.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit86/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit87/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.
