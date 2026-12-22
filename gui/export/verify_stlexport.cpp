@@ -10,6 +10,7 @@
 #include "../shell.h"
 #include "../engine.h"
 #include "../viewport.h"
+#include "../theme.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCryptographicHash>
@@ -28,6 +29,10 @@
 #include <QLocale>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QScreen>
+#include <QScrollArea>
+#include <QStatusBar>
+#include <QApplication>
 #include <QSet>
 #include <QTabWidget>
 #include <QTextStream>
@@ -600,6 +605,78 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
               QString("retained view transform 1 = live reflect X topology, bounds within %1").arg(worst));
         check(shell.engine->stateRevision == dumpedRevision, "retained read left the live revision unchanged");
         check(waitFor([&] { return c->readerEngines() == 0; }, 10000), "the retained reader engine shut down");
+    }
+
+    // ---- 10. Screen 12 captures (GATES.md row 12, approved/12-*.png) ----
+    // Retained open film, reflected copy with the merged seam, both open
+    // loops, 1 unit = 1 mm, ASCII 12 digits; the open-film acknowledgement is
+    // unchecked, so Save stays disabled. Both themes at 1440 x 900 with a
+    // 394 px dock, then the compact 1280 x 800 and 1000 x 768 clients.
+    {
+        check(operation("Reflect across X = 0") && c->source().kind == "retained" &&
+                  activate("stlExport_unit", [](QComboBox *b, int i) { return b->itemText(i) == "mm"; }) && precision(12),
+              "screen 12 state: retained halfcat-r.dmp, Reflect across X = 0, mm, ASCII 12 digits");
+        if (auto *scale = qobject_cast<QDoubleSpinBox *>(w("stlExport_scale"))) scale->setValue(1);
+        if (auto *ack = qobject_cast<QCheckBox *>(w("stlExport_ack"))) ack->setChecked(false);
+        // Side view so the original (x > 0) and its mirror copy sit side by side.
+        const double side[3] = {0.35, -1.0, 0.45};
+        shell.viewport->standardView(side);
+        check(waitFor([&] { return !shell.viewport->navigation.animating(); }, 10000), "camera turned to a side view");
+        QTest::qWait(400);
+        const auto original = Theme::current();
+        const QSize client(1440, 900);
+        for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {
+            Theme::setOverride(scheme);
+            Theme::apply(*qApp);
+            QTest::qWait(250);
+            const QString theme = scheme == Theme::Scheme::Dark ? "dark" : "light";
+            const auto &tok = Theme::tokens(scheme);
+            const auto &scene = shell.viewport->exportPreviewScene();
+            bool tinted = !scene.triangles.isEmpty();
+            for (const auto &t : scene.triangles) {
+                const QColor want = t.face == 0 ? tok.frontTint : tok.finish;
+                tinted = tinted && std::abs(t.rgba[0] - float(want.redF())) < 1e-6f && std::abs(t.rgba[1] - float(want.greenF())) < 1e-6f &&
+                         std::abs(t.rgba[2] - float(want.blueF())) < 1e-6f;
+            }
+            check(tinted, "screen 12 " + theme + ": the preview uses this theme's original and copy colours");
+            for (const QSize &size : {client, QSize(1280, 800), QSize(1000, 768)}) {
+                shell.setFixedSize(size);
+                if (size == client) shell.resizeDocks({shell.designResultsDock}, {394}, Qt::Horizontal);
+                QTest::qWait(450);
+                const QString tag = QString("screen12-%1-%2").arg(theme).arg(size.width());
+                // QWidget::grab omits the OpenGL painter overlays on Windows.
+                const QImage image = shell.screen()->grabWindow(shell.winId()).toImage();
+                image.save(out.filePath(tag + ".png"));
+                int dockX = -1;
+                if (shell.designResultsDock && shell.designResultsDock->isVisible()) dockX = shell.designResultsDock->mapTo(&shell, QPoint(0, 0)).x();
+                const int contentTop = shell.centralWidget() ? shell.centralWidget()->mapTo(&shell, QPoint(0, 0)).y() : -1;
+                const int statusTop = shell.statusBar() && shell.statusBar()->isVisible() ? shell.statusBar()->mapTo(&shell, QPoint(0, 0)).y() : -1;
+                note(QString("%1 landmarks content top %2 dock x %3 dock width %4 status top %5 image %6x%7")
+                         .arg(tag).arg(contentTop).arg(dockX).arg(shell.designResultsDock ? shell.designResultsDock->width() : -1)
+                         .arg(statusTop).arg(image.width()).arg(image.height()));
+                // Primary action, warning and acknowledgement reachable in the scrollable dock.
+                bool reachable = true;
+                QStringList unreachable;
+                for (const char *name : {"stlExport_warning", "stlExport_ack", "stlExport_save", "stlExport_operation", "stlExport_triangles"}) {
+                    QWidget *x = w(name);
+                    QScrollArea *area = nullptr;
+                    for (QWidget *p = x ? x->parentWidget() : nullptr; p && !area; p = p->parentWidget()) area = qobject_cast<QScrollArea *>(p);
+                    if (area) area->ensureWidgetVisible(x);
+                    QTest::qWait(20);
+                    const bool seen = x && x->isVisible() && !x->visibleRegion().isEmpty();
+                    if (!seen) unreachable << name;
+                    reachable = reachable && seen;
+                }
+                check(image.size() == size && shell.viewport->showingExportPreview() && !button("stlExport_save")->isEnabled() &&
+                          shell.viewport->exportPreviewChipText().startsWith("STL preview / halfcat-r.dmp"),
+                      tag + ": client " + QString("%1x%2").arg(image.width()).arg(image.height()) + ", preview and chip shown, Save disabled");
+                check(reachable, tag + ": warning, acknowledgement, Save, operation and counts reachable" +
+                                     (unreachable.isEmpty() ? QString() : " (not: " + unreachable.join(", ") + ")"));
+            }
+            shell.setFixedSize(client);
+        }
+        Theme::setOverride(original);
+        Theme::apply(*qApp);
     }
 
     QFile e(out.filePath("expected.json"));

@@ -852,7 +852,9 @@ QWidget *StlExportController::buildView()
 
 bool StlExportController::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == view && (event->type() == QEvent::Show || event->type() == QEvent::Hide))
+    // A theme switch changes the palette: rebuild the preview in the new copy colours.
+    if (watched == view && (event->type() == QEvent::Show || event->type() == QEvent::Hide ||
+                            event->type() == QEvent::PaletteChange))
         QTimer::singleShot(0, this, &StlExportController::updatePreview);
     return QObject::eventFilter(watched, event);
 }

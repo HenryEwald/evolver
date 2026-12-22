@@ -110,3 +110,14 @@ s4 2026-12-22 base bce49bc5
   [169,20]-[687,378] (nothing on the border: the engine camera frames the export); Report tab
   clears the preview and chip, live frame differs; the Export STL tab brings it back.
 - `stl_reader.py check` on the same output: 116 PASS, 0 FAIL.
+- Route section 10 (Screen 12 captures; same run dir build-gui/s10-route2): 137 PASS, 0 FAIL.
+  Retained halfcat-r.dmp, Reflect across X = 0, mm, ASCII 12, ack unchecked; side camera.
+  Both themes: preview recolours to the theme's frontTint/finish (new PaletteChange hook);
+  1440x900 (dock 394), 1280x800, 1000x768: client size exact (DPR 1), preview + chip shown,
+  Save disabled, warning/ack/Save/operation/counts reachable in the scrolled dock.
+  Landmarks: content top 69 (ref 165), dock x 1046/886/606, status top 868/768/736 (ref 872).
+  AGENT VISUAL: NOT PASSED. Captured in the Evolve workspace: Inspector holds the top of the
+  right dock and Export STL is a short scrolled pane at its foot; no Design ribbon (content
+  top -96 px). The approved 12 uses the Design workspace (Results ribbon tab, Results dock with
+  Export STL full height). In Design the viewport is CameraMode::Local and does not draw the
+  export preview yet: next step D-EXP-6. Unevolved halfcat (r r only) reads as a cylinder.

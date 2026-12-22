@@ -133,3 +133,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   mirror so the frame fits. A reflection beyond the live display extent (e.g. Reflect Z on a
   model without that transform) can exceed the frame; recorded as optional polish (gap).
   `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s10 step 2: route section 10 Screen 12 captures (both themes, 1440/1280/1000), 137 PASS;
+  controller rebuilds the preview on QEvent::PaletteChange (theme switch recolour). Agent
+  visual verdict: not passed (Evolve workspace capture; see checks.txt s10). Planned D-EXP-6:
+  in Design (Local camera) paint the export preview instead of the design scene with a
+  paint-time camera = current orientation fitted to the preview bounds (copy of
+  Viewport::fit(insets) similarity branch), skip design overlays while previewing; then
+  capture in the Design workspace. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` (cmp).
