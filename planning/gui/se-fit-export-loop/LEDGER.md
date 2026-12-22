@@ -15,7 +15,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
 | E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures next | checks.txt s13, s14 |
 | E4 | not started | |
-| E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS; panel + viewport wiring (s16); route checks next | checks.txt s16 |
+| E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS; panel + viewport wiring (s16); route sections 8-9 (92 PASS), 4 help entries + docs (s17); scientific review pending (user) | checks.txt s16, s17 |
 
 ## Screens
 | Screen | Functional | Agent visual | User approval |
@@ -119,3 +119,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   the no-data colour (mutedText) and shows the reason as the legend text, never a ramp. Mass center
   marker (ring) shown whenever available. --verify-sequence still 56 PASS. bin/evolver-gui.exe and
   bin/evolver-gui-unit.exe updated (cmp). Soft wind-down at 35% context.
+- s17 2026-12-22: ledger s6-s12 archived. E5 route: `--verify-sequence` sections 8 (mound overlays) and 9
+  (bubble numerics), 92 PASS. The overlay path works end to end (reader accepts the `>>>` command).
+  Bubble |H R - 1| 0.057/0.014/0.0009, centroid within 1.4e-15. Note: the mound legend range starts at 0
+  because the fixed table-top display facet is flat (engine H is geometric, unprojected force): honest,
+  not changed. E5 help (4 entries) + README/user-guide overlay docs; help suites pass.
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
