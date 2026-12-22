@@ -157,3 +157,12 @@ At 1440 and 1280 the failure reason fits. At 1000 the right edge clips
 the reason in both themes and scales. Study retains the selected JSON.
 Full keyboard access to the reason needs verification. Synthetic display
 only. Screen 06 recovery and user approval remain open.
+
+### Session 75 compact gap access
+
+At 1000x768 in both themes and scales the Tab-focusable plot handled Right
+from the preceding row for each 60 degree selection. Study JSON matched
+the selected trace. Qt exposed "Upper probe failed twice" in the forward
+Reason cell with either trace selected. No live screen reader tested.
+Sampling every tenth pixel on both axes matched s73 cap and s74 native
+in all eight gap captures. Visible clipping remains. Screen 05 partial.

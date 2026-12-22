@@ -1,3 +1,4 @@
+#include <QAccessible>
 #include "fluid/limitfamilytable.h"
 #include "fluid/limitfamilyplot.h"
 #include "shell.h"
@@ -870,7 +871,23 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 const bool atGap=index==4||index==9;
                                 const auto &display=atGap?interrupted:sample;
                                 table->setRows(display);
-                                view->selectRow(index);
+                                if(atGap && size.width()==1000){
+                                    view->selectRow(index-1);
+                                    QKeyEvent right(QEvent::KeyPress,Qt::Key_Right,Qt::NoModifier);
+                                    QApplication::sendEvent(chart,&right);
+                                    auto iface=QAccessible::queryAccessibleInterface(view);
+                                    auto grid=iface?iface->tableInterface():nullptr;
+                                    // Without an active accessibility client Qt skips model reset
+                                    // notifications. Drop cached cells from the previous fixture.
+                                    if(grid && !QAccessible::isActive()){
+                                        QAccessibleTableModelChangeEvent reset(view,QAccessibleTableModelChangeEvent::ModelReset);
+                                        grid->modelChange(&reset);
+                                    }
+                                    auto reason=grid?grid->cellAt(4,Fluid::LimitFamilyTable::Reason):nullptr;
+                                    check((chart->focusPolicy()&Qt::TabFocus) && view->currentIndex().row()==index
+                                          && reason && reason->text(QAccessible::Name)=="Upper probe failed twice",
+                                          QString("05 compact keyboard row %1 exposes forward failure through accessible table").arg(index));
+                                }else view->selectRow(index);
                                 QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
                                 view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
                                 if(area)area->verticalScrollBar()->setValue(evidence->mapTo(area->widget(),QPoint()).y());

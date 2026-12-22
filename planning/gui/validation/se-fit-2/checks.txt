@@ -334,3 +334,11 @@ SHA256 GUI 67AB610303693C355FC57BBAD03E65373D00A3FBC2FD02E8C66D84ABFBB34E60
 engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
 fixture source gui/verify_limitsearch.cpp 8B171C1E35032A5D9B7BE6B4552F6D55ADEFF1F1311521E3537CD044AFB39BE5
 No rebuild. Close failed on existing FIX-059 status.
+
+Session 75 limit-search setup, off-desktop, no focus, retry 0
+First 95/98 both scales. Inactive accessibility cached cells across fixture
+resets. Test now delivers ModelReset to inactive table interface only.
+build-gui/fit75/final/cap 20261221-190911-67f93ed3 96 DPI PASS 98/98
+build-gui/fit75/final/native 20261221-190938-37f38a77 144 DPI PASS 98/98
+GUI SHA256 F1D7B543025CD0AD998CE0CB91EBC6F428A790CD3538DA58FE5A414EB0F0EBF5
+Close failed on existing FIX-059 status.

@@ -9,9 +9,11 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 74 (2026-12-21) was the last worked session. Next is session 75.
+Session 75 (2026-12-21) was the last worked session. Next is session 76.
 
 ## Where things stand
+- s75 verified compact keyboard selection and accessible Reason at both scales.
+  Setup 98/98 each. Visual clipping remains. Close FIX-059.
 - s74 reviewed all 24 gap clients. Native setup 94/94. Screen 05 partial.
   At 1000 wide the failed reason clips. See se-fit-2/screens.md.
   No binary changes. Close still fails on FIX-059.
@@ -54,12 +56,12 @@ Session 74 (2026-12-21) was the last worked session. Next is session 75.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s73 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
+- bin/ evolver-gui s75 (cmp passed), evolver-gui-unit s65 (cmp passed), evolver-mcp
   s53, engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5: check keyboard and accessible access to the full failed reason at 1000x768 in both gap selections. Use fit74/native and fit73/cap for comparison.
+1. Screen 05 A5: make the full failed reason visible at 1000x768 for both gap selections. Compare fit75/final/{cap,native}.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
@@ -79,7 +81,7 @@ Session 74 (2026-12-21) was the last worked session. Next is session 75.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit75/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit76/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises the family in 21 s but has FIX-185 failures after the family checks.
