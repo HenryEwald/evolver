@@ -7,45 +7,43 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 11 (2026-12-22) ended at the soft context wind-down. Next is session 12.
+Session 12 (2026-12-22) ended at the soft context wind-down. Next is session 13.
 
 ## Where things stand
-- Commit s11: 2e42b5cb (D-EXP-6 Design-workspace preview + labels), plus this handoff.
-- E1 complete. E2 functionally complete. Route `--verify-stl-export` 143 PASS / 0 FAIL
-  (build-gui/s11-route3); reader `stl_reader.py check` PASS; unit `stlExportPreview` 15/15.
-- Screen 12: section 10 now captures in the Design workspace (Results dock, Export STL
-  full height, preview in viewport, start card hidden, chip right of the Browser, labels
-  Original / Reflected copy / Open loop 1 / Open loop 2 / Merged seam). Landmarks at 1440:
-  content top 165, dock x 1046, dock width 394, status top 868 (all match GATES targets).
-- Agent visual verdict for 12 NOT yet written (no screens.md yet).
-- Known visual differences vs approved/12-*.png: (a) halfcat is unevolved (r r only), so
-  it reads as a cylinder cut lengthwise (approved: catenoid mirrored across its waist);
-  (b) Results ribbon shows Report / Classify point / Stability, approved shows Report /
-  Export / Review groups (ribbon is shared with Codex: judge whether an additive Export
-  group is in scope); (c) the Design Browser overlay is visible at the upper left
-  (approved has none); (d) the Design viewport background stays dark in the light theme
-  capture (check whether that is the Design default, not an export bug).
-- bin/: `evolver-gui.exe`, `evolver-gui-unit.exe` rebuilt s11 from the final tree (cmp OK).
-  `evolver-engine.exe` s6; `evolver.exe` s1.
+- Commits s12: 559d8fe9 (route: halfcat `g 20`, Browser folded, dock top per capture),
+  63093787 (Screen 12 evidence `planning/gui/validation/se-fit-export/screens.md`),
+  7ea931ac (preview docs: README paragraph, user-guide `<p>`), plus the E3 spec commit.
+- E1 complete, E2 complete. Route `--verify-stl-export` 145 PASS / 0 FAIL
+  (build-gui/s12/route1); reader `stl_reader.py check` PASS.
+- Screen 12: agent verdict PASS WITH DIFFERENCES in screens.md (6 differences: cut
+  direction/mesh density, Results ribbon groups, dock tab row + non-sticky Cancel/Save,
+  dark Design viewport in light theme = Design default, folded Browser + timeline bar,
+  label placement). User approval pending. 150% scaling not exercised (gap).
+- E3 started: D-EXP-7 in DECISIONS-EXPORT.md. `gui/export/sequence.h` is committed as the
+  spec only: no sequence.cpp, not in CMake, not built.
+- bin/: `evolver-gui.exe` rebuilt s12 (cmp OK); `evolver-gui-unit.exe` s11 (unchanged
+  sources since); `evolver-engine.exe` s6; `evolver.exe` s1.
 - Uncommitted work: none (build-gui/ is untracked evidence).
 
 ## Next
-1. Write `planning/gui/validation/se-fit-export/screens.md` (new file): GATES.md
-   "Evidence format" entries for Screen 12 dark and light (captures
-   build-gui/s11-route3/screen12-{dark,light}-{1440,1280,1000}.png; hash them with
-   sha256sum; approved digests in planning/gui/se-fit-mockups/SHA256SUMS.txt). Look at
-   each capture once, downscaled. Give an honest agent verdict listing (a)-(d) above.
-2. Optional: make the film read as a catenoid (evolve halfcat before the s9 dump, e.g.
-   `g 20`; re-read section 9 asserts first, because the retained-read comparisons use the
-   dump). Only if cheap and the asserts stay exact.
-3. Docs for the preview: README STL section and user-guide `#stl-export`, one short
-   paragraph each (Design preview, labels). CRLF files; patch with a Python script file
-   (see Facts) and update INTEGRATION.md.
-4. Then E3 (sequence playback), E4 (viewer), E5 (overlays): verify existing capability
-   first (inventory in LEDGER.md); Screen 13; output release gate.
+1. E3 core: write `gui/export/sequence.cpp` per sequence.h (QCollator numeric for
+   naturalLess; nameKey regex on the base name; list(): filter, order, regular-grid gap
+   placeholders named from the neighbours' prefix/suffix/zero padding; Playback). Add CMake
+   lines (evolver-gui and evolver-gui-unit, under the SE-FIT-EXPORT block at the file end)
+   and unit suite `sequenceCore` in a new `gui/tests/test_sequence.cpp` (ordered set with
+   a missing and a malformed middle frame, play pauses at the gap, step into the gap,
+   filters, unkeyed tail, >256 gaps -> note). Build, run, copy gui-unit to bin.
+2. E3 panel (D-EXP-7 "Panel"): Results dock "Sequence" tab, disposable HeadlessWorkspace
+   reader (copy the retained reader pattern in stlexportpanel.cpp ~315-470), viewport
+   preview via the export-preview path, locked camera; then route + Screen 13 fixture
+   (a folder of 4 dumps of one model with the third missing).
+3. E4 (read-only viewer), E5 (curvature via `print vertex[n].mean_curvature` in the
+   disposable engine, volume centroid, mass center unavailable without density), Screen
+   13 captures, output release gate.
 
 ## Needs the user
-- Final visual approval of Screens 12 and 13 later.
+- Final visual approval of Screens 12 and 13 later; decision on the Results ribbon
+  Export/Review groups and a sticky Cancel/Save footer (shared Codex areas).
 
 ## Facts the next session needs
 - Route launch must use `bin/evolver-gui.exe` (build-gui/gui/bin has no Qt

@@ -13,7 +13,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
-| E3 | not started | |
+| E3 | D-EXP-7 planned, sequence.h spec (s12); core .cpp + unit next | |
 | E4 | not started | |
 | E5 | not started | |
 
@@ -147,3 +147,6 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   Light-theme dark viewport is the Design default (viewport.cpp designGuideColours), not export.
   Not changed (shared Codex areas, recorded for the user): Results ribbon Export/Review groups,
   sticky Cancel/Save footer in the dock scroll area. `bin/evolver-gui.exe` updated (cmp).
+- s12 step 3: preview docs (README paragraph, user-guide `<p>`). E3 started: D-EXP-7 recorded
+  (DECISIONS-EXPORT.md); `gui/export/sequence.h` committed as the spec, NOT built yet (no .cpp,
+  no CMake line). Stopped at the soft context wind-down.

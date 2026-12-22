@@ -57,3 +57,23 @@ several), each open loop ("Open loop k", segments joined by exact endpoints) and
 "Merged seam"; boxes avoid the chip, sibling overlays and the view cube and never overlap
 (an unplaceable label is omitted). Reason: approved Screen 12 is the Design workspace, and
 GATES forbids colour-only distinctions.
+
+## D-EXP-7 (s12, planned): E3 saved-sequence playback
+- Pure core `gui/export/sequence.{h,cpp}` (header committed s12; .cpp, CMake lines and unit
+  suite `sequenceCore` next): scan a folder, filter FE/DMP/both, order by name key (last number
+  in the file name; mockup "Orientation"), natural name or modified time; on a regular key grid
+  insert Missing placeholder frames (<= 256, else a note); Playback step/play/pause/tick that
+  pauses on (and selects) a frame that is not Ready or at the end; "Frame k of n"; the index is
+  an equilibrium index, no physical clock.
+- Panel (next): Results dock "Sequence" tab, "Saved sequence / Read-only" (approved 13): Filter,
+  Order, Lock camera across frames, frame table (Frame, key, Source, State), prev/play/next,
+  "Frame k of n", note "Each frame is an equilibrium. Playback pauses at the missing file.",
+  trust note, Open read-only viewer (E4). Frames read in one disposable HeadlessWorkspace (as
+  D-EXP-3 retained mesh), pages -> StlExport::Source -> plan(AllFacets) -> stlpreview scene,
+  drawn through the viewport export-preview path with chip "Read-only preview, N triangles".
+  Locked camera = paint-time fit to the union of Ready frame bounds; unlocked = per frame.
+  Malformed = the reader engine refuses the file. Live engine, History, document untouched
+  (route compares the live revision and the dump digest before and after).
+- Reason: reuse the verified E1/E2 retained reader, plan and preview instead of a second
+  renderer; mean curvature (E5) is not in element pages, only `print vertex[n].mean_curvature`,
+  so E5 will need a per-frame interpreter read in the disposable engine.
