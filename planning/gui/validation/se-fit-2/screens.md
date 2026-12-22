@@ -442,3 +442,12 @@ Combined forward state passes at both scales and all three sizes. Full
   1280x800 165/950/768 and at 1000x768 165/670/736. Native Study width
   accounts for the canonical +64 px dock shift and status starts 4 px
   higher. No save dialog, reverse switch on this record or physics verdict.
+
+## Session 103 - Screen 05 direction switch (partial)
+
+Agent crop review of 05-fixture-reverse and 05-return-forward at 1000x768,
+1280x800 and 1440x900 in dark and light at 100% and 150%. At 30 degrees
+the ring surrounds only the amber square on reverse and only the blue
+diamond on return. Both traces remain visible. Checks confirm Bo [16,17]
+with no flagged pair, then [12,13] with the 15 to 30 degree pair restored,
+matching run IDs and selected JSON. Full Wipe and user approval remain open.

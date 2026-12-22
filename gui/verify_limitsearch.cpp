@@ -903,13 +903,19 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         for(auto size:{QSize(1000,768),QSize(1280,800),client}){
                             shell.setFixedSize(size);
                             QTest::qWait(350); // Allow the centre view to resize before measuring columns.
-                            for(int index:{2,11,4,9}){
-                                // Pending panel refreshes restore the cancelled job. Install the
-                                // display rows only for synchronous selection, paint and capture.
+                            QImage forwardPlot;
+                            table->setRows(interrupted);
+                            for(int step:{2,11,-2,4,9}){
+                                const int index=qAbs(step);
                                 const bool atGap=index==4||index==9;
-                                const auto &display=(atGap||index==2)?interrupted:sample;
-                                table->setRows(display);
-                                if(atGap && size.width()==1000){
+                                if(step<0){
+                                    for(int target=10;target>=2;--target){
+                                        QKeyEvent left(QEvent::KeyPress,Qt::Key_Left,Qt::NoModifier);
+                                        QApplication::sendEvent(chart,&left);
+                                        check(view->currentIndex().row()==target,
+                                              QString("05 Left returns through row %1").arg(target));
+                                    }
+                                }else if(atGap && size.width()==1000){
                                     view->selectRow(index-1);
                                     QKeyEvent right(QEvent::KeyPress,Qt::Key_Right,Qt::NoModifier);
                                     QApplication::sendEvent(chart,&right);
@@ -929,8 +935,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
                                 view->scrollTo(view->currentIndex(),QAbstractItemView::PositionAtCenter);
                                 if(area)area->verticalScrollBar()->setValue(evidence->mapTo(area->widget(),QPoint()).y());
-                                const auto row=display.at(index).toObject();
-                                const auto tag=QString(atGap?"05-gap-%1-%2-%3":"05-fixture-%1-%2-%3").arg(row["trace"].toString(),
+                                const auto row=interrupted.at(index).toObject();
+                                const auto tag=QString(step<0?"05-return-%1-%2-%3":atGap?"05-gap-%1-%2-%3":"05-fixture-%1-%2-%3").arg(row["trace"].toString(),
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
                                 auto jsonScroll=evidence->verticalScrollBar();
                                 QTextCursor end(evidence->document());
@@ -1051,7 +1057,12 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           && cell.width()>=view->fontMetrics().horizontalAdvance("Upper probe failed twice")+6,
                                           tag+" full forward failure reason visible");
                                 }
-                                if(index==2){
+                                if(!atGap){
+                                    if(step==2)forwardPlot=ticks;
+                                    check(index==2
+                                          ? ticks==forwardPlot && showsBounds("forward","12   fixture-2-lo","13   fixture-2-hi")
+                                          : ticks!=forwardPlot && showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi"),
+                                          tag+" selected plot and 30 degree bounds");
                                     const auto expected=QString::fromUtf8(combinedCsv).replace("\r\n","\n");
                                     check(limitFamilyRecord(shell)["result"].toObject()==combined
                                           && table->sourceRows()==interrupted && warning && warning->isVisible()

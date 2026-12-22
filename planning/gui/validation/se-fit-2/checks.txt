@@ -613,3 +613,13 @@ c2fc997ef91fda50376146a9937e17fa9e4bc624a3cc9168629019be3f5e1b85  build-gui/fit1
 c48b2aeef2a63a19ba2244ed7c33f1308e15a7d0c15e84a84e7a7caacb741e39  build-gui/fit102/final150/limit-search/05-fixture-forward-light-1280.png
 69dc4b18cb5b6da34ff2a27721dccee8c321a62f468ff3639382feb4584599d6  build-gui/fit102/final150/limit-search/05-fixture-forward-light-1440.png
 0940ca59177f8cfb2e32151040257b8e8672a516b727399d76450de50266fe79  bin/evolver-gui.exe
+
+Session 103 (2026-12-22) Screen 05 direction switch on combined history fixture
+Base 521479c2, Qt 6.8.3. limit-search setup off desktop, no focus, retry 0.
+build-gui/fit103/run100 (QT_SCALE_FACTOR 0.6666666667) and run150 (native)
+456/456 each. Same record, exact CSV and 14 rows at both selections and
+return. Each Left advances one scheduled row. Returned chart pixel-identical
+to forward. No dialog or solve. SHA256
+5325AC760F794996AFEA14292D1E5924545AF6FB9B1A3D4967B31756CA351402 bin/evolver-gui.exe
+781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615 build-native/bin/evolver-engine.exe
+C8B9D0F2E6F41267F4407341A8AEBB4EECED89B376AF30E750DE1606E86A27F3 gui/verify_limitsearch.cpp (fixture source)

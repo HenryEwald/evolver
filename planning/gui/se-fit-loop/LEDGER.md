@@ -234,4 +234,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 99: Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales (archive).
 - 100: Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. (archive)
 - 101: Screen 05 history stayed readable with the shell engine pointer cleared at 1000 x 768 in both themes. (archive)
-- 102: Screen 05 combined forward 30 degree selection, flagged pair, forward gap, intact reverse and matching CSV passed both themes and scales. Setup 326/326 each. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 102: Screen 05 combined forward fixture passed (archive).
+- 103: Screen 05 reverse 30 degree selection and nine Left keys back to forward passed on one recorded family. Setup 456/456 at each scale. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
