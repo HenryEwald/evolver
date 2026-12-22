@@ -874,3 +874,10 @@ Session 133 | limit-search setup | build-gui/fit133/cap | 716/716 PASS, exit 0, 
 EVOLVER_VERIFY_NO_FOCUS=1 EVOLVER_VERIFY_LIMIT_SETUP=1 QT_SCALE_FACTOR=0.6666666667
 Six reverse flag assertions and six PNG saves. Original unflagged clearing and midpoint checks retained.
 GUI rebuilt and copied to bin/evolver-gui.exe, cmp exit 0. Session close failed on existing FIX-059 status.
+
+s134 Screen 05 FIX-189 audit, 5e7106a0, off-desktop limit-search setup, scale 0.6666666667.
+Direct reset plus waits 712/722. Refresh replaced fixture, invalidating pair checks.
+Saved history plus 11 plot Right events and 100 ms settle 716/722. Only six new
+viewport containment assertions failed. Pair, bounds, clearing and midpoint passed.
+Raw build-gui/fit134/final/limit-search. Temporary visibility.patch reversed after run.
+Rebuilt original GUI and compared bin copy. No production edits.

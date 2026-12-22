@@ -2633,3 +2633,20 @@ main used the same numbers for stabilization entries. Before the merge on
 - Triage: reproduced
 - Evidence: [Session 130 checks](validation/se-fit-2/checks.txt)
 - Status: Verified
+
+### FIX-189: Reverse flagged plot selection clips the current table row
+
+- Date: 2026-12-22
+- Build: evolver-gui 5e7106a0 with saved history probe
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Select saved reverse flagged family and press Right 11 times on the plot.
+- Observed: Current reverse 30 deg cell extends below viewport in both themes at all three widths.
+- Expected: Entire current cell visible after flagged pair appears.
+- Workaround: Scroll table down manually.
+- Session: SE-FIT 134
+- Capture: build-gui/fit134/table.png
+- Triage: reproduced
+- Evidence: [Session 134 checks](validation/se-fit-2/checks.txt)
+- Status: Reproduced

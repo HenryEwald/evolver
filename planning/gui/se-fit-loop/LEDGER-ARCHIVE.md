@@ -152,3 +152,4 @@ Closed items moved out of LEDGER.md.
 - 130: FIX-188 verified, setup 646/648 to 648/648. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 131: Wider CSV previews pass. Setup 704/704. bin/evolver-gui.exe cmp OK. Close FIX-059.
 - 132: Gate 05 audit. Forward pair proven, reverse flag untested. No bin changes.
+- 133: Reverse pair passed 6 captures. Setup 716/716. bin/evolver-gui.exe cmp OK. Close FIX-059.

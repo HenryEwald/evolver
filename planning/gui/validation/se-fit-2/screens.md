@@ -727,3 +727,10 @@ to 30 deg [16,17] and fixture-10-lo/hi and fixture-11-lo/hi appear together
 with reverse 30 deg bounds in Study. Exact label and visibility checks passed.
 The table crop shows earlier rows. Check row 11 visibility after reset separately.
 Synthetic display evidence only. No solver or user approval claim.
+
+### Session 134 - Screen 05 selected cell (partial, agent review)
+Compared fit133/cap and fit134/final reverse-flag bottom crops in table.png.
+Same clipping with saved history and plot keys in both themes. At 1000, 1280,
+1440 px, row index 11 occupied y=210..238 of 221, 240..268 of 253 and
+330..358 of 353 respectively. Text cut off at two smaller widths and readable
+at 1440. Immediate reset gave identical geometry. FIX-189 remains open.
