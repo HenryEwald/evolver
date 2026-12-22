@@ -11,10 +11,13 @@
 #include <QObject>
 #include <QPointer>
 #include <functional>
+#include <memory>
 
 class Shell;
 class Engine;
 class QWidget;
+class QTemporaryDir;
+namespace Mcp { class HeadlessWorkspace; class Policy; }
 
 class StlExportController : public QObject
 {
@@ -37,6 +40,14 @@ public:
     // Reads the current revision of the loaded model. Refused (with the
     // reason in status()) when no model is loaded.
     bool read();
+    // Reads a saved mesh (.dmp or .fe) in a separate sandboxed headless
+    // engine, so the live engine and document are never touched. The file's
+    // SHA-256 is the retained identity; Save refuses when the file changed.
+    bool readRetained(const QString &path);
+    // Saved-mesh reader workspaces not yet destroyed (their engines are
+    // shut down and the workspace deleted after each read).
+    int readerEngines() const { return readersAlive; }
+    QString retainedPath() const { return src.kind == "retained" ? retainedFile : QString(); }
     // Stops a read in progress; the previous preview, if any, is dropped.
     void cancel();
     void setOptions(const StlExport::Options &options);
@@ -56,6 +67,8 @@ public:
     // Route and test hooks. choosePath returns an empty string on cancel.
     std::function<QString(const QString &suggested)> choosePath;
     StlExport::Writer writer;
+    // "Saved mesh..." source: returns the chosen file, empty on cancel.
+    std::function<QString()> chooseMesh;
 
     QWidget *buildView();
 
@@ -68,6 +81,11 @@ private:
     void finishRead(const QString &problem);
     void replan();
     bool engineIdle() const;
+    void pumpRetained();
+    void retainedState(const QJsonObject &values, const QString &error);
+    void retainedPage(const QJsonObject &page, const QString &error);
+    void closeRetained();
+    StlExport::Identity retainedIdentity(bool fresh) const;
 
     QPointer<Shell> shell;
     QPointer<Engine> readEngine;
@@ -83,4 +101,13 @@ private:
     quint64 attempt = 0;       // increments per read; stale timers check it
     int pages = 0, waits = 0;
     QString modelKey;          // label#generation of the last completed read
+    // Retained-mesh reader: a disposable headless engine in a scratch folder.
+    Mcp::HeadlessWorkspace *headless = nullptr;
+    std::shared_ptr<Mcp::Policy> policy;
+    std::shared_ptr<QTemporaryDir> scratch;
+    QString retainedFile, readingFile;
+    qint64 expectedFacets = -1;
+    int readersAlive = 0;
+    struct ShaCache { qint64 size = -1; qint64 modified = 0; QByteArray sha; };
+    mutable ShaCache shaCache;
 };

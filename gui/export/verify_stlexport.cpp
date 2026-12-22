@@ -1,5 +1,6 @@
 // SE-FIT E1: --verify-stl-export DIR. Real window off the desktop, real engine
-// on fe/cube.fe then fe/cat.fe. Drives the Results dock "Export STL" tab
+// on fe/cube.fe (also dumped and reread as a retained mesh in a separate
+// engine) then fe/cat.fe. Drives the Results dock "Export STL" tab
 // programmatically (button click(), combo activated, check boxes); no global
 // input. Writes the STLs, their sidecars and expected.json (engine-published
 // values) for the independent reader planning/gui/validation/se-fit-export/stl_reader.py.
@@ -9,6 +10,7 @@
 #include "../viewport.h"
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
@@ -197,6 +199,96 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
     }
     check(clickRead() && c->source().facets.size() == 96 && c->plan().d.triangles == 96 && rel(c->plan().d.signedVolume, bodyVolume("1")) <= 1e-12,
           "reread after r: 96 triangles, volume matches engine");
+
+    // ---- 5b. retained mesh: dump the refined cube, read it in a separate engine ----
+    {
+        const QString dmp = out.filePath("cube-r.dmp");
+        QFile::remove(dmp);
+        check(shell.dispatch("dump \"" + QDir::fromNativeSeparators(dmp) + "\"", "Console") && idle() &&
+              waitFor([&] { return QFileInfo(dmp).size() > 0; }, 10000), "dumped the refined cube to cube-r.dmp");
+        QTest::qWait(100);
+        Engine *const liveEngine = shell.engine;
+        const quint64 liveGeneration = liveEngine->stateGeneration, liveRevision = liveEngine->stateRevision;
+        const QString liveModel = shell.loadedModelPath;
+        const double liveVolume = bodyVolume("1");
+        auto liveUntouched = [&] {
+            return shell.engine == liveEngine && liveEngine->stateGeneration == liveGeneration &&
+                   liveEngine->stateRevision == liveRevision && shell.loadedModelPath == liveModel && facetsPublished() == 96;
+        };
+        auto sha = [&](const QString &path) { return QCryptographicHash::hash(bytes(path), QCryptographicHash::Sha256); };
+        auto source = [&](const QString &kind) {
+            return activate("stlExport_source", [&](QComboBox *b, int i) { return b->itemData(i).toString() == kind; });
+        };
+        QString mesh;
+        c->chooseMesh = [&] { return mesh; };
+        mesh.clear();
+        bool ok = source("retained") && c->status().contains("No saved mesh chosen") && c->source().kind == "current";
+        check(ok, "Saved mesh... cancelled keeps the current source: " + c->status());
+        mesh = dmp;
+        ok = source("retained") && ready();
+        check(ok, "Saved mesh... reads cube-r.dmp: " + c->status());
+        const auto &rs = c->source();
+        check(rs.kind == "retained" && rs.label == "cube-r.dmp" && rs.sha256 == sha(dmp) && !rs.sha256.isEmpty(),
+              "retained source: label cube-r.dmp, identity = file SHA-256");
+        check(rs.facets.size() == 96 && rs.bodies == QStringList{"1"}, QString("retained facets %1, bodies %2").arg(rs.facets.size()).arg(rs.bodies.join(",")));
+        check(liveUntouched(), "live engine, generation, revision and model unchanged by the retained read");
+        check(waitFor([&] { return c->readerEngines() == 0; }, 10000), "the separate reader engine shut down after the read");
+        auto *srcBox = qobject_cast<QComboBox *>(w("stlExport_source"));
+        check(srcBox && srcBox->currentText() == "Saved · cube-r.dmp", "Source shows " + (srcBox ? srcBox->currentText() : QString("<missing>")));
+        check(selectText("Body 1") && c->options().selection == StlExport::Selection::Body, "retained Body 1 selected");
+        const auto &rd = c->plan().d;
+        note(QString("retained body 1 signed volume %1 live engine %2").arg(rd.signedVolume, 0, 'g', 17).arg(liveVolume, 0, 'g', 17));
+        check(rd.triangles == 96 && rd.closed() && rd.inconsistentEdges == 0 && rel(rd.signedVolume, liveVolume) <= 1e-12,
+              "retained body 1: 96 triangles, closed, volume = live published volume (1e-12 rel)");
+        check(std::abs(rd.lo[0]) + std::abs(rd.lo[1]) + std::abs(rd.lo[2]) <= 1e-12 &&
+              std::abs(rd.hi[0] - 1) + std::abs(rd.hi[1] - 1) + std::abs(rd.hi[2] - 1) <= 1e-12, "retained bounds [0,1]^3");
+        check(c->suggestedPath().startsWith(QDir::fromNativeSeparators(out.absolutePath())) || c->suggestedPath().startsWith(out.absolutePath()),
+              "suggested path beside the saved mesh: " + QDir::toNativeSeparators(c->suggestedPath()));
+        precision(17);
+        check(save("cube-r-retained-body1.stl") && facetLines("cube-r-retained-body1.stl") == 96, "saved retained body 1 ASCII-17");
+        const QJsonObject rside = QJsonDocument::fromJson(bytes(out.filePath("cube-r-retained-body1.stl.json"))).object().value("source").toObject();
+        check(rside.value("kind").toString() == "retained" && rside.value("sha256").toString() == QString::fromLatin1(sha(dmp).toHex()),
+              "sidecar records the retained kind and file SHA-256");
+        expected["cube_r_retained_body1"] = QJsonObject{{"file", "cube-r-retained-body1.stl"}, {"triangles", 96}, {"volume", liveVolume},
+                                                        {"boundary_edges", 0}, {"lo", QJsonArray{0, 0, 0}}, {"hi", QJsonArray{1, 1, 1}}};
+        shot("screen12-retained.png");
+        // Modify the saved mesh: stale, Save disabled, a direct save is refused.
+        const QByteArray original = bytes(dmp);
+        { QFile f(dmp); if (f.open(QIODevice::Append)) f.write("\n// modified after the read\n"); }
+        QTest::qWait(50);
+        emit c->changed();
+        QTest::qWait(20);
+        check(c->staleReason().contains("changed") && !button("stlExport_save")->isEnabled() && label("stlExport_status") == c->staleReason(),
+              "modified saved mesh: stale, Save disabled: " + c->staleReason());
+        {
+            const QString dest = out.filePath("cube-r-retained-body1.stl");
+            const QByteArray was = bytes(dest);
+            QString why;
+            const bool refused = !c->saveTo(dest, &why) && bytes(dest) == was;
+            check(refused, "save of a modified saved mesh refused, destination unchanged: " + why);
+        }
+        // Identity is the content: restoring the bytes makes it current again.
+        { QFile f(dmp); if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(original); }
+        QTest::qWait(50);
+        check(c->saveBlocked().isEmpty(), "restored bytes: the retained identity matches again: " + c->saveBlocked());
+        QFile::remove(dmp);
+        check(!c->staleReason().isEmpty() && !c->saveBlocked().isEmpty(), "removed saved mesh: stale: " + c->staleReason());
+        { QFile f(dmp); if (f.open(QIODevice::WriteOnly)) f.write(original); }
+        // A malformed saved mesh fails cleanly and leaves the live engine alone.
+        const QString bad = out.filePath("malformed.fe");
+        { QFile f(bad); if (f.open(QIODevice::WriteOnly)) f.write("vertices\n1 0 0 0\nedges\n1 1 7\nfaces\n1 1 2 3\n"); }
+        mesh = bad;
+        ok = source("retained") && waitFor([&] { return c->phase() != StlExportController::Phase::Reading; }, 150000) &&
+             c->phase() == StlExportController::Phase::Failed;
+        check(ok, "malformed saved mesh fails: " + c->status());
+        check(liveUntouched() && waitFor([&] { return c->readerEngines() == 0; }, 10000),
+              "malformed read leaves the live engine unchanged and its reader shut down");
+        check(!button("stlExport_save")->isEnabled(), "nothing to save after a failed read");
+        // Back to the live source.
+        ok = source("current") && ready() && c->source().kind == "current" && c->source().facets.size() == 96 &&
+             c->source().revision == liveRevision;
+        check(ok, "Current revision source reads the live model again: " + c->status());
+    }
 
     // ---- 6. reverse one facet: body export still outward, all-facets inconsistent ----
     check(shell.dispatch("reverse_orientation facet[1]", "Console") && idle(), "reverse_orientation facet[1]");

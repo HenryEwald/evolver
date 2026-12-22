@@ -36,3 +36,23 @@ s4 2026-12-22 base bce49bc5
   `compare` GUI cube all-facets ASCII-17 vs CLI `fe/stl.cmd` (bin/evolver.exe -x fe/cube.fe):
   24 = 24 triangles, every CLI triangle matches with the same winding (worst 0 <= 5e-7), volume 1 = 1.
   Negative control: one swapped vertex pair -> reader reports 3 inconsistent edges, 1 normal mismatch.
+
+## s5 2026-12-22 E1 retained mesh source
+- Build: evolver-gui (build-gui, Qt 6.8.3 / MinGW 13.1.0) clean, 0 warnings; bin/evolver-gui.exe
+  updated (cmp OK, sha256 7066215757734b26...). gui-unit unaffected (panel not in the unit target).
+- Route --verify-stl-export (cube.fe, 1280x800 off desktop): 78 PASS, RESULT PASS (was 55). New
+  section 5b: live `dump "cube-r.dmp"` after r; "Saved mesh..." cancel keeps current; read in a
+  separate sandboxed HeadlessWorkspace (scratch temp dir): label cube-r.dmp, identity = file
+  SHA-256, 96 facets, bodies {1}; live engine pointer, generation, revision, loadedModelPath and
+  96 published facets unchanged; reader workspace destroyed after the read; Source shows
+  "Saved · cube-r.dmp"; body 1 96 triangles closed, volume 1.0000000000000007 vs live 1 (1e-12
+  rel), bounds [0,1]^3; save beside the dump + sidecar kind retained + sha256 hex; appended line
+  -> stale, Save disabled, saveTo refused, destination byte-identical; restored bytes -> current
+  again (content identity); removed file -> unavailable; malformed.fe -> Failed "Model load
+  failed", live untouched, reader shut down, Save disabled; back to Current -> live 96 facets.
+  First run passed; check labels were evaluated before the action (GCC argument order), fixed by
+  evaluating the condition first, rerun 78 PASS. No leftover evolver-stl-retained-* temp dirs.
+- Independent reader `check` on the s5 route output: 80 PASS, 0 FAIL (8 files, new
+  cube_r_retained_body1: 96, closed, volume rel 6.7e-16, bounds). `compare` retained body 1 vs the
+  live refined body 1 export: 96 = 96, every triangle matches with the same winding (worst 0),
+  volume equal.

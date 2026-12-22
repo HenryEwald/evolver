@@ -11,7 +11,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 ## Card status
 | Card | State | Evidence |
 |---|---|---|
-| E1 | core + unit (s2); dock (s3); route 55 PASS + independent reader 66 PASS + CLI compare (s4); retained mesh pending | checks.txt s2, s4 |
+| E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs/help entries pending | checks.txt s2, s4, s5 |
 | E2 | not started | |
 | E3 | not started | |
 | E4 | not started | |
@@ -134,3 +134,16 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   1280x800 route window, so Screen 12 canonical captures need a 1440x900 dock
   arrangement (later). `bin/evolver-gui.exe` updated (cmp); gui-unit not
   rebuilt (only a shell.h declaration changed for it; s2 build still current).
+- s5 2026-12-22: E1 retained mesh (D-EXP-3): Source combo "Saved mesh..." (hook
+  `chooseMesh`) -> `readRetained(path)`: SHA-256 of the file, then a disposable
+  sandboxed `Mcp::HeadlessWorkspace` (engine = live `executablePath()`, cwd and
+  transcript in a QTemporaryDir, Policy roots: scratch rw, mesh dir ro) loads it,
+  queryState (counts, representation, caps) then the same vertex/facet pages;
+  digest rechecked after the read; workspace shut down (policy+scratch kept alive
+  by the shutdown lambda). Identity = content hash: display uses a size+mtime
+  cache, Save rehashes. Live engine never queried (no exportQueryInFlight).
+  Reason: content identity survives copies and detects edits; a separate engine
+  keeps the live document and revision untouched (plan E1, E4 isolation).
+  Route 78 PASS, reader 80 PASS + retained-vs-live compare. `bin/evolver-gui.exe`
+  updated (cmp). Docs (gui/README.md, user-guide.html) and help catalog entries
+  for the stlExport_* controls are still missing for all of E1 (next session).

@@ -3,8 +3,11 @@
 #include "../engine.h"
 #include "../theme.h"
 #include "../testwritepolicy.h"
+#include "../mcp/headlessworkspace.h"
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -14,6 +17,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -24,6 +28,15 @@ constexpr int pageLimit = 200;
 constexpr int pageDeadlineMs = 10000;
 constexpr int waitStepMs = 50;
 constexpr int maxWaits = 600;      // 30 s for the engine to reach a ready boundary
+constexpr int retainedLoadWaits = 2400;   // 120 s for the headless engine to load a saved mesh
+
+QByteArray fileSha256(const QString &path, bool *ok)
+{
+    QFile f(path);
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    *ok = f.open(QIODevice::ReadOnly) && h.addData(&f);
+    return *ok ? h.result() : QByteArray();
+}
 
 qint64 count(const QJsonValue &v)
 {
@@ -47,10 +60,16 @@ StlExportController::StlExportController(Shell *s) : QObject(s), shell(s)
     choosePath = [this](const QString &suggested) {
         return QFileDialog::getSaveFileName(shell, "Save STL", suggested, "STL files (*.stl)");
     };
+    chooseMesh = [this] {
+        const QString dir = shell && !shell->loadedModelPath.isEmpty() ? QFileInfo(shell->loadedModelPath).absolutePath() : QDir::homePath();
+        return QFileDialog::getOpenFileName(shell, "Open saved mesh", dir, "Saved meshes (*.dmp *.fe);;All files (*)");
+    };
 }
 
 StlExportController::~StlExportController()
 {
+    delete headless;   // terminates a retained reader still running
+    headless = nullptr;
     if (shell) {
         shell->exportStateChanged = nullptr;
         shell->exportQueryInFlight = false;
@@ -66,6 +85,7 @@ bool StlExportController::engineIdle() const
 
 StlExport::Identity StlExportController::identity() const
 {
+    if (src.kind == "retained") return retainedIdentity(false);
     StlExport::Identity id;
     const Engine *e = shell ? shell->engine : nullptr;
     if (!e || e->failed || e->hasExited() || !e->haveState) return id;
@@ -110,7 +130,7 @@ bool StlExportController::read()
 
 void StlExportController::cancel()
 {
-    if (state == Phase::Reading) {
+    if (state == Phase::Reading && reading.kind != "retained") {
         if (request && readEngine) readEngine->retireRead(request);
         request = 0;
         ++attempt;
@@ -118,6 +138,10 @@ void StlExportController::cancel()
             shell->exportQueryInFlight = false;
             QTimer::singleShot(0, shell.data(), [s = shell] { if (s) s->pumpElementQueries(); });
         }
+        message = "Read cancelled; nothing was written";
+    } else if (state == Phase::Reading) {
+        ++attempt;
+        closeRetained();
         message = "Read cancelled; nothing was written";
     } else {
         message = state == Phase::Ready ? "Preview cleared; nothing was written" : message;
@@ -196,15 +220,30 @@ void StlExportController::published()
 
 void StlExportController::finishRead(const QString &problem)
 {
-    if (request && readEngine) readEngine->retireRead(request);
-    request = 0;
-    ++attempt;
-    if (shell) {
-        shell->exportQueryInFlight = false;
-        QTimer::singleShot(0, shell.data(), [s = shell] { if (s) s->pumpElementQueries(); });
-    }
+    const bool retained = reading.kind == "retained";
     QString why = problem;
-    if (why.isEmpty() && shell && shell->engine) {
+    ++attempt;
+    if (retained) {
+        closeRetained();
+        if (why.isEmpty() && expectedFacets != reading.facets.size())
+            why = QString("Read %1 of %2 facets of the saved mesh; read again").arg(reading.facets.size()).arg(expectedFacets);
+        if (why.isEmpty()) {
+            // The file must not change while it is read: the digest taken
+            // before loading is the identity, so recheck it now.
+            bool ok = false;
+            if (fileSha256(readingFile, &ok) != reading.sha256 || !ok)
+                why = "The saved mesh changed while it was read; read again";
+        }
+        if (why.isEmpty()) retainedFile = readingFile;
+    } else {
+        if (request && readEngine) readEngine->retireRead(request);
+        request = 0;
+        if (shell) {
+            shell->exportQueryInFlight = false;
+            QTimer::singleShot(0, shell.data(), [s = shell] { if (s) s->pumpElementQueries(); });
+        }
+    }
+    if (why.isEmpty() && !retained && shell && shell->engine) {
         // The read must cover every live facet the published counts name.
         const auto counts = shell->engine->stateValues.value("counts").toObject();
         const qint64 facets = count(counts.value("facets"));
@@ -227,16 +266,171 @@ void StlExportController::finishRead(const QString &problem)
     // A newly read model (another file or engine generation) starts at its
     // default selection: its first body, else its free facets. Rereads of the
     // same model keep the user's choice while it still exists.
-    const QString key = src.label + '#' + QString::number(src.generation);
+    const QString key = src.kind == "retained" ? src.label + '#' + QString::fromLatin1(src.sha256.toHex())
+                                               : src.label + '#' + QString::number(src.generation);
     const bool newModel = key != modelKey;
     modelKey = key;
     if (newModel || (opts.selection == StlExport::Selection::Body && !src.bodies.contains(opts.body))) {
         opts.selection = src.bodies.isEmpty() ? StlExport::Selection::FreeFacets : StlExport::Selection::Body;
         opts.body = src.bodies.value(0);
     }
-    message = QString("Read %1 vertices and %2 facets of %3, revision %4")
-                  .arg(src.vertices.size()).arg(src.facets.size()).arg(src.label).arg(src.revision);
+    message = src.kind == "retained"
+                  ? QString("Read %1 vertices and %2 facets of the saved mesh %3")
+                        .arg(src.vertices.size()).arg(src.facets.size()).arg(src.label)
+                  : QString("Read %1 vertices and %2 facets of %3, revision %4")
+                        .arg(src.vertices.size()).arg(src.facets.size()).arg(src.label).arg(src.revision);
     replan();
+}
+
+// ---- retained mesh ----------------------------------------------------------
+//
+// A saved mesh is read by a disposable sandboxed headless engine (the MCP
+// HeadlessWorkspace) whose working folder is a scratch directory, so its
+// transcript never lands beside the user's files and the live engine, its
+// revision and the document are untouched. Pages are the same bridge pages
+// as the live read (protocol D-042), so the same pure core plans them.
+
+StlExport::Identity StlExportController::retainedIdentity(bool fresh) const
+{
+    StlExport::Identity id;
+    const QFileInfo info(retainedFile);
+    if (retainedFile.isEmpty() || !info.isFile()) return id;
+    const qint64 modified = info.lastModified().toMSecsSinceEpoch();
+    if (fresh || shaCache.size != info.size() || shaCache.modified != modified || shaCache.sha.isEmpty()) {
+        bool ok = false;
+        const QByteArray sha = fileSha256(retainedFile, &ok);
+        if (!ok) return id;
+        shaCache = {info.size(), modified, sha};
+    }
+    id.available = true;
+    id.sha256 = shaCache.sha;
+    return id;
+}
+
+bool StlExportController::readRetained(const QString &path)
+{
+    if (state == Phase::Reading) return true;
+    auto refuse = [this](const QString &why) {
+        message = why;
+        state = src.facets.isEmpty() ? Phase::Empty : state;
+        emit changed();
+        return false;
+    };
+    const QFileInfo info(path);
+    if (!info.isFile()) return refuse("The saved mesh " + QDir::toNativeSeparators(path) + " does not exist");
+    const Engine *live = shell ? shell->engine : nullptr;
+    const QString program = live ? live->executablePath() : QString();
+    if (program.isEmpty() || !QFileInfo(program).isFile()) return refuse("No engine executable is available to read the saved mesh");
+    bool ok = false;
+    const QByteArray sha = fileSha256(info.absoluteFilePath(), &ok);
+    if (!ok) return refuse("Cannot read " + QDir::toNativeSeparators(path));
+
+    ++attempt;
+    closeRetained();
+    scratch = std::make_shared<QTemporaryDir>(QDir(QDir::tempPath()).filePath("evolver-stl-retained-XXXXXX"));
+    if (!scratch->isValid()) { scratch.reset(); return refuse("Cannot create a scratch folder for the saved-mesh reader"); }
+    policy = std::make_shared<Mcp::Policy>();
+    policy->addRoot(scratch->path(), true);
+    policy->addRoot(info.absolutePath(), false);
+    headless = new Mcp::HeadlessWorkspace(program, scratch->path(), *policy, this);
+    ++readersAlive;
+    connect(headless, &QObject::destroyed, this, [this] { --readersAlive; });
+    readingFile = info.absoluteFilePath();
+    reading = StlExport::Source{};
+    reading.kind = "retained";
+    reading.label = info.fileName();
+    reading.sha256 = sha;
+    expectedFacets = -1;
+    pageType = "load";
+    offset = 0;
+    pages = 0;
+    waits = 0;
+    state = Phase::Reading;
+    message = "Loading the saved mesh " + info.fileName() + " in a separate engine";
+    QString why = headless->error();
+    if (why.isEmpty()) headless->loadModel(readingFile, &why);
+    if (!why.isEmpty()) { finishRead("The saved-mesh reader could not start: " + why); return false; }
+    emit changed();
+    QTimer::singleShot(waitStepMs, this, [this, a = attempt] { if (a == attempt) pumpRetained(); });
+    return true;
+}
+
+void StlExportController::pumpRetained()
+{
+    if (state != Phase::Reading || reading.kind != "retained" || !headless) return;
+    if (!headless->error().isEmpty()) { finishRead("The saved mesh did not load: " + headless->error()); return; }
+    if (headless->busy() || !headless->ready()) {
+        if (++waits > retainedLoadWaits) { finishRead("The saved mesh did not load within 120 s"); return; }
+        QTimer::singleShot(waitStepMs, this, [this, a = attempt] { if (a == attempt) pumpRetained(); });
+        return;
+    }
+    const quint64 a = attempt;
+    if (pageType == "load") {
+        pageType = "state";
+        headless->queryState([this, a](QJsonObject values, QString error) {
+            if (a == attempt) QTimer::singleShot(0, this, [this, a, values, error] { if (a == attempt) retainedState(values, error); });
+        });
+        return;
+    }
+    headless->queryElements(QJsonObject{{"type", pageType}, {"offset", QString::number(offset)}, {"limit", QString::number(pageLimit)}},
+                            [this, a](QJsonObject page, QString error) {
+        if (a == attempt) QTimer::singleShot(0, this, [this, a, page, error] { if (a == attempt) retainedPage(page, error); });
+    });
+}
+
+void StlExportController::retainedState(const QJsonObject &v, const QString &error)
+{
+    if (!error.isEmpty()) { finishRead("The saved-mesh state was unavailable: " + error); return; }
+    if (!v.value("model_present").toBool()) { finishRead("The saved mesh did not load a model"); return; }
+    reading.generation = quint64(headless->generation());
+    reading.revision = quint64(headless->revision());
+    reading.representation = v.value("representation").toString();
+    reading.modelType = v.value("model_type").toString();
+    reading.spaceDimension = int(count(v.value("space_dimension")));
+    const auto caps = v.value("capabilities").toObject();
+    reading.torus = caps.value("torus").toBool();
+    reading.symmetry = caps.value("symmetry_group").toBool();
+    expectedFacets = count(v.value("counts").toObject().value("facets"));
+    pageType = "vertex";
+    offset = 0;
+    waits = 0;
+    pumpRetained();
+}
+
+void StlExportController::retainedPage(const QJsonObject &page, const QString &error)
+{
+    if (!error.isEmpty()) { finishRead("A saved-mesh page was unavailable: " + error); return; }
+    if (quint64(headless->revision()) != reading.revision || quint64(headless->generation()) != reading.generation) {
+        finishRead("The saved-mesh reader changed while it was read; read again");
+        return;
+    }
+    ++pages;
+    const QString why = pageType == "vertex" ? StlExport::addVertexPage(reading, page)
+                                             : StlExport::addFacetPage(reading, page);
+    if (!why.isEmpty()) { finishRead(why); return; }
+    const bool more = page.value("more").toBool();
+    bool ok = false;
+    const qint64 next = page.value("next_offset").toString().toLongLong(&ok);
+    if (more && (!ok || next <= offset)) { finishRead("An element page failed to advance"); return; }
+    if (more) offset = next;
+    else if (pageType == "vertex") { pageType = "facet"; offset = 0; }
+    else { finishRead({}); return; }
+    waits = 0;
+    message = QString("Reading the saved mesh %1 (%2 pages)").arg(reading.label).arg(pages);
+    emit changed();
+    pumpRetained();
+}
+
+void StlExportController::closeRetained()
+{
+    if (!headless) return;
+    // The reader shuts down on its own; the policy and scratch folder live
+    // until its engine has exited (the workspace holds the policy by reference).
+    QPointer<Mcp::HeadlessWorkspace> w = headless;
+    headless = nullptr;
+    w->shutdown([w, p = policy, d = scratch] { if (w) w->deleteLater(); });
+    policy.reset();
+    scratch.reset();
 }
 
 void StlExportController::replan()
@@ -276,8 +470,9 @@ QString StlExportController::suggestedPath() const
 {
     QString base = "surface";
     QString dir = QDir::homePath();
-    if (shell && !shell->loadedModelPath.isEmpty()) {
-        const QFileInfo info(shell->loadedModelPath);
+    const QString origin = src.kind == "retained" ? retainedFile : shell ? shell->loadedModelPath : QString();
+    if (!origin.isEmpty()) {
+        const QFileInfo info(origin);
         base = info.completeBaseName();
         dir = info.absolutePath();
     }
@@ -290,8 +485,9 @@ bool StlExportController::saveTo(const QString &path, QString *why)
 {
     QString problem = saveBlocked();
     if (problem.isEmpty() && TestWritePolicy::writeRefused(path, &problem)) {}
-    if (problem.isEmpty())
-        StlExport::save(path, src, opts, planned, ack, identity(), &problem, writer);
+    if (problem.isEmpty())   // a retained file is hashed again, never from the display cache
+        StlExport::save(path, src, opts, planned, ack, src.kind == "retained" ? retainedIdentity(true) : identity(),
+                        &problem, writer);
     if (why) *why = problem;
     message = problem.isEmpty() ? QString("Saved %1 triangles to %2").arg(planned.d.triangles).arg(QDir::toNativeSeparators(path))
                                 : "Not saved: " + problem;
@@ -402,9 +598,16 @@ QWidget *StlExportController::buildView()
     auto refresh = [=] {
         QSignalBlocker b1(sourceBox), b2(selection), b3(scale), b4(unit), b5(precision), b6(acknowledge);
         sourceBox->clear();
-        sourceBox->addItem(state == Phase::Ready ? QString("Current · %1 · rev %2").arg(src.label).arg(src.revision)
-                                                 : QString("Current revision"));
-        sourceBox->setToolTip("The live engine revision. The identity is checked again when you save.");
+        const bool retainedShown = (state == Phase::Ready && src.kind == "retained") ||
+                                   (state == Phase::Reading && reading.kind == "retained");
+        sourceBox->addItem(state == Phase::Ready && src.kind == "current" ? QString("Current · %1 · rev %2").arg(src.label).arg(src.revision)
+                                                                          : QString("Current revision"), "current");
+        sourceBox->addItem(state == Phase::Ready && src.kind == "retained" ? QString("Saved · %1").arg(src.label)
+                                                                           : QString("Saved mesh..."), "retained");
+        sourceBox->setCurrentIndex(retainedShown ? 1 : 0);
+        sourceBox->setToolTip(retainedShown
+            ? QString("A saved mesh read in a separate engine; the live model is untouched. Its SHA-256 is checked again when you save.")
+            : QString("The live engine revision. The identity is checked again when you save."));
         selection->clear();
         for (const auto &b : src.bodies) selection->addItem("Body " + b, QStringList{"body", b});
         selection->addItem("Free facets", QStringList{"free"});
@@ -418,6 +621,9 @@ QWidget *StlExportController::buildView()
         precision->setCurrentIndex(opts.binary ? precision->count() - 1 : opts.digits - 6);
         readButton->setText(state == Phase::Reading ? "Reading..." : state == Phase::Ready ? "Read again" : "Read surface");
         readButton->setEnabled(state != Phase::Reading);
+        readButton->setToolTip(state == Phase::Ready && src.kind == "retained"
+            ? QString("Read the saved mesh file again in a separate engine.")
+            : QString("Read the exact vertex coordinates and facets of the current revision from the engine."));
 
         const bool ready = state == Phase::Ready && planned.problem.isEmpty();
         const auto &d = planned.d;
@@ -469,7 +675,19 @@ QWidget *StlExportController::buildView()
     };
     refresh();
     connect(this, &StlExportController::changed, page, refresh);
-    connect(readButton, &QPushButton::clicked, this, [this] { read(); });
+    connect(readButton, &QPushButton::clicked, this, [this] {
+        if (state == Phase::Ready && src.kind == "retained") readRetained(retainedFile);
+        else read();
+    });
+    connect(sourceBox, &QComboBox::activated, this, [this, sourceBox](int) {
+        if (sourceBox->currentData().toString() == "current") {
+            if (!(state == Phase::Ready && src.kind == "current")) read();
+            return;
+        }
+        const QString path = chooseMesh ? chooseMesh() : QString();
+        if (path.isEmpty()) { message = "No saved mesh chosen; the source is unchanged"; emit changed(); return; }
+        readRetained(path);
+    });
     connect(cancelButton, &QPushButton::clicked, this, [this] { cancel(); });
     connect(saveButton, &QPushButton::clicked, this, [this] { saveInteractive(); });
     connect(acknowledge, &QCheckBox::toggled, this, [this](bool on) { setAcknowledged(on); });
