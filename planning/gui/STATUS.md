@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 137 (2026-12-22). Screen 05 partial. Reverse 30 at 150% matched s136 across six layouts. Setup 722/722.
+
 SE-FIT session 136 (2026-12-22). Screen 05 partial. Reverse selection reviewed across six clients. Evidence grouping remains open.
 
 SE-FIT session 135 (2026-12-22). Screen 05 partial. FIX-189 verified, limit-search setup 722/722.

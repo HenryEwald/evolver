@@ -156,3 +156,5 @@ Closed items moved out of LEDGER.md.
 - 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
 - 114: Prediction audit in screens.md. No bin changes.
 - 134: FIX-189 reproduced 6/6. bin/evolver-gui.exe restored, cmp OK.
+- 135: FIX-189 verified 722/722. bin/evolver-gui.exe cmp OK.
+- 136: Reverse 30 visual audit, six clients. Screen 05 partial. No bin changes.

@@ -891,3 +891,10 @@ Session close failed on the existing invalid FIX-059 status.
 Session 136 - Screen 05 audit only. Six s135 clients and two approved images.
 build-gui/fit136/grid.png SHA256 88835208BE6341AB7A0A0F9BC3F4934B7D99462EF413920314739BC3D15823F8
 Static plan. No rebuild or route. See screens.md for exclusions.
+Session 137 - 6f980240, Qt 6.8.3, off-desktop limit-search setup 722/722
+92 s, retry 0, parallel 1. EVOLVER_VERIFY_NO_FOCUS=1 EVOLVER_VERIFY_LIMIT_SETUP=1
+QT_SCALE_FACTOR=1. Raw build-gui/fit137/cap/limit-search/05-reverse-flag-*.png
+SHA256 GUI 57F37F242DDD32841AF4235E41993D0317621BC3B0FDC36835A4321F0BCB081D
+engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+fixture source verify_limitsearch.cpp 7D002DCD01C56001F68686F5EDDA8CA2913DF431B00CEB69020FB20531C920F7
+Session close failed on existing FIX-059 status. No rebuild.

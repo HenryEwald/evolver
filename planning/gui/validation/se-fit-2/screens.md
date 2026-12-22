@@ -765,3 +765,22 @@ under build-gui. Same verdict for both themes at 1440x900, 1280x800 and
 - s106 covers forward at both scales. This review lacks a matched reverse
   flagged comparison at the second scale, browser Wipe and focus evidence.
   Retain s106 chrome deltas for review. No user approval.
+
+### Session 137 - Screen 05 reverse 30 deg at 150% (partial)
+
+Agent comparison against s136 using the same filenames under fit137.
+Dark and light clients measured 1500x1152, 1920x1200 and 2160x1350
+for 1000x768, 1280x800 and 1440x900 logical. PNG metadata still says
+96 dpi. Physical dimensions establish scale. See build-gui/fit137/grid.png
+for plot and Study crops. Row containment checked separately by the route.
+
+- All six retain the upper-left Forward circle, Reverse square and Gap
+  cross key. The selected amber square has a ring at 30 degrees. The
+  dashed segment leads from 45 [17,18] to 30 [16,17], absolute change 1.
+- Selected row index 11 matches fit135 exactly in both themes. Logical
+  y ranges in ascending width order were 180..208 of 221, 210..238 of
+  253 and 300..328 of 353. Study retains reverse Bo [16,17] and
+  fixture-11-lo/hi. Lower log and Upper log remain visible below JSON.
+- Scale comparison passes for these landmarks. The s136 evidence grouping
+  difference remains. No combined fallback verdict, Wipe, foreground focus
+  test or user approval.
