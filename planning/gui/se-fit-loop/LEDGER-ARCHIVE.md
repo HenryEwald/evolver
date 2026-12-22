@@ -189,3 +189,7 @@ Closed items moved out of LEDGER.md.
 - 156: Screen 05 Study selection marker. Setup 907/927 then 927/927. bin/evolver-gui.exe updated (cmp OK).
 - 157: Screen 05 marker review passed 12 crops (se-fit-2/screens.md). Long bounds pending. No bin changes.
 - 158: Compact precision passed 943/943 after fixture correction. bin/evolver-gui.exe cmp OK.
+- 159: Screen 05 adjacent rows reviewed. Recommend opposite row number in Study. Partial. No bin changes.
+- 160: Study opposite row. Setup 919/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
+- 161: Screen 05 compact verdict and log buttons visible 8/8. Partial. No bin changes.
+- 162: Study opposite run IDs. Setup 919/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.

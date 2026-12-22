@@ -277,8 +277,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 156: (archive).
 - 157: (archive).
 - 158: (archive).
-- 159: Screen 05 adjacent rows reviewed. Recommend opposite row number in Study. Partial. No bin changes.
-- 160: Study opposite row. Setup 919/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
-- 161: Screen 05 compact verdict and log buttons visible 8/8. Partial. No bin changes.
-- 162: Study opposite run IDs. Setup 919/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.
+- 159: (archive).
+- 160: (archive).
+- 161: (archive).
+- 162: (archive).
 - 163: Screen 05 opposite IDs, intervals and logs fit 4/4 compact captures. Partial. No bin changes.
+- 164: Study span flag. Setup 928/943 then 943/943. limitTracePair 11/11. bin/evolver-gui.exe and bin/evolver-gui-unit.exe cmp OK.

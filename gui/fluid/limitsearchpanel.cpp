@@ -117,7 +117,7 @@ public:
             return;
         }
     }
-    QString flaggedPair(int index,const QJsonArray &rows) const {
+    QString flaggedPair(int index,const QJsonArray &rows,QString &summary) const {
         for(const auto &point:points){
             if(point.row!=index || !point.flagged) continue;
             const auto previous=rows.at(point.previousRow).toObject();
@@ -131,8 +131,9 @@ public:
                     row["lower"].toString(),row["upper"].toString(),
                     row["lower_run"].toString(),row["upper_run"].toString());
             };
-            return QString("Flagged span change (%1): %2\n%3  to  %4").arg(flags.join(", "),
-                step["change"].toString(),endpoint(previous),endpoint(current));
+            summary=QString("Flagged span change (%1): %2").arg(flags.join(", "),
+                step["change"].toString());
+            return summary+"\n"+endpoint(previous)+"  to  "+endpoint(current);
         }
         return {};
     }
@@ -1256,7 +1257,7 @@ QWidget *limitSearchPanel(Shell &s) {
     traceComparison->setWordWrap(true);
     traceComparison->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     traceComparison->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    traceComparison->setToolTip("The > marker identifies the selected direction. Other lower and Other upper show run IDs for the opposite row. Log buttons follow the selected direction. Only strictly separated intervals disagree.");
+    traceComparison->setToolTip("The > marker identifies the selected direction. Other lower and Other upper show run IDs for the opposite row. Span flags and log buttons follow the selected direction. Only strictly separated intervals disagree.");
     traceComparison->hide();
     form->addRow(traceComparison);
     auto evidence=new QPlainTextEdit;
@@ -1326,7 +1327,8 @@ QWidget *limitSearchPanel(Shell &s) {
         endpointBar->hide();
         fallbackNote->hide();
         const auto selected=familySelection->selectedRows();
-        pair->setText(selected.isEmpty()?QString():plot->flaggedPair(selected.first().row(),familyTable->sourceRows()));
+        QString spanSummary;
+        pair->setText(selected.isEmpty()?QString():plot->flaggedPair(selected.first().row(),familyTable->sourceRows(),spanSummary));
         pair->setVisible(!pair->text().isEmpty());
         traceComparison->clear();
         traceComparison->hide();
@@ -1354,7 +1356,8 @@ QWidget *limitSearchPanel(Shell &s) {
                 +(forward?"\n> Forward ":"\nForward ")+interval(traces->forward)
                 +(forward?"\nReverse ":"\n> Reverse ")+interval(traces->reverse)
                 +"\nOther lower "+runId("lower_run")
-                +"\nOther upper "+runId("upper_run"));
+                +"\nOther upper "+runId("upper_run")
+                +(spanSummary.isEmpty()?QString():"\n"+spanSummary));
             traceComparison->show();
         }
         const auto decisions=row["decisions"].toArray();

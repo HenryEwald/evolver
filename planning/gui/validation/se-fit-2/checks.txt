@@ -1030,3 +1030,10 @@ review pending. limitTracePair 11/11. GUI and unit copied to bin, cmp OK.
 
 Session 163 (2026-12-22) saved fit162 precision crops passed 4/4.
 See screens.md. No live route, CSV interaction or binary changes.
+
+s164 Screen 05 selected span change. Off-desktop limit-search setup,
+NO_FOCUS=1 QT_SCALE_FACTOR=0.6666666667 Parallel 1 Retry 0.
+fit164/928 928/943. fit164/after 943/943 20261222-154320-ed768d4c.
+Forward row 3 shows absolute change 1, Reverse row 12 clears it.
+Both themes retain compact precision and visible log buttons. Export CSV
+unopened. Visual review pending. limitTracePair 11/11. GUI and unit cmp OK.

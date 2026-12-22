@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 164 (2026-12-22). Screen 05 partial. Study shows the selected flagged span change below the opposite endpoint IDs. Compact visual review pending.
+
 SE-FIT session 163 (2026-12-22). Screen 05 partial. Opposite IDs, intervals and log buttons fit four compact Study captures across both themes and directions.
 
 SE-FIT session 162 (2026-12-22). Screen 05 partial. Study shows opposite endpoint run IDs beside the paired intervals. Logs follow selection.
