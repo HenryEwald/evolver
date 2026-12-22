@@ -980,3 +980,21 @@ Colored dashes run along the flagged segments and remain distinct from
 the ring. The ring identifies direction but leaves the space between
 the two intervals and the tick unmarked. The plot painter uses angleX
 for both marks and ticks and draws only a row ellipse for selection.
+
+### Session 153 - Screen 05 angle guide (partial)
+
+Agent review passed for selection visibility in 24 plot views. Compared
+approved 05 dark and light with 05-fixture-forward, 05-reverse-flag,
+05-gap-forward and 05-gap-reverse in both themes under cap/limit-search
+in build-gui/fit152 (1440x900 and 1280x800 at 100%) and build-gui/fit153
+(1000x768 at 150%, 1500x1152 physical). Crops scaled for alignment
+and visibility only.
+
+At 30 degrees the guide crosses both markers and meets the tick.
+The ring switches from blue circle to amber square. Blue 15 to 30
+dashes remain visible, as do amber 45 to 30 dashes in reverse-flag.
+Unlike the dashed reference guide, the solid guide leaves dashes
+for flagged spans. At 60 the guide leaves 30 and aligns the forward
+gap cross with the continuous reverse trace. The ring encloses only
+the selected cross or square. No blue segment bridges the gap.
+No Export CSV interaction. Table grouping remains open.

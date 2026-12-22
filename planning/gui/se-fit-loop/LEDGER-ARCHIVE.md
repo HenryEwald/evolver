@@ -175,3 +175,9 @@ Closed items moved out of LEDGER.md.
 - 142: Screen 05 pure selectedTracePair, 11/11. bin/evolver-gui-unit.exe updated (cmp OK). UI pending.
 - 143: Study selected trace intervals and gap clearing. Setup 861/861. bin/evolver-gui.exe updated (cmp OK).
 - 144: Screen 05 touching intervals and ambiguous reverse tested. Setup 866/866. bin/evolver-gui.exe updated (cmp OK).
+- 145: Screen 05 Study comparison passed ten remaining crops (se-fit-2/screens.md). No bin changes.
+- 146: Forward 30 canonical audit both themes. Plot context and grouping partial (screens.md). No bin changes.
+- 147: Signed Bo midpoint plot key. Screen 05 partial. bin/evolver-gui.exe updated (cmp OK).
+- 148: Screen 05 plot key passed six crops (se-fit-2/screens.md). No bin changes.
+- 149: Screen 05 dashed Flagged span legend added. Partial. bin/evolver-gui.exe updated (cmp OK).
+- 150: Flagged span passed compact 150% and wider 100% review in both themes. Screen 05 partial. No bin changes.

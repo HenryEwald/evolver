@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 152 (2026-12-22) was the last worked session. Next is session 153.
+Session 153 (2026-12-22) was the last worked session. Next is session 154.
 
 ## Where things stand
+- s153 Screen 05 guide review in se-fit-2/screens.md. Partial. No bin changes.
 - s152 Screen 05 partial. Added a muted vertical guide behind both traces. See se-fit-2/checks.txt.
 - s151 Screen 05 selection audit in se-fit-2/screens.md. Guide absent. No bin changes.
 - s150 Screen 05 Flagged span review passed 12 crops. Setup 926/926. Partial. No bin changes.
@@ -90,10 +91,10 @@ Session 152 (2026-12-22) was the last worked session. Next is session 153.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 review the new solid angle guide against approved 05.
-   Use fit152/cap plots in both themes at 100% and gather compact
-   150% setup evidence. Check both 30 degree directions, flagged
-   dashes, ring visibility and gap selection. Never open Export CSV.
+1. Screen 05 audit table grouping against approved 05. Check whether
+   both 30 degree rows stay visible together in compact and canonical
+   clients (fit153 and fit152). Trace keyboard and CSV order dependencies
+   before proposing any grouping change. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design

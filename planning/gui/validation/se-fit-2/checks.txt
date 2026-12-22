@@ -976,3 +976,9 @@ movement and deselection check. cap PASS 927/927 in 127s, including
 flagged versus plain plot comparison. Visual review pending.
 GUI bin cmp and V14 with s120 published R7 tally passed.
 Session close failed on existing FIX-059 status.
+
+Session 153. Clean tree plan needed explicit -Routes limit-search.
+Off-desktop setup EVOLVER_VERIFY_NO_FOCUS=1 QT_SCALE_FACTOR=1
+EVOLVER_VERIFY_LIMIT_SETUP=1 PASS 927/927, retry 0, 129s, build-gui/fit153/cap.
+24 plot views reviewed in screens.md. Session close failed on existing
+FIX-059 status. No rebuild.

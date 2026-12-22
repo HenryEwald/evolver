@@ -263,11 +263,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 142: (archive).
 - 143: (archive).
 - 144: (archive).
-- 145: Screen 05 Study comparison passed ten remaining crops (se-fit-2/screens.md). No bin changes.
-- 146: Forward 30 canonical audit both themes. Plot context and grouping partial (screens.md). No bin changes.
-- 147: Signed Bo midpoint plot key. Screen 05 partial. bin/evolver-gui.exe updated (cmp OK).
-- 148: Screen 05 plot key passed six crops (se-fit-2/screens.md). No bin changes.
-- 149: Screen 05 dashed Flagged span legend added. Partial. bin/evolver-gui.exe updated (cmp OK).
-- 150: Flagged span passed compact 150% and wider 100% review in both themes. Screen 05 partial. No bin changes.
+- 145: (archive).
+- 146: (archive).
+- 147: (archive).
+- 148: (archive).
+- 149: (archive).
+- 150: (archive).
 - 151: Screen 05 ring aligned across 12 crops. Vertical guide absent. Partial. No bin changes.
 - 152: Screen 05 solid angle guide. Setup 927/927. bin/evolver-gui.exe updated (cmp OK).
+- 153: Screen 05 guide and ring passed 24 plot views (se-fit-2/screens.md). Partial. No bin changes.
