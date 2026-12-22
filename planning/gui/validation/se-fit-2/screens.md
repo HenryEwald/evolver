@@ -400,3 +400,12 @@ above the action bar. CSV values fit even at 1000 wide. Scroll for JSON.
 The route checks full bounds visibility and line fit, compares JSON with
 the selected row and parses both endpoints from the CSV preview in each
 state. No file dialog, solver qualification or full screen approval.
+
+### Session 100 (2026-12-22) Screen 05 long paths
+
+Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial.
+Synthetic qualified A and B share a long directory prefix. After each switch
+the route checks the full JSON value, excludes the other path and checks
+each character's cursor rectangle against the visible viewport while sending
+local Down key events. No clipboard, file access through the URL or global
+focus test. Missing capability remains pending.

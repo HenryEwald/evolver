@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 100 (2026-12-22). Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial.
+
 SE-FIT session 99 (2026-12-22). Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales. Setup 312/312 each. Screen partial.
 
 SE-FIT session 98 (2026-12-22). Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial.

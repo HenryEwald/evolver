@@ -574,3 +574,10 @@ c6c7094ec8708f7e215d87619b095e65708d90478905716d6fc98e1d146d1571  05-history-lig
 f458fe8b7947d8514dc2aecb3f991e14b654d2689a77dc4e9d4e8b9621ddbc80  05-history-light-1280-negative.png
 83253fd7f7f98bf5a434ff2335922eeb0c89f05aa60d558da5c8f91d51f65939  05-history-light-1440-cross.png
 90b7bf94e5123346bf803c45fd26258095eb6f8dcabbd2aa143f65ad1291fed6  05-history-light-1440-negative.png
+
+Session 100 (2026-12-22). Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial.
+Base 67dd8e17, Qt 6.8.3, off-desktop limit-search setup, retry 0.
+build-gui/fit100/cap and native, QT_SCALE_FACTOR 0.6666666667 and 1.
+Four long-path checks per run, qualified A/B in dark and light. ROUTE-EXIT 0.
+SHA-256
+56fcbe61bd339bd07ba54a149f48f547c3887e904de7fd08843c5a2ce2d73a8e  bin/evolver-gui.exe

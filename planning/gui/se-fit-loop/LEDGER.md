@@ -226,9 +226,10 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 91: Screen 05 forward fallback plot keys (archive).
 - 92: Screen 05 reverse fallback keys (archive).
 - 93: Screen 05 compact 90 deg turn passed both scales (archive).
-- 94: Screen 05 gate audit partial. Historical family selection next. No bin changes.
-- 95: A5 session history for cancelled families passed. Qualified IDs pending. Updated bin/evolver-gui.exe (cmp passed). FIX-185 and close FIX-059.
-- 96: A5 qualified history fixtures passed. Setup 285/288 (FIX-185). Updated bin/evolver-gui.exe (cmp passed).
-- 97: Screen 05 history visual slice passed 24 captures. Setup 298/298 both scales. Updated bin/evolver-gui.exe (cmp passed). Screen partial.
-- 98: Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes. Setup 300/300. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
-- 99: Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales. Setup 312/312 each. Screen partial. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 94: Screen 05 gate audit partial (archive).
+- 95: A5 session history for cancelled families passed (archive).
+- 96: A5 qualified history fixtures passed (archive).
+- 97: Screen 05 history visual slice passed 24 captures (archive).
+- 98: Screen 05 empty family cleared selection, bounds, JSON and CSV and hid table and plot in both themes (archive).
+- 99: Screen 05 signed Bo history [-13,-12] and [-1,1] passed both themes and scales (archive).
+- 100: Screen 05 long JSON paths passed at 1000 x 768 in both themes and scales. Setup 316/316 each. Screen partial. Updated bin/evolver-gui.exe (cmp passed).

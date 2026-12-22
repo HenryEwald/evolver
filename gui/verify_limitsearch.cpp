@@ -1128,6 +1128,9 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                 };
                 check(second["family_id"]!=r["family_id"]&&second["rows"].toArray().size()==6&&recall(r)&&recall(second),
                       "05 family history restores overlapping cases, evidence and CSV A then B");
+                auto attemptPath=[](QString id){
+                    return "file:///C:/Study/"+QString("long evidence directory/").repeated(9)+id+"/attempt-log.txt";
+                };
                 auto fixture=[&](QString tag,int lo,int width=1){
                     const auto lower=tag+"-lo",upper=tag+"-hi";
                     Limit::FamilyRow item{"fixture",30,"deg","forward","f","plane","Bo","dimensionless",
@@ -1137,6 +1140,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         {"trace","forward"},{"branch","f"},{"status","done"},
                         {"lower",QString::number(lo)},{"upper",QString::number(lo+width)},
                         {"lower_run",lower},{"upper_run",upper}};
+                    if(tag.startsWith("history-")){
+                        row["attempts"]=QJsonArray{attemptPath(tag)};
+                        item.attempts={attemptPath(tag).toStdString()};
+                    }
                     return recordLimitFamilyFixture(shell,row,QByteArray::fromStdString(Limit::familyCsv({item})));
                 };
                 const auto negative=fixture("negative",-13),crossing=fixture("cross",-1,2);
@@ -1150,6 +1157,29 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     return label&&label->isVisible()&&label->text()=="forward 30 deg | Bo (dimensionless)\n"+expected
                         &&csvView->toPlainText().contains(row["lower_run"].toString())
                         &&csvView->toPlainText().contains(row["upper_run"].toString());
+                };
+                auto readPath=[&](QString current,QString previous){
+                    auto area=qobject_cast<QScrollArea *>(shell.designStudyDock->widget());
+                    if(!area||!evidence||!previewCsv||!previewCsv->isChecked())return false;
+                    previewCsv->click();
+                    QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                    area->ensureWidgetVisible(evidence,0,4);
+                    const auto json=evidence->toPlainText(),path=attemptPath(current);
+                    const int start=json.indexOf(path);
+                    if(start<0||json.contains(attemptPath(previous))||!(evidence->focusPolicy()&Qt::TabFocus))return false;
+                    // Follow the wrapped value without activating the window or using the clipboard.
+                    auto bar=evidence->verticalScrollBar();
+                    QTextCursor cursor(evidence->document());
+                    for(int i=0;i<path.size();++i){
+                        cursor.setPosition(start+i);
+                        while(!(QRegion(evidence->cursorRect(cursor))-evidence->viewport()->visibleRegion()).isEmpty()){
+                            const int before=bar->value();
+                            QKeyEvent down(QEvent::KeyPress,Qt::Key_Down,Qt::NoModifier);
+                            QApplication::sendEvent(evidence,&down);
+                            if(bar->value()<=before)return false;
+                        }
+                    }
+                    return true;
                 };
                 auto captureHistory=[&](QString tag){
                     auto bounds=shell.findChild<QLabel *>("limitSelectedBounds");
@@ -1176,8 +1206,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                         const auto tag=QString("05-history-%1-%2").arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
                         check(qualifiedRecall(a,"Lower 12   history-a-lo\nUpper 13   history-a-hi")&&shell.size()==size&&captureHistory(tag+"-A"),
                               tag+" qualified history A restores 30 degree bounds, run IDs, JSON and CSV");
+                        if(size.width()==1000)check(readPath("history-a","history-b"),tag+" full history A path by keyboard");
                         check(qualifiedRecall(b,"Lower 26   history-b-lo\nUpper 27   history-b-hi")&&shell.size()==size&&captureHistory(tag+"-B"),
                               tag+" qualified history B restores 30 degree bounds, run IDs, JSON and CSV");
+                        if(size.width()==1000)check(readPath("history-b","history-a"),tag+" full history B path by keyboard");
                         auto signedInterval=[&](const QJsonObject &record,int lo,int hi,QString id){
                             const auto expected=QString("Lower %1   %3-lo\nUpper %2   %3-hi").arg(lo).arg(hi).arg(id);
                             if(!qualifiedRecall(record,expected))return false;
