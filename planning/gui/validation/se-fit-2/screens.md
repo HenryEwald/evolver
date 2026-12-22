@@ -1194,3 +1194,20 @@ no interval at 10 deg after convergence_missing and cold retry. It proves
 gap retention in CSV. Neither that failure nor the scripted recovery proves
 A4 discontinuity fallback or fewer probes on a matched smooth family.
 This review makes no B3 queue or unattended release verdict.
+
+### Session 173 (2026-12-22) Screen 05 paired status
+
+Agent review passed this detail in 12/12 s172 fixture clients. Dark and
+light at 1000x768, 1280x800 and 1440x900 each passed both selections.
+At 30 deg the highlighted table row reads done. Study names Reverse row
+12 (done) for Forward row 3 and Forward row 3 (done) for Reverse row 12.
+Each disagreement line fits without wrapping. The marker switches between
+f [12, 13] and r [16, 17]. Both opposite IDs and Lower log and Upper log
+remain visible. The compact table clips the Span flags column after Status.
+Study shows the selected forward flag and absolute change of 1.
+
+Screen 05 remains partial. For user review, the table follows trace order
+instead of grouping rows by angle as in the reference. Study lets the
+reader compare statuses without scrolling to the other row. Both statuses
+are done here, so these images cannot detect a swapped status source.
+No solver or fallback conclusion follows from this fixture.

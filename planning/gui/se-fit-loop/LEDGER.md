@@ -288,3 +288,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 170: CSV metadata 36/36, setup 1087/1087. bin/evolver-gui.exe cmp OK. Screen 05 partial.
 - 171: Screen 05 gate matrix partial (se-fit-2/screens.md). Opposite status missing in Study. No bin changes.
 - 172: Study opposite status, setup 1087/1087. bin/evolver-gui.exe cmp OK. Screen 05 partial.
+- 173: Screen 05 paired status visible 12/12 (se-fit-2/screens.md). Partial. No bin changes.

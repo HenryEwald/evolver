@@ -1077,3 +1077,8 @@ after 20261222-162409-b72b32b0 passed 1087/1087 without retries. Both
 directions read done from the same status field as the table. History
 36/36, compact wrapped 17-digit bounds 4/4 and visible log buttons 8/8
 across dark and light. Schedule unchanged. V14 still fails 22 authoring checks.
+
+s173 Screen 05 saved-client review 12/12. See screens.md.
+build-gui/fit172/after/limit-search/05-fixture-{forward,reverse}-{dark,light}-{1000,1280,1440}.png
+System.Drawing crops under build-gui/fit173. Forward wide log button
+bottom edges at y=565 sampled 300 px from right. No route rerun.

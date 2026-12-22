@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 172 (2026-12-22) was the last worked session. Next is session 173.
+Session 173 (2026-12-22) was the last worked session. Next is session 174.
 
 ## Where things stand
+- s173 Screen 05 paired status passed 12/12 saved clients. No bin changes.
 - s172 Screen 05 partial. Study shows opposite row status. See se-fit-2/checks.txt.
 - s171 Screen 05 partial. Gate matrix in se-fit-2/screens.md. No bin changes.
 - s170 Screen 05 CSV metadata. See se-fit-2/checks.txt.
@@ -60,13 +61,14 @@ Session 172 (2026-12-22) was the last worked session. Next is session 173.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 visual review of paired status. Check the 12 saved
-   build-gui/fit172/after/limit-search/05-fixture-{forward,reverse}-{dark,light}-{1000,1280,1440}.png
-   clients for selected table status and opposite Study status together,
-   verdict wrapping and log visibility. Record the table layout difference
-   for user review in se-fit-2/screens.md. Keep solver evidence separate.
+1. Screen 05 check opposite status with unequal statuses. Audit existing
+   limit-search gap fixture assertions first. If missing, prove Study reports
+   the failed opposite row when selecting the qualified 60 deg row and
+   vice versa. Keep solver evidence separate.
 
 ## Needs the user
+- Screen 05 layout review of trace-order table with paired status in Study
+  versus angle-grouped rows in the reference (se-fit-2/screens.md).
 - Final visual approval of screens 01-04, including the kept 330 px Design
   dock width (+64 px vs reference), Stop shown disabled before a search,
   and screen 04 gaps (a) Search combo and (b) read-only Private engines.
