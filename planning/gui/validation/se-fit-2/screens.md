@@ -874,3 +874,15 @@ Session 143, Screen 05 partial. Agent review of 1000x768 Study crops from
 fit143/cap/limit-search/05-fixture-{forward-dark,reverse-light}-1000.png.
 Both show the selected run IDs, Disagreement at 30 deg, Forward f [12, 13],
 Reverse r [16, 17], JSON and both log buttons together. No full-screen verdict.
+
+### Session 145 - Screen 05 selected comparison (partial)
+Agent verdict for Study only. All ten remaining crops passed in
+build-gui/fit144/cap/limit-search/05-fixture-{forward,reverse}-{dark,light}-{1000,1280,1440}.png.
+Both directions and themes passed at 1280x800 and 1440x900. At 1000x768
+forward light and reverse dark passed here. Session 143 covers the other two.
+
+Each crop shows Disagreement at 30 deg, Forward f [12, 13] and Reverse r
+[16, 17] without clipping. Forward shows fixture-2-lo and fixture-2-hi.
+Reverse shows fixture-11-lo and fixture-11-hi. The JSON pane and both
+Lower log and Upper log buttons are visible together. This review does
+not cover the plot, table or control behavior.
