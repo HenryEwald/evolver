@@ -1027,3 +1027,6 @@ fit162/after 943/943 20261222-120516-84a29b3f. Forward row 3 shows fixture-11-lo
 reverse row 12 shows fixture-2-lo/hi. Compact 17-digit intervals and
 both log buttons visible both themes. Export CSV unopened. Agent visual
 review pending. limitTracePair 11/11. GUI and unit copied to bin, cmp OK.
+
+Session 163 (2026-12-22) saved fit162 precision crops passed 4/4.
+See screens.md. No live route, CSV interaction or binary changes.

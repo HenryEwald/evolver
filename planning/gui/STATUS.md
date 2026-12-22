@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 163 (2026-12-22). Screen 05 partial. Opposite IDs, intervals and log buttons fit four compact Study captures across both themes and directions.
+
 SE-FIT session 162 (2026-12-22). Screen 05 partial. Study shows opposite endpoint run IDs beside the paired intervals. Logs follow selection.
 
 SE-FIT session 161 (2026-12-22). Screen 05 partial. Verdict and both log buttons fit all eight compact Study captures. Opposite run IDs still require navigation.

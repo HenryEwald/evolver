@@ -1109,3 +1109,17 @@ Partial against approved/05-dark.png and 05-light.png. Study uses plain
 text and raw JSON where Results highlights disagreement and groups
 prediction and span details. The opposite row number still requires
 navigation to see its run IDs. No user approval or live interaction.
+
+### Session 163 (2026-12-22) compact Study opposite IDs
+
+Agent review passed 4/4 saved 330 x 545 panels from
+`build-gui/fit162/after/limit-search/05-precision-{dark,light}-{2,11}.png`.
+At 30 degrees, Forward row 3 shows Other lower fixture-11-lo and Other
+upper fixture-11-hi. Reverse row 12 shows fixture-2-lo and fixture-2-hi.
+Each pair matches the selected endpoints in the reciprocal capture.
+In both themes only the > marked interval wraps after the comma. All
+17 digits of each bound and both closing brackets fit. Lower log and
+Upper log have complete labels and borders below the scrolling JSON.
+
+Screen 05 remains partial. The forward span flag is buried in JSON.
+This review covers fixture IDs and visibility only. User approval pending.
