@@ -414,7 +414,8 @@ QWidget *SequenceController::buildView()
     outer->addWidget(heading);
 
     auto *folderRow = new QHBoxLayout;
-    auto *folderLabel = new QLabel; folderLabel->setObjectName("sequence_folder"); folderLabel->setWordWrap(true);
+    auto *folderLabel = new QLabel; folderLabel->setObjectName("sequence_folder");
+    folderLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto *choose = new QPushButton("Choose folder..."); choose->setObjectName("sequence_choose");
     choose->setToolTip("List the .fe and .dmp files of a folder as frames. They are read in a separate engine; the live model is not changed.");
     folderRow->addWidget(folderLabel, 1); folderRow->addWidget(choose);
@@ -445,14 +446,19 @@ QWidget *SequenceController::buildView()
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    for (int col : {0, 1, 3}) table->horizontalHeader()->setSectionResizeMode(col, QHeaderView::ResizeToContents);
     table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    table->setMinimumHeight(120);
-    outer->addWidget(table, 1);
+    table->setTextElideMode(Qt::ElideMiddle);
+    table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    outer->addWidget(table);
 
     auto *controls = new QHBoxLayout;
     auto *prev = new QPushButton("◀"); prev->setObjectName("sequence_prev"); prev->setToolTip("Previous frame");
     auto *playButton = new QPushButton("Play"); playButton->setObjectName("sequence_play");
+    playButton->setToolTip("Advance one equilibrium per step; pauses at a missing or malformed frame");
     auto *next = new QPushButton("▶"); next->setObjectName("sequence_next"); next->setToolTip("Next frame");
+    for (auto *b : {prev, next}) b->setFixedWidth(b->fontMetrics().horizontalAdvance("MM") + 16);
+    playButton->setFixedWidth(playButton->fontMetrics().horizontalAdvance("Pause") + 24);
     auto *position = new QLabel; position->setObjectName("sequence_position");
     controls->addWidget(prev); controls->addWidget(playButton); controls->addWidget(next); controls->addWidget(position, 1);
     outer->addLayout(controls);
@@ -467,12 +473,14 @@ QWidget *SequenceController::buildView()
                              "Preview leaves the live session unchanged.");
     trust->setObjectName("sequence_trust"); trust->setWordWrap(true);
     outer->addWidget(trust);
-    outer->addStretch(0);
+    outer->addStretch(1);
 
     auto refresh = [this, folderLabel, table, prev, next, playButton, position, gaps, status, lock] {
         const QSignalBlocker block(table);   // rebuilding rows must not select a frame
         const auto &t = Theme::tokens(Theme::current());
-        folderLabel->setText(dir.isEmpty() ? QString("No folder chosen") : QDir::toNativeSeparators(dir));
+        // The folder's own name; the full path is the tooltip (a dock is narrow).
+        folderLabel->setText(dir.isEmpty() ? QString("No folder chosen") : "Folder: " + QFileInfo(dir).fileName());
+        folderLabel->setToolTip(QDir::toNativeSeparators(dir));
         lock->setChecked(locked);
         const auto &fs = frames.frames;
         table->setRowCount(int(fs.size()));
@@ -491,6 +499,10 @@ QWidget *SequenceController::buildView()
             set(2, f.name);
             set(3, Sequence::stateLabel(f.state));
         }
+        // Rows fit the table up to about ten frames; beyond that it scrolls.
+        int h = 2 * table->frameWidth() + table->horizontalHeader()->sizeHint().height();
+        for (int i = 0; i < std::min(int(fs.size()), 10); ++i) h += table->verticalHeader()->sectionSize(i);
+        table->setFixedHeight(std::max(h, 2 * table->frameWidth() + table->horizontalHeader()->sizeHint().height() + 24));
         if (pb.current >= 0 && pb.current < fs.size()) table->selectRow(pb.current);
         else table->clearSelection();
         prev->setEnabled(pb.current > 0);

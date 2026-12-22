@@ -181,3 +181,4 @@ worker-crash
 startup-failure
 settings
 stl-export
+sequence

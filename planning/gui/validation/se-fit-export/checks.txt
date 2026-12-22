@@ -144,3 +144,24 @@ s13 2026-12-22 E3 sequence core (D-EXP-7)
   tilt_03.dmp (Missing, problem names neighbours), decimal and negative grids; no inference
   for irregular, duplicate, <3, >256 (note); play pauses on the gap (selected) and on a
   malformed frame, end stops, step clamps and enters the gap, Reading holds; scan() regular files.
+
+s14 2026-12-22 E3 Sequence tab route (D-EXP-7)
+  --verify-sequence (new; real window off desktop, real engine on cube.fe): 56 PASS / 0 FAIL,
+  ~10 s, 4 consecutive passes (r2-r5). Folder built from fixtures/sequence: 075 090 120 dumps,
+  garbage mound_135.dmp, 120 copied as mound_150.dmp, notes.txt -> listing 075 090 [105 Missing]
+  120 135 150, step 15; states Ready Ready Missing Ready Malformed Ready; one reader engine while
+  reading, 0 after (closed). Play started during reading holds, then pauses at the gap (row 3
+  selected, chip "Frame 3 is missing; showing frame 2"); Next/Previous in and out of the gap;
+  Play from the gap pauses at 135 (malformed, reason in tooltip and status); Play to end; Play at
+  end replays. Bounds: unlocked = each frame's own (z max 0.7308, 0.8195, 1.0036), locked =
+  union for all six frames, scene low/high equal. Filter .fe empties and clears the preview;
+  back to .fe+.dmp restores states from the cache with no new reader; Order by name drops the
+  gap. Report tab clears the preview, Sequence restores it. Isolation: live revision 4,
+  generation 1, History 3 records, loaded file unchanged; live dump SHA-256 (line 1 excluded,
+  it names the file) identical before and after.
+  Fail before: first run (r1, not committed) failed "Design workspace" (route had not selected
+  Design; fixed in the route). The r2 capture showed the State column cut off, the folder path
+  wrapping and position wrapping at a 274 px dock; panel fixed (contents-sized columns, middle
+  elide, compact buttons, table sized to rows, folder name + full-path tooltip) and three
+  layout checks added (State column inside the viewport, folder label, one-line position).
+  Malformed reason text is the HeadlessWorkspace failure ("Model load failed: error").

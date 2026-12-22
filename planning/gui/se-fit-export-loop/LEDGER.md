@@ -13,7 +13,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
 | E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
-| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built, compiles, NOT route-verified (s13); route + Screen 13 next | checks.txt s13 |
+| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed (s14); help + Screen 13 next | checks.txt s13, s14 |
 | E4 | not started | |
 | E5 | not started | |
 
@@ -161,3 +161,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   or Malformed frame keeps the previous Ready geometry visible (honest chip) rather than reverting
   the viewport to the live surface. Builds only; route not written (soft wind-down).
   `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s14 2026-12-22: E3 route `gui/export/verify_sequence.cpp` (`--verify-sequence`, registered in
+  verificationroutes.inc, shell.h, CMake, regression-routes.txt): 56 PASS, ~10 s. Builds a temp
+  folder (fixture dumps + garbage 135 + copy as 150) under the route DIR. Panel fixes found by the
+  first capture: State column was cut off at a 274 px dock -> contents-sized columns, Source
+  stretch + middle elide, no horizontal scroll, table height fits up to 10 rows, compact
+  prev/Play/next, folder label shows the folder name (full path tooltip). Decision: keep the
+  app-wide Responsive form stacking (Filter/Order labels above fields in a narrow dock) rather
+  than override it per panel. `bin/evolver-gui.exe` updated (cmp).
