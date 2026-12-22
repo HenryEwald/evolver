@@ -143,3 +143,53 @@ Closed session entries moved from LEDGER.md (verbatim).
 - s12 step 3: preview docs (README paragraph, user-guide `<p>`). E3 started: D-EXP-7 recorded
   (DECISIONS-EXPORT.md); `gui/export/sequence.h` committed as the spec, NOT built yet (no .cpp,
   no CMake line). Stopped at the soft context wind-down.
+
+## Sessions s13-s17 (moved from LEDGER.md in s20)
+- s13 2026-12-22: E3 core `gui/export/sequence.cpp` + unit `sequenceCore` 37 PASS (commit 940260fa).
+  Sequence tab `gui/export/sequencepanel.{h,cpp}` (SequenceController, Results dock tab 3): folder
+  scan, Filter/Order/Lock camera, frame table, prev/Play/next, position, gap note, trust note; frames
+  read one by one in a disposable HeadlessWorkspace (D-EXP-3 pattern); a refused load = Malformed and
+  the reader is replaced (HeadlessWorkspace failure is sticky); plan(AllFacets) -> previewScene; a
+  gap keeps the last Ready frame drawn with a chip note; locked camera = union of Ready bounds via
+  scene.low/high (Design paint-time fit). Fixture `fixtures/sequence/` mound.fe dumps (angle 75, 90,
+  120; 105 missing) made with bin/evolver.exe (`angle := a; r; g 20; r; g 20; dump`). Decision: Missing
+  or Malformed frame keeps the previous Ready geometry visible (honest chip) rather than reverting
+  the viewport to the live surface. Builds only; route not written (soft wind-down).
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s14 2026-12-22: E3 route `gui/export/verify_sequence.cpp` (`--verify-sequence`, registered in
+  verificationroutes.inc, shell.h, CMake, regression-routes.txt): 56 PASS, ~10 s. Builds a temp
+  folder (fixture dumps + garbage 135 + copy as 150) under the route DIR. Panel fixes found by the
+  first capture: State column was cut off at a 274 px dock -> contents-sized columns, Source
+  stretch + middle elide, no horizontal scroll, table height fits up to 10 rows, compact
+  prev/Play/next, folder label shows the folder name (full path tooltip). Decision: keep the
+  app-wide Responsive form stacking (Filter/Order labels above fields in a narrow dock) rather
+  than override it per panel. `bin/evolver-gui.exe` updated (cmp).
+- s14 step 2: 8 `design.sequence_*` help entries, user-guide `#sequence`, README section; help
+  suites pass. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp). Soft wind-down.
+- s15 2026-12-22: decision: E4/E5 before the Screen 13 captures (the mockup's Overlays group and
+  viewer button are E4/E5; capturing first would repeat evidence). D-EXP-8 (E5 overlays) recorded.
+  Engine probe (bin/evolver.exe, cube.fe refined): `mean_curvature` is signed by `vertexnormal`
+  (outward sphere +1/R); mean H*R = 1.0136, 1.0035, 1.0009, 1.0002 at 1-4 refinements, relative sd
+  0.0000/0.0024/0.0036/0.0019 (pointwise spread from the irregular cube-corner mesh). Redirection
+  is `>>>` (overwrite); `>` is a comparison. Core `reviewoverlay.{h,cpp}` committed (43ad691b),
+  not in CMake and not compiled. Fixture `fixtures/bubble/` (cube.fe `r; g 40` 0/1/3 times, `g 100`,
+  key 2 missing, frame 3 `set body density 1`). Soft wind-down at 34% context. bin/ unchanged.
+- s16 2026-12-22: E5 core in CMake + unit reviewOverlay 40 PASS (d95a3f50). E5 wiring: overlay read
+  after the facet pages, Overlays group, PreviewOverlay legend/centroid/mass markers painted in
+  stlpreviewchip.cpp through the preview projection; defaults colour = Mean curvature, scale = Fixed,
+  centroid on (match the Screen 13 mockup state). Decision: unsupported field colours all facets with
+  the no-data colour (mutedText) and shows the reason as the legend text, never a ramp. Mass center
+  marker (ring) shown whenever available. --verify-sequence still 56 PASS. bin/evolver-gui.exe and
+  bin/evolver-gui-unit.exe updated (cmp). Soft wind-down at 35% context.
+- s17 2026-12-22: ledger s6-s12 archived. E5 route: `--verify-sequence` sections 8 (mound overlays) and 9
+  (bubble numerics), 92 PASS. The overlay path works end to end (reader accepts the `>>>` command).
+  Bubble |H R - 1| 0.057/0.014/0.0009, centroid within 1.4e-15. Note: the mound legend range starts at 0
+  because the fixed table-top display facet is flat (engine H is geometric, unprojected force): honest,
+  not changed. E5 help (4 entries) + README/user-guide overlay docs; help suites pass.
+  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s17 E4 inventory (no code yet): no viewer or read-only entry point exists in gui/ (grep). The approved
+  Screen 13 puts "Open read-only viewer..." at the foot of the Sequence tab. Finding: a second `Viewport`
+  in CameraMode::Local with `setExportPreview(scene)` paints through the shared renderer with the
+  paint-time fitted camera (viewport.cpp paintGL line ~312) and skips design overlays (line ~340), so it
+  can be the read-only viewer. Readers already run with `--sandbox` (Mcp::Policy::sandbox defaults true).
+  Soft wind-down at 34% context before the D-EXP-9 decision.

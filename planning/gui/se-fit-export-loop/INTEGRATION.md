@@ -19,6 +19,16 @@
 - s12: Screen 12 evidence (planning/gui/validation/se-fit-export/screens.md); route evolves halfcat (g 20), folds the Browser; preview docs.
 - s13: E3 sequence core gui/export/sequence.{h,cpp} + unit suite sequenceCore (gui/tests/test_sequence.cpp); gui/CMakeLists.txt +3 tail lines.
 - s13: E3 Sequence tab (gui/export/sequencepanel.{h,cpp}), fixture planning/gui/validation/se-fit-export/fixtures/sequence/ (mound_075/090/120.dmp, 105 missing); gui/fluid/resultspanel.cpp +2 lines (include, addTab "Sequence" after Export STL; Results tab index 3); gui/CMakeLists.txt +2 tail lines. Route not yet written.
+- s14 (c7910872, 6675cfc0): `--verify-sequence` route (gui/export/verify_sequence.cpp; verificationroutes.inc, shell.h, CMake,
+  regression-routes.txt +1 each), narrow-dock Sequence layout, 8 `design.sequence_*` help entries + docs.
+- s15-s17 (43ad691b, d95a3f50, dfb16a38, 3da55653, 2c6293db): E5 overlays (gui/export/reviewoverlay.{h,cpp},
+  previewoverlay.h, unit reviewOverlay), fixture fixtures/bubble/, Sequence Overlays group, legend and markers
+  painted in stlpreviewchip.cpp, route sections 8-9, 4 help entries + docs.
+- s18 (fca55239): E4 read-only viewer (gui/export/readonlyviewer.{h,cpp}), route section 9b, 2 help entries + docs.
+- s19 (c1478db9, f386d992): Screen 13 captures (route section 9c, screens.md); Malformed reason from the
+  engine's first ERROR line (shared gui/mcp/headlessworkspace.cpp).
+- s20: no source change; output release gate and final-tree validation (checks.txt s20).
+- 51 commits 690b4a49..ddf02597 plus the s20 records; every commit is on `claude/se-fit-export`, nothing pushed or merged.
 
 ## Shared files modified
 - src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.
@@ -39,6 +49,15 @@
 - s16 gui/viewport.h (D-EXP-8): `#include "export/previewoverlay.h"` after designsection.h; setExportPreview also clears `exportPreviewOverlay`; +3 lines after it (comment, setExportPreviewOverlay, exportPreviewOverlayState); +1 public `exportPreviewLegendBox` after the chip box line; +1 private `exportPreviewOverlay` member after the exportPreview line. gui/CMakeLists.txt +3 E5 tail lines (reviewoverlay, previewoverlay, test_reviewoverlay). New files gui/export/previewoverlay.{h,cpp}, gui/tests/test_reviewoverlay.cpp.
 - s18 E4 (D-EXP-9): new gui/export/readonlyviewer.{h,cpp} (no Q_OBJECT); gui/CMakeLists.txt +2 lines after the E3 sequencepanel line; sequencepanel.{h,cpp} gain openViewer/framePreview and the `sequence_openViewer` button; gui/help/controls.json +2 entries (design.sequence_openViewer, design.readonlyViewer_close). No shared viewport.h change.
 - s19 gui/mcp/headlessworkspace.cpp (shared MCP): a failed load names the engine's first ERROR line from stderr (else its diagnostic) instead of "Model load failed: error"; +5 lines in finishCommand. Affects MCP load-failure text only; mcpCoreTools 36, mcpExport 19 PASS.
+- s6 gui/protocol/schema.json and planning/gui/protocol.md: optional additive facet/display fields for E2
+  (`no_transform`, `view_transform_matrices`); protocol v1 stays frozen (additive only).
+- Relay driver files (not product code): tools/session-loop/run-se-fit-export.ps1,
+  tools/session-loop/campaigns/se-fit-export/{config.json,prompt.md}. Drop or keep at integration.
+- Full list of shared (non-campaign) paths changed since 690b4a49: gui/CMakeLists.txt, gui/README.md,
+  gui/fluid/designworkspace.cpp, gui/fluid/resultspanel.cpp, gui/help/controls.json, gui/inspector.cpp,
+  gui/mcp/headlessworkspace.cpp, gui/protocol/schema.json, gui/shell.cpp, gui/shell.h, gui/user-guide.html,
+  gui/verificationroutes.inc, gui/viewport.cpp, gui/viewport.h, planning/gui/protocol.md,
+  planning/gui/validation/regression-routes.txt, src/bridge.c (`git diff --name-only 690b4a49 HEAD`).
 
 ## Potential conflicts with Codex
 Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,
@@ -53,3 +72,9 @@ Likely hot spots: `gui/CMakeLists.txt`, `gui/main.cpp`, `gui/actions.cpp`,
 ## Tests required after integration
 - `evolver-gui-unit`, affected `--verify-*` routes (see regression-routes.txt),
   Screen 12/13 routes, output release gate, `git diff --check`.
+- Concretely: rebuild engine (bridge.c) and GUI; `evolver-gui-unit` (all suites; s20 baseline 453 suites,
+  15042 passed); `--verify-stl-export` (s20 145 PASS) then `stl_reader.py check DIR` (116 PASS);
+  `--verify-sequence` (s20 125 PASS; sections 9c are the Screen 13 captures, the stl-export route holds the
+  Screen 12 captures); help suites controlHelpLint, controlHelp, mcpDrift; MCP suites mcpCoreTools,
+  mcpExport (headlessworkspace.cpp); protocol tests for the additive E2 fields; any Codex route that
+  touches the Results dock, viewport or Design workspace.

@@ -218,3 +218,38 @@ s19 Screen 13 captures: --verify-sequence section 9c, 124 PASS 0 FAIL (build-gui
 s19 Malformed reason: --verify-sequence 125 PASS 0 FAIL (build-gui/s19/r5). New check "the Malformed
   reason names the engine's error": before "Model load failed: error" (r3), after "Model load failed:
   SYNTAX ERROR 1106: Illegal token 'this'." Shared headlessworkspace.cpp: mcpCoreTools 36, mcpExport 19 PASS.
+
+## s20 2026-12-22 output release gate and final-tree validation
+Final tree ddf02597 (no source change since s19); bin/evolver-gui.exe and evolver-gui-unit.exe cmp-equal
+to build-gui/gui/bin.
+Output release gate (SE-FIT-PLAN "Output release gate"):
+- Reader: planning/gui/validation/se-fit-export/stl_reader.py (git e579b4f5, stdlib only, Python 3.14.3),
+  shares no code with gui/export/ or gui/cad/meshreaders.cpp.
+- Fresh --verify-stl-export build-gui/s20/stl: 145 PASS 0 FAIL, RESULT PASS.
+  stl_reader.py check build-gui/s20/stl: 116 PASS 0 FAIL, exit 0. stl_reader.py report on all 12 files:
+  file                       enc    unit (scale)     triangles  signed volume   boundary edges/loops
+  cube-all-ascii17           ascii  model length 1        24    1                0/0
+  cube-body1-ascii17         ascii  model length 1        24    1                0/0
+  cube-body1-binary          binary model length 1        24    1                0/0
+  cube-all-10mm              ascii  mm (10)               24    1000 (= 1 x 10^3) 0/0
+  cube-r-retained-body1      ascii  model length 1        96    1                0/0
+  cube-r-reversed-body1      ascii  model length 1        96    1                0/0
+  cube-r-reversed-all        ascii  model length 1        96    1                0/0
+  cat-free                   ascii  model length 1        24    n/a (open)       12/2
+  halfcat-view1              ascii  model length 1       384    n/a (open)       48/2
+  halfcat-allviews           ascii  model length 1       384    n/a (open)       48/2
+  halfcat-reflectx           ascii  model length 1       384    n/a (open)       48/2
+  halfcat-reflectx-keep      ascii  model length 1       384    n/a (open)       64/2
+  Non-manifold edges 0, normal mismatches 0, zero-area 0, duplicate faces 0 in every file.
+- Discrepancies: none against expected.json or the writer sidecars. Recorded, expected: cube-r-reversed-all
+  has 3 inconsistent (same-direction) edges, the route's deliberate winding case (writer diagnostic and
+  reader agree on 3); signed volume of the open catenoid surfaces (-7.887, -6.490) is reported by the
+  reader but is not defined for an open surface and is not claimed. Compatibility claims stay limited to
+  this reader and ASCII/binary STL.
+- Existing destination preserved (same fresh run): "dialog cancel writes nothing" (line 38), "failing
+  writer keeps the destination byte-identical: Not saved: ... incomplete write, -1 of 8875 bytes" (40),
+  "stale save refused, destination unchanged" (48), "save of a modified saved mesh refused, destination
+  unchanged" (68).
+Final-tree regressions: --verify-sequence build-gui/s20/seq 125 PASS 0 FAIL, RESULT PASS;
+evolver-gui-unit (all suites) 453 suites, 15042 passed, 0 failed; git diff --check clean (working tree
+and branch diff vs merge base 59aeed97).

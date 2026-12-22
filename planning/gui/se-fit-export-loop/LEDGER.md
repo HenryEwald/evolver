@@ -12,8 +12,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Card | State | Evidence |
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
-| E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); Screen 12 captures next | checks.txt s6-s8 |
-| E3 | D-EXP-7 planned, sequence.h spec (s12); core + unit sequenceCore 37 PASS (s13); Sequence tab built (s13); route `--verify-sequence` 56 PASS, narrow-dock layout fixed, 8 help entries + docs (s14); Screen 13 captures (s19) | checks.txt s13, s14 |
+| E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); 4 help entries + docs + lesson note (s9); delivered; Screen 12 captures (s10-s12); final tree route 145 PASS, reader 116 PASS (s20) | checks.txt s6-s8, s12, s20 |
+| E3 | delivered: core + unit sequenceCore (s13); Sequence tab (s13); route `--verify-sequence`, 8 help entries + docs (s14); Screen 13 captures (s19); final tree 125 PASS (s20) | checks.txt s13, s14, s19, s20 |
 | E4 | D-EXP-9, viewer window + Sequence button, route section 9b (104 PASS), 2 help entries + docs (s18); no packaged entry (user) | checks.txt s18 |
 | E5 | D-EXP-8 + core + bubble fixture (s15); core built, unit reviewOverlay 40 PASS; panel + viewport wiring (s16); route sections 8-9 (92 PASS), 4 help entries + docs (s17); scientific review pending (user) | checks.txt s16, s17 |
 
@@ -83,54 +83,9 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   core + 3 suites (s7), panel + halfcat route (s8), help/docs + viewport preview D-EXP-5 (s9), route
   preview asserts + Screen 12 captures (s10), D-EXP-6 Design preview (s11), Screen 12 evidence +
   D-EXP-7 sequence spec (s12).
-- s13 2026-12-22: E3 core `gui/export/sequence.cpp` + unit `sequenceCore` 37 PASS (commit 940260fa).
-  Sequence tab `gui/export/sequencepanel.{h,cpp}` (SequenceController, Results dock tab 3): folder
-  scan, Filter/Order/Lock camera, frame table, prev/Play/next, position, gap note, trust note; frames
-  read one by one in a disposable HeadlessWorkspace (D-EXP-3 pattern); a refused load = Malformed and
-  the reader is replaced (HeadlessWorkspace failure is sticky); plan(AllFacets) -> previewScene; a
-  gap keeps the last Ready frame drawn with a chip note; locked camera = union of Ready bounds via
-  scene.low/high (Design paint-time fit). Fixture `fixtures/sequence/` mound.fe dumps (angle 75, 90,
-  120; 105 missing) made with bin/evolver.exe (`angle := a; r; g 20; r; g 20; dump`). Decision: Missing
-  or Malformed frame keeps the previous Ready geometry visible (honest chip) rather than reverting
-  the viewport to the live surface. Builds only; route not written (soft wind-down).
-  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
-- s14 2026-12-22: E3 route `gui/export/verify_sequence.cpp` (`--verify-sequence`, registered in
-  verificationroutes.inc, shell.h, CMake, regression-routes.txt): 56 PASS, ~10 s. Builds a temp
-  folder (fixture dumps + garbage 135 + copy as 150) under the route DIR. Panel fixes found by the
-  first capture: State column was cut off at a 274 px dock -> contents-sized columns, Source
-  stretch + middle elide, no horizontal scroll, table height fits up to 10 rows, compact
-  prev/Play/next, folder label shows the folder name (full path tooltip). Decision: keep the
-  app-wide Responsive form stacking (Filter/Order labels above fields in a narrow dock) rather
-  than override it per panel. `bin/evolver-gui.exe` updated (cmp).
-- s14 step 2: 8 `design.sequence_*` help entries, user-guide `#sequence`, README section; help
-  suites pass. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp). Soft wind-down.
-- s15 2026-12-22: decision: E4/E5 before the Screen 13 captures (the mockup's Overlays group and
-  viewer button are E4/E5; capturing first would repeat evidence). D-EXP-8 (E5 overlays) recorded.
-  Engine probe (bin/evolver.exe, cube.fe refined): `mean_curvature` is signed by `vertexnormal`
-  (outward sphere +1/R); mean H*R = 1.0136, 1.0035, 1.0009, 1.0002 at 1-4 refinements, relative sd
-  0.0000/0.0024/0.0036/0.0019 (pointwise spread from the irregular cube-corner mesh). Redirection
-  is `>>>` (overwrite); `>` is a comparison. Core `reviewoverlay.{h,cpp}` committed (43ad691b),
-  not in CMake and not compiled. Fixture `fixtures/bubble/` (cube.fe `r; g 40` 0/1/3 times, `g 100`,
-  key 2 missing, frame 3 `set body density 1`). Soft wind-down at 34% context. bin/ unchanged.
-- s16 2026-12-22: E5 core in CMake + unit reviewOverlay 40 PASS (d95a3f50). E5 wiring: overlay read
-  after the facet pages, Overlays group, PreviewOverlay legend/centroid/mass markers painted in
-  stlpreviewchip.cpp through the preview projection; defaults colour = Mean curvature, scale = Fixed,
-  centroid on (match the Screen 13 mockup state). Decision: unsupported field colours all facets with
-  the no-data colour (mutedText) and shows the reason as the legend text, never a ramp. Mass center
-  marker (ring) shown whenever available. --verify-sequence still 56 PASS. bin/evolver-gui.exe and
-  bin/evolver-gui-unit.exe updated (cmp). Soft wind-down at 35% context.
-- s17 2026-12-22: ledger s6-s12 archived. E5 route: `--verify-sequence` sections 8 (mound overlays) and 9
-  (bubble numerics), 92 PASS. The overlay path works end to end (reader accepts the `>>>` command).
-  Bubble |H R - 1| 0.057/0.014/0.0009, centroid within 1.4e-15. Note: the mound legend range starts at 0
-  because the fixed table-top display facet is flat (engine H is geometric, unprojected force): honest,
-  not changed. E5 help (4 entries) + README/user-guide overlay docs; help suites pass.
-  `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
-- s17 E4 inventory (no code yet): no viewer or read-only entry point exists in gui/ (grep). The approved
-  Screen 13 puts "Open read-only viewer..." at the foot of the Sequence tab. Finding: a second `Viewport`
-  in CameraMode::Local with `setExportPreview(scene)` paints through the shared renderer with the
-  paint-time fitted camera (viewport.cpp paintGL line ~312) and skips design overlays (line ~340), so it
-  can be the read-only viewer. Readers already run with `--sandbox` (Mcp::Policy::sandbox defaults true).
-  Soft wind-down at 34% context before the D-EXP-9 decision.
+- s13-s17 (archived in LEDGER-ARCHIVE.md): E3 core + Sequence tab + mound fixture (s13); route
+  `--verify-sequence` + narrow-dock layout + help/docs (s14); D-EXP-8 + E5 core + bubble fixture (s15);
+  E5 build, unit, wiring (s16); E5 route sections 8-9 + help/docs, E4 inventory (s17).
 - s18 2026-12-22: D-EXP-9 recorded. E4 built: gui/export/readonlyviewer.{h,cpp}, Sequence tab
   "Open read-only viewer..." (snapshot of the shown frame, parentless window placed over the main
   window, WA_QuitOnClose off, deleted by the controller). updatePreview refactored through
@@ -147,3 +102,33 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   else diagnostic): "Model load failed: SYNTAX ERROR 1106: Illegal token 'this'." New route check fails
   before (r3 "...: error", r4 generic diagnostic) and passes after: --verify-sequence 125 PASS (r5);
   mcpCoreTools 36, mcpExport 19 PASS. `bin/evolver-gui.exe`, `bin/evolver-gui-unit.exe` updated (cmp).
+- s20 2026-12-22: no source change. Output release gate on a fresh `--verify-stl-export` (145 PASS):
+  independent reader stl_reader.py (git e579b4f5, Python 3.14.3) check 116 PASS; 12 files, units
+  (model length / mm x10), triangle counts, signed volumes (closed cube 1 and 1000, open surfaces not
+  claimed), boundary edges/loops recorded in checks.txt s20; no discrepancies against expected.json or
+  sidecars; cancelled/failed/stale writes keep the destination (route lines 38, 40, 48, 68). Final tree:
+  `--verify-sequence` 125 PASS, evolver-gui-unit 453 suites 15042 passed 0 failed, `git diff --check`
+  clean. Ledger s13-s17 archived. INTEGRATION.md completed. bin/ unchanged (already cmp-equal to the
+  final build). STATUS: DONE.
+
+## Final integration report (s20)
+- Delivered: E1 STL export (live and retained mesh sources, ASCII 17 digits / binary, units and scale,
+  orientation and selection, sidecar diagnostics); E2 transformed copies (view transforms, reflect,
+  repeated-copy skip, welding); E3 frame sequence (folder scan, filter/order, playback, locked camera,
+  Missing/Malformed states, disposable reader engine); E4 read-only viewer window (D-EXP-9); E5 review
+  overlays (curvature colour, fixed/auto scale, centroid, mass center, D-EXP-8). Screens 12 and 13:
+  functional route passes and agent records (PASS WITH DIFFERENCES) in both themes at 1440/1280/1000.
+- Final validation: checks.txt s20 (release gate, routes, unit, diff check). Builds in bin/:
+  evolver-gui.exe and evolver-gui-unit.exe (s19 build, cmp-equal), evolver-engine.exe (s6), evolver.exe (s1).
+- Outstanding (user): visual approval of Screens 12 and 13 (screens.md differences: Results ribbon
+  Export/Review groups and sticky Cancel/Save footer are shared Codex areas and not built; locked-camera
+  sphere smaller than the mockup from the D-EXP-6 box fit; light-theme Design viewport stays dark);
+  scientific review of E5 interpretations (D-EXP-8 sign convention, flat-per-facet mean of supported
+  corners, centroid from closed facet surfaces only, mass center needs every closed body's density,
+  mound legend range includes the flat fixed facet at H = 0); whether to add a packaged or command-line
+  read-only viewer entry; integration into main (order and conflicts in INTEGRATION.md).
+- Validation gaps: 150% display scaling not exercised (routes ran at QT_SCALE_FACTOR 0.667 at three
+  window sizes); real mouse drag in the viewer not exercised (programmatic orbit only; global input is
+  forbidden off-desktop); packaged/installed entry point and installer hashes not rebuilt; STL
+  compatibility tested with one independent reader only (no CAD or slicer import); signed volume is
+  checked only for closed surfaces.
