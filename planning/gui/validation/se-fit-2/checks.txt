@@ -1000,3 +1000,10 @@ No Export CSV. Visual review pending. bin/evolver-gui.exe cmp passed.
 s157 Screen 05 agent review passed 12 saved fit156 Study crops. See screens.md.
 Plan selected limit-search explicitly. No build, route rerun or Export CSV.
 Session close exited 1 on existing invalid FIX-059 status.
+s158 Screen 05 compact precision. Plan limit-search. Off-desktop setup,
+NO_FOCUS=1, QT_SCALE_FACTOR=0.6666666667, Parallel 1, Retry 0.
+fit158 935/943. Waiting let refresh replace the fixture and Study was
+not scrolled to bounds. Flushed LayoutRequest and aligned to bounds.
+fit158b 943/943 including keyboard and CSV checks. No Export CSV.
+Both GUI builds copied to bin/evolver-gui.exe and cmp passed.
+Session close failed on existing invalid FIX-059 status.

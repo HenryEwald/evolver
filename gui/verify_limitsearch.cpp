@@ -1006,6 +1006,38 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                             shell.setFixedSize(size);
                             QTest::qWait(350); // Allow the centre view to resize before measuring columns.
                             QImage forwardPlot;
+                            if(size==QSize(1000,768)){
+                                auto precise=sample;
+                                for(int row:{2,11}){
+                                    auto entry=precise.at(row).toObject();
+                                    entry["lower"]=row==2?"12.123456789012345":"16.123456789012345";
+                                    entry["upper"]=row==2?"13.987654321098765":"17.987654321098765";
+                                    precise[row]=entry;
+                                }
+                                table->setRows(precise);
+                                for(int row:{2,11}){
+                                    view->selectRow(row);
+                                    // Flush layout without letting a controller refresh replace the fixture.
+                                    QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                    if(area && bounds)area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
+                                    const QString tag=QString("05-precision-%1-%2")
+                                        .arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(row);
+                                    const QString expected=QString("Disagreement at 30 deg\n%1Forward f [12.123456789012345, 13.987654321098765]\n%2Reverse r [16.123456789012345, 17.987654321098765]")
+                                        .arg(row==2?"> ":"",row==11?"> ":"");
+                                    check(comparison && comparison->text()==expected
+                                          && fullyVisible(comparison) && comparison->wordWrap()
+                                          && comparison->height()>3*comparison->fontMetrics().lineSpacing(),
+                                          tag+" exact wrapped intervals");
+                                    for(QString name:{"limitFamilyLower","limitFamilyUpper"}){
+                                        auto control=button(name);
+                                        check(control && control->isVisible()
+                                              && (QRegion(control->rect())-control->visibleRegion()).isEmpty(),
+                                              tag+" visible "+name);
+                                    }
+                                    check(shell.designStudyDock->grab().save(directory+"/"+tag+".png"),
+                                          tag+" Study capture");
+                                }
+                            }
                             table->setRows(interrupted);
                             for(int step:{2,11,-2,4,9}){
                                 const int index=qAbs(step);

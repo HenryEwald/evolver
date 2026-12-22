@@ -1059,3 +1059,14 @@ Only the selected line carries >, matching the JSON branch f (fixture-2)
 or r (fixture-11). Lower log and Upper log remain fully visible side by
 side below JSON. Long bounds and the approved adjacent table layout
 remain unresolved. No user approval implied.
+
+### Session 158 - Screen 05 compact precision
+
+Agent review of four Study crops in build-gui/fit158b/cap/limit-search/05-precision-*.png
+at 1000x768, dark and light, rows 2 and 11. After scrolling to the
+selected bounds, the marked interval wraps after the comma. The other
+interval fits one line. All digits remain visible in Forward f
+[12.123456789012345, 13.987654321098765] and Reverse r
+[16.123456789012345, 17.987654321098765]. Forward stays first.
+Lower log and Upper log fit side by side below JSON in all four views.
+Synthetic display fixture only. Adjacent table layout remains partial.

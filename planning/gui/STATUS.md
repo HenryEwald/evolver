@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 158 (2026-12-22). Screen 05 partial. Compact Study preserves 17-digit bounds and both log buttons for either selection in both themes.
+
 SE-FIT session 157 (2026-12-22). Screen 05 partial. Study selection and both log buttons visible in all 12 saved clients with short bounds.
 
 SE-FIT session 156 (2026-12-22). Screen 05 partial. Study marks the selected direction beside its saved interval. Forward stays first.

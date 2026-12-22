@@ -276,3 +276,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 155: Screen 05 compact audit recommends marking selection in Study. Partial. No bin changes.
 - 156: Screen 05 Study selection marker. Setup 907/927 then 927/927. bin/evolver-gui.exe updated (cmp OK).
 - 157: Screen 05 marker review passed 12 crops (se-fit-2/screens.md). Long bounds pending. No bin changes.
+- 158: Compact precision passed 943/943 after fixture correction. bin/evolver-gui.exe cmp OK.
