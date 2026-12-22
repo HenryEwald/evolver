@@ -12,7 +12,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | Card | State | Evidence |
 |---|---|---|
 | E1 | core + unit (s2); dock (s3); route + reader + CLI compare (s4); retained mesh source, route 78 PASS, reader 80 PASS (s5); docs + 9 help entries, route race fix (s6) | checks.txt s2, s4, s5 |
-| E2 | engine publishes transform matrices + facet no_transform (s6); core + 3 unit suites (s7); panel/route/fixture next (D-EXP-4) | checks.txt s6; LEDGER s7 |
+| E2 | engine fields (s6); core + 3 unit suites (s7); panel, halfcat fixture, route 112 PASS, reader 116 PASS (s8); help/docs + Screen 12 captures next | checks.txt s6-s8 |
 | E3 | not started | |
 | E4 | not started | |
 | E5 | not started | |
@@ -163,3 +163,12 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
   face lies on that mirror and is correctly removed as an interior wall; assertion corrected.
   `bin/evolver-gui-unit.exe` and `bin/evolver-gui.exe` rebuilt and copied (cmp OK); the GUI
   only gains the sidecar `transform` object until the panel exposes the options. Panel not started.
+- s8 2026-12-22: E2 panel "Transformed copies" (stlExport_operation/copies/seam/reflectedNormals;
+  view items only when the source holds >1 untruncated engine transforms; a view operation the
+  newly read model cannot carry falls back to None, reflections stay; ack resets when operation,
+  index, copies or seam change; suggested name gains -reflectx/-view1/-allviews). Transforms read
+  from state `display` (live page 1 and retained queryState; both confirmed by the route).
+  Fixture `validation/se-fit-export/fixtures/halfcat.fe`; route section 9; reader doubled-face and
+  mirror checks. Dump bumps the live revision (3 -> 5) - not an export defect, noted only.
+  `bin/evolver-gui.exe` updated (cmp); gui-unit unchanged since s7 (core untouched).
+  No shared integration file touched this session.

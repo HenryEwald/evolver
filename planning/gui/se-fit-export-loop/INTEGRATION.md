@@ -10,6 +10,9 @@
   planning/gui/validation/se-fit-export/stl_reader.py; new model resets the export selection.
 - s5: retained mesh source (HeadlessWorkspace, D-EXP-3).
 - s6: E1 docs + help catalog entries; route waits for a settled revision.
+- s6-s7: E2 engine transform fields (bridge.c), E2 core + 3 unit suites (campaign files only).
+- s8: E2 panel controls, fixture `planning/gui/validation/se-fit-export/fixtures/halfcat.fe`
+  (opened by the route from the worktree root), route section 9, reader checks; campaign files only.
 
 ## Shared files modified
 - src/bridge.c (s6): facet `no_transform` (+2 lines after `nodisplay`), `view_transform_matrices` block before the element-visibility comment in add_display, cap `transform_matrix_array` (+1 line). planning/gui/protocol.md (+1 paragraph after the periods paragraph), gui/protocol/schema.json (+3 display keys, +1 element key). Engine rebuild required after integration.

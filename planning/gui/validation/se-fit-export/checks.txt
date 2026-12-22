@@ -77,3 +77,26 @@ s4 2026-12-22 base bce49bc5
   59 PASS, exit 0. NOT run: `test_protocol.py` (needs the mock-engine fixture from a
   `gui/protocol` build; the protocol library is unchanged) and a direct read of the new fields
   (to be covered by the E2 route next session). CLI unaffected (bridge.c is engine-only).
+
+## s7 2026-12-22 (E2 core, unit)
+- `evolver-gui-unit.exe` stlExport suites (9): 90 PASS, 0 FAIL; new stlExportReflectedHalfBox 14,
+  stlExportCoincidentSeams 4, stlExportViewTransforms 15.
+
+## s8 2026-12-22 (E2 panel, route, reader)
+- `--verify-stl-export` (real window off the desktop, real engine) 112 PASS, 0 FAIL, exit 0.
+  New section 9 on fixtures/halfcat.fe after `r; r` (192 half triangles, 10 seam vertices,
+  8 seam edges): engine `display.view_transform_matrix_count` 2, matrices 2, not truncated,
+  matrix 1 = mirror x -> -x, read into the source exactly. Reflect X, View transform 1 and All
+  view transforms each give 192 x 2 = 384 triangles, 2 open loops, 48 boundary edges
+  (= 2 x (32 - 8)), 10 welded vertices, 0 non-manifold, 1 reflected copy; the three STLs are
+  byte-identical. Copies 3 for reflect X skips 2 repeats, output unchanged. Keep seams: 0 welded,
+  64 boundary edges. Ack resets on operation change. Engine revision, generation, facets and
+  transforms unchanged by every export. Retained halfcat-r.dmp: reader engine publishes the same
+  transforms; view transform 1 topology equals live, bounds within 1e-13 (dump has 15 digits).
+  First run failed 2 retained checks: exact-triangle comparison against a 15-digit dump (test
+  wrong, replaced by topology + bounds) and a revision baseline taken before `dump` (the dump
+  bumps the revision 3 -> 5; baseline now taken after the dump).
+- `stl_reader.py check` on the same output: 116 PASS, 0 FAIL. New checks (tolerance
+  `mirror_rel` 1e-12 fixed before the first run): doubled faces 0 and mirror image across x = 0
+  (worst 3.92e-17) for the 4 halfcat outputs. Negative probes: halfcat STL plus 5 repeated
+  triangles -> 5 doubled; cube body STL mirror worst 0.577 (both detected).
