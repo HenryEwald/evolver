@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 83 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) groups selected bounds and run IDs above Study JSON. Visual review pending.
+
 SE-FIT session 82 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) shows scheduled angles under both traces. Grouped run evidence remains open.
 
 SE-FIT session 81 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) amber legend and gap labels passed agent review across 24 clients. Orientation ticks and linked evidence remain open.

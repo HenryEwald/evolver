@@ -1165,6 +1165,14 @@ QWidget *limitSearchPanel(Shell &s) {
         if(!out.open(QIODevice::WriteOnly)||out.write(data)!=data.size()||!out.commit())
             s.notify("Could not write "+QDir::toNativeSeparators(file),8000);
     });
+    auto bounds=new QLabel;
+    bounds->setObjectName("limitSelectedBounds");
+    bounds->setTextFormat(Qt::PlainText);
+    bounds->setWordWrap(true);
+    bounds->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    bounds->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    bounds->hide();
+    form->addRow(bounds);
     auto evidence=new QPlainTextEdit;
     evidence->setObjectName("limitFamilyEvidence");
     evidence->setAccessibleName("Selected case evidence (JSON)");
@@ -1173,12 +1181,14 @@ QWidget *limitSearchPanel(Shell &s) {
     evidence->hide();
     form->addRow(evidence);
     auto familySelection=results->selectionModel();
-    auto showCase=[familySelection,evidence,plot,pair,familyTable,fallbackNote]{
+    auto showCase=[familySelection,bounds,evidence,plot,pair,familyTable,fallbackNote]{
         fallbackNote->hide();
         const auto selected=familySelection->selectedRows();
         pair->setText(selected.isEmpty()?QString():plot->flaggedPair(selected.first().row(),familyTable->sourceRows()));
         pair->setVisible(!pair->text().isEmpty());
         if(selected.isEmpty()){
+            bounds->clear();
+            bounds->hide();
             evidence->clear();
             evidence->hide();
             return;
@@ -1193,6 +1203,13 @@ QWidget *limitSearchPanel(Shell &s) {
             fallbackNote->show();
             break;
         }
+        const QString position=row["trace"].toString()+" "+row["angle"].toString()+" deg | ";
+        if(row["status"]=="done" && row["lower"].isString() && row["upper"].isString()){
+            bounds->setText(position+"Bo (dimensionless)\nLower "+row["lower"].toString()
+                +"   "+row["lower_run"].toString()+"\nUpper "+row["upper"].toString()
+                +"   "+row["upper_run"].toString());
+        }else bounds->setText(position+"Gap ("+row["status"].toString()+")");
+        bounds->show();
         evidence->setPlainText(QString::fromUtf8(QJsonDocument(row).toJson()));
         evidence->show();
     };
@@ -1519,6 +1536,7 @@ QWidget *limitSearchPanel(Shell &s) {
         results->setVisible(comparing);
         plot->setVisible(!results->isHidden());
         evidence->setVisible(!results->isHidden()&&!evidence->document()->isEmpty());
+        bounds->setVisible(!evidence->isHidden());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
         run->setText(isFamily?"Run family":"Run search");
         QString familyWhy;

@@ -23577,7 +23577,7 @@
       "workspace": "design",
       "title": "Selected case evidence",
       "short": "Inspect the full record for one trace and angle.",
-      "what": "The read-only JSON preserves recorded bounds, flags and reasons for the selected case.",
+      "what": "Study pairs dimensionless Bo bounds with run IDs or shows the gap status. The read-only JSON below preserves the complete selected case.",
       "sources": [
         "gui/user-guide.html#limit-family",
         "gui/fluid/limitsearchpanel.cpp:limitFamilyEvidence"

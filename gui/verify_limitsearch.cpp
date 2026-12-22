@@ -806,12 +806,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     table->setRows(sample);
                     auto warning=shell.findChild<QLabel *>("limitTraceWarning");
                     check(warning && warning->isVisible(),"05 disjoint traces show warning");
+                    auto bounds=shell.findChild<QLabel *>("limitSelectedBounds");
+                    auto showsBounds=[&](QString trace, QString lower, QString upper){
+                        return bounds && bounds->isVisible() && bounds->text()==trace+" 30 deg | Bo (dimensionless)\nLower "+lower+"\nUpper "+upper;
+                    };
                     auto pair=shell.findChild<QLabel *>("limitFlaggedPair");
                     view->selectRow(2);
+                    check(showsBounds("forward","12   fixture-2-lo","13   fixture-2-hi"),"05 forward bound run IDs");
                     check(pair && pair->isVisible() && pair->text().contains("fixture-1-lo")
                           && pair->text().contains("fixture-2-hi") && pair->text().contains("absolute")
                           && view->currentIndex().row()==2,"05 inspect flagged pair without moving selection");
                     view->selectRow(11);
+                    check(showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi"),"05 reverse bound run IDs");
                     check(pair && pair->isHidden(),"05 reverse selection clears flagged pair");
                     auto gap=sample;
                     gap[1]=QJsonObject{{"geometry","fixture"},{"trace","forward"},{"angle","15"},{"status","failed"}};
@@ -823,6 +829,7 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     gap[1]=failed;
                     table->setRows(gap);
                     view->selectRow(1);
+                    check(bounds && bounds->isVisible() && bounds->text()=="forward 15 deg | Gap (failed)","05 gap replaces selected bounds");
                     auto fallbackNote=shell.findChild<QLabel *>("limitFallback");
                     check(fallbackNote && fallbackNote->isVisible() && fallbackNote->text().contains("[-1, 7]")
                           && fallbackNote->text().contains("Endpoint side unavailable") && view->currentIndex().row()==1,

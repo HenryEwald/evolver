@@ -398,3 +398,8 @@ blank margin. A stale object repeated 118/154 before forced panel rebuild.
 fixed 100% 154/154, native 150% 154/154. No retry. GUI cmp passed.
 V14 exit 1, operational 219/219, 22 existing authoring failures.
 Session close rejected FIX-059 status. No solver change or full search run.
+Session 83 - Screen 05 selected evidence, off-desktop limit-search setup
+fit83/before 154/157 failed both bounds checks and gap replacement.
+First relink denied while before ran. After exit fixed 100% 157/157,
+native 150% with rebuilt help 157/157. GUI cmp passed. No full solve.
+V14 22 existing authoring errors. Close rejected FIX-059 status.

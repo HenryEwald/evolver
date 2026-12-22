@@ -201,11 +201,11 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 
 - 67: Screen 05 centre comparison and viewport toggle (archive).
 
-- 69: Screen 05 flagged span pair inspection. Setup 75/78 -> 78/78. Updated bin/evolver-gui.exe (cmp passed). V14 authoring and FIX-059 remain open.
+- 69: Screen 05 flagged span pair inspection (archive).
 
-- 70: Screen 05 fallback inspection. Setup 78/80 -> 80/80. Updated bin/evolver-gui.exe (cmp passed). V14 authoring and FIX-059 remain open.
+- 70: Screen 05 fallback inspection (archive).
 
-- 71: Screen 05 family CSV preview and export. Setup 80/81 -> 81/81. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
+- 71: Screen 05 family CSV preview and export (archive).
 
 - 72: Screen 05 CSV layout reviewed across 24 captures. Setup 81/81 twice. Partial, see se-fit-2/screens.md. No bin changes. Close FIX-059.
 
@@ -220,3 +220,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 80: Default limit-search 650/650 in 502 s. No bin changes. Close rejected regression ID, then FIX-059.
 - 81: Screen 05 legend and gap labels reviewed across 24 clients. Partial. No bin changes. Close FIX-059.
 - 82: Screen 05 orientation ticks. Setup 118/154 -> 154/154 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
+- 83: Screen 05 selected bounds and run IDs. Setup 154/157 -> 157/157 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.

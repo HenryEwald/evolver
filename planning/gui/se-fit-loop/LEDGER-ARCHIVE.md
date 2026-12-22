@@ -58,3 +58,6 @@ Closed items moved out of LEDGER.md.
 - 65: Screen 05 plot follows table reset. Setup 56/60 -> 57/60 (FIX-185). mcpLimitFamily 49/49. Updated bin/evolver-gui.exe and bin/evolver-gui-unit.exe (cmp passed).
 - 66: Screen 05 full clients, setup 60/72 -> 72/72 at 100% and 150%. Partial layout. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 67: Screen 05 centre comparison and viewport toggle. Setup 60/72 -> 73/73 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 authoring still fails.
+- 69: Screen 05 flagged span pair inspection. Setup 75/78 -> 78/78. Updated bin/evolver-gui.exe (cmp passed). V14 authoring and FIX-059 remain open.
+- 70: Screen 05 fallback inspection. Setup 78/80 -> 80/80. Updated bin/evolver-gui.exe (cmp passed). V14 authoring and FIX-059 remain open.
+- 71: Screen 05 family CSV preview and export. Setup 80/81 -> 81/81. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.

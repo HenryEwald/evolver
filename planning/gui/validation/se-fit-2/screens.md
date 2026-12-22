@@ -230,3 +230,8 @@ The two directions share tick positions. Dense schedules may omit labels.
 Final setup checks sample ink under all seven positions at 1000, 1280 and
 1440 in both themes and both directions with and without the synthetic gap.
 Grouped evidence in Study remains open. No user approval.
+### Session 83 - Screen 05 selected bounds, partial
+
+Synthetic selection verified forward 12 to 13 and reverse 16 to 17 at
+30 degrees with matching run IDs. Failed forward 15 degrees replaced
+both pairs with gap status. Dock visibility in captures awaits review.
