@@ -238,4 +238,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 103: Screen 05 reverse 30 and return passed (archive).
 - 104: Screen 05 keyboard gap passed (archive).
 - 105: History return passed (archive).
-- 106: Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial. No bin changes.
+- 106: Combined visual subset passed (archive).
+- 107: A5 IDs display only. See screens.md s107. No bin changes.

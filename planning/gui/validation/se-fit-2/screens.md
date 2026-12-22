@@ -496,3 +496,12 @@ Wipe, live focus check, solver qualification or user approval. Screen partial.
   dock and 32 vs 28 px status area. Pixel probes confirm content and dock.
   At x = width - 155 the painted tab edge ends 29 px above bottom at
   100% and 28 at 150%, distinct from the nominal status layout boundary.
+
+### Session 107. Screen 05 run links (partial)
+
+Source audit for the session 94 records gap. Sessions 104-105 establish selection and history display. They do not establish artifact access.
+
+- In gui/fluid/limitsearchpanel.cpp, limitFamilyHistory selects a stored family by family_id. Refresh replaces changed rows and selects row zero. Selection and model reset call showCase, which displays lower_run and upper_run as label text and the row as plain JSON. A failed row shows Gap and its JSON. No action follows those IDs.
+- Review in Results depends on c->result and switches panels. Open run follows the selected single-search attempt. Results previews and Run folder use the single-search probe table. Open folder targets the shared project. None identifies the selected family endpoint, even when both histories exist.
+- gui/mcp/tools_limitsearch.cpp emits endpoint IDs only for done rows. gui/fluid/limitsearch.cpp records search/attempt references. For failure inspection, match an available search's limit-search.json probes by attempt_id to obtain run_id. The attempts summary alone lacks run_id. Handle missing records and unstarted cases explicitly. The synthetic forward 60 degree failure in gui/verify_limitsearch.cpp has only a reason and no attempt references.
+- Next verify read-only lower and upper inspection against private RunStore artifacts, including history changes and clearing on gaps. Keep failure links for Screen 06 separate. No visual verdict or folder launch.

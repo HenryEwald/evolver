@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 106 (2026-12-22) was the last worked session. Next is session 107.
+Session 107 (2026-12-22) was the last worked session. Next is session 108.
 
 ## Where things stand
+- s107 Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial. No bin changes.
 - s106 Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial. See se-fit-2/screens.md. No bin changes.
 - s105 Screen 05 history returned from reverse 60 via the cancelled family to forward 0 with matching bounds, JSON and CSV. Setup 546/546 each scale. Screen partial.
 - s104 Screen 05 Right keys selected the failed forward and qualified reverse 60 degree rows with unchanged family and CSV. Setup 522/522 each scale. Screen partial.
@@ -59,10 +60,11 @@ Session 106 (2026-12-22) was the last worked session. Next is session 107.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 run-link audit. Trace the selected lower/upper run IDs from
-   Compare traces to existing run inspection actions. Check historical
-   selection and failed rows against A5 and session 94. Record verified
-   paths and missing behavior for a bounded follow-up. No folder launches.
+1. Screen 05 A5. Add read-only lower and upper run inspection from the
+   selected qualified family row. Use the private RunStore and existing
+   preview verification. Test both IDs, history switch, gap and deselection
+   with no stale targets. Keep single-search state independent. No folder
+   launches. See se-fit-2/screens.md s107. Failure links remain for 06.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -79,7 +81,7 @@ Session 106 (2026-12-22) was the last worked session. Next is session 107.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit107/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit108/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 26 s. FIX-185 has been intermittent.

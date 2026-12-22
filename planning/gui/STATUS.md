@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 107 (2026-12-22). Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial.
+
 SE-FIT session 106 (2026-12-22). Screen 05 forward 30 deg combined visual subset passed across 12 captures. Study and action layout remain partial.
 
 SE-FIT session 105 (2026-12-22). Screen 05 history returned from reverse 60 via the cancelled family to forward 0 with matching bounds, JSON and CSV. Setup 546/546 each scale. Screen partial.

@@ -660,3 +660,5 @@ C5D2CCD252F3654E2AD23DC96A576F162C6895E9273B4D4B8F7F14DF2C3BDD71 cap1/limit-sear
 59C0FA5FF7554D0A18253D0A235AFD7D6ABC7879023F594695FDE3DE15F5C391 cap1/limit-search/05-fixture-forward-light-1000.png
 1A4BB236593CFE38ED32E9521CF6CBEC1E3DEE39F8807A450DB5A29A2255E7A6 cap1/limit-search/05-fixture-forward-light-1280.png
 9ED5FCF78A8FD2B74186E73234F5CA7E42889CC9161C170BB8B69215B2F9ACCB cap1/limit-search/05-fixture-forward-light-1440.png
+
+Session 107 (2026-12-22) | Screen 05 A5 audit found display-only endpoint IDs. Family selection does not drive single-search run actions. Failed rows need separate attempt lookup. Partial. See screens.md session 107. Source inspection only. No build, GUI route or folder launch.
