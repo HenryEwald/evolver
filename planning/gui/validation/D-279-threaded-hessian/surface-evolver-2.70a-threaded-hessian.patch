@@ -1,0 +1,206 @@
+--- a/src/extern.h
++++ b/src/extern.h
+@@ -2295,7 +2295,7 @@
+ extern void * web_mutex_ptr;
+ #define GET_THREAD_DATA ((struct thread_data *)pthread_getspecific(thread_data_key))
+ #define LOCK_ELEMENT(id)  (threadflag ? mylock_element(id) : 0)
+-#define UNLOCK_ELEMENT(id)  (threadflag ?  (elptr(id)->lock = 0) : 0)
++#define UNLOCK_ELEMENT(id)  (threadflag ? myunlock_element(id) : 0)
+ #define LOCK_WEB  (threadflag ? ((pthread_mutex_trylock(web_mutex_ptr)==EBUSY)?\
+            (pthread_mutex_lock(web_mutex_ptr),web_locks++): web_unlocks++ ): 0)
+ #define UNLOCK_WEB  (threadflag ? pthread_mutex_unlock(web_mutex_ptr): 0)
+@@ -2490,6 +2490,7 @@
+   struct thread_data *data;                                          \
+   int maxstage;                                                      \
+   int elnum,maxelnum;                                                \
++  int waitproc;                                                      \
+   __int64 now;                                                       \
+                                                                      \
+   data = GET_THREAD_DATA;                                            \
+@@ -2501,6 +2502,10 @@
+   for ( th->stage = 0 ; th->stage < maxstage ; th->stage++ )         \
+   { /* wait for nextproc to reach same stage */                      \
+     while ( thread_stages[nextproc].stage < th->stage ) ;            \
++    /* proc 0's big elements touch every band: wait for all procs */ \
++    if ( th->stage == max_thread_stages )                            \
++      for ( waitproc = 1 ; waitproc < nprocs ; waitproc++ )          \
++        while ( thread_stages[waitproc].stage < max_thread_stages ) ; \
+                                                                      \
+     PROF_NOW(now);                                                   \
+     data->stagestart[th->stage] = now;                    \
+@@ -2529,6 +2534,7 @@
+   struct thread_data *data;                                          \
+   int maxstage;                                                      \
+   int elnum,maxelnum;                                                \
++  int waitproc;                                                      \
+                                                                      \
+   data = GET_THREAD_DATA;                                            \
+   proc = data->worker_id;                                            \
+@@ -2539,6 +2545,10 @@
+   for ( th->stage = 0 ; th->stage < maxstage ; th->stage++ )         \
+   { /* wait for nextproc to reach same stage */                      \
+     while ( thread_stages[nextproc].stage < th->stage ) ;            \
++    /* proc 0's big elements touch every band: wait for all procs */ \
++    if ( th->stage == max_thread_stages )                            \
++      for ( waitproc = 1 ; waitproc < nprocs ; waitproc++ )          \
++        while ( thread_stages[waitproc].stage < max_thread_stages ) ; \
+                                                                      \
+     /* do all elements in this stage */                              \
+     idptr = th->blocks[elementtype][th->stage];                      \
+--- a/src/quantity.c
++++ b/src/quantity.c
+@@ -2427,6 +2427,12 @@
+ *
+ */
+ 
++static int m_quanrowstart;
++/* Per-thread right hand sides for m_calc_quant_hess(), summed after the
++   threads finish.  M_LOCK() is empty except under SGI_MULTI, so threads
++   adding straight into the shared rhs lose updates. */
++static REAL *m_rhs_parts;
++static int m_rhs_rows;
+ void calc_quant_hess(
+   struct linsys *S, /* to gather hessian */
+   int rhs_mode,     /* whether to do rhs */
+@@ -2449,6 +2455,9 @@
+   REAL ccoeff=0.0; /* net modulus */
+   struct qinfo *q_info = &(GET_THREAD_DATA->q_info);  /* data passing structure */
+   int todo = 0;
++#if defined(SHARED_MEMORY)
++  int serial_hess = 0; /* set if a method can't run in worker threads */
++#endif
+   MAT2D(seconds,2*MAXCOORD,2*MAXCOORD);
+   int global_needs;
+ #ifdef PROFILING_ENABLED
+@@ -2533,6 +2542,10 @@
+           { sprintf(errmsg,"Method %s has no Hessian available.\n",gm->name);
+             kb_error(1571,errmsg,RECOVERABLE);
+           }
++#if defined(SHARED_MEMORY)
++          /* writes directly to the shared matrix */
++          if ( gm->hessian == knot_energy_hessian ) serial_hess = 1;
++#endif
+           mi->newvalue = 0.0;
+           mi->abstotal = 0.0;
+           mi->timestamp = global_timestamp;
+@@ -2569,7 +2582,8 @@
+   if ( quant_flags[type] & mode )
+   { int meth_offset = get_meth_offset(type); 
+ #if defined(SHARED_MEMORY)
+-    if ( (compound_quant_list_head == -1) && ((nprocs > 1) || threadflag) ) 
++    if ( (compound_quant_list_head == -1) && !serial_hess &&
++         ((nprocs > 1) || threadflag) )
+     { 
+       if ( el_list_timestamp[VERTEX] < top_timestamp )
+          make_el_list(VERTEX);  /* need for force */
+@@ -2585,10 +2599,10 @@
+       }
+       m_hess_mode = hess_mode;
+       m_rhs_mode  = rhs_mode;
++      m_quanrowstart = S->quanrowstart;
+ #ifdef SGI_MULTI
+       if ( mpflag == M_INACTIVE ) m_rele_procs();  /* resume parked procs */
+       mpflag = M_ACTIVE;
+-      m_quanrowstart = S->quanrowstart;
+       m_fork(m_calc_quant_hess,type,mode,rhs);
+       m_park_procs();
+       mpflag = M_INACTIVE; 
+@@ -2597,7 +2611,17 @@
+       m_type = type;
+       m_mode = mode;
+       m_rhs  = rhs;
++      m_rhs_rows = S->total_rows;
++      m_rhs_parts = rhs_flag ?
++          (REAL*)temp_calloc(nprocs*m_rhs_rows,sizeof(REAL)) : NULL;
+       thread_launch(TH_MULTI_QUANT_HESS,type);
++      if ( m_rhs_parts )
++      { for ( i = 0 ; i < nprocs ; i++ )
++          for ( k = 0 ; k < m_rhs_rows ; k++ )
++            rhs[k] += m_rhs_parts[i*m_rhs_rows+k];
++        temp_free((char*)m_rhs_parts);
++        m_rhs_parts = NULL;
++      }
+ #endif
+       m_fix_hess(S);
+       /* sum separate process values */
+@@ -2954,7 +2978,6 @@
+ static int m_hashcount[MAXPROCS];    /* current number of entries */
+ static int m_hash_per_row[MAXPROCS];    /* estimate size of table */
+ static int m_hash_extraprobes; /* for measuring efficiency */
+-static int m_quanrowstart;
+ struct hess_entry *m_hashtable[MAXPROCS];  /* the table */
+ int m_table_size[MAXPROCS];  /* hashtable size */
+ void m_hess_hash_search(int,int,REAL,int);
+@@ -3027,7 +3050,7 @@
+ *             Installs key values, and adds hessian value.
+ */
+ void m_hess_hash_search(
+-  int row, int col,  /* meant to do upper triangle */
++  int col, int row,  /* meant to do upper triangle */
+   REAL value,  /* value to add */
+   int tid        /* thread id */
+ )
+@@ -3096,6 +3119,9 @@
+   signal(SIGINT,catcher);    /* to catch user interrupt */     
+   m_breakflag[me] = 0;
+   if ( setjmp(m_jumpbuf[me]) ) { return; }
++#ifdef THREADS
++  if ( m_rhs_parts ) rhs = m_rhs_parts + me*m_rhs_rows;
++#endif
+ 
+   /* set up matrices in qinfo with lots of room */
+ 
+@@ -3151,7 +3177,6 @@
+           { if ( mi->quants[j] < 0 )
+               continue;
+             q = GEN_QUANT(mi->quants[j]);
+-            coeff += sign*q->modulus*mi->modulus;
+             if ( q->flags & (Q_FIXED|Q_CONSERVED) )
+               coeff += -q->pressure*sign*q->modulus*mi->modulus; 
+             else
+@@ -3177,8 +3202,8 @@
+                for ( jj = 0 ; jj < SDIM ; jj++ )
+                  q_info->hess[i][ii][j][jj] *= emdls;
+           }
+-          mi->newvalue += sign*value;
+-          mi->abstotal += fabs(value);
++          mi->procvalue[me] += sign*value;
++          mi->procabstotal[me] += fabs(value);
+ 
+           /* unwrap */
+           if ( sym_flags & NEED_FORM_UNWRAPPING )
+--- a/src/tmain.c
++++ b/src/tmain.c
+@@ -1728,26 +1728,13 @@
+ #endif
+ 
+ #ifdef PTHREADS
++/* One mutex for all elements, as in the Windows build. */
+ int mylock_element(element_id id)
+-{
+-  /* Using lock field in element structure.             */
+-  /* using lock count semantics, i.e. lock=1 is locked. */
+-  /* Note we have to save ebx, since caller assumes saved. */
+-#ifdef TIMING
+-  __asm__ (
+-  "       pushl  %ebx\n"
+-  "       pushl  8(%ebp)\n"
+-  "       call   elptr\n"
+-  "       addl   $4,%esp\n"
+-  "       movl   %eax,%ebx\n"
+-  "       addl   $16,%ebx\n"
+-  ".L8889j:   \n"
+-  "       movl   $1,%eax\n"
+-  "LOCK   cmpxchgl    %eax,0(%ebx)\n"
+-  "       jz     .L8889j  \n"
+-  "       popl   %ebx\n"
+-  );
+-#endif
++{ pthread_mutex_lock(&element_mutex);
++  return 0;  /* so can be used in conditionals */
++}
++int myunlock_element(element_id id)
++{ pthread_mutex_unlock(&element_mutex);
+   return 0;
+ }
+ #endif

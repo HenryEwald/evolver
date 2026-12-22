@@ -6562,3 +6562,30 @@ are null or "unavailable" with a named warning (stale quantity names, outdated
 body volumes). Previously the desktop wall area, contact length and body
 volume ignored the stale flags. MCP catalog 1.56.0. Body pressure and target
 volume are read as before.
+
+## D-279 - Threaded Hessians equal the serial one (2026-12-22)
+
+`evolver -p2` and up still returned wrong Hessians after D-175 and D-212. On a
+square tube at BOND 8.5 the serial engine counts 2 negative modes and `-p2`
+counted 0. `-p1` was right only because D-212 sends it to the serial code, so
+the GUI default was not affected. Causes, all in Brakke's 2.70a source too:
+
+- `m_calc_quant_hess()` added `sign*q->modulus*mi->modulus` to the coefficient
+  before the branch that adds it again. Energy terms counted twice and a fixed
+  quantity got 1 - pressure. The line is not in 2.30c or the serial loop.
+- Worker threads added to the shared right hand side and `mi->newvalue`.
+  `M_LOCK()` is empty except under `SGI_MULTI`. Newton steps were wrong in some
+  runs. Each thread now has its own right hand side, and values go to the
+  existing `procvalue` slots.
+- With pthreads `mylock_element()` did nothing, so concurrent additions to a
+  body volume were lost and `g` diverged. It now takes the mutex the program
+  already creates. Windows used a critical section and was not affected.
+- `knot_energy_hessian()` writes directly to the shared matrix and crashed in a
+  worker. A Hessian that includes it now runs serially.
+
+Serial results are unchanged on every `fe/*.fe`. `scripts/threaded-hessian.cmake`
+compares `-p1`, `-p2` and `-p4` with serial and fails on the previous build.
+The same fixes plus D-175, the column order and the D-212 stage wait are kept
+as a patch against Brakke's unmodified 2.70a. D-170's refusal of Fluid
+stability in threaded sessions stays until its bridge fixture is re-run on
+Windows. Evidence: `planning/gui/validation/D-279-threaded-hessian/checks.txt`.

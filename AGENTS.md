@@ -90,6 +90,9 @@ cmake -P scripts/smoke.cmake
   successful completion and decreasing positive energy; it is not a numerical
   regression baseline. For numerical changes, compare identical commands and
   settings before/after and report energies, constraint residuals, and tolerances.
+- For changes to threaded (`-p N`) code or the quantity Hessian, also run
+  `cmake -P scripts/threaded-hessian.cmake`. It requires `-p1`, `-p2` and `-p4`
+  to equal the serial run.
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.

@@ -2323,7 +2323,7 @@ extern void * element_mutex_ptr;
 extern void * web_mutex_ptr;
 #define GET_THREAD_DATA ((struct thread_data *)pthread_getspecific(thread_data_key))
 #define LOCK_ELEMENT(id)  (threadflag ? mylock_element(id) : 0)
-#define UNLOCK_ELEMENT(id)  (threadflag ?  (elptr(id)->lock = 0) : 0)
+#define UNLOCK_ELEMENT(id)  (threadflag ? myunlock_element(id) : 0)
 #define LOCK_WEB  (threadflag ? ((pthread_mutex_trylock(web_mutex_ptr)==EBUSY)?\
            (pthread_mutex_lock(web_mutex_ptr),web_locks++): web_unlocks++ ): 0)
 #define UNLOCK_WEB  (threadflag ? pthread_mutex_unlock(web_mutex_ptr): 0)
