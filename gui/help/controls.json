@@ -23596,7 +23596,7 @@
       "workspace": "design",
       "title": "Family results",
       "short": "Select a case to compare bounds and status by trace.",
-      "what": "Each scheduled case keeps its own row. Missing bounds and reasons remain visible for unresolved cases.",
+      "what": "Each scheduled case keeps its own row. The plot marks signed Bo interval midpoints. Missing bounds break the line and the table shows the reason.",
       "sources": [
         "gui/user-guide.html#limit-family",
         "gui/fluid/limitsearchpanel.cpp:limitFamilyResults"

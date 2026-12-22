@@ -911,3 +911,20 @@ from the illustration. Compared selection and relationships only.
   prediction, fallback and span metrics with Inspect bracket in approved.
   Run family remains primary and Export CSV stays below the table.
   This capture does not establish combined fallback or action parity.
+
+### Session 147. Screen 05 compact plot key, agent review only
+
+Qt 6.8.3 limit-search setup at effective 100% (QT_SCALE_FACTOR=0.6666666667).
+Reviewed plot crops from build-gui/fit147/cap/limit-search/05-fixture-forward-{dark,light}-1000.png
+at 1000x768. Forward 30 selected in the synthetic two-trace fixture.
+Both themes show Signed Bo: interval midpoints at upper right, clear of
+the forward circle, reverse square and gap key. The selection ring at 30,
+dashed 15 to 30 connection and full reverse trace remain visible. The
+cross below the axis at 60 interrupts forward only. Each marker sits
+halfway along its own vertical bounds bar. The right-hand caption covers
+the missing quantity and midpoint explanation from s146. Grouping and
+legend differences remain. Screen partial.
+SHA-256 for the build based on 1cf90cd2 plus this session's changes
+- GUI 7F4B1FD09010FB0A60448AD9680156B51D95FAEA9EAC989B166148C8A89BF9A3
+- Engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+- Fixture source gui/verify_limitsearch.cpp D077D691F3C8FF4596068FA4A02318F760C9074492B4F237567A4FCDDBCD2DCF

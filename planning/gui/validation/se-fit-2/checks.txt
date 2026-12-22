@@ -942,3 +942,10 @@ Contact sheet build-gui/fit145/grid.png. Static review only. No route rerun.
 
 Session 146. Four 1440x900 inputs verified. Static review in screens.md.
 Downscaled copies in build-gui/fit146. No route or Export CSV interaction.
+
+Session 147. Screen 05 signed Bo midpoint key. Off-desktop limit-search setup.
+build-gui/fit147/before 866/896, all 30 new key checks failed.
+First relink denied while baseline ran. After exit rebuilt GUI and cmp passed.
+build-gui/fit147/cap 896/896, retry 0, both themes at 1000/1280/1440.
+Compact review in screens.md. V14 passed with s120 published R7 tally.
+Session close failed on existing FIX-059 status.

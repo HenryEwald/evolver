@@ -1,4 +1,6 @@
 # Integrated GUI implementation status
+SE-FIT session 147 (2026-12-22). Screen 05 partial. Family plot identifies signed Bo interval midpoints beside the legend.
+
 SE-FIT session 146 (2026-12-22). Screen 05 partial. Forward 30 canonical review confirms both intervals visible in Study.
 
 SE-FIT session 145 (2026-12-22). Screen 05 partial. Ten remaining Study crops passed selected comparison review.

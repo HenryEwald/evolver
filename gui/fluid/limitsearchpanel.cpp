@@ -60,11 +60,16 @@ class FamilyPlotView final : public QWidget {
     QTableView *table;
     QList<Fluid::FamilyPlotPoint> points;
     QLabel *gapLabel=new QLabel(this);
+    QLabel *axis=new QLabel("Signed Bo: interval midpoints",this);
 public:
     explicit FamilyPlotView(QTableView *view):table(view) {
         setObjectName("limitFamilyPlot");
+        axis->setObjectName("limitFamilyAxis");
+        axis->setAttribute(Qt::WA_TransparentForMouseEvents);
+        axis->hide();
         setAccessibleName("Family intervals by angle");
         setToolTip("Ticks show scheduled angles in degrees. Closely spaced labels are omitted. Circles mark forward intervals. Amber squares mark reverse intervals. Left and Right select scheduled cases and show any cold fallback. Select the later case of a dashed segment to inspect the flagged span change.");
+        setToolTip(axis->text()+". Crosses mark gaps without bounds. "+toolTip());
         setAccessibleDescription(toolTip());
         setFocusPolicy(Qt::StrongFocus);
         setFixedHeight(214);
@@ -74,10 +79,13 @@ public:
     }
     void setRows(const QJsonArray &rows) {
         points=Fluid::familyPlot(rows);
+        axis->setVisible(!points.isEmpty());
         refreshGap();
     }
     void resizeEvent(QResizeEvent *) override {
         gapLabel->setGeometry(width()/3,188,width()-width()/3-8,24);
+        axis->adjustSize();
+        axis->move(width()-10-axis->width(),15-axis->height()/2);
     }
     void refreshGap() {
         update();

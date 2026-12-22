@@ -1116,6 +1116,14 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                         }
                                     check(legendPixels>=10 && tracePixels>=50,tag+" amber legend 4.5 and trace 3.0 contrast");
                                 }
+                                auto axis=chart->findChild<QLabel *>("limitFamilyAxis");
+                                check(axis && axis->isVisible() && axis->text()=="Signed Bo: interval midpoints"
+                                      && axis->width()>=axis->sizeHint().width()
+                                      && axis->height()>=axis->sizeHint().height()
+                                      && axis->x()>=10+chart->fontMetrics().horizontalAdvance(
+                                          QStringLiteral("\u25cb Forward    \u25a1 Reverse    \u00d7 Gap"))
+                                      && chart->rect().contains(axis->geometry()) && axis->geometry().bottom()<32,
+                                      tag+" signed Bo midpoint key fits beside legend");
                                 const auto ticks=chart->grab().toImage();
                                 const auto scale=ticks.devicePixelRatio();
                                 bool readable=true;

@@ -265,3 +265,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 144: Screen 05 touching intervals and ambiguous reverse tested. Setup 866/866. bin/evolver-gui.exe updated (cmp OK).
 - 145: Screen 05 Study comparison passed ten remaining crops (se-fit-2/screens.md). No bin changes.
 - 146: Forward 30 canonical audit both themes. Plot context and grouping partial (screens.md). No bin changes.
+- 147: Signed Bo midpoint plot key. Screen 05 partial. bin/evolver-gui.exe updated (cmp OK).

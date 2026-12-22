@@ -2497,7 +2497,8 @@ private engines once the preview is ready, Stop cancels it, and the status line
 reports the family state and qualified cases. The read-only results table
 keeps separate rows for each trace, including unresolved cases. Select a row
 to inspect its full JSON record below the table
-([Study family](user-guide.html#limit-family)).
+([Study family](user-guide.html#limit-family)). The plot marks the midpoint of
+each signed Bo interval and breaks the trace at missing bounds.
 See the [Limit search guide](user-guide.html#limit-search) for event tolerances,
 worker limits and linked evidence. The native `--verify-limit-search` route
 uses a private dimensionless tank fixture. Its existing combined acceleration
