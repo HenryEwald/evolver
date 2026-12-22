@@ -32,7 +32,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
-| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65), centre comparison (s67), disjoint warning (s68, setup 75/75, bin/evolver-gui.exe copied and cmp passed) | Partial (s74, se-fit-2/screens.md) | pending | pending |
+| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65), centre comparison (s67), disjoint warning (s68, setup 75/75, bin/evolver-gui.exe copied and cmp passed) | Partial (s81, se-fit-2/screens.md) | pending | pending |
 | 06-13 | not started | | |
 
 ## Decisions
@@ -218,3 +218,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 78: Screen 05 amber reverse trace and legend. Setup 126/130 -> 130/130 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 79: A4 saved 10 deg midpoint inside tolerance, cold qualified. See se-fit-2/checks.txt. No bin changes. Close FIX-059.
 - 80: Default limit-search 650/650 in 502 s. No bin changes. Close rejected regression ID, then FIX-059.
+- 81: Screen 05 legend and gap labels reviewed across 24 clients. Partial. No bin changes. Close FIX-059.

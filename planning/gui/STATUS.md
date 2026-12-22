@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 81 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) amber legend and gap labels passed agent review across 24 clients. Orientation ticks and linked evidence remain open.
+
 SE-FIT session 80 (2026-12-21). Default [limit-search](validation/se-fit-2/checks.txt) passed 650/650 off desktop in 502 s. Screen 05 remains partial.
 
 SE-FIT session 79 (2026-12-21). [Saved 10 degree search](validation/se-fit-2/checks.txt) fell back after an indeterminate midpoint. Cold search qualified. A4 performance comparison remains open.

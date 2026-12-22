@@ -198,3 +198,25 @@ both themes at 100% and 150%. At least 10 amber legend pixels reached
 4.5:1 and 50 plot pixels reached 3:1 against the chart background.
 Screen 05 remains partial. This check does not cover evidence grouping,
 run links or final visual approval.
+
+### Session 81 - Screen 05 agent review, partial
+
+Compared crops from the session 80 limit-search run against approved/05-dark.png
+and 05-light.png. All 24 clients cover both themes, forward and reverse selection,
+30 degree fixture and 60 degree gap. At 100% the same shell landmarks apply
+(top / Study / status) per size as recorded above, 1440x900 165/1110/868,
+1280x800 165/950/768 and 1000x768 165/670/736. Native status and the shared
+330 px dock account for canonical offsets of -4 and +64 px.
+
+Amber reverse and gap labelling pass this subset. The upper-left legend
+pairs amber squares with Reverse and blue circles with Forward. The ring
+moves between distinct traces at 30 degrees. All twelve gap views break
+only the blue line. Selecting Reverse at 60 moves the ring from the cross
+to the intact amber square. "Forward gap at 60 deg" stays legible below
+the plot in either selection, clear of the range and table even at 1000.
+The reference puts Gap beside the cross and uses Unresolved in its legend.
+
+The range alone cannot locate intermediate orientations like the reference
+ticks. The reference also groups linked runs and bounds in Results where
+Study still exposes JSON. Full comparison remains partial. Synthetic display
+only. No new DPI run, live solver verdict or user approval.

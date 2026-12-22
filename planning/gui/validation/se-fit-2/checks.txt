@@ -382,3 +382,11 @@ EVOLVER_VERIFY_NO_FOCUS=1 QT_SCALE_FACTOR=0.6666666667
 EVOLVER_VERIFY_LIMIT_SETUP and EVOLVER_VERIFY_LIMIT_RETRY unset.
 20261221-192533-e1886cc4 PASS 650/650 exit 0 in 502 s. No live model
 revision change. Raw build-gui/fit80/cap/limit-search. Single route only.
+
+Session 81 (2026-12-21), 5eb5ca84. Reviewed session 80 saved Qt 6.8.3
+05-{fixture,gap}-{forward,reverse}-{dark,light}-{1440,1280,1000}.png
+under build-gui/fit80/cap/limit-search. See screens.md. No GUI rerun.
+Local SHA256 (fixture source gui/verify_limitsearch.cpp unchanged since 35715041)
+GUI 2D063DB5B3F122B8D0CA26256E57FB98C5BE619AC60DA01A73D6212C5E733F84
+engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+source 35F10663BBB9D655E547B9C3F729ADB70498491B331505AC6D0F7AF01E27D6C0
