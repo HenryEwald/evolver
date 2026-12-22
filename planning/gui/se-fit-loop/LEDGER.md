@@ -261,3 +261,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 140: Forward 30 history round trip, setup 830/830. bin/evolver-gui.exe updated (cmp OK).
 - 141: Screen 05 selected comparison audit and test proposal in se-fit-2/screens.md. No bin changes.
 - 142: Screen 05 pure selectedTracePair, 11/11. bin/evolver-gui-unit.exe updated (cmp OK). UI pending.
+- 143: Study selected trace intervals and gap clearing. Setup 861/861. bin/evolver-gui.exe updated (cmp OK).

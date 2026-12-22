@@ -841,6 +841,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                     view->selectRow(11);
                     check(showsBounds("reverse","16   fixture-11-lo","17   fixture-11-hi"),"05 reverse bound run IDs");
                     check(pair && pair->isHidden(),"05 reverse selection clears flagged pair");
+                    auto comparison=shell.findChild<QLabel *>("limitTraceComparison");
+                    view->clearSelection();
+                    check(comparison && comparison->isHidden() && comparison->text().isEmpty(),"05 deselection clears trace comparison");
+                    view->selectRow(11);
                     auto reverseFlagged=sample;
                     auto reverseRow=sample.at(11).toObject();
                     reverseRow["span_step"]=QJsonObject{{"from_run","fixture-10-lo"},{"previous","2"},
@@ -1108,6 +1112,10 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                           && cell.width()>=view->fontMetrics().horizontalAdvance("Upper probe failed twice")+6,
                                           tag+" full forward failure reason visible");
                                 }
+                                check(comparison && (atGap
+                                      ? comparison->isHidden() && comparison->text().isEmpty()
+                                      : comparison->isVisible() && comparison->text()=="Disagreement at 30 deg\nForward f [12, 13]\nReverse r [16, 17]"),
+                                      tag+" selected trace comparison or cleared gap");
                                 if(!atGap){
                                     if(step==2)forwardPlot=ticks;
                                     check(index==2

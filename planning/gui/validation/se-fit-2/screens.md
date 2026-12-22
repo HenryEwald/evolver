@@ -869,3 +869,8 @@ Later extend verify_limitsearch.cpp setup to switch via plot keys, reset
 to the 60 forward gap and deselect. Check comparison clears, reverse evidence
 survives selection of reverse 60 and the global warning remains independent.
 Review compact height in both themes. No CSV dialog needed.
+
+Session 143, Screen 05 partial. Agent review of 1000x768 Study crops from
+fit143/cap/limit-search/05-fixture-{forward-dark,reverse-light}-1000.png.
+Both show the selected run IDs, Disagreement at 30 deg, Forward f [12, 13],
+Reverse r [16, 17], JSON and both log buttons together. No full-screen verdict.

@@ -1221,6 +1221,15 @@ QWidget *limitSearchPanel(Shell &s) {
     bounds->setTextInteractionFlags(Qt::TextSelectableByMouse);
     bounds->hide();
     form->addRow(bounds);
+    auto traceComparison=new QLabel;
+    traceComparison->setObjectName("limitTraceComparison");
+    traceComparison->setTextFormat(Qt::PlainText);
+    traceComparison->setWordWrap(true);
+    traceComparison->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    traceComparison->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    traceComparison->setToolTip("Both branches at the selected angle. Only strictly separated intervals disagree.");
+    traceComparison->hide();
+    form->addRow(traceComparison);
     auto evidence=new QPlainTextEdit;
     evidence->setObjectName("limitFamilyEvidence");
     evidence->setAccessibleName("Selected case evidence (JSON)");
@@ -1290,6 +1299,20 @@ QWidget *limitSearchPanel(Shell &s) {
         const auto selected=familySelection->selectedRows();
         pair->setText(selected.isEmpty()?QString():plot->flaggedPair(selected.first().row(),familyTable->sourceRows()));
         pair->setVisible(!pair->text().isEmpty());
+        traceComparison->clear();
+        traceComparison->hide();
+        if(!selected.isEmpty()){
+            const auto traces=Fluid::selectedTracePair(familyTable->sourceRows(),selected.first().row());
+            if(traces){
+                auto interval=[](const QJsonObject &entry){
+                    return entry["branch"].toString()+" ["+entry["lower"].toString()+", "+entry["upper"].toString()+"]";
+                };
+                traceComparison->setText(QString(traces->disjoint?"Disagreement at ":"Overlap at ")
+                    +traces->forward["angle"].toString()+" deg\nForward "+interval(traces->forward)
+                    +"\nReverse "+interval(traces->reverse));
+                traceComparison->show();
+            }
+        }
         if(selected.isEmpty()){
             bounds->clear();
             bounds->hide();
@@ -1681,6 +1704,7 @@ QWidget *limitSearchPanel(Shell &s) {
         plot->setVisible(!results->isHidden());
         evidence->setVisible(!results->isHidden()&&!evidence->document()->isEmpty());
         bounds->setVisible(!evidence->isHidden());
+        traceComparison->setVisible(!evidence->isHidden()&&!traceComparison->text().isEmpty());
         endpointBar->setVisible(comparing&&(lowerLog->isEnabled()||upperLog->isEnabled()));
         endpointLog->setVisible(comparing&&!endpointLog->document()->isEmpty());
         spanHeading->setText(QString("Flag changes in %1 span").arg(axis->currentText().toUpper()));
