@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 126 (2026-12-22) was the last worked session. Next is session 127.
+Session 127 (2026-12-22) was the last worked session. Next is session 128.
 
 ## Where things stand
+- s127 CSV audit only. Midpoint preview disabled for both unrecorded variants. Screen 05 partial. No bin changes.
 - s126 Removed inherited span_step from the midpoint fixture. Both traces checked against selected JSON and hidden pair. Screen 05 partial.
 - s125 Wider midpoint client comparison recorded in se-fit-2/screens.md. Screen 05 partial.
 - s124 Compact client shows fallback above table and bounds in Study together. Setup 580/580 twice. Screen 05 partial.
@@ -64,10 +65,12 @@ Session 126 (2026-12-22) was the last worked session. Next is session 127.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5. Audit CSV preview coverage for the qualified midpoint
-   fallback on both traces. Check whether the preview preserves the source,
-   cold recovery and absence of span flags. Compare with the existing
-   cancelled family and history checks. Do not open the export dialog.
+1. Screen 05 A5. Add setup route coverage for recorded midpoint fixtures on
+   both traces. Use recordLimitFamilyFixture with matching rows and CSV.
+   Parse the preview at 30 deg and check trace, cold-1, bounds, endpoint IDs,
+   done, empty reason and all ten ordered attempts. Keep selection and
+   verify source, fallback and absent span_step in JSON. Preserve existing
+   history checks and CSV schema. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -84,7 +87,7 @@ Session 126 (2026-12-22) was the last worked session. Next is session 127.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit127/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit128/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

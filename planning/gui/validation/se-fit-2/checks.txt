@@ -819,3 +819,19 @@ final/1 repeated old binary 614/620. Serial rebuild and bin/evolver-gui.exe cmp 
 GUI SHA256 5E0897330B793F078A0D5A8E8099189D41B7A8AF77FD3795AE776F5757E11ACA
 build-gui/fit126/pass/{0.6666666667,1} off-desktop 620/620 each, 12 midpoint checks each, no retries.
 Session close wrote local handoff then failed on existing FIX-059 status.
+
+Session 127 (2026-12-22) Screen 05 A5 CSV preview audit, source inspection only.
+gui/verify_limitsearch.cpp:752-762 compares the cancelled family preview with the
+artifact and retains row 1. Lines 921-923, 1110-1147 and 1327-1342 cover recorded
+gap and history fixtures, including reset and restoration. Neither 30 deg midpoint
+variant records its edited rows (1222-1279). Both call setRows directly.
+gui/fluid/limitsearchpanel.cpp:1178-1196 clears preview on reset and only reads
+family.csv for an exact match with the recorded rows. Both variants therefore
+disable preview and export. No runtime or dialog check this session.
+gui/mcp/tools_limitsearch.cpp:736-755,820 and gui/fluid/limitsearch.cpp familyRows
+and familyCsv separate decision evidence from the 15 CSV fields. A qualified row
+retains trace, final branch, bounds, run IDs, status and ordered attempt references.
+Reason is empty on success. cold-1 alone cannot establish why recovery occurred.
+CSV cannot distinguish a missing span flag from a present one or identify the
+prediction source. Check 15 deg forward / 45 deg reverse, predicted failure,
+cold fallback and absent span_step against selected JSON alongside the preview.
