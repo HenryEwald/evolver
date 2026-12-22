@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 76 (2026-12-21). Screen 05 compact failure reason fits both selections. Setup [checks](validation/se-fit-2/checks.txt) passed 102/102 at both scales. Screen remains partial.
+
 SE-FIT session 75 (2026-12-21). Screen 05 compact keyboard and accessible Reason [checks](validation/se-fit-2/checks.txt) passed 98/98 at both scales. Visual clipping remains.
 
 SE-FIT session 74 (2026-12-21). Screen 05 [gap review](validation/se-fit-2/screens.md) remains partial. Native setup passed 94/94.

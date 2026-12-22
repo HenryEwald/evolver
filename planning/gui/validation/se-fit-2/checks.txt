@@ -342,3 +342,10 @@ build-gui/fit75/final/cap 20261221-190911-67f93ed3 96 DPI PASS 98/98
 build-gui/fit75/final/native 20261221-190938-37f38a77 144 DPI PASS 98/98
 GUI SHA256 F1D7B543025CD0AD998CE0CB91EBC6F428A790CD3538DA58FE5A414EB0F0EBF5
 Close failed on existing FIX-059 status.
+
+Session 76 Screen 05 off-desktop limit-search setup, retry 0, build-gui/fit76
+before 98/102 failed four compact Reason geometry checks.
+cap and native 100/102 each after moving Reason. Reverse clipped row 4 vertically.
+final/cap and final/native PASS 102/102 each after sizing rows to text.
+GUI SHA256 17D8B2D1AC5613BD2EC4421ED765806C0016693CFCED5249F6965D8AA1096A7C
+Close failed on existing FIX-059 status.

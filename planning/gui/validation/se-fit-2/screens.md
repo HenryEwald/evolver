@@ -166,3 +166,14 @@ the selected trace. Qt exposed "Upper probe failed twice" in the forward
 Reason cell with either trace selected. No live screen reader tested.
 Sampling every tenth pixel on both axes matched s73 cap and s74 native
 in all eight gap captures. Visible clipping remains. Screen 05 partial.
+
+### Session 76 compact gap visibility
+
+At 1000x768 in dark and light at 96 and 144 DPI, the full forward Reason
+cell fits the viewport with room for "Upper probe failed twice" when either
+60 degree row is centered. Failed families use shorter rows and place
+Reason beside Trace. Later columns may require horizontal scrolling.
+Compared fit76/final against fit75/final at eight-pixel intervals on both
+axes. All eight qualified clients matched. All eight gap clients changed
+only in the table at sampled points. Synthetic fixture only. Screen 05
+remains partial pending the gap label and other visual differences.

@@ -896,6 +896,12 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     scheme==Theme::Scheme::Dark?"dark":"light").arg(size.width());
                                 shell.repaint();
                                 QApplication::sendPostedEvents(nullptr,QEvent::UpdateRequest);
+                                if(atGap && size.width()==1000){
+                                    const auto cell=view->visualRect(table->index(4,Fluid::LimitFamilyTable::Reason));
+                                    check(view->viewport()->rect().contains(cell)
+                                          && cell.width()>=view->fontMetrics().horizontalAdvance("Upper probe failed twice")+6,
+                                          tag+" full forward failure reason visible");
+                                }
                                 const auto frame=shell.screen()->grabWindow(shell.winId());
                                 check(frame.save(directory+"/"+tag+".png")&&frame.size()==size*shell.devicePixelRatioF()
                                       &&shell.size()==size&&view->currentIndex().row()==index

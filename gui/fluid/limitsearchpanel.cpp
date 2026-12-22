@@ -1048,6 +1048,20 @@ QWidget *limitSearchPanel(Shell &s) {
     auto familyHeader=results->horizontalHeader();
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::LowerRun),4);
     familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::UpperRun),5);
+    QObject::connect(familyTable,&QAbstractItemModel::modelReset,familyHeader,[familyHeader,familyTable,results]{
+        bool failed=false;
+        for(const auto &entry:familyTable->sourceRows()){
+            if(entry.toObject()["status"].toString()=="failed"){
+                failed=true;
+                break;
+            }
+        }
+        // Keep nearby opposite-trace failures in view when centering a selection.
+        if(failed)results->verticalHeader()->setDefaultSectionSize(results->fontMetrics().height()+6);
+        else results->verticalHeader()->resetDefaultSectionSize();
+        familyHeader->moveSection(familyHeader->visualIndex(Fluid::LimitFamilyTable::Reason),
+                                  failed?2:familyHeader->count()-1);
+    });
     results->hide();
     layout->addWidget(results);
     auto csvBar=new QHBoxLayout;
