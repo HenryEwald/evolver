@@ -1020,3 +1020,10 @@ Session close failed on existing invalid FIX-059 status.
 Session 161 - Saved fit160 Study crops, 8/8 verdicts and log pairs fully visible.
 See screens.md. No route rerun, Export CSV unopened, no bin changes.
 Session close failed on existing invalid FIX-059 status.
+s162 Screen 05 opposite endpoint run IDs. Explicit limit-search setup,
+off desktop, NO_FOCUS=1 QT_SCALE_FACTOR=0.6666666667 Parallel 1 Retry 0.
+fit162/before 919/943 (2 touching, 4 precision, 18 selected comparisons).
+fit162/after 943/943 20261222-120516-84a29b3f. Forward row 3 shows fixture-11-lo/hi,
+reverse row 12 shows fixture-2-lo/hi. Compact 17-digit intervals and
+both log buttons visible both themes. Export CSV unopened. Agent visual
+review pending. limitTracePair 11/11. GUI and unit copied to bin, cmp OK.

@@ -878,8 +878,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                             view->selectRow(row);
                             const QString tag=QString("05 touching row %1 ").arg(row);
                             check(comparison && comparison->isVisible()
-                                  && comparison->text()==(row==2 ? "Overlap at 30 deg vs Reverse row 12\n> Forward f [12.00, 13.0]\nReverse r [13.000, 14.00]"
-                                                                     : "Overlap at 30 deg vs Forward row 3\nForward f [12.00, 13.0]\n> Reverse r [13.000, 14.00]"),
+                                  && comparison->text()==(row==2 ? "Overlap at 30 deg vs Reverse row 12\n> Forward f [12.00, 13.0]\nReverse r [13.000, 14.00]\nOther lower fixture-11-lo\nOther upper fixture-11-hi"
+                                                                     : "Overlap at 30 deg vs Forward row 3\nForward f [12.00, 13.0]\n> Reverse r [13.000, 14.00]\nOther lower fixture-2-lo\nOther upper fixture-2-hi"),
                                   tag+"preserves both saved intervals");
                             check(warning && warning->isVisible(),tag+"keeps disagreement at other angles visible");
                         }
@@ -1022,8 +1022,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                     if(area && bounds)area->verticalScrollBar()->setValue(bounds->mapTo(area->widget(),QPoint()).y()-4);
                                     const QString tag=QString("05-precision-%1-%2")
                                         .arg(scheme==Theme::Scheme::Dark?"dark":"light").arg(row);
-                                    const QString expected=QString("Disagreement at 30 deg vs %3\n%1Forward f [12.123456789012345, 13.987654321098765]\n%2Reverse r [16.123456789012345, 17.987654321098765]")
-                                        .arg(row==2?"> ":"",row==11?"> ":"",row==2?"Reverse row 12":"Forward row 3");
+                                    const QString expected=QString("Disagreement at 30 deg vs %3\n%1Forward f [12.123456789012345, 13.987654321098765]\n%2Reverse r [16.123456789012345, 17.987654321098765]\nOther lower fixture-%4-lo\nOther upper fixture-%4-hi")
+                                        .arg(row==2?"> ":"",row==11?"> ":"",row==2?"Reverse row 12":"Forward row 3").arg(row==2?11:2);
                                     check(comparison && comparison->text()==expected
                                           && fullyVisible(comparison) && comparison->wordWrap()
                                           && comparison->height()>3*comparison->fontMetrics().lineSpacing(),
@@ -1210,8 +1210,8 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                 }
                                 check(comparison && (atGap
                                       ? comparison->isHidden() && comparison->text().isEmpty()
-                                      : comparison->isVisible() && comparison->text()==(index==2 ? "Disagreement at 30 deg vs Reverse row 12\n> Forward f [12, 13]\nReverse r [16, 17]"
-                                                                                                   : "Disagreement at 30 deg vs Forward row 3\nForward f [12, 13]\n> Reverse r [16, 17]")),
+                                      : comparison->isVisible() && comparison->text()==(index==2 ? "Disagreement at 30 deg vs Reverse row 12\n> Forward f [12, 13]\nReverse r [16, 17]\nOther lower fixture-11-lo\nOther upper fixture-11-hi"
+                                                                                                   : "Disagreement at 30 deg vs Forward row 3\nForward f [12, 13]\n> Reverse r [16, 17]\nOther lower fixture-2-lo\nOther upper fixture-2-hi")),
                                       tag+" selected trace comparison or cleared gap");
                                 if(!atGap){
                                     if(step==2)forwardPlot=ticks;

@@ -1256,7 +1256,7 @@ QWidget *limitSearchPanel(Shell &s) {
     traceComparison->setWordWrap(true);
     traceComparison->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     traceComparison->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    traceComparison->setToolTip("The > marker identifies the selected direction. The row number locates the other direction in the table. Only strictly separated intervals disagree.");
+    traceComparison->setToolTip("The > marker identifies the selected direction. Other lower and Other upper show run IDs for the opposite row. Log buttons follow the selected direction. Only strictly separated intervals disagree.");
     traceComparison->hide();
     form->addRow(traceComparison);
     auto evidence=new QPlainTextEdit;
@@ -1343,11 +1343,18 @@ QWidget *limitSearchPanel(Shell &s) {
                 return entry["branch"].toString()+" ["+entry["lower"].toString()+", "+entry["upper"].toString()+"]";
             };
             const bool forward=row["trace"].toString()=="forward";
+            const auto &other=forward?traces->reverse:traces->forward;
+            auto runId=[&other](const char *key){
+                const auto id=other[key].toString();
+                return id.isEmpty()?QString("unavailable"):id;
+            };
             traceComparison->setText(QString(traces->disjoint?"Disagreement at ":"Overlap at ")
                 +traces->forward["angle"].toString()+" deg vs "
                 +(forward?"Reverse":"Forward")+" row "+QString::number(traces->oppositeRow+1)
                 +(forward?"\n> Forward ":"\nForward ")+interval(traces->forward)
-                +(forward?"\nReverse ":"\n> Reverse ")+interval(traces->reverse));
+                +(forward?"\nReverse ":"\n> Reverse ")+interval(traces->reverse)
+                +"\nOther lower "+runId("lower_run")
+                +"\nOther upper "+runId("upper_run"));
             traceComparison->show();
         }
         const auto decisions=row["decisions"].toArray();

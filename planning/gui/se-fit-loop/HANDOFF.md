@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 161 (2026-12-22) was the last worked session. Next is session 162.
+Session 162 (2026-12-22) was the last worked session. Next is session 163.
 
 ## Where things stand
+- s162 Screen 05 partial. Study lists both opposite endpoint run IDs. See se-fit-2/checks.txt.
 - s161 Compact verdict and both logs fit 8/8 saved captures. See se-fit-2/screens.md.
 - s160 Study identifies the opposite direction and one-based row. Screen 05 partial.
 - s159 Screen 05 adjacent rows audited. See se-fit-2/screens.md. No bin changes.
@@ -45,14 +46,14 @@ Session 161 (2026-12-22) was the last worked session. Next is session 162.
   verified (c) with retry 81/82 before and 82/82 after, both themes at
   1440x900, 1280x800 and 1000x768. Screen 04 remains Partial for (a),
   (b) and (e). See planning/gui/validation/se-fit-2/screens.md.
-- bin/ evolver-gui s160, evolver-gui-unit s160 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
+- bin/ evolver-gui s162, evolver-gui-unit s162 and evolver-mcp s115 (cmp passed), engine and CLI s35. Open FIX-180, FIX-182, FIX-183, FIX-184, FIX-185.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 add the opposite lower and upper run IDs to Study beside
-   the paired intervals so comparing runs does not require navigating
-   nine rows. Keep log buttons tied to selection. Test both directions
-   and compact precision in limit-search setup. Never open Export CSV.
+1. Screen 05 review fit162/after/limit-search/05-precision-* compact
+   Study captures in both themes and directions. Check opposite IDs,
+   interval wrapping and both selected log buttons for clipping. Record
+   agent verdict in se-fit-2/screens.md. Never open Export CSV.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
