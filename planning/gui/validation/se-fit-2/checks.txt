@@ -724,3 +724,8 @@ build-gui/fit112/fixed/cap{1,0.6666666667}/limit-search/05-endpoint-*.png
 474 x 707 and 316 x 471 respectively, dark/light x lower/upper per scale.
 8/8 readable endpoint labels and matching verified IDs. Comparison grid
 build-gui/fit113/grid.png includes approved Screen 05 Results crops.
+
+Session 114 (2026-12-22) Screen 05 static audit at 690b4a49.
+Compared approved/05-dark.png Results crop with sessions 90-94, setup
+fixture, selection, window planner and family/search serialization.
+See screens.md s114. No runtime or visual pass claimed. No bin changes.

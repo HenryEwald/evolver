@@ -158,12 +158,8 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 48: FamilyRun core (archive).
 - 49: MCP family job layer (parse, case request, driver, result; stub 9/18, real 18/18; mcpLimitSearch
   37/37) and real FamilyExecution (unregistered). bin/ evolver-gui-unit updated (cmp ok); evolver-gui not rebuilt.
-- 50: limit_family_find registered (stub 18/19, real 25/25; mcpDrift 1021/1021; mcpLimitSearch 37/37).
-  bin/ evolver-gui, evolver-mcp updated (cmp ok). Full gui-unit PASS (ctest 353 s); bin/ evolver-gui-unit
-  updated (cmp ok). Real-engine smoke done: 0 deg [0.375,0.4375], 10 deg
-  predicted -> fallback -> unresolved (convergence_missing), gap kept in CSV.
-- 51: FIX-184 (plain-gradient stop certifies creeping tilted bubble; CG continuation evidence). A3 span
-  wiring drafted, shelved unbuilt at build-gui/fit51/span-wiring-wip.patch. No builds; bin/ unchanged.
+- 50: Family registration and smoke (archive).
+- 51: FIX-184 (archive).
 - 52: A3 span wiring landed (fail-before: no compile; after mcpLimitFamily 34/34, mcpLimitSearch 37/37, mcpDrift 1021/1021).
   bin/ evolver-gui, evolver-gui-unit, evolver-mcp updated (cmp ok). Real-engine [0,10] CG span smoke started (build-gui/fit52/smoke.log).
 - 53: screen 04 step a: previewLimitFamily + shared limitFamilyBudgetRefusal (stub 35/39 -> 39/39). bin/ evolver-gui,
@@ -245,3 +241,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 111: A5 prefix (archive).
 - 112: A5 wrong run rejected. bin/evolver-gui.exe cmp OK.
 - 113: Compact endpoint logs passed agent review (8 crops). No bin changes.
+- 114: Screen 05 Prediction provenance audit partial. See screens.md. No bin changes.

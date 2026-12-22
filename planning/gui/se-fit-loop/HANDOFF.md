@@ -9,9 +9,10 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 113 (2026-12-22) was the last worked session. Next is session 114.
+Session 114 (2026-12-22) was the last worked session. Next is session 115.
 
 ## Where things stand
+- s114 Screen 05 Prediction audit found source key in prose only and endpoint sides outside family rows. Partial. No bin changes.
 - s113 Screen 05 A5 compact endpoint controls and verified status passed agent review in eight widget captures. Screen partial. No bin changes.
 - s112 Screen 05 A5 fixed FIX-187. Lower rejected a matching attempt with the wrong run and Upper verified independently. Setup passed 563/563 at both scales. Screen partial.
 - s111 Screen 05 A5 rejected a changed transcript prefix and reopened the intact upper log. Setup passed 561/561 at both scales. Screen partial.
@@ -52,10 +53,11 @@ Session 113 (2026-12-22) was the last worked session. Next is session 114.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5. Audit the approved Prediction block against the selected
-   family row and its persisted evidence. Map previous angle, endpoint check
-   and fallback to available fields and identify any missing provenance.
-   Check sessions 90-94 first. Leave failed-row links to Screen 06.
+1. Screen 05 A4/A5. Persist the qualified source case key on predicted
+   decisions in family.json. Carry previous->caseKey from planWindow to
+   the family serializer without parsing reason. Test mcpLimitFamily
+   forward/reverse, cold absence and retention across fallback. See
+   screens.md s114. Leave endpoint evidence and display for later steps.
 
 ## Needs the user
 - Final visual approval of screens 01-04, including the kept 330 px Design
@@ -72,7 +74,7 @@ Session 113 (2026-12-22) was the last worked session. Next is session 114.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit114/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit115/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises setup in about 90 s. FIX-185 has been intermittent.

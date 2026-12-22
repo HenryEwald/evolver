@@ -120,3 +120,11 @@ Closed items moved out of LEDGER.md.
 - 109: FIX-186 endpoint tabs. bin/evolver-gui.exe cmp OK. See checks s109.
 - 110: A5 long endpoint tails. bin/evolver-gui.exe cmp OK. See checks s110.
 - 111: A5 prefix mismatch passed. bin/evolver-gui.exe cmp OK.
+
+## Sessions 50-51 (moved s114)
+- 50: limit_family_find registered (stub 18/19, real 25/25; mcpDrift 1021/1021; mcpLimitSearch 37/37).
+  bin/ evolver-gui, evolver-mcp updated (cmp ok). Full gui-unit PASS (ctest 353 s); bin/ evolver-gui-unit
+  updated (cmp ok). Real-engine smoke done: 0 deg [0.375,0.4375], 10 deg
+  predicted -> fallback -> unresolved (convergence_missing), gap kept in CSV.
+- 51: FIX-184 (plain-gradient stop certifies creeping tilted bubble; CG continuation evidence). A3 span
+  wiring drafted, shelved unbuilt at build-gui/fit51/span-wiring-wip.patch. No builds; bin/ unchanged.

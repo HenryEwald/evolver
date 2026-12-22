@@ -552,3 +552,23 @@ pane. Its ID matches the corresponding bound. SHA-256 verified (last 64 KiB)
 fits on one line clear of the scrollbar. The first tail line is a fragment
 ("t" or "r output") at the byte cutoff. Subsequent low/high lines are intact.
 No verdict on the full dock, prediction, warning, focus or canonical layout.
+
+## Screen 05 Prediction audit (s114, partial)
+
+Approved 05-dark.png Results crop, forward 30 degrees. Sessions 90-93
+checked the compact fallback note, trace navigation and turn. Session 94
+left prediction open. In gui/fluid/limitsearchpanel.cpp selection reads
+Qt::UserRole, exposes row JSON and shows the first fallback bounds and
+reason. The setup fixture in gui/verify_limitsearch.cpp explicitly lacks
+an endpoint side. It cannot substantiate the illustrated "Both below".
+
+| Approved field | Evidence and limits |
+| --- | --- |
+| Previous angle (15 degrees) | gui/fluid/limitsearch.cpp schedules from the last done interval on that trace. planWindow checks branch and puts the case key only in predicted.reason. A gap can separate rows and fallback can change the final branch. Persist the source key with the prediction and resolve angle by case within this family and trace. Leave legacy evidence unknown if unlinked. This identifies a window source, never a warm start. |
+| Endpoint check (Both below) | widened.reason can name a side, but a widening limit can trigger fallback without recording it. Final lower_run and upper_run describe the accepted bracket. For the initial prediction, attempts link search/attempt IDs to limit-search.json probes. Check search_id and spec.json family identity, case, trace, search ordinal and window before matching both successful endpoint samples to the predicted bounds. Missing, failed or ambiguous evidence cannot establish a side. A later widening needs its own result. |
+| Fallback (Independent cold search) | decisions[].step = fallback records the cold window and reason. cold alone is an initial search. An unaffordable restart records unresolved without fallback. Distinguish a planned restart from execution and qualification using the corresponding cold search evidence and terminal status. |
+
+gui/mcp/tools_limitsearch.cpp writes family.json with ordered decisions
+(step, lower, upper, reason), counts and attempt references. It writes
+limit-search.json before trimming inline probes. Family rows alone lack
+structured per-window endpoint outcomes. Failed-row links remain Screen 06.
