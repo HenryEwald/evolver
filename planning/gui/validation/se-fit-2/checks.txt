@@ -326,3 +326,11 @@ No rebuild. Close wrote local handoff then failed on existing invalid FIX-059 st
 Session 73 | base 6d925fb1 | limit-search setup off desktop 100%, retry 0
 build-gui/fit73/negative 20261221-190206-572b0fa1 FAIL 93/94 with intact forward trace, only new gap assertion failed.
 build-gui/fit73/cap 20261221-190256-1ec842eb PASS 94/94 with synthetic failed row 4, reverse row 9 retained. GUI cmp passed. Close failed on existing FIX-059 status.
+
+Session 74 | d2b450bc | Qt 6.8.3 limit-search setup off desktop, parallel 1, retry 0
+Clean tree plan needed explicit -Routes limit-search. Reused s73 cap at 96 DPI.
+build-gui/fit74/native 20261221-190446-44ad5abd 144 DPI PASS 94/94
+SHA256 GUI 67AB610303693C355FC57BBAD03E65373D00A3FBC2FD02E8C66D84ABFBB34E60
+engine 781923E88D8B4F9977680C00A21A47FFA0A89561111234E40FDD4702E79D4615
+fixture source gui/verify_limitsearch.cpp 8B171C1E35032A5D9B7BE6B4552F6D55ADEFF1F1311521E3537CD044AFB39BE5
+No rebuild. Close failed on existing FIX-059 status.

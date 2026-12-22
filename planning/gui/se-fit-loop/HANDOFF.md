@@ -9,9 +9,12 @@ STATUS is one of CONTINUE, DONE, BLOCKED (see GOAL.md "Definition of done").
 STATUS: CONTINUE
 
 ## Session
-Session 73 (2026-12-21) was the last worked session. Next is session 74.
+Session 74 (2026-12-21) was the last worked session. Next is session 75.
 
 ## Where things stand
+- s74 reviewed all 24 gap clients. Native setup 94/94. Screen 05 partial.
+  At 1000 wide the failed reason clips. See se-fit-2/screens.md.
+  No binary changes. Close still fails on FIX-059.
 - s73 added 05-gap-{forward,reverse} captures at 60 degrees alongside qualified
   captures. Setup 94/94 at 100%. Dark 1440 crop confirms break. Synthetic only.
 - s72 reviewed 24 Screen 05 clients after CSV controls. Setup 81/81 both scales.
@@ -56,7 +59,7 @@ Session 73 (2026-12-21) was the last worked session. Next is session 74.
 - Session close writes local handoff then fails on existing FIX-059 status.
 
 ## Next
-1. Screen 05 A5: review 05-gap captures at both scales against references. Use build-gui/fit73/cap/limit-search for 100%, capture native 150%.
+1. Screen 05 A5: check keyboard and accessible access to the full failed reason at 1000x768 in both gap selections. Use fit74/native and fit73/cap for comparison.
 2. Optional default limit-search run.
 3. Optional: why the 10 deg predicted window fell back
    (build-gui/fit52/smoke/job.json).
@@ -76,7 +79,7 @@ Session 73 (2026-12-21) was the last worked session. Next is session 74.
   limitsearchpanel.cpp
   is now LF in the working copy (index LF); shell.h is CRLF.
 - Route: PowerShell regressions.ps1 -Routes limit-search -Parallel 1 -Retry 0
-  with -Build build-gui -Out build-gui/fit74/cap, EVOLVER_VERIFY_NO_FOCUS=1,
+  with -Build build-gui -Out build-gui/fit75/cap, EVOLVER_VERIFY_NO_FOCUS=1,
   QT_SCALE_FACTOR=0.6666666667, EVOLVER_VERIFY_LIMIT_RETRY=1 (about 216 s, 87 checks).
   Unset the retry variable for default mode. EVOLVER_VERIFY_LIMIT_SETUP=1
   exercises the family in 21 s but has FIX-185 failures after the family checks.

@@ -32,7 +32,7 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 | 02 | PASS 64/64 (retry, s47) | Partial | pending |
 | 03 | PASS 552/552 default DPR 1 (s45), retry 60/60, finish 57/57 (s44) | Partial | pending |
 | 04 | form, preview, Run family, Stop, captures: route =1 82/82 (s57) | Partial (s57, se-fit-2/screens.md) | pending |
-| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65), centre comparison (s67), disjoint warning (s68, setup 75/75, bin/evolver-gui.exe copied and cmp passed) | pending | pending |
+| 05 | Table, evidence and keyboard plot partial (s62), CSV (s63), reload (s64), synthetic disagreement and flag (s65), centre comparison (s67), disjoint warning (s68, setup 75/75, bin/evolver-gui.exe copied and cmp passed) | Partial (s74, se-fit-2/screens.md) | pending | pending |
 | 06-13 | not started | | |
 
 ## Decisions
@@ -211,3 +211,5 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 72: Screen 05 CSV layout reviewed across 24 captures. Setup 81/81 twice. Partial, see se-fit-2/screens.md. No bin changes. Close FIX-059.
 
 - 73: Screen 05 synthetic 60 degree gap. Setup negative 93/94 then 94/94. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+
+- 74: Screen 05 synthetic gap review, 24 clients. Native setup 94/94. Compact reason clips. No bin changes. Close FIX-059.

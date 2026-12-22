@@ -137,3 +137,23 @@ Session 73 | Screen 05 partial. The 12 additional 05-gap clients select
 circled cross below the continuous reverse trace. Forward stops at 45
 and resumes at 75 degrees. Synthetic display only. Screen 06 probe
 failures and restart behavior remain unverified.
+
+## Session 74 | Screen 05 gap review (partial)
+
+Compared downscaled approved 05 dark and light with 24 client crops from
+build-gui/{fit73/cap,fit74/native}/limit-search/05-gap-{forward,reverse}-{dark,light}-{1440,1280,1000}.png.
+Measured all dimensions at 1x and 1.5x. Logical sizes match session 72.
+Use its chrome landmarks as estimates. No browser wipe or fresh divider measurements.
+
+At all sizes the blue forward line ends at 45 and resumes at 75 degrees.
+The cross sits below the continuous reverse line at 60. Selecting reverse
+moves the ring from the cross to the square and the highlight from the
+failed row with blank bounds to the populated reverse row. Both themes
+retain the warning and legend. The unselected cross is small and lacks
+the reference's adjacent Gap label. Reverse stays grey. The fixture selects
+60 to inspect the break, unlike the reference's 30 degree selection.
+
+At 1440 and 1280 the failure reason fits. At 1000 the right edge clips
+the reason in both themes and scales. Study retains the selected JSON.
+Full keyboard access to the reason needs verification. Synthetic display
+only. Screen 06 recovery and user approval remain open.
