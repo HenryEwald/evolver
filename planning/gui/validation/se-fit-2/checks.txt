@@ -463,3 +463,8 @@ Final 267/267 each at QT_SCALE_FACTOR 0.6666666667 (26 s) and 1 (27 s).
 build-gui/fit90/final/{cap,native}/limit-search/05-fallback-{dark,light}-1000.png
 Checked full note, Study gap, JSON start and selected object. GUI cmp passed.
 Session close failed on existing FIX-059 status.
+
+Session 91 (2026-12-21) limit-search setup, off-desktop no-focus, retry 0
+build-gui/fit91/{cap,native}/limit-search, QT_SCALE_FACTOR 0.6666666667
+and 1 respectively. PASS 271/271 each (26 s, 27 s), ROUTE-EXIT 0.
+Four new compact plot key checks per scale. GUI cmp passed. Close failed on FIX-059.

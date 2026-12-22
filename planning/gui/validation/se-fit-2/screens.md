@@ -305,3 +305,10 @@ The selected forward 15 degree gap matches the failed row. The full cold
 fallback interval [-1, 7] and reason Endpoint side unavailable fit between
 plot and table. Study shows the failed gap and start of the decisions JSON.
 The full history requires scrolling. Synthetic display evidence only.
+
+### Session 91 (2026-12-21) Screen 05 compact keyboard selection, partial
+
+At 1000x768 in both themes and scales, Right on the plot selected forward
+30 degrees and hid the fallback note. Left restored forward 15 degrees
+and the original note. Study JSON matched the entire synthetic row after
+each key. Direct widget events only. No foreground focus or visual approval.

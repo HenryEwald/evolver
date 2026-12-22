@@ -1,5 +1,7 @@
 # Integrated GUI implementation status
 
+SE-FIT session 91 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) compact forward fallback keyboard selection passed. Setup 271/271 both scales. Partial.
+
 SE-FIT session 90 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) compact fallback visible. Setup 267/267 both scales. Partial.
 
 SE-FIT session 89 (2026-12-21). [Screen 05](validation/se-fit-2/screens.md) compact JSON Tab chain checked. Setup 261/261 both scales. Partial.

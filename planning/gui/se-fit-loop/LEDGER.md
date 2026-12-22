@@ -202,13 +202,13 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 
 - 71: Screen 05 family CSV preview and export (archive).
 
-- 72: Screen 05 CSV layout reviewed across 24 captures. Setup 81/81 twice. Partial, see se-fit-2/screens.md. No bin changes. Close FIX-059.
+- 72: Screen 05 CSV layout reviewed across 24 captures (archive).
 
-- 73: Screen 05 synthetic 60 degree gap. Setup negative 93/94 then 94/94. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 73: Screen 05 synthetic 60 degree gap (archive).
 
-- 74: Screen 05 synthetic gap review, 24 clients. Native setup 94/94. Compact reason clips. No bin changes. Close FIX-059.
-- 75: Screen 05 keyboard and accessible Reason. Setup 98/98 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
-- 76: Compact Reason fits. Setup 102/102 both scales. bin/evolver-gui.exe updated (cmp passed). Close FIX-059.
+- 74: Screen 05 synthetic gap review, 24 clients (archive).
+- 75: Screen 05 keyboard and accessible Reason (archive).
+- 76: Compact Reason fits (archive).
 - 77: Screen 05 selected angle gap label. Setup 126/126 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 78: Screen 05 amber reverse trace and legend. Setup 126/130 -> 130/130 both scales. Updated bin/evolver-gui.exe (cmp passed). V14 and FIX-059 persist.
 - 79: A4 saved 10 deg midpoint inside tolerance, cold qualified. See se-fit-2/checks.txt. No bin changes. Close FIX-059.
@@ -223,3 +223,4 @@ Keep under about 15k characters. Move closed items to LEDGER-ARCHIVE.md.
 - 88: Screen 05 Ctrl+End/Home ignored. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 89: Screen 05 JSON external Tab stops both ways. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
 - 90: Screen 05 compact fallback visible. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 91: Screen 05 forward fallback plot keys. Setup 271/271 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.

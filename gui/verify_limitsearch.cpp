@@ -1055,6 +1055,18 @@ int verifyLimitSearch(Shell &shell,Engine &engine,const QString &directory)
                                       && fallbackNote->height()>=fallbackNote->heightForWidth(fallbackNote->width())
                                       && (QRegion(fallbackNote->rect())-fallbackNote->visibleRegion()).isEmpty(),
                                       tag+" full centre fallback note");
+                                const auto noteText=fallbackNote->text();
+                                for(int target:{2,1}){
+                                    QKeyEvent arrow(QEvent::KeyPress,target==2?Qt::Key_Right:Qt::Key_Left,Qt::NoModifier);
+                                    QApplication::sendEvent(chart,&arrow);
+                                    QApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest);
+                                    check(view->currentIndex().row()==target && evidence->isVisible()
+                                          && QJsonDocument::fromJson(evidence->toPlainText().toUtf8()).object()==gap.at(target).toObject()
+                                          && (target==2 ? fallbackNote->isHidden()
+                                                        : fallbackNote->isVisible() && fallbackNote->text()==noteText),
+                                          tag+(target==2?" plot Right to forward 30 clears fallback and updates JSON"
+                                                        :" plot Left to forward 15 restores fallback and JSON"));
+                                }
                             }
                         }
                     }

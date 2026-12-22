@@ -67,3 +67,10 @@ Closed items moved out of LEDGER.md.
 - 47: gui-unit PASS on s46 HEAD (364 s); bin/ evolver-gui-unit updated (cmp ok). A3, A4, A5
   pure cores (stubs 75/86, 94/102, 111/114; real 114/114 portable). gui-unit not rebuilt with
   the cores. Retry 64/64 and finish 61/61 on the s46 gui build.
+
+## Sessions 72-76 (moved s91)
+- 72: Screen 05 CSV layout reviewed across 24 captures. Setup 81/81 twice. Partial, see se-fit-2/screens.md. No bin changes. Close FIX-059.
+- 73: Screen 05 synthetic 60 degree gap. Setup negative 93/94 then 94/94. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 74: Screen 05 synthetic gap review, 24 clients. Native setup 94/94. Compact reason clips. No bin changes. Close FIX-059.
+- 75: Screen 05 keyboard and accessible Reason. Setup 98/98 both scales. Updated bin/evolver-gui.exe (cmp passed). Close FIX-059.
+- 76: Compact Reason fits. Setup 102/102 both scales. bin/evolver-gui.exe updated (cmp passed). Close FIX-059.
